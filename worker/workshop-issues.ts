@@ -95,12 +95,12 @@ function issueRow(sql: SqlStorage, item: string, n: number): IssueRow | undefine
 	return sql.exec<IssueRow>(`${SELECT} WHERE item = ? AND n = ?`, item, n).toArray()[0];
 }
 
-/** One issue opened, with its replies; `itemAuthor` marks the replies its author wrote. */
+/** One issue opened, with its replies; `worksOn` marks the replies by who works on the item. */
 export function issueThread(
 	sql: SqlStorage,
 	item: string,
 	n: number,
-	itemAuthor: string,
+	worksOn: (account: string) => boolean,
 	account?: string
 ): WorkshopIssueThread | undefined {
 	const row = issueRow(sql, item, n);
@@ -116,7 +116,7 @@ export function issueThread(
 		.map((reply) => ({
 			id: reply.id,
 			author: reply.author_name,
-			byAuthor: reply.account === itemAuthor,
+			byAuthor: worksOn(reply.account),
 			text: reply.text,
 			at: reply.at,
 			mine: reply.account === account

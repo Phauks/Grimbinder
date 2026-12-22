@@ -47,6 +47,7 @@ import {
 	type RuleSource
 } from '#lib/core/rules/rule-sources.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { typeStepsInPlay } from '#lib/core/rules/night/type-step.ts';
 import { wakeConditionMet } from '#lib/core/rules/night/wakes-when.ts';
 import { infoDelayOf, withHeldInfoSteps } from '#lib/core/rules/night/info/held-info.ts';
 import { gameNightNumber, isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
@@ -99,6 +100,9 @@ export function boardNightSteps(
 		const c = characters.get(id);
 		if (c) inPlay.push(c);
 	}
+	// A step its whole type shares is there though nobody holds its character (a lone Wolf Cub
+	// still wakes as the Werewolves). Its players are already counted by their own characters.
+	const shared = typeStepsInPlay(game, characters).flatMap((id) => characters.get(id) ?? []);
 	const own = ownCharacters(ruleset.id, data);
 	const order = (pretending: readonly Character[]) =>
 		nightOrder({
@@ -106,7 +110,7 @@ export function boardNightSteps(
 			sheet: data.nightSheet,
 			official: data.byId,
 			gameCharacters: own,
-			inPlay: [...inPlay, ...pretending],
+			inPlay: [...inPlay, ...shared, ...pretending],
 			// Players dealt a character: not the game's rules, nor those who joined beyond the table.
 			players: inPlay.filter((c) => (typeRole(ruleset, c.type) ?? 'dealt') === 'dealt').length,
 			customOrder: night === 'first' ? game.script.meta?.firstNight : game.script.meta?.otherNight,

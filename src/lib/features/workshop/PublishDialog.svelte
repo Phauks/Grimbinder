@@ -18,19 +18,22 @@
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
-	import { loadMine, publishedItem, publishItem } from './workshop-publish.svelte.ts';
+	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
+	import { loadMine, myItems, publishedItem, publishItem } from './workshop-publish.svelte.ts';
 
 	/**
 	 * Publishes a Library item to the Workshop for anyone to find and add (Trevor, 2026-12-17),
 	 * or a new version of one already published
 	 * from this device: name, description, tags from a fixed list, what's new, and whether
-	 * Search lists it. Needs an account with a username, since Search names the author. Mount
+	 * Search lists it. A new item may go up as a team the account is on (mockups-9, 2026-12-22).
+	 * Needs an account with a username, since Search names the author. Mount
 	 * it only while open.
 	 */
 	interface Props {
@@ -46,6 +49,8 @@
 		game?: string;
 		/** The Workshop items it needs, which download with it. */
 		needs?: string[];
+		/** The Workshop item it was downloaded as, where its key doesn't tell (a script's). */
+		from?: string;
 		/** Its own tests file (M100), published with it. */
 		tests?: unknown;
 	}
@@ -59,9 +64,12 @@
 		about = '',
 		game,
 		needs = [],
+		from: downloadedAs,
 		tests
 	}: Props = $props();
 
+	/** The team a new item goes up as; empty for the account itself. */
+	let as = $state('');
 	let title = $state('');
 	let description = $state('');
 	let notes = $state('');
@@ -69,7 +77,12 @@
 	let listed = $state(true);
 	let busy = $state(false);
 
-	const earlier = $derived(publishedItem(itemKey));
+	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
+	const from = $derived(downloadedAs ?? workshopItemAt(kind, itemKey));
+	const earlier = $derived(publishedItem(itemKey, from));
+	const username = $derived(account.user?.username ?? '');
+	/** Who Search names as its author. */
+	const author = $derived(earlier?.author ?? (as || username));
 	/** The kinds the Game designer makes, whose tests are published with them. */
 	const hasTests = $derived(kind === 'game' || kind === 'game-mode' || kind === 'special-rule');
 	let checked = $state.raw<PublishTests>();
@@ -90,7 +103,7 @@
 					})
 			: undefined;
 		void Promise.all([loadMine(), testing]).then(() => {
-			const last = publishedItem(itemKey);
+			const last = publishedItem(itemKey, from);
 			if (last) {
 				title = last.name;
 				description = last.about;
@@ -121,26 +134,32 @@
 	 */
 	function signedFile(file: unknown): unknown {
 		if (kind !== 'info-tokens' || typeof file !== 'object' || file === null) return file;
-		return { ...file, name: title.trim(), author: account.user?.username };
+		return { ...file, name: title.trim(), author };
 	}
 
 	async function publish() {
 		if (!ok) return;
 		busy = true;
 		try {
-			const id = await publishItem(itemKey, {
-				...(earlier ? { id: earlier.id } : {}),
-				kind,
-				name: title.trim(),
-				about: description.trim(),
-				...(game ? { game } : {}),
-				tags,
-				notes: notes.trim(),
-				listed,
-				needs,
-				file: signedFile(file),
-				...(checked?.state === 'sent' ? { tests: checked.tests } : {})
-			});
+			const { id, version } = await publishItem(
+				itemKey,
+				{
+					...(earlier ? { id: earlier.id } : {}),
+					kind,
+					name: title.trim(),
+					about: description.trim(),
+					...(game ? { game } : {}),
+					tags,
+					notes: notes.trim(),
+					listed,
+					needs,
+					file: signedFile(file),
+					...(checked?.state === 'sent' ? { tests: checked.tests } : {})
+				},
+				earlier ? undefined : as
+			);
+			// The Library's copy is this version now, so Updates doesn't offer it.
+			if (id === from) publishedFromHere(id, version);
 			open = false;
 			toast(t('workshop.publish.done'));
 			await goto(resolve('/workshop/[id]', { id }));
@@ -163,6 +182,19 @@
 			signedOut={t('workshop.publish.needsAccount')}
 			unnamed={t('workshop.publish.needsUsername')}
 		/>
+		{#if myItems.teams.length || (earlier && earlier.author !== username)}
+			<!-- A new version stays its owner's; only a new item chooses. -->
+			<Select
+				label={t('workshop.publish.as')}
+				value={earlier ? earlier.author : as || username}
+				options={(earlier ? [earlier.author] : [username, ...myItems.teams]).map((name) => ({
+					value: name,
+					label: name
+				}))}
+				disabled={earlier !== undefined}
+				onChange={(name) => (as = name === username ? '' : name)}
+			/>
+		{/if}
 		<TextField label={t('workshop.publish.name')} bind:value={title} maxlength={MAX_NAME} />
 		<TextField
 			label={t('workshop.publish.about')}

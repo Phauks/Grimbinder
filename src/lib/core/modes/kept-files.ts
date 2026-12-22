@@ -9,7 +9,7 @@
  * the step from the old revision goes here. `kept-files/` holds real files of every kind as each
  * revision wrote them, with what they read as; `kept-files.test.ts` reads them all, so a change
  * that would alter one fails until it has its step. Then raise the revision, add the step and
- * run `npm run format:freeze`. Before 46 the number rose with every change, so many of those
+ * run `npm run format:freeze`. Before 47 the number rose with every change, so many of those
  * steps change nothing.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -121,24 +121,25 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 45 added who nominates (`nominations.by`), the host when left out: files read unchanged.
 	44: (file) => file,
 	// 46 let a game say whether spectators talk and show their cameras. Before it they never did,
-	// so a file that sets how people talk online keeps them listening. Fields the format doesn't
-	// have were ignored before it and are refused since, so they are dropped.
-	45: (file) => {
-		const known = withoutUnknownFields(file);
-		return isObject(known.game) && isObject(known.game.communication)
+	// so a file that sets how people talk online keeps them listening.
+	45: (file) =>
+		isObject(file.game) && isObject(file.game.communication)
 			? {
-					...known,
+					...file,
 					game: {
-						...known.game,
+						...file.game,
 						communication: {
 							spectatorVoice: false,
 							spectatorVideo: false,
-							...known.game.communication
+							...file.game.communication
 						}
 					}
 				}
-			: known;
-	}
+			: file,
+	// 47 let a night step belong to every player of a type (`typeNightStep`), and gave
+	// `wakesWhen`, `linkedDeath` and `winsAlone` more choices. Fields the format doesn't have
+	// were ignored before it and are refused since, so they are dropped.
+	46: (file) => withoutUnknownFields(file)
 };
 
 /** The file with only the top fields the format has. */

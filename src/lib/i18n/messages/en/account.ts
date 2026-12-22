@@ -157,6 +157,8 @@ export const account = {
 		other:
 			'Your {count} Workshop items are taken down. Copies people downloaded stay on their devices.'
 	},
+	'account.data.workshopHandOver':
+		'Your Workshop items are taken down, unless you hand one over to a collaborator here. Copies people downloaded stay on their devices.',
 	'account.data.confirmTitle': 'Delete your account?',
 	'account.data.confirmText':
 		"This deletes your account and every script saved to your profile, and signs out all your devices. Scripts and games saved on this device stay here. This can't be undone.",
