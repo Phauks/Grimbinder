@@ -4,7 +4,7 @@
 	"entry": ["worker/data-service.ts!", "scripts/*.ts", "scripts/lint/*.js", "e2e/**/*.ts"],
 	"project": [
 		"src/**/*.{ts,svelte}!",
-		"!src/**/*.test-support.ts!",
+		"!src/**/*.test-support.{ts,svelte}!",
 		"!src/lib/core/testing/**!",
 		"worker/**/*.ts!",
 		"scripts/**/*.{ts,js}",

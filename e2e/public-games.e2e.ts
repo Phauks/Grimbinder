@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
-import { liveRoom, signedIn } from './friends.ts';
-import { chooseScript, toBoard, chooseCustom } from './new-game.ts';
+import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
+import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 import { openTab } from './tabs.ts';
@@ -31,6 +31,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
 	await dialog.getByRole('button', { name: 'Save' }).tap();
+	// Public games are for people 18 or over (Trevor, 2026-12-22): asked once, before the first.
+	await sayAdult(host.page);
 	await expect(dialog).toBeHidden();
 
 	// A stranger, not signed in, finds it.
@@ -63,6 +65,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const player = await signedIn(browser, 'rulereader');
 	await player.page.goto(`/public-games/${code}`);
 	await player.page.getByTestId('public-game-join').tap();
+	await sayAdult(player.page);
 	const rules = player.page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
 	await rules.getByRole('button', { name: 'Accept and join' }).tap();
@@ -73,6 +76,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// Joining by the code alone asks the same before the room lets them in.
 	const coder = await signedIn(browser, 'codereader');
 	await coder.page.goto(`/join/${code}`);
+	await sayAdult(coder.page);
 	const asked = coder.page.getByRole('dialog', { name: 'Rules' });
 	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
 	await asked.getByRole('button', { name: 'Accept and join' }).tap();
@@ -124,6 +128,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 }) => {
 	test.slow();
 	const host = await signedIn(browser, 'brewer');
+	await adult(host.page);
 	const scriptName = `Brew ${Date.now() % 100000}`;
 	const file = [{ id: '_meta', name: scriptName, author: 'brewer' }, 'washerwoman', 'chef', 'imp'];
 	const publish = await host.page.request.post('/api/workshop/publish', {
@@ -167,6 +172,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 
 	// A player sees what the game uses before joining, and adds it for this session only.
 	const visitor = await signedIn(browser, 'visitor');
+	await adult(visitor.page);
 	await visitor.page.goto(`/public-games/${code}`);
 	const needs = visitor.page.getByTestId('room-needs');
 	await expect(needs.getByRole('link', { name: new RegExp(scriptName) })).toContainText(
@@ -185,6 +191,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 
 	// Another joins by the code alone: the game asks on their phone, and they keep it.
 	const keeper = await signedIn(browser, 'keeper');
+	await adult(keeper.page);
 	await keeper.page.goto(`/join/${code}`);
 	const asked = keeper.page.getByRole('dialog', { name: 'This game uses' });
 	await expect(asked.getByTestId('room-needs')).toContainText(scriptName);
