@@ -4,9 +4,8 @@
  * New game plays the game, picks the mode or turns on the rule; the Library opens the item.
  */
 export type Imported =
-	| { kind: 'game'; id: string }
-	/** `id`: the mode's or rule's own id. `key`: its Library key. */
-	| { kind: 'mode' | 'rule'; id: string; key: string }
+	/** `id`: the game's, mode's or rule's own id. `key`: its Library key. */
+	| { kind: 'game' | 'mode' | 'rule'; id: string; key: string }
 	/** Characters, a collection, an art pack and the like: kept in the Library. */
 	| { kind: 'item'; key: string };
 

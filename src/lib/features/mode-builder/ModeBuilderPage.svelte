@@ -21,6 +21,7 @@
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
+	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
@@ -44,7 +45,6 @@
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
-	import { itemTests } from './item-tests.svelte.ts';
 	import { animationsOn } from '#lib/ui/animations.svelte.ts';
 
 	/**
@@ -293,7 +293,6 @@
 		customModes.remove(id);
 		customRules.remove(id);
 		customGames.remove(id);
-		itemTests.set(id, undefined);
 	}
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */

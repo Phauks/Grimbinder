@@ -16,7 +16,7 @@
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_ART_PACK_CHARS } from '#lib/core/art/art-pack.ts';
-import { packSoundId, SOUND_MOMENTS, type SoundMoment } from './soundboard.ts';
+import { isSoundMoment, packSoundId, type SoundMoment } from './soundboard.ts';
 
 export { isPackSoundId, packSoundId, parsePackSoundId } from './soundboard.ts';
 
@@ -106,15 +106,12 @@ function optionalText(value: unknown, max: number): string | undefined | false {
 	return text || undefined;
 }
 
-const isMoment = (value: unknown): value is SoundMoment =>
-	(SOUND_MOMENTS as readonly unknown[]).includes(value);
-
 function readSound(value: unknown): PackSound | undefined {
 	if (!isObject(value)) return undefined;
 	if (typeof value.id !== 'string' || !ID.test(value.id)) return undefined;
 	const name = optionalText(value.name, MAX_SOUND_NAME);
 	if (!name || !isRecording(value.audio)) return undefined;
-	if (value.moment !== undefined && !isMoment(value.moment)) return undefined;
+	if (value.moment !== undefined && !isSoundMoment(value.moment)) return undefined;
 	if (value.loop !== undefined && value.loop !== true) return undefined;
 	const licence = optionalText(value.licence, MAX_SOUND_LICENCE);
 	const credit = optionalText(value.credit, MAX_SOUND_CREDIT);

@@ -18,6 +18,7 @@
 		artKey,
 		laurelKey,
 		cardSetKey,
+		gameKey,
 		modeKey,
 		ruleKey
 	} from '#lib/features/library/library-items.ts';
@@ -201,8 +202,10 @@
 			return;
 		}
 		addOpen = false;
-		if ('game' in result) onadded?.({ kind: 'game', id: result.game.id });
-		else if ('rule' in result) {
+		if ('game' in result) {
+			const { id } = result.game;
+			onadded?.({ kind: 'game', id, key: gameKey(id) });
+		} else if ('rule' in result) {
 			const { id } = result.rule;
 			onadded?.({ kind: 'rule', id, key: ruleKey(id) });
 		} else {

@@ -155,13 +155,16 @@ test('a rule pasted in Custom is turned on, and the script stays', async ({ page
 	await expect(list(page)).toContainText('None');
 });
 
-test('a game imported in the Library opens in the Game designer', async ({ page }) => {
+test('a game imported in the Library opens there', async ({ page }) => {
 	await page.goto('/library');
 	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 	await box(page).getByTestId('import-text').fill(JSON.stringify(tumbleweed()));
 	await box(page).getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page).toHaveURL(/\/build-mode/);
-	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tumbleweed');
+	await expect(
+		page
+			.getByRole('dialog', { name: 'Tumbleweed' })
+			.or(page.getByRole('region', { name: 'Tumbleweed' }))
+	).toBeVisible();
 });
 
 test('a game pasted in Custom is the game New game plays', async ({ page }) => {
