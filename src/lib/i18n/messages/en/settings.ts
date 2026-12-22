@@ -174,12 +174,16 @@ export const settings = {
 	'settings.colorContrastPair': '{text} on {background}: {ratio}:1, under 4.5:1',
 	'settings.font': 'Font',
 	'settings.fontTheme': "Theme's font",
+	'settings.fontScript': "The script's font",
 	'settings.fontMixed': 'Different for each part',
 	'settings.fontEach': 'A font for each part',
 	'settings.letterSpacing': 'Letter spacing',
 	'settings.letterSpacingNormal': 'Normal',
 	'settings.lineSpacing': 'Line spacing',
 	'settings.boldText': 'Bolder text',
+	'settings.creatorFonts': 'Fonts from creators',
+	'settings.creatorFontsHelp':
+		'A script may bring its own fonts. A font you pick here always wins; off, everything shows in yours.',
 	'settings.textSize': 'Text size',
 	'settings.textSizeHelp':
 		'Changes the size of text only; buttons, icons and spacing stay the same.',

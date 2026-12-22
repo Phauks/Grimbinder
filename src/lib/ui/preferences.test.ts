@@ -266,6 +266,17 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 		expect(fonts.heading).toBe(grimoire.fonts.heading);
 	});
 
+	it("puts a creator's fonts between the user's pick and the theme, while the user lets them", () => {
+		const made = { heading: 'creepster', ability: 'andika' } as const;
+		const { fonts } = grimoire;
+		expect(resolveFonts(prefs(), grimoire, made)).toEqual({ ...fonts, ...made });
+		// Even the theme's own font, picked on purpose, wins over the creator's.
+		const picked = prefs({ fonts: { heading: fonts.heading } });
+		expect(resolveFonts(picked, grimoire, made).heading).toBe(fonts.heading);
+		expect(resolveFonts(picked, grimoire, made).ability).toBe('andika');
+		expect(resolveFonts(prefs({ creatorFonts: false }), grimoire, made)).toEqual(fonts);
+	});
+
 	it('applies the icon weight after the slot override', () => {
 		expect(resolveIcon('dead', prefs(), grimoire)).toBe('ph:skull');
 		expect(resolveIcon('dead', prefs({ iconSet: 'ph-fill' }), grimoire)).toBe('ph:skull-fill');

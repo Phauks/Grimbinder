@@ -8,6 +8,7 @@
  */
 import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
+import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
@@ -68,6 +69,8 @@ export interface BuiltScriptDetails {
 	version?: string;
 	/** What the script is about (`ScriptMeta.description`); left out of `_meta` when empty. */
 	description?: string;
+	/** The fonts chosen for it (`ScriptMeta.fonts`); left out of `_meta` when there are none. */
+	fonts?: MadeFonts;
 	/**
 	 * The game the script plays (`ScriptMeta.ruleset`, Trevor 2026-12-18: the builder chooses
 	 * the game it is built for); left out for Blood on the Clocktower, the game a script with
@@ -93,6 +96,7 @@ export function builtScriptJson(
 	if (version) meta.version = version;
 	const description = details.description?.trim();
 	if (description) meta.description = description;
+	if (details.fonts && Object.keys(details.fonts).length) meta.fonts = details.fonts;
 	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
 	return [
 		meta,

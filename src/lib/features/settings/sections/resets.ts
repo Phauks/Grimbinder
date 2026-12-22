@@ -24,6 +24,7 @@ export const resets = {
 			// Every font: Text's Font sets the tokens' too.
 			...pick(
 				'fonts',
+				'creatorFonts',
 				'textScale',
 				'letterSpacing',
 				'lineSpacing',

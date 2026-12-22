@@ -1,3 +1,4 @@
+import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
@@ -31,7 +32,7 @@ class ScriptBuilderDraft {
 	 * counts are its own. The name, author and the rest of the details stay.
 	 */
 	setGame(game: string): void {
-		const { name, author, scriptVersion, description } = this.#draft;
+		const { name, author, scriptVersion, description, fonts } = this.#draft;
 		const next: ScriptDraft = {
 			...emptyDraft(game === DEFAULT_GAME ? undefined : game),
 			name,
@@ -39,6 +40,7 @@ class ScriptBuilderDraft {
 		};
 		if (scriptVersion) next.scriptVersion = scriptVersion;
 		if (description) next.description = description;
+		if (fonts) next.fonts = fonts;
 		this.#set(next);
 	}
 
@@ -56,6 +58,13 @@ class ScriptBuilderDraft {
 
 	setDescription(description: string): void {
 		this.#set({ ...this.#draft, description });
+	}
+
+	/** The script's fonts; none left means the reader's own. */
+	setFonts(fonts: MadeFonts): void {
+		const next: ScriptDraft = { ...this.#draft, fonts };
+		if (!Object.keys(fonts).length) delete next.fonts;
+		this.#set(next);
 	}
 
 	/** The game mode the script is made for; `undefined` is Standard. */

@@ -27,6 +27,7 @@ import {
 	type Special
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
+import { readMadeFonts } from './fonts.ts';
 import { loadBootlegger } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
@@ -647,6 +648,8 @@ function loadMeta(
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
+	const fonts = readMadeFonts(raw.fonts);
+	if (fonts) meta.fonts = fonts;
 	const note = (message: string) => problems.push(warn(where, message));
 	Object.assign(meta, readScriptGame(raw, note));
 	loadBootlegger(raw, meta, note);
