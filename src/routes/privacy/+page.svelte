@@ -203,8 +203,8 @@
 			history when it opens and when each of its games finishes: the room's code, when the game
 			started and finished, the script's name, how many seats the table had, the most phones in the
 			room at once, and, if the Storyteller ended the game, which team won and how. It holds no
-			names, characters, notes, accounts or anything else from the grimoire, and stays after the
-			room is deleted. Only the site's admins can read it.
+			names, characters, notes, accounts or anything else from the grimoire, and stays for two
+			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
 		<p>
 			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
@@ -387,6 +387,11 @@
 			item stays until we have dealt with it, with nothing left in it that says who sent it.
 		</p>
 		<p>
+			An account nobody has used for two years is deleted, with everything in it. We email you 30
+			days before, and signing in once keeps it. An account with items in the Workshop stays,
+			because other people use them.
+		</p>
+		<p>
 			To look after the service, the site's admins can see a list of every account. For each one
 			they see its email address, username, whether it has a password, how many devices are signed
 			in and when it was made and last used, never its scripts or games. They can sign it out of
@@ -395,7 +400,8 @@
 		</p>
 		<p>
 			When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-			from {BRAND.signInEmail} through Cloudflare Email Service. Nothing else is emailed.
+			from {BRAND.signInEmail} through Cloudflare Email Service. We also email you when your account's
+			address changes, and before we delete an account nobody uses. Nothing else is emailed.
 		</p>
 	</PageSection>
 	<PageSection title="Age">
@@ -548,7 +554,7 @@
 			to read. If you send one while signed in, other signed-in people can see its title and
 			description with your username on the Reports page, so leave out anything private. Your IP
 			address is used to limit how many reports can be sent each minute and is not stored with the
-			report. Older finished reports are deleted when storage fills.
+			report. A report is deleted a year after we close it, or sooner when storage fills.
 		</p>
 	</PageSection>
 	<PageSection title="Hosting">

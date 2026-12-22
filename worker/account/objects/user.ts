@@ -32,6 +32,8 @@ import { addressAllowed } from '../../../src/lib/features/account/key-addresses.
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
+import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
+import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
 
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
@@ -190,6 +192,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			DELETE FROM doc_seq WHERE kind = 'settings-profile';
 			DELETE FROM doc WHERE kind = 'settings-profile';
 		`);
+		this.sql.exec(USE_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -359,6 +362,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	): Promise<string> {
 		const secret = randomToken();
 		const id = randomToken(9);
+		noteUse(this.sql, now);
 		this.sql.exec(
 			'INSERT INTO session (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
 			id,
@@ -383,6 +387,16 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM session')
 			.one();
 		return row.at ?? undefined;
+	}
+
+	/** When the account was last used, for the nightly job (worker/time-limits.ts). */
+	async use(now: number): Promise<AccountUse> {
+		return readUse(this.sql, now);
+	}
+
+	/** The email about its deletion went out. */
+	async warned(now: number): Promise<void> {
+		noteWarned(this.sql, now);
 	}
 
 	/** The signed-in user for a session secret, or undefined when it isn't (or no longer) valid. */
@@ -410,6 +424,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!row) return undefined;
 		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE session SET last_seen_at = ? WHERE id = ?', now, row.id);
+			noteUse(this.sql, now);
 			if (place) this.setPlace(row.id, place);
 		}
 		const short = this.sql
@@ -562,6 +577,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (addresses && !addressAllowed(address, addresses)) return undefined;
 		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE api_keys SET last_used_at = ? WHERE id = ?', now, keyId);
+			noteUse(this.sql, now);
 		}
 		return {
 			user,

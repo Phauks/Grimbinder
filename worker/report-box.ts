@@ -6,6 +6,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import {
+	isClosedStatus,
 	REPORT_OPTIONAL_FIELDS,
 	type Report,
 	type ReportDraft,
@@ -104,6 +105,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		// The game it was sent from, when the Storyteller turned it on (Trevor, 2026-10-30).
 		if (!columns.some((c) => c.name === 'game')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN game TEXT');
+		}
+		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
+		if (!columns.some((c) => c.name === 'closed_at')) {
+			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
 		}
 		if (!columns.some((c) => c.name === 'send_id')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN send_id TEXT');
@@ -253,7 +258,24 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {
-		return this.sql.exec('UPDATE reports SET status = ? WHERE id = ?', status, id).rowsWritten > 0;
+		const closedAt = isClosedStatus(status) ? Date.now() : null;
+		return (
+			this.sql.exec(
+				'UPDATE reports SET status = ?, closed_at = ? WHERE id = ?',
+				status,
+				closedAt,
+				id
+			).rowsWritten > 0
+		);
+	}
+
+	/** Deletes every report closed before `before` (worker/time-limits.ts). */
+	async dropClosed(before: number): Promise<void> {
+		this.sql.exec(
+			`DELETE FROM reports WHERE status IN ('done', 'declined')
+			 AND COALESCE(closed_at, created_at) < ?`,
+			before
+		);
 	}
 
 	async remove(id: number): Promise<boolean> {
