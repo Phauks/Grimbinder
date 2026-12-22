@@ -10,6 +10,7 @@ import {
 	isRoomTrackCompatible,
 	shouldCaptureRoomVideo,
 	videoLayerScale,
+	scaleVideoEncodingLayers,
 	supportedVideoCodecs,
 	type VideoCodecParticipant,
 	type VideoCodecTransceiver
@@ -124,6 +125,28 @@ describe('orientation-aware simulcast scaling', () => {
 	it('does not upscale small sources and tolerates unavailable track dimensions', () => {
 		expect(videoLayerScale(320, 240, 640, 480)).toBe(1);
 		expect(videoLayerScale(undefined, undefined, 640, 480)).toBe(1);
+	});
+
+	it('recalculates each simulcast layer after a camera orientation or resolution change', () => {
+		const layers = [
+			{ rid: 'large', width: 640, height: 480 },
+			{ rid: 'small', width: 240, height: 180 }
+		];
+		const encodings = [
+			{ rid: 'large', maxBitrate: 500_000, scaleResolutionDownBy: 1 },
+			{ rid: 'small', maxBitrate: 100_000, scaleResolutionDownBy: 1 }
+		];
+		expect(scaleVideoEncodingLayers(encodings, 1080, 1920, layers)).toEqual([
+			{ rid: 'large', maxBitrate: 500_000, scaleResolutionDownBy: 3 },
+			{ rid: 'small', maxBitrate: 100_000, scaleResolutionDownBy: 8 }
+		]);
+	});
+
+	it('preserves encoding parameters when camera dimensions are unavailable', () => {
+		const encodings = [{ rid: 'large', maxBitrate: 500_000, scaleResolutionDownBy: 1.5 }];
+		expect(scaleVideoEncodingLayers(encodings, undefined, undefined, [
+			{ rid: 'large', width: 640, height: 480 }
+		])).toEqual(encodings);
 	});
 });
 
