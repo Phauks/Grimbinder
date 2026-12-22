@@ -11,6 +11,7 @@
 	import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { momentSound } from './moment-sounds.svelte.ts';
+	import { soundPacks } from './sound-packs.svelte.ts';
 	import { soundboard } from './soundboard.svelte.ts';
 
 	/**
@@ -34,7 +35,9 @@
 	const inPlay = $derived(Object.values(game.seats).filter((seat) => !seat.notInPlay));
 	const now = $derived<ActionState>({
 		phase,
-		executions: game.today.entries.filter((entry) => entry.kind === 'execution').length,
+		executions: [...game.pastDays, game.today]
+			.flatMap((day) => day.entries)
+			.filter((entry) => entry.kind === 'execution').length,
 		ended: !!ended,
 		dead: inPlay.filter((seat) => appearsDead(seat, characters)).map((seat) => seat.seatId),
 		timerRunning: liveDayTimer.running,
@@ -47,7 +50,7 @@
 		const members = roomHost()
 			.members.filter((m) => m.seatId && seats.includes(m.seatId))
 			.map((m) => m.memberId);
-		if (!sound || !members.length) return [];
+		if (!sound || (!members.length && soundPacks.trial === undefined)) return [];
 		soundboard.play(sound, moment, { after: true, members });
 		return members;
 	}
@@ -57,11 +60,11 @@
 		for (const [i, action] of actionsTaken(was, after).entries()) {
 			// Whoever died hears their own sound in place of the room's.
 			const except = action === 'playerDies' ? playOwn('youDie', died) : [];
-			// The first night begins the game: with no sound of its own, it plays Dusk's.
-			const sound =
-				momentSound(action) ?? (action === 'gameStart' ? momentSound('dusk') : undefined);
+			// The first night begins the game: with no sound of its own, it is Dusk.
+			const moment = action === 'gameStart' && !momentSound(action) ? 'dusk' : action;
+			const sound = momentSound(moment);
 			if (sound)
-				soundboard.play(sound, action, {
+				soundboard.play(sound, moment, {
 					after: i > 0,
 					...(except.length ? { except } : {})
 				});
@@ -82,6 +85,9 @@
 			seats.filter((id) => !won(id))
 		);
 	}
+
+	// The demo game's board closing ends the try of a pack there.
+	$effect(() => () => (soundPacks.trial = undefined));
 
 	let before: ActionState | undefined;
 	$effect(() => {

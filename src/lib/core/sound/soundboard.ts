@@ -257,7 +257,7 @@ export type SoundAction = Exclude<
 export interface ActionState {
 	/** Setup, a night or a day. */
 	phase: 'setup' | 'night' | 'day';
-	/** How many executions today's log holds. */
+	/** How many executions the game has had, today and before. */
 	executions: number;
 	ended: boolean;
 	/** The seats the town sees as dead. */
@@ -285,7 +285,8 @@ export function actionsTaken(before: ActionState, after: ActionState): SoundActi
 	if (after.ended) return before.ended ? [] : ['gameEnd'];
 	if (before.ended) return [];
 	const actions: SoundAction[] = [];
-	const executed = after.executions > before.executions && after.phase === before.phase;
+	// Most executions end the day as they are recorded, so Dusk can come with one.
+	const executed = after.executions > before.executions;
 	if (executed) actions.push('execution');
 	if (after.phase !== before.phase) {
 		if (after.phase === 'night') actions.push(before.phase === 'setup' ? 'gameStart' : 'dusk');
@@ -306,9 +307,13 @@ export function peopleMoved(
 	return gained(after, before) ? 'playerLeaves' : undefined;
 }
 
-/** `after` to compare the next change with: a player who died this night isn't heard yet. */
+/**
+ * `after` to compare the next change with: a player who died this night isn't heard yet, but one
+ * whose execution ended the day is.
+ */
 export function heardState(before: ActionState | undefined, after: ActionState): ActionState {
 	if (!before || after.phase !== 'night' || after.ended) return after;
+	if (after.executions > before.executions) return after;
 	return { ...after, dead: after.dead.filter((id) => before.dead.includes(id)) };
 }
 

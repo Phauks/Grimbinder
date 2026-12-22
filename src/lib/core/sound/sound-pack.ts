@@ -246,19 +246,35 @@ export function soundFromFileName(
 	return { id, name, ...(moment ? { moment } : {}) };
 }
 
-/** A new pack from recordings picked on the device, each named after its file. */
-export function packFromRecordings(
-	id: string,
-	name: string,
-	recordings: readonly { fileName: string; audio: string }[]
-): SoundPack {
+/** A recording picked on the device: its file's name, and the file as a `data:` address. */
+export interface PackRecording {
+	fileName: string;
+	audio: string;
+}
+
+/** Recordings as a pack's sounds, each named after its file, with ids that don't repeat. */
+export function recordingSounds(recordings: readonly PackRecording[]): PackSound[] {
 	const used = new Set<string>();
-	const sounds = recordings.map(({ fileName, audio }) => {
+	return recordings.map(({ fileName, audio }) => {
 		const sound = soundFromFileName(fileName);
 		let soundId = sound.id;
 		for (let n = 2; used.has(soundId); n++) soundId = `${sound.id}-${n}`;
 		used.add(soundId);
 		return { ...sound, id: soundId, audio };
 	});
-	return { kind: SOUND_PACK_KIND, format: SOUND_PACK_FORMAT, id, name, sounds };
+}
+
+/** A new pack from recordings picked on the device, each named after its file. */
+export function packFromRecordings(
+	id: string,
+	name: string,
+	recordings: readonly PackRecording[]
+): SoundPack {
+	return {
+		kind: SOUND_PACK_KIND,
+		format: SOUND_PACK_FORMAT,
+		id,
+		name,
+		sounds: recordingSounds(recordings)
+	};
 }

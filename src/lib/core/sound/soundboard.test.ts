@@ -104,6 +104,13 @@ describe('actionsTaken', () => {
 		expect(actionsTaken(at({ executions: 1, dead: ['a'] }), at())).toEqual([]);
 	});
 
+	it('hears an execution that ends the day, then Dusk, and never that death again', () => {
+		const night = at({ phase: 'night', executions: 1, dead: ['a'] });
+		expect(actionsTaken(at(), night)).toEqual(['execution', 'dusk']);
+		const heard = heardState(at(), night);
+		expect(actionsTaken(heard, at({ executions: 1, dead: ['a'] }))).toEqual(['dawn']);
+	});
+
 	it('hears a player die by day, but not come back to life', () => {
 		expect(actionsTaken(at({ dead: ['a'] }), at({ dead: ['a', 'b'] }))).toEqual(['playerDies']);
 		expect(actionsTaken(at({ dead: ['a'] }), at())).toEqual([]);

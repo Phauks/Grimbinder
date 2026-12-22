@@ -128,8 +128,10 @@ class Soundboard {
 			{ command: 'play', id, ...(moment ? { moment } : {}), ...(after ? { after } : {}) },
 			who
 		);
-		if (who.members) return;
-		this.#hear(false);
+		// Trying a pack in the demo game, everything is heard here: no one else is at that table.
+		const trying = soundPacks.trial !== undefined;
+		if (who.members && !trying) return;
+		this.#hear(trying);
 		this.#playNow(id, moment, after);
 	}
 

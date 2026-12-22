@@ -11,13 +11,18 @@ import {
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
-import type { SoundMoment } from '#lib/core/sound/soundboard.ts';
+import { SOUND_MOMENTS, type SoundMoment } from '#lib/core/sound/soundboard.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { deleteSoundPack, readSoundPacks, writeSoundPack } from './sound-pack-store.ts';
 
 class SoundPacks {
 	/** Every pack added on this device, by name; empty until first read. */
 	packs = $state.raw<SoundPack[]>([]);
+	/**
+	 * The pack being tried in the demo game, from its editor: until that board closes, the
+	 * moments play its sounds, and on this device, as no one else is at that table.
+	 */
+	trial = $state<string>();
 	#loading: Promise<void> | undefined;
 
 	/** Reads the packs on this device, once; later calls wait for the same read. */
@@ -40,6 +45,25 @@ class SoundPacks {
 		this.packs = [...this.packs.filter((p) => p.id !== pack.id), pack].sort((a, b) =>
 			a.name.localeCompare(b.name)
 		);
+		this.#keepMoments(pack);
+	}
+
+	/** A moment that played a recording no longer in the pack plays the pack's other for it. */
+	#keepMoments(pack: SoundPack): void {
+		const { momentSounds } = preferences.current;
+		const gone = SOUND_MOMENTS.filter(
+			(moment) =>
+				parsePackSoundId(momentSounds[moment])?.pack === pack.id &&
+				!this.sound(momentSounds[moment])
+		);
+		if (!gone.length) return;
+		const named = packMoments(pack);
+		preferences.update({
+			momentSounds: {
+				...momentSounds,
+				...Object.fromEntries(gone.map((moment) => [moment, named[moment] ?? 'none']))
+			}
+		});
 	}
 
 	async remove(id: string): Promise<void> {
