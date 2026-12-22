@@ -74,12 +74,6 @@ describe('two-peer browser codec renegotiation', () => {
 		const receiverPc = new RTCPeerConnection();
 		const sender = senderPc.addTrack(videoTrack, source);
 		senderPc.addTrack(audioTrack, source);
-		senderPc.onicecandidate = ({ candidate }) => {
-			if (candidate) void receiverPc.addIceCandidate(candidate).catch(() => {});
-		};
-		receiverPc.onicecandidate = ({ candidate }) => {
-			if (candidate) void senderPc.addIceCandidate(candidate).catch(() => {});
-		};
 		const videoTransceiver = senderPc.getTransceivers().find((item) => item.sender === sender);
 		if (!videoTransceiver) throw new Error('Video transceiver was not created');
 
@@ -95,13 +89,27 @@ describe('two-peer browser codec renegotiation', () => {
 			return;
 		}
 
+		const waitIceGathering = async (pc: RTCPeerConnection) => {
+			if (pc.iceGatheringState === 'complete') return;
+			await new Promise<void>((resolve) => {
+				const changed = () => {
+					if (pc.iceGatheringState !== 'complete') return;
+					pc.removeEventListener('icegatheringstatechange', changed);
+					resolve();
+				};
+				pc.addEventListener('icegatheringstatechange', changed);
+				changed();
+			});
+		};
 		const negotiate = async () => {
 			const offer = await senderPc.createOffer();
 			await senderPc.setLocalDescription(offer);
-			await receiverPc.setRemoteDescription(offer);
+			await waitIceGathering(senderPc);
+			await receiverPc.setRemoteDescription(senderPc.localDescription!);
 			const answer = await receiverPc.createAnswer();
 			await receiverPc.setLocalDescription(answer);
-			await senderPc.setRemoteDescription(answer);
+			await waitIceGathering(receiverPc);
+			await senderPc.setRemoteDescription(receiverPc.localDescription!);
 		};
 		const waitConnected = async () => {
 			if (senderPc.connectionState === 'connected') return;
