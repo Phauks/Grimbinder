@@ -72,11 +72,11 @@ test('the Day, the Night, Notes and Players are one pane: beside the board, or o
 	// Game holds the Day and Night, Players the players and the notes (Trevor, 2026-11-18). On a
 	// phone the bar names them, after Grim.
 	const pane = await openPane(page);
-	const subjects = (sheet ? bar : pane).getByRole('tablist', { name: 'Game', exact: true });
-	const names = ['Game', 'Players', 'More'];
-	for (const tab of sheet ? ['Grim', ...names] : names)
-		await expect(subjects.getByRole('tab', { name: new RegExp(`^${tab}`) })).toBeVisible();
-	await expect(pane.getByRole('tablist', { name: 'Game', exact: true })).toHaveCount(sheet ? 0 : 1);
+	// Beside the board one rail holds every view (Trevor, 2026-12-22, "A: one side rail").
+	const rail = (sheet ? bar : pane).getByRole('tablist', { name: 'Game', exact: true });
+	for (const tab of sheet ? ['Grim', 'Game', 'Players', 'More'] : ['Day', 'Players', 'Session'])
+		await expect(rail.getByRole('tab', { name: new RegExp(`^${tab}`) })).toBeVisible();
+	await expect(pane.getByRole('tablist')).toHaveCount(1);
 	for (const tab of ['Day', 'Night'])
 		await expect(pane.getByRole('tab', { name: tab, exact: true })).toBeVisible();
 	// Before the first night, the Day tab is open, with no second timer (the board's is the one).
@@ -86,7 +86,7 @@ test('the Day, the Night, Notes and Players are one pane: beside the board, or o
 	// screen on the top"), above its tabs; small on a phone (Trevor, 2026-11-19, "B Header,
 	// compact").
 	const counts = pane.getByTestId('day-counts');
-	const views = pane.getByRole('tablist', { name: 'Game views', exact: true });
+	const views = pane.getByRole('tablist');
 	await expect(counts).toBeVisible();
 	await expect(pane.getByTestId('pane-day').getByTestId('day-counts')).toHaveCount(0);
 	expect((await counts.boundingBox())!.y).toBeLessThan((await views.boundingBox())!.y);
@@ -101,15 +101,51 @@ test('the Day, the Night, Notes and Players are one pane: beside the board, or o
 	await expect(night.getByRole('button', { name: /^Other nights/ })).toBeVisible();
 	await expect(counts).toBeVisible();
 	// And on another subject's view.
-	await subjects.getByRole('tab', { name: /^More/ }).tap();
+	await openPane(page, 'Seats');
 	await expect(counts).toBeVisible();
-	const moreViews = pane.getByRole('tablist', { name: 'More views', exact: true });
-	expect((await moreViews.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
+	expect((await views.boundingBox())!.y).toBeCloseTo(tabsAt, 0);
 	if (sheet) {
 		// Grim goes back to the board, which kept its place under the pane.
 		await openTab(bar, 'Grim');
 		await expect(storytellerPane(page)).toBeHidden();
 	}
+});
+
+test('on a laptop one rail down the side of the pane opens any view with one tap', async ({
+	page
+}) => {
+	// Trevor, 2026-12-22: "A: one side rail", in place of two rows of tabs.
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await newGame(page);
+	const pane = storytellerPane(page);
+	const rail = pane.getByRole('tablist', { name: 'Game', exact: true });
+	await expect(rail).toHaveAttribute('aria-orientation', 'vertical');
+	await expect(rail.getByRole('tab', { name: 'Day', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	for (const [name, id] of [
+		['Theme', 'pane-theme'],
+		['Script', 'pane-script'],
+		['Notes', 'game-notes'],
+		['Night', 'pane-night']
+	]) {
+		await rail.getByRole('tab', { name, exact: true }).tap();
+		await expect(pane.getByTestId(id)).toBeVisible();
+		// The view sits beside the rail, which stays put.
+		const at = (await rail.boundingBox())!;
+		expect((await pane.getByTestId(id).boundingBox())!.x).toBeGreaterThanOrEqual(at.x + at.width);
+	}
+	// Every view is on it, a whole tap target each, none scrolled out of reach.
+	const tabs = await rail.getByRole('tab').all();
+	expect(tabs).toHaveLength(12);
+	for (const tab of tabs) {
+		await expect(tab).toBeInViewport({ ratio: 1 });
+		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	}
+	// The arrow keys walk it, as every row of tabs.
+	await rail.getByRole('tab', { name: 'Night', exact: true }).press('ArrowDown');
+	await expect(rail.getByRole('tab', { name: 'Bluffs', exact: true })).toBeFocused();
 });
 
 test("tonight's checklist is the pane's Night tab, and a phone has the strip", async ({ page }) => {

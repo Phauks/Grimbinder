@@ -59,11 +59,25 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'board' }
 			},
 			{
+				id: 'go-to-phase',
+				icon: 'timer',
+				title: 'showcase.goToPhase',
+				line: 'showcase.goToPhaseLine',
+				target: { demo: 'day', view: 'day' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
 				line: 'showcase.bluffsLine',
 				target: { demo: 'day', view: 'bluffs' }
+			},
+			{
+				id: 'script',
+				icon: 'script',
+				title: 'showcase.script',
+				line: 'showcase.scriptLine',
+				target: { demo: 'day', view: 'script' }
 			},
 			{
 				id: 'players',
@@ -112,6 +126,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'appearance',
 				title: 'showcase.theme',
 				line: 'showcase.themeLine',
+				target: { demo: 'day', view: 'theme' }
+			},
+			{
+				// One font and how text is spaced, for players and Storytellers (2026-12-22).
+				id: 'reading',
+				icon: 'fonts',
+				title: 'showcase.reading',
+				line: 'showcase.readingLine',
 				target: { demo: 'day', view: 'theme' }
 			},
 			{
@@ -261,6 +283,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.scripts',
 				line: 'showcase.scriptsLine',
 				target: { page: '/scripts' }
+			},
+			{
+				// Collections or Custom, and one Import box (2026-12-22).
+				id: 'import',
+				icon: 'uploadFile',
+				title: 'showcase.import',
+				line: 'showcase.importLine',
+				target: { page: '/new' }
 			},
 			{
 				// Version locking: each item on Latest or kept (2026-12-18).

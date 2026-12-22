@@ -196,7 +196,7 @@
 	}
 	.count th {
 		color: var(--on-surface-muted);
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		text-align: left;
 	}
 	.count th,

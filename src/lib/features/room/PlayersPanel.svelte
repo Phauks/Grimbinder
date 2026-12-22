@@ -203,7 +203,6 @@
 	<Collapsible
 		title={t('room.players.title')}
 		storageKey="players-list"
-		band="fill"
 		pinned={false}
 		count={players.length}
 		aside={show}
@@ -221,7 +220,6 @@
 	<Collapsible
 		title={t('room.spectators')}
 		storageKey="players-spectators"
-		band="fill"
 		pinned={false}
 		count={spectators.length}
 	>
@@ -244,7 +242,6 @@
 		<Collapsible
 			title={t('voice.moderation.out')}
 			storageKey="players-call-out"
-			band="fill"
 			pinned={false}
 			count={callOut.length}
 		>

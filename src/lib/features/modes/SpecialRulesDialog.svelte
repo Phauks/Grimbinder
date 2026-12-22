@@ -70,7 +70,7 @@
 		/** The Storyteller's choices for rules' own switches (rule-switches.ts). */
 		choices: SwitchChoices;
 		onSwitch: (choices: SwitchChoices) => void;
-		/** Add mode, which also takes a rule file. */
+		/** Import, which takes a mode or rule by link, file or JSON. */
 		onadd: () => void;
 		/** The characters with an optional rule, each on or off for this game. */
 		optionalRules?: readonly {
@@ -210,7 +210,7 @@
 	size="full"
 >
 	{#snippet headActions()}
-		<IconButton icon="add" label={t('modes.add.button')} onclick={onadd} />
+		<IconButton icon="add" label={t('scripts.import.title')} onclick={onadd} />
 	{/snippet}
 	<div class="rules">
 		<SearchField

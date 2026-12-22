@@ -54,15 +54,20 @@
 		/**
 		 * Top tabs only: the tabs sit in one rounded track and the chosen one is a gold pill
 		 * that slides between them, as the gold section pills below them (Trevor, 2026-11-17,
-		 * picked "B Segmented track" for the Game pane).
+		 * picked "B Segmented track"; Join game's Private and Public).
 		 */
-		segmented?: boolean | 'minor';
+		segmented?: boolean;
 		/**
 		 * Bottom bar only: a button at the end of the bar, drawn as a tab is and filled while
 		 * on, that shows `aside` beside whichever tab is chosen (the player screen's Notes
 		 * beside its Script or Grim, plan E3).
 		 */
 		toggle?: { label: string; icon: IconSlot; pressed: boolean; onToggle: () => void };
+		/**
+		 * Bottom bar only: something to use, not a tab, in the middle of the bar, with a tab's
+		 * share of its width (the call's Talk).
+		 */
+		middle?: Snippet;
 		/**
 		 * Shown with every panel while `toggle` is on: `side` is a column on the right, `under`
 		 * splits the room above the bar between the panel and it. Each scrolls on its own and
@@ -82,11 +87,21 @@
 		dense = false,
 		segmented = false,
 		toggle,
+		middle,
 		aside
 	}: Props = $props();
 	/** The bar's height, so `aside` ends above it. */
 	let barHeight = $state(0);
 	const bottom = $derived(placement === 'bottom');
+	/** What `middle` covers: the room left for it between two tabs. */
+	let middleAt = $state<{ left: number; width: number }>();
+	function followRoom(room: HTMLElement) {
+		const measure = () => (middleAt = { left: room.offsetLeft, width: room.offsetWidth });
+		const observer = new ResizeObserver(measure);
+		observer.observe(room);
+		if (room.parentElement) observer.observe(room.parentElement);
+		return () => observer.disconnect();
+	}
 
 	const selected = $derived(value ?? tabs[0]?.value);
 
@@ -110,6 +125,9 @@
 			// The toggle keeps its place at the end of the bar.
 			const button = sizes.querySelector<HTMLElement>('[data-toggle]');
 			const toggleRoom = button ? button.getBoundingClientRect().width + gap : 0;
+			// So does what is in its middle.
+			const between = sizes.querySelector<HTMLElement>('[data-middle]');
+			const middleRoom = between ? between.getBoundingClientRect().width + gap : 0;
 			// The row's own padding (the segmented track's) is not room for tabs: counted, the last
 			// tab was cut off at the track's end (Trevor, 2026-11-18: "slightly cut off on right side").
 			const padding = [row, row.querySelector('[data-part="list"]')].reduce((sum, el) => {
@@ -119,7 +137,7 @@
 			}, 0);
 			shown = fitTabs(
 				faces.map((face) => face.getBoundingClientRect().width),
-				row.clientWidth - padding - toggleRoom,
+				row.clientWidth - padding - toggleRoom - middleRoom,
 				gap,
 				more?.getBoundingClientRect().width ?? 0
 			);
@@ -172,12 +190,7 @@
 {/snippet}
 
 <Tabs.Root
-	class={[
-		bottom && 'bottom',
-		dense && 'dense',
-		segmented && !bottom && 'segmented',
-		segmented === 'minor' && !bottom && 'minor'
-	]}
+	class={[bottom && 'bottom', dense && 'dense', segmented && !bottom && 'segmented']}
 	value={selected}
 	onValueChange={(details) => (value = details.value as T)}
 	lazyMount={!steady}
@@ -193,7 +206,10 @@
 			aria-label={label}
 			style={toggle && bottom ? `flex-grow: ${onRow.length}` : undefined}
 		>
-			{#each onRow as tab (tab.value)}
+			{#each onRow as tab, at (tab.value)}
+				{#if middle && bottom && at === Math.ceil(onRow.length / 2)}
+					<span class="middle-room" aria-hidden="true" {@attach followRoom}></span>
+				{/if}
 				<Tabs.Trigger value={tab.value} data-icon-only={(!bottom && tab.iconOnly) || undefined}>
 					{#if bottom && tab.icon}
 						<span class="tab-icon">
@@ -208,6 +224,16 @@
 			{/each}
 			{#if !bottom}<Tabs.Indicator />{/if}
 		</Tabs.List>
+		<!-- Over the room left for it, as only tabs go in a list of tabs. -->
+		{#if middle && bottom}
+			<div
+				class="middle"
+				style:left={middleAt && `${middleAt.left}px`}
+				style:width={middleAt && `${middleAt.width}px`}
+			>
+				{@render middle()}
+			</div>
+		{/if}
 		{#if toggle && bottom}
 			<button type="button" class="toggle" aria-pressed={toggle.pressed} onclick={toggle.onToggle}>
 				<span class="tab-icon">
@@ -247,6 +273,7 @@
 				{#if toggle && bottom}<span class="face" data-toggle
 						><span class="tab-icon"><Icon name={toggle.icon} /></span>{toggle.label}</span
 					>{/if}
+				{#if middle && bottom}<span class="more" data-middle></span>{/if}
 				<span class="more" data-more></span>
 			</div>
 		</div>
@@ -339,6 +366,15 @@
 	.face[data-icon-only] {
 		min-width: var(--tap-target);
 	}
+	.middle-room {
+		flex: 1 1 0;
+		min-width: var(--tap-target);
+	}
+	.middle {
+		position: absolute;
+		top: var(--space-1);
+		bottom: env(safe-area-inset-bottom);
+	}
 	.more {
 		flex: none;
 		width: var(--tap-target);
@@ -390,23 +426,6 @@
 		height: var(--height);
 		border-radius: var(--radius-full);
 		background: var(--heading);
-	}
-	/* A view's rail under its subject's (Trevor, 2026-11-18: "a repetition of the nav, but in a
-	   slightly different color with slightly smaller font"; "the red pill, but it needs a rail"). */
-	/* Its smaller names need less room each, so five views fit across a phone. */
-	:global(.minor) > .bar > :global([data-part='list']) > :global([data-part='trigger']) {
-		font-size: 0.85em;
-		padding-inline: var(--space-1);
-	}
-	:global(.minor)
-		> .bar
-		> :global([data-part='list'])
-		> :global([data-part='trigger'][data-selected]) {
-		color: var(--heading);
-	}
-	:global(.minor) > .bar > :global([data-part='list']) > :global([data-part='indicator']) {
-		background: var(--surface-raised);
-		box-shadow: var(--button-ring);
 	}
 	/* All panels in one cell: the hidden ones keep their room but can't be seen or reached. */
 	.steady {

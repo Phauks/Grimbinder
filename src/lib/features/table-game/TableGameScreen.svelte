@@ -21,6 +21,7 @@
 	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
@@ -66,8 +67,8 @@
 		tools?: Snippet;
 		/** More's Session, in place of New game. */
 		session?: Snippet;
-		/** What the pane calls the turn's view ("Turn" unless said). */
-		turnLabel?: string;
+		/** The turn's view as the pane names it, when it isn't a turn. */
+		turnView?: { label: string; icon: IconSlot };
 		testid: string;
 	}
 
@@ -84,7 +85,7 @@
 		people,
 		tools,
 		session,
-		turnLabel,
+		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		testid
 	}: Props = $props();
 
@@ -106,7 +107,7 @@
 	const placement = $derived(besidePlacement(width, height, rootRem()));
 	const wide = $derived(!!placement);
 	$effect.pre(() => {
-		choice.beside = wide;
+		choice.beside = placement;
 	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
 	$effect.pre(() => {
@@ -116,20 +117,24 @@
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
-	const viewsOf = (subject: Subject) =>
+	/** Chat lines this device hasn't read. */
+	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	const viewsOf = (
+		subject: Subject
+	): { value: string; label: string; icon: IconSlot; count?: number }[] =>
 		subject === 'more'
 			? [
-					{ value: 'theme', label: t('settings.theme.title') },
-					{ value: 'session', label: t('room.pane.session') }
+					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
+					{ value: 'session', label: t('room.pane.session'), icon: 'settings' }
 				]
 			: subject === 'players'
 				? [
-						{ value: 'people', label: t('room.players.title') },
-						{ value: 'chat', label: t('voice.chat.title') }
+						{ value: 'people', label: t('room.players.title'), icon: 'players' },
+						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread }
 					]
 				: [
-						...(wide ? [{ value: 'turn', label: turnLabel ?? t('room.pane.turn') }] : []),
-						...shownViews.map(({ value, label }) => ({ value, label }))
+						...(wide ? [{ value: 'turn', ...turnView }] : []),
+						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
 					];
 	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
 		...(wide || shownViews.length
@@ -146,7 +151,7 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: call ? unreadCount(call, call.chatRead) : 0
+						count: unread
 					}
 				]
 			: []),
@@ -172,7 +177,7 @@
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
-						<ThemePanel bands={['icons', 'colours']} />
+						<ThemePanel bands={['text', 'icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
 							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
@@ -192,17 +197,20 @@
 	</div>
 {/snippet}
 
+{#snippet talkButton()}{#if gameCall}<TalkButton talk={gameCall.talk} />{/if}{/snippet}
+
 <div class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
 		label={t('room.pane.game')}
 		room="calc(100dvh - env(safe-area-inset-bottom))"
-		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'players' }, ...subjects]}
+		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'grimoire' }, ...subjects]}
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
 		scroll
 		{pane}
+		barMiddle={gameCall?.talk.inBar ? talkButton : undefined}
 		testid="{testid}-screen"
 	>
 		<div class="table">
@@ -257,7 +265,7 @@
 	.title {
 		flex: 1;
 		min-width: 0;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.title > * {
 		overflow: hidden;

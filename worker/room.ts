@@ -67,8 +67,7 @@ import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
 import { roomFile, roomScriptFile } from './room-files.ts';
-import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
-import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
+import { offeredMessage } from './room-pack-store.ts';
 import { previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
@@ -572,10 +571,9 @@ export class Room extends DurableObject<RoomEnv> {
 				room = setSpectatorMessages(room, message.allow);
 				break;
 			case 'art':
-				room = setRoomArt(room, message.art);
-				break;
+			case 'sound-packs':
 			case 'needs':
-				room = setRoomNeeds(room, message.needs);
+				room = await offeredMessage(this.ctx.storage, room, message);
 				break;
 			case 'count-off':
 			case 'end-count-off':
