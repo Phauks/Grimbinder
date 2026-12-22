@@ -757,7 +757,7 @@ async function voiceStep(
 						sendsVideo
 					};
 				});
-				const selected = selectRoomVideoCodec(participants) ?? 'vp8';
+				const selected = selectRoomVideoCodec(participants);
 				const codecChanged = codecState.roomCodec !== selected;
 				codecState.roomCodec = selected;
 				await ctx.storage.put(SFU_KEY, codecState);
