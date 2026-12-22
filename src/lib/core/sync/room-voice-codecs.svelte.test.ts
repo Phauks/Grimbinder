@@ -146,6 +146,16 @@ describe('two-peer browser codec renegotiation', () => {
 			}
 			return undefined;
 		};
+		const waitForCodec = async (read: () => Promise<string | undefined>, expected: string) => {
+			const deadline = Date.now() + 3_000;
+			let actual: string | undefined;
+			do {
+				actual = await read();
+				if (actual === expected) return actual;
+				await new Promise((resolve) => setTimeout(resolve, 50));
+			} while (Date.now() < deadline);
+			return actual;
+		};
 		try {
 			const vp8 = capabilities.filter((codec) => codec.mimeType.toLowerCase() === 'video/vp8');
 			const advancedCodecs = capabilities.filter((codec) => codec.mimeType.toLowerCase() === advanced);
@@ -153,12 +163,12 @@ describe('two-peer browser codec renegotiation', () => {
 			videoTransceiver.setCodecPreferences(vp8);
 			await negotiate();
 			await waitConnected();
-			expect((await negotiatedVideoCodec()) ?? '').toBe('video/vp8');
-			expect((await negotiatedAudioCodec()) ?? '').toBe('audio/opus');
+			expect(await waitForCodec(negotiatedVideoCodec, 'video/vp8')).toBe('video/vp8');
+			expect(await waitForCodec(negotiatedAudioCodec, 'audio/opus')).toBe('audio/opus');
 
 			videoTransceiver.setCodecPreferences(advancedCodecs);
 			await negotiate();
-			expect((await negotiatedVideoCodec()) ?? '').toBe(advanced);
+			expect(await waitForCodec(negotiatedVideoCodec, advanced)).toBe(advanced);
 			expect((await negotiatedAudioCodec()) ?? '').toBe('audio/opus');
 
 			// Model the room's explicit no-common-video-codec state: remove only video while
