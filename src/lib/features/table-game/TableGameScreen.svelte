@@ -52,10 +52,23 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
+		/** What goes over a seat's token: the player's face, in a room's call (SeatCamera). */
+		face?: Snippet<[seat: number, covers: boolean]>;
 		testid: string;
 	}
 
-	let { name, status, phase, seats, onseat, centre, turn, views = [], testid }: Props = $props();
+	let {
+		name,
+		status,
+		phase,
+		seats,
+		onseat,
+		centre,
+		turn,
+		views = [],
+		face,
+		testid
+	}: Props = $props();
 
 	type Subject = 'game' | 'more';
 	// A game's views never change while it is played.
@@ -159,7 +172,7 @@
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
 					<div class="ring" style:--seats={seats.length}>
-						<SeatRing {seats} {onseat} testid="table-seat">
+						<SeatRing {seats} {onseat} {face} testid="table-seat">
 							{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
 						</SeatRing>
 					</div>

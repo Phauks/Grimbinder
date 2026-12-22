@@ -90,6 +90,11 @@ export class IdbGameStore implements GameStore {
 		return listSavedGames(await done(tx.objectStore(GAMES).getAll()));
 	}
 
+	async ids(): Promise<string[]> {
+		const tx = (await this.#open()).transaction(GAMES, 'readonly');
+		return (await done(tx.objectStore(GAMES).getAllKeys())) as string[];
+	}
+
 	async delete(gameId: string): Promise<void> {
 		const tx = (await this.#open()).transaction(GAMES, 'readwrite');
 		tx.objectStore(GAMES).delete(gameId);

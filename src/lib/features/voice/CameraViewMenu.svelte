@@ -3,6 +3,8 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import CallSwitch from './CallSwitch.svelte';
+	import { gameCallOf } from './game-call.svelte.ts';
 	import {
 		CAMERA_VIEWS,
 		FACE_SHAPES,
@@ -22,6 +24,9 @@
 	 * their frame ("circles or squares/rectangles of the original video"). Each view is its own
 	 * layout fed the same faces, so a new view is one more choice. Remembered on this device.
 	 */
+	const gameCall = gameCallOf();
+	// A game with no Storyteller has no pane for these: whoever opened the room finds them here.
+	const switches = $derived(gameCall?.holdsSwitches ? gameCall.call : undefined);
 	let open = $state(false);
 	let anchor = $state<HTMLElement>();
 	const seats = $derived(callSettings.current.view === 'seats');
@@ -38,6 +43,7 @@
 >
 <Popover bind:open {anchor} title={t('voice.call.views')}>
 	<div class="faces-panel" data-testid="call-faces-panel">
+		{#if switches}<CallSwitch call={switches} />{/if}
 		<ChoiceGroup
 			label={t('voice.call.where')}
 			layout="joined"

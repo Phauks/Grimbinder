@@ -17,13 +17,14 @@
 		/** How many games the list shows (unreadable ones too), for a Clear all in the page header. */
 		onCount?: (count: number) => void;
 	} = $props();
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { SavedGameSummary, UnreadableGame } from '#lib/core/engine/index.ts';
 	import { exportHref } from '#lib/features/history/export-hash.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { forgetGame } from './forget-game.ts';
+	import { arrivedGames } from './sync/arrived-games.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -94,7 +95,11 @@
 		}
 		loaded = true;
 	}
-	onMount(() => void refresh());
+	$effect(() => {
+		// Again whenever the account brings games.
+		void arrivedGames.count;
+		untrack(() => void refresh());
+	});
 
 	const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 

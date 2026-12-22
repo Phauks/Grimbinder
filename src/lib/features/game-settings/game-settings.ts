@@ -13,7 +13,8 @@
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
 import {
 	DAY_SECONDS_PER_ALIVE_MAX,
-	DAY_SECONDS_PER_ALIVE_MIN
+	DAY_SECONDS_PER_ALIVE_MIN,
+	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import type { Preferences } from '#lib/ui/preferences.ts';
 
@@ -31,6 +32,8 @@ export interface GameSettings {
 	phoneVotes?: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
+	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
+	timerMinutes: number;
 	/** The bag draw's choices. */
 	requireName: boolean;
 	holdToReveal: boolean;
@@ -55,6 +58,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
 		timerPerPlayer: prefs.timerPerPlayer,
+		timerMinutes: prefs.timerMinutes,
 		requireName: prefs.requireName,
 		holdToReveal: prefs.holdToReveal,
 		tileOrderRandom: prefs.tileOrderRandom,
@@ -97,6 +101,8 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 			(seconds as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (seconds as number)
 				: fallback.timerPerPlayer,
+		timerMinutes:
+			r.timerMinutes === undefined ? fallback.timerMinutes : timerMinutesOf(r.timerMinutes),
 		requireName: bool(r.requireName, fallback.requireName),
 		holdToReveal: bool(r.holdToReveal, fallback.holdToReveal),
 		tileOrderRandom: bool(r.tileOrderRandom, fallback.tileOrderRandom),
