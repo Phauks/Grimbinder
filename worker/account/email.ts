@@ -12,6 +12,8 @@
  * The link in the email is built from the address the request came in on (routes.ts), so the
  * only domain-specific value here is `EMAIL_FROM`.
  */
+import { SITE_URL } from '../../src/lib/core/brand.ts';
+import { SWEEP_DAYS, UNUSED_YEARS } from '../../src/lib/features/account/unused-accounts.ts';
 import type { EmailDelivery } from '../../src/lib/features/account/account-protocol.ts';
 import { shell } from '../../src/lib/i18n/messages/en/shell.ts';
 
@@ -87,6 +89,21 @@ export function emailChangedNotice(to: string, newEmail: string): Email {
 			'This address can no longer be used to sign in to it.',
 			'',
 			`If you did not do this, use "Report an issue" in ${APP_NAME} to tell us.`
+		].join('\n')
+	};
+}
+
+/** An account nobody used for two years: it goes unless someone signs in (time-limits.ts). */
+export function unusedAccountEmail(to: string): Email {
+	return {
+		to,
+		subject: `Your account at ${APP_NAME} will be deleted in ${SWEEP_DAYS} days`,
+		text: [
+			`Nobody has used your account at ${APP_NAME} for ${UNUSED_YEARS} years, so it will be deleted in ${SWEEP_DAYS} days, with everything saved to it.`,
+			'',
+			`To keep it, sign in once: ${SITE_URL}/account`,
+			'',
+			'If you no longer want it, you do not need to do anything.'
 		].join('\n')
 	};
 }

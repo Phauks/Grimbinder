@@ -27,7 +27,7 @@ export async function signInWithCode(
 	await expect(create.or(emailCode).first()).toBeVisible();
 	const creating = await create.isVisible();
 	if (creating) {
-		await scope.getByText('I accept the Privacy policy', { exact: true }).tap();
+		await scope.getByText('I am 13 or over and accept the Privacy policy', { exact: true }).tap();
 		await create.tap();
 	} else {
 		await emailCode.tap();

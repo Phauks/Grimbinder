@@ -6,6 +6,7 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { FILES_PATH } from './account-files.ts';
 import type {
+	ConfirmAdultRequest,
 	ApiError,
 	DeviceSession,
 	DocKind,
@@ -125,6 +126,10 @@ export const accountApi = {
 		call<UserResponse>('/api/account/username', 'PUT', { username }).then((r) => r.user),
 	setIcon: (icon: string | null) =>
 		call<UserResponse>('/api/account/icon', 'PUT', { icon }).then((r) => r.user),
+	confirmAdult: () =>
+		call<UserResponse>('/api/account/adult', 'PUT', {
+			adult: true
+		} satisfies ConfirmAdultRequest).then((r) => r.user),
 	setPassword: (password: string) =>
 		call<UserResponse>('/api/account/password', 'PUT', { password }).then((r) => r.user),
 	/** Everything stored for the account, for "Download my data". */

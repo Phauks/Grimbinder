@@ -75,8 +75,13 @@ export const account = {
 	'account.privacy.creating': 'To create your account, accept the Privacy policy.',
 	'account.privacy.signIn': 'Before you sign in, accept the Privacy policy.',
 	'account.privacy.read': 'Read the Privacy policy',
-	'account.privacy.accept': 'I accept the Privacy policy',
+	'account.privacy.accept': 'I am 13 or over and accept the Privacy policy',
 	'account.privacy.declined': 'Signing in needs the Privacy policy accepted.',
+	// Asked once, before an account's first public game.
+	'account.adult.title': 'Are you 18 or over?',
+	'account.adult.body':
+		'Public games are played with people you don’t know, so they are for adults. Your account keeps your answer.',
+	'account.adult.confirm': 'I am 18 or over',
 	'account.offline': 'You are offline.',
 	'account.firstSync.title': "Add this device's data to your account?",
 	'account.firstSync.text': 'Nothing is deleted from this device or your account.',
@@ -142,7 +147,7 @@ export const account = {
 	'account.import.done': { one: '{count} item imported', other: '{count} items imported' },
 	'account.data.delete': 'Delete account',
 	'account.data.deleteLine':
-		'Deletes your account, your profile scripts, friends and Workshop items, and signs out every device. Games and scripts saved on this device stay.',
+		'Deletes your account, your profile scripts, friends, Workshop items and reports, and signs out every device. Games and scripts saved on this device stay.',
 	'account.data.workshopGoes': {
 		one: 'Your {count} Workshop item is taken down. Copies people downloaded stay on their devices.',
 		other:

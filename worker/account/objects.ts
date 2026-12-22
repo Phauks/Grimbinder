@@ -82,6 +82,11 @@ export function userStub(env: AccountEnv, userId: string): DurableObjectStub<Acc
 	return accounts(env).user(userId);
 }
 
+/** Whether the account said it is 18 or over, which Public games need (Trevor, 2026-12-22). */
+export async function isAdult(env: AccountEnv, userId: string): Promise<boolean> {
+	return (await userStub(env, userId).profile())?.adult === true;
+}
+
 /** The record of one email address: its sign-in codes and which account it belongs to. */
 export function emailStub(env: AccountEnv, email: string): DurableObjectStub<AccountEmail> {
 	return accounts(env).address(normaliseEmail(email) ?? email);
