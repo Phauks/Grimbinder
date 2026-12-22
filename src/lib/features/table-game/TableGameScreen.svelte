@@ -120,7 +120,7 @@
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
-						<ThemePanel bands={['icons', 'colours']} />
+						<ThemePanel bands={['text', 'icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
 							<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
@@ -185,7 +185,7 @@
 	.title {
 		flex: 1;
 		min-width: 0;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.title > * {
 		overflow: hidden;

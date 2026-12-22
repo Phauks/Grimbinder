@@ -42,7 +42,7 @@
 	onclick={run.onclick}
 >
 	<Icon name={run.icon} />
-	<span>{run.text}</span>
+	<span data-tight>{run.text}</span>
 </button>
 
 <style>

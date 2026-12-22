@@ -45,7 +45,7 @@
 	.mark[data-kind='player'] {
 		width: 85%;
 		font-size: 0.45em;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 	}
 	.emoji {
 		font-size: 1.2em;
