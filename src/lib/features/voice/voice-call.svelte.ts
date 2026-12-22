@@ -29,6 +29,8 @@ import {
 	shouldCaptureRoomVideo,
 	videoLayerScale,
 	updateVideoSenderLayerScale,
+	observeVideoDimensions,
+	type VideoDimensionsState,
 	type LocalVideoCodecCapabilities,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
@@ -230,9 +232,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
 	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
 	#videoOrientationTimer: ReturnType<typeof setInterval> | undefined;
-	#videoOrientationPending: string | undefined;
-	#videoOrientationSamples = 0;
-	#videoOrientationApplied: string | undefined;
+	#videoDimensions: VideoDimensionsState = { samples: 0 };
 	#encoderStatsPending = false;
 	#runtimeRejectedCodecs = new Set<VideoCodec>();
 	#runtimeCodecRecoveryAttempted = false;
@@ -728,9 +728,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#videoOrientationTimer !== undefined) clearInterval(this.#videoOrientationTimer);
 		this.#encoderStatsTimer = undefined;
 		this.#videoOrientationTimer = undefined;
-		this.#videoOrientationPending = undefined;
-		this.#videoOrientationSamples = 0;
-		this.#videoOrientationApplied = undefined;
+		this.#videoDimensions = { samples: 0 };
 		this.#cpuLimitedSamples = 0;
 		this.#stableVp8Samples = 0;
 	}
@@ -739,7 +737,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#encoderStatsTimer !== undefined || !this.#senders.video) return;
 		const initialSettings = this.#senders.video.track?.getSettings();
 		if (initialSettings?.width && initialSettings.height)
-			this.#videoOrientationApplied = `${initialSettings.width}x${initialSettings.height}`;
+			this.#videoDimensions = { applied: `${initialSettings.width}x${initialSettings.height}`, samples: 0 };
 		// MediaStreamTrack has no dependable cross-browser orientation-change event. Poll its
 		// current settings: the Media Capture spec requires getSettings() to reflect rotated
 		// output dimensions on systems that automatically rotate camera frames.
@@ -834,25 +832,15 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const { width, height } = track.getSettings();
 		if (!width || !height) return;
 		const dimensions = `${width}x${height}`;
-		if (dimensions === this.#videoOrientationApplied) {
-			this.#videoOrientationPending = undefined;
-			this.#videoOrientationSamples = 0;
-			return;
-		}
-		if (dimensions === this.#videoOrientationPending) this.#videoOrientationSamples += 1;
-		else {
-			this.#videoOrientationPending = dimensions;
-			this.#videoOrientationSamples = 1;
-		}
+		const observation = observeVideoDimensions(this.#videoDimensions, width, height);
+		this.#videoDimensions = observation.state;
 		// Require two consecutive readings to avoid reacting to a transient camera reconfigure.
-		if (this.#videoOrientationSamples < 2) return;
+		if (!observation.shouldApply) return;
 		this.#encoderStatsPending = true;
 		try {
 			await updateVideoSenderLayerScale(sender, width, height, PICTURES);
 			if (pc === this.#pc && sender === this.#senders.video) {
-				this.#videoOrientationApplied = dimensions;
-				this.#videoOrientationPending = undefined;
-				this.#videoOrientationSamples = 0;
+				this.#videoDimensions = { applied: dimensions, samples: 0 };
 			}
 		} catch {
 			// Keep the call alive if a browser cannot update simulcast parameters mid-call.
