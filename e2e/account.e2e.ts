@@ -3,7 +3,7 @@ import { openMenu, openSettingsDialog } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
-import { previewCode, signInWithCode as signInWith } from './sign-in.ts';
+import { newUsername, previewCode, signInWithCode as signInWith } from './sign-in.ts';
 
 // Local runs use the preview email sender: no email is sent and the code is shown on screen.
 const homebrew = [
@@ -69,10 +69,16 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	);
 	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
 	const create = page.getByRole('button', { name: 'Create account' });
-	await expect(create).toBeDisabled();
 	await page
 		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
 		.tap();
+	await expect(create).toBeDisabled();
+	// And picks a username (Trevor, 2026-12-22), by the same rules as changing one.
+	const username = newUsername();
+	const naming = page.getByLabel('Username', { exact: true });
+	await naming.fill('no spaces');
+	await expect(create).toBeDisabled();
+	await naming.fill(username);
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.
 	const field = page.getByLabel(`Code sent to ${email}`);
@@ -83,6 +89,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	await page.getByRole('button', { name: 'Clear code' }).tap();
 	await field.fill(await previewCode(page));
 	await expect(page.getByTestId('account-email')).toHaveText(email);
+	await expect(page.getByTestId('account-username')).toHaveText(username);
 	await expect(page.getByRole('alertdialog', { name: 'Privacy policy' })).toHaveCount(0);
 	await signOut(page);
 
@@ -126,20 +133,26 @@ test('a sign-in link signs in and keeps its token out of the address', async ({
 }) => {
 	const email = uniqueEmail('link');
 	await page.goto('/account');
-	const link = await page.evaluate(async (address) => {
-		const response = await fetch('/api/auth/start', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email: address })
-		});
-		return (await response.json()).preview.link as string;
-	}, email);
+	const username = newUsername();
+	const link = await page.evaluate(
+		async (asked) => {
+			const response = await fetch('/api/auth/start', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(asked)
+			});
+			return (await response.json()).preview.link as string;
+		},
+		{ email, username }
+	);
 	expect(new URL(link).search).toBe('');
 	// Like tapping the link in an email: it opens in a new tab of the same browser.
 	const opened = await context.newPage();
 	await opened.goto(link);
 	await acceptPrivacy(opened);
 	await expect(opened.getByTestId('account-email')).toHaveText(email);
+	// The username was picked before the email was sent, so the link's account has it too.
+	await expect(opened.getByTestId('account-username')).toHaveText(username);
 	expect(opened.url()).not.toContain('signin=');
 });
 
@@ -498,7 +511,6 @@ test('the account id is a chain of words that stays when the username and email 
 	// Shown on the page, with no way to edit it.
 	await expect(page.getByTestId('account-id')).toHaveText(id);
 	await expect(page.getByRole('button', { name: 'Copy account ID' })).toBeVisible();
-	await expect(page.getByTestId('account-username')).toHaveText('None');
 
 	// A unique username, changed at any time.
 	const name = `ann${Date.now().toString(36)}`;
@@ -526,11 +538,20 @@ test('the account id is a chain of words that stays when the username and email 
 
 	// The old address no longer signs in to this account: it makes a new one.
 	await signOut(page);
+	await page.getByLabel('Email address').fill(email);
+	await page.getByRole('button', { name: 'Next' }).tap();
+	// Usernames are unique, ignoring case: a taken one is said before a code is sent.
+	await page.getByLabel('Username', { exact: true }).fill(name.toUpperCase());
+	await page
+		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.tap();
+	await page.getByRole('button', { name: 'Create account' }).tap();
+	await expect(
+		page.getByRole('status').filter({ hasText: 'That username is taken.' })
+	).toBeVisible();
 	await signInWithCode(page, email);
 	expect(await idOf()).not.toBe(id);
-	await expect(page.getByTestId('account-username')).toHaveText('None');
-
-	// Usernames are unique, ignoring case.
+	// So does changing it.
 	await page.getByRole('button', { name: 'Change username' }).tap();
 	await naming.getByLabel('Username').fill(name.toUpperCase());
 	await naming.getByRole('button', { name: 'Confirm' }).tap();
@@ -570,11 +591,11 @@ test('Profile in the menu shows who is signed in, and Account opens its settings
 
 test('my data downloads with the account name and the time in its file name', async ({ page }) => {
 	await signInWithCode(page, uniqueEmail('export'));
-	const id = await page.getByTestId('account-id').textContent();
+	const name = await page.getByTestId('account-username').textContent();
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Download my data' }).tap();
 	expect((await download).suggestedFilename()).toMatch(
-		new RegExp(`^${BRAND.fileSlug}-${id}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json$`)
+		new RegExp(`^${BRAND.fileSlug}-${name}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json$`)
 	);
 });
 

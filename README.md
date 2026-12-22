@@ -76,6 +76,7 @@ Joins count against the room join limit (60 a minute per address, `wrangler.json
 Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds and deploys straight from this repository, so there is no deploy workflow or API token in GitHub:
 
 - `main` is the one branch (Trevor, 2026-12-18): every change lands on it through a pull request, and every push to it deploys production. The `grim-games` Worker's build command is `if [ "$WORKERS_CI_BRANCH" = main ]; then npm run build; else echo "Skipped: only main builds"; fi` and its deploy command `npx wrangler deploy`;
+- the end of each of those builds puts its app files in the `grim-games-build-files` bucket (`scripts/keep-build-files.ts`), so the old version and the new can hand out each other's while the deploy arrives (`worker/kept-build-files.ts`);
 - the shared data Worker `grim-games-data` deploys from `main` too, with `npx wrangler deploy -c wrangler.data.jsonc`;
 - other branches build and deploy nothing. The `previews` block in `wrangler.jsonc` is kept for a [Worker Preview](https://developers.cloudflare.com/workers/previews/) made by hand (`npx wrangler preview`), which gets its own URL and its own Durable Object storage on the same Worker.
 
