@@ -8,6 +8,7 @@ import { befriend, liveRoom, sendRequest, signedIn, unique } from './friends.ts'
 import { theMenu } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
+import { FRIEND_SCRIPTS_API } from '../src/lib/features/friends/friend-scripts-protocol.ts';
 import { paneButton } from './players.ts';
 
 // Friends (plan F1): two accounts, each in its own browser, find each other by username.
@@ -77,6 +78,27 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 	await expect(ann.page.getByTestId('friend-list-none')).toBeVisible();
 	await bob.page.reload();
 	await expect(bob.page.getByTestId('friend-list-none')).toBeVisible();
+});
+
+// The scripts sent to someone load after the page shows; the line that said so was shorter than
+// "None", so Add friend moved as it was tapped and the tap did nothing.
+test('Add friend stays where it is while the lists above it load', async ({ browser }) => {
+	const { page } = await signedIn(browser, 'ann');
+	let answer = () => {};
+	const held = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(`**${FRIEND_SCRIPTS_API}`, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto('/friends');
+	await expect(page.getByTestId('friend-list-none')).toBeVisible();
+	await expect(page.getByTestId('friend-scripts-none')).toHaveCount(0);
+	const add = page.getByRole('button', { name: 'Add friend' });
+	const top = (await add.boundingBox())!.y;
+	answer();
+	await expect(page.getByTestId('friend-scripts-none')).toBeVisible();
+	expect((await add.boundingBox())!.y).toBe(top);
+	await page.context().close();
 });
 
 test('a block is silent, and hiding from search stops new requests', async ({ browser }) => {

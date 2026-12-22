@@ -1176,15 +1176,14 @@
 	}
 	/* The board page's scroll lock is in GrimoirePage: a board inside a scrolling page (the
 	   final grimoire on a phone, Public Town) leaves that page free to scroll. */
-	/* Mirrors the corner's script name, bottom right above the reminder bank, with the same
-	   halo and no band (Trevor, 2026-10-28). */
+	/* Mirrors the corner's script name, bottom right above the reminder bank (Trevor,
+	   2026-10-28). */
 	.fair-play {
 		position: absolute;
 		right: var(--edge-right, var(--space-1));
 		bottom: var(--edge-bottom, var(--space-1));
 		z-index: var(--z-above);
 		max-width: 40%;
-		text-shadow: 0 0 0.3em var(--surface);
 		pointer-events: none;
 	}
 	.strip-measure {
