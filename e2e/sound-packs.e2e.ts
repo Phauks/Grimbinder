@@ -139,6 +139,7 @@ test("a pack on the Workshop is heard on its page, then used for the game's mome
 		name: file.name,
 		about: 'Bells for the evening.',
 		tags: [],
+		ai: [],
 		notes: 'First version.',
 		access: 'everyone',
 		needs: [],

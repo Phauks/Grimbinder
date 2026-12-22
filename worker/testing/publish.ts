@@ -15,6 +15,7 @@ export async function publish(author: Device, extra: Record<string, unknown> = {
 		about: '',
 		game: 'botc',
 		tags: [],
+		ai: [],
 		notes: '',
 		access: 'everyone',
 		needs: [],

@@ -19,6 +19,7 @@ import { isObject } from '#lib/core/data/validate.ts';
 import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
 import { isItemId } from './item-id.ts';
 import { plainText } from './plain-text.ts';
+import { type AiPart, type AiStatement, readAiParts } from './workshop-ai.ts';
 import type { WorkshopIssues } from './workshop-issues.ts';
 import {
 	readName,
@@ -129,6 +130,8 @@ export interface WorkshopPublish {
 	game?: string;
 	players?: WorkshopPlayers;
 	tags: WorkshopTag[];
+	/** What of it AI made; empty when no AI was used. Every publish says. */
+	ai: AiPart[];
 	/** What's new in this version. */
 	notes: string;
 	/** Who it shows to; kept as it is when someone who doesn't manage the item publishes. */
@@ -162,6 +165,8 @@ export interface WorkshopItem {
 	game?: string;
 	players?: WorkshopPlayers;
 	tags: WorkshopTag[];
+	/** Whether AI was used to make it; left out for one published before Publish asked. */
+	ai?: AiStatement;
 	/** The author's username when they last published. */
 	author: string;
 	/** The newest version for everyone: whole numbers, one more for each version published. */
@@ -295,6 +300,7 @@ export type WorkshopAction =
 	| 'share'
 	| 'release'
 	| 'code'
+	| 'ai'
 	| 'remove'
 	| 'hide';
 
@@ -318,7 +324,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|ai|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -463,8 +469,10 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	const notes = plainText(body.notes, MAX_NOTES);
 	if (!kind || !name || about === undefined || notes === undefined) return undefined;
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
+	const ai = readAiParts(body.ai);
 	const access = readAccess(body.access);
-	if (!access || (body.beta !== undefined && typeof body.beta !== 'boolean')) return undefined;
+	if (!ai || !access || (body.beta !== undefined && typeof body.beta !== 'boolean'))
+		return undefined;
 	// A beta is a version of something people already have.
 	if (body.beta === true && body.id === undefined) return undefined;
 
@@ -517,6 +525,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		...(typeof game === 'string' ? { game } : {}),
 		...(players ? { players } : {}),
 		tags: tags as WorkshopTag[],
+		ai,
 		notes,
 		access,
 		...(body.beta === true ? { beta: true } : {}),

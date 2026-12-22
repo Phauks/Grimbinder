@@ -3,6 +3,7 @@
  * words and the Kind, Game and Tags drop-downs, then sorted by a column.
  */
 import { foldForSearch } from '#lib/core/text/fold.ts';
+import { type AiUse, aiUse } from './workshop-ai.ts';
 import {
 	WORKSHOP_KINDS,
 	tagsOf,
@@ -26,6 +27,8 @@ export interface WorkshopFilter {
 	tags: readonly WorkshopTag[];
 	/** A character type, as the engine names it, in one game: Characters' Type drop-down. */
 	type?: { game: string; type: string };
+	/** What the item says about AI. */
+	ai?: AiUse;
 }
 
 /**
@@ -68,6 +71,7 @@ export function filterItems(
 		if (filter.type && (item.type !== filter.type.type || item.game !== filter.type.game)) {
 			return false;
 		}
+		if (filter.ai && aiUse(item.ai) !== filter.ai) return false;
 		if (words.length === 0) return true;
 		const haystack = foldForSearch(
 			[item.name, item.author, ...item.tags, gameName(itemGame(item))].join('\n')

@@ -81,6 +81,7 @@ describe('publishing', () => {
 			about: '',
 			game: 'botc',
 			tags: [],
+			ai: [],
 			notes: '',
 			access: 'everyone' as const,
 			needs: [],
@@ -281,6 +282,7 @@ describe('private sharing and beta versions', () => {
 			about: '',
 			game: 'botc',
 			tags: [],
+			ai: [],
 			notes: '',
 			access: 'everyone',
 			needs: [],
@@ -367,5 +369,44 @@ describe('private sharing and beta versions', () => {
 		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(404);
 		await share(author, later, { access: 'people' });
 		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(200);
+	});
+});
+
+describe('whether AI was used', () => {
+	const said = async (id: string) =>
+		((await (await new Device().get(itemPath(id))).json()) as WorkshopPage).item.ai;
+
+	it('every publish says, and who works on the item may change it', async () => {
+		const author = await signedIn('ai@example.com', 'Candid');
+		const other = await signedIn('ai-other@example.com', 'Aiother');
+		expect((await publish(author, { ai: undefined })).status).toBe(400);
+		const { id } = await published(author, { ai: ['pictures', 'words'] });
+		expect(await said(id)).toEqual({ parts: ['words', 'pictures'] });
+		expect((await other.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(404);
+		expect((await author.post(itemPath(id, 'ai'), { parts: ['code'] })).status).toBe(400);
+		expect((await author.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(200);
+		expect(await said(id)).toEqual({ parts: [] });
+		// A beta says it for everyone once it is released.
+		await published(author, { id, ai: ['rules'], beta: true });
+		expect(await said(id)).toEqual({ parts: [] });
+		await author.post(itemPath(id, 'release'), { version: 2 });
+		expect(await said(id)).toEqual({ parts: ['rules'] });
+	});
+
+	it("an admin's correction stays, whatever its author says or publishes", async () => {
+		const author = await signedIn('ai-false@example.com', 'Aifalse');
+		const { id } = await published(author);
+		await published(author, { id, beta: true });
+		const admin = await signedIn(ADMIN_EMAIL);
+		expect((await admin.post(itemPath(id, 'ai'), { parts: ['words'] })).status).toBe(200);
+		const corrected = { parts: ['words'], admin: true };
+		expect(await said(id)).toEqual(corrected);
+		expect((await author.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(404);
+		await author.post(itemPath(id, 'release'), { version: 2 });
+		expect(await said(id)).toEqual(corrected);
+		expect(await published(author, { id })).toMatchObject({ version: 3 });
+		expect(await said(id)).toEqual(corrected);
+		expect((await admin.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(200);
+		expect(await said(id)).toEqual({ parts: [], admin: true });
 	});
 });

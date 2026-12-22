@@ -130,6 +130,8 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.aiUse': 'Whether AI was used',
+	'showcase.aiUseLine': 'Each Workshop item says if AI helped make it, and Search filters by it.',
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',

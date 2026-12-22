@@ -23,6 +23,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ItemFiles from './ItemFiles.svelte';
+	import AiFact from './AiFact.svelte';
 	import AuthorLink from './AuthorLink.svelte';
 	import CollectDialog from './CollectDialog.svelte';
 	import ItemFeedback from './ItemFeedback.svelte';
@@ -350,6 +351,14 @@
 		<dd>{date(i.published)}</dd>
 		<dt>{t('workshop.fact.downloads')}</dt>
 		<dd class="num" data-testid="workshop-downloads">{intl.number(i.downloads)}</dd>
+		<dt>{t('workshop.ai')}</dt>
+		<dd>
+			<AiFact
+				item={i}
+				mayChange={account.admin || (page?.role !== undefined && !i.ai?.admin)}
+				onChanged={load}
+			/>
+		</dd>
 		<dt>{t('workshop.fact.tags')}</dt>
 		<dd>
 			{#if i.tags.length === 0}
