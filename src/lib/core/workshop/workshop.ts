@@ -19,6 +19,12 @@ import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-fil
 import { isItemId } from './item-id.ts';
 import { plainText } from './plain-text.ts';
 import type { WorkshopIssues } from './workshop-issues.ts';
+import {
+	readName,
+	type WorkshopInvitation,
+	type WorkshopPerson,
+	type WorkshopRole
+} from './workshop-people.ts';
 import type { WorkshopReviews } from './workshop-reviews.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
@@ -138,6 +144,8 @@ export interface WorkshopPublish {
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
 export interface WorkshopPublishRequest extends WorkshopPublish {
 	checksum: string;
+	/** A new item goes up as this team, which the account is on; as the account when left out. */
+	as?: string;
 }
 
 /** One item, as Search lists it. */
@@ -179,6 +187,8 @@ export interface WorkshopVersion {
 	notes: string;
 	/** Its file is still kept, so it can be downloaded. */
 	kept: boolean;
+	/** Who published it: the owner or someone who works on the item. Unset on older versions. */
+	by?: string;
 	/** The checksum of its file and tests (`workshopChecksum`), while they are kept. */
 	checksum?: string;
 }
@@ -192,11 +202,13 @@ export interface WorkshopPage {
 	needs: WorkshopItem[];
 	/** The signed-in account has it among their favourites. */
 	favourite: boolean;
-	/** The signed-in account published it. */
-	mine: boolean;
+	/** What the signed-in account is to it; left out for anyone who doesn't work on it. */
+	role?: WorkshopRole;
+	/** Its collaborators; those who haven't accepted yet only for whoever may invite. */
+	people: WorkshopPerson[];
 	reviews: WorkshopReviews;
 	issues: WorkshopIssues;
-	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
+	/** An admin hid it after a report: only who works on it and admins see its page, and nobody can download it. */
 	hidden: boolean;
 }
 
@@ -222,10 +234,17 @@ export interface WorkshopDownload {
 	checksum: string;
 }
 
-/** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
+/** `GET /api/workshop/mine`: what the signed-in account published, works on and favourited. */
 export interface WorkshopMine {
 	published: WorkshopItem[];
+	/** Other accounts' items it works on, as a collaborator or on their team. */
+	shared: WorkshopItem[];
 	favourites: string[];
+	/** The teams it is on, by username, which it may publish as. */
+	teams: string[];
+	invitations: WorkshopInvitation[];
+	/** Who accepted working on each published item, by item id: whom it can be handed over to. */
+	collaborators: Record<string, string[]>;
 }
 
 export type WorkshopPublishResult =
@@ -239,7 +258,15 @@ export function workshopItemHref(id: string): string {
 
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
 export type WorkshopAction =
-	'download' | 'file' | 'connector' | 'favourite' | 'review' | 'remove-review' | 'remove' | 'hide';
+	| 'download'
+	| 'file'
+	| 'connector'
+	| 'favourite'
+	| 'review'
+	| 'remove-review'
+	| 'people'
+	| 'remove'
+	| 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
 const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
@@ -261,7 +288,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -441,6 +468,9 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
+	const as = readName(body.as);
+	// Only a new item chooses whose it is; a new version stays its owner's.
+	if (body.as !== undefined && (!as || body.id !== undefined)) return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -455,7 +485,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
-		checksum: body.checksum
+		checksum: body.checksum,
+		...(as ? { as } : {})
 	};
 }
 

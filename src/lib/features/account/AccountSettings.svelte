@@ -12,7 +12,14 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import { loadMine, myPublished } from '#lib/features/workshop/workshop-publish.svelte.ts';
+	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
+	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
+	import { changePeople } from '#lib/features/workshop/workshop-api.ts';
+	import {
+		loadMine,
+		myItems,
+		myPublished
+	} from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
@@ -188,7 +195,11 @@
 			toast(t('account.import.done', { count: plan.add.length }));
 		});
 
+	/** Who takes over which Workshop item, by its id. */
+	let handOvers = $state.raw<Record<string, string>>({});
+
 	function askDelete(): void {
+		handOvers = {};
 		confirmDelete = true;
 		void loadMine();
 	}
@@ -196,6 +207,11 @@
 
 	const deleteAccount = () =>
 		act(async () => {
+			// First, so an item that can't be handed over stops the delete rather than going with it.
+			for (const [id, name] of Object.entries(handOvers)) {
+				await changePeople(id, { action: 'hand-over', name });
+				handOvers = Object.fromEntries(Object.entries(handOvers).filter(([other]) => other !== id));
+			}
 			await accountApi.deleteAccount();
 			confirmDelete = false;
 			account.forget();
@@ -348,6 +364,9 @@
 						</div>
 					</PageSection>
 
+					<!-- Who publishes as this account, such as a studio's (Trevor, 2026-12-22). -->
+					<TeamCard />
+
 					<PageSection title={t('account.data.title')} card>
 						<div class="rows">
 							<SettingRow
@@ -440,10 +459,12 @@
 	<!-- Their Workshop items are taken down with the account (Trevor, 2026-12-18); copies people
 	     downloaded stay on their devices. -->
 	{#if published.length}
-		<p>{t('account.data.workshopGoes', { count: published.length })}</p>
-		<ul class="published" data-testid="delete-workshop-items">
-			{#each published as item (item.id)}<li>{item.name}</li>{/each}
-		</ul>
+		<p>
+			{published.some((item) => myItems.collaborators(item.id).length)
+				? t('account.data.workshopHandOver')
+				: t('account.data.workshopGoes', { count: published.length })}
+		</p>
+		<HandOverList items={published} bind:chosen={handOvers} />
 	{/if}
 </ConfirmDialog>
 
@@ -505,9 +526,6 @@
 		overflow-wrap: anywhere;
 	}
 	.delete-line {
-		margin: 0 0 var(--space-3);
-	}
-	.published {
 		margin: 0 0 var(--space-3);
 	}
 	/* The file picker opens from the Import data button. */

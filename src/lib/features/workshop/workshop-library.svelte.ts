@@ -303,6 +303,24 @@ export function workshopItemOf(
 	return undefined;
 }
 
+/**
+ * The Workshop item the Library's row `itemKey` was downloaded as: a row's key ends with what
+ * its kind keeps it by. A collaborator's Publish makes a new version of it.
+ */
+export function workshopItemAt(kind: WorkshopKind, itemKey: string): string | undefined {
+	return Object.entries(downloads).find(
+		([, entry]) => entry.kind === kind && itemKey.endsWith(`:${entry.ref}`) && present(entry)
+	)?.[0];
+}
+
+/** The copy downloaded as item `id` was just published from here as `version`: it is that one now. */
+export function publishedFromHere(id: string, version: number): void {
+	const entry = downloads[id];
+	if (!entry) return;
+	downloads = { ...downloads, [id]: { ...entry, version } };
+	writeStored(KEY, downloads);
+}
+
 /** One item this device downloaded and still has: its id, kind, version and whether it is kept. */
 export interface LibraryDownload {
 	id: string;

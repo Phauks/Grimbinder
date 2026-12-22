@@ -31,7 +31,7 @@
 	<div class="buttons">
 		<Button
 			icon={page.reviews.mine ? 'edit' : 'recommend'}
-			disabled={page.mine || page.hidden}
+			disabled={page.role !== undefined || page.hidden}
 			onclick={onReview}
 			>{page.reviews.mine ? t('workshop.review.yours') : t('workshop.review.button')}</Button
 		>

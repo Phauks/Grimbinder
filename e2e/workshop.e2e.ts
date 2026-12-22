@@ -132,7 +132,8 @@ test('an author publishes, others download and favourite, needs come along', asy
 		'First version.'
 	]);
 	expect(page.body.needs.map((n: { id: string }) => n.id)).toEqual([gameId]);
-	expect(page.body).toMatchObject({ favourite: false, mine: false });
+	expect(page.body).toMatchObject({ favourite: false, people: [] });
+	expect(page.body).not.toHaveProperty('role');
 
 	const download = await post(player.page, `/api/workshop/items/${ruleId}/download`);
 	expect(download.body).toMatchObject({ id: ruleId, version: 2, file: { id: 'silent-wolves' } });
@@ -1175,7 +1176,15 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	};
 	expect(mine.published).toEqual([expect.objectContaining({ id, version: 2 })]);
 
-	// Favourites and taking down stay with the signed-in person.
+	// Favourites, people and taking down stay with the signed-in person.
+	expect(mine).toMatchObject({ teams: [], invitations: [], collaborators: {} });
+	expect(
+		(
+			await limited.post(`/api/workshop/items/${id}/people`, {
+				data: { action: 'invite', name: 'anyone' }
+			})
+		).status()
+	).toBe(403);
 	expect(
 		(await limited.post(`/api/workshop/items/${id}/favourite`, { data: { on: true } })).status()
 	).toBe(403);
@@ -1534,4 +1543,191 @@ test('a collection is made, published and subscribed to, and brings what is adde
 	await page.getByRole('button', { name: 'Subscribed', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toBeVisible();
 	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
+});
+
+/** Accepts or declines an invitation on My items. */
+async function answerInvitation(page: Page, name: string, answer: 'Accept' | 'Decline') {
+	await page.goto('/workshop/mine');
+	const row = page.getByTestId('workshop-invitations').getByRole('listitem').filter({
+		hasText: name
+	});
+	await row.getByRole('button', { name: answer }).tap();
+	await expect(row).toHaveCount(0);
+}
+
+// Collaborators (Trevor, 2026-12-18: "allow for multiple people to be contributors and
+// collaborators on a workshop item"; mockups-9 A, 2026-12-22: people accept first).
+test('a collaborator accepts, publishes a version, is handed the item and lets the other leave', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Shared Rule', testInfo);
+	const owner = await signedIn(browser, 'owner');
+	const helper = await signedIn(browser, 'helper');
+	const made = await post(owner.page, '/api/workshop/publish', quietRule('shared-rule', name, []));
+	const id = made.body.id as string;
+	const version = { ...quietRule('shared-rule', name, []), id, notes: 'Fixed the count.' };
+
+	await owner.page.goto(`/workshop/${id}`);
+	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
+	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
+	await people.getByLabel('Username').fill('nobody-has-this-name');
+	await people.getByRole('button', { name: 'Invite' }).tap();
+	await expect(owner.page.getByText('Nobody by that username can be invited.')).toBeVisible();
+	await people.getByLabel('Username').fill(helper.username);
+	await people.getByRole('button', { name: 'Invite' }).tap();
+	const row = people.getByRole('listitem').filter({ hasText: helper.username });
+	await expect(row).toContainText('Invited');
+
+	// Until they accept, nobody else sees their name and they can't publish.
+	expect((await get(helper.page, `/api/workshop/items/${id}`)).body.people).toEqual([]);
+	expect((await post(helper.page, '/api/workshop/publish', version)).body).toEqual({
+		ok: false,
+		reason: 'not-yours'
+	});
+
+	await answerInvitation(helper.page, name, 'Accept');
+	await expect(helper.page.getByTestId('workshop-table')).toContainText(name);
+	expect((await post(helper.page, '/api/workshop/publish', version)).body).toMatchObject({
+		ok: true,
+		version: 2
+	});
+
+	// Its page names both, and who published each version; taking it down stays the owner's.
+	await helper.page.goto(`/workshop/${id}`);
+	await expect(helper.page.getByTestId('workshop-collaborators')).toHaveText(helper.username);
+	await expect(helper.page.getByRole('link', { name: owner.username })).toBeVisible();
+	await openTab(helper.page, 'Versions');
+	const latest = helper.page.getByTestId('workshop-versions').getByRole('listitem').first();
+	await expect(latest).toContainText(helper.username);
+	await expect(helper.page.getByRole('button', { name: `Take down ${name}` })).toHaveCount(0);
+	expect((await post(helper.page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
+	expect(
+		(
+			await post(helper.page, `/api/workshop/items/${id}/people`, {
+				action: 'hand-over',
+				name: helper.username
+			})
+		).status
+	).toBe(404);
+
+	// Handed over: the helper owns it, and the old owner is a collaborator who may leave.
+	await owner.page.reload();
+	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
+	await row.getByRole('button', { name: 'Hand over' }).tap();
+	await owner.page
+		.getByRole('alertdialog', { name: `Hand ${name} over to ${helper.username}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	const old = people.getByRole('listitem').filter({ hasText: owner.username });
+	await expect(old).toContainText('Collaborator');
+	await expect(row).toContainText('Owner');
+	await old.getByRole('button', { name: 'Leave' }).tap();
+	await owner.page
+		.getByRole('alertdialog', { name: `Stop working on ${name}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(people).toHaveCount(0);
+	await expect(owner.page.getByRole('button', { name: 'Collaborators' })).toHaveCount(0);
+	expect((await get(helper.page, `/api/workshop/items/${id}`)).body).toMatchObject({
+		item: { author: helper.username, version: 2 },
+		role: 'owner',
+		people: []
+	});
+});
+
+// Team accounts (Trevor, 2026-12-19: "Publish keys plus team accounts"; mockups-9 A).
+test('a team member publishes as the team, and manages what it published', async ({
+	browser
+}, testInfo) => {
+	const title = runName('Team Rule', testInfo);
+	const team = await signedIn(browser, 'studio');
+	const { page, username } = await signedIn(browser, 'member');
+
+	await team.page.goto('/account');
+	await team.page.getByRole('button', { name: 'Members' }).tap();
+	const members = team.page.getByRole('dialog', { name: `${team.username}’s team` });
+	await members.getByLabel('Username').fill(username);
+	await members.getByRole('button', { name: 'Invite' }).tap();
+	await expect(members.getByRole('listitem').filter({ hasText: username })).toContainText(
+		'Invited'
+	);
+
+	const file = quietRule('team-rule', title, []);
+	const asTeam = { ...file, as: team.username };
+	expect((await post(page, '/api/workshop/publish', asTeam)).body.ok).toBe(false);
+	await answerInvitation(page, team.username, 'Accept');
+
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'team-rule.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(file.file))
+	});
+	const opened = page
+		.getByRole('dialog', { name: title })
+		.or(page.getByRole('region', { name: title }));
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${title}` });
+	const as = publish.getByRole('combobox', { name: 'Publish as' });
+	await expect(as).toHaveText(new RegExp(username));
+	await pickOption(page, as, team.username);
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	await expect(page.getByRole('link', { name: team.username })).toBeVisible();
+	await expect(page.getByRole('button', { name: `Take down ${title}` })).toBeVisible();
+	const id = page.url().split('/').pop()!;
+	expect((await get(team.page, '/api/workshop/mine')).body.published).toMatchObject([
+		{ id, author: team.username }
+	]);
+
+	// Leaving the team, on the Account page: its items are no longer theirs to change.
+	await page.goto('/account');
+	await page.getByRole('button', { name: `Leave ${team.username}` }).tap();
+	await page
+		.getByRole('alertdialog', { name: `Stop working on ${team.username}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page.getByText(`You publish as ${team.username}`)).toHaveCount(0);
+	expect((await post(page, `/api/workshop/items/${id}/remove`)).status).toBe(404);
+});
+
+// Deleting an account takes its items down, unless one is handed over first (Trevor, 2026-12-18:
+// "Delete them, offer hand-over first").
+test('deleting an account hands an item over to its collaborator and takes the rest down', async ({
+	browser
+}, testInfo) => {
+	const names = [runName('Kept Rule', testInfo), runName('Gone Rule', testInfo)];
+	const owner = await signedIn(browser, 'leaver');
+	const helper = await signedIn(browser, 'heir');
+	const ids: string[] = [];
+	for (const name of names) {
+		const made = await post(owner.page, '/api/workshop/publish', quietRule('a-rule', name, []));
+		ids.push(made.body.id as string);
+	}
+	const invite = { action: 'invite', name: helper.username };
+	expect((await post(owner.page, `/api/workshop/items/${ids[0]}/people`, invite)).body.ok).toBe(
+		true
+	);
+	await answerInvitation(helper.page, names[0], 'Accept');
+
+	await owner.page.goto('/account');
+	await owner.page.getByRole('button', { name: 'Delete account' }).tap();
+	const confirm = owner.page.getByRole('alertdialog', { name: 'Delete your account?' });
+	const items = confirm.getByTestId('delete-workshop-items');
+	await expect(items.getByRole('listitem')).toHaveCount(2);
+	await expect(items.getByRole('combobox')).toHaveCount(1);
+	await pickOption(owner.page, items.getByRole('combobox'), helper.username);
+	const phrase = await confirm.getByTestId('confirm-phrase').innerText();
+	await confirm.getByRole('textbox').fill(phrase);
+	await confirm.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(owner.page.getByTestId('account-email')).toHaveCount(0);
+
+	expect((await get(helper.page, `/api/workshop/items/${ids[0]}`)).body).toMatchObject({
+		item: { author: helper.username },
+		role: 'owner',
+		people: []
+	});
+	expect((await get(helper.page, `/api/workshop/items/${ids[1]}`)).status).toBe(404);
 });

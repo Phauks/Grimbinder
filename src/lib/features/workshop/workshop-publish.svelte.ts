@@ -21,6 +21,7 @@ import {
 	type WorkshopPublishResult,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
@@ -41,9 +42,21 @@ let mine = $state.raw<WorkshopMine | undefined>();
 class MineLoad {
 	status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 	error = $state('');
-	/** What this account published, newest change first; empty until loaded. */
-	get items(): WorkshopItem[] {
-		return mine?.published ?? [];
+	/** What this account published or works on, newest change first; empty until loaded. */
+	readonly items = $derived(
+		[...(mine?.published ?? []), ...(mine?.shared ?? [])].sort((a, b) => b.updated - a.updated)
+	);
+	/** The invitations it hasn't answered. */
+	get invitations(): readonly WorkshopInvitation[] {
+		return mine?.invitations ?? [];
+	}
+	/** The teams it may publish as. */
+	get teams(): readonly string[] {
+		return mine?.teams ?? [];
+	}
+	/** Who one of its items can be handed over to. */
+	collaborators(id: string): readonly string[] {
+		return mine?.collaborators[id] ?? [];
 	}
 }
 export const myItems = new MineLoad();
@@ -62,15 +75,20 @@ export async function loadMine(): Promise<void> {
 	}
 }
 
-/** What this account published, once `loadMine` has run (Delete account lists them). */
+/** What this account itself published, once `loadMine` has run (Delete account lists them). */
 export function myPublished(): readonly WorkshopItem[] | undefined {
 	return mine?.published;
 }
 
-/** The Workshop item the Library item `itemKey` was published as, while this account has it. */
-export function publishedItem(itemKey: string): WorkshopItem | undefined {
-	const id = fromItems[itemKey];
-	return id ? mine?.published.find((item) => item.id === id) : undefined;
+/**
+ * The Workshop item that Publish on the Library item `itemKey` makes a new version of: the one
+ * it was published as here, else the one it was downloaded as (`from`), while this account
+ * published it or works on it.
+ */
+export function publishedItem(itemKey: string, from?: string): WorkshopItem | undefined {
+	const find = (id: string | undefined) =>
+		id === undefined ? undefined : myItems.items.find((item) => item.id === id);
+	return find(fromItems[itemKey]) ?? find(from);
 }
 
 /**
@@ -95,21 +113,29 @@ async function sharedFile(item: WorkshopPublish): Promise<unknown> {
 	return revisioned && isObject(checked.file) ? stampRevision(checked.file) : checked.file;
 }
 
-/** Publishes `item` from the Library item `itemKey`; its Workshop id. */
-export async function publishItem(itemKey: string, item: WorkshopPublish): Promise<string> {
+/**
+ * Publishes `item` from the Library item `itemKey`, a new one as the team `as` when given; its
+ * Workshop id and version.
+ */
+export async function publishItem(
+	itemKey: string,
+	item: WorkshopPublish,
+	as?: string
+): Promise<{ id: string; version: number }> {
 	const file = await sharedFile(item);
 	const checksum = await workshopChecksum(file, item.tests);
 	const result = await call<WorkshopPublishResult>(WORKSHOP_PUBLISH_API, 'POST', {
 		...item,
 		file,
-		checksum
+		checksum,
+		...(as ? { as } : {})
 	} satisfies WorkshopPublishRequest);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
 	fromItems = { ...fromItems, [itemKey]: result.id };
 	// Storage blocked: it is published; the next Publish here starts a new item.
 	writeStored(KEY, fromItems);
 	await loadMine();
-	return result.id;
+	return { id: result.id, version: result.version };
 }
 
 account.onChange(() => {
