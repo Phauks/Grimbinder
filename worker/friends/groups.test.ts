@@ -22,9 +22,10 @@ async function group(name: string) {
 		await signedIn(`bob-${name}@example.com`, `bob-${name}`),
 		await signedIn(`cat-${name}@example.com`, `cat-${name}`)
 	];
-	const { code } = (await (
-		await post(ann, 'create', { name })
-	).json()) as Extract<GroupChangeResponse, { ok: true }>;
+	const { code } = (await (await post(ann, 'create', { name })).json()) as Extract<
+		GroupChangeResponse,
+		{ ok: true }
+	>;
 	for (const other of [bob, cat]) {
 		await post(other, 'join', { code });
 		await post(ann, 'approve', { code, id: other.id });
@@ -64,9 +65,10 @@ describe('a group whose owner goes', () => {
 
 	it('is deleted with nobody left in it, and for everyone when its owner says so', async () => {
 		const alone = await signedIn('alone@example.com', 'alone-owner');
-		const { code } = (await (
-			await post(alone, 'create', { name: 'Alone' })
-		).json()) as Extract<GroupChangeResponse, { ok: true }>;
+		const { code } = (await (await post(alone, 'create', { name: 'Alone' })).json()) as Extract<
+			GroupChangeResponse,
+			{ ok: true }
+		>;
 		await post(alone, 'leave', { code });
 		expect(await (await post(alone, 'join', { code })).json()).toMatchObject({
 			ok: false,

@@ -35,7 +35,7 @@ import { normaliseRoomCode } from '../../src/lib/core/sync/room-code.ts';
 import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rules/join-rules.ts';
 import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
-import type { FriendGroup } from './group.ts';
+import type { FriendGroup, GroupInfo } from './group.ts';
 import { unlistFromGroup } from '../schedule-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
@@ -82,6 +82,33 @@ async function groupGames(env: FriendsEnv, code: string, now: number): Promise<G
 	});
 }
 
+/** One of the account's groups, as a member of it sees it. */
+async function memberView(
+	env: FriendsEnv,
+	accountId: string,
+	code: string,
+	info: GroupInfo,
+	now: number
+): Promise<GroupSummary> {
+	const group = friendGroup(env, code);
+	const owner = info.owner === accountId;
+	const [rules, notifies, games] = await Promise.all([
+		group.rules(),
+		group.notifies(accountId),
+		groupGames(env, code, now)
+	]);
+	return {
+		code,
+		name: info.name,
+		owner,
+		members: info.members,
+		games,
+		...(owner && info.requests ? { requests: info.requests } : {}),
+		...(notifies ? { notify: true as const } : {}),
+		...(rules ? { rules } : {})
+	};
+}
+
 /** The account's groups, oldest first, then those it asked to join; one gone is forgotten. */
 export async function accountGroups(env: FriendsEnv, accountId: string): Promise<GroupSummary[]> {
 	const book = friendBook(env, accountId);
@@ -95,18 +122,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 				await book.dropGroup(code);
 				return undefined;
 			}
-			const owner = info.owner === accountId;
-			const rules = await group.rules();
-			return {
-				code,
-				name: info.name,
-				owner,
-				members: info.members,
-				games: await groupGames(env, code, now),
-				...(owner && info.requests ? { requests: info.requests } : {}),
-				...((await group.notifies(accountId)) ? { notify: true as const } : {}),
-				...(rules ? { rules } : {})
-			};
+			return memberView(env, accountId, code, info, now);
 		}),
 		// Asked to join (plan M119): approved, it moves to the account's groups; declined, or
 		// the group gone, the request is forgotten.
@@ -115,15 +131,7 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 			const info = await group.info();
 			if (info && (await group.isMember(accountId))) {
 				await book.addGroup(code, now);
-				const rules = await group.rules();
-				return {
-					code,
-					name: info.name,
-					owner: false,
-					members: info.members,
-					games: await groupGames(env, code, now),
-					...(rules ? { rules } : {})
-				};
+				return memberView(env, accountId, code, info, now);
 			}
 			if (!info || !(await group.hasAsked(accountId))) {
 				await book.dropGroup(code);

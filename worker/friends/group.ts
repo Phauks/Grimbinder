@@ -46,6 +46,10 @@ export class FriendGroup extends DurableObject {
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.createTables();
+	}
+
+	private createTables(): void {
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS info (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -265,6 +269,8 @@ export class FriendGroup extends DurableObject {
 	async erase(): Promise<string[]> {
 		const ids = [...(await this.members()), ...(await this.requests()).map((r) => r.id)];
 		await this.ctx.storage.deleteAll();
+		// The tables come back, so a later look at the code finds no group rather than failing.
+		this.createTables();
 		return ids;
 	}
 }
