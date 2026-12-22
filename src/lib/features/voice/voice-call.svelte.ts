@@ -7,11 +7,12 @@
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
-import type {
-	IncomingTrack,
-	LocalTrack,
-	VoiceClientMessage,
-	VoiceServerMessage
+import {
+	FULL_OFFER,
+	type IncomingTrack,
+	type LocalTrack,
+	type VoiceClientMessage,
+	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
@@ -49,7 +50,6 @@ const UNAVAILABLE: Record<
 	full: 'This call has no room for more spectators.',
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
-
 const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
@@ -745,6 +745,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				});
 				return;
 			case 'voice-offer':
+				if (message.sdp.length > FULL_OFFER) return this.keeper.signal({ type: 'connection-full' });
 				this.#queue(async () => {
 					const pc = this.#pc;
 					if (!pc) return;
