@@ -493,9 +493,8 @@ export async function retryVoiceCleanup(
 		return;
 	}
 	if (off) {
-		const state = await loadSfu(host.ctx);
-		const failed = await cleanupRetiring(host.ctx, sfu, state);
-		await notePullCleanupRetry(host.ctx, failed);
+		// Room shutdown is a full session retirement, not merely a transcription stop.
+		await retireAll(host, sfu);
 	} else {
 		await serial(host.ctx, async () => {
 			const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
