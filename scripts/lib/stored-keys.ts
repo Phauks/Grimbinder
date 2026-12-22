@@ -93,6 +93,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
+	'grim-games:call-volumes:v1': {
+		home: 'device',
+		why: 'how loud each person is on this device, by their id in one room'
+	},
 	'grim-games:kept-transcripts:v1': {
 		home: 'device',
 		why: 'transcript lines this device heard, kept after a game only when the Storyteller chose'
