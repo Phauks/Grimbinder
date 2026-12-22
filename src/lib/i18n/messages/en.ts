@@ -47,6 +47,7 @@ import { achievements } from '#lib/i18n/messages/en/achievements.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
+import { admin } from '#lib/i18n/messages/en/admin.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -67,6 +68,7 @@ export const en = {
 	...picker,
 	...errors,
 	...reports,
+	...admin,
 	...room,
 	...share,
 	...show,
