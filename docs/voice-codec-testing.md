@@ -65,10 +65,11 @@ Sample periodically and compare deltas, not lifetime counters. The current pure 
 separates `qualityLimitationReason: cpu` from `bandwidth`, and its hysteresis helper requires
 three consecutive CPU-limited samples before recommending a codec downgrade. Missing samples
 reset the streak. The client now samples `RTCPeerConnection.getStats()` every five seconds while
-connected. After three consecutive CPU-limited samples it first reduces simulcast bitrate, frame
-rate, and resolution. If overload persists on VP9/AV1 and VP8 is available, it reports that codec
-as unsuitable; the room removes it from that publisher's send list and renegotiates the next common
-codec. Network-limited samples do not trigger a codec downgrade. First reduce the publishing profile
+connected. After three consecutive CPU-limited samples it applies a two-stage profile ladder:
+first 75% of the current bitrate, at most 12 fps, and at least 1.5x downscaling; then 50% of the
+reduced bitrate, at most 8 fps, and at least 2x downscaling. If overload persists after both steps
+on VP9/AV1 and VP8 is available, it reports that codec as unsuitable; the room removes it from
+that publisher's send list and renegotiates the next common codec. Network-limited samples do not trigger a codec downgrade. First reduce the publishing profile
 (frame rate/resolution/bitrate); if overload persists, request the next codec the room can
 negotiate. A publisher cannot independently change codec while the room is on a single shared
 codec. Per-publisher codec choice becomes possible only with a later multi-codec publication and
