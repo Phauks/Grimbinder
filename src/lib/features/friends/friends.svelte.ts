@@ -30,15 +30,28 @@ let error = $state('');
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
 let generation = 0;
 
-async function update(load: () => Promise<FriendsResponse>): Promise<void> {
+/** Bumped by every change made here, so a list asked for before one never replaces its answer. */
+let changes = 0;
+
+/** What a change answered: the newest list there is. */
+function changed(next: FriendsResponse): void {
+	changes++;
+	data = next;
+	error = '';
+}
+
+async function update(ask: () => Promise<FriendsResponse>, isChange = true): Promise<void> {
 	const started = generation;
+	const before = changes;
+	const late = () => started !== generation || (!isChange && before !== changes);
 	try {
-		const next = await load();
-		if (started !== generation) return;
+		const next = await ask();
+		if (late()) return;
+		if (isChange) return changed(next);
 		data = next;
 		error = '';
 	} catch (e) {
-		if (started !== generation) return;
+		if (late()) return;
 		error = e instanceof Error ? e.message : String(e);
 		if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
 		throw e;
@@ -60,12 +73,13 @@ export const friends = {
 	},
 	load(): Promise<void> {
 		if (account.status !== 'signed-in') return Promise.resolve();
-		return update(() => call<FriendsResponse>(FRIENDS_API)).catch(() => {});
+		return update(() => call<FriendsResponse>(FRIENDS_API), false).catch(() => {});
 	},
 	/** Asks the account with this username; the answer says whether it worked. */
 	async request(username: string): Promise<RequestResponse> {
+		const started = generation;
 		const answer = await call<RequestResponse>(FRIEND_REQUESTS_API, 'POST', { username });
-		if (answer.ok) data = answer.friends;
+		if (answer.ok && started === generation) changed(answer.friends);
 		return answer;
 	},
 	/**
@@ -92,7 +106,7 @@ export const friends = {
 	/** Declines an invite; it goes from the list at once. */
 	async dismissInvite(id: number): Promise<void> {
 		await call(FRIEND_INVITE_DISMISS_API, 'POST', { id });
-		if (data) data = { ...data, invites: data.invites?.filter((invite) => invite.id !== id) };
+		if (data) changed({ ...data, invites: data.invites?.filter((invite) => invite.id !== id) });
 	},
 	/** Shows friends this account's presence, or hides it (plan F5). */
 	setShowPresence(show: boolean): Promise<void> {
