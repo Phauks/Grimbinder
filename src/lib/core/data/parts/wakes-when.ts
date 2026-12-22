@@ -28,6 +28,9 @@ import { specPart, type PartValue, partWords } from './part.ts';
  * - `nightAfterDay`: only on the night after this day, day 1 being the day after the first
  *   night (the Juggler learns on the night after the first day,
  *   https://wiki.bloodontheclocktower.com/Juggler);
+ * - `typeDied`: once a player of one of these character types, not its own player, has died
+ *   (the Dream Wolf sleeps until another Werewolf dies,
+ *   https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles);
  * - `becameToday`: only when its player became this character since the most recent New day,
  *   so never on the first night (the Damsel's step shows the Minions a Damsel made mid-game;
  *   on the first night Minion info shows them, https://wiki.bloodontheclocktower.com/Damsel).
@@ -47,6 +50,7 @@ export const wakesWhen = partWords(
 			noneMarked: TOKEN,
 			markedDied: TOKEN,
 			nightAfterDay: COUNT,
+			typeDied: typesOf(CHARACTER_TYPES),
 			becameToday: T
 		}),
 		(value, path, issues) => {
@@ -55,6 +59,7 @@ export const wakesWhen = partWords(
 				issues.add(`${path}.diedTonight.characters`, 'missing');
 			}
 			if (value.diedToday?.types.length === 0) issues.add(`${path}.diedToday.types`, 'missing');
+			if (value.typeDied?.length === 0) issues.add(`${path}.typeDied`, 'missing');
 			if (Object.keys(value).length === 0) issues.add(path, 'no condition');
 			return issues.list.length > before ? undefined : value;
 		}
@@ -104,6 +109,10 @@ export const wakesWhen = partWords(
 		},
 		nightAfterDay: {
 			label: 'Only the night after day'
+		},
+		typeDied: {
+			label: 'Once one of these has died',
+			about: 'Character types. Its own player does not count.'
 		},
 		becameToday: {
 			label: 'Became this character today'

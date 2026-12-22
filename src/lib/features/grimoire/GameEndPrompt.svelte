@@ -115,7 +115,7 @@
 		if (grimoire.characterAsk) return;
 		shown = ends;
 		winner = suggestedWinner(ends);
-		alsoWon = ownWinners(game, characters);
+		alsoWon = ownWinners(game, characters, winner);
 		open = true;
 	});
 

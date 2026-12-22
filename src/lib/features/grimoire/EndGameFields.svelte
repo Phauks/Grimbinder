@@ -59,15 +59,15 @@
 
 	/** A Winner option: a team, or a team and the players who win too (`team:seatId,seatId`). */
 	const winners = $derived.by(() => {
-		const own = ownWinners(game, characters);
 		return [
-			...winningTeamIds(linkedTeams(game, characters).map((l) => l.team)).flatMap((team) =>
-				[
+			...winningTeamIds(linkedTeams(game, characters).map((l) => l.team)).flatMap((team) => {
+				const own = ownWinners(game, characters, team);
+				return [
 					own,
 					...joinsWinners(game, characters, team).map((id) => [...own, id]),
 					...(own.length > 0 ? [[]] : [])
-				].map((also) => ({ value: winnerKey(team, also), label: alignmentLabel(team) }))
-			),
+				].map((also) => ({ value: winnerKey(team, also), label: alignmentLabel(team) }));
+			}),
 			{ value: 'none', label: 'Not recorded' }
 		];
 	});

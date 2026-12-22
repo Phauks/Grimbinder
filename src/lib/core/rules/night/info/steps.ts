@@ -27,6 +27,7 @@ import { nightAnswer } from './answers.ts';
 import { type NightToday } from './answer-groups.ts';
 import { markedSeats } from './answer-groups.ts';
 import { type InfoPicker, infoPicker } from './picker.ts';
+import { typeStepSeats } from '#lib/core/rules/night/type-step.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
 /** Data a night step carries: worked-out answers, pickers or death checks, one per waking player. */
@@ -74,7 +75,8 @@ export function nightStepInfo(
  * The players who wake for a character's step: those whose token is that character, or, for a
  * character whose answer wakes the players it marks (`answers.wakes: 'marked'`), each player
  * carrying one of its reminders (the Duchess's visitors,
- * https://wiki.bloodontheclocktower.com/Duchess).
+ * https://wiki.bloodontheclocktower.com/Duchess). One whose step is its whole type's
+ * (`typeNightStep`) wakes every player of the type.
  */
 export function characterStepSeats(
 	game: Game,
@@ -83,7 +85,10 @@ export function characterStepSeats(
 ): SeatId[] {
 	if (rulesFor(game, characterId, characters)?.answers?.wakes === 'marked')
 		return markedSeats(game, characterId);
-	return game.seating.filter((s) => game.seats[s].characterId === characterId);
+	return (
+		typeStepSeats(game, characterId, characters) ??
+		game.seating.filter((s) => game.seats[s].characterId === characterId)
+	);
 }
 
 /** Whether a character's step wakes the players it marks rather than a holder. */
