@@ -9,6 +9,8 @@ import {
 	type WorkshopList,
 	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
+import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
+import type { WorkshopWritten } from './workshop.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
 
@@ -136,5 +138,41 @@ describe('taking an item down', () => {
 		expect(await listed()).not.toContain(id);
 		const page = (await (await keeper.get(`${ITEMS}/${kept.id}`)).json()) as WorkshopPage;
 		expect(page.item.favourites).toBe(0);
+	});
+});
+
+describe('reviews and issues', () => {
+	it('what someone wrote is in their copy of their data, and goes with their account', async () => {
+		const author = await signedIn('reviewed@example.com', 'Reviewed');
+		const reader = await signedIn('reader@example.com', 'Reader');
+		const { id } = await published(author);
+		await reader.post(itemPath(id, 'review'), { recommend: false, text: 'Too short', version: 1 });
+		await reader.post(issuePath(id), { title: 'Typo', text: 'In the name', version: 1 });
+		await reader.post(issuePath(id, 1, 'reply'), { text: 'And the notes' });
+
+		const mine = (await (await reader.get('/api/account/export')).json()) as {
+			workshop: WorkshopWritten;
+		};
+		expect(mine.workshop.reviews).toMatchObject([{ item: id, text: 'Too short' }]);
+		expect(mine.workshop.issues).toMatchObject([
+			{ item: id, issue: 1, title: 'Typo', text: 'In the name' },
+			{ item: id, issue: 1, text: 'And the notes' }
+		]);
+
+		expect((await reader.delete('/api/account')).status).toBe(200);
+		const page = (await (await author.get(itemPath(id))).json()) as WorkshopPage;
+		expect(page.reviews.count).toBe(0);
+		expect(page.issues.list).toEqual([]);
+	});
+
+	it('an author reviews nothing of their own', async () => {
+		const author = await signedIn('self@example.com', 'Self');
+		const { id } = await published(author);
+		const answer = await author.post(itemPath(id, 'review'), {
+			recommend: true,
+			text: '',
+			version: 1
+		});
+		expect(answer.ok).toBe(false);
 	});
 });
