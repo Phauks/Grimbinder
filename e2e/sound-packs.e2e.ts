@@ -140,7 +140,7 @@ test("a pack on the Workshop is heard on its page, then used for the game's mome
 		about: 'Bells for the evening.',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file,
 		checksum: await workshopChecksum(file)

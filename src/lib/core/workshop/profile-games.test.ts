@@ -15,7 +15,7 @@ const item = (name: string, more: Partial<WorkshopItem> = {}): WorkshopItem => (
 	published: 0,
 	downloads: 0,
 	favourites: 0,
-	listed: true,
+	access: 'everyone',
 	needs: [],
 	...more
 });

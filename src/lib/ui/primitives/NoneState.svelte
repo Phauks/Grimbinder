@@ -10,7 +10,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
-	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class'> {
+	interface Props extends Omit<HTMLAttributes<HTMLElement>, 'class' | 'children'> {
 		/** The element: `li` inside a list, `td` inside a table row, `span` inline. */
 		as?: 'p' | 'li' | 'div' | 'span' | 'td';
 		/** The word alone, no row height or inset: inside a value, a cell or a line of text. */

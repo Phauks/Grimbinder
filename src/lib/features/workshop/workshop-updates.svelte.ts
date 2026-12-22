@@ -3,11 +3,12 @@
  * newer version, each on Latest or kept at its version ("allow version locking, or just
  * setting to 'latest'"). Update all updates those on Latest.
  */
-import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { newestFor, type WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { downloadItem, fetchItemPage } from './workshop-api.ts';
 import {
 	addDownload,
+	followsBeta,
 	isKept,
 	libraryDownloads,
 	libraryVersion
@@ -42,20 +43,21 @@ class Updates {
 			await workshopList.load(true);
 			const listed = new Map(workshopList.items.map((item) => [item.id, item]));
 			// A listed item's page is fetched only when it has a newer version (for its notes);
-			// an unlisted one's always, as the list doesn't hold it.
+			// an unlisted one's or one on its beta always, as the list doesn't hold those.
 			const checks = libraryDownloads()
-				.filter((d) => (listed.get(d.id)?.version ?? Infinity) > d.version)
+				.filter((d) => followsBeta(d.id) || (listed.get(d.id)?.version ?? Infinity) > d.version)
 				.map(async (d): Promise<UpdateRow | undefined> => {
 					const page = await fetchItemPage(d.id);
-					if (!page || page.item.version <= d.version) return undefined;
-					const newest = page.versions.find((v) => v.version === page.item.version);
+					if (!page) return undefined;
+					const newest = newestFor(page, followsBeta(d.id));
+					if (newest <= d.version) return undefined;
 					return {
 						id: d.id,
 						kind: d.kind,
 						name: page.item.name,
 						have: d.version,
-						newest: page.item.version,
-						notes: newest?.notes ?? ''
+						newest,
+						notes: page.versions.find((v) => v.version === newest)?.notes ?? ''
 					};
 				});
 			this.rows = (await Promise.all(checks))
@@ -81,7 +83,7 @@ class Updates {
 					await addDownload(need.kind, await downloadItem(need.id));
 				}
 			}
-			await addDownload(row.kind, await downloadItem(id));
+			await addDownload(row.kind, await downloadItem(id, row.newest));
 			this.rows = this.rows.filter((r) => r.id !== id);
 		} finally {
 			this.busy = new Set([...this.busy].filter((b) => b !== id));
