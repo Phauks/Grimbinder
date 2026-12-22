@@ -66,6 +66,81 @@ export function setVideoCodecPreference(
 	return true;
 }
 
+
+export interface VideoEncoderAssessment {
+	codec: VideoCodec;
+	supported: boolean;
+	smooth: boolean;
+	powerEfficient: boolean;
+	/** Whether this device should publish this codec at the requested profile. */
+	suitable: boolean;
+	reason: 'unsupported' | 'not-smooth' | 'not-power-efficient' | 'suitable' | 'unknown';
+}
+
+export interface VideoEncodingProfile {
+	width: number;
+	height: number;
+	bitrate: number;
+	framerate: number;
+}
+
+/** Small structural surface keeps the assessment testable across differing DOM lib versions. */
+export interface VideoMediaCapabilities {
+	encodingInfo?: (configuration: unknown) => Promise<{
+		supported: boolean;
+		smooth: boolean;
+		powerEfficient: boolean;
+	}>;
+}
+
+/**
+ * Asks the browser whether a concrete WebRTC encoding profile is supported and sustainable.
+ * This is advisory: browser implementations may return optimistic values before runtime data
+ * exists, so live WebRTC stats must still be used to detect overload.
+ */
+export async function assessVideoEncoder(
+	codec: VideoCodec,
+	profile: VideoEncodingProfile,
+	mediaCapabilities: VideoMediaCapabilities | undefined =
+		typeof navigator !== 'undefined' ? navigator.mediaCapabilities : undefined
+): Promise<VideoEncoderAssessment> {
+	const unknown = (reason: VideoEncoderAssessment['reason']): VideoEncoderAssessment => ({
+		codec, supported: false, smooth: false, powerEfficient: false, suitable: false, reason
+	});
+	if (!mediaCapabilities?.encodingInfo) return unknown('unknown');
+	try {
+		const result = await mediaCapabilities.encodingInfo({
+			type: 'webrtc',
+			video: {
+				contentType: `video/${codec.toUpperCase()}`,
+				width: profile.width,
+				height: profile.height,
+				bitrate: profile.bitrate,
+				framerate: profile.framerate
+			}
+		});
+		if (!result.supported) return { codec, ...result, suitable: false, reason: 'unsupported' };
+		if (!result.smooth) return { codec, ...result, suitable: false, reason: 'not-smooth' };
+		if (!result.powerEfficient)
+			return { codec, ...result, suitable: false, reason: 'not-power-efficient' };
+		return { codec, ...result, suitable: true, reason: 'suitable' };
+	} catch {
+		return unknown('unknown');
+	}
+}
+
+/** Chooses the highest-priority codec that is both common and suitable for this publisher. */
+export function selectPublisherVideoCodec(
+	roomCodec: VideoCodec,
+	assessments: readonly VideoEncoderAssessment[],
+	preference: readonly VideoCodec[] = ['av1', 'vp9', 'vp8']
+): VideoCodec {
+	const byCodec = new Map(assessments.map((assessment) => [assessment.codec, assessment]));
+	return preference.find(
+		(codec) => codec === roomCodec && byCodec.get(codec)?.suitable
+	) ?? 'vp8';
+}
+
 /** Recognizes only the video codecs Grimbinder is considering. */
 export function supportedVideoCodecs(
 	capabilities: readonly CodecCapability[] | null | undefined
