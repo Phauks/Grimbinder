@@ -30,8 +30,10 @@
 					><CallFaceView {face} speaking={call.speaking.includes(face.id)} /></span
 				>{/each}
 		</div>{/if}
-	<TalkTitle {call} {talk} />
-	{#if wide.current}<p>{t('voice.talk.with', { names: talkNames(call, talk.others) })}</p>{/if}
+	<div class="words" data-on-board>
+		<TalkTitle {call} {talk} />
+		{#if wide.current}<p>{t('voice.talk.with', { names: talkNames(call, talk.others) })}</p>{/if}
+	</div>
 	<TalkBar {call} {talk} compact={!wide.current} />
 </div>
 
@@ -53,15 +55,19 @@
 	.tile {
 		inline-size: clamp(calc(2 * var(--tap-target)), 24cqmin, 24vmin);
 	}
-	p {
-		margin: 0;
-		text-align: center;
-	}
-	.talk {
+	.words {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-1);
+		color: var(--on-surface);
 		/* Over the script's logo. */
 		text-shadow:
 			0 0 0.4em var(--surface),
 			0 0 0.4em var(--surface);
+	}
+	p {
+		margin: 0;
+		text-align: center;
 	}
 	/* On a phone the ring's middle is above the board's, as the reminder tray is under it. */
 	@media (max-width: 40rem) {
