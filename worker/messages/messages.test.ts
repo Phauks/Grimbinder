@@ -2,6 +2,7 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import {
 	groupChatId,
+	groupOfChat,
 	MESSAGES_API,
 	MESSAGES_LIVE_API,
 	messageActionApi,
@@ -235,9 +236,42 @@ describe('a chat with several people', () => {
 });
 
 describe("a group's chat", () => {
+	/** A group whose members all said yes to its chat. */
+	async function groupChat(owner: Person, members: Person[]): Promise<string> {
+		const chat = groupChatId(await newGroup(owner, members));
+		for (const one of [owner, ...members]) await done(one, 'answer', { chat, join: true });
+		return chat;
+	}
+
+	it('takes in a member only when they say yes, and lets them leave it but not the group', async () => {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = groupChatId(await newGroup(ann, [ben]));
+		await done(ann, 'answer', { chat, join: true });
+		await say(ann, chat, 'Tables at six');
+		const [seen] = await list(ben);
+		expect(seen).toMatchObject({ id: chat, notJoined: true, unread: 0, members: 1 });
+		expect(seen.last).toBeUndefined();
+		expect((await act(ben, 'open', { chat })).status).toBe(404);
+		expect((await act(ben, 'send', { chat, text: 'Hi' })).status).toBe(404);
+		await done(ben, 'answer', { chat, join: true });
+		expect(await texts(ben, chat)).toEqual(['Tables at six']);
+		await done(ben, 'leave', { chat });
+		expect((await list(ben))[0]).toMatchObject({ id: chat, notJoined: true });
+	});
+
+	it('shows nothing from someone a member blocks', async () => {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		const { id: line } = await say(ann, chat, 'Hello');
+		expect((await act(ann, 'block', { chat, line })).status).toBe(404);
+		await done(ben, 'block', { chat, line });
+		expect(await texts(ben, chat)).toEqual([]);
+		expect((await list(ben))[0].last).toBeUndefined();
+	});
+
 	it('is for its members, friends or not, and for nobody else', async () => {
 		const [ann, ben, cat] = await Promise.all([newPerson(), newPerson(), newPerson()]);
-		const chat = groupChatId(await newGroup(ann, [ben]));
+		const chat = await groupChat(ann, [ben]);
 		expect((await list(ben))[0]).toMatchObject({
 			id: chat,
 			name: 'Cafe',
@@ -252,7 +286,7 @@ describe("a group's chat", () => {
 
 	it('lets its owner delete any line and turn the chat off', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
-		const chat = groupChatId(await newGroup(ann, [ben]));
+		const chat = await groupChat(ann, [ben]);
 		const { id: bens } = await say(ben, chat, 'Rude');
 		const { id: anns } = await say(ann, chat, 'Please stop');
 		expect((await act(ben, 'delete', { chat, line: anns })).status).toBe(404);
@@ -266,12 +300,17 @@ describe("a group's chat", () => {
 
 	it('is closed to someone removed, and goes with the group', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
-		const code = await newGroup(ann, [ben]);
-		const chat = groupChatId(code);
+		const chat = await groupChat(ann, [ben]);
+		const code = groupOfChat(chat)!;
 		await say(ben, chat, 'Hello');
 		await ann.post('/api/friends/groups/remove', { code, id: ben.id });
 		expect((await act(ben, 'open', { chat })).status).toBe(404);
 		expect(await texts(ann, chat)).toEqual(['Hello']);
+		// Back in the group, they say yes to its chat again.
+		await ben.post('/api/friends/groups/join', { code });
+		await ann.post('/api/friends/groups/approve', { code, id: ben.id });
+		await ben.get('/api/friends/groups');
+		expect((await list(ben))[0].notJoined).toBe(true);
 		await ann.post('/api/friends/groups/leave', { code });
 		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
 		expect((await stub.lines(0)).lines).toEqual([]);

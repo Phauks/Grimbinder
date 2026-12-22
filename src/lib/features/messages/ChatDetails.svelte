@@ -17,7 +17,7 @@
 
 	/**
 	 * Chat details: who is in it, how long its messages stay, and what this account may change:
-	 * add friends or leave with several people, or as a group's owner turn its chat off.
+	 * add friends, leave, or as a group's owner turn its chat off.
 	 */
 	interface Props {
 		open: boolean;
@@ -72,10 +72,12 @@
 					disabled={busy || people.length >= MAX_CHAT_PEOPLE}
 					onclick={onAdd}>{t('messages.add')}</Button
 				>
-				<Button icon="signOut" align="start" disabled={busy} onclick={onLeave}
-					>{t('messages.leave')}</Button
-				>
 			{/if}
+		{/if}
+		{#if chat.kind !== 'pair' && !chat.notJoined}
+			<Button icon="signOut" align="start" disabled={busy} onclick={onLeave}
+				>{t('messages.leave')}</Button
+			>
 		{/if}
 		<p class="muted">{t('messages.kept')}</p>
 	</div>

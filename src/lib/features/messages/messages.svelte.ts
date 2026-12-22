@@ -161,6 +161,17 @@ export const messages = {
 		readTo[chat] = at;
 		await act('read', { chat, at });
 	},
+	/** Blocks who wrote a line: their lines go from every chat here, and a chat of two leaves the list. */
+	async block(chat: string, line: string): Promise<void> {
+		await forNow(act<MessagesResponse>('block', { chat, line }), (answer) => {
+			opened = {};
+			keep(answer);
+		});
+		void friends.load();
+		if (shown && chats?.some((chat) => chat.id === shown && !chat.notJoined)) {
+			await messages.open(shown);
+		}
+	},
 	async answer(chat: string, join: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('answer', { chat, join }), keep);
 	},

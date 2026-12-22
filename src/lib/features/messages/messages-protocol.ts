@@ -37,6 +37,8 @@ export const MESSAGE_ACTIONS = [
 	'add',
 	/** `{ chat }`: leaves a chat with several people. */
 	'leave',
+	/** `{ chat, line }`: blocks who wrote a line, a friend or not. */
+	'block',
 	/** `{ chat, off }`: a group's owner turns its chat off, or on again. */
 	'switch'
 ] as const;
@@ -88,11 +90,13 @@ export interface AccountChat {
 	name: string;
 	/** Everyone else in it. For a group, none: only its owner sees who its members are. */
 	people: ChatPerson[];
-	/** How many are in it, you included. */
+	/** How many are in it, you included; for a group, how many joined its chat. */
 	members: number;
-	/** Those of `people` who were asked and haven't joined yet. */
+	/** Those of `people` who were asked and haven't joined yet; never sent for a group. */
 	waiting?: string[];
-	/** You were asked into it and haven't answered: nothing said in it is sent to you. */
+	/** You haven't said yes to it: nothing said in it is sent to you. */
+	notJoined?: true;
+	/** The friend who asked you into it. A group's members may join its chat without that. */
 	askedBy?: ChatPerson;
 	/** Its newest line, and who wrote it. */
 	last?: ChatLine;

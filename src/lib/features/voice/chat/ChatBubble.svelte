@@ -42,6 +42,8 @@
 		onEdit: (line: ChatLine) => void;
 		onHistory: (line: ChatLine) => void;
 		onReport: (line: ChatLine) => void;
+		/** Blocks who wrote it, in an account's chat. */
+		onBlock?: (line: ChatLine) => void;
 		/** Deletes the line for everyone, where this device may. */
 		onDelete?: (line: ChatLine) => void;
 		onQuote: (id: string) => void;
@@ -65,6 +67,7 @@
 		onEdit,
 		onHistory,
 		onReport,
+		onBlock,
 		onDelete,
 		onQuote
 	}: Props = $props();
@@ -112,7 +115,17 @@
 						label: t('reports.content'),
 						icon: 'report' as const,
 						onSelect: () => onReport(line)
-					}
+					},
+					...(onBlock
+						? [
+								{
+									value: 'block',
+									label: t('friends.block'),
+									icon: 'block' as const,
+									onSelect: () => onBlock(line)
+								}
+							]
+						: [])
 				]),
 		...(onDelete
 			? [

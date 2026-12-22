@@ -14,6 +14,7 @@ export function chatTitle(chat: AccountChat): string {
 
 function subtitle(chat: AccountChat): string {
 	if (chat.askedBy) return t('messages.askedYou', { name: nameOf(chat.askedBy) });
+	if (chat.kind === 'group' && chat.notJoined) return t('messages.groupNotJoined');
 	if (chat.kind === 'group') return t('messages.group', { count: chat.members });
 	if (chat.kind === 'pair') return t('messages.pair');
 	const waiting = new Set(chat.waiting);
@@ -37,7 +38,7 @@ export function conversationOf(
 		title: chatTitle(chat),
 		subtitle: subtitle(chat),
 		lines: shown,
-		canSend: !chat.closed && !chat.askedBy,
+		canSend: !chat.closed && !chat.notJoined,
 		unread: chat.askedBy ? 1 : chat.unread,
 		people: chat.kind === 'group' ? [...new Set(writers)] : chat.people.map((person) => person.id),
 		// A group keeps the group symbol, as its page has.

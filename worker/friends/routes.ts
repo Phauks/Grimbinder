@@ -265,6 +265,14 @@ async function friendState(
 	return { state: answer.outcome === 'friends' ? 'friends' : 'requested' };
 }
 
+/** Blocks another account, whoever checked that this one may: the friendship and requests end. */
+export async function blockAccount(env: BookEnv, me: string, other: string): Promise<void> {
+	await friendBook(env, me).block(other, Date.now());
+	const theirs = friendBook(env, other);
+	await theirs.drop(me);
+	await theirs.blockedBy(me, true);
+}
+
 /** Runs one action on another account already on this account's book. */
 async function act(env: FriendsEnv, accountId: string, action: string, other: string) {
 	const mine = friendBook(env, accountId);
@@ -283,9 +291,7 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
 			return theirs().drop(accountId);
 		case 'block':
-			await mine.block(other, now);
-			await theirs().drop(accountId);
-			return theirs().blockedBy(accountId, true);
+			return blockAccount(env, accountId, other);
 		case 'unblock':
 			await mine.unblock(other);
 			return theirs().blockedBy(accountId, false);

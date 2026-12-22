@@ -304,6 +304,12 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(id);
 	}
 
+	/** Who wrote a line sent from `since` on. */
+	async writerOf(id: number, since: number): Promise<string | undefined> {
+		const line = this.line(id);
+		return line && line.at >= since ? line.from : undefined;
+	}
+
 	/** Deletes a line, `me`'s own unless they may delete `any`. False when there was none. */
 	async deleteLine(me: string, id: number, any: boolean): Promise<boolean> {
 		const line = this.line(id);

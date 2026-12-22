@@ -59,6 +59,7 @@ export interface DataBinding {
 		body: Record<string, unknown>
 	): Promise<MessagesAnswer>;
 	forgetMessages(account: string): Promise<void>;
+	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;
 }

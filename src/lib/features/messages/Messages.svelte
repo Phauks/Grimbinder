@@ -36,10 +36,10 @@
 		chats.find((chat) => chat.id === messages.shown) ?? (wide ? chats[0] : undefined)
 	);
 	const currentId = $derived(current?.id);
-	const asked = $derived(!!current?.askedBy);
+	const joined = $derived(!!current && !current.notJoined);
 	$effect(() => {
 		messages.show(currentId);
-		if (currentId && !asked) void messages.open(currentId).catch(failed);
+		if (currentId && joined) void messages.open(currentId).catch(failed);
 	});
 	// Off this page, new lines count as unread again.
 	$effect(() => () => messages.show(undefined));
@@ -66,6 +66,8 @@
 	let detailsOpen = $state(false);
 	let adding = $state(false);
 	let leaving = $state(false);
+	let blocking = $state<ChatLine>();
+	let confirmBlock = $state(false);
 	let deleting = $state<ChatLine>();
 	let confirmDelete = $state(false);
 	$effect(() => {
@@ -132,6 +134,10 @@
 			deleting = line;
 			confirmDelete = true;
 		},
+		onBlock: (line) => {
+			blocking = line;
+			confirmBlock = true;
+		},
 		where: (line) => t('messages.where', { chat: currentId ?? '', line: line.id })
 	});
 </script>
@@ -157,12 +163,14 @@
 			{/if}
 		</div>
 	{/if}
-	{#if shown && current?.askedBy}
+	{#if shown && current?.notJoined}
 		<AskedChat
 			chat={shown}
 			by={current.askedBy}
+			group={current.kind === 'group'}
 			{busy}
 			{switcher}
+			end={current.owner ? end : undefined}
 			onAnswer={(join) => void run(() => messages.answer(current.id, join))}
 		/>
 	{:else if shown}
@@ -171,7 +179,7 @@
 </div>
 
 <NewChat bind:open={composing} {wide} />
-{#if current && !current.askedBy}
+{#if current && (joined || current.owner)}
 	{@const chat = current}
 	<ChatDetails
 		bind:open={detailsOpen}
@@ -193,8 +201,18 @@
 		bind:open={leaving}
 		danger
 		title={t('messages.leave.title', { name: chatTitle(chat) })}
-		description={t('messages.leave.text')}
+		description={t(chat.kind === 'group' ? 'messages.leave.groupText' : 'messages.leave.text')}
 		onConfirm={() => void run(() => messages.leave(chat.id))}
+	/>
+	<ConfirmDialog
+		bind:open={confirmBlock}
+		danger
+		title={t('friends.confirmBlock.title', { name: names[blocking?.from ?? ''] ?? '' })}
+		description={t('messages.block.text')}
+		onConfirm={() => {
+			const line = blocking;
+			if (line) void run(() => messages.block(chat.id, line.id));
+		}}
 	/>
 	<ConfirmDialog
 		bind:open={confirmDelete}

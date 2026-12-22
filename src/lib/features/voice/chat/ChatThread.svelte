@@ -6,6 +6,8 @@
 		earlier?: () => Promise<void>;
 		mayDelete: (line: ChatLine) => boolean;
 		onDelete: (line: ChatLine) => void;
+		/** Blocks who wrote it; asks first. */
+		onBlock: (line: ChatLine) => void;
 		/** Where the line is, for the admins, in a report of it. */
 		where: (line: ChatLine) => string;
 	}
@@ -169,6 +171,10 @@
 		actionsOpen = false;
 		kept?.onDelete(line);
 	}
+	function block(line: ChatLine): void {
+		actionsOpen = false;
+		kept?.onBlock(line);
+	}
 	function cancel(): void {
 		text = '';
 		consult = false;
@@ -285,6 +291,7 @@
 					onEdit={edit}
 					onHistory={history}
 					onReport={report}
+					onBlock={kept ? block : undefined}
 					onDelete={kept?.mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
 				/>{/if}
@@ -337,6 +344,11 @@
 				<Button icon="report" align="start" onclick={() => report(line)}
 					>{t('reports.content')}</Button
 				>
+				{#if kept}
+					<Button icon="block" align="start" onclick={() => block(line)}
+						>{t('friends.block')}</Button
+					>
+				{/if}
 			{/if}
 			{#if kept?.mayDelete(line)}
 				<DeleteButton label={t('voice.chat.delete')} onclick={() => remove(line)} />

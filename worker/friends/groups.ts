@@ -207,6 +207,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	}
 	// Leaving, or cancelling a request to join.
 	await group.leave(accountId);
+	await env.DATA?.leaveGroupChat(code, accountId);
 	await unlistFromGroup(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
@@ -333,6 +334,7 @@ export async function handleGroups(
 			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
 			if (path === GROUP_REMOVE_API && other) {
 				await group.leave(other);
+				await env.DATA?.leaveGroupChat(code, other);
 				await unlistFromGroup(env, code, other);
 				await friendBook(env, other).dropGroup(code);
 			}

@@ -9,7 +9,8 @@
  *   chat out of the blocker's list; the blocked one sees only that they aren't friends.
  * - A chat with several: each was asked in by a friend and said yes, sees what was sent from then
  *   on, and may leave. Someone they block is left out of what they see.
- * - A group's chat: its members, friends or not, while its owner has it on.
+ * - A group's chat: the members who said yes to it, friends or not, while its owner has it on.
+ *   Being in the group doesn't put anyone in its chat, and leaving the chat isn't leaving the group.
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
@@ -36,7 +37,7 @@ import { userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
-import { eitherBlocks, friendBook } from '../friends/routes.ts';
+import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
 import type { AccountChatRoom, ChatMember } from './chat.ts';
 
 export interface MessagesEnv extends AccountEnv {
@@ -81,11 +82,13 @@ interface Place {
 	off: boolean;
 	/** They started the group. */
 	owner: boolean;
-	/** Asked in by a friend, and not answered. */
+	/** They said yes to it. Until then they get nothing said in it. */
+	joined: boolean;
+	/** The friend who asked them in, until they answer. */
 	askedBy?: string;
 	/** They see lines from here on. */
 	since: number;
-	/** Everyone in it, `me` included; for a group, its members. */
+	/** Everyone in it or asked, `me` included; for a group, the members who joined its chat. */
 	members: ChatMember[];
 }
 
@@ -103,8 +106,9 @@ async function placeOf(env: MessagesEnv, me: string, id: string): Promise<Place 
 			name: info.name,
 			off: held?.off ?? false,
 			owner: info.owner === me,
+			joined: held?.members.some((member) => member.id === me) ?? false,
 			since: 0,
-			members: ids.map((member) => ({ id: member, state: 'in', by: null, since: 0 }))
+			members: held?.members.filter((member) => ids.includes(member.id)) ?? []
 		};
 	}
 	const info = await chat.info();
@@ -117,7 +121,8 @@ async function placeOf(env: MessagesEnv, me: string, id: string): Promise<Place 
 		name: info.name,
 		off: info.off,
 		owner: false,
-		...(mine.state === 'asked' ? { askedBy: mine.by ?? '' } : {}),
+		joined: mine.state === 'in',
+		...(mine.state === 'asked' && mine.by ? { askedBy: mine.by } : {}),
 		since: mine.since,
 		members: info.members
 	};
@@ -170,10 +175,9 @@ const blockedBy = async (env: MessagesEnv, me: string): Promise<Set<string>> =>
 export async function listChats(env: MessagesEnv, me: string): Promise<MessagesResponse> {
 	const book = friendBook(env, me);
 	const now = Date.now();
-	const [links, ids, noted, groups, rooms] = await Promise.all([
+	const [links, ids, groups, rooms] = await Promise.all([
 		book.contents(now),
 		book.chats(),
-		book.chats(true),
 		book.groups(),
 		book.rooms(now)
 	]);
@@ -188,12 +192,9 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 		const others = othersIn(place, me);
 		if (place.kind === 'pair' && others.some((other) => hidden.has(other))) return undefined;
 		if (place.askedBy !== undefined && hidden.has(place.askedBy)) return undefined;
-		// Noted, so that deleting the account reaches what the chat keeps about it.
-		if (place.kind === 'group' && !noted.includes(id)) await book.noteChat(id, false, now);
-		const asked = place.askedBy !== undefined;
 		const [people, summary, sameRoom] = await Promise.all([
 			place.kind === 'group' ? [] : peopleOf(env, others),
-			asked
+			!place.joined
 				? { unread: 0 }
 				: place.chat.summary(me, [...hidden], place.since, place.kind === 'group' ? now : 0),
 			place.kind === 'pair' && inSameRoom(env, rooms, others[0])
@@ -216,7 +217,8 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 				people,
 				members: place.members.length - waiting.length,
 				...(waiting.length ? { waiting } : {}),
-				...(asked ? { askedBy: await person(env, place.askedBy!) } : {}),
+				...(place.joined ? {} : { notJoined: true as const }),
+				...(place.askedBy ? { askedBy: await person(env, place.askedBy) } : {}),
 				...(last
 					? { last: withoutBlocked([last], hidden)[0], lastFrom: await person(env, last.from) }
 					: {}),
@@ -322,10 +324,20 @@ export async function runMessages(
 	if (action === 'answer' || action === 'leave') {
 		return comeOrGo(env, me, place, action === 'answer' && body.join === true);
 	}
-	// Someone asked in sees and does nothing in a chat until they say yes.
-	if (place.askedBy !== undefined) return NOT_FOUND;
 	const { chat } = place;
 	const now = Date.now();
+	if (action === 'switch') {
+		if (!place.owner || typeof body.off !== 'boolean') return NOT_FOUND;
+		await chat.start('group', '', []);
+		await chat.switchOff(body.off);
+		return {
+			ok: true,
+			body: await listChats(env, me),
+			tell: { to: [me, ...(await readersOf(place, now))], event: { type: 'list' } }
+		};
+	}
+	// Nobody sees or does anything in a chat until they say yes to it.
+	if (!place.joined) return NOT_FOUND;
 	switch (action) {
 		case 'open': {
 			const before = lineIn(body.before);
@@ -346,18 +358,15 @@ export async function runMessages(
 			await chat.read(me, Math.min(body.at, now));
 			return { ok: true, body: { ok: true } };
 		}
-		case 'switch': {
-			if (!place.owner || typeof body.off !== 'boolean') return NOT_FOUND;
-			await chat.start('group', '', []);
-			await chat.switchOff(body.off);
-			return {
-				ok: true,
-				body: await listChats(env, me),
-				tell: { to: await readersOf(place, now), event: { type: 'list' } }
-			};
-		}
 		case 'add':
 			return add(env, me, place, body, now);
+		case 'block': {
+			const line = lineIn(body.line);
+			const writer = line === undefined ? undefined : await chat.writerOf(line, place.since);
+			if (!writer || writer === me) return NOT_FOUND;
+			await blockAccount(env, me, writer);
+			return { ok: true, body: await listChats(env, me) };
+		}
 		case 'delete': {
 			const line = lineIn(body.line);
 			if (line === undefined || !(await chat.deleteLine(me, line, place.owner))) return NOT_FOUND;
@@ -401,18 +410,12 @@ async function changeLine(
 	if (action === 'react') {
 		const emoji = cleanReaction(body.emoji);
 		if (!emoji || line === undefined || typeof body.on !== 'boolean') return undefined;
-		if (place.kind === 'group') await friendBook(env, me).noteChat(place.id, false, now);
 		return chat.react(me, line, emoji, body.on, place.since);
 	}
 	const text = cleanChatText(body.text);
 	if (!text) return undefined;
 	if (action === 'edit') return line === undefined ? undefined : chat.edit(me, line, text, now);
-	if (place.kind === 'group') {
-		await chat.start('group', '', []);
-		await friendBook(env, me).noteChat(place.id, false, now);
-	} else if (place.kind === 'pair') {
-		await noteFor(env, othersIn(place, me), place.id, now);
-	}
+	if (place.kind === 'pair') await noteFor(env, othersIn(place, me), place.id, now);
 	return (await chat.send(me, text, lineIn(body.replyTo), now)) ?? 'slow';
 }
 
@@ -440,16 +443,24 @@ async function add(
 	};
 }
 
-/** Joins a chat `me` was asked into, or leaves it: saying no is leaving. */
+/** Joins a chat `me` was asked into, or their group's, or leaves it: saying no is leaving. */
 async function comeOrGo(
 	env: MessagesEnv,
 	me: string,
 	place: Place,
 	join: boolean
 ): Promise<MessagesAnswer> {
-	if (place.kind !== 'several') return NOT_FOUND;
+	if (place.kind === 'pair') return NOT_FOUND;
 	const book = friendBook(env, me);
-	if (join) {
+	const now = Date.now();
+	if (place.kind === 'group') {
+		if (join) {
+			await place.chat.start('group', '', []);
+			await place.chat.ask([{ id: me, state: 'in', by: null, since: now }]);
+			// Not listed: the list has every group. Noted, so that deleting the account reaches it.
+			await book.noteChat(place.id, false, now);
+		} else await place.chat.leave(me);
+	} else if (join) {
 		if ((await book.chats()).length > MAX_CHATS) {
 			return { ok: false, status: 409, error: 'You are in too many chats. Leave one first.' };
 		}
@@ -457,7 +468,7 @@ async function comeOrGo(
 	} else {
 		await place.chat.leave(me);
 		// Kept, not listed, so that deleting the account still reaches what they wrote.
-		await book.noteChat(place.id, false, Date.now());
+		await book.noteChat(place.id, false, now);
 		await endIfEmpty(
 			env,
 			place.id,
@@ -467,7 +478,7 @@ async function comeOrGo(
 	return {
 		ok: true,
 		body: await listChats(env, me),
-		tell: { to: place.members.map((member) => member.id), event: { type: 'list' } }
+		tell: { to: [me, ...othersIn(place, me)], event: { type: 'list' } }
 	};
 }
 
@@ -492,6 +503,11 @@ export async function forgetMessages(env: MessagesEnv, me: string): Promise<void
 			} else await endIfEmpty(env, id, left);
 		})
 	);
+}
+
+/** Someone left a group, or was removed: they are out of its chat too, and what they wrote stays. */
+export async function leaveGroupChat(env: MessagesEnv, code: string, id: string): Promise<void> {
+	await chatRoom(env, groupChatId(code)).leave(id);
 }
 
 /** A group was deleted: its chat goes too. */
