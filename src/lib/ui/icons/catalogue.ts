@@ -248,6 +248,8 @@ export const ICON_SLOTS = {
 	feedback: { label: 'Player feedback', choices: ['ph:star-half', 'ph:chat-centered-text'] },
 	/** Players' messages to the Storyteller, and the Storyteller's Messages (Trevor, 2026-10-27). */
 	messages: { label: 'Messages', choices: ['ph:chat-text', 'ph:envelope-simple'] },
+	/** The rules of conduct accepted for a room, under its chats (Trevor, 2026-12-22). */
+	conduct: { label: 'Rules of conduct', choices: ['ph:shield-check', 'ph:list-checks'] },
 	/** Answer one chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines"). */
 	reply: { label: 'Reply', choices: ['ph:arrow-bend-up-left'] },
 	/** React to one chat line. */

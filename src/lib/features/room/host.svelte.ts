@@ -34,6 +34,7 @@ import {
 	ROOM_PROTOCOL,
 	type ClientMessage,
 	type CountOffView,
+	type NominationVote,
 	type RemovedMember,
 	type RoomMember,
 	type ServerMessage,
@@ -111,6 +112,7 @@ export class RoomHost {
 	rolesSeen = $state.raw<readonly SeatId[]>([]); // Their player held the character to see it.
 	seatingOpen = $state(false); // Phones may move their own seat (plan J38).
 	countOff = $state.raw<CountOffView>(); // The count off, while one is open (plan J40).
+	nominationVote = $state.raw<NominationVote>(); // The open vote on a nomination.
 	party = $state.raw<PartyHostView>(); // A party game's lobby or table (core/party).
 	lobby = $state.raw<LobbyView>(); // The room before a game (room-lobby.ts).
 	passed = $state<string>(); // The room someone in it became the Storyteller of.
@@ -657,6 +659,7 @@ export class RoomHost {
 			this.grimViewers = message.grimViewers ?? [];
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
+			this.nominationVote = message.nominationVote;
 			this.party = message.party;
 			this.lobby = message.lobby;
 			applyTravellerPicks(this.#game, this.travellerPick, message.travellerPick);
@@ -754,13 +757,11 @@ export class RoomHost {
 		this.code = undefined;
 		this.members = [];
 		this.present = undefined;
-		this.away = [];
-		this.sameName = [];
+		this.away = this.sameName = [];
 		this.removed = [];
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
-		this.vote = undefined;
-		this.scriptVote = undefined;
+		this.vote = this.scriptVote = this.nominationVote = undefined;
 		this.grimViewers = [];
 		this.revealed = undefined;
 		this.rolesShown.stop();

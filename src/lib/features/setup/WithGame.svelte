@@ -30,10 +30,14 @@
 	// The room's call goes on while its Storyteller sets the game up (Trevor, 2026-12-22), on
 	// every setup screen: their microphone and camera are in the steps' bar (SetupNav).
 	const host = roomHost();
-	const gameCall = followGameCall(() => {
-		const socket = host.framed ? undefined : host.voiceSocket;
-		return socket && host.code ? { socket, code: host.code } : undefined;
-	}, 'host');
+	const gameCall = followGameCall(
+		() => {
+			const socket = host.framed ? undefined : host.voiceSocket;
+			return socket && host.code ? { socket, code: host.code } : undefined;
+		},
+		'host',
+		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+	);
 	watchModeration(() => gameCall.call);
 
 	let { gameId, title, children, inGame = false }: Props = $props();

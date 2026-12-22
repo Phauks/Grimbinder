@@ -24,6 +24,7 @@ import {
 	setInbox,
 	setSeatingOpen,
 	setSpectatorMessages,
+	nominationVoteMessage,
 	takeCount,
 	countOffMessage,
 	travellerPickMessage,
@@ -392,9 +393,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 		if (isLobbyMessage(message)) return lobbyMessage(this.transferRoom(), ws, who, message, room);
 
-		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
+		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
-		const desk = by && deskMessage(room, by, message, Date.now(), crypto.randomUUID());
+		const voted = by && nominationVoteMessage(room, by, message);
+		const desk = voted || (by && deskMessage(room, by, message, Date.now(), crypto.randomUUID()));
 		if (desk) return desk === room ? undefined : this.save(desk);
 
 		if (who.role === 'player') {

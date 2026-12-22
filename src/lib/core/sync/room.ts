@@ -37,6 +37,13 @@ import { setSeatingOpen } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
+import {
+	closeNominationVote,
+	keepNominationVote,
+	nominationVoteHostView,
+	nominationVoteView,
+	type NominationVote
+} from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
@@ -136,6 +143,8 @@ export interface RoomState {
 	seatingOpen?: true;
 	/** A count off the Storyteller has open (room-count-off.ts, plan J40); a new game ends it. */
 	countOff?: CountOff;
+	/** The vote on a nomination the Storyteller has open (room-nomination-vote.ts). */
+	nominationVote?: NominationVote;
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
@@ -216,6 +225,7 @@ export * from './room-removed.ts';
 export * from './room-towns.ts';
 export * from './room-seating-open.ts';
 export * from './room-count-off.ts';
+export * from './room-nomination-vote.ts';
 export {
 	partyAct,
 	partyHostMessage,
@@ -286,6 +296,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const grimViewers = grimViewersOf(room);
 	if (grimViewers.length) view.grimViewers = grimViewers;
 	if (room.countOff) view.countOff = countOffView(room, present);
+	const nominationVote = nominationVoteHostView(room);
+	if (nominationVote) view.nominationVote = nominationVote;
 	const party = partyHostView(room, Date.now(), present);
 	if (party) view.party = party;
 	const lobby = lobbyView(room, present);
@@ -375,6 +387,8 @@ export function playerView(
 	if (room.needs) view.needs = room.needs;
 	if (grimViewersOf(room).includes(memberId)) view.grimView = true;
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
+	const nominationVote = nominationVoteView(room, me.seatId);
+	if (nominationVote) view.nominationVote = nominationVote;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
 	if (party) view.party = party;
 	const lobby = lobbyView(room, present, memberId);
@@ -439,6 +453,8 @@ export function townView(room: RoomState): TownView {
 	if (Object.keys(pictures).length) view.pictures = pictures;
 	const profiles = seatWords(room.members);
 	if (Object.keys(profiles).length) view.profiles = profiles;
+	const nominationVote = nominationVoteView(room);
+	if (nominationVote) view.nominationVote = nominationVote;
 	return view;
 }
 
@@ -535,7 +551,7 @@ export function publish(
 		: room;
 	// A game the room wasn't on takes the lobby's people to it (room-lobby.ts).
 	const next = newGame ? closeTravellerPick(endCountOff(base)) : base;
-	return {
+	return keepNominationVote({
 		...(room.gameId !== gameId ? closeLobby(next) : next),
 		gameId,
 		public: state,
@@ -546,7 +562,7 @@ export function publish(
 					: { memberId: m.memberId, ...nameOf(m), ...lookOf(m), ...gameOf(m) };
 			return joins(m) ? { ...kept, game: gameId } : kept;
 		})
-	};
+	});
 }
 
 /**
@@ -616,7 +632,7 @@ export function gameOver(
 		}
 	}
 	if (typeof result === 'string' && RESULT_ID.test(result)) ended.result = result;
-	return { ...room, ended };
+	return closeNominationVote({ ...room, ended });
 }
 
 /** Whether the finished grimoire of `gameId` may go to the players: only once it is over. */

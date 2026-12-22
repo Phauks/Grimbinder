@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
-	import { conversationsOf } from './conversations.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { updatedText } from '#lib/features/join-rules/join-rules-text.ts';
+	import { CONDUCT, conversationsOf, type RoomConduct } from './conversations.ts';
+	import ChatConduct from './ChatConduct.svelte';
 	import ChatList from './ChatList.svelte';
 	import ChatThread from './ChatThread.svelte';
 
@@ -17,8 +19,10 @@
 		layout: 'narrow' | 'wide';
 		/** A chat to open, by id, from elsewhere (a player's seat or row); cleared once opened. */
 		open?: string;
+		/** The room's rules of conduct, under every chat; none in a room without any. */
+		conduct?: RoomConduct;
 	}
-	let { call, layout, open = $bindable() }: Props = $props();
+	let { call, layout, open = $bindable(), conduct }: Props = $props();
 
 	const chats = $derived(conversationsOf(call, call.chatRead));
 	let opened = $state<string>();
@@ -28,35 +32,47 @@
 		open = undefined;
 	});
 	const wide = $derived(layout === 'wide');
-	const shown = $derived(chats.find((chat) => chat.id === opened) ?? (wide ? chats[0] : undefined));
+	const reading = $derived(opened === CONDUCT ? conduct : undefined);
+	const shown = $derived(
+		reading
+			? undefined
+			: (chats.find((chat) => chat.id === opened) ?? (wide ? chats[0] : undefined))
+	);
+	const conductAbout = $derived(
+		conduct &&
+			(conduct.acceptedAt
+				? t('voice.chat.conductAccepted', {
+						date: intl.date(conduct.acceptedAt, { day: 'numeric', month: 'short' })
+					})
+				: updatedText(conduct.rules))
+	);
+	const switcher = $derived(
+		wide
+			? undefined
+			: {
+					chats: conduct ? [...chats, { id: CONDUCT, title: t('voice.chat.conduct') }] : chats,
+					current: reading ? CONDUCT : (shown?.id ?? ''),
+					onOpen: (id?: string) => (opened = id)
+				}
+	);
 </script>
 
 <section class="chat-panel {layout}" aria-label={t('voice.chat.title')} data-testid="chat-panel">
-	{#if wide}
+	{#if wide || !(shown || reading)}
 		<ChatList
 			{chats}
 			names={call.names}
 			pictures={call.pictures}
 			you={call.you}
-			current={shown?.id}
+			current={reading ? CONDUCT : shown?.id}
+			conduct={conductAbout}
 			onOpen={(id) => (opened = id)}
 		/>
-		{#if shown}<ChatThread {call} chat={shown} wide />{/if}
+	{/if}
+	{#if reading}
+		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {switcher} />
 	{:else if shown}
-		<ChatThread
-			{call}
-			chat={shown}
-			wide={false}
-			switcher={{ chats, onOpen: (id) => (opened = id) }}
-		/>
-	{:else}
-		<ChatList
-			{chats}
-			names={call.names}
-			pictures={call.pictures}
-			you={call.you}
-			onOpen={(id) => (opened = id)}
-		/>
+		<ChatThread {call} chat={shown} {wide} {switcher} />
 	{/if}
 </section>
 

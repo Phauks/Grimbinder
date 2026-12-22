@@ -128,6 +128,7 @@ import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
 import ph_shield from '~icons/ph/shield';
+import ph_shield_check from '~icons/ph/shield-check';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
@@ -294,6 +295,7 @@ const icons: IconMap = {
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,
 	'ph:shield': ph_shield,
+	'ph:shield-check': ph_shield_check,
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
