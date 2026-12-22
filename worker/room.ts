@@ -183,7 +183,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
 		const cleanupRetryAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
 		if (pendingFinish) {
-			if (retryAt === undefined || retryAt <= now) {
+			if (cleanupRetryAt.length === 0 || cleanupRetryAt.some((at) => at <= now)) {
 				const room = await this.load();
 				if (room) await this.finishWhenClean(pendingFinish.finish, pendingFinish.ended, room);
 			} else await scheduleRoomAlarm(this.ctx);
@@ -207,20 +207,21 @@ export class Room extends DurableObject<RoomEnv> {
 		await scheduleRoomAlarm(this.ctx);
 	}
 
-	/** A room is only forgotten after every transcription/recording adapter is confirmed closed. */
+	/** A room is only forgotten after transcription adapters and known SFU media are confirmed closed. */
 	private async finishWhenClean(
 		finish: 'closed' | 'expired',
 		ended: number,
 		room: RoomState
 	): Promise<void> {
-		// Pull-close retries belong to a live room. Once shutdown starts, the room is being
-		// discarded; do not let an obsolete pull retry keep its alarm ahead of adapter cleanup.
-		await this.ctx.storage.delete(['voice-pull-retry-at', 'voice-pull-retry-attempts']);
+		// Shutdown closes both transcription adapters and every known SFU publication/pull.
+		// Keep the room until both independent cleanup retry queues are empty.
 		await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
 		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
-		if (retryAt !== undefined) {
+		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
+		const cleanupAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
+		if (cleanupAt.length) {
 			await this.ctx.storage.put('room-finish', { finish, ended });
-			await this.ctx.storage.put('room-idle-at', retryAt);
+			await this.ctx.storage.put('room-idle-at', Math.min(...cleanupAt));
 			await scheduleRoomAlarm(this.ctx);
 			return;
 		}
