@@ -200,7 +200,12 @@ test('if the app cannot start, a plain screen shows the error with Reload and Re
 	page
 }) => {
 	// Simulates a broken deploy: the app's entry chunk fails to load, each time it tries again.
+	// Starts at its last try (boot-failure.js), as all six take over a minute.
 	test.setTimeout(60_000);
+	await page.addInitScript(() => {
+		const tries = JSON.stringify({ tries: 5, at: Date.now() });
+		sessionStorage['grim-games:boot-tries'] ??= tries;
+	});
 	await page.route('**/_app/immutable/entry/**', (route) => route.abort());
 	const counted = page.waitForRequest('**/api/counts');
 	await page.goto('/');
