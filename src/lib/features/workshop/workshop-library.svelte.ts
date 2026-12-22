@@ -32,6 +32,7 @@ import { characterCollections } from '#lib/features/library/library-collections.
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 import {
 	chooseScript,
 	currentScript,
@@ -179,6 +180,8 @@ interface LibraryKind {
 	 * replacing another with the same id (security review W6).
 	 */
 	keptBy?: () => readonly { id: string; name: string }[];
+	/** Kept with its version's tests beside it (M100), which the Game designer opens and runs. */
+	withTests?: true;
 }
 
 /** Each kind's place in the Library, one entry per kind. */
@@ -207,7 +210,8 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.mode.id;
 		},
-		keptBy: () => customModes.list
+		keptBy: () => customModes.list,
+		withTests: true
 	},
 	'special-rule': {
 		has: (ref) => customRules.list.some((r) => r.id === ref),
@@ -216,7 +220,8 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.rule.id;
 		},
-		keptBy: () => customRules.list
+		keptBy: () => customRules.list,
+		withTests: true
 	},
 	character: {
 		has: (ref) => savedCharacters.get(ref) !== undefined,
@@ -276,7 +281,8 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.game.id;
 		},
-		keptBy: () => customGames.list
+		keptBy: () => customGames.list,
+		withTests: true
 	}
 };
 
@@ -403,6 +409,7 @@ export async function addDownload(
 	const earlier = downloads[download.id];
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
 	const ref = await save(kind, download, previous, replace);
+	if (LIBRARY_KINDS[kind].withTests) itemTests.set(ref, download.tests);
 	// A kept item stays kept at the version it was given (its page can download any kept one).
 	downloads = {
 		...downloads,

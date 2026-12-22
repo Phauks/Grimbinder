@@ -518,6 +518,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Characters',
 		'Character Collections',
 		'Collections',
+		'Games',
 		'Game modes',
 		'Special rules',
 		'Art packs',

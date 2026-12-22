@@ -17,6 +17,7 @@
 		bundleKey,
 		laurelKey,
 		cardSetKey,
+		gameKey,
 		modeKey,
 		ruleKey
 	} from '#lib/features/library/library-items.ts';
@@ -175,15 +176,11 @@
 	}
 
 	/**
-	 * A game mode or special rule file goes into its own store, as New game's Add mode does,
+	 * A game, game mode or special rule file goes into its own store, as New game's Add mode does,
 	 * and opens in the Library (Trevor, 2026-11-01). Problems are listed like a link's.
 	 */
 	async function addMode(json: unknown, kind: BuildKind) {
-		const result = addSharedModeFile(
-			json,
-			kind === 'special-rule' ? 'special-rule' : 'game-mode',
-			await loadOfficialData()
-		);
+		const result = addSharedModeFile(json, kind, await loadOfficialData());
 		if (!result.ok) {
 			error = t('library.addMode.failed', {
 				count: result.issues.length,
@@ -193,8 +190,13 @@
 			return;
 		}
 		addOpen = false;
-		const id = 'rule' in result ? result.rule.id : result.mode.id;
-		onadded?.(kind === 'special-rule' ? ruleKey(id) : modeKey(id));
+		onadded?.(
+			'game' in result
+				? gameKey(result.game.id)
+				: 'rule' in result
+					? ruleKey(result.rule.id)
+					: modeKey(result.mode.id)
+		);
 	}
 
 	/** A character art pack goes into this device's packs and opens in the Library (2026-12-17). */
