@@ -253,7 +253,7 @@
 		font-family: var(--font-control);
 		font-size: 0.75rem;
 		font-weight: 600;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 		white-space: nowrap;
 	}
 	.note {
@@ -265,7 +265,7 @@
 		white-space: nowrap;
 		font-size: 0.75rem;
 		font-weight: 600;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.marks {
 		display: flex;
@@ -461,7 +461,7 @@
 		min-height: calc(2 * 1.35em);
 		padding: var(--space-1) var(--ring-end, 0) 0 calc(var(--ring) + var(--space-2));
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 	.ring-below {
 		display: block;

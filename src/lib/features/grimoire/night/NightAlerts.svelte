@@ -272,12 +272,12 @@
 		display: flex;
 		align-items: baseline;
 		gap: var(--space-1);
-		line-height: 1.6;
+		line-height: calc(1.6 * var(--line-spacing));
 		--icon-size: 1em;
 	}
 	.compact .alert {
 		font-size: 0.85rem;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 	}
 	.alert.off {
 		opacity: 0.75;

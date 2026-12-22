@@ -342,7 +342,7 @@
 				{@attach iconFallback(character && FALLBACK_ICON_URL)}
 			/>{/if}
 		<!-- eslint-disable-next-line grim/names-as-badges -- this is the reminder token on the board -->
-		{#if label}<span class="label" {@attach fitWords}>{label}</span
+		{#if label}<span class="label" data-tight {@attach fitWords}>{label}</span
 			>{/if}{#if holder && holderSrc}<span
 				class="holder"
 				data-testid="reminder-holder"
