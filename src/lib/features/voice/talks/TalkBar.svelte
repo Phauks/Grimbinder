@@ -45,4 +45,8 @@
 		justify-content: center;
 		gap: var(--space-1);
 	}
+	/* The icons alone sit on the script's logo: a ground of their own. */
+	.bar :global(.icon-button) {
+		background: var(--surface-raised);
+	}
 </style>
