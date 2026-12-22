@@ -1,4 +1,5 @@
 import { noStore, text } from './http.ts';
+import { allowed, type LimitsEnv } from './rate-limits.ts';
 import { DurableObject } from 'cloudflare:workers';
 import { makeDigitCode } from '../src/lib/core/codes/digit-code.ts';
 import {
@@ -13,18 +14,13 @@ import {
 import { remote, type DataBinding } from './shared-data.ts';
 import { readCappedText } from '../src/lib/core/sync/request-body.ts';
 
-export interface ShareEnv {
+export interface ShareEnv extends LimitsEnv {
 	SHARED_SCRIPTS: DurableObjectNamespace<SharedScript>;
 	/** Shared with production and every preview when bound (worker/shared-data.ts). */
 	DATA?: DataBinding;
 	/** Per-address limits, so codes can't be found by trying many (wrangler.jsonc). */
 	SHARE_LOOKUPS: RateLimit;
 	SHARE_CREATES: RateLimit;
-	/**
-	 * "off" only in the local e2e server (playwright.config.ts), where every test shares one
-	 * address and a full run would trip the limits. Never set on Cloudflare.
-	 */
-	SHARE_LIMITS?: string;
 }
 
 /** The most entries a stored script may have (the largest official one has about 30). */
@@ -98,15 +94,6 @@ async function readScriptBody(request: Request): Promise<string | { error: strin
 		return { error: 'Not a script' };
 	}
 	return JSON.stringify(json);
-}
-
-export async function allowed(
-	env: Pick<ShareEnv, 'SHARE_LIMITS'>,
-	limiter: RateLimit,
-	caller: string
-): Promise<boolean> {
-	if (env.SHARE_LIMITS === 'off') return true;
-	return (await limiter.limit({ key: caller })).success;
 }
 
 /** Handles `/api/share` and `/api/share/<code>`. */
