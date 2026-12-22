@@ -169,8 +169,18 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	const phones = [page];
 	for (const name of PLAYERS.slice(1))
 		phones.push(await phoneJoins(browser, testInfo, 'imposter', code, name));
+	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"). CI has no
+	// call service, so the microphone and camera stay off.
+	const calls = page.getByTestId('call-switch');
+	await calls.getByText('Voice', { exact: true }).tap();
+	await calls.getByText('Video', { exact: true }).tap();
+	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
 	await page.getByText('Word grid', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	// Everyone has their microphone and camera in reach while the game is played.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('imposter').getByTestId('call-mic')).toBeVisible();
+	}
 
 	// Each sees their own card: two the word, one that they are the Imposter.
 	const cards = await lookAtCards(phones);
