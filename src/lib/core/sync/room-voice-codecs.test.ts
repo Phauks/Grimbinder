@@ -46,6 +46,24 @@ describe('per-device video encoder suitability', () => {
 		expect(result).toEqual({ send: ['vp9', 'vp8'], receive: ['av1', 'vp9', 'vp8'] });
 	});
 
+	it('requires advanced codecs to be smooth at both simulcast layer profiles', async () => {
+		const result = await assessLocalVideoCodecCapabilities(
+			[
+				profile,
+				{ width: 240, height: 180, bitrate: 100_000, framerate: 12 }
+			],
+			{ send: ['av1', 'vp9', 'vp8'], receive: ['vp8'] },
+			{
+				encodingInfo: async (configuration) => ({
+					supported: true,
+					smooth: (configuration as { video: { width: number } }).video.width !== 240,
+					powerEfficient: true
+				})
+			}
+		);
+		expect(result.send).toEqual(['vp8']);
+	});
+
 	it('rejects codecs that are supported but not smooth at the requested profile', async () => {
 		const assessment = await assessVideoEncoder('av1', profile, {
 			encodingInfo: async () => ({
