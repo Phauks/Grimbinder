@@ -8,10 +8,24 @@
  */
 import type { Night } from './bands.ts';
 
+/**
+ * The same ability said another way, in the words the patterns below read: "Pick 1 player" as
+ * "choose a player", "Every night" and "Night 1" as "each night" and "1st night", and "Nights 2+"
+ * as "each night*" (each night but the first).
+ */
+function inKnownWords(ability: string): string {
+	return ability
+		.replace(/\bpick(s?)\b/gi, 'choose$1')
+		.replace(/\b(choose|chooses) 1\b/gi, '$1 a')
+		.replace(/\bnights 2\+/gi, 'each night*')
+		.replace(/\bnight 1\b/gi, '1st night')
+		.replace(/\bevery night\b/gi, 'each night');
+}
+
 export function textSignature(ability: string, type: string, night: Night): Set<string> {
 	const first = night === 'firstNight';
 	const setup = (ability.match(/\[(.*?)\]/g) ?? []).join(' ').toLowerCase();
-	let sentences = ability
+	let sentences = inKnownWords(ability)
 		.replace(/\[.*?\]/g, '')
 		.toLowerCase()
 		.replace(/even if (you are )?drunk (or|&) poisoned/g, '')
@@ -33,7 +47,7 @@ export function textSignature(ability: string, type: string, night: Night): Set<
 	if (has(/if the demon (dies|kills)|when (a|the) (minion|demon|player)|if a .* dies/))
 		out.add('when:event');
 	if (has(/might die at any time/)) out.add('who:kill-self').add('when:always');
-	const chooses = has(/choose (a|an|\d+|2|3) ?(alive|living|dead|good|evil)? ?players?/);
+	const chooses = has(/choose (a|an|\d+) ?(other)? ?(alive|living|dead|good|evil)? ?players?/);
 	if (chooses) out.add('choose:player');
 	if (has(/choose (a|an) (good |evil )?character/)) out.add('choose:character');
 	if (has(/poison|drunk/)) out.add('do:impair');

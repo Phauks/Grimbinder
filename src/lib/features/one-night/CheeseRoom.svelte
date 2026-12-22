@@ -7,6 +7,7 @@
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { cheeseThief } from './cheese-game.svelte.ts';
 	import CheeseRoomPlay from './CheeseRoomPlay.svelte';
@@ -26,6 +27,7 @@
 	const room = partyRoom<CheeseTableView, CheeseSeatView>(CHEESE_PARTY.kind, () => joined);
 </script>
 
+<GameCallSound />
 {#if room.table}
 	<CheeseRoomPlay {room} table={room.table} />
 {:else if room.hosting}

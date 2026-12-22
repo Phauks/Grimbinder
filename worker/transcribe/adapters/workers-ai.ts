@@ -3,7 +3,8 @@
  * clip is sent as a 16 kHz WAV; nothing is kept by Cloudflare beyond the call
  * (developers.cloudflare.com/workers-ai/platform/data-usage/).
  */
-import { base64, MODEL_RATE, wavFile } from '../../../src/lib/core/transcribe/pcm.ts';
+import { base64 } from '../../../src/lib/core/codes/base64.ts';
+import { MODEL_RATE, wavFile } from '../../../src/lib/core/transcribe/pcm.ts';
 import {
 	vocabularyPrompt,
 	type Clip,

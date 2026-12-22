@@ -8,6 +8,11 @@
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ElectionBoard from './ElectionBoard.svelte';
 	import ElectionHistory from './ElectionHistory.svelte';
 	import { cardName, roundName, sideOfCard } from './election-words.ts';
@@ -32,6 +37,12 @@
 	const PANE = { game: ['turn', 'history'] } as const;
 	const choice = new PaneChoice<'game', 'turn' | 'history'>(PANE);
 
+	// The room's call (Trevor, 2026-12-22: video and audio for all games); none on one device
+	// passed round. Everyone's face is on their seat, yours too, so your microphone and camera
+	// are in the top bar.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+
 	let width = $state(0);
 	let height = $state(0);
 	const placement = $derived(besidePlacement(width, height, rootRem()));
@@ -44,6 +55,13 @@
 
 {#snippet toolbar()}
 	<GameLead />
+	{#if call}
+		<span class="call">
+			<CallControls {call} />
+			<CallSetupButton />
+			<CameraViewMenu />
+		</span>
+	{/if}
 {/snippet}
 
 {#snippet corner()}
@@ -110,14 +128,16 @@
 		{pane}
 		testid="{testid}-screen"
 	>
-		<ElectionBoard
-			{rules}
-			{table}
-			phone={!placement}
-			under={placement === 'under'}
-			{corner}
-			{toolbar}
-		/>
+		<CallBeside>
+			<ElectionBoard
+				{rules}
+				{table}
+				phone={!placement}
+				under={placement === 'under'}
+				{corner}
+				{toolbar}
+			/>
+		</CallBeside>
 	</PaneScreen>
 </div>
 
@@ -135,6 +155,12 @@
 	}
 	.view {
 		padding: var(--space-3);
+	}
+	.call {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		margin-inline-start: auto;
 	}
 	.corner-name {
 		color: var(--accent);

@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
+		OFFICIAL_EDITIONS,
 		toScript,
 		type Character,
 		type GameData,
@@ -47,6 +48,7 @@
 	import DraftSettings from './DraftSettings.svelte';
 	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
+	import { mainScript } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
@@ -309,9 +311,9 @@
 	const versionValue = $derived(
 		versions.some((v) => v.value === version) ? version : (versions.at(-1)?.value ?? '')
 	);
-	let script = $state('tb');
+	let script = $state(mainScript());
 	/** Per-town picks, for a mode whose towns' scripts the Storyteller chooses. */
-	let townScripts = $state<string[]>(['tb', 'bmr']);
+	let townScripts = $state<string[]>(OFFICIAL_EDITIONS.slice(0, 2).map((e) => e.id));
 
 	/** How the script is chosen for this mode. */
 	const scriptKind = $derived(
@@ -380,7 +382,7 @@
 			if (scriptKind === 'fixed') return fixedLoaded;
 			if (scriptKind === 'per-town')
 				return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-			return [loadScriptChoice(scriptKind === 'none' ? 'tb' : script, data)];
+			return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
 		} catch {
 			return [];
 		}
@@ -405,7 +407,7 @@
 			return Promise.all(pool.scripts.map((link) => loadLinkedScript(link, data)));
 		if (scriptKind === 'per-town')
 			return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-		return [loadScriptChoice(scriptKind === 'none' ? 'tb' : script, data)];
+		return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
 	}
 
 	async function openRestricted() {
@@ -568,7 +570,7 @@
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select
 								label={t('modes.townScript', { number: i + 1 })}
-								value={townScripts[i] ?? 'tb'}
+								value={townScripts[i] ?? mainScript()}
 								options={choices.map((c) => ({
 									value: c.value,
 									label: c.label,

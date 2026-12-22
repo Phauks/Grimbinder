@@ -95,8 +95,7 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description: stri
 	},
 	trackNominations: {
 		label: 'Track nominations',
-		description:
-			"Over the top left of a seat's token, whether the player nominated today and was nominated."
+		description: 'Marks each seat that nominated or was nominated today.'
 	},
 	gameEndPrompts: {
 		label: 'Game end prompts',

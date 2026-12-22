@@ -57,18 +57,19 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	// timer's controls (Trevor, 2026-11-02: "does not belong in timer").
 	await page.getByRole('button', { name: /^Day timer, .*; open its controls$/ }).tap();
 	const timerSheet = page.getByTestId('timer-sheet');
-	await expect(timerSheet.getByRole('combobox', { name: 'Setup on players’ phones' })).toHaveCount(
-		0
-	);
+	await expect(
+		timerSheet.getByRole('combobox', { name: 'Picture before the game starts' })
+	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(timerSheet).toBeHidden();
 	await paneButton(page, 'Session', 'Game settings');
 	const gameSettings = page.getByRole('dialog', { name: 'Game settings' });
-	await gameSettings.getByRole('combobox', { name: 'Setup on players’ phones' }).tap();
-	await page.getByRole('option', { name: 'Town at dusk', exact: true }).tap();
+	await gameSettings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
+	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'town');
-	await gameSettings.getByRole('combobox', { name: 'Setup on players’ phones' }).tap();
-	await page.getByRole('option', { name: 'Candles for the seats', exact: true }).tap();
+	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
+	await page.getByRole('option', { name: 'Candles', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'candles');
 	await gameSettings.getByRole('button', { name: 'Close' }).tap();
 	await expect(gameSettings).toBeHidden();
