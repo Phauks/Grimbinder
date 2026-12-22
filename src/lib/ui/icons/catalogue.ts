@@ -81,11 +81,11 @@ export const ICON_SLOTS = {
 	/** The call bar in a game (online play, Trevor 2026-12-17: "i meant actual in-game"). */
 	mic: { label: 'Microphone on', choices: ['ph:microphone'] },
 	camera: { label: 'Camera', choices: ['ph:video-camera'] },
+	/** A hand up to speak in the call: not a vote's (`vote`). */
+	callHand: { label: 'Raise hand to speak', choices: ['ph:hand-waving'] },
 	/** Pins a face first among the call's faces, several at once (Trevor, 2026-12-17). */
 	pinFace: { label: 'Pin', choices: ['ph:push-pin'] },
 	unpinFace: { label: 'Unpin', choices: ['ph:push-pin-slash'] },
-	/** Where this device shows the call's faces (Trevor, 2026-12-17: "We need options, alternative views"). */
-	cameraView: { label: 'Where faces show', choices: ['ph:squares-four', 'ph:sidebar-simple'] },
 	/**
 	 * Back to town (plan U2): the Storyteller calls the players back, on the day timer (Trevor,
 	 * 2026-11-01). Its own icon, not the timer's sound.
@@ -105,6 +105,7 @@ export const ICON_SLOTS = {
 	/** The menu's Profile button, apart from Account's icon (Trevor, 2026-11-15). */
 	profile: { label: 'Profile', choices: ['ph:identification-badge', 'ph:user-focus'] },
 	friends: { label: 'Friends', choices: ['ph:handshake', 'ph:address-book'] },
+	block: { label: 'Block', choices: ['ph:user-minus', 'ph:prohibit'] },
 	/** Groups people ask to join, apart from friends (plan M119). */
 	groups: { label: 'Groups', choices: ['ph:users-four', 'ph:campfire'] },
 	/** Admins' Accounts page (plan S27): every account, not your own. */

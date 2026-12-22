@@ -86,7 +86,7 @@ export function knownType(type: string): boolean {
 
 /**
  * Top-level fields the builder fills in itself, or shows as parts of their own: the format,
- * revision, setup, the game's parts and what the game holds.
+ * revision, setup, the game's parts, its fonts and what the game holds.
  */
 const AUTOMATIC: ReadonlySet<string> = new Set([
 	'kind',
@@ -94,6 +94,7 @@ const AUTOMATIC: ReadonlySet<string> = new Set([
 	'revision',
 	'setup',
 	'game',
+	'fonts',
 	...CONTENT_FIELDS
 ]);
 

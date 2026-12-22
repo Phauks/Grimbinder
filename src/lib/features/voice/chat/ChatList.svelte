@@ -1,23 +1,30 @@
 <script lang="ts">
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { CONDUCT, speakerName, type Conversation } from './conversations.ts';
+	import { chatTime, CONDUCT, speakerName, type Conversation } from './conversations.ts';
 	import ChatFace from './ChatFace.svelte';
 
-	/** The list of chats, each with its last line and unread count (Trevor picked A, 2026-12-17). */
+	/**
+	 * The list of chats, each with its last line and unread count (Trevor picked A, 2026-12-17),
+	 * and a group's channels as rows under it (he picked that on 2026-12-22).
+	 */
 	interface Props {
 		chats: readonly Conversation[];
 		names: Readonly<Record<string, string>>;
 		pictures: Readonly<Record<string, string>>;
 		you?: string;
-		/** The chat shown beside the list, where there is room for both. */
+		/** The chat, or its channel, shown beside the list, where there is room for both. */
 		current?: string;
 		/** The room's rules of conduct, in a few words, kept in view under every chat. */
 		conduct?: string;
 		onOpen: (id: string) => void;
 	}
 	let { chats, names, pictures, you, current, conduct, onOpen }: Props = $props();
+
+	/** On the chat's own row, unless its channels have rows of their own. */
+	const isCurrent = (chat: Conversation) => !chat.channels && chat.id === current;
 
 	function preview(chat: Conversation): string {
 		const last = chat.lines.at(-1);
@@ -27,8 +34,15 @@
 			? last.text
 			: `${speakerName({ names }, last.from)}: ${last.text}`;
 	}
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 </script>
+
+{#snippet unread(count: number)}
+	{#if count}
+		<span class="badge" aria-label={t('voice.chat.unread', { count })}>
+			<CountBadge {count} warn testid="chat-unread" />
+		</span>
+	{/if}
+{/snippet}
 
 <nav class="chats" aria-label={t('voice.chat.list')}>
 	<ul>
@@ -37,33 +51,60 @@
 			<li>
 				<button
 					class="chat"
-					class:current={chat.id === current}
+					class:current={isCurrent(chat)}
 					type="button"
-					aria-current={chat.id === current || undefined}
+					aria-current={isCurrent(chat) || undefined}
 					data-testid="chat-list-item"
 					data-chat={chat.id}
-					onclick={() => onOpen(chat.id)}
+					onclick={() => onOpen(chat.opens ?? chat.id)}
 				>
 					<ChatFace
 						name={chat.title}
 						picture={chat.with ? pictures[chat.with] : undefined}
 						group={chat.kind !== 'private'}
+						profiles={chat.profiles}
 					/>
 					<span class="main">
 						<span class="top">
 							<span class="name">{chat.title}</span>
-							{#if last}<span class="muted">{time(last.at)}</span>{/if}
+							{#if last}<span class="muted">{chatTime(last.at)}</span>{/if}
 						</span>
 						<span class="bottom">
 							<span class="muted last">{preview(chat) || chat.subtitle}</span>
-							{#if chat.unread}
-								<span class="badge" aria-label={t('voice.chat.unread', { count: chat.unread })}>
-									<CountBadge count={chat.unread} warn testid="chat-unread" />
-								</span>
-							{/if}
+							{@render unread(chat.unread)}
 						</span>
 					</span>
 				</button>
+				{#if chat.channels}
+					<ul class="channels" aria-label={t('messages.channels.in', { name: chat.title })}>
+						{#each chat.channels as channel (channel.id)}
+							<li>
+								<button
+									class="chat channel"
+									class:current={channel.id === current}
+									type="button"
+									aria-current={channel.id === current || undefined}
+									data-testid="chat-list-channel"
+									data-chat={channel.id}
+									onclick={() => onOpen(channel.id)}
+								>
+									<span class="mark"><Icon name="asksNumber" /></span>
+									<span class="bottom">
+										<span class="last" class:new={channel.unread} class:quiet={channel.muted}
+											>{channel.name}</span
+										>
+										{#if channel.muted}
+											<span class="mark" role="img" aria-label={t('messages.channel.muted')}
+												><Icon name="soundOff" /></span
+											>
+										{/if}
+										{@render unread(channel.unread)}
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</li>
 		{:else}
 			<NoneState as="li" />
@@ -152,6 +193,26 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.channels {
+		overflow: visible;
+		padding-block-end: var(--space-1);
+	}
+	/* Its name lines up with the chat's: past a face (ChatFace) less the mark's own width. */
+	.channel {
+		padding-block: 0;
+		padding-inline-start: calc(var(--space-3) + 2.75rem - 1.2rem);
+	}
+	.mark {
+		display: inline-flex;
+		flex: none;
+		color: var(--on-surface-muted);
+	}
+	.new {
+		font-weight: 600;
+	}
+	.quiet {
+		color: var(--on-surface-muted);
 	}
 	.badge {
 		flex: none;

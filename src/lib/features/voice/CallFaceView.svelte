@@ -2,6 +2,7 @@
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import type { CallFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -44,7 +45,7 @@
 			: face.name || (face.you ? t('voice.call.youAlone') : '')
 	);
 
-	// The frame this device picked (CameraViewMenu): a circle or square, or the camera's own
+	// The frame this device picked (CallView): a circle or square, or the camera's own
 	// rectangle, as its picture arrives (4:3, as cameras are asked for, until it does).
 	const shape = $derived(callSettings.current.shape);
 	let ratio = $state(4 / 3);
@@ -97,7 +98,9 @@
 			onclick={onRename}><span class="name">{name}<Icon name="edit" /></span></button
 		>
 	{:else}<span class="name">{name}</span>{/if}
-	{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
+	<span class="marks"
+		><HandMark who={face.id} />{#if muted || cameraOff}<CallMarks {muted} {cameraOff} />{/if}</span
+	>
 	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>
 

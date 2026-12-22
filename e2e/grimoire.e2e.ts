@@ -5926,8 +5926,8 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	const game = ['Day', 'Night', 'Bluffs', 'Script', 'History'];
-	const players = [/^\s*Players/, /^\s*Chat/, 'Notes'];
+	const game = ['Day', 'Night', 'Votes', 'Bluffs', 'Script', 'History'];
+	const players = [/^\s*Players/, /^\s*Chat/, /^\s*Call/, 'Notes'];
 	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
 	if (await paneIsSheet(page)) {
 		// On a phone the subjects are the bar's along the bottom, after Grim.

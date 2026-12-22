@@ -1617,12 +1617,14 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	await expect(
 		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
 	).toHaveText(
-		phone ? ['Grim', 'Game', 'More'] : ['Day', 'Bluffs', 'Script', 'History', 'Theme', 'Session']
+		phone
+			? ['Grim', 'Game', 'More']
+			: ['Day', 'Votes', 'Bluffs', 'Script', 'History', 'Theme', 'Session']
 	);
 	if (phone)
 		await expect(
 			pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
-		).toHaveText(['Day', 'Bluffs', 'Script', 'History']);
+		).toHaveText(['Day', 'Votes', 'Bluffs', 'Script', 'History']);
 	const bluffs = pane.getByTestId('pane-bluffs');
 	await expect(bluffs.getByTestId('bluff-set').first()).toBeVisible();
 	await expect(bluffs.getByRole('button', { name: /^Choose|^Show|^Clear|^Add a set/ })).toHaveCount(

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { closePane, openPane, paneButton } from './players.ts';
@@ -30,6 +30,8 @@ async function join(browser: Browser, use: object, code: string, name: string): 
 	return phone;
 }
 
+/** The rows of the pane's Votes. */
+const logged = (pane: Locator) => pane.getByTestId('nomination-log').locator('[data-entry]');
 const seat = (page: Page, number: number) => page.getByTestId('seat').nth(number - 1);
 
 test('a nomination opens a vote on the phones, counted round the table and recorded', async ({
@@ -119,6 +121,59 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(vote).toBeHidden();
 	await expect(page.getByTestId('day-timer')).toBeVisible();
 	await expect((await openPane(page, 'History')).getByText(', 2 voted').first()).toBeVisible();
+	// The log says who (Trevor, 2026-12-22).
+	const row = logged(await openPane(page, 'Votes')).nth(2);
+	await expect(row.getByTestId('player-badge')).toHaveText(['Gus', /./, 'Cat', 'Hal']);
+	await expect(row).toContainText('Not enough');
+});
+
+// Trevor, 2026-12-22: "Make sure Storyteller has vote and nomination log", in a view of its own
+// (picked "B: Its own view, Votes"). What each result means is nomination-log.test.ts's.
+test('Votes lists every day, and a tap sets who voted by hand', async ({ page }, info) => {
+	await page.goto('/features');
+	const demo = () => page.evaluate(() => localStorage.getItem('grim-games:showcase:v1'));
+	await expect.poll(demo).toContain('day');
+	await page.goto(`/game/${(JSON.parse((await demo())!) as { day: string }).day}`);
+	await expect(page.getByTestId('seat')).toHaveCount(8);
+
+	const votes = (await openPane(page, 'Votes')).getByTestId('pane-votes');
+	await expect(votes.getByRole('heading')).toHaveText(['Day 2', 'Day 1']);
+	const [short, fay, hal] = [0, 1, 2].map((n) => logged(votes).nth(n));
+	await expect(short).toContainText('Not enough');
+	await expect(hal).toContainText('Executed');
+	// An earlier day is only read.
+	await expect(hal.getByRole('button')).toHaveCount(0);
+
+	await expect(fay).toContainText('Votes not set');
+	const before = await fay.boundingBox();
+	await fay.getByRole('button').tap();
+	const dialog = page.getByRole('dialog', { name: /^Votes for/ });
+	for (const name of ['Ana', 'Ben', 'Cat', 'Eve'])
+		await dialog.getByRole('button', { name, exact: true }).tap();
+	await expect(dialog.getByTestId('votes-sum')).toHaveText(/4\s+votes, 3 needed/);
+	await dialog.screenshot({ path: `test-results/votes-by-hand-${info.project.name}.png` });
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toBeHidden();
+	await expect(fay).toContainText('On the block');
+	await expect(fay.getByTestId('player-badge')).toHaveText([
+		'Fay',
+		'Ana',
+		'Ana',
+		'Ben',
+		'Cat',
+		'Eve'
+	]);
+	expect((await fay.boundingBox())!.y).toBe(before!.y);
+
+	// Put right, it starts from who voted.
+	await fay.getByRole('button').tap();
+	await expect(dialog.getByRole('button', { name: 'Ben', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	for (const name of ['Ben', 'Cat']) await dialog.getByRole('button', { name, exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(fay).toContainText('Not enough');
 });
 
 test(
@@ -159,7 +214,7 @@ test('a player nominates from their phone, everyone sees it, and the others are 
 }, info) => {
 	test.slow();
 	const code = await demoRoom(page);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	const mute = session.getByRole('checkbox', {
 		name: 'Mute others in nominations',
 		includeHidden: true

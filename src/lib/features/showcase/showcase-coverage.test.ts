@@ -29,6 +29,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/faq': 'about the app, not a feature of it',
 	'/about': 'about the app, not a feature of it',
 	'/credits': 'about the app, not a feature of it',
+	'/plans': 'about the app, not a feature of it',
 	'/support': 'about the app, not a feature of it',
 	'/changelog': 'about the app, not a feature of it',
 	'/roadmap': 'about the app, not a feature of it',
@@ -48,6 +49,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/server': 'admins only',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
+	'/one-night/[game]':
+		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
 	'/elections/[game]':
 		'an election game from the Workshop; Secret Hitler, Avalon and the Workshop are shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",

@@ -29,9 +29,11 @@ async function press(target: Locator, timeout?: number) {
 const SUBJECTS = {
 	Day: 'Game',
 	Night: 'Game',
+	Votes: 'Game',
 	Bluffs: 'Game',
 	Players: 'Players',
 	Chat: 'Players',
+	Call: 'Players',
 	Notes: 'Players',
 	Seats: 'More',
 	Sounds: 'More',

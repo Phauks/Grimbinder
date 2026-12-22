@@ -18,7 +18,12 @@
 	import { reportGame, type ReportGame } from './report-game.svelte.ts';
 	import { reportOutbox } from './outbox.svelte.ts';
 	import ReportOutboxList from './ReportOutboxList.svelte';
-	import { REPORT_KINDS, REPORT_LIMITS, type ReportKind } from './reports-protocol.ts';
+	import {
+		CHANNEL_NAME_LINE,
+		REPORT_KINDS,
+		REPORT_LIMITS,
+		type ReportKind
+	} from './reports-protocol.ts';
 
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
 	// leaves the device until Send, and "Metadata" shows everything sent besides the text.
@@ -64,6 +69,7 @@
 	const sendsGame = $derived(typeof game === 'object' && includeGame);
 
 	const details = $derived(reportDialog.start.details);
+	const message = $derived(reportDialog.start.message);
 	/** Sent now, or sent later while the form still shows it waiting. */
 	const shownId = $derived(
 		sentId ?? reportOutbox.sent.find((s) => s.sendId === waitingId && s.id !== undefined)?.id
@@ -98,6 +104,7 @@
 				body,
 				...(contact.trim() ? { contact } : {}),
 				...(details && includeDetails ? { details } : {}),
+				...(message ? { message } : {}),
 				...(script && includeScript ? { script: script.json, scriptName: script.name } : {}),
 				...(typeof game === 'object' && includeGame ? { game: game.json } : {}),
 				page,
@@ -173,6 +180,11 @@
 					<dd>{build}</dd>
 					<dt>{t('reports.device')}</dt>
 					<dd>{navigator.userAgent}</dd>
+					{#if message}
+						{@const named = message.line === CHANNEL_NAME_LINE}
+						<dt>{t(named ? 'reports.channel' : 'reports.message')}</dt>
+						<dd>{t(named ? 'reports.channelSent' : 'reports.messageSent')}</dd>
+					{/if}
 					{#if script}
 						<dt>{t('reports.script')}</dt>
 						<dd class:excluded={!includeScript} data-testid="report-script">

@@ -5,6 +5,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
+import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import { fileKind } from './file-kind.ts';
 import {
@@ -74,8 +75,9 @@ function games(): Record<string, unknown>[] {
 					string,
 					unknown
 				>;
-				const election = raw.election !== undefined;
-				const parts = election ? ELECTION_PARTS : GAME_PARTS;
+				// Only a game on the board has setup sections of its own.
+				const board = raw.election === undefined && raw.vote === undefined;
+				const parts = board ? GAME_PARTS : raw.vote ? NIGHT_PARTS : ELECTION_PARTS;
 				return {
 					kind: 'game',
 					format: GAME_MODE_FORMAT,
@@ -84,7 +86,7 @@ function games(): Record<string, unknown>[] {
 					version: 1,
 					categories: ['Our games'],
 					sources: [],
-					...(election ? {} : { setup: {} }),
+					...(board ? { setup: {} } : {}),
 					game: Object.fromEntries(
 						Object.entries(raw).flatMap(([key, part]) =>
 							key in parts ? [[key, key === 'rulebook' ? shortened(part) : part]] : []

@@ -6,22 +6,24 @@ import {
 	fileKind,
 	freeId,
 	gameCards,
-	electionFileRules,
 	heldAlone,
 	heldGameNames,
 	heldIn,
 	isElectionFile,
+	isTableFile,
 	knownIn,
-	parseElection,
 	parseModeOrRule,
+	parseTableGame,
 	scriptsWithout,
 	STANDARD,
+	tableFileRules,
 	type AnyGameFile,
 	type ContentField,
 	type GameMode,
 	type SpecialRule,
 	type StackedPick
 } from '#lib/core/modes/index.ts';
+import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { draftParts, startingParts } from '#lib/core/elections/edit.ts';
@@ -86,7 +88,7 @@ export interface HeldPick {
 	pick?: StackedPick;
 }
 
-type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseElection>;
+type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseTableGame>;
 const fileOf = (parsed: ReadFile): GameMode | SpecialRule | AnyGameFile | undefined =>
 	parsed.ok
 		? 'mode' in parsed
@@ -129,7 +131,9 @@ export class Designer {
 	/** Whether it is a game of elections, which the app runs, rather than one on the board. */
 	readonly election = $derived(this.wholeKind === 'game' && isElectionFile(this.whole));
 	private readonly wholeParsed = $derived<ReadFile>(
-		this.election ? parseElection(this.whole) : parseModeOrRule(this.whole, this.known)
+		this.wholeKind === 'game' && isTableFile(this.whole)
+			? parseTableGame(this.whole)
+			: parseModeOrRule(this.whole, this.known)
 	);
 	readonly wholeBuilt = $derived(fileOf(this.wholeParsed));
 	readonly wholeName = $derived(textOf(this.whole.name));
@@ -239,6 +243,8 @@ export class Designer {
 		}))
 	);
 	readonly cards = $derived(gameCards(this.file));
+	/** The fonts the game shows in. */
+	readonly fonts = $derived(readMadeFonts(this.file.fonts) ?? {});
 	/** The game's characters as the app shows them. */
 	readonly cast = $derived(this.characters.map(contentCharacter));
 	/** The game's character types, once the file has them; none in a mode or rule. */
@@ -444,7 +450,7 @@ export class Designer {
 	readonly tested = $derived<TestedFile>({
 		name: this.name,
 		...(this.baseGame ? { game: this.baseGame.id } : {}),
-		...(this.built && !isElectionFile(this.built) ? { built: this.built } : {})
+		...(this.built && !isTableFile(this.built) ? { built: this.built } : {})
 	});
 
 	/** The flowchart's parts a test plays through, or the one its entry at `step` is in. */
@@ -462,7 +468,7 @@ export class Designer {
 			const { file } = parseItemTests(testsJson, ELECTION_KIT);
 			// A game of elections is played only by a file that reads: there is none to lay it over.
 			if (!file || !built || !isElectionFile(built)) return undefined;
-			return () => runElectionTests(electionFileRules(built), file);
+			return () => runElectionTests(tableFileRules(built), file);
 		}
 		const { file } = parseItemTests(testsJson);
 		return file && data && (() => runFileTests(this.tested, file, data));

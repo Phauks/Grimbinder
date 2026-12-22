@@ -35,10 +35,10 @@ const seatOf = (session: GameSession, name: string) =>
 	Object.values(session.game.seats).find((s) => s.playerName === name)!;
 
 describe('the demo game', () => {
-	it('stops on day 2 with a nomination, Hal executed and Ben killed in the night', () => {
+	it('stops on day 2 with two nominations, Hal executed and Ben killed in the night', () => {
 		const { game } = play('day2');
 		expect(game.pastDays).toHaveLength(2);
-		expect(game.today.entries.map((e) => e.kind)).toEqual(['nomination']);
+		expect(game.today.entries.map((e) => e.kind)).toEqual(['nomination', 'nomination']);
 		const session = { game } as GameSession;
 		expect(seatOf(session, 'Hal').dead).toBe(true);
 		expect(seatOf(session, 'Ben').dead).toBe(true);

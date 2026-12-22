@@ -32,6 +32,7 @@
 	import { keepGrimoire } from '#lib/features/room/board-notes.ts';
 	import {
 		deleteReport,
+		deleteReportedMessage,
 		fetchReportGame,
 		fetchReportScript,
 		listReports,
@@ -60,6 +61,7 @@
 	let openId = $state<number>();
 	let dialogOpen = $state(false);
 	let confirmDelete = $state(false);
+	let confirmMessage = $state(false);
 	/** The open report's script, fetched when asked for: the list leaves scripts out. */
 	let scriptJson = $state.raw<unknown[]>();
 	let scriptOpen = $state(false);
@@ -267,6 +269,16 @@
 		}
 	}
 
+	/** Takes down the message it is about, for everyone; the report keeps its words. */
+	async function removeMessage(report: Report) {
+		try {
+			await deleteReportedMessage(report.id);
+			if (report.message) report.message = { ...report.message, deleted: true };
+		} catch {
+			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
+		}
+	}
+
 	/** The Workshop item a report was sent from, when its page was one. */
 	function reportedItem(page: string | undefined): string | undefined {
 		const id = /^\/workshop\/([a-z0-9]+)$/.exec(page ?? '')?.[1];
@@ -398,6 +410,24 @@
 				<dd>{hidden ? t('reports.hidden') : (current.build ?? t('common.none'))}</dd>
 				<dt>{t('reports.device')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.device ?? t('common.none'))}</dd>
+				<!-- The one message it is about: admins open no chat, and can delete what was reported. -->
+				<dt>{t(current.message?.channelName ? 'reports.channel' : 'reports.message')}</dt>
+				<dd>
+					{#if !allowed}
+						{t('reports.hidden')}
+					{:else if current.message}
+						{@const { text, deleted, channelName } = current.message}
+						<div class="message" data-testid="report-message">
+							<span class="words">{deleted ? t('reports.messageDeleted', { text }) : text}</span>
+							<DeleteButton
+								label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
+								disabled={deleted}
+								onclick={() => (confirmMessage = true)}
+							/>
+						</div>
+					{:else}<NoneState inline />
+					{/if}
+				</dd>
 				<!-- The script it was sent from (Trevor, 2026-10-22), opened as its JSON. -->
 				<dt>{t('reports.script')}</dt>
 				<dd>
@@ -466,6 +496,14 @@
 {/if}
 
 <ConfirmDialog
+	bind:open={confirmMessage}
+	title={t(
+		current?.message?.channelName ? 'reports.channelDeleteTitle' : 'reports.messageDeleteTitle'
+	)}
+	danger
+	onConfirm={() => current && removeMessage(current)}
+/>
+<ConfirmDialog
 	bind:open={confirmDelete}
 	title={current ? t('reports.deleteTitle', { id: current.id }) : ''}
 	danger
@@ -519,6 +557,14 @@
 	dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.message {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+	.words {
+		white-space: pre-wrap;
 	}
 	.game {
 		display: flex;

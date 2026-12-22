@@ -45,6 +45,7 @@ describe('publishing a beta', () => {
 		about: '',
 		game: 'botc',
 		tags: [],
+		ai: [],
 		notes: '',
 		access: 'people',
 		needs: [],

@@ -7,11 +7,19 @@ import {
 	PAYMENTS_API,
 	CANCEL_API,
 	CHECKOUT_API,
+	COVER_FEES_API,
 	MANAGE_API,
-	NOTICES_API
+	NOTICES_API,
+	REFUND_API
 } from '../../src/lib/core/payments/payments-api.ts';
-import type { PaymentsPage, PaymentsStatus } from '../../src/lib/core/payments/payments-api.ts';
-import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
+import type {
+	PaymentsPage,
+	PaymentsRefund,
+	PaymentsStatus
+} from '../../src/lib/core/payments/payments-api.ts';
+import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
+import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
+import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
 import {
 	currentSubscriptions,
 	pays,
@@ -30,7 +38,12 @@ export type PaymentRoutesEnv = AccountEnv & PaymentEnv & { PAYMENT_STARTS?: Rate
 /** More than any provider's notice; Stripe's are a few KB. */
 const MAX_NOTICE_BYTES = 256_000;
 
-const answer = (body: PaymentsStatus | PaymentsPage) => Response.json(body, { headers: noStore });
+const NO_COVERING = 'Covering the fees is not offered for this plan.';
+
+const NO_SUBSCRIPTION = 'This account has no subscription.';
+
+const answer = (body: PaymentsStatus | PaymentsPage | PaymentsRefund) =>
+	Response.json(body, { headers: noStore });
 
 /** Undefined for any other path. */
 export async function handlePayments(
@@ -89,18 +102,48 @@ async function handleAccountPayments(
 	const selling = onSale(env, providers);
 	// Fixed, so a link can't send anyone who has just paid to another site.
 	const returnTo = `${url.origin}/account`;
-	const status = async () =>
-		answer(statusOf(await currentSubscriptions(providers, user, now), providers, selling, now));
+	const mayAsk = mayAskToCover(request.cf?.country as string | undefined);
+	/** What this person can buy: without the covering prices where they may not be asked. */
+	const offersOf = async (provider: PaymentProvider): Promise<PlanOffer[]> =>
+		(await provider.offers()).map((offer) => (mayAsk ? offer : { ...offer, covering: undefined }));
+	const status = async () => {
+		const [mine, plans] = await Promise.all([
+			currentSubscriptions(providers, user, now),
+			selling ? offersOf(selling) : []
+		]);
+		return answer(statusOf(mine, providers, plans, now));
+	};
 
-	if (request.method === 'GET') return path === PAYMENTS_API ? status() : text('Not found', 404);
+	const covering = async (provider: PaymentProvider, plan: string) =>
+		(await offersOf(provider)).find((offer) => offer.plan === plan)?.covering;
+
+	/** The subscription that pays for the account now, with its provider. */
+	const paying = async () => {
+		const mine = await currentSubscriptions(providers, user, now);
+		const subscription = mine.find((each) => pays(each, now));
+		const provider = providers.find(({ id }) => id === subscription?.provider);
+		return subscription && provider ? { subscription, provider } : undefined;
+	};
+
+	if (request.method === 'GET') {
+		if (path === PAYMENTS_API) return status();
+		if (path !== REFUND_API) return text('Not found', 404);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		return answer({ refund: (await quoteFor(it.provider, it.subscription, now)) ?? null });
+	}
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return text('This request must come from the app.', 403);
 
 	if (path === CHECKOUT_API) {
-		const plan = (await readBody(request))?.plan;
+		const order = await readBody(request);
+		const plan = order?.plan;
 		if (typeof plan !== 'string' || !selling?.plans.includes(plan)) {
 			return text('This plan is not on sale.', 400);
 		}
+		// Only ever from a clear yes: anything else buys the plain price.
+		const coversFees = order?.coversFees === true;
+		if (coversFees && !(await covering(selling, plan))) return text(NO_COVERING, 400);
 		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: auth.userId })).success) {
 			return text('Too many tries. Wait a minute and try again.', 429);
 		}
@@ -108,11 +151,35 @@ async function handleAccountPayments(
 		if (mine.some((each) => pays(each, now))) {
 			return text('This account already has a subscription.', 409);
 		}
-		return answer({ url: await selling.checkout({ accountId: auth.userId, plan, returnTo }) });
+		return answer({
+			url: await selling.checkout({ accountId: auth.userId, plan, coversFees, returnTo })
+		});
+	}
+	if (path === COVER_FEES_API) {
+		const coversFees = (await readBody(request))?.coversFees;
+		if (typeof coversFees !== 'boolean') return text('Say whether to cover the fees.', 400);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		const { subscription, provider } = it;
+		// Stopping is always possible, wherever they are.
+		if (coversFees && !(await covering(provider, subscription.plan))) {
+			return text(NO_COVERING, 400);
+		}
+		await provider.coverFees(subscription.id, coversFees);
+		await refresh(provider, subscription.id, () => user);
+		return status();
 	}
 	if (path === CANCEL_API) {
 		await stopRenewing(providers, user);
 		return status();
+	}
+	if (path === REFUND_API) {
+		const back = (await readBody(request))?.back;
+		if (typeof back !== 'number') return text('Say how much comes back.', 400);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		const done = await refundAndEnd(it.provider, it.subscription, user, back, now);
+		return done ? status() : text('The amount has changed. Look at it again.', 409);
 	}
 	if (path === MANAGE_API) {
 		const newest = newestOf(await currentSubscriptions(providers, user, now), now);
@@ -136,20 +203,21 @@ function newestOf(
 function statusOf(
 	subscriptions: readonly KeptSubscription[],
 	providers: readonly PaymentProvider[],
-	selling: PaymentProvider | undefined,
+	plans: readonly PlanOffer[],
 	now: number
 ): PaymentsStatus {
 	const newest = newestOf(subscriptions, now);
 	const provider = providers.find(({ id }) => id === newest?.provider);
 	return {
 		subscribed: subscriptions.some((each) => pays(each, now)),
-		plans: selling?.plans ?? [],
+		plans,
 		subscription: newest
 			? {
 					plan: newest.plan,
 					state: newest.state,
 					paidUntil: newest.paidUntil,
 					cancels: newest.cancels,
+					coversFees: newest.coversFees,
 					manageable: Boolean(newest.customerId && provider?.managePage)
 				}
 			: null

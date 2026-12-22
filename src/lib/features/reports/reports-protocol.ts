@@ -8,6 +8,7 @@
  *   PATCH  /api/reports/<id>         (admin) { status }           -> 204
  *   DELETE /api/reports/<id>         (admin)                      -> 204
  *   GET    /api/reports/<id>/script  (admin, or its sender)       -> 200 the script's JSON
+ *   DELETE /api/reports/<id>/message (admin)                      -> 204, deletes the message
  *   GET    /api/reports/<id>/game    (admin, or its sender)       -> 200 the game file
  *
  * Triage needs a signed-in admin, one whose sign-in email is in the ADMIN_EMAILS secret
@@ -74,6 +75,18 @@ export const REPORT_LIMITS = {
 	game: 1024 * 1024
 } as const;
 
+/** In place of a line's id in a `MessageRef`: the channel's own name. */
+export const CHANNEL_NAME_LINE = 'name';
+
+/**
+ * A message between accounts (features/messages), as its chat counts it, or a channel's name
+ * (CHANNEL_NAME_LINE in place of the line).
+ */
+export interface MessageRef {
+	chat: string;
+	line: string;
+}
+
 /** What the app sends. `details` is only there when the person chose to include it. */
 export interface ReportDraft {
 	kind: ReportKind;
@@ -97,6 +110,8 @@ export interface ReportDraft {
 	 * and where the board draws its seats and reminders (`ReportGameFile`), as JSON.
 	 */
 	game?: string;
+	/** The message between accounts it is about, so an admin can delete that one message. */
+	message?: MessageRef;
 	/**
 	 * Made on the device when the report is saved to send (outbox.svelte.ts), so a report
 	 * sent again after a dropped connection is stored once (`isSendId`).
@@ -105,7 +120,7 @@ export interface ReportDraft {
 }
 
 /** A listed report: the script and game are fetched on their own (`reportScriptPath`). */
-export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'sendId'> {
+export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'message' | 'sendId'> {
 	id: number;
 	status: ReportStatus;
 	createdAt: number;
@@ -119,6 +134,11 @@ export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'sendId'> 
 	hasScript?: boolean;
 	/** Sent with its game (`reportGamePath`), for those who may see it. */
 	hasGame?: boolean;
+	/**
+	 * The message it is about, for the admins: its words, as our server read them when the report
+	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
+	 */
+	message?: { text: string; deleted?: true; channelName?: true };
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */
@@ -182,6 +202,12 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 		if (!isGameJson(input.game)) return { error: 'Bad game' };
 		draft.game = input.game;
 	}
+	if (input.message !== undefined && input.message !== null) {
+		const { chat, line } = input.message as Record<string, unknown>;
+		if (typeof chat !== 'string' || typeof line !== 'string') return { error: 'Bad message' };
+		if (chat.length > 80 || line.length > 20) return { error: 'Bad message' };
+		draft.message = { chat, line };
+	}
 	if (input.sendId !== undefined && input.sendId !== null) {
 		if (!isSendId(input.sendId)) return { error: 'Bad sendId' };
 		draft.sendId = input.sendId;
@@ -236,6 +262,17 @@ export function reportGamePath(id: number): string {
 /** `/api/reports/<id>/game` -> id, else undefined. */
 export function parseReportGamePath(pathname: string): number | undefined {
 	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/game$/);
+	return match ? Number(match[1]) : undefined;
+}
+
+/** Where the message a report is about is deleted. */
+export function reportMessagePath(id: number): string {
+	return `${REPORTS_API}/${id}/message`;
+}
+
+/** `/api/reports/<id>/message` -> id, else undefined. */
+export function parseReportMessagePath(pathname: string): number | undefined {
+	const match = pathname.match(/^\/api\/reports\/(\d{1,9})\/message$/);
 	return match ? Number(match[1]) : undefined;
 }
 

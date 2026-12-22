@@ -5,6 +5,7 @@
  */
 export { default } from '../index.ts';
 export {
+	AccountLine,
 	LiveGameIndex,
 	PushKeyStore,
 	Room,
@@ -13,6 +14,7 @@ export {
 	SharedRecap
 } from '../index.ts';
 export {
+	AccountChatRoom,
 	AccountDirectory,
 	AccountEmail,
 	AccountName,

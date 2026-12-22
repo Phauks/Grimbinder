@@ -211,9 +211,10 @@ async function join(
 	return changed(env, accountId, code);
 }
 
-/** Deletes the group: every member and asker forgets it. */
+/** Deletes the group and its chat: every member and asker forgets it. */
 async function erase(env: FriendsEnv, code: string): Promise<void> {
 	await unlistFromGroup(env, code);
+	await env.DATA?.endGroupChat(code);
 	const members = await friendGroup(env, code).erase();
 	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 }
@@ -225,6 +226,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	if (info?.owner === accountId && !(await group.handOver(accountId))) return erase(env, code);
 	// Leaving, or cancelling a request to join.
 	await group.leave(accountId);
+	await env.DATA?.leaveGroupChat(code, accountId);
 	await unlistFromGroup(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
@@ -367,6 +369,7 @@ export async function handleGroups(
 			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
 			if (path === GROUP_REMOVE_API && other) {
 				await group.leave(other);
+				await env.DATA?.leaveGroupChat(code, other);
 				await unlistFromGroup(env, code, other);
 				await friendBook(env, other).dropGroup(code);
 			}

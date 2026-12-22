@@ -15,8 +15,8 @@ import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
  * Game's last view (Trevor, 2026-11-19), so More fits a phone without its own ⋯.
  */
 export const PANE_VIEWS = {
-	game: ['day', 'night', 'bluffs', 'script', 'history'],
-	players: ['players', 'chat', 'notes'],
+	game: ['day', 'night', 'votes', 'bluffs', 'script', 'history'],
+	players: ['players', 'chat', 'call', 'notes'],
 	more: ['seats', 'sounds', 'theme', 'session']
 } as const;
 
@@ -25,11 +25,11 @@ export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
 
 /**
  * The pane's subjects, as a phone's bar (PaneScreen) names them and the rail groups its views.
- * A spectator has no Players. Players counts what waits from them.
+ * A spectator has no Players. Players counts what waits from them, and a call that needs a look.
  */
 export function paneSubjects(
 	watching: boolean,
-	waiting: { unread: number; urgent: boolean }
+	waiting: { unread: number; urgent: boolean; call: number }
 ): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
 	return [
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
@@ -40,8 +40,8 @@ export function paneSubjects(
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: waiting.unread,
-						warn: waiting.urgent
+						count: waiting.unread + waiting.call,
+						warn: waiting.urgent || waiting.call > 0
 					}
 				]),
 		{ value: 'more', label: t('room.pane.more'), icon: 'more' }

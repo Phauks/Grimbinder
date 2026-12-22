@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
+import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
+import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { PARTY_RULES } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
-import { electionGame, TABLE_GAMES, tableGame } from './table-games.ts';
+import { electionGame, nightGame, TABLE_GAMES, tableGame } from './table-games.ts';
 
 describe('the games played on their own screen', () => {
 	it('lists each game once, with a name and its own screen', () => {
@@ -17,7 +19,8 @@ describe('the games played on their own screen', () => {
 		}
 	});
 
-	it('lists every election game and every party game the room server plays', () => {
+	it('lists every election, one night and party game the room server plays', () => {
+		for (const { id } of NIGHT_GAMES) expect(tableGame(id)?.family).toBe('one-night');
 		for (const { id } of ELECTION_GAMES) expect(tableGame(id)?.family).toBe('election');
 		for (const kind of Object.keys(PARTY_RULES)) expect(tableGame(kind)).toBeDefined();
 	});
@@ -68,7 +71,7 @@ describe('a game of elections someone made', () => {
 
 	it('is kept apart from the games the Game designer edits', () => {
 		customGames.add(electionFileValue());
-		expect(customGames.elections.map((g) => g.id)).toEqual(['round-table']);
+		expect(customGames.tables.map((g) => g.id)).toEqual(['round-table']);
 		expect(customGames.list.map((g) => g.id)).not.toContain('round-table');
 		expect(customGames.all.map((g) => g.id)).toContain('round-table');
 	});
@@ -84,6 +87,30 @@ describe('a game of elections someone made', () => {
 		const file = electionGame('avalon');
 		expect(partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
+		);
+	});
+});
+
+describe('a one night game someone made', () => {
+	afterEach(() => customGames.remove('long-night'));
+
+	it.each(['cards', 'dice'] as const)('of %s is in New game and has its own screen', (played) => {
+		expect(customGames.add(nightFileValue(played)).ok).toBe(true);
+		const value = 'own:long-night';
+		expect(gameOptions()).toContainEqual({ value, label: 'Long Night (Custom)' });
+		expect(isScriptless(value)).toBe(true);
+		expect(tableGame(value)).toMatchObject({ family: 'one-night', deaths: played === 'cards' });
+		expect(tableGame(value)?.screen()).toMatch(/\/one-night\/long-night$/);
+		expect(nightGame('long-night')?.version).toBe(2);
+		expect(electionGame('long-night')).toBeUndefined();
+		// The Game designer's own games are the ones on the board.
+		expect(customGames.list.map((g) => g.id)).not.toContain('long-night');
+	});
+
+	it('takes a phone to its screen by the file the room sent', () => {
+		const file = { ...nightGame('one-night')!, id: 'long-night' };
+		expect(partyHref({ kind: 'long-night', file }, '123456')).toMatch(
+			/\/one-night\/long-night#\d{6}$/
 		);
 	});
 });

@@ -71,6 +71,7 @@ import ph_hammer from '~icons/ph/hammer';
 import ph_hand_arrow_up from '~icons/ph/hand-arrow-up';
 import ph_hand_palm from '~icons/ph/hand-palm';
 import ph_hand_pointing from '~icons/ph/hand-pointing';
+import ph_hand_waving from '~icons/ph/hand-waving';
 import ph_handbag from '~icons/ph/handbag';
 import ph_handshake from '~icons/ph/handshake';
 import ph_hash from '~icons/ph/hash';
@@ -165,6 +166,7 @@ import ph_upload_simple from '~icons/ph/upload-simple';
 import ph_user_circle from '~icons/ph/user-circle';
 import ph_user_gear from '~icons/ph/user-gear';
 import ph_user_list from '~icons/ph/user-list';
+import ph_user_minus from '~icons/ph/user-minus';
 import ph_user_plus from '~icons/ph/user-plus';
 import ph_users_four from '~icons/ph/users-four';
 import ph_users_three from '~icons/ph/users-three';
@@ -246,6 +248,7 @@ const icons: IconMap = {
 	'ph:hand-arrow-up': ph_hand_arrow_up,
 	'ph:hand-palm': ph_hand_palm,
 	'ph:hand-pointing': ph_hand_pointing,
+	'ph:hand-waving': ph_hand_waving,
 	'ph:handbag': ph_handbag,
 	'ph:handshake': ph_handshake,
 	'ph:hash': ph_hash,
@@ -340,6 +343,7 @@ const icons: IconMap = {
 	'ph:user-circle': ph_user_circle,
 	'ph:user-gear': ph_user_gear,
 	'ph:user-list': ph_user_list,
+	'ph:user-minus': ph_user_minus,
 	'ph:user-plus': ph_user_plus,
 	'ph:users-four': ph_users_four,
 	'ph:users-three': ph_users_three,

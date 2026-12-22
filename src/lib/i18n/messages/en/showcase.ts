@@ -26,6 +26,8 @@ export const showcase = {
 	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
 		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
+	'showcase.votes': 'Votes',
+	'showcase.votesLine': 'Every nomination of the game: who voted, the count and what came of it.',
 	'showcase.bluffs': '{demon_one} bluffs',
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
@@ -34,9 +36,15 @@ export const showcase = {
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.call': 'Call',
+	'showcase.callLine':
+		'Turns voice, video and chat on for everyone, and sets where faces show on your own screen.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+	'showcase.raiseHand': 'Raise hand',
+	'showcase.raiseHandLine':
+		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -130,6 +138,8 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.aiUse': 'Whether AI was used',
+	'showcase.aiUseLine': 'Each Workshop item says if AI helped make it, and Search filters by it.',
 	'showcase.privateSharing': 'Private sharing and beta versions',
 	'showcase.privateSharingLine':
 		'Share a Workshop item with chosen people, and let testers try the next version first.',
@@ -151,7 +161,7 @@ export const showcase = {
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
-	'showcase.scriptFonts': 'Fonts for a script',
+	'showcase.scriptFonts': 'Fonts for a script or a game',
 	'showcase.scriptFontsLine':
 		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
@@ -177,7 +187,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
+	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
