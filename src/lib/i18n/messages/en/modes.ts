@@ -94,7 +94,7 @@ export const modes = {
 	'modes.guide.open': 'How to write a mode file',
 	'modes.guide.title': 'Writing a mode file',
 	'modes.guide.version':
-		'Format {format}, revision {revision}. The revision goes up with every change while the format is developed; a numbered version replaces it at launch.',
+		'Format {format}, revision {revision}. The revision goes up only when older files must be converted, and the app converts them as it reads them.',
 	'modes.guide.example': 'The smallest file',
 	'modes.guide.top': 'The file',
 	'modes.guide.parts': 'Setup',
@@ -306,7 +306,7 @@ export const modes = {
 	'modes.fromScript': 'From this script',
 	'modes.scriptText': 'Script rules',
 	/** Trevor, 2026-10-31: the app's own rules, then a Custom section with the ones added here. */
-	'modes.allRules': 'Built-in special rules',
+	'modes.allRules': 'This game’s special rules',
 	'modes.customRules': 'Custom special rules',
 	'modes.shareFile': 'Share {name}',
 	'modes.share.title': 'Share {name}',
@@ -429,6 +429,8 @@ export const modes = {
 	'modes.designer.won': 'Has a team won?',
 	'modes.designer.over': 'Game over',
 	'modes.designer.again': 'No: next {phase}',
+	'modes.designer.trying': 'Trying',
+	'modes.designer.triedOver': '{kept}, not {lost}',
 	// What a game of one's own holds (M136; Trevor picked A, 2026-12-22: show the game, add in a
 	// dialog).
 	'modes.contents.heading': 'In this game',
@@ -458,6 +460,14 @@ export const modes = {
 	'modes.contents.scriptAuthor': 'Author',
 	'modes.contents.pickScript': 'Add to this game',
 	'modes.contents.addCards': 'Add info tokens',
+	// Its modes and rules (Trevor picked B, 2026-12-22: one section, each tried in How it plays).
+	'modes.contents.modes': 'Modes and rules',
+	'modes.contents.try': 'Try',
+	'modes.contents.changes': 'Changes',
+	'modes.contents.alsoChanged': '{part}, also changed by {others}',
+	'modes.contents.notWith': 'Not meant to be played with {others}',
+	'modes.contents.pickMode': 'Add a mode or rule',
+	'modes.contents.backTo': 'Back to {name}',
 	// A game's own tests in the Game designer (M100; Trevor picked A, 2026-12-18: edit one test
 	// beside the flowchart, which marks the parts it plays and where it fails).
 	'modes.tests.title': 'Tests',
@@ -582,6 +592,15 @@ export const modes = {
 	'modes.tests.field.at': 'Part of the answer',
 	'modes.tests.field.expect': 'The answer',
 	'modes.tests.field.value': 'Value',
+	'modes.tests.field.elected': 'Elected',
+	'modes.tests.field.nominated': 'Nominated',
+	'modes.tests.field.voters': 'Votes for',
+	'modes.tests.field.card': 'Card',
+	'modes.tests.field.played': 'Cards, in the order nominated',
+	'modes.tests.field.target': 'On',
+	'modes.tests.field.agree': 'Agrees',
+	'modes.tests.field.top': 'Cards, the next drawn first',
+	'modes.tests.field.counts': 'Cards',
 	'modes.tests.option.dead': 'Dead',
 	'modes.tests.option.alive': 'Alive',
 	'modes.tests.option.yes': 'Yes',

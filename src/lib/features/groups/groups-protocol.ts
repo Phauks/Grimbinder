@@ -87,7 +87,7 @@ export interface GroupGame {
 export interface GroupSummary {
 	code: string;
 	name: string;
-	/** Whether this account started it, and so may approve, remove members or delete it. */
+	/** Whether this account owns it, and so may approve, remove members or delete it. */
 	owner: boolean;
 	members: number;
 	games: GroupGame[];
@@ -151,7 +151,12 @@ export interface GroupRoomResponse {
 export const GROUPS_API = '/api/friends/groups';
 export const GROUP_CREATE_API = `${GROUPS_API}/create`;
 export const GROUP_JOIN_API = `${GROUPS_API}/join`;
+/** `{ code }`: leaves it; an owner's group goes to the member in it longest. */
 export const GROUP_LEAVE_API = `${GROUPS_API}/leave`;
+/** `{ code }`: its owner deletes it for everyone. */
+export const GROUP_DELETE_API = `${GROUPS_API}/delete`;
+/** `{ code, id }`: its owner makes that member the owner, and stays in it. */
+export const GROUP_OWNER_API = `${GROUPS_API}/owner`;
 export const GROUP_MEMBERS_API = `${GROUPS_API}/members`;
 export const GROUP_REMOVE_API = `${GROUPS_API}/remove`;
 export const GROUP_ROOM_API = `${GROUPS_API}/room`;

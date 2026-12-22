@@ -10,13 +10,16 @@
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import SettingFrame from '#lib/ui/settings/SettingFrame.svelte';
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarPictureRow from './AvatarPictureRow.svelte';
 	import FlavourTextRow from './FlavourTextRow.svelte';
+	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
@@ -58,6 +61,7 @@
 	let paneWidth = $state(0);
 	let screenHeight = $state(0);
 	const words = $derived({
+		...(playerSettings.current.pronouns ? { pronouns: playerSettings.current.pronouns } : {}),
 		...(playerSettings.current.flavour ? { tagline: playerSettings.current.flavour } : {}),
 		...(playerSettings.current.details ? { details: playerSettings.current.details } : {}),
 		...(achievementSets.profile.length ? { achievements: achievementSets.profile } : {})
@@ -158,11 +162,21 @@
 		<!-- The player's own picture on their seat (2026-10-27). -->
 		<AvatarPictureRow {name} />
 		<svelte:element this={group} class="group">{t('player.profileAbout')}</svelte:element>
+		<p class="seen-by">{t('player.seenByAll')}</p>
 		<!-- This phone's name: in its room while it is in one, else kept for the next (Trevor,
 		     2026-10-28: the Profile is where the player name is set). -->
 		<PlayerNameRow player={joinedRoom.player} />
-		<!-- A line about themselves, their tag-line on their profile (2026-10-28, 2026-11-01). -->
+		<!-- Their pronouns (2026-12-22), and a line about themselves, their tag-line on their profile (2026-10-28, 2026-11-01). -->
+		<PronounsRow />
 		<FlavourTextRow />
+		<!-- Who sees all this outside a game (2026-12-22): only friends until this is on. -->
+		<SettingToggle
+			label={t('player.publicProfile')}
+			description={t('player.publicProfile.who')}
+			checked={playerSettings.current.publicProfile}
+			disabled={account.status !== 'signed-in'}
+			onChange={(publicProfile) => playerSettings.update({ publicProfile })}
+		/>
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />
@@ -232,6 +246,11 @@
 	}
 	.group:first-child {
 		margin-block-start: 0;
+	}
+	.seen-by {
+		margin: 0 0 var(--space-2);
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 	.wide .pinned {
 		border-bottom: 0;

@@ -7,15 +7,31 @@ import {
 import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import { BOARD_FORMS, type FormKit } from '#lib/core/item-tests/entry-forms.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
+
+/** A game of elections has roles, not characters. */
+export const NO_CHARACTERS: CharacterLookup = new Map();
+
+type Named = { readonly id: string; readonly name: string };
+type Typed = { readonly id: string; readonly one: string; readonly many: string };
+export interface TestGame extends Named {
+	readonly alignments: readonly Named[];
+	readonly types: readonly (Typed & { readonly nightKill?: unknown })[];
+}
 
 /**
  * What a test of the file in the Game designer is written with (M100): the game its script
  * plays, for its teams and types, and the characters a player of the test can be.
  */
 export interface TestTable {
-	ruleset: Ruleset;
+	/** The steps and checks its kind of game has. */
+	forms: FormKit;
+	/** The game's name, teams and types; a game of elections' types are its roles. */
+	ruleset: TestGame;
+	/** A game of elections' parts, whose players have roles rather than characters. */
+	election?: ElectionParts;
 	/** Every character the test may name, by id. */
 	characters: CharacterLookup;
 	/** The ones to choose from: the script's own, or all of the game's when it names none. */
@@ -31,7 +47,7 @@ export function testTable(script: Script, data: GameData): TestTable {
 		return character ? [character] : [];
 	});
 	const choices = own.length ? own : [...characters.values()].filter((c) => types.has(c.type));
-	return { ruleset, characters, choices };
+	return { forms: BOARD_FORMS, ruleset, characters, choices };
 }
 
 interface BundledScript {
@@ -76,7 +92,7 @@ export function scriptGameName(script: BundledScript): string {
  * game of one's own, the first whose characters are all of its types. None for Clocktower
  * types, whose characters need no script.
  */
-export function startingScript(game: string | undefined, ruleset: Ruleset): string | undefined {
+export function startingScript(game: string | undefined, ruleset: TestGame): string | undefined {
 	if (game === DEFAULT_GAME) return undefined;
 	const types = new Set<string>(ruleset.types.map((type) => type.id));
 	return BUNDLED_SCRIPTS.find((s) =>

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -18,7 +20,8 @@
 	/**
 	 * Someone's profile (plan F10): their username, profile icon and what they publish by game,
 	 * and how many games they've played (F11), which anyone can open without signing in (Trevor, 2026-10-30: "instead of having to
-	 * login, they can just point at their profile"). Signed in, Add friend asks them.
+	 * login, they can just point at their profile"). Signed in, Add friend asks them. Their picture,
+	 * laurel and words show to their friends, and to everyone once they say so (2026-12-22).
 	 */
 	let { username }: { username: string } = $props();
 
@@ -53,6 +56,19 @@
 			[...friends.data.friends, ...friends.data.outgoing].some(
 				(other) => other.username?.toLowerCase() === key
 			)
+	);
+	/** The account behind the profile, when it is a friend's. */
+	const friend = $derived(
+		friends.data?.friends.find((other) => other.username?.toLowerCase() === key)
+	);
+	/** Their picture and words: a friend's always, anyone else's once they open their page. */
+	const look = $derived((friend && friends.look(friend.id)) ?? profile?.look);
+	/**
+	 * Until both answers are in, so nothing moves once it shows. A friends list that can't load
+	 * doesn't hold the page up.
+	 */
+	const loading = $derived(
+		!profile || (account.status === 'signed-in' && !friends.data && !friends.error)
 	);
 	/** The account behind the profile, while this one blocks it. */
 	const blocked = $derived(
@@ -96,9 +112,14 @@
 >
 	<!-- Always there, so the page doesn't move when the count arrives (plan F11). -->
 	{#snippet subtitle()}<span data-testid="profile-games"
-			>{profile?.games === undefined
-				? '\u00a0'
-				: t('friends.profile.games', { games: profile.games })}</span
+			>{[
+				loading ? undefined : look?.pronouns,
+				profile?.games === undefined
+					? undefined
+					: t('friends.profile.games', { games: profile.games })
+			]
+				.filter(Boolean)
+				.join(' · ') || '\u00a0'}</span
 		>{/snippet}
 	{#snippet lead()}<span class="icon"><ProfileIcon icon={profile?.icon} /></span>{/snippet}
 	{#snippet actions()}
@@ -113,11 +134,27 @@
 		{/if}
 	{/snippet}
 	<ErrorBoundary area="friends">
-		{#if profile}
-			<ProfileItems username={profile.username} scripts={profile.scripts} {own} />
-		{:else}
-			<p class="muted" role="status">{problem || t('friends.loading')}</p>
-		{/if}
+		<div class="columns" class:look>
+			{#if look && !loading}
+				<div data-testid="profile-look">
+					<ProfileCard
+						name={(profile?.username ?? username) as PlayerName}
+						avatar={look.avatar ?? 'initials'}
+						picture={look.picture}
+						frame={look.frame}
+						words={look}
+					/>
+				</div>
+			{/if}
+			<!-- One column of the two, whatever it shows. -->
+			<div>
+				{#if profile && !loading}
+					<ProfileItems username={profile.username} scripts={profile.scripts} {own} />
+				{:else}
+					<p class="muted" role="status">{problem || t('friends.loading')}</p>
+				{/if}
+			</div>
+		</div>
 	</ErrorBoundary>
 </Page>
 
@@ -125,6 +162,18 @@
 <FriendConfirm {asked} bind:open={asking} />
 
 <style>
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+		align-items: start;
+	}
+	/* Who they are beside what they publish, once the window has room for both. */
+	@media (min-width: 64rem) {
+		.columns.look {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		}
+	}
 	.icon {
 		display: inline-grid;
 		width: 1.2em;

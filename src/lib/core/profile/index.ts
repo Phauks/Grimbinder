@@ -1,6 +1,6 @@
 /**
- * What a player says about themselves on their profile (Trevor, 2026-11-01): their tag-line
- * and any details they add, such as "Favorite script", and the achievements they show
+ * What a player says about themselves on their profile (Trevor, 2026-11-01): their pronouns,
+ * tag-line and any details they add, such as "Favorite script", and the achievements they show
  * (2026-12-18). All optional: a profile with none shows
  * no rows for them. Sent with their avatar and laurel when they join a room, so the Storyteller
  * and the town see them on the player's profile.
@@ -26,11 +26,17 @@ export interface ShownAchievement {
 
 /** The words a player shares on their profile; each part is left out when they wrote none. */
 export interface ProfileWords {
+	/** Their pronouns in their own words, such as "they/them" (Trevor, 2026-12-22). */
+	pronouns?: string;
 	tagline?: string;
 	details?: ProfileDetail[];
 	achievements?: ShownAchievement[];
 }
 
+/** The longest pronouns kept: room for several, such as "she/they, any with friends". */
+export const MAX_PRONOUNS = 30;
+/** One tap each where pronouns are set; anyone may write their own instead. */
+export const PRONOUN_SUGGESTIONS = ['she/her', 'he/him', 'they/them'] as const;
 /** The longest tag-line kept. */
 export const MAX_TAGLINE = 200;
 /** The most details a profile holds. */
@@ -59,6 +65,10 @@ function line(raw: unknown, max: number): string | undefined {
 	if (typeof raw !== 'string') return undefined;
 	const text = raw.replace(/\s+/g, ' ').trim().slice(0, max).trim();
 	return text || undefined;
+}
+
+export function parsePronouns(raw: unknown): string | undefined {
+	return line(raw, MAX_PRONOUNS);
 }
 
 export function parseTagline(raw: unknown): string | undefined {
@@ -97,16 +107,19 @@ export function parseShownAchievements(raw: unknown): ShownAchievement[] | undef
 	return shown.length ? shown : undefined;
 }
 
-/** A tag-line, details and shown achievements, from anything sent; unknown or empty parts are left out. */
+/** Everything a profile says, from anything sent; unknown or empty parts are left out. */
 export function parseProfileWords(raw: {
+	pronouns?: unknown;
 	tagline?: unknown;
 	details?: unknown;
 	achievements?: unknown;
 }): ProfileWords {
+	const pronouns = parsePronouns(raw.pronouns);
 	const tagline = parseTagline(raw.tagline);
 	const details = parseDetails(raw.details);
 	const achievements = parseShownAchievements(raw.achievements);
 	return {
+		...(pronouns ? { pronouns } : {}),
 		...(tagline ? { tagline } : {}),
 		...(details ? { details } : {}),
 		...(achievements ? { achievements } : {})

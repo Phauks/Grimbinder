@@ -1,6 +1,6 @@
 /**
  * A player's look in the room (plan R6): their avatar, frame and own picture, which the
- * Storyteller's device puts on their seat, and the words on their profile (tag-line and details,
+ * Storyteller's device puts on their seat, and the words on their profile (pronouns, tag-line and details,
  * Trevor 2026-11-01, and the achievements they show, 2026-12-18). Purely decorative, so no approval, but a picture the Storyteller took away
  * stays away for the game (room-pictures.ts).
  */
@@ -17,7 +17,7 @@ import { isImageHash } from './room-images.ts';
 import { mayShowPicture } from './room-pictures.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
-type Look = 'avatar' | 'frame' | 'picture' | 'tagline' | 'details' | 'achievements';
+type Look = 'avatar' | 'frame' | 'picture' | 'pronouns' | 'tagline' | 'details' | 'achievements';
 
 export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 	return {
@@ -31,6 +31,7 @@ export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 /** The words on a member's profile, each left out when they wrote none. */
 export function wordsOf(m: ProfileWords): ProfileWords {
 	return {
+		...(m.pronouns === undefined ? {} : { pronouns: m.pronouns }),
 		...(m.tagline === undefined ? {} : { tagline: m.tagline }),
 		...(m.details === undefined ? {} : { details: m.details }),
 		...(m.achievements === undefined ? {} : { achievements: m.achievements })
@@ -59,6 +60,7 @@ export function setLook(
 		avatar?: unknown;
 		frame?: unknown;
 		picture?: unknown;
+		pronouns?: unknown;
 		tagline?: unknown;
 		details?: unknown;
 		achievements?: unknown;
@@ -75,6 +77,7 @@ export function setLook(
 	const same =
 		avatar === member.avatar &&
 		frame === member.frame &&
+		words.pronouns === member.pronouns &&
 		words.tagline === member.tagline &&
 		sameDetails(words.details, member.details) &&
 		sameAchievements(words.achievements, member.achievements);
@@ -83,12 +86,13 @@ export function setLook(
 		avatar: _a,
 		frame: _f,
 		picture: _p,
+		pronouns: _n,
 		tagline: _t,
 		details: _d,
 		achievements: _h,
 		...rest
 	} = member;
-	void [_a, _f, _p, _t, _d, _h];
+	void [_a, _f, _p, _n, _t, _d, _h];
 	const updated: RoomMember = { ...rest, ...lookOf({ avatar, frame, picture, ...words }) };
 	return { ...room, members: room.members.map((m) => (m.memberId === memberId ? updated : m)) };
 }

@@ -7,6 +7,8 @@
  * https://claude.ai/artifact/8ahBpAozQZ3UUpxVQ5QVoT (Trevor approved it 2026-10-29).
  */
 
+import type { ProfileLook } from '#lib/core/profile/look.ts';
+
 /** At most this many friends per account. */
 export const MAX_FRIENDS = 200;
 /** Requests waiting for an answer, either way. Older ones are dropped. */
@@ -39,6 +41,9 @@ export interface FriendAccount {
 	at: number;
 }
 
+/** Who a row's avatar is of; a list that knows no id shows no friend's own picture. */
+export type RowPerson = Pick<FriendAccount, 'username' | 'icon'> & { id?: string };
+
 /** `GET /api/friends`: everything on the signed-in account's Friends page. */
 export interface FriendsResponse {
 	friends: FriendAccount[];
@@ -55,6 +60,8 @@ export interface FriendsResponse {
 	invites?: FriendInvite[];
 	/** What each friend lets friends see (plan F5), by account id; missing from older Workers. */
 	presence?: Record<string, FriendPresence>;
+	/** Each friend's picture, laurel and words, by account id; missing from older Workers. */
+	looks?: Record<string, ProfileLook>;
 	/** Whether this account shows friends its own presence (on unless turned off). */
 	showPresence?: boolean;
 	/** What waits on lists that load with their own pages; missing from older Workers. */
@@ -150,6 +157,13 @@ export const FRIEND_SEAT_API = `${FRIENDS_API}/seat`;
 export const FRIEND_INVITE_API = `${FRIENDS_API}/invite`;
 /** Turns presence on or off: `PUT {show}`. */
 export const FRIEND_PRESENCE_API = `${FRIENDS_API}/presence`;
+/** A friend's picture, `GET`; `rev` changes with the picture. */
+export const friendPictureApi = (id: string, rev: number) =>
+	`${FRIENDS_API}/picture/${encodeURIComponent(id)}/${rev}`;
+export function parseFriendPicturePath(path: string): { id: string; rev: number } | undefined {
+	const match = /^\/api\/friends\/picture\/([\w-]{1,100})\/(\d{1,12})$/.exec(path);
+	return match ? { id: match[1], rev: Number(match[2]) } : undefined;
+}
 /**
  * Whether friends of the room's people may join it without an invite (plan F5): `POST
  * {code, open?}` by the room's Storyteller; answers `{open}`.
@@ -209,7 +223,11 @@ export const FRIEND_RECENT_API = `${FRIENDS_API}/recent`;
  * (Trevor, 2026-10-30, from Game info); `send` asks them, else only looks.
  */
 export type SeatFriendTarget = ({ seatId: string } | { storyteller: true }) & { code: string };
-export type SeatFriendRequest = SeatFriendTarget & { send?: boolean };
+export type SeatFriendRequest = SeatFriendTarget & {
+	send?: boolean;
+	/** Blocks them instead, when they could be asked (Trevor, 2026-12-22: "Block anyone you meet"). */
+	block?: boolean;
+};
 /** `POST /api/friends/recent`: someone on Recent players, answered as a seat is. */
 export type RecentFriendTarget = { recent: string };
 export type RecentFriendRequest = RecentFriendTarget & { send?: boolean };

@@ -9,12 +9,12 @@ import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
 import { checkRuleToken } from './rule-token.ts';
 import { CONTENT_FIELDS, readGameContents, typeIdsOf } from './game-contents.ts';
-import { checkGames } from './games.ts';
+import { appGames, checkGames, type GameNames } from './games.ts';
+import { heldGameNames, readHeldFiles } from './held-files.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { readElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-import { partsOfGame, readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import {
 	FILE_SECTIONS,
@@ -40,16 +40,21 @@ const KIND_HINTS: readonly unknown[] = [undefined, 'game-mode', 'special-rule'];
 /**
  * Reads a file as a game mode: it may set any part. A `kind` of special-rule written in it is
  * dropped, since a file read as a mode is one (an older rule file that sets a whole-game part).
+ * `named` is the games it may name, the app's when left out.
  */
-export function parseGameMode(value: unknown, known?: ReadonlySet<CharacterId>): ParsedMode {
+export function parseGameMode(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named: GameNames = appGames
+): ParsedMode {
 	if (!isObject(value)) return { ok: false, issues: ['(root): must be an object'] };
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	if (!KIND_HINTS.includes(value.kind)) add('kind', 'must be game-mode or special-rule');
 	if (value.format !== GAME_MODE_FORMAT) add('format', `must be ${GAME_MODE_FORMAT}`);
 	checkConflicts(value, add);
-	checkFile(value, FILE_SECTIONS, add, known);
-	checkGameParts(value, add);
+	checkFile(value, FILE_SECTIONS, add, known, named);
+	checkGameParts(value, add, named);
 	rulesOnly(value, 'a game mode', add);
 	const rules = readRules(value, add, known);
 	if (issues.length > 0) return { ok: false, issues };
@@ -118,13 +123,31 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
 	// A setup section or rule of the game's may name the game's own characters.
-	const named = known && new Set([...known, ...ownCharacterIds(value)]);
+	const named = knownIn(value, known);
 	checkFile(value, FILE_SECTIONS, add, named);
 	const read = new Issues();
 	const game = readGameParts(value.game, 'game', read, true);
 	addAll(read, add);
 	const types = isObject(value.game) ? typeIdsOf(value.game.types) : [];
 	const contents = readGameContents(value, types, add);
+	// Each is checked as a file of its own, against this game's parts where they read.
+	const holder = { id: String(value.id), version: Number(value.version) };
+	const names = heldGameNames(holder.id, {
+		name: String(value.name),
+		...(game ? { parts: game } : {})
+	});
+	const held = readHeldFiles(
+		value.modesAndRules,
+		holder,
+		(file) => {
+			const parsed = parseModeOrRule(file, named, names);
+			if (!parsed.ok) return parsed;
+			return 'game' in parsed
+				? { issues: ['games: a game holds modes and rules, not games'] }
+				: { file: 'mode' in parsed ? parsed.mode : parsed.rule, issues: [] };
+		},
+		add
+	);
 	const rules = readRules(value, add, named);
 	if (issues.length > 0 || !game) return { ok: false, issues };
 	const file: Record<string, unknown> = {
@@ -136,9 +159,17 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	};
 	if (categories?.length) file.categories = categories;
 	else delete file.categories;
-	for (const field of CONTENT_FIELDS) if (!contents[field]) delete file[field];
+	if (held.length) file.modesAndRules = held;
+	for (const field of CONTENT_FIELDS)
+		if (field === 'modesAndRules' ? !held.length : !contents[field]) delete file[field];
 	return { ok: true, game: file as unknown as GameFile };
 }
+
+/** The characters a file in this game may name: the app's (`known`, once loaded) and its own. */
+export const knownIn = (
+	game: Record<string, unknown>,
+	known: ReadonlySet<CharacterId> | undefined
+): ReadonlySet<CharacterId> | undefined => known && new Set([...known, ...ownCharacterIds(game)]);
 
 /** The ids of the characters a game file holds, whatever else is wrong with them. */
 function ownCharacterIds(value: Record<string, unknown>): CharacterId[] {
@@ -151,7 +182,8 @@ function ownCharacterIds(value: Record<string, unknown>): CharacterId[] {
 /** The parts of its game a mode or rule changes, each checked against its own spec. */
 function checkGameParts(
 	value: Record<string, unknown>,
-	add: (path: string, message: string) => void
+	add: (path: string, message: string) => void,
+	named: GameNames
 ) {
 	if (value.game === undefined) return;
 	const read = new Issues();
@@ -160,11 +192,11 @@ function checkGameParts(
 	if (!parts || !Array.isArray(value.games)) return;
 	// Each game it names, with its changes laid over, must still hold together: a mode that
 	// changes the types must deal them too.
-	for (const named of value.games) {
-		const game = isObject(named) && typeof named.id === 'string' && rulesetById(named.id);
-		if (!game) continue;
+	for (const entry of value.games) {
+		const game = isObject(entry) && typeof entry.id === 'string' && named(entry.id);
+		if (!game || !game.parts) continue;
 		const whole = new Issues();
-		readGameParts({ ...partsOfGame(game), ...parts }, 'game', whole, true);
+		readGameParts({ ...game.parts, ...parts }, 'game', whole, true);
 		for (const issue of whole.list) {
 			const at = issue.indexOf(': ');
 			add(issue.slice(0, at), `${issue.slice(at + 2)}, with ${game.name}`);
@@ -185,7 +217,11 @@ const MODE_ONLY: Partial<Record<ModeSection, string>> = {
  * Reads a file as a special rule, listing every problem as `parseGameMode` does. A file that
  * sets a whole-game part is a game mode, so each such part is a problem here.
  */
-export function parseSpecialRule(value: unknown, known?: ReadonlySet<CharacterId>): ParsedRule {
+export function parseSpecialRule(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named: GameNames = appGames
+): ParsedRule {
 	if (!isObject(value)) return { ok: false, issues: ['(root): must be an object'] };
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
@@ -204,7 +240,7 @@ export function parseSpecialRule(value: unknown, known?: ReadonlySet<CharacterId
 				: 'replaces the script, so the file is a game mode'
 		);
 	checkConflicts(value, add);
-	checkFile(value, RULE_SECTIONS, add, known);
+	checkFile(value, RULE_SECTIONS, add, known, named);
 	checkRuleToken(value, add);
 	const rules = readRules(value, add, known);
 	return issues.length > 0
@@ -222,15 +258,16 @@ export function parseSpecialRule(value: unknown, known?: ReadonlySet<CharacterId
 /** Reads any file: a game mode or a special rule, as its parts say (`fileKind`). */
 export function parseModeOrRule(
 	value: unknown,
-	known?: ReadonlySet<CharacterId>
+	known?: ReadonlySet<CharacterId>,
+	named: GameNames = appGames
 ): ParsedMode | ParsedRule | ParsedGame {
 	switch (fileKind(value)) {
 		case 'game':
 			return parseGame(value, known);
 		case 'special-rule':
-			return parseSpecialRule(value, known);
+			return parseSpecialRule(value, known, named);
 		case 'game-mode':
-			return parseGameMode(value, known);
+			return parseGameMode(value, known, named);
 	}
 }
 
@@ -286,15 +323,55 @@ function readRules(
 	return rules;
 }
 
+/** Every field a file of any kind may have at its top, as the guide lists them (`GUIDE_TOP`). */
+const FILE_FIELDS: readonly string[] = [
+	'kind',
+	'format',
+	'revision',
+	'id',
+	'name',
+	'games',
+	'aliases',
+	'about',
+	'sources',
+	'authors',
+	'unconfirmed',
+	'conflictsWith',
+	'setup',
+	'version',
+	'categories',
+	...CONTENT_FIELDS,
+	'game',
+	'group',
+	'token',
+	'rules'
+];
+
+/** Whether the format has this field at the top of a file. */
+export const isFileField = (key: string): boolean => FILE_FIELDS.includes(key);
+
+/** A field the format doesn't have is refused, not ignored: the app wouldn't play it. */
+export function checkFileFields(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void
+) {
+	for (const key of Object.keys(value)) if (!isFileField(key)) add(key, 'unknown field');
+}
+
 /** The header every kind of file shares. */
-function checkHeader(value: Record<string, unknown>, add: (path: string, message: string) => void) {
+function checkHeader(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void,
+	named: GameNames = appGames
+) {
+	checkFileFields(value, add);
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
 	// A game of its own changes no other game (`parseGame`), and only a game is listed under
 	// categories.
 	if (fileKind(value) !== 'game') {
-		checkGames(value.games, add);
+		checkGames(value.games, add, named);
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
 		for (const field of CONTENT_FIELDS)
 			if (value[field] !== undefined) add(field, 'only a game of its own holds these');
@@ -326,9 +403,10 @@ function checkFile(
 	value: Record<string, unknown>,
 	allowed: readonly string[],
 	add: (path: string, message: string) => void,
-	known: ReadonlySet<CharacterId> | undefined
+	known: ReadonlySet<CharacterId> | undefined,
+	named?: GameNames
 ) {
-	checkHeader(value, add);
+	checkHeader(value, add, named);
 	if (value.unconfirmed !== undefined) {
 		if (!Array.isArray(value.unconfirmed)) add('unconfirmed', 'must be a list of parts');
 		else

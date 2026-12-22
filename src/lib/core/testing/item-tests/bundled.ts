@@ -23,10 +23,15 @@ export function electionOf(path: string): ElectionRules | undefined {
 
 /**
  * The tests files of characters and of games played on the board. A game of elections has steps
- * and probes of its own (`ELECTION_KIT`), which the Game designer's forms don't hold.
+ * and probes of its own (`ELECTION_KIT`), so its files are apart.
  */
 export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(([path]) => !electionOf(path))
+);
+
+/** The tests files of games of elections. */
+export const ELECTION_TESTS: Record<string, unknown> = Object.fromEntries(
+	Object.entries(BUNDLED_TESTS).filter(([path]) => electionOf(path))
 );
 
 const contexts = new Map<string, ItemTestContext>();

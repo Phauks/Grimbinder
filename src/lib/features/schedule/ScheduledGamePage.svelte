@@ -252,7 +252,7 @@
 					items={game.people}
 					key={(p) => p.id}
 					testid="scheduled-people"
-					icon={(p) => p.icon}
+					person={(p) => p}
 					label={person}
 				/>
 			{:else}<NoneState />{/if}

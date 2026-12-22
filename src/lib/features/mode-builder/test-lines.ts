@@ -1,17 +1,19 @@
 import type { PlayerName } from '#lib/core/data/index.ts';
 import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { typeWord } from '#lib/core/data/ruleset/ports.ts';
-import type { ItemTest } from '#lib/core/item-tests/format.ts';
+import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 import {
 	formOf,
-	type EntryFormId,
+	type BoardFormId,
 	type EntryValues,
 	type RawEntry
 } from '#lib/core/item-tests/entry-forms.ts';
 import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import type { ElectionFormId } from '#lib/core/item-tests/election-forms.ts';
+import { electionLine } from './elections/election-lines.ts';
 import type { TestTable } from './test-table.ts';
+import { countOf, probeLine, seatName, teamName, valueText } from './test-words.ts';
 
 /**
  * A game's test (`core/item-tests/format.ts`) in words for the Game designer's Tests piece:
@@ -24,11 +26,6 @@ function characterName(id: unknown, table: TestTable | undefined): string {
 	if (typeof id !== 'string') return String(id);
 	// eslint-disable-next-line grim/names-as-badges -- a step reads as one sentence; the test's Players list shows each character as its badge
 	return table?.characters.get(id)?.name ?? id;
-}
-
-/** An alignment's name in the game, or its id. */
-export function teamName(id: unknown, table: TestTable | undefined): string {
-	return table?.ruleset.alignments.find((a) => a.id === id)?.name ?? String(id);
 }
 
 /** A game's name: one the app plays, the one the test plays, or its id. */
@@ -58,7 +55,7 @@ export function causeName(cause: unknown, table: TestTable | undefined): string 
 export const isClocktower = (table: TestTable | undefined) => table?.ruleset.id === DEFAULT_GAME;
 
 /** The test's players: each seat's name, character id and the character when the game has it. */
-export function playersOf(test: ItemTest, table: TestTable | undefined) {
+export function playersOf(test: AnyItemTest, table: TestTable | undefined) {
 	return (test.cast ?? []).map((id, i) => ({
 		name: (SEAT_NAMES[i] ?? String(i + 1)) as PlayerName,
 		id,
@@ -66,33 +63,21 @@ export function playersOf(test: ItemTest, table: TestTable | undefined) {
 	}));
 }
 
-/** A seat by its place in the cast (0 is the first) or the character first cast there. */
-function seatName(ref: unknown, test: ItemTest): string {
-	const index =
-		typeof ref === 'number' ? ref : typeof ref === 'string' ? (test.cast ?? []).indexOf(ref) : -1;
-	return SEAT_NAMES[index] ?? String(ref);
-}
-
-/** A free-form value with each "@seat" as that seat's name. */
-function valueText(value: unknown, test: ItemTest): string {
-	if (value === undefined) return '';
-	return JSON.stringify(value, (_key, v: unknown) =>
-		typeof v === 'string' && v.startsWith('@')
-			? seatName(/^@\d+$/.test(v) ? Number(v.slice(1)) : v.slice(1), test)
-			: v
-	);
-}
-
 /** One step or check of a test, as the tests file writes it, in words. */
-export function entryLine(raw: RawEntry, test: ItemTest, table: TestTable | undefined): string {
-	const form = formOf(raw);
-	return form ? formLine(form.id, form.values, test, table) : valueText(raw, test);
+export function entryLine(raw: RawEntry, test: AnyItemTest, table: TestTable | undefined): string {
+	const form = formOf(raw, table?.forms);
+	return form ? lineOf(form.id, form.values, test, table) : valueText(raw, test);
 }
 
-function formLine(
-	id: EntryFormId,
+const lineOf = (id: string, v: EntryValues, test: AnyItemTest, table: TestTable | undefined) =>
+	table?.election
+		? electionLine(id as ElectionFormId, v, test, table, table.election)
+		: boardLine(id as BoardFormId, v, test, table);
+
+function boardLine(
+	id: BoardFormId,
 	v: EntryValues,
-	test: ItemTest,
+	test: AnyItemTest,
 	table: TestTable | undefined
 ): string {
 	const seat = seatName(v.seat, test);
@@ -165,38 +150,17 @@ function formLine(
 	}
 }
 
-/** "2 Werewolves", in the game's words. */
-function countOf(type: unknown, count: unknown, table: TestTable | undefined): string {
-	const word = table ? typeWord(table.ruleset, String(type)) : undefined;
-	const name = (count === 1 ? word?.one : word?.many) ?? String(type);
-	return t('modes.tests.check.dealt', { count: String(count), type: name });
-}
-
-function probeLine(v: EntryValues, test: ItemTest): string {
-	const args = Object.fromEntries(
-		Object.entries(v).flatMap(([key, value]) =>
-			key.startsWith('arg.') ? [[key.slice(4), value]] : []
-		)
-	);
-	const probe = String(v.probe);
-	const line = t(`modes.tests.expect.${v.expect as 'is'}`, {
-		probe: Object.keys(args).length ? `${probe} ${valueText(args, test)}` : probe,
-		value: valueText(v.value, test)
-	});
-	return v.at === undefined ? line : t('modes.tests.at', { check: line, path: String(v.at) });
-}
-
 /** What a failed check got, in the words of its own line where it has a form of its own. */
 export function gotText(
 	raw: RawEntry,
 	got: unknown,
-	test: ItemTest,
+	test: AnyItemTest,
 	table: TestTable | undefined
 ): string {
 	if (got === null) return t('common.none');
-	const form = formOf(raw);
+	const form = formOf(raw, table?.forms);
 	const line = (values: EntryValues, id = form!.id) =>
-		formLine(id, { ...form!.values, ...values }, test, table);
+		lineOf(id, { ...form!.values, ...values }, test, table);
 	switch (form?.id) {
 		case 'alive':
 			if (typeof got === 'boolean') return line({ state: got ? 'dead' : 'alive' });
@@ -208,8 +172,17 @@ export function gotText(
 			return line({ character: got });
 		case 'game':
 			return line({ game: got });
+		case 'onTrack':
+		case 'failed':
+			return line({ count: got });
+		case 'leads':
+			return line({ seat: got });
 		case 'wins':
 		case 'goesOn': {
+			if (table?.election) {
+				const { winner } = got as { winner?: { team: string } };
+				return winner ? line({ team: winner.team }, 'wins') : line({}, 'goesOn');
+			}
 			if (!Array.isArray(got)) break;
 			const teams = (got as { winner?: unknown }[]).map((end) =>
 				line({ team: end.winner }, 'wins')

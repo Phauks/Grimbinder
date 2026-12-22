@@ -12,9 +12,9 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -37,8 +37,9 @@
 	 * One group's own page (plan M119; Trevor picked it, 2026-12-18): the games its Storytellers
 	 * show in it now, each with Join (being in the group is all it takes), this member's
 	 * notifications of new games, and for its owner the requests to join, each with Approve and
-	 * Decline, and the members, each with Remove. Share holds its join code; Leave, or the owner's
-	 * Delete, is in ⋯.
+	 * Decline, and the members, each with Make owner and Remove. Share holds its join code; Leave,
+	 * and the owner's Delete, are in ⋯. An owner who leaves hands the group to the member in it
+	 * longest (Trevor, 2026-12-22).
 	 */
 	let { code: param }: { code: string } = $props();
 	const code = $derived(normaliseGroupCode(param));
@@ -46,6 +47,10 @@
 
 	let people = $state<GroupMembersResponse>();
 	let busy = $state(false);
+	/** Leaving, deleting, or making a member the owner, waiting for its confirmation. */
+	let choice = $state.raw<
+		{ kind: 'leave' } | { kind: 'delete' } | { kind: 'owner'; person: FriendAccount }
+	>({ kind: 'leave' });
 	let confirmOpen = $state(false);
 	let editingRules = $state(false);
 	let sharing = $state(false);
@@ -102,6 +107,44 @@
 
 	const nameOf = (other: FriendAccount) => other.username ?? t('friends.noUsername');
 	const ownerId = $derived(people?.members[0]?.id);
+
+	function ask(next: typeof choice): void {
+		choice = next;
+		confirmOpen = true;
+	}
+
+	const confirmation = $derived.by(() => {
+		const name = group?.name ?? '';
+		if (choice.kind === 'owner') {
+			return {
+				title: t('groups.confirmOwner.title', { name: nameOf(choice.person) }),
+				text: t('groups.confirmOwner.text')
+			};
+		}
+		if (choice.kind === 'delete') {
+			return {
+				title: t('groups.confirmDelete.title', { name }),
+				text: t('groups.confirmDelete.text')
+			};
+		}
+		// The members come owner first, then the longest in it: the next one takes over.
+		const next = people?.members[1];
+		return {
+			title: t('groups.confirmLeave.title', { name }),
+			text: !owner
+				? t('groups.confirmLeave.text')
+				: next
+					? t('groups.confirmLeave.owner', { name: nameOf(next) })
+					: t('groups.confirmLeave.last')
+		};
+	});
+
+	async function confirmed(code: string): Promise<void> {
+		if (choice.kind === 'owner') await groups.handOver(code, choice.person.id);
+		else await (choice.kind === 'delete' ? groups.delete(code) : groups.leave(code));
+		confirmOpen = false;
+		if (choice.kind !== 'owner') await goto(resolve('/groups'));
+	}
 </script>
 
 {#snippet gameLabel(game: GroupGame)}
@@ -135,11 +178,23 @@
 
 {#snippet memberActions(person: FriendAccount)}
 	{#if code && person.id !== ownerId}
-		{@const asked = code}
-		<DeleteButton
-			label={t('groups.remove', { name: nameOf(person) })}
-			disabled={busy}
-			onclick={() => answer(() => groups.remove(asked, person.id))}
+		{@const from = code}
+		<Menu
+			label={t('friends.actionsFor', { name: nameOf(person) })}
+			items={[
+				{
+					value: 'owner',
+					label: t('groups.makeOwner'),
+					disabled: busy,
+					onSelect: () => ask({ kind: 'owner', person })
+				},
+				{
+					value: 'remove',
+					label: t('groups.remove'),
+					disabled: busy,
+					onSelect: () => answer(() => groups.remove(from, person.id))
+				}
+			]}
 		/>
 	{/if}
 {/snippet}
@@ -159,10 +214,20 @@
 		},
 		{
 			value: 'leave',
-			label: t(owner ? 'groups.delete' : 'groups.leave'),
-			disabled: !group,
-			onSelect: () => (confirmOpen = true)
-		}
+			label: t('groups.leave'),
+			// An owner is told who takes over, so not before the members are in.
+			disabled: !group || (owner && !people),
+			onSelect: () => ask({ kind: 'leave' })
+		},
+		...(owner
+			? [
+					{
+						value: 'delete',
+						label: t('groups.delete'),
+						onSelect: () => ask({ kind: 'delete' })
+					}
+				]
+			: [])
 	]}
 >
 	{#snippet subtitle()}
@@ -183,7 +248,7 @@
 					items={group.games}
 					key={(game) => game.room}
 					testid="group-games"
-					icon={(game) => game.storyteller.icon}
+					person={(game) => game.storyteller}
 					label={gameLabel}
 					actions={gameActions}
 				/>
@@ -213,7 +278,7 @@
 							items={people.requests}
 							key={(person) => person.id}
 							testid="group-requests"
-							icon={(person) => person.icon}
+							person={(person) => person}
 							label={personLabel}
 							actions={requestActions}
 						/>
@@ -227,7 +292,7 @@
 							items={people.members}
 							key={(person) => person.id}
 							testid="group-members"
-							icon={(person) => person.icon}
+							person={(person) => person}
 							label={personLabel}
 							actions={memberActions}
 						/>
@@ -267,19 +332,13 @@
 {/if}
 
 {#if group}
-	{@const { name } = group}
 	<ConfirmDialog
 		bind:open={confirmOpen}
-		danger
-		title={t(owner ? 'groups.confirmDelete.title' : 'groups.confirmLeave.title', { name })}
-		description={t(owner ? 'groups.confirmDelete.text' : 'groups.confirmLeave.text')}
+		danger={choice.kind !== 'owner'}
+		title={confirmation.title}
+		description={confirmation.text}
 		disabled={busy}
-		onConfirm={() =>
-			void change(async () => {
-				await groups.leave(group.code);
-				confirmOpen = false;
-				await goto(resolve('/groups'));
-			})}
+		onConfirm={() => void change(() => confirmed(group.code))}
 	/>
 {/if}
 

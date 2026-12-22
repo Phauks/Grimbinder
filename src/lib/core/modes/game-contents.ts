@@ -9,6 +9,8 @@
  *   with the app's `rules`), its `team` one of the game's character types.
  * - `scripts`: a name and the ids of the game's characters on it.
  * - `infoTokens`: cards as an info token set holds them (`info-token-cards.ts`).
+ *
+ * Its game modes and special rules are in the file too, read by `held-files.ts`.
  */
 import { cardFile, readCards, type SetCard } from '#lib/core/data/info-token-cards.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
@@ -36,7 +38,7 @@ export interface GameContents {
 }
 
 /** The contents' fields, in the order the Game designer shows them. */
-export const CONTENT_FIELDS = ['characters', 'scripts', 'infoTokens'] as const;
+export const CONTENT_FIELDS = ['characters', 'scripts', 'infoTokens', 'modesAndRules'] as const;
 export type ContentField = (typeof CONTENT_FIELDS)[number];
 
 const SCRIPT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

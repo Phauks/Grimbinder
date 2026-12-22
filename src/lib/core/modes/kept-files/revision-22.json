@@ -1,22 +1,13 @@
-{
-	"modes": [
-		{
+[
+	{
+		"file": {
 			"format": 2,
 			"id": "standard",
 			"name": "Standard",
 			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				},
-				{
-					"id": "werewolf",
-					"version": 2
-				},
-				{
-					"id": "mafia",
-					"version": 1
-				}
+				{ "id": "botc", "version": 1 },
+				{ "id": "werewolf", "version": 2 },
+				{ "id": "mafia", "version": 1 }
 			],
 			"about": "Normal rules for Blood on the Clocktower",
 			"sources": [
@@ -24,60 +15,55 @@
 					"title": "Setup (Blood on the Clocktower wiki)",
 					"url": "https://wiki.bloodontheclocktower.com/Setup"
 				},
-				{
-					"title": "Blood on the Clocktower",
-					"url": "https://bloodontheclocktower.com/"
-				}
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
 			],
 			"authors": [
-				{
-					"title": "The Pandemonium Institute",
-					"url": "https://bloodontheclocktower.com/"
-				}
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
 			],
 			"setup": {},
 			"revision": 22
 		},
-		{
+		"reads": {
+			"format": 2,
+			"id": "standard",
+			"name": "Standard",
+			"games": [
+				{ "id": "botc", "version": 1 },
+				{ "id": "werewolf", "version": 2 },
+				{ "id": "mafia", "version": 1 }
+			],
+			"about": "Normal rules for Blood on the Clocktower",
+			"sources": [
+				{
+					"title": "Setup (Blood on the Clocktower wiki)",
+					"url": "https://wiki.bloodontheclocktower.com/Setup"
+				},
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"kind": "special-rule"
+		}
+	},
+	{
+		"file": {
 			"format": 2,
 			"id": "flesh-and-bone",
 			"name": "Flesh and Bone",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "A campaign of games with the Flesh and Bone Fabled. Characters executed in one game are out for the rest of the campaign and replaced on the next script.",
 			"aliases": ["Living Scripts", "Skull and Bones"],
 			"sources": [
-				{
-					"title": "Flesh & Bone rules",
-					"url": "https://fleshandbone.app/rules.php"
-				},
-				{
-					"title": "Flesh & Bone",
-					"url": "https://fleshandbone.app/"
-				}
+				{ "title": "Flesh & Bone rules", "url": "https://fleshandbone.app/rules.php" },
+				{ "title": "Flesh & Bone", "url": "https://fleshandbone.app/" }
 			],
-			"authors": [
-				{
-					"title": "Nashable",
-					"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
-				}
-			],
+			"authors": [{ "title": "Nashable", "url": "https://www.youtube.com/watch?v=-R34QbIgDh8" }],
 			"setup": {
-				"pool": {
-					"kind": "campaign",
-					"startingScript": "any"
-				},
+				"pool": { "kind": "campaign", "startingScript": "any" },
 				"forced": {
-					"homebrew": [
-						{
-							"title": "Flesh and Bone (Fabled)",
-							"url": "https://fleshandbone.app/"
-						}
-					],
+					"homebrew": [{ "title": "Flesh and Bone (Fabled)", "url": "https://fleshandbone.app/" }],
 					"instructions": "Put the Flesh and Bone Fabled in play. It is homebrew, so its ability is on its own page, not in the app."
 				},
 				"ruleChanges": [
@@ -91,48 +77,32 @@
 					"kind": "campaign",
 					"eliminate": "every-executed",
 					"replaceSameType": true,
-					"target": {
-						"townsfolk": 13,
-						"outsider": 4,
-						"minion": 4,
-						"demon": 4
-					},
+					"target": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 },
 					"growDemons": true,
 					"endConditions": ["no-demons"]
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"format": 2,
 			"id": "sushi-buffet",
 			"name": "Sushi Buffet",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.",
 			"aliases": ["Draft Buffet"],
 			"sources": [
-				{
-					"title": "Sushi Buffet Draft (Grimbits)",
-					"url": "https://grimbits.com/draft-buffet/"
-				},
+				{ "title": "Sushi Buffet Draft (Grimbits)", "url": "https://grimbits.com/draft-buffet/" },
 				{
 					"title": "Final 3 Con 2026, Part 1 (Ekin)",
 					"url": "https://ekins.blog/2026/05/02/final-3-con-2026-part-1/"
 				}
 			],
 			"setup": {
-				"bluffs": {
-					"kind": "none",
-					"instructions": "The Demon receives no bluffs."
-				},
-				"pool": {
-					"kind": "all-characters"
-				},
+				"bluffs": { "kind": "none", "instructions": "The Demon receives no bluffs." },
+				"pool": { "kind": "all-characters" },
 				"setupModifiers": {
 					"kind": "as-chosen",
 					"instructions": "A drafted character’s setup change applies to the seats still to draft: a Baron adds 2 Outsiders at once. When it is a choice (a Godfather’s −1 or +1, a Xaan’s number), you choose before the next player drafts."
@@ -146,44 +116,30 @@
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"format": 2,
 			"id": "two-games-at-once",
 			"name": "Two games at once",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "The same players play two scripts at the same time, with a character in each game. No one may be the Demon in both.",
 			"sources": [],
 			"unconfirmed": ["pool", "counts", "winConditions"],
 			"setup": {
-				"pool": {
-					"kind": "per-town",
-					"scripts": []
-				},
-				"towns": {
-					"count": 2,
-					"storytellers": 1,
-					"samePlayers": true,
-					"notInEveryTown": ["demon"]
-				}
+				"pool": { "kind": "per-town", "scripts": [] },
+				"towns": { "count": 2, "storytellers": 1, "samePlayers": true, "notInEveryTown": ["demon"] }
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"format": 2,
 			"id": "two-towns-and-a-boomdandy",
 			"name": "Two Towns and a Boomdandy",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Two towns play side by side, each with its own Storyteller and script. Each day some players move to the other town. The game ends if both demons are killed, or 5 days pass. If both demons have been killed, good wins; if both demons are alive, evil wins; if one demon is dead and one is alive, the evil team wins if the boomdandy is alive and in the same town as the living mayor.",
 			"sources": [
 				{
@@ -192,10 +148,7 @@
 				}
 			],
 			"authors": [
-				{
-					"title": "Ekin",
-					"url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/"
-				}
+				{ "title": "Ekin", "url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/" }
 			],
 			"setup": {
 				"pool": {
@@ -211,13 +164,8 @@
 						}
 					]
 				},
-				"counts": {
-					"kind": "per-town",
-					"maxDifference": 1
-				},
-				"forced": {
-					"inPlay": ["boomdandy", "mayor"]
-				},
+				"counts": { "kind": "per-town", "maxDifference": 1 },
+				"forced": { "inPlay": ["boomdandy", "mayor"] },
 				"ruleChanges": [
 					{
 						"characters": ["mayor", "leviathan"],
@@ -238,42 +186,25 @@
 				],
 				"winConditions": {
 					"kind": "all-towns",
-					"splitTiebreak": {
-						"afterDay": 5,
-						"together": ["boomdandy", "mayor"],
-						"winner": "evil"
-					},
+					"splitTiebreak": { "afterDay": 5, "together": ["boomdandy", "mayor"], "winner": "evil" },
 					"instructions": "The game ends when both Demons are dead, and good wins, or after day 5. Then evil wins if both Demons are alive, or if one is and the living Boomdandy is in the same town as the living Mayor; otherwise good wins."
 				},
-				"towns": {
-					"count": 2,
-					"storytellers": 2,
-					"inPlay": [["boomdandy"], ["mayor"]]
-				}
+				"towns": { "count": 2, "storytellers": 2, "inPlay": [["boomdandy"], ["mayor"]] }
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"format": 2,
 			"id": "whale-buffet",
 			"name": "Whale Buffet",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.",
 			"aliases": ["Whalebuffet", "Whale Bucket", "Whalebucket"],
 			"sources": [
-				{
-					"title": "Whalebuffet",
-					"url": "https://whalebuffet.com/"
-				},
-				{
-					"title": "Whalebuffet script",
-					"url": "https://whalebuffet.com/script"
-				}
+				{ "title": "Whalebuffet", "url": "https://whalebuffet.com/" },
+				{ "title": "Whalebuffet script", "url": "https://whalebuffet.com/script" }
 			],
 			"setup": {
 				"pool": {
@@ -283,12 +214,7 @@
 				"restricted": {
 					"banned": ["atheist", "engineer", "pithag"],
 					"notChoosable": ["drunk", "lunatic", "marionette"],
-					"onlyFor": [
-						{
-							"characterId": "summoner",
-							"type": "demon"
-						}
-					]
+					"onlyFor": [{ "characterId": "summoner", "type": "demon" }]
 				},
 				"setupModifiers": {
 					"kind": "only",
@@ -307,67 +233,44 @@
 					"instructions": "Players may choose the same character. You may make the extra copies drunk."
 				},
 				"information": [
-					{
-						"instructions": "Evil learns which characters you asked a player to reconsider."
-					}
+					{ "instructions": "Evil learns which characters you asked a player to reconsider." }
 				],
-				"bluffs": {
-					"kind": "none",
-					"instructions": "The Demon receives no bluffs."
-				}
+				"bluffs": { "kind": "none", "instructions": "The Demon receives no bluffs." }
 			},
 			"revision": 22
 		}
-	],
-	"rules": [
-		{
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "plus-one",
 			"name": "+1",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "1 Character not on the script is added to the bag. This character may or may not be announced.",
 			"aliases": ["Plus One"],
 			"sources": [],
 			"setup": {
 				"pool": {
 					"kind": "script-plus-hidden",
-					"extras": {
-						"townsfolk": 1,
-						"outsider": 1,
-						"minion": 1,
-						"demon": 1
-					},
+					"extras": { "townsfolk": 1, "outsider": 1, "minion": 1, "demon": 1 },
 					"announceRange": false,
-					"count": {
-						"min": 1,
-						"max": 1
-					}
+					"count": { "min": 1, "max": 1 }
 				},
 				"information": [
-					{
-						"instructions": "Tell the table that one character from off the script is in play."
-					}
+					{ "instructions": "Tell the table that one character from off the script is in play." }
 				]
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "binary-supernovae",
 			"name": "Binary Supernovae",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.",
 			"sources": [
 				{
@@ -391,18 +294,15 @@
 				]
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "council-of-the-dead",
 			"name": "Council of the Dead",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "On night 4 the dead wake together for 2 minutes, then secretly vote for a living player, who receives a boon.",
 			"sources": [
 				{
@@ -420,29 +320,17 @@
 					}
 				]
 			},
-			"rules": {
-				"nightWakes": [
-					{
-						"when": "one-night",
-						"night": 4,
-						"dead": true,
-						"minutes": 2
-					}
-				]
-			},
+			"rules": { "nightWakes": [{ "when": "one-night", "night": 4, "dead": true, "minutes": 2 }] },
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "duplicate-characters",
 			"name": "Duplicate Characters",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "There can be multiple copies of characters in the bag.",
 			"sources": [],
 			"setup": {
@@ -454,18 +342,15 @@
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "infinite-possibilities",
 			"name": "A Script of Infinite Possibilities",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Any script, with 1-4 hidden extra characters from off the script that only their players know about. The Storyteller may tell the table a range of how many custom characters are in play.",
 			"aliases": ["Trouble Bucket", "Infinite Impossibilities"],
 			"sources": [
@@ -483,17 +368,9 @@
 			"setup": {
 				"pool": {
 					"kind": "script-plus-hidden",
-					"extras": {
-						"townsfolk": 1,
-						"outsider": 1,
-						"minion": 1,
-						"demon": 1
-					},
+					"extras": { "townsfolk": 1, "outsider": 1, "minion": 1, "demon": 1 },
 					"announceRange": true,
-					"count": {
-						"min": 1,
-						"max": 4
-					}
+					"count": { "min": 1, "max": 4 }
 				},
 				"ruleChanges": [
 					{
@@ -503,18 +380,15 @@
 				]
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "i-see-dead-people",
 			"name": "I See Dead People",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Characters die as normal, but the Storyteller doesn’t announce deaths. Dead players can still nominate, and poisoned players don’t wake.",
 			"sources": [
 				{
@@ -533,44 +407,28 @@
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "specters",
 			"name": "Specters",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Spectators share one ability and vote during the game on how it is used.",
 			"sources": [
 				{
 					"title": "PRESENTING: SPECTERS (Arif)",
 					"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
 				},
-				{
-					"title": "Specters",
-					"url": "https://specters.app"
-				},
-				{
-					"title": "Chill on the Clocktower",
-					"url": "https://chillclocktower.com/"
-				}
+				{ "title": "Specters", "url": "https://specters.app" },
+				{ "title": "Chill on the Clocktower", "url": "https://chillclocktower.com/" }
 			],
-			"authors": [
-				{
-					"title": "Nashable",
-					"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
-				}
-			],
+			"authors": [{ "title": "Nashable", "url": "https://www.youtube.com/watch?v=-R34QbIgDh8" }],
 			"unconfirmed": ["daySteps"],
 			"setup": {
-				"participants": {
-					"spectators": "shared-ability"
-				},
+				"participants": { "spectators": "shared-ability" },
 				"daySteps": [
 					{
 						"kind": "spectator-vote",
@@ -583,18 +441,15 @@
 				]
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "stowed-away",
 			"name": "Stowed Away",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Up to 2 Travellers may be in the bag, with the other counts set for that many fewer players. No one is told who the Travellers are, and exiling one counts as an execution.",
 			"sources": [
 				{
@@ -614,18 +469,15 @@
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "seat-7",
 			"name": "The Ballad of Seat 7",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "One seat is dealt a character as usual, but no one plays it. Its choices are arbitrary, and once per game the Storyteller may speak for it.",
 			"aliases": ["Seat 7"],
 			"sources": [
@@ -646,18 +498,15 @@
 				}
 			},
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "djinns-bargain",
 			"name": "The Djinn’s Bargain",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.",
 			"sources": [
 				{
@@ -676,24 +525,17 @@
 					}
 				]
 			},
-			"rules": {
-				"onNominated": {
-					"effect": "nominator-may-die"
-				}
-			},
+			"rules": { "onNominated": { "effect": "nominator-may-die" } },
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "one-day-more",
 			"name": "One Day More",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.",
 			"aliases": ["Signal Failure"],
 			"sources": [
@@ -703,10 +545,7 @@
 				}
 			],
 			"authors": [
-				{
-					"title": "Robe",
-					"url": "https://beardytas.com/garden-of-djinn/one-day-more/"
-				}
+				{ "title": "Robe", "url": "https://beardytas.com/garden-of-djinn/one-day-more/" }
 			],
 			"setup": {
 				"text": [
@@ -718,24 +557,17 @@
 					}
 				]
 			},
-			"rules": {
-				"infoDelay": {
-					"except": ["artist"]
-				}
-			},
+			"rules": { "infoDelay": { "except": ["artist"] } },
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "phantom-detectives",
 			"name": "The Phantom Detectives",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"aliases": ["Phantom Detectives"],
 			"about": "Townsfolk have no ability while alive and gain it when they die. Every other dead player keeps their ability, except the Demon.",
 			"sources": [
@@ -755,25 +587,17 @@
 					}
 				]
 			},
-			"rules": {
-				"deadKeepAbilities": {
-					"deadLose": ["demon"],
-					"livingLose": ["townsfolk"]
-				}
-			},
+			"rules": { "deadKeepAbilities": { "deadLose": ["demon"], "livingLose": ["townsfolk"] } },
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "warrens",
 			"name": "The Warrens",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.",
 			"sources": [
 				{
@@ -791,25 +615,17 @@
 					}
 				]
 			},
-			"rules": {
-				"onNominated": {
-					"effect": "evil-swap",
-					"minAlive": 5
-				}
-			},
+			"rules": { "onNominated": { "effect": "evil-swap", "minAlive": 5 } },
 			"revision": 22
-		},
-		{
+		}
+	},
+	{
+		"file": {
 			"kind": "special-rule",
 			"format": 2,
 			"id": "trained-killer",
 			"name": "Trained Killer",
-			"games": [
-				{
-					"id": "botc",
-					"version": 1
-				}
-			],
+			"games": [{ "id": "botc", "version": 1 }],
 			"about": "The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.",
 			"sources": [
 				{
@@ -827,12 +643,8 @@
 					}
 				]
 			},
-			"rules": {
-				"demonAttack": {
-					"target": "script-order"
-				}
-			},
+			"rules": { "demonAttack": { "target": "script-order" } },
 			"revision": 22
 		}
-	]
-}
+	}
+]

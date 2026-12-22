@@ -30,6 +30,7 @@
 		"icons": "node scripts/generate-icons.ts --write",
 		"icons:characters": "node scripts/generate-character-icons.ts --write",
 		"parts:catalogue": "node scripts/generate-parts-catalogue.ts --write",
+		"format:freeze": "node scripts/freeze-format.ts",
 		"test:unit": "vitest",
 		"verify": "npm run check:lint && npm run test:unit -- --run && npm run check:parity",
 		"test": "npm run test:unit -- --run && npm run test:e2e",
