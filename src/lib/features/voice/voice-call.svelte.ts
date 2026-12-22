@@ -507,7 +507,35 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		track.enabled = !off;
-		await this.#senders[kind]?.replaceTrack(off ? null : track);
+		const sender = this.#senders[kind];
+		await sender?.replaceTrack(off ? null : track);
+		if (kind === 'video' && sender && !off) {
+			// A newly selected camera can have a different orientation or sensor resolution.
+			// Recalculate the negotiated simulcast scales instead of carrying the old camera's
+			// dimensions into the replacement track.
+			const { width, height } = track.getSettings();
+			if (width && height) {
+				const parameters = sender.getParameters();
+				if (parameters.encodings.length) {
+					parameters.encodings = parameters.encodings.map((encoding, index) => {
+						const picture = PICTURES.find((candidate) => candidate.rid === encoding.rid) ?? PICTURES[index];
+						return picture
+							? {
+								...encoding,
+								scaleResolutionDownBy: videoLayerScale(width, height, picture.width, picture.height)
+							}
+							: encoding;
+					});
+					// replaceTrack has already succeeded; a browser that rejects a live scale update
+					// should keep the new camera rather than interrupting voice/device switching.
+					try {
+						await sender.setParameters(parameters);
+					} catch {
+						// Runtime stats and the existing bitrate/frame-rate caps remain in force.
+					}
+				}
+			}
+		}
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
 		for (const t of old) t.stop();
 		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
