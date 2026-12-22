@@ -3,13 +3,14 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { friends } from './friends.svelte.ts';
-	import type { FriendAccount } from './friends-protocol.ts';
 
-	/** Asks before a Block or Remove friend, from the Friends page or someone's profile. */
-	export interface Asked {
-		action: 'block' | 'remove';
-		other: FriendAccount;
-	}
+	/**
+	 * Asks before a Block or Remove friend, from the Friends page or someone's profile, where a
+	 * stranger is known by username alone.
+	 */
+	export type Asked =
+		| { action: 'block' | 'remove'; other: { id: string; username: string | null } }
+		| { action: 'block'; other: { id?: undefined; username: string } };
 
 	let { asked, open = $bindable(false) }: { asked: Asked | undefined; open?: boolean } = $props();
 
@@ -18,7 +19,9 @@
 	async function confirm({ action, other }: Asked): Promise<void> {
 		busy = true;
 		try {
-			await friends.act(action, other.id);
+			await (other.id === undefined
+				? friends.block(other.username)
+				: friends.act(action, other.id));
 		} catch (e) {
 			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
 		} finally {

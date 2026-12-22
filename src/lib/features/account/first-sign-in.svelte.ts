@@ -4,6 +4,10 @@
  * has, a switch per kind, and Confirm adds those kinds to the account. Nothing is deleted from
  * either side, and the device never asks the same account again, whichever was chosen.
  *
+ * Until it is answered those kinds wait, so the root layout shows the sheet on whichever screen
+ * the person is by then. A device with nothing of its own when they sign in has nothing to ask:
+ * what they make from then on goes to the account.
+ *
  * Each kind registers how to count and add its device items; profile scripts are the first.
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -38,6 +42,8 @@ const OLD_KEY = 'grim-games:profile-scripts-imported';
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const kinds = new Map<DocKind, DeviceKind>();
 let offer = $state<Offer | undefined>(undefined);
+/** The sheet has been needed this visit, so its code is loaded and stays for its closing animation. */
+let wanted = $state(false);
 
 function answered(userId: string): boolean {
 	return [ANSWERED_KEY, OLD_KEY].some((key) =>
@@ -51,20 +57,35 @@ function markAnswered(userId: string): void {
 	writeStoredText(ANSWERED_KEY, [...ids, userId].slice(-5).join(','));
 }
 
-async function check(userId: string): Promise<void> {
-	if (answered(userId)) return;
-	// The account's items first, so ones it already has aren't counted or added again.
-	await accountSync.syncNow();
-	if (account.user?.id !== userId || !accountSync.pulled) return;
+/** What this device has that the account's copy here doesn't. */
+async function toOffer(): Promise<Offer['items']> {
 	const items: Offer['items'] = [];
 	for (const [kind, device] of kinds) {
 		if (!accountSync.enabled(kind)) continue;
 		const count = await device.count();
 		if (count > 0) items.push({ kind, count });
 	}
+	return items;
+}
+
+async function check(userId: string): Promise<void> {
+	// A frame of the app on its own page (app-frame.ts) leaves the question to that page.
+	if (answered(userId) || window.parent !== window) return;
+	// Every kind, registered before they are counted.
+	await import('./signed-in.ts');
+	const before = await toOffer();
+	if (account.user?.id !== userId) return;
+	if (before.length === 0) return markAnswered(userId);
+	// The account's items first, so ones it already has aren't counted or added again.
+	await accountSync.syncNow();
+	if (account.user?.id !== userId || !accountSync.pulled) return;
+	const items = await toOffer();
 	if (account.user?.id !== userId) return;
 	if (items.length === 0) markAnswered(userId);
-	else offer = { userId, items };
+	else {
+		offer = { userId, items };
+		wanted = true;
+	}
 }
 
 account.onChange((user) => {
@@ -79,6 +100,10 @@ export const firstSignIn = {
 	/** The sheet's question, while there is one. */
 	get offer(): Offer | undefined {
 		return offer;
+	},
+	/** Whether the root layout loads the sheet. */
+	get wanted(): boolean {
+		return wanted;
 	},
 	/** Adds the chosen kinds; the sheet then never comes back for this account. */
 	async accept(chosen: readonly DocKind[]): Promise<void> {

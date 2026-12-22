@@ -93,15 +93,17 @@ export function isCheck<S extends string, P extends string>(
  */
 export interface TestKit<S extends string, P extends string> {
 	steps: Record<S, { check(value: unknown, seats: number): string | undefined }>;
-	probes: Record<P, { game: boolean; args: Record<string, ArgSpec> }>;
+	probes: Record<P, { about: string; game: boolean; args: Record<string, ArgSpec> }>;
 	/** Its tests play on a script, which a file or a test may name. */
 	scripts: boolean;
 }
 
 /** The kit's steps and probes by any id, as the reader looks up what a file wrote. */
-type AnyKit = TestKit<string, string>;
+export type AnyKit = TestKit<string, string>;
+/** A test, and a tests file, of either kind of game. */
+export type AnyItemTest = ItemTest<string, string>;
 
-const BOARD_KIT: TestKit<StepId, ProbeId> = { steps: STEPS, probes: PROBES, scripts: true };
+export const BOARD_KIT: TestKit<StepId, ProbeId> = { steps: STEPS, probes: PROBES, scripts: true };
 
 const TEST_KEYS = new Set(['name', 'source', 'quote', 'waits', 'script', 'jinx', 'cast', 'steps']);
 const TEXT_KEYS = ['source', 'quote', 'waits', 'jinx'] as const;

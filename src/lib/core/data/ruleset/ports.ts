@@ -165,8 +165,8 @@ export function startingAlignment(ruleset: Ruleset, type: string): AlignmentId |
  * Every character type in the order the app lists them: the game's own, in its file's order,
  * then Clocktower's others, which official characters may still bring (a Fabled in Werewolf).
  */
-export function typeOrder(ruleset: Ruleset): CharacterType[] {
-	const own = ruleset.types.map((t) => t.id);
+export function typeOrder(ruleset: { types: readonly { id: string }[] }): CharacterType[] {
+	const own = ruleset.types.map((t) => t.id as CharacterType);
 	return [...own, ...CHARACTER_TYPES.filter((type) => !own.includes(type))];
 }
 

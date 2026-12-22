@@ -5,7 +5,7 @@
 	import { cardsOf, roleOf, tracksOf } from '#lib/core/elections/rules.ts';
 	import { cardName, roleName, teamName } from '#lib/features/elections/election-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowStep, type FlowTeam } from '../FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
 
 	/**
 	 * How a game of elections plays, on the Game designer's flowchart: its teams and roles at a
@@ -16,8 +16,13 @@
 		game: ElectionParts;
 		current?: string;
 		onPick: (part: string) => void;
+		/** The parts the test in view plays through, and those where a test fails (M100). */
+		tested?: ReadonlySet<string>;
+		failed?: ReadonlySet<string>;
+		/** How the game's tests went, over the chart. */
+		lines?: readonly FlowLine[];
 	}
-	let { game, current, onPick }: Props = $props();
+	let { game, current, onPick, tested, failed, lines }: Props = $props();
 
 	const { min, max } = $derived(game.setup);
 	let chosen = $state<number>();
@@ -162,4 +167,7 @@
 	wins={game.alignments.map(({ id, name }) => ({ id, name, line: winLine(id) }))}
 	{current}
 	{onPick}
+	{tested}
+	{failed}
+	{lines}
 />
