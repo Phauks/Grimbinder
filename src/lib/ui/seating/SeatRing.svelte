@@ -68,7 +68,7 @@
 		nameBelow
 	/>
 	<span class="name"><PlayerBadge name={seat.name} /></span>
-	<span class="marks" class:corner={room.crowded}>
+	<span class="marks" class:corner={room.crowded} class:right={(points[index]?.x ?? 0) > 50}>
 		{#each seat.marks ?? [] as mark (mark.text)}
 			<span class="mark" data-kind={mark.kind}
 				>{#if mark.kind === 'done'}<Icon name="check" />{/if}<span class="text">{mark.text}</span
@@ -137,8 +137,11 @@
 		cursor: pointer;
 	}
 	button.seat:disabled {
-		opacity: 0.45;
 		cursor: default;
+	}
+	/* The seat the table waits on stays plain to see, even when it isn't the one to tap. */
+	button.seat:disabled:not([data-acting]) {
+		opacity: 0.45;
 	}
 	/* Over the token's foot, as the name badge on the grim's tokens. */
 	.name {
@@ -158,7 +161,8 @@
 		justify-content: center;
 		gap: 0.2rem;
 		width: max-content;
-		max-width: 9rem;
+		/* Two marks go one under the other sooner than over a neighbour or off the screen. */
+		max-width: min(9rem, var(--name-room));
 		padding-top: 0.15rem;
 	}
 	.mark {
@@ -181,13 +185,18 @@
 		opacity: 0.7;
 		font-style: italic;
 	}
-	/* Crowded: on the token's corner, a tick alone where there is one. */
+	/* Crowded: on the token's corner towards the middle, a tick alone where there is one. */
 	.marks.corner {
 		z-index: var(--z-above);
 		top: -0.4rem;
 		left: calc(50% + var(--disc) * 0.2);
 		flex-wrap: nowrap;
+		max-width: none;
 		padding: 0;
+	}
+	.marks.corner.right {
+		right: calc(50% + var(--disc) * 0.2);
+		left: auto;
 	}
 	.corner .mark {
 		padding: 0.05em 0.35em;
