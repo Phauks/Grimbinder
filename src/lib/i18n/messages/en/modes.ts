@@ -33,6 +33,8 @@ export const modes = {
 	'modes.newGame.ask': 'Start a new game?',
 	'modes.newGame.askText': 'The room and players stay.',
 	'modes.newGame.keepSeats': 'Keep seats',
+	'modes.newGame.appRuns': 'The app runs {game}. Players can join on their own devices.',
+	'modes.newGame.appRunsHere': 'The app runs {game} on this device, passed round.',
 	'modes.newGame.room': 'Room',
 	'modes.newGame.noRoom': 'None',
 	'modes.info.watchers': 'Watching',

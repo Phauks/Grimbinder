@@ -1,4 +1,5 @@
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { choiceLabel, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
 import { gameOptions } from '#lib/features/modes/game-choice.ts';
 import { tableGame } from '#lib/features/modes/table-games.ts';
@@ -22,7 +23,7 @@ export function gameName(id: string): string {
 
 /** Whether the ballot's choices are for more than one game. */
 export function mixesGames(choices: readonly VoteChoice[]): boolean {
-	return new Set(choices.map((c) => c.game ?? 'botc')).size > 1;
+	return new Set(choices.map((c) => c.game ?? MAIN_GAME.id)).size > 1;
 }
 
 /**

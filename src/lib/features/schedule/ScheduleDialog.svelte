@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import {
@@ -64,7 +65,7 @@
 	function fresh(): ScheduleDraft {
 		return {
 			name: '',
-			games: ['botc'],
+			games: [MAIN_GAME.id],
 			host: 'me',
 			about: '',
 			tags: [],

@@ -147,6 +147,11 @@ test('each player plays on their own phone: the room deals and runs a government
 	// The call goes on in the game: your microphone and camera are over the board, and the
 	// opener's switches in its Faces panel.
 	await expect(other.getByTestId('election-board').getByTestId('call-mic')).toBeVisible();
+	await other.getByTestId('election-board').getByTestId('call-setup-open').tap();
+	const setup = other.getByRole('dialog', { name: 'Voice and video' });
+	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
+	await setup.getByRole('button', { name: 'Close' }).tap();
+	await expect(setup).toHaveCount(0);
 	await page.getByTestId('call-views').tap();
 	const switches = page.getByTestId('call-faces-panel').getByTestId('call-switch');
 	await expect(switches.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
