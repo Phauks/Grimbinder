@@ -133,6 +133,12 @@ describe('adaptive video encoding profile', () => {
 		]);
 	});
 
+	it('preserves a disabled encoding bitrate of zero', () => {
+		expect(reduceVideoEncodingProfile([{ rid: 'off', maxBitrate: 0 }], 1)).toEqual([
+			{ rid: 'off', maxBitrate: 0, maxFramerate: 12, scaleResolutionDownBy: 1.5 }
+		]);
+	});
+
 	it('does not create a bitrate cap when the browser omitted one', () => {
 		expect(reduceVideoEncodingProfile([{ rid: 'h' }], 1)).toEqual([
 			{ rid: 'h', maxFramerate: 12, scaleResolutionDownBy: 1.5 }
