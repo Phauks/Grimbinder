@@ -217,7 +217,12 @@ const HOLD_PRESETS = presetTable<Exclude<HoldKind, 'condition'>, HoldsGame, Hold
  * - `contest`: the game can end in a contest between a player of `chooser`'s type and a player
  *   of the other alignment they choose; the player with the most votes wins for their team, and
  *   `tie` wins a tie (the Fiddler's: the Demon chooses, evil wins a tie,
- *   https://wiki.bloodontheclocktower.com/Fiddler). Worked out in `rules/game-end/contest.ts`.
+ *   https://wiki.bloodontheclocktower.com/Fiddler). Worked out in `rules/game-end/contest.ts`;
+ * - `winsAlone`: its player never wins with a team. They win when all of this holds once the
+ *   game is over, whichever team won (`ownWinners`): its `player` is `alive` or `dead`; at most
+ *   `aliveAtMost` players live; no other living player is one of the types in `noneAlive`; and
+ *   the players with its `token` are `all-dead`, or every other living player has it
+ *   (`all-living`). It ends no game by itself.
  */
 export interface GameEndRules {
 	ends?: readonly EndsGame[];
@@ -228,6 +233,24 @@ export interface GameEndRules {
 	joinsWinner?: boolean;
 	alwaysWinsWith?: Alignment;
 	contest?: { chooser: CharacterType; tie: Alignment };
+	winsAlone?: WinsAlone;
+}
+
+const ALONE_PLAYER = ['alive', 'dead'] as const;
+const ALONE_MARKED = ['all-dead', 'all-living'] as const;
+export interface WinsAlone {
+	player?: (typeof ALONE_PLAYER)[number];
+	aliveAtMost?: number;
+	noneAlive?: readonly CharacterType[];
+	token?: ReminderLabel;
+	marked?: (typeof ALONE_MARKED)[number];
+}
+
+/** Needs something to check, and a token exactly when it says who has it. */
+function checkWinsAlone(rule: WinsAlone, path: string, issues: Issues) {
+	if (Object.keys(rule).length === 0) issues.add(path, 'needs something that must hold');
+	if (rule.marked && !rule.token) issues.add(`${path}.token`, 'missing');
+	if (rule.token && !rule.marked) issues.add(`${path}.marked`, 'missing');
 }
 
 /** The parameters each kind needs. */
@@ -519,11 +542,21 @@ export const gameEnd = partWords(
 			decidedByStoryteller: opt(B),
 			joinsWinner: opt(B),
 			alwaysWinsWith: opt(oneOf(ALIGNMENTS)),
-			contest: opt(obj({ chooser: typeOf(CHARACTER_TYPES), tie: oneOf(ALIGNMENTS) }))
+			contest: opt(obj({ chooser: typeOf(CHARACTER_TYPES), tie: oneOf(ALIGNMENTS) })),
+			winsAlone: opt(
+				obj({
+					player: opt(oneOf(ALONE_PLAYER)),
+					aliveAtMost: opt(NUM),
+					noneAlive: opt(typesOf(CHARACTER_TYPES)),
+					token: opt(TOKEN),
+					marked: opt(oneOf(ALONE_MARKED))
+				})
+			)
 		}),
 		(value, path, issues): GameEndRules | undefined => {
 			const before = issues.list.length;
 			const { ends, holds, ...rest } = value;
+			if (rest.winsAlone) checkWinsAlone(rest.winsAlone, `${path}.winsAlone`, issues);
 			const out: GameEndRules = {
 				...rest,
 				...(ends ? { ends: ends.map((e, i) => readEnd(e, `${path}.ends[${i}]`, issues)) } : {}),
@@ -721,6 +754,28 @@ export const gameEnd = partWords(
 		},
 		'contest.tie': {
 			label: 'A tie goes to'
+		},
+		winsAlone: {
+			label: 'Wins on its own',
+			about: 'Never with a team: when these hold once the game is over, whoever won.'
+		},
+		'winsAlone.player': {
+			label: 'Its player is',
+			names: { alive: 'Alive', dead: 'Dead' }
+		},
+		'winsAlone.aliveAtMost': {
+			label: 'At most this many alive',
+			about: 'Travellers do not count.'
+		},
+		'winsAlone.noneAlive': {
+			label: 'No other living player is'
+		},
+		'winsAlone.token': {
+			label: 'Reminder'
+		},
+		'winsAlone.marked': {
+			label: 'Players with its reminder',
+			names: { 'all-dead': 'All of them are dead', 'all-living': 'Everyone else alive has it' }
 		}
 	}
 );

@@ -104,6 +104,84 @@ test("Cupid's Lovers die together: one Lover's death offers the other's", async 
 });
 
 /**
+ * End game names the game's own teams, and a player who wins on their own beside them
+ * (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Tanner): the dead Tanner
+ * is already picked with the Villagers once the Werewolf is dead.
+ */
+test('End game picks the Villagers and the dead Tanner', async ({ page }, testInfo) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await choose(page, 1, 'Tanner');
+	await choose(page, 2, 'Werewolf');
+	await choose(page, 3, 'Seer');
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	const kill = async (number: number) => {
+		await boardSeat(page, number).tap();
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option').nth(1).tap();
+	};
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await kill(1);
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await expect(end).toBeHidden();
+	await kill(2);
+	await expect(end).toBeVisible();
+	const winner = end.getByRole('combobox', { name: 'Winner' });
+	await expect(winner).toContainText(/Villagers\s*and/);
+	await expect(winner).toContainText('Tanner');
+	await end.screenshot({ path: `test-results/tanner-wins-${testInfo.project.name}.png` });
+	await winner.tap();
+	// Each team with the Tanner and without, for three teams, and Not recorded.
+	await expect(page.getByRole('option')).toHaveCount(7);
+	await expect(page.getByRole('option', { name: /^Vampires/ })).toHaveCount(2);
+	await page.screenshot({ path: `test-results/tanner-winners-${testInfo.project.name}.png` });
+	await page.getByRole('option', { name: /^Villagers\s*and/ }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(page.getByTestId('game-over')).toContainText('Villagers won');
+});
+
+/**
+ * Lovers on different teams win as the last two alive (the same rulebook, Lovers): End game
+ * picks their own team, not the Werewolves, who would be as many as everyone else.
+ */
+test('End game picks the Lovers when a Werewolf and a Seer are the last two', async ({ page }) => {
+	test.slow();
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await expect(page.getByTestId('how-to-win')).toContainText('Lovers');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	await choose(page, 1, 'Werewolf');
+	await choose(page, 2, 'Seer');
+	await choose(page, 3, 'Cupid');
+	const seats = await page.getByTestId('seat').count();
+	await putReminder(page, 'Lover', 1);
+	await putReminder(page, 'Lover', 2);
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	for (let number = 3; number <= seats; number++) {
+		await boardSeat(page, number).tap();
+		await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+		await page.getByRole('listbox').getByRole('option').nth(1).tap();
+		if (number === seats) break;
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+	}
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await expect(end.getByRole('combobox', { name: 'Winner' })).toContainText('Lovers');
+	await expect(end.getByRole('combobox', { name: 'How it ended' })).toContainText('Cupid');
+	await end.screenshot({ path: `test-results/lovers-win-${test.info().project.name}.png` });
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(page.getByTestId('game-over')).toContainText('Lovers won');
+});
+
+/**
  * A third team in its own colour (Trevor, 2026-12-22, option A: "The game picks each team's
  * colour"): Ultimate Werewolf's Vampires are purple, and the alive counts, the alignment picker
  * and End game have every team.
