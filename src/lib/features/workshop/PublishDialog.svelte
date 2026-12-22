@@ -13,6 +13,7 @@
 	} from '#lib/core/workshop/workshop.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
+	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -21,6 +22,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import type { PublishTests } from './publish-tests.ts';
 	import { loadMine, publishedItem, publishItem } from './workshop-publish.svelte.ts';
 
 	/**
@@ -41,9 +43,11 @@
 		about?: string;
 		/** The game it is for; left out for a game. */
 		game?: string;
+		/** Its own tests file (M100), published with it. */
+		tests?: unknown;
 	}
 
-	let { open = $bindable(), kind, itemKey, file, name, about = '', game }: Props = $props();
+	let { open = $bindable(), kind, itemKey, file, name, about = '', game, tests }: Props = $props();
 
 	let title = $state('');
 	let description = $state('');
@@ -53,13 +57,26 @@
 	let busy = $state(false);
 
 	const earlier = $derived(publishedItem(itemKey));
+	/** The kinds the Game designer makes, whose tests are published with them. */
+	const hasTests = $derived(kind === 'game' || kind === 'game-mode' || kind === 'special-rule');
+	let checked = $state.raw<PublishTests>();
 
 	// Mounted when opened: the fields start from what was published last, once that is known.
 	let ready = $state(false);
 	onMount(() => {
 		title = name;
 		description = about;
-		void loadMine().then(() => {
+		// The test runner loads only for a kind that has tests.
+		const testing = hasTests
+			? import('./publish-tests.ts')
+					.then(({ testsToPublish }) => testsToPublish(file, tests))
+					.then((result) => (checked = result))
+					.catch((e: unknown) => {
+						checked = { state: 'left-out', problem: errorMessage(e) };
+						reportError(e, { area: 'workshop', notify: false });
+					})
+			: undefined;
+		void Promise.all([loadMine(), testing]).then(() => {
 			const last = publishedItem(itemKey);
 			if (last) {
 				title = last.name;
@@ -108,7 +125,8 @@
 				notes: notes.trim(),
 				listed,
 				needs: [],
-				file: signedFile(file)
+				file: signedFile(file),
+				...(checked?.state === 'sent' ? { tests: checked.tests } : {})
 			});
 			open = false;
 			toast(t('workshop.publish.done'));
@@ -159,6 +177,23 @@
 			rows={2}
 			maxlength={MAX_NOTES}
 		/>
+		{#if hasTests}
+			<!-- How its own tests did; a failing one never stops a publish (M100). -->
+			<dl class="fact" data-testid="publish-tests">
+				<dt>{t('workshop.publish.tests')}</dt>
+				<dd>
+					{#if checked?.state === 'sent'}
+						{t('workshop.publish.testsPass', { count: checked.passing, total: checked.total })}
+					{:else if checked?.state === 'left-out'}
+						{checked.problem
+							? t('workshop.publish.testsUnread', { problem: checked.problem })
+							: t('workshop.publish.testsTooLarge')}
+					{:else}
+						<NoneState inline />
+					{/if}
+				</dd>
+			</dl>
+		{/if}
 		<Toggle
 			label={t('workshop.publish.listed')}
 			checked={listed}
@@ -207,6 +242,19 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
+	}
+	.fact {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+	}
+	.fact dt {
+		color: var(--on-surface-muted);
+	}
+	.fact dd {
+		margin: 0;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.version {
 		margin: 0;

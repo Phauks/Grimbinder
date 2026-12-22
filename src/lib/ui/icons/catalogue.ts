@@ -173,6 +173,8 @@ export const ICON_SLOTS = {
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	categories: { label: 'Categories', choices: ['ph:squares-four'] },
+	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
 	swap: { label: 'Swap seats', choices: ['ph:arrows-left-right', 'ph:swap'] },
 	alignment: { label: 'Change alignment', choices: ['ph:yin-yang', 'ph:scales'] },
@@ -250,6 +252,8 @@ export const ICON_SLOTS = {
 	feedback: { label: 'Player feedback', choices: ['ph:star-half', 'ph:chat-centered-text'] },
 	/** Players' messages to the Storyteller, and the Storyteller's Messages (Trevor, 2026-10-27). */
 	messages: { label: 'Messages', choices: ['ph:chat-text', 'ph:envelope-simple'] },
+	/** The rules of conduct accepted for a room, under its chats (Trevor, 2026-12-22). */
+	conduct: { label: 'Rules of conduct', choices: ['ph:shield-check', 'ph:list-checks'] },
 	/** Answer one chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines"). */
 	reply: { label: 'Reply', choices: ['ph:arrow-bend-up-left'] },
 	/** React to one chat line. */
