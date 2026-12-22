@@ -19,6 +19,8 @@ export class GameCall {
 	call = $state.raw<VoiceCall>();
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
+	/** Voice and video set-up is open (CallSetup). */
+	setupOpen = $state(false);
 	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
 	readonly conduct: RoomConduct | undefined;
 	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
@@ -66,6 +68,11 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
+		// This device's first call: its set-up first, and closing that joins.
+		if (!callSettings.current.ready) {
+			held.setupOpen = true;
+			return;
+		}
 		void call.join(untrack(() => callSettings.current));
 	});
 	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
