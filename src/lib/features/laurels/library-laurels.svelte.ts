@@ -1,5 +1,5 @@
 /**
- * The laurels on this device (Trevor, 2026-12-18: "Laurels should be moved to workshop"),
+ * The laurels in the Library (Trevor, 2026-12-18: "Laurels should be moved to workshop"),
  * downloaded from the Workshop or added as a file. The Profile offers them as frames; a player's
  * frame carries its wreath, so others see it without having the laurel. A laurel in another
  * format reads as none: stored data is never migrated.
@@ -7,10 +7,10 @@
 import { laurelFile, readLaurelFile, type LaurelFile } from '#lib/core/frames/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
-const KEY = 'grim-games:laurels:v1';
+export const LAURELS_KEY = 'grim-games:laurels:v1';
 
 function read(): LaurelFile[] {
-	const raw = readStored(KEY);
+	const raw = readStored(LAURELS_KEY);
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((file) => {
 		const got = readLaurelFile(file);
@@ -36,10 +36,15 @@ class LibraryLaurels {
 		this.#write(this.list.filter((laurel) => laurel.id !== id));
 	}
 
+	/** Shows the account's laurels (library-items-sync.svelte.ts). */
+	show(laurels: LaurelFile[]): void {
+		this.#write([...laurels].sort(byName));
+	}
+
 	#write(next: LaurelFile[]): void {
 		this.list = next;
 		// Storage blocked: the laurels stay for this visit only.
-		writeStored(KEY, next.length ? next.map(laurelFile) : undefined);
+		writeStored(LAURELS_KEY, next.length ? next.map(laurelFile) : undefined);
 	}
 }
 

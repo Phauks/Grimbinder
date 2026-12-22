@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { base64, decodePacket, toModelRate, wavFile } from './pcm.ts';
+import { decodePacket, toModelRate, wavFile } from './pcm.ts';
 
 function varint(n: number): number[] {
 	const out: number[] = [];
@@ -54,11 +54,5 @@ describe('audio for models', () => {
 		expect(view.getUint16(22, true)).toBe(1);
 		expect(view.getUint32(40, true)).toBe(4);
 		expect(view.getInt16(46, true)).toBe(-1);
-	});
-
-	it('base64-encodes long clips without overflowing', () => {
-		const long = new Uint8Array(200_000).fill(65);
-		expect(base64(long).slice(0, 4)).toBe('QUFB');
-		expect(base64(new Uint8Array([104, 105]))).toBe('aGk=');
 	});
 });

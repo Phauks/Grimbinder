@@ -1,0 +1,304 @@
+import { runInDurableObject } from 'cloudflare:test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	CODE_TTL_MS,
+	MAX_CODE_ATTEMPTS,
+	MAX_CODES_PER_HOUR,
+	MAX_PASSWORD_FAILURES,
+	PRIVACY_VERSION,
+	SESSION_IDLE_MS,
+	SHORT_SESSION_IDLE_MS
+} from '../../src/lib/features/account/account-protocol.ts';
+import { Device, signedIn, testEnv } from '../testing/client.ts';
+import { localAccounts } from './objects.ts';
+
+const HOUR = 60 * 60 * 1000;
+const PASSWORD = 'a long enough password';
+
+/** Moves the server's clock on; stored times and ages follow it. */
+function later(ms: number): void {
+	vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + ms });
+}
+
+afterEach(() => vi.useRealTimers());
+
+/** A code that isn't `code`. */
+const wrong = (code: string) => (code === '000000' ? '000001' : '000000');
+
+const verify = (device: Device, email: string, code: string) =>
+	device.post('/api/auth/verify', { email, code, acceptPrivacy: PRIVACY_VERSION });
+
+describe('signing in with a code', () => {
+	it('makes one account per address, whatever its capitals', async () => {
+		const first = await signedIn('Casey@Example.com');
+		const second = await signedIn('casey@example.com');
+		expect(second.id).toBe(first.id);
+		expect((await second.session()).user?.email).toBe('Casey@Example.com');
+	});
+
+	it('takes a code once', async () => {
+		const device = new Device();
+		const code = await device.askCode('once@example.com');
+		expect((await verify(device, 'once@example.com', code)).status).toBe(200);
+		expect((await verify(new Device(), 'once@example.com', code)).status).toBe(410);
+	});
+
+	it('refuses a code sent to another address', async () => {
+		const device = new Device();
+		const mine = await device.askCode('mine@example.com');
+		let theirs = await device.askCode('theirs@example.com');
+		while (theirs === mine) theirs = await device.askCode('theirs@example.com');
+		expect((await verify(device, 'theirs@example.com', mine)).status).toBe(401);
+	});
+
+	it('drops a code after too many wrong ones, the right one included', async () => {
+		const device = new Device();
+		const code = await device.askCode('guess@example.com');
+		for (let i = 1; i < MAX_CODE_ATTEMPTS; i++) {
+			expect((await verify(device, 'guess@example.com', wrong(code))).status).toBe(401);
+		}
+		expect((await verify(device, 'guess@example.com', wrong(code))).status).toBe(410);
+		expect((await verify(device, 'guess@example.com', code)).status).toBe(410);
+	});
+
+	it('drops a code once it is too old', async () => {
+		const device = new Device();
+		const code = await device.askCode('slow@example.com');
+		later(CODE_TTL_MS + 1000);
+		expect((await verify(device, 'slow@example.com', code)).status).toBe(410);
+	});
+
+	it('sends an address only so many codes an hour', async () => {
+		const email = 'flood@example.com';
+		for (let i = 0; i < MAX_CODES_PER_HOUR; i++) await new Device().askCode(email);
+		expect((await new Device().post('/api/auth/start', { email })).status).toBe(429);
+		later(HOUR + 1000);
+		expect((await new Device().post('/api/auth/start', { email })).status).toBe(200);
+	});
+
+	it('limits the codes asked for from one network address', async () => {
+		const device = new Device();
+		const answers: number[] = [];
+		// The limit counts by the clock's minute: when one turns part way, the 20 start again.
+		for (let i = 0; i < 41 && answers.at(-1) !== 429; i++) {
+			answers.push(
+				(await device.post('/api/auth/start', { email: `many-${i}@example.com` })).status
+			);
+		}
+		expect(answers.slice(0, 20)).toEqual(Array(20).fill(200));
+		expect(answers.at(-1)).toBe(429);
+	});
+
+	it('asks for the privacy policy first, and the same code still works', async () => {
+		const device = new Device();
+		const email = 'policy@example.com';
+		const code = await device.askCode(email);
+		const asked = await device.post('/api/auth/verify', { email, code });
+		expect(asked.status).toBe(403);
+		expect(await asked.json()).toMatchObject({
+			privacy: { version: PRIVACY_VERSION, creating: true }
+		});
+		const old = await device.post('/api/auth/verify', { email, code, acceptPrivacy: '2020-01-01' });
+		expect(old.status).toBe(403);
+		expect((await verify(device, email, code)).status).toBe(200);
+	});
+
+	it('keeps codes and session secrets only as hashes', async () => {
+		const device = new Device();
+		const email = 'hashes@example.com';
+		const code = await device.askCode(email);
+		const accounts = localAccounts(testEnv);
+		const pending = await runInDurableObject(accounts.address(email), (_, state) =>
+			JSON.stringify(state.storage.sql.exec('SELECT * FROM pending').toArray())
+		);
+		expect(pending).toContain('code_hash');
+		expect(pending).not.toContain(`"${code}"`);
+		const id = await signedIn(email).then((d) => {
+			device.cookie = d.cookie;
+			return d.id;
+		});
+		const sessions = await runInDurableObject(accounts.user(id), (_, state) =>
+			JSON.stringify(state.storage.sql.exec('SELECT * FROM session').toArray())
+		);
+		expect(sessions).toContain('token_hash');
+		expect(sessions).not.toContain(device.cookie!.split('.')[1]);
+	});
+});
+
+describe('the session cookie', () => {
+	it("can't be read by pages or sent over plain HTTP or to other paths", async () => {
+		const device = new Device();
+		const code = await device.askCode('cookie@example.com');
+		const cookie = (await verify(device, 'cookie@example.com', code)).headers.get('Set-Cookie');
+		for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/api', 'Max-Age=']) {
+			expect(cookie).toContain(part);
+		}
+	});
+
+	it('works only with its own secret and account', async () => {
+		const ann = await signedIn('ann@example.com');
+		const bob = await signedIn('bob@example.com');
+		const [name, secret] = [ann.cookie!.split('=')[0], bob.cookie!.split('.')[1]];
+		const forged = new Device();
+		forged.cookie = `${name}=${ann.id}.${secret}`;
+		expect((await forged.session()).user).toBeNull();
+		forged.cookie = `${name}=${ann.id}.`;
+		expect((await forged.session()).user).toBeNull();
+		expect((await ann.session()).user?.id).toBe(ann.id);
+	});
+
+	it('stops working once signed out, on that device only', async () => {
+		const phone = await signedIn('two@example.com');
+		const laptop = await signedIn('two@example.com');
+		const kept = phone.cookie;
+		expect((await phone.post('/api/auth/sign-out')).status).toBe(200);
+		phone.cookie = kept;
+		expect((await phone.session()).user).toBeNull();
+		expect((await laptop.session()).user?.id).toBe(laptop.id);
+	});
+
+	it('ends after long enough unused', async () => {
+		const device = await signedIn('idle@example.com');
+		later(SESSION_IDLE_MS - HOUR);
+		expect((await device.session()).user).not.toBeNull();
+		later(SESSION_IDLE_MS + HOUR);
+		expect((await device.session()).user).toBeNull();
+	});
+
+	it('ends sooner without Keep me signed in', async () => {
+		const device = new Device();
+		const email = 'borrowed@example.com';
+		const code = await device.askCode(email);
+		const answer = await device.post('/api/auth/verify', {
+			email,
+			code,
+			acceptPrivacy: PRIVACY_VERSION,
+			remember: false
+		});
+		expect(answer.headers.get('Set-Cookie')).not.toContain('Max-Age');
+		device.keepCookie(answer);
+		expect((await device.session()).user).not.toBeNull();
+		later(SHORT_SESSION_IDLE_MS + 1000);
+		expect((await device.session()).user).toBeNull();
+	});
+});
+
+describe('requests from other sites', () => {
+	it('change nothing, even with the cookie', async () => {
+		const device = await signedIn('target@example.com');
+		const elsewhere = { Origin: 'https://example.net' };
+		expect((await device.post('/api/auth/sign-out', {}, elsewhere)).status).toBe(403);
+		expect((await device.put('/api/account/username', { username: 'x' }, elsewhere)).status).toBe(
+			403
+		);
+		expect(
+			(await device.post('/api/auth/sign-out', {}, { 'Content-Type': 'text/plain' })).status
+		).toBe(403);
+		expect((await device.session()).user?.id).toBe(device.id);
+	});
+});
+
+describe('passwords', () => {
+	const signInWith = (device: Device, email: string, password: string) =>
+		device.post('/api/auth/password', { email, password });
+
+	it('sign in, and a changed one signs out every other device', async () => {
+		const email = 'password@example.com';
+		const phone = await signedIn(email);
+		expect((await phone.put('/api/account/password', { password: PASSWORD })).status).toBe(200);
+		const laptop = new Device();
+		const answer = await signInWith(laptop, email, PASSWORD);
+		expect(answer.status).toBe(200);
+		laptop.keepCookie(answer);
+
+		expect((await phone.put('/api/account/password', { password: `${PASSWORD}!` })).status).toBe(
+			200
+		);
+		expect((await phone.session()).user?.id).toBe(phone.id);
+		expect((await laptop.session()).user).toBeNull();
+		expect((await signInWith(new Device(), email, PASSWORD)).status).toBe(401);
+	});
+
+	it('answer the same for a wrong password, no password and no account', async () => {
+		const withPassword = await signedIn('has@example.com');
+		await withPassword.put('/api/account/password', { password: PASSWORD });
+		await signedIn('hasnt@example.com');
+		const answers = await Promise.all(
+			['has@example.com', 'hasnt@example.com', 'nobody@example.com'].map(async (email) => {
+				const answer = await signInWith(new Device(), email, 'not the password');
+				return `${answer.status} ${await answer.text()}`;
+			})
+		);
+		expect(new Set(answers).size).toBe(1);
+		expect(answers[0]).toMatch(/^401 /);
+	});
+
+	it('wait an hour after too many wrong ones, from any address', async () => {
+		const email = 'attacked@example.com';
+		const owner = await signedIn(email);
+		await owner.put('/api/account/password', { password: PASSWORD });
+		for (let i = 0; i < MAX_PASSWORD_FAILURES; i++) {
+			expect((await signInWith(new Device(), email, 'guess number')).status).toBe(401);
+		}
+		expect((await signInWith(new Device(), email, PASSWORD)).status).toBe(429);
+		// A code still gets its owner in.
+		expect((await signedIn(email)).id).toBe(owner.id);
+		later(HOUR + 1000);
+		expect((await signInWith(new Device(), email, PASSWORD)).status).toBe(200);
+	});
+});
+
+describe('changing and deleting an account', () => {
+	it('moves to a new address, which then signs in to the same account', async () => {
+		const device = await signedIn('before@example.com');
+		const start = await device.post('/api/account/email/start', { email: 'after@example.com' });
+		const { preview } = (await start.json()) as { preview: { code: string } };
+		const done = await device.post('/api/account/email/verify', {
+			email: 'after@example.com',
+			code: preview.code
+		});
+		expect(done.status).toBe(200);
+		expect((await signedIn('after@example.com')).id).toBe(device.id);
+		expect((await signedIn('before@example.com')).id).not.toBe(device.id);
+	});
+
+	it("can't take an address another account has", async () => {
+		await signedIn('taken@example.com');
+		const device = await signedIn('mover@example.com');
+		const start = await device.post('/api/account/email/start', { email: 'taken@example.com' });
+		const { preview } = (await start.json()) as { preview: { code: string } };
+		const answer = await device.post('/api/account/email/verify', {
+			email: 'taken@example.com',
+			code: preview.code
+		});
+		expect(answer.status).toBe(409);
+	});
+
+	it('gives a username to one account at a time', async () => {
+		const first = await signedIn('first@example.com', 'Rowan');
+		const second = await signedIn('second@example.com');
+		expect((await second.put('/api/account/username', { username: 'rowan' })).status).toBe(409);
+		expect((await first.put('/api/account/username', { username: 'Hazel' })).status).toBe(200);
+		expect((await second.put('/api/account/username', { username: 'rowan' })).status).toBe(200);
+	});
+
+	it('leaves nothing behind when deleted, and frees its email and username', async () => {
+		const device = await signedIn('leaving@example.com', 'Leaver');
+		await device.put('/api/account/docs/script/one', { baseRev: 0, body: ['imp'] });
+		expect((await device.delete('/api/account')).status).toBe(200);
+		expect((await device.session()).user).toBeNull();
+
+		const account = localAccounts(testEnv).user(device.id);
+		expect(await account.exportAll()).toMatchObject({ user: undefined, sessions: [] });
+		const docs = await runInDurableObject(account, (_, { storage }) =>
+			storage.sql.exec('SELECT id FROM doc').toArray()
+		);
+		expect(docs).toEqual([]);
+		const directory = testEnv.ACCOUNT_DIRECTORY!;
+		const listed = await directory.get(directory.idFromName('all')).ids();
+		expect(listed).not.toContain(device.id);
+		const other = await signedIn('other-leaver@example.com', 'Leaver');
+		expect(other.id).not.toBe(device.id);
+		expect((await signedIn('leaving@example.com')).id).not.toBe(device.id);
+	});
+});

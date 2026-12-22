@@ -39,10 +39,11 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await expect(track).toBeChecked();
 	// What phones show beside Setup is chosen here too (Trevor, 2026-10-28).
-	const look = settings.getByRole('combobox', { name: 'Setup on players’ phones' });
+	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	const look = settings.getByRole('combobox', { name: 'Picture before the game starts' });
 	await look.tap();
-	await page.getByRole('option', { name: 'Town at dusk', exact: true }).tap();
-	await expect(look).toHaveText(/Town at dusk/);
+	await page.getByRole('option', { name: 'Town', exact: true }).tap();
+	await expect(look).toHaveText(/Town/);
 	await onToBoard(page);
 	await expect(marks(page)).toBeVisible();
 
@@ -52,10 +53,11 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await expect(
 		dialog.getByRole('checkbox', { name: 'Track nominations', includeHidden: true })
 	).toBeChecked();
-	await expect(dialog.getByRole('combobox', { name: 'Setup on players’ phones' })).toHaveText(
-		/Town at dusk/
-	);
 	await dialog.getByText('Track nominations', { exact: true }).tap();
+	await dialog.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await expect(dialog.getByRole('combobox', { name: 'Picture before the game starts' })).toHaveText(
+		/Town/
+	);
 	await dialog.getByRole('button', { name: 'Close' }).tap();
 	await expect(marks(page)).toHaveCount(0);
 
@@ -78,13 +80,13 @@ test('Game settings is no step: Character selection goes back to New game', asyn
 	await expect(page).toHaveURL(/\/new#back$/);
 });
 
-test('Game settings splits into Day and Bag draw tabs that keep the dialog one size', async ({
+test('Game settings splits into Day, Players’ phones and Bag draw tabs that keep the dialog one size', async ({
 	page
 }) => {
 	// Trevor (2026-10-29): "game settings page should be tabbed, so it doesn't run down one screen".
 	const settings = await startToGameSettings(page);
 	const tabs = settings.getByRole('tab');
-	await expect(tabs).toHaveText(['Day', 'Bag draw']);
+	await expect(tabs).toHaveText(['Day', 'Players’ phones', 'Bag draw']);
 	await expect(settings.getByText('Track nominations', { exact: true })).toBeVisible();
 	await expect(settings.getByText('Slot machine reveal', { exact: true })).toBeHidden();
 	const dialog = page.getByRole('dialog', { name: 'Game settings' });

@@ -8,6 +8,19 @@
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
 import { partyRules } from '#lib/core/party/registry.ts';
 import type { RoomState } from './room.ts';
+import type { Communication } from './room-voice.ts';
+
+/**
+ * How people talk in a party game: everyone aloud, on camera and in chat the whole way through,
+ * as round one table. No private messages: a game with secret teams would be over in one.
+ */
+export const PARTY_COMMUNICATION: Communication = {
+	day: { voice: 'open', video: 'open', chat: 'open', private: 'none' },
+	night: { voice: 'open', video: 'open', chat: 'open', private: 'none' },
+	chatOnMove: 'forget',
+	spectatorChat: true,
+	storyteller: { inPerson: 'one-way', online: 'two-way' }
+};
 
 export interface RoomParty {
 	/** The game, by its kind in the registry. */
@@ -68,6 +81,23 @@ function running(
 	const rules = partyRules(room.party?.kind);
 	const game = room.party?.game;
 	return rules && game ? { rules, game } : undefined;
+}
+
+/**
+ * Who plays the party, by member id, as the room's call needs them (Trevor, 2026-12-22: "We want
+ * video and Audio for all games"): each player's seat number, and where the game has them when it
+ * keeps players apart. In the lobby everyone named is in, with no seat yet. None with no party.
+ */
+export function partySeats(
+	room: RoomState
+): ReadonlyMap<string, { seat?: number; place?: number }> | undefined {
+	if (!room.party) return undefined;
+	const live = running(room);
+	if (!live) return new Map(players(room).map((p) => [p.memberId, {}]));
+	const places = live.rules.places?.(live.game.state);
+	return new Map(
+		live.game.members.map((id, seat) => [id, { seat, ...(places && { place: places[seat] }) }])
+	);
 }
 
 /** The host opens a lobby for `kind`; a game already running of another kind ends. */

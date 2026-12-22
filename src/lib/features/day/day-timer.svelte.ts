@@ -11,6 +11,12 @@ const { adjust, dayTimer, elapsed, isFresh, isOver, isRunning, pause, remaining,
 	dayTimers;
 type DayTimer = dayTimers.DayTimer;
 
+/** An untouched timer for this many living players, at the game's own length. */
+function newTimer(alive: number): DayTimer {
+	const { timerPerPlayer, timerMinutes } = gameSettings.current;
+	return dayTimer(alive, timerPerPlayer, timerMinutes);
+}
+
 /**
  * The day timer's live state (Trevor, 2026-10-17). One timer for the app, kept outside the
  * day sheet so closing and reopening it doesn't stop it, and so the board can show it too
@@ -79,7 +85,7 @@ class LiveDayTimer {
 
 	/** Matches the length to the living players, and the time each, while untouched. */
 	follow(alive: number): void {
-		const next = dayTimer(alive, gameSettings.current.timerPerPlayer);
+		const next = newTimer(alive);
 		if (this.fresh && !this.#adjusted && next.durationMs !== this.#timer.durationMs) {
 			this.#timer = next;
 		}
@@ -117,7 +123,7 @@ class LiveDayTimer {
 		this.#stop();
 		this.#adjusted = false;
 		this.#signalled = false;
-		this.#timer = dayTimer(alive, gameSettings.current.timerPerPlayer);
+		this.#timer = newTimer(alive);
 		this.now = Date.now();
 	}
 

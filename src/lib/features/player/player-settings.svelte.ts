@@ -7,12 +7,14 @@ import {
 	parseReminderLines,
 	type ReminderLines
 } from '#lib/features/board/reminder-lines.ts';
+import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 /**
- * Player view settings, kept in this browser only. Separate from the app's shared
+ * Player view settings. Those about the player follow a signed-in account
+ * (profile-sync.svelte.ts); `DEVICE_ONLY` stays in this browser. Separate from the app's shared
  * preferences because only the player view reads them.
  */
-const KEY = 'grim-games:player-settings:v1';
+export const PLAYER_SETTINGS_KEY = 'grim-games:player-settings:v1';
 
 export interface PlayerSettings {
 	/** How our own printed sheet is laid out (Trevor, 2026-10-19: a print settings screen). */
@@ -254,32 +256,42 @@ const DEFAULTS: PlayerSettings = {
 	showJinxesOnly: false
 };
 
-function read(): PlayerSettings {
-	try {
-		const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>;
-		return {
-			print: readPrint(raw.print),
-			frame: parseFrameId(raw.frame),
-			flavour: parseTagline(raw.flavour),
-			details: parseDetails(raw.details),
-			avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
-			hideGuesses: raw.hideGuesses === true,
-			matchShape: raw.matchShape === true,
-			townMatchShape: raw.townMatchShape !== false,
-			sheetBackground:
-				SHEET_BACKGROUNDS.find((b) => b === raw.sheetBackground) ?? DEFAULTS.sheetBackground,
-			reminderLines: parseReminderLines(raw.reminderLines),
-			notesBeside: raw.notesBeside === true,
-			showJinxesOnly: raw.showJinxesOnly === true
-		};
-	} catch {
-		return DEFAULTS;
-	}
+/** Settings as stored or synced; anything missing or unreadable is its default. */
+export function parsePlayerSettings(stored: unknown): PlayerSettings {
+	const raw = record(stored);
+	return {
+		print: readPrint(raw.print),
+		frame: parseFrameId(raw.frame),
+		flavour: parseTagline(raw.flavour),
+		details: parseDetails(raw.details),
+		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
+		hideGuesses: raw.hideGuesses === true,
+		matchShape: raw.matchShape === true,
+		townMatchShape: raw.townMatchShape !== false,
+		sheetBackground:
+			SHEET_BACKGROUNDS.find((b) => b === raw.sheetBackground) ?? DEFAULTS.sheetBackground,
+		reminderLines: parseReminderLines(raw.reminderLines),
+		notesBeside: raw.notesBeside === true,
+		showJinxesOnly: raw.showJinxesOnly === true
+	};
 }
+
+/** What each screen shows and hides, which every device keeps for itself. */
+const DEVICE_ONLY = ['hideGuesses', 'matchShape', 'townMatchShape', 'notesBeside'] as const;
+export type SharedPlayerSettings = Omit<PlayerSettings, (typeof DEVICE_ONLY)[number]>;
+
+/** The settings that follow the account (profile-sync.svelte.ts). */
+export function sharedPlayerSettings(settings: PlayerSettings): SharedPlayerSettings {
+	const shared: Partial<PlayerSettings> = { ...settings };
+	for (const key of DEVICE_ONLY) delete shared[key];
+	return shared as SharedPlayerSettings;
+}
+/** Nothing chosen: every field is named, so showing it clears what this device had. */
+export const SHARED_DEFAULTS = sharedPlayerSettings(parsePlayerSettings(undefined));
 
 class PlayerSettingsState {
 	// Read once when the module loads in the browser (never while rendering).
-	#current = $state<PlayerSettings>(typeof localStorage === 'undefined' ? DEFAULTS : read());
+	#current = $state<PlayerSettings>(readParsed(PLAYER_SETTINGS_KEY, parsePlayerSettings));
 
 	get current(): PlayerSettings {
 		return this.#current;
@@ -287,11 +299,8 @@ class PlayerSettingsState {
 
 	update(patch: Partial<PlayerSettings>) {
 		this.#current = { ...this.current, ...patch };
-		try {
-			localStorage.setItem(KEY, JSON.stringify(this.#current));
-		} catch {
-			// Private browsing or full storage: the setting lasts until the page closes.
-		}
+		// Private browsing or full storage: the setting lasts until the page closes.
+		writeStored(PLAYER_SETTINGS_KEY, this.#current);
 	}
 }
 

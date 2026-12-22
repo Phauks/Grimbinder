@@ -10,6 +10,7 @@
 	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
+	import ScriptRules from './ScriptRules.svelte';
 	import ExpectedCountsDialog from './ExpectedCountsDialog.svelte';
 
 	/**
@@ -83,6 +84,8 @@
 		maxlength={DESCRIPTION_MAX}
 		oninput={(v) => draft.setDescription(v)}
 	/>
+	<!-- What the script changes, on with it in New game (Trevor, 2026-12-22). -->
+	<ScriptRules />
 	<!-- The game mode the script is made for, which sets the counts it is measured by
 	     (Teensyville; Trevor, 2026-12-18), for a game that has such modes. -->
 	{#if modes.length > 0}

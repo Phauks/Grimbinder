@@ -7,7 +7,9 @@ import { getContext, setContext, untrack } from 'svelte';
 import { TOWN } from '#lib/core/sync/room-voice.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
+import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
@@ -19,14 +21,28 @@ export class GameCall {
 	call = $state.raw<VoiceCall>();
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
+	/**
+	 * This device turns the call on and off in a game with no Storyteller: it opened the room.
+	 * (A Storyteller's switches are in More's Session.)
+	 */
+	holdsSwitches = $state(false);
+	/**
+	 * Your own face goes on your seat with everyone else's: a game with no Storyteller, whose
+	 * table's middle is the game's own. Its microphone and camera are in the top bar then.
+	 */
+	ownOnSeat = false;
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
+	/** How loud each person is on this device; none without a call. */
+	volumes = $state.raw<CallVolumes>();
+	/** Push to talk on this device, whether or not it is on. */
+	readonly talk = new PushToTalk(() => this.call);
 	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
 	readonly conduct: RoomConduct | undefined;
-	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
+	/** Everyone else's face by their seat (yours too, `ownOnSeat`), while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
-			? seatFaces(callFaces(facesOf(this.call), false))
+			? seatFaces(callFaces(facesOf(this.call), this.ownOnSeat), this.ownOnSeat)
 			: NONE
 	);
 
@@ -43,25 +59,44 @@ const KEY = Symbol('game-call');
  */
 export function followGameCall(
 	socket: () =>
-		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
+		| {
+				socket: VoiceSocket;
+				code: string;
+				player?: RoomPlayer;
+				desk?: StorytellerDesk;
+				/** The room's own socket, on the device that opened it while it also plays (a party game). */
+				switches?: VoiceSocket;
+		  }
+		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined
+	conduct: () => RoomConduct | undefined,
+	ownOnSeat = false
 ): GameCall {
 	const held = new GameCall(conduct);
+	held.ownOnSeat = ownOnSeat;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code);
+		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		held.call = call;
 		held.player = current.player;
+		held.holdsSwitches = !!current.switches;
+		held.volumes = new CallVolumes(current.code);
 		return () => {
 			call.stop();
 			if (held.call === call) held.call = undefined;
 		};
 	});
+	// Push to talk: silent from before it joins, and each time it comes on, until held.
+	$effect(() => held.talk.follow());
+	$effect(() => {
+		// Turned off while held (the Storyteller muted them, the call dropped): let go.
+		if (!held.talk.ready) untrack(() => held.talk.hold(false));
+	});
+	$effect(() => untrack(() => held.talk.listen()));
 	// In the room is in the call, whenever the game has it on (Trevor, 2026-12-17: "leave the
 	// call doesn't seem like a necessary thing. Because you would just leave the room"): no Join.
 	// The microphone and camera start as this device last left them (CallControls).
@@ -73,7 +108,8 @@ export function followGameCall(
 			held.setupOpen = true;
 			return;
 		}
-		void call.join(untrack(() => callSettings.current));
+		const { mic, camera } = untrack(() => callSettings.current);
+		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
 	});
 	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
 	// player's own sounds (a sound designer's list, 2026-12-22).

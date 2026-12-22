@@ -5,11 +5,11 @@
 	 * multi-faceted nature of games that can be played"; picked A, a Game drop-down): All games
 	 * shows what every game shares, and one game shows its own.
 	 */
-	import { onMount } from 'svelte';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import type { GameRecord } from '#lib/core/stats/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
+	import { arrivedGames } from '#lib/features/game/sync/arrived-games.svelte.ts';
 	import SavedGamesList from '#lib/features/game/SavedGamesList.svelte';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -21,7 +21,9 @@
 	import { loadGameRecords } from './records.ts';
 
 	let records = $state.raw<GameRecord[]>([]);
-	onMount(() => {
+	$effect(() => {
+		// Again whenever the account brings games.
+		void arrivedGames.count;
 		loadGameRecords()
 			.then((r) => (records = r))
 			.catch((e: unknown) => reportError(e, { area: 'history' }));
