@@ -87,6 +87,7 @@
 	players={table.players}
 	{picks}
 	{onpick}
+	own={mine?.seat}
 	marks={marksOf}
 	{dead}
 	{clock}
