@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { YOU } from './call-faces.ts';
+	import { callSettings } from './call-settings.svelte.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { Loudspeaker } from './loudspeaker.ts';
 	import { OwnPicture } from './own-picture.ts';
@@ -23,7 +24,8 @@
 		slowWhileQuiet();
 	});
 
-	// This device's own camera sends less while its owner isn't talking (own-picture.ts).
+	// This device's own camera sends less while its owner isn't talking (own-picture.ts),
+	// unless they sign.
 	const picture = new OwnPicture();
 	const FOLLOW_MS = 500;
 	function slowWhileQuiet() {
@@ -31,7 +33,13 @@
 		if (call.speaking.includes(YOU)) picture.talked(now);
 		const { view } = call;
 		const carried = call.voiceOn && view?.communication[view.phase].voice !== 'off';
-		const voice = { carried, micOn: !call.muted.audio, measured: meter.hearing };
+		const { signs } = callSettings.current;
+		const voice = {
+			carried,
+			signing: signs,
+			micOn: !call.muted.audio,
+			measured: meter.hearing
+		};
 		void picture.follow(call.cameraSender, voice, now);
 	}
 	const following = setInterval(slowWhileQuiet, FOLLOW_MS);
