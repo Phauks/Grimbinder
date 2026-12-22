@@ -120,7 +120,7 @@ export const account = {
 	'account.import.done': { one: '{count} item imported', other: '{count} items imported' },
 	'account.data.delete': 'Delete account',
 	'account.data.deleteLine':
-		'Deletes your account, your profile scripts, friends and Workshop items, and signs out every device. Games and scripts saved on this device stay.',
+		'Deletes your account, your profile scripts, friends, Workshop items and reports, and signs out every device. Games and scripts saved on this device stay.',
 	'account.data.workshopGoes': {
 		one: 'Your {count} Workshop item is taken down. Copies people downloaded stay on their devices.',
 		other:

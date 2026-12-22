@@ -166,11 +166,43 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		withScripts = false,
 		withGames = false
 	): Promise<(Report & { userId?: string })[]> {
+		return this.#rows(fromAccounts ? 'WHERE user_id IS NOT NULL' : '', [], withScripts, withGames);
+	}
+
+	/** Every report the account sent, for "Download my data". */
+	async sentBy(userId: string): Promise<(Report & { userId?: string })[]> {
+		return this.#rows('WHERE user_id = ?', [userId], true, true);
+	}
+
+	/**
+	 * The account was deleted: what it sent goes. A report about a Workshop item that is still
+	 * open stays, so a bad item can't outlast its report, without anything saying who sent it.
+	 */
+	async forget(userId: string): Promise<void> {
+		this.sql.exec(
+			`DELETE FROM reports WHERE user_id = ?
+			 AND (kind != 'workshop' OR status IN ('done', 'declined'))`,
+			userId
+		);
+		this.sql.exec(
+			`UPDATE reports SET user_id = NULL, contact = NULL, details = NULL, device = NULL,
+			 script = NULL, script_name = NULL, game = NULL WHERE user_id = ?`,
+			userId
+		);
+	}
+
+	#rows(
+		where: string,
+		values: SqlStorageValue[],
+		withScripts: boolean,
+		withGames: boolean
+	): (Report & { userId?: string })[] {
 		return this.sql
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
 				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game
-				 FROM reports ${fromAccounts ? 'WHERE user_id IS NOT NULL' : ''} ORDER BY id DESC`
+				 FROM reports ${where} ORDER BY id DESC`,
+				...values
 			)
 			.toArray()
 			.map((row) => {

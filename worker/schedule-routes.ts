@@ -321,6 +321,19 @@ async function act(
 	return fail(404, 'Not found');
 }
 
+/** Every game the account posted or is going to, as its page shows it, for "Download my data". */
+export async function accountSchedule(env: Env, accountId: string): Promise<ScheduleView[]> {
+	const ids = (await list(env, accountList(accountId))?.ids()) ?? [];
+	const now = Date.now();
+	const games = await Promise.all(
+		ids.map(async (id) => {
+			const record = await game(env, id)?.get(now);
+			return record && view(env, id, record, accountId);
+		})
+	);
+	return games.filter((g) => g !== undefined);
+}
+
 /** Called when an account is deleted: it leaves every game, and the games it posted go. */
 export async function forgetSchedule(env: Env, accountId: string): Promise<void> {
 	const mine = list(env, accountList(accountId));

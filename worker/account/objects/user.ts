@@ -704,11 +704,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return { results, changes, cursor, more };
 	}
 
-	/** Everything stored for this user, for "Download my data". */
+	/** Everything this object stores for the user, for "Download my data" (worker/account/export.ts). */
 	async exportAll(): Promise<{
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
+		apiKeys: AccountKey[];
 		docs: ProfileDoc[];
 	}> {
 		return {
@@ -719,6 +720,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				void current;
 				return stored;
 			}),
+			apiKeys: await this.listKeys(Date.now()),
 			docs: this.sql
 				.exec<DocRow>(
 					'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE deleted = 0 ORDER BY kind, updated_at DESC'

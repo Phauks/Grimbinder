@@ -354,6 +354,81 @@ test('deleting the account signs out and removes it', async ({ page }) => {
 	expect(session.user).toBeNull();
 });
 
+// GDPR review (Trevor, 2026-12-22): a copy of your data is all of it, and deleting the account
+// takes what it sent with it.
+test(
+	'my data holds what is kept outside the account, and deleting the account deletes its reports',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		await signInWithCode(page, uniqueEmail('everything'));
+		const call = (path: string, method = 'GET', body?: unknown) =>
+			page.evaluate(
+				async ([url, how, sent]) => {
+					const response = await fetch(url as string, {
+						method: how as string,
+						...(sent === undefined
+							? {}
+							: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })
+					});
+					return response.json();
+				},
+				[path, method, body] as const
+			);
+		const title = `Dusk is late ${Date.now()}`;
+		await call('/api/reports', 'POST', {
+			kind: 'bug',
+			title,
+			body: 'The night starts twice.',
+			contact: 'me@example.com',
+			script: JSON.stringify(homebrew),
+			scriptName: 'Storm Front'
+		});
+		const itemTitle = `Bad item ${Date.now()}`;
+		await call('/api/reports', 'POST', {
+			kind: 'workshop',
+			title: itemTitle,
+			body: 'Not suitable.',
+			contact: 'me@example.com'
+		});
+		await call('/api/friends/groups/create', 'POST', { name: 'Tuesday table' });
+
+		const data = await call('/api/account/export');
+		expect(data.reports).toHaveLength(2);
+		expect(data.reports).toContainEqual(
+			expect.objectContaining({
+				title,
+				contact: 'me@example.com',
+				script: JSON.stringify(homebrew)
+			})
+		);
+		expect(data.groups).toEqual([expect.objectContaining({ name: 'Tuesday table' })]);
+		expect(data).toMatchObject({
+			apiKeys: [],
+			friends: { friends: [], blocked: [], notifications: [] },
+			scheduledGames: [],
+			workshop: { published: [], favourites: [] }
+		});
+		expect(JSON.stringify(data)).not.toMatch(/secret|p256dh/i);
+
+		// Someone else signed in sees both reports, until the account goes.
+		const other = await browser.newContext({ ...testInfo.project.use });
+		const reader = await other.newPage();
+		await signInWithCode(reader, uniqueEmail('reader'));
+		const titles = () =>
+			reader.evaluate(async () => {
+				const list = await (await fetch('/api/reports')).json();
+				return (list.reports as { title: string }[]).map((r) => r.title);
+			});
+		expect(await titles()).toEqual(expect.arrayContaining([title, itemTitle]));
+		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
+		const left = await titles();
+		expect(left).not.toContain(title);
+		// The open report about an item stays for the admins, no longer from an account.
+		expect(left).not.toContain(itemTitle);
+		await other.close();
+	}
+);
+
 test('account changes are refused from other sites', async ({ page }) => {
 	await page.goto('/account');
 	const status = await page.evaluate(async () => {
