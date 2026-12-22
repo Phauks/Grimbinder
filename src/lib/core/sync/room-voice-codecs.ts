@@ -160,15 +160,23 @@ export async function assessVideoEncoder(
  * VP8 remains the compatibility baseline; unknown advanced-codec results are not advertised.
  */
 export async function assessLocalVideoCodecCapabilities(
-	profile: VideoEncodingProfile,
+	profile: VideoEncodingProfile | readonly VideoEncodingProfile[],
 	capabilities: LocalVideoCodecCapabilities = detectLocalVideoCodecCapabilities(),
 	mediaCapabilities: VideoMediaCapabilities | undefined =
 		typeof navigator !== 'undefined'
 			? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)
 			: undefined
 ): Promise<LocalVideoCodecCapabilities> {
+	const profiles: readonly VideoEncodingProfile[] = Array.isArray(profile)
+		? profile
+		: [profile as VideoEncodingProfile];
 	const assessments = await Promise.all(
-		capabilities.send.map((codec) => assessVideoEncoder(codec, profile, mediaCapabilities))
+		capabilities.send.map(async (codec) => {
+			const results = await Promise.all(
+				profiles.map((candidate) => assessVideoEncoder(codec, candidate, mediaCapabilities))
+			);
+			return { codec, suitable: results.every((assessment) => assessment.suitable) };
+		})
 	);
 	const suitable = new Set(
 		assessments.filter((assessment) => assessment.suitable).map((assessment) => assessment.codec)
