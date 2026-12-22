@@ -251,6 +251,18 @@ export interface ScriptMeta {
 	 */
 	bootleggerRules?: CharacterRules;
 	/**
+	 * Whole special rule files the script brings (Trevor, 2026-12-22: rules inside a script), as
+	 * their authors wrote them: read, checked and switched on by the modes (`modes/script-files.ts`).
+	 * An app extension like `bootleggerRules`.
+	 */
+	specialRules?: readonly Readonly<Record<string, unknown>>[];
+	/**
+	 * The script's own `bootlegger` lines and their block while the Storyteller has them switched
+	 * off in a game (`setScriptText`), kept so they can go back on. Never read from a script file
+	 * nor written to one.
+	 */
+	textOff?: { bootlegger: string[]; bootleggerRules?: CharacterRules };
+	/**
 	 * The game the script plays (`data/ruleset/index.ts`), such as "werewolf". Not in TPI's
 	 * schema (which allows extra keys): an app extension. Left out, the script plays Blood on the
 	 * Clocktower.
