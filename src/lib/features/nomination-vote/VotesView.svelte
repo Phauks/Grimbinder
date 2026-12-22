@@ -1,0 +1,53 @@
+<script lang="ts">
+	import type { Command } from '#lib/core/engine/index.ts';
+	import { nominationLog, type LoggedNomination } from '#lib/core/rules/day/nomination-log.ts';
+	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { loggedOn } from '#lib/features/reference/game-words.svelte.ts';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import NominationLog from './NominationLog.svelte';
+	import VotesDialog from './VotesDialog.svelte';
+
+	/**
+	 * The pane's Votes (Trevor, 2026-12-22, picked "B: Its own view, Votes"): every day of the
+	 * game, the newest first and all open, each with its nominations. Today's are tapped to set
+	 * their votes by hand; an earlier day is only read, as its votes are spent.
+	 */
+	interface Props {
+		game: OpenGame;
+		/** Left out where nothing may change: a spectator's pane, an ended game. */
+		run?: (command: Command) => boolean;
+	}
+	let { game, run }: Props = $props();
+
+	const days = $derived(
+		[...game.game.pastDays, game.game.today]
+			.map((log, number) => ({ log, number, count: nominationLog(log).length }))
+			// Before the first day there is nothing to nominate in.
+			.filter(({ number, count }) => number > 0 || count > 0)
+			.reverse()
+	);
+	const today = $derived(game.game.pastDays.length);
+
+	let editing = $state.raw<LoggedNomination>();
+	let open = $state(false);
+	function edit(nomination: LoggedNomination) {
+		editing = nomination;
+		open = true;
+	}
+</script>
+
+{#each days as { log, number, count } (number)}
+	<Collapsible title={loggedOn(number)} {count}>
+		<NominationLog
+			game={game.game}
+			characters={game.characters}
+			day={log}
+			onEdit={run && number === today ? edit : undefined}
+		/>
+	</Collapsible>
+{:else}<NoneState />{/each}
+
+{#if editing && run}
+	<VotesDialog bind:open nomination={editing} game={game.game} characters={game.characters} {run} />
+{/if}
