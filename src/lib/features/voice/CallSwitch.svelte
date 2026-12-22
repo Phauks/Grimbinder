@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
@@ -11,6 +13,9 @@
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
 	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
 	 * setting to mute non nominators or nominated"); off by default.
+	 *
+	 * Change call moves the room's talking to Discord and back (Trevor, 2026-12-22); while it is
+	 * there, Voice and Video are off here and stay in place, disabled.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -23,17 +28,20 @@
 		nominations?: boolean;
 	}
 	let { call, row = false, nominations }: Props = $props();
+	let placing = $state(false);
 </script>
 
 <span class="switches" class:row data-testid="call-switch">
 	<Toggle
 		label={t('voice.call.voice')}
 		checked={call.on && call.voiceOn}
+		disabled={!!call.discord}
 		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
 		label={t('voice.call.video')}
 		checked={call.on && call.videoOn}
+		disabled={!!call.discord}
 		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
 	<Toggle
@@ -49,12 +57,25 @@
 			onChange={(on) => call.control({ type: 'voice-quiet-nominations', on })}
 		/>
 	{/if}
+	<span class="place"
+		><Button
+			variant="quiet"
+			icon="callOpen"
+			onclick={() => (placing = true)}
+			data-testid="call-place-open">{t('voice.discord.change')}</Button
+		></span
+	>
 </span>
+<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />
 
 <style>
 	.switches {
 		display: grid;
 		gap: var(--space-2);
+	}
+	.place {
+		display: grid;
+		grid-column: 1 / -1;
 	}
 	.row {
 		grid-template-columns: repeat(3, minmax(0, 1fr));

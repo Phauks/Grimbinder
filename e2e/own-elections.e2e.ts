@@ -38,10 +38,9 @@ async function addToLibrary(page: Page): Promise<void> {
 	});
 	const pane = page.getByRole('dialog', { name: 'My Quests' });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	// The Game designer has no parts for a game of elections yet.
 	await expect(
 		pane.getByRole('button', { name: 'Edit My Quests in the Game designer' })
-	).toBeDisabled();
+	).toBeEnabled();
 }
 
 async function pickInNewGame(page: Page): Promise<void> {

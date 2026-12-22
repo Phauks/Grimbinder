@@ -1407,7 +1407,7 @@
 							"deathCause": {
 								"kind": "kills"
 							},
-							"oneNightStep": true,
+							"typeNightStep": true,
 							"evilInfo": {
 								"none": true
 							},
@@ -1425,7 +1425,7 @@
 									"note": "The player the Werewolves choose tonight."
 								},
 								"Two Kills": {
-									"seat": "self",
+									"seat": "any",
 									"types": ["werewolf"],
 									"note": "On a Werewolf the night after the Wolf Cub dies: the Werewolves choose two players."
 								}
@@ -2325,11 +2325,11 @@
 							"nightOrder": {
 								"first": {
 									"stage": "demon-kills",
-									"after": "werewolf"
+									"after": "bogeyman"
 								},
 								"other": {
 									"stage": "demon-kills",
-									"after": "werewolf"
+									"after": "bogeyman"
 								}
 							}
 						},
@@ -2404,6 +2404,47 @@
 						},
 						"otherNightReminder": "If nobody was executed today, place Werewolf beside the Sasquatch: they become a Werewolf and wake with them from tonight.",
 						"reminders": ["Werewolf"]
+					},
+					{
+						"id": "nostradamus",
+						"name": "Nostradamus",
+						"team": "villager",
+						"ability": "On the first night, predict which team will win. If you are right and alive at the end of the game, you win on your own. Until then you play as a Villager.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup",
+									"after": "direwolf"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "alive",
+									"predicts": {
+										"Villagers Win": "good",
+										"Werewolves Win": "evil",
+										"Vampires Win": "vampires"
+									},
+									"orWithTeam": true
+								}
+							},
+							"reminderTargets": {
+								"Villagers Win": {
+									"seat": "self",
+									"note": "On Nostradamus when they predict that the Villagers win."
+								},
+								"Werewolves Win": {
+									"seat": "self",
+									"note": "On Nostradamus when they predict that the Werewolves win."
+								},
+								"Vampires Win": {
+									"seat": "self",
+									"note": "On Nostradamus when they predict that the Vampires win."
+								}
+							}
+						},
+						"firstNightReminder": "Nostradamus predicts which team will win. Place Villagers Win, Werewolves Win or Vampires Win beside them.",
+						"reminders": ["Villagers Win", "Werewolves Win", "Vampires Win"]
 					},
 					{
 						"id": "uwmayor",
@@ -2523,15 +2564,11 @@
 								"by": "any"
 							},
 							"nightOrder": {
-								"first": {
-									"stage": "stops-kills"
-								},
 								"other": {
 									"stage": "stops-kills"
 								}
 							}
 						},
-						"firstNightReminder": "The Wolf Cub wakes with the Werewolves.",
 						"otherNightReminder": "If the Wolf Cub died since last night, place Two Kills beside a Werewolf: the Werewolves point to two players tonight."
 					},
 					{
@@ -2543,6 +2580,150 @@
 							"evilInfo": {
 								"none": true
 							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "alive",
+									"aliveAtMost": 2,
+									"noneAlive": ["werewolf"]
+								}
+							}
+						}
+					},
+					{
+						"id": "wolfman",
+						"name": "Wolf Man",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them, but the Seer sees you as a Villager.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"registersAs": {
+								"self": {
+									"alignments": ["good"],
+									"types": ["villager"]
+								}
+							}
+						}
+					},
+					{
+						"id": "dreamwolf",
+						"name": "Dream Wolf",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, but you sleep through the night until another Werewolf is eliminated. From then on, you wake with the Werewolves.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"wakesWhen": {
+								"typeDied": ["werewolf"]
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "stops-kills"
+								}
+							}
+						},
+						"otherNightReminder": "A Werewolf has died: the Dream Wolf wakes with the Werewolves from now on."
+					},
+					{
+						"id": "bigbadwolf",
+						"name": "Big Bad Wolf",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them. If the player they choose sits right beside you, you may also eliminate either or both of the players beside you. You cannot if the Leprechaun moved the attack.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"kills": {
+								"by": "demon",
+								"count": 2
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills",
+									"after": "leprechaun"
+								},
+								"other": {
+									"stage": "demon-kills",
+									"after": "leprechaun"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "other",
+									"life": "alive",
+									"neighbour": {
+										"of": "self"
+									},
+									"note": "A player right beside the Big Bad Wolf."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "If the Werewolves' choice sits right beside the Big Bad Wolf, the Big Bad Wolf may point to either or both of the players beside them: place Dead beside each. Not if the Leprechaun moved the attack.",
+						"otherNightReminder": "If the Werewolves' choice sits right beside the Big Bad Wolf, the Big Bad Wolf may point to either or both of the players beside them: place Dead beside each. Not if the Leprechaun moved the attack.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "whitewolf",
+						"name": "White Wolf",
+						"team": "werewolf",
+						"ability": "You wake with the Werewolves each night. Every other night you also wake alone, and may eliminate any player, a Werewolf included. You only win if you are the last player alive.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"kills": {
+								"by": "other"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "demon-kills",
+									"after": "bigbadwolf"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "alive",
+									"aliveAtMost": 1
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "other",
+									"life": "alive",
+									"note": "The player the White Wolf eliminates alone."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"otherNightReminder": "Every other night, the White Wolf wakes alone and may point to any player, a Werewolf included. Place Dead beside them.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "fruitbrute",
+						"name": "Fruit Brute",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them. If you are the last Werewolf alive, you lose your appetite and can no longer eliminate anyone at night.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"stopsKilling": {
+								"token": "No Appetite",
+								"type": "werewolf"
+							},
 							"nightOrder": {
 								"first": {
 									"stage": "stops-kills"
@@ -2551,16 +2732,113 @@
 									"stage": "stops-kills"
 								}
 							},
-							"gameEnd": {
-								"winsAlone": {
-									"player": "alive",
-									"aliveAtMost": 2,
-									"noneAlive": ["werewolf"]
+							"reminderTargets": {
+								"No Appetite": {
+									"seat": "self",
+									"note": "On the Fruit Brute once no other Werewolf is alive."
 								}
 							}
 						},
-						"firstNightReminder": "The Lone Wolf wakes with the Werewolves.",
-						"otherNightReminder": "The Lone Wolf wakes with the Werewolves."
+						"firstNightReminder": "If the Fruit Brute is the only Werewolf alive, place No Appetite beside them: the Werewolves eliminate nobody tonight.",
+						"otherNightReminder": "If the Fruit Brute is the only Werewolf alive, place No Appetite beside them: the Werewolves eliminate nobody tonight.",
+						"reminders": ["No Appetite"]
+					},
+					{
+						"id": "blackwolf",
+						"name": "Black Wolf",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them. Each night, you may also choose a player: they cannot speak the following day, but may still vote and gesture. You may not choose the same player twice in a game.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"keepsFrom": {
+								"token": "Silenced",
+								"from": ["speaking"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills",
+									"after": "whitewolf"
+								},
+								"other": {
+									"stage": "demon-kills",
+									"after": "whitewolf"
+								}
+							},
+							"reminderTargets": {
+								"Silenced": {
+									"seat": "any",
+									"note": "The player the Black Wolf silences for the day.",
+									"differsFrom": {
+										"by": "player",
+										"from": "every"
+									}
+								}
+							},
+							"marksChoice": ["Silenced"],
+							"reminderEnds": {
+								"Silenced": "dusk"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "announcement",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "silenced"
+											},
+											{
+												"target": true
+											}
+										],
+										"when": {
+											"self": "any",
+											"reminder": "Silenced"
+										}
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Black Wolf may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture.",
+						"otherNightReminder": "The Black Wolf may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture.",
+						"reminders": ["Silenced"]
+					},
+					{
+						"id": "direwolf",
+						"name": "Dire Wolf",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them. On the first night, choose a companion: if they are eliminated, so are you. If you are eliminated, they are not.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"linkedDeath": {
+								"token": "Companion",
+								"takes": "self"
+							},
+							"deathCause": {
+								"kind": "own-death"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup",
+									"after": "wildchild"
+								}
+							},
+							"reminderTargets": {
+								"Companion": {
+									"seat": "other",
+									"note": "The player the Dire Wolf chose on the first night."
+								}
+							},
+							"marksChoice": ["Companion"]
+						},
+						"firstNightReminder": "The Dire Wolf points to a player. Place the Companion token beside them.",
+						"reminders": ["Companion"]
 					},
 					{
 						"id": "stalwart",
@@ -2944,6 +3222,46 @@
 						"firstNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
 						"otherNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
 						"reminders": ["Cultist"]
+					},
+					{
+						"id": "bogeyman",
+						"name": "Bogeyman",
+						"team": "other-team",
+						"ability": "If the Werewolves cannot agree on who to eliminate, you choose for them. You win if every other player who wakes at night is dead at the end of the game. The other teams can still win as usual.",
+						"rules": {
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "other-team",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "villager",
+										"values": [-1]
+									}
+								]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills",
+									"after": "werewolf"
+								},
+								"other": {
+									"stage": "demon-kills",
+									"after": "werewolf"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"noneWaking": true
+								}
+							}
+						},
+						"firstNightReminder": "If the Werewolves could not agree on a player, the Bogeyman points to one for them: place the Werewolves' Dead token beside that player.",
+						"otherNightReminder": "If the Werewolves could not agree on a player, the Bogeyman points to one for them: place the Werewolves' Dead token beside that player."
 					},
 					{
 						"id": "charm",

@@ -8,6 +8,7 @@
 import { untrack } from 'svelte';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
+import type { VoiceClientMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { LobbyPerson, RoomPlace } from '#lib/core/sync/room-lobby.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { ownRoom, type OwnRoom } from '#lib/features/room/own-room.svelte.ts';
@@ -58,14 +59,18 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	const game = $derived(!!view?.gameId && !view.ended);
 	const playing = $derived(room.hosting && !host.lobby?.open && (party || game));
 
-	/** Voice and video on for people apart; off for a table that hears itself (they'd echo). */
+	/**
+	 * Voice and video on for people apart; off for a table that hears itself (they'd echo). A call
+	 * the room holds on Discord stays there for another game, and ends once people are together.
+	 */
 	function tuneCall(to: RoomPlace): void {
-		for (const kind of ['audio', 'video', 'chat'] as const)
-			host.voiceSocket?.send({
-				type: 'voice-on',
-				on: to === 'online',
-				kind
-			} as unknown as ClientMessage);
+		const say = (message: VoiceClientMessage): void => {
+			host.voiceSocket?.send(message as unknown as ClientMessage);
+		};
+		if (to !== 'online') return say({ type: 'voice-on', on: false });
+		const away = !!room.gameCall.call?.discord;
+		for (const kind of away ? (['chat'] as const) : (['audio', 'video', 'chat'] as const))
+			say({ type: 'voice-on', on: true, kind });
 	}
 	function open(to: RoomPlace, clear = false): void {
 		if (clear) host.clearGame();

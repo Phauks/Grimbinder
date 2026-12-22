@@ -13,6 +13,7 @@ import {
 	type VoiceClientMessage,
 	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
+import { discordLink } from '#lib/core/sync/call-link.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
 import type {
@@ -71,6 +72,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	problem = $state<string>();
 	/** The call (its voice or video) is on; false until the Storyteller starts it, and while only chat is. */
 	on = $state(false);
+	/** Where the room talks instead, on Discord (core/sync/call-link.ts); none while its call is here. */
+	discord = $state<`https://${string}`>();
 	view = $state<VoiceView>();
 	/**
 	 * The call carries voice, and video (Trevor, 2026-12-17: "a game can have one but not the
@@ -121,6 +124,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * rearrange players"), by speaker id; faces it never placed follow in the room's order.
 	 */
 	order = $state<string[]>([]);
+
+	/** There is something to press for the call: this device's microphone and camera, or Discord. */
+	get reachable(): boolean {
+		return this.on || !!this.discord;
+	}
 
 	/** The others' voices and cameras this device has now. */
 	get remote(): readonly RemoteMedia[] {
@@ -692,6 +700,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.problem = undefined;
 				}
 				this.on = media;
+				// Checked again here: the button opens only Discord, whatever the server says.
+				this.discord = discordLink(message.discord);
 				this.view = message.view;
 				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;

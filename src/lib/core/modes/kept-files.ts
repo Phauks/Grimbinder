@@ -131,7 +131,10 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 						}
 					}
 				}
-			: file
+			: file,
+	// 47 let a night step belong to every player of a type (`typeNightStep`), and gave
+	// `wakesWhen`, `linkedDeath` and `winsAlone` more choices: files read unchanged.
+	46: (file) => file
 };
 
 /** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */

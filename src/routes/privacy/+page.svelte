@@ -281,6 +281,12 @@
 				play off deletes these too.
 			</li>
 			<li>
+				If the room's call is on Discord instead, the room holds the Discord link and gives it to
+				everyone in the room. The app connects to Discord only when you open the link, and what
+				happens there is up to Discord. Bringing the call back to the app, or closing the room,
+				deletes the link.
+			</li>
+			<li>
 				Our server limits how fast one person can send chat messages; it keeps the recent times in
 				memory only.
 			</li>
@@ -471,10 +477,10 @@
 			Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer
 			to read. If you send one while signed in, other signed-in people can see its title and
 			description with your username on the Reports page, so leave out anything private. Reports of
-			harmful or private content and of Workshop items are the exception: only the admins and you
-			can read them. Your IP address is used to limit how many reports can be sent each minute and
-			is not stored with the report. A report is deleted a year after we close it, or sooner when
-			storage fills.
+			harmful or private content, of security problems and of Workshop items are the exception: only
+			the admins and you can read them. Your IP address is used to limit how many reports can be
+			sent each minute and is not stored with the report. A report is deleted a year after we close
+			it, or sooner when storage fills.
 		</p>
 	</PageSection>
 	<PageSection title="Counts of games and errors">
