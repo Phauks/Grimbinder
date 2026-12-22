@@ -62,6 +62,8 @@
 		winPart: string;
 		/** The question that ends each round. */
 		won: string;
+		/** What comes next while no team has won; the round's first step when left out. */
+		next?: string;
 		/** Each team's way to win. */
 		wins: readonly { id: string; name: string; line: string }[];
 		/** Parts the file changes from its game, marked. */
@@ -83,6 +85,7 @@
 		round,
 		winPart,
 		won,
+		next,
 		wins,
 		changed = new Set(),
 		current,
@@ -196,7 +199,7 @@
 				{won}
 			</button>
 			<span class="loop" aria-hidden="true">
-				<span>{t('modes.designer.again', { phase: round[0]?.title ?? '' })}</span>
+				<span>{t('modes.designer.again', { phase: next ?? round[0]?.title ?? '' })}</span>
 			</span>
 		</div>
 		<span class="down yes" aria-hidden="true"><span>{t('modes.yes')}</span></span>

@@ -35,12 +35,22 @@
 		onChange: (value: unknown) => void;
 		/** Opens the format guide at this field. */
 		onGuide: () => void;
+		/** What a text, or a list of text, may be: ids the file gives elsewhere, by name. */
+		choices?: readonly { value: string; label: string }[];
 	}
 
-	let { field, parent, path, value, onChange, onGuide }: Props = $props();
+	let { field, parent, path, value, onChange, onGuide, choices }: Props = $props();
 	const labelId = $props.id();
 
-	const ctl = $derived(fieldControl(field));
+	/** A choice's option, in the app's words for the format's own values. */
+	const option = (v: string) => ({ value: v, label: modeLabel('value', v) });
+	const ctl = $derived.by(() => {
+		const own = fieldControl(field);
+		if (own.kind === 'choice' || own.kind === 'choices')
+			return { kind: own.kind, options: own.values.map(option) };
+		if (!choices) return own;
+		return { kind: own.kind === 'texts' ? 'choices' : 'choice', options: choices } as const;
+	});
 	const label = $derived(fieldLabel(parent, field.name));
 	/** Whole numbers offered in a drop-down (Trevor: number steppers are drop-downs). */
 	const WHOLE_MAX = 20;
@@ -107,7 +117,7 @@
 			value={text(value)}
 			options={[
 				...(field.required ? [] : [{ value: NONE, label: t('common.none') }]),
-				...ctl.values.map((v) => ({ value: v, label: modeLabel('value', v) }))
+				...ctl.options
 			]}
 			onChange={(v) => onChange(v === NONE ? undefined : v)}
 		/>
@@ -126,7 +136,7 @@
 			multiple
 			placeholder={t('common.none')}
 			values={list(value).filter((v): v is string => typeof v === 'string')}
-			options={ctl.values.map((v) => ({ value: v, label: modeLabel('value', v) }))}
+			options={[...ctl.options]}
 			onValuesChange={(vs) => onChange(vs.length ? vs : field.required ? [] : undefined)}
 		/>
 	{:else if ctl.kind === 'texts'}

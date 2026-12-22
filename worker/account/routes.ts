@@ -83,6 +83,7 @@ import {
 	type ChangeResult,
 	type PutResult
 } from './objects.ts';
+import { claimUsername } from './usernames.ts';
 
 export type Env = AccountEnv &
 	EmailEnv &
@@ -634,21 +635,6 @@ async function verifyEmailChange(
 		}
 	}
 	return json({ user: changed.user! } satisfies UserResponse);
-}
-
-/** Claims a username for an account, then frees its old one. Undefined when it is taken. */
-async function claimUsername(
-	env: Env,
-	userId: string,
-	name: string,
-	old: string | null
-): Promise<AccountUserProfile | undefined> {
-	const key = usernameKey(name);
-	const oldKey = old === null ? undefined : usernameKey(old);
-	if (key !== oldKey && !(await nameStub(env, key).claim(userId))) return undefined;
-	const changed = await userStub(env, userId).setUsername(name);
-	if (oldKey !== undefined && oldKey !== key) await nameStub(env, oldKey).release(userId);
-	return changed.user;
 }
 
 /** `PUT /api/account/username`. */

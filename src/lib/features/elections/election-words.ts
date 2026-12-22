@@ -5,22 +5,23 @@
 import type { Power } from '#lib/core/elections/rules.ts';
 import type { TableView } from '#lib/core/elections/game.ts';
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
+import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { cardsOf, roleOf, teamOf, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-export const roleName = (rules: ElectionRules, id: string): string => roleOf(rules, id)?.one ?? id;
+export const roleName = (rules: ElectionParts, id: string): string => roleOf(rules, id)?.one ?? id;
 
-export const teamName = (rules: ElectionRules, id: string): string => teamOf(rules, id)?.name ?? id;
+export const teamName = (rules: ElectionParts, id: string): string => teamOf(rules, id)?.name ?? id;
 
-export const cardName = (rules: ElectionRules, id: string): string =>
+export const cardName = (rules: ElectionParts, id: string): string =>
 	cardsOf(rules).find((c) => c.id === id)?.name ?? id;
 
 /** The colour of the side a card or role is on. */
-export function sideOfCard(rules: ElectionRules, card: string): TeamTone | undefined {
+export function sideOfCard(rules: ElectionParts, card: string): TeamTone | undefined {
 	return teamTone(cardsOf(rules).find((c) => c.id === card)?.alignment, rules);
 }
 
-export function sideOfRole(rules: ElectionRules, role: string): TeamTone | undefined {
+export function sideOfRole(rules: ElectionParts, role: string): TeamTone | undefined {
 	return teamTone(roleOf(rules, role)?.alignment, rules);
 }
 

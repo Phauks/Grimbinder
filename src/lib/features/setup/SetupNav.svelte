@@ -20,7 +20,7 @@
 
 	/** The room's call, still on from the Room while its Storyteller sets the game up. */
 	const gameCall = gameCallOf();
-	const call = $derived(gameCall?.call?.on ? gameCall.call : undefined);
+	const call = $derived(gameCall?.call?.reachable ? gameCall.call : undefined);
 
 	let { backHref, onBack, backDisabled = false, backLabel, next }: Props = $props();
 </script>

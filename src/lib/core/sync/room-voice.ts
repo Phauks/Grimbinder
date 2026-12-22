@@ -69,6 +69,11 @@ export interface VoiceState {
 	 * having chat on is still a storyteller decision"); chat works with voice and video off too.
 	 */
 	noChat?: true;
+	/**
+	 * The room talks on Discord instead (call-link.ts): this link is on every phone, and voice and
+	 * video are off here while it is. Chat stays the Storyteller's choice.
+	 */
+	discord?: string;
 	/** Private talks among players, by invitation (room-voice-talks.ts). */
 	talks?: VoiceTalk[];
 	/** The game's communication part, sent by the Storyteller's app; the default when absent. */
@@ -133,7 +138,8 @@ const FLAGS = { audio: 'noVoice', video: 'noVideo', chat: 'noChat' } as const;
 
 /**
  * The room's online table after the Storyteller turns voice, video or chat (`part`) on or off,
- * or all of them with no `part`. It is on while any one is; `undefined` is none.
+ * or all of them with no `part`. It is on while any one is, or the call is on Discord;
+ * `undefined` is none. Voice or video back on brings the call back from Discord.
  */
 export function switchCall(
 	voice: VoiceState | undefined,
@@ -144,9 +150,20 @@ export function switchCall(
 	const next: VoiceState = voice
 		? { ...voice }
 		: { ...newVoiceState(), noVoice: true, noVideo: true, noChat: true };
-	if (on) delete next[FLAGS[part]];
-	else next[FLAGS[part]] = true;
-	return next.noVoice && next.noVideo && next.noChat ? undefined : next;
+	if (on) {
+		delete next[FLAGS[part]];
+		if (part !== 'chat') delete next.discord;
+	} else next[FLAGS[part]] = true;
+	return next.noVoice && next.noVideo && next.noChat && !next.discord ? undefined : next;
+}
+
+/** The room's call moves to Discord at `link`, or back into the app with none. Chat stays as it is. */
+export function callOnDiscord(voice: VoiceState | undefined, link?: string): VoiceState {
+	const next: VoiceState = voice ? { ...voice } : { ...newVoiceState(), noChat: true };
+	delete next.noVoice;
+	delete next.noVideo;
+	delete next.discord;
+	return link ? { ...next, noVoice: true, noVideo: true, discord: link } : next;
 }
 
 /** Where `who` is: a room id, or Town. */

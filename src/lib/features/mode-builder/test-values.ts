@@ -2,19 +2,26 @@ import {
 	entryForm,
 	probeFields,
 	type EntryField,
-	type EntryFormId,
 	type EntryValues
 } from '#lib/core/item-tests/entry-forms.ts';
-import type { ItemTest } from '#lib/core/item-tests/format.ts';
+import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
+import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import { cardsOf } from '#lib/core/elections/rules.ts';
 import type { TestTable } from './test-table.ts';
 
 /** A form's fields as its answers stand: `Any question` asks for its probe's arguments too. */
-export function fieldsOf(id: EntryFormId, values: EntryValues): readonly EntryField[] {
-	return id === 'probe' ? probeFields(values.probe) : entryForm(id).fields;
+export function fieldsOf(
+	id: string,
+	values: EntryValues,
+	{ forms }: TestTable
+): readonly EntryField[] {
+	return id === 'probe' ? probeFields(values.probe, forms) : entryForm(id, forms).fields;
 }
 
+const firstCard = (game: ElectionParts | undefined) => game && cardsOf(game)[0]?.id;
+
 /** What a field starts with: the first choice where there is one, else nothing. */
-function startOf(field: EntryField, i: number, test: ItemTest, table: TestTable): unknown {
+function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTable): unknown {
 	if (field.optional) return undefined;
 	const seats = test.cast?.length ?? 0;
 	switch (field.kind) {
@@ -24,6 +31,12 @@ function startOf(field: EntryField, i: number, test: ItemTest, table: TestTable)
 		case 'seats':
 		case 'characters':
 			return [];
+		case 'card':
+			return firstCard(table.election);
+		case 'cards':
+			return [firstCard(table.election)].filter((card) => card !== undefined);
+		case 'cardCounts':
+			return {};
 		case 'choice':
 			return field.of?.[0];
 		case 'team':
@@ -45,9 +58,9 @@ function startOf(field: EntryField, i: number, test: ItemTest, table: TestTable)
 
 /** A form's answers, keeping what the last ones gave to the same questions. */
 export function valuesFor(
-	id: EntryFormId,
+	id: string,
 	last: { values: EntryValues; fields: readonly EntryField[] },
-	test: ItemTest,
+	test: AnyItemTest,
 	table: TestTable
 ): EntryValues {
 	const kept = (values: EntryValues, field: EntryField, i: number) =>
@@ -56,8 +69,10 @@ export function valuesFor(
 			? last.values[field.key]
 			: (values[field.key] ?? startOf(field, i, test, table));
 	const first: EntryValues = {};
-	entryForm(id).fields.forEach((field, i) => (first[field.key] = kept(first, field, i)));
-	fieldsOf(id, first).forEach((field, i) => (first[field.key] = kept(first, field, i)));
+	entryForm(id, table.forms).fields.forEach(
+		(field, i) => (first[field.key] = kept(first, field, i))
+	);
+	fieldsOf(id, first, table).forEach((field, i) => (first[field.key] = kept(first, field, i)));
 	return first;
 }
 

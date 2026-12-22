@@ -57,6 +57,7 @@
 		oncommit={() => void save()}
 	/>
 	<p class="note">{t('account.username.rules', { min: USERNAME_MIN, max: USERNAME_MAX })}</p>
+	{#if account.user?.username}<p class="note">{t('account.username.oldKept')}</p>{/if}
 	<!-- Always there, so an error never moves the buttons. -->
 	<p class="error" role="status">{error}</p>
 	{#snippet actions()}

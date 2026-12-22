@@ -146,7 +146,7 @@
 		<!-- Where the call's faces show (online play), while this board hosts a room. -->
 		{#if !watching && gameCall?.call}
 			<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22). -->
-			{#if sidePane.beside && gameCall.call.on}<CallControls call={gameCall.call} />{/if}
+			{#if sidePane.beside && gameCall.call.reachable}<CallControls call={gameCall.call} />{/if}
 			<CameraViewMenu />
 		{/if}
 		{#if !watching}<Button

@@ -217,7 +217,7 @@
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
 		foot={gameCall?.captioned && !inDialog ? captions : undefined}
-		barMiddle={!inDialog && gameCall?.call?.on ? callButtons : undefined}
+		barMiddle={!inDialog && gameCall?.call?.reachable ? callButtons : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -230,7 +230,7 @@
 					<span class="status">{@render status?.()}</span>
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->
-					{#if placement && !inDialog && gameCall?.call?.on}<CallControls
+					{#if placement && !inDialog && gameCall?.call?.reachable}<CallControls
 							call={gameCall.call}
 						/>{/if}
 					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->

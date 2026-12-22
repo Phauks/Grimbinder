@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { rawTests, withTest, type RawTest } from '#lib/core/item-tests/edit-tests.ts';
-	import type { ItemTest } from '#lib/core/item-tests/format.ts';
+	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -20,7 +20,7 @@
 	interface Props {
 		open: boolean;
 		designer: Designer;
-		test: ItemTest;
+		test: AnyItemTest;
 	}
 
 	let { open = $bindable(), designer, test }: Props = $props();
@@ -78,14 +78,16 @@
 <Dialog bind:open title={t('modes.tests.editTest')}>
 	<div class="form" data-testid="test-details">
 		<TextField label={t('modes.tests.name')} bind:value={name} />
-		<Select
-			label={t('modes.tests.script')}
-			value={script}
-			options={scripts}
-			placeholder={t('common.none')}
-			onChange={(v) => (script = v)}
-			onClear={shared === undefined ? () => (script = undefined) : undefined}
-		/>
+		{#if !designer.election}
+			<Select
+				label={t('modes.tests.script')}
+				value={script}
+				options={scripts}
+				placeholder={t('common.none')}
+				onChange={(v) => (script = v)}
+				onClear={shared === undefined ? () => (script = undefined) : undefined}
+			/>
+		{/if}
 	</div>
 	{#snippet actions()}
 		<ModalActions

@@ -263,7 +263,7 @@ const ELECTION_PROBES = {
 	}
 } satisfies Record<string, ElectionProbe>;
 
-type ElectionStepId = keyof typeof ELECTION_STEPS;
+export type ElectionStepId = keyof typeof ELECTION_STEPS;
 type ElectionProbeId = keyof typeof ELECTION_PROBES;
 
 /** What `parseItemTests` reads a game of elections' tests with. */

@@ -25,6 +25,14 @@ export async function friendInvites(env: FriendsEnv, accountId: string): Promise
 		return [];
 	}
 	const book = friendBook(env, accountId);
+	// Closed since, its invite goes: there is nothing left to join.
+	const codes = [...new Set(entries.map((entry) => entry.code))];
+	const open = await Promise.all(
+		codes.map((code) => env.ROOMS.get(env.ROOMS.idFromName(code)).friendsView())
+	);
+	const closed = entries.filter((entry) => !open[codes.indexOf(entry.code)]);
+	await Promise.all(closed.map((entry) => book.dismissInvite(entry.id)));
+	entries = entries.filter((entry) => !closed.includes(entry));
 	const senders = [...new Set(entries.map((entry) => entry.sender))];
 	const friends = (
 		await Promise.all(

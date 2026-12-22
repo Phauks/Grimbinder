@@ -3,7 +3,6 @@
  * should sync everything"): what one device sends reads back the same on another, and a file
  * this build can't read, or one that would replace a built-in, is never shown.
  */
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { GAME_MODE_REVISION } from '#lib/core/modes/guide-fields.ts';
@@ -14,13 +13,11 @@ import {
 	readGameModeFile,
 	readSpecialRuleFile
 } from '#lib/core/modes/kept-files.ts';
+import { STANDARD } from '#lib/core/modes/registry.ts';
+import { SPECIAL_RULES } from '#lib/core/modes/rules/index.ts';
 import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
 import { docId, fromBody, items as listed, toBody, type Item } from './game-file-docs.ts';
-
-const frozen = JSON.parse(
-	readFileSync(new URL('../../core/modes/kept-files/revision-22.json', import.meta.url), 'utf8')
-) as { modes: Record<string, unknown>[]; rules: Record<string, unknown>[] };
 
 function ok<T>(read: ({ ok: true } & T) | { ok: false; issues: string[] }): T {
 	if (!read.ok) throw new Error(read.issues.join('\n'));
@@ -43,8 +40,8 @@ const game = ok(
 		}
 	})
 ).game;
-const mode = ok(readGameModeFile({ ...frozen.modes[0], id: 'cloud-buffet' })).mode;
-const rule = ok(readSpecialRuleFile({ ...frozen.rules[0], id: 'rain-check' })).rule;
+const mode = ok(readGameModeFile({ ...STANDARD, id: 'cloud-buffet' })).mode;
+const rule = ok(readSpecialRuleFile({ ...SPECIAL_RULES[0], id: 'rain-check' })).rule;
 
 const items: Item[] = [
 	{ type: 'game', file: game },
@@ -96,7 +93,7 @@ describe('game files as account documents', () => {
 		expect(fromBody(null, {})).toBeUndefined();
 		const builtIn = {
 			...toBody(items[1]),
-			file: { ...toBody(items[1]).file, id: frozen.modes[0].id }
+			file: { ...toBody(items[1]).file, id: STANDARD.id }
 		};
 		expect(fromBody(builtIn, {})).toBeUndefined();
 	});

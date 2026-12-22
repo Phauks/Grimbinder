@@ -63,6 +63,7 @@ export const account = {
 	'account.username.title': 'Change username',
 	'account.username.label': 'Username',
 	'account.username.rules': '{min} to {max} letters A-Z, digits, dots, dashes or underscores.',
+	'account.username.oldKept': 'Your old username stays yours for 90 days.',
 	'account.username.saved': 'Your username is now {name}',
 	'account.changeEmail.title': 'Change email',
 	'account.changeEmail.newEmail': 'New email address',

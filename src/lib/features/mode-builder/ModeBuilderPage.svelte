@@ -8,7 +8,7 @@
 		SPECIAL_RULES,
 		STANDARD,
 		wholeGamePartsOf,
-		type GameFile,
+		type AnyGameFile,
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
@@ -40,6 +40,7 @@
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
+	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
@@ -102,6 +103,10 @@
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
 	/** How the tests went, in one line over How it plays, while the file has tests. */
+	/** A part by its section's name, for a game of elections, whose parts have no other. */
+	const partName = (part: string) =>
+		groups.flatMap((g) => g.sections).find((s) => designer.election && s.id === `game.${part}`)
+			?.label ?? modeLabel('part', part);
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
 		if (!count) return undefined;
@@ -113,7 +118,7 @@
 		const part = first.parts[0];
 		return {
 			text: part
-				? t('modes.tests.failsAt', { part: modeLabel('part', part), test: first.test })
+				? t('modes.tests.failsAt', { part: partName(part), test: first.test })
 				: t('modes.tests.failsTest', { test: first.test }),
 			failing: true
 		};
@@ -138,15 +143,15 @@
 	});
 
 	/** What it was opened from, if it is one of this device's own. */
-	const savedOne = $derived<GameMode | SpecialRule | GameFile | undefined>(
+	const savedOne = $derived<GameMode | SpecialRule | AnyGameFile | undefined>(
 		draft.editing
 			? (customModes.list.find((m) => m.id === draft.editing) ??
 					customRules.list.find((r) => r.id === draft.editing) ??
-					customGames.list.find((g) => g.id === draft.editing))
+					customGames.all.find((g) => g.id === draft.editing))
 			: undefined
 	);
 	/** A file's text without its revision stamp, which this device's saved copies leave off. */
-	const unstampedText = (m: GameMode | SpecialRule | GameFile) =>
+	const unstampedText = (m: GameMode | SpecialRule | AnyGameFile) =>
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
 		!!savedOne &&
@@ -160,7 +165,7 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule | GameFile>();
+	let replacing = $state.raw<GameMode | SpecialRule | AnyGameFile>();
 	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
@@ -251,7 +256,7 @@
 
 	function save(asNew = false) {
 		if (!built) return;
-		let value: GameMode | SpecialRule | GameFile = built;
+		let value: GameMode | SpecialRule | AnyGameFile = built;
 		if (asNew) {
 			const ids = new Set(
 				[...customModes.list, ...customRules.list, ...customGames.all].map((m) => m.id)
@@ -296,19 +301,19 @@
 	}
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule | GameFile)[]>([
-		...customGames.list,
+	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
+		...customGames.all,
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
 		...SPECIAL_RULES
 	]);
-	const isOwn = (m: GameMode | SpecialRule | GameFile) =>
+	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
 		customModes.list.includes(m as GameMode) ||
 		customRules.list.includes(m as SpecialRule) ||
-		customGames.list.includes(m as GameFile);
+		customGames.all.includes(m as AnyGameFile);
 
-	function choose(m: GameMode | SpecialRule | GameFile) {
+	function choose(m: GameMode | SpecialRule | AnyGameFile) {
 		openOpen = false;
 		if (isEmptyDraft(draft)) openOne(m);
 		else {
@@ -316,7 +321,7 @@
 			replaceOpen = true;
 		}
 	}
-	function openOne(m: GameMode | SpecialRule | GameFile) {
+	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
 		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
 		if (isOwn(m))
@@ -344,7 +349,7 @@
 		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!id) return;
 		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list, ...customGames.list].find(
+		const own = [...customModes.list, ...customRules.list, ...customGames.all].find(
 			(m) => m.id === id
 		);
 		if (own && own.id !== draft.editing) choose(own);
@@ -444,7 +449,18 @@
 							{#snippet panel()}{/snippet}
 						</Tabs>
 					</div>
-					{#if sideTab === 'plays'}
+					{#if sideTab === 'plays' && designer.election}
+						<ElectionFlow
+							game={designer.electionParts}
+							current={currentPart}
+							onPick={(part) => go(`game.${part}`)}
+							tested={testedParts}
+							failed={failedParts}
+							lines={testsLine && [
+								{ id: 'tests', icon: testsLine.failing ? 'warning' : 'check', ...testsLine }
+							]}
+						/>
+					{:else if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}
 							cast={designer.cast}

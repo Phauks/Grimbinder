@@ -6,7 +6,7 @@
  */
 import { isCheck, type Check, type Step } from './format.ts';
 
-const STEP_PARTS: Partial<Record<Step['step'], string>> = {
+const STEP_PARTS: Readonly<Record<string, string>> = {
 	dies: 'death',
 	nominate: 'day',
 	nomineeChose: 'day',
@@ -25,7 +25,7 @@ const PROBE_PARTS: Record<string, string> = {
 	game: 'alignments'
 };
 
-export function flowPartOf(entry: Step | Check): string | undefined {
+export function flowPartOf(entry: Step<string> | Check<string>): string | undefined {
 	if (!isCheck(entry)) return STEP_PARTS[entry.step];
 	const [head, rest] = entry.probe.split('.', 2);
 	return rest === undefined ? undefined : PROBE_PARTS[head];

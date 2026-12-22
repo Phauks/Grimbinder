@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
-		CHECK_FORMS,
 		entryForm,
 		formOf,
-		STEP_FORMS,
-		type EntryFormId,
+		type BoardFormId,
 		type EntryValues
 	} from '#lib/core/item-tests/entry-forms.ts';
 	import { rawTests, withEntry, withTest } from '#lib/core/item-tests/edit-tests.ts';
 	import type { RawEntry } from '#lib/core/item-tests/entry-forms.ts';
-	import type { ItemTest } from '#lib/core/item-tests/format.ts';
+	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
+	import type { ElectionFormId } from '#lib/core/item-tests/election-forms.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -31,7 +30,7 @@
 	interface Props {
 		open: boolean;
 		designer: Designer;
-		test: ItemTest;
+		test: AnyItemTest;
 		table: TestTable;
 		kind: 'step' | 'check';
 		/** The entry's place in the test; none to add one. */
@@ -41,34 +40,35 @@
 	let { open = $bindable(), designer, test, table, kind, at }: Props = $props();
 
 	/** Steps only Clocktower has: its characters' own reminders and its rule characters. */
-	const CLOCKTOWER_STEPS: readonly EntryFormId[] = ['drunk', 'poisoned', 'rule', 'nomineeChose'];
+	const CLOCKTOWER_STEPS: readonly string[] = ['drunk', 'poisoned', 'rule', 'nomineeChose'];
 
 	const raw = $derived(rawTests(designer.testsJson)[designer.openAt]);
+	const entries = $derived(kind === 'step' ? table.forms.steps : table.forms.checks);
 	const start = untrack(() => {
 		const entry = at === undefined ? undefined : (raw?.steps as RawEntry[] | undefined)?.[at];
-		const read = entry && formOf(entry);
+		const read = entry && formOf(entry, table.forms);
 		if (read) return read;
-		const id: EntryFormId = kind === 'step' ? 'dies' : test.cast ? 'alive' : 'deals';
+		// The most common one the test can have as it is.
+		const [id] = Object.entries(entries).find(([, form]) => test.cast || !form.cast)!;
 		return { id, values: valuesFor(id, { values: {}, fields: [] }, test, table) };
 	});
-	let id = $state<EntryFormId>(start.id);
+	let id = $state(start.id);
 	let values = $state.raw<EntryValues>(start.values);
 
 	const forms = $derived(
-		(Object.keys(kind === 'step' ? STEP_FORMS : CHECK_FORMS) as EntryFormId[]).filter(
+		Object.keys(entries).filter(
 			(f) =>
 				f === start.id ||
-				((test.cast || !entryForm(f).cast) &&
-					(isClocktower(table) || !CLOCKTOWER_STEPS.includes(f)))
+				((test.cast || !entries[f]!.cast) && (isClocktower(table) || !CLOCKTOWER_STEPS.includes(f)))
 		)
 	);
-	const fields = $derived(fieldsOf(id, values));
+	const fields = $derived(fieldsOf(id, values, table));
 	const next = $derived(
 		raw && isAnswered(fields, values)
 			? withTest(
 					designer.testsJson,
 					designer.openAt,
-					withEntry(raw, at, entryForm(id).write(values))
+					withEntry(raw, at, entryForm(id, table.forms).write(values))
 				)
 			: undefined
 	);
@@ -79,7 +79,7 @@
 	);
 	const ready = $derived(next !== undefined && designer.testsRead(next));
 
-	function choose(form: EntryFormId) {
+	function choose(form: string) {
 		values = valuesFor(form, { values, fields }, test, table);
 		id = form;
 	}
@@ -97,6 +97,12 @@
 		open = false;
 	}
 
+	/** A form's name; every one of a kit's has its own (`labels.test.ts`). */
+	const formName = (form: string) =>
+		table.election
+			? t(`election-designer.form.${form as ElectionFormId}`)
+			: t(`modes.tests.form.${form as BoardFormId}`);
+
 	const title = $derived(
 		kind === 'step'
 			? t(at === undefined ? 'modes.tests.addStep' : 'modes.tests.editStep')
@@ -109,7 +115,7 @@
 		<Select
 			label={t(kind === 'step' ? 'modes.tests.what' : 'modes.tests.check')}
 			value={id}
-			options={forms.map((f) => ({ value: f, label: t(`modes.tests.form.${f}`) }))}
+			options={forms.map((f) => ({ value: f, label: formName(f) }))}
 			onChange={choose}
 			testid="test-entry-form"
 		/>

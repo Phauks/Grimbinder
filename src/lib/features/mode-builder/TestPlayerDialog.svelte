@@ -9,7 +9,7 @@
 		withTest,
 		type RawTest
 	} from '#lib/core/item-tests/edit-tests.ts';
-	import type { ItemTest } from '#lib/core/item-tests/format.ts';
+	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -17,6 +17,7 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { Designer } from './designer.svelte.ts';
 	import { modeDraft } from './draft.svelte.ts';
+	import RolePicker from './elections/RolePicker.svelte';
 	import type { TestTable } from './test-table.ts';
 
 	/**
@@ -27,7 +28,7 @@
 	interface Props {
 		open: boolean;
 		designer: Designer;
-		test: ItemTest;
+		test: AnyItemTest;
 		table: TestTable;
 		/** The player's place in the test; none to add players. */
 		at?: number;
@@ -40,15 +41,15 @@
 	const player = $derived(at === undefined ? '' : SEAT_NAMES[at]);
 	const fileWith = (next: RawTest | undefined) =>
 		withTest(designer.testsJson, designer.openAt, next);
-	const without = $derived(at === undefined ? undefined : withoutPlayer(raw, at));
+	const without = $derived(at === undefined ? undefined : withoutPlayer(raw, at, table.forms));
 	const canLeave = $derived(without !== undefined && designer.testsRead(fileWith(without)));
 
-	function pick(id: CharacterId) {
+	function pick(id: string) {
 		if (at === undefined) {
-			modeDraft.setTests(fileWith(withPlayer(raw, id)));
+			modeDraft.setTests(fileWith(withPlayer(raw, id, table.forms)));
 			return;
 		}
-		modeDraft.setTests(fileWith(withCharacter(raw, at, id)));
+		modeDraft.setTests(fileWith(withCharacter(raw, at, id, table.forms)));
 		open = false;
 	}
 
@@ -57,24 +58,34 @@
 		open = false;
 	}
 
-	const inTest = (id: CharacterId) => cast.filter((c) => c === id).length;
+	const inTest = (id: string) => cast.filter((c) => c === id).length;
 	const full = $derived(at === undefined && cast.length >= SEAT_NAMES.length);
 </script>
 
 <Dialog
 	bind:open
 	title={at === undefined ? t('modes.tests.addPlayer') : player}
-	size="full"
+	size={table.election ? undefined : 'full'}
 	headActions={at === undefined ? undefined : remove}
 >
-	<CharacterPicker
-		characters={table.choices}
-		types={typeOrder(table.ruleset)}
-		selected={at === undefined ? [] : [cast[at] as CharacterId]}
-		marker={(c) => (inTest(c.id) ? t('modes.tests.inTest', { count: inTest(c.id) }) : undefined)}
-		disabledReason={() => (full ? t('modes.tests.full') : undefined)}
-		onSelect={pick}
-	/>
+	{#if table.election}
+		<RolePicker
+			game={table.election}
+			selected={at === undefined ? undefined : cast[at]}
+			countOf={inTest}
+			disabled={full}
+			onPick={pick}
+		/>
+	{:else}
+		<CharacterPicker
+			characters={table.choices}
+			types={typeOrder(table.ruleset)}
+			selected={at === undefined ? [] : [cast[at] as CharacterId]}
+			marker={(c) => (inTest(c.id) ? t('modes.tests.inTest', { count: inTest(c.id) }) : undefined)}
+			disabledReason={() => (full ? t('modes.tests.full') : undefined)}
+			onSelect={pick}
+		/>
+	{/if}
 </Dialog>
 
 {#snippet remove()}

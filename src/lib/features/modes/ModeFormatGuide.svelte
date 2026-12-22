@@ -36,7 +36,7 @@
 		open?: boolean;
 		/**
 		 * Where it opens: a section (`top`, `part:<name>`) and, in it, the field to
-		 * scroll to (Trevor, 2026-11-01: each Mode builder setting links "to the specific part
+		 * scroll to, by its whole path in a game of elections (`game.election.words.leader`) (Trevor, 2026-11-01: each Mode builder setting links "to the specific part
 		 * of the mode creation guide").
 		 */
 		at?: { section: string; field?: string };
@@ -72,7 +72,10 @@
 		current = section;
 		if (!field) return;
 		void tick().then(() => {
-			const row = body?.querySelector<HTMLElement>(`[data-guide-field="${CSS.escape(field)}"]`);
+			const at = CSS.escape(field);
+			const row = body?.querySelector<HTMLElement>(
+				`[data-guide-field="${at}"], [data-part="${at}"]`
+			);
 			row?.scrollIntoView({ block: 'center' });
 		});
 	});
@@ -100,13 +103,14 @@
 	});
 </script>
 
-{#snippet fields(list: GuideField[])}
+{#snippet fields(list: GuideField[], parent = '')}
 	{#if list.length > 0}
 		<!-- A table, field by field (Trevor, 2026-10-18: rows were hard to parse). -->
 		<table class="fields">
 			<tbody>
 				{#each list as f (f.name)}
-					<tr data-guide-field={f.name} data-target={at?.field === f.name ? '' : undefined}>
+					{@const field = parent ? `${parent}.${f.name}` : f.name}
+					<tr data-guide-field={field} data-target={at?.field === field ? '' : undefined}>
 						<th scope="row">
 							<code>{f.name}</code>
 							<span class="muted">
@@ -201,7 +205,7 @@
 							{o.about}
 							<span class="muted">{o.list ? t('modes.guide.list') : t('modes.guide.object')}</span>
 						</p>
-						{@render fields(o.fields)}
+						{@render fields(o.fields, o.path)}
 					</section>
 				{/each}
 				<FileView
