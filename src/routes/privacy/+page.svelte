@@ -34,7 +34,8 @@
 			in. Voice, video and room chat in online play are passed on, never recorded or stored. On test copies
 			of the app, if you turn on transcription for your own voice, it is turned into text that only the
 			people who heard you receive (below), and if you agree to be recorded, what you say is kept for
-			30 days for the people who heard you (below).
+			30 days for the people who heard you (below). The app also counts games and errors without saying
+			who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -87,12 +88,13 @@
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
-			None of this is sent to us, apart from a script you share, a game recap you share, a live
-			room's public table (and the grimoire, while its view-only link is on), a report you send, and
-			your scripts, characters, games, history, notes and Profile if you sign in (below). When the
-			app opens it asks your browser to keep this data rather than clear it to free up space;
-			Settings, Data shows the answer. Clearing this site's data in your browser deletes it all.
-			Settings, Data lets you clear parts of it, and Reset settings resets your settings.
+			None of this is sent to us, apart from the counts of games and errors (below), a script you
+			share, a game recap you share, a live room's public table (and the grimoire, while its
+			view-only link is on), a report you send, and your scripts, characters, games, history, notes
+			and Profile if you sign in (below). When the app opens it asks your browser to keep this data
+			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
+			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
+			settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -396,7 +398,8 @@
 				character, its name, description, tags and notes, each version you publish, its download and
 				favourite counts, and your username as its author. Anyone can find it in Search and download
 				it. Your favourites are kept on your account and only their count is shown. Taking an item
-				down, or deleting your account, removes it and every version of it.
+				down, or deleting your account, removes it and every version of it from the Workshop
+				straight away, and its files within 30 days.
 			</li>
 			<li>
 				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
@@ -417,9 +420,9 @@
 			Sign-in requests are limited per network address using Cloudflare's rate limiter; we do not
 			store the address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of
 			everything your account holds, or delete the account. Deleting it also removes your friends, group
-			memberships, scheduled games, Workshop items and the reports you sent. A report about a Workshop
-			item or harmful content stays until we have dealt with it, with nothing left in it that says who
-			sent it.
+			memberships, scheduled games, Workshop items and the reports you sent. All of it is gone from the
+			app immediately and from our copies within 30 days (below). A report about a Workshop item or harmful
+			content stays until we have dealt with it, with nothing left in it that says who sent it.
 		</p>
 		<p>
 			An account nobody has used for two years is deleted, with everything in it. We email you 30
@@ -598,6 +601,58 @@
 			storage fills.
 		</p>
 	</PageSection>
+	<PageSection title="Counts of games and errors">
+		<p>
+			So we can tell when a new version of the app breaks, the app tells our server when it starts a
+			game, when it joins a live room and when it runs into an error. Each one only adds to a number
+			for that day.
+		</p>
+		<ul>
+			<li>
+				A count holds the app's version. An error's also holds its type (such as TypeError), the
+				part of the app, the line of our code it came from and whether the app dealt with it.
+			</li>
+			<li>
+				It never holds the error's message, anything you typed, the page you were on, anything about
+				your games, your account, a cookie or anything that tells your device from another.
+			</li>
+			<li>
+				We use your IP address only to limit how many counts it can send each minute, and do not
+				store it with them.
+			</li>
+			<li>Nothing is counted while you are offline, and nothing is kept to send later.</li>
+			<li>You can turn this off in Settings, Data.</li>
+			<li>Only the site's admins see the numbers, and each day's are deleted after 90 days.</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Copies of our server's data">
+		<p>
+			So we can put things right after a fault or an accidental delete, our server copies its
+			accounts, the Workshop, reports and the game history every night, and before anything is put
+			back. The copies are kept in Cloudflare R2 storage and each is deleted within 30 days.
+		</p>
+		<ul>
+			<li>
+				An account's copy holds its email address, username, icon, accepted policy version and
+				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
+				API keys, friends or groups.
+			</li>
+			<li>
+				When you delete something, or your whole account, or we delete it because its time is up, it
+				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
+				back only if its owner asks us to, and a report put back after its sender's account was
+				deleted comes back without their account or contact details.
+			</li>
+			<li>
+				Only the site's admins can use the copies. They see email addresses, the names of Workshop
+				items and the titles of reports in them, never your scripts or games.
+			</li>
+			<li>
+				Cloudflare also keeps up to 30 days of history of the storage our server runs on, so that a
+				fault can be undone.
+			</li>
+		</ul>
+	</PageSection>
 	<PageSection title="Hosting">
 		<p>
 			The app is served by Cloudflare. Like any website, each request your browser makes reaches
@@ -664,8 +719,9 @@
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-				on how often something can be done, the list of accounts, the game history, reports, and admins
-				watching a room to look after the service.
+				on how often something can be done, the list of accounts, the game history, reports, the counts
+				of games and errors, the copies of our server's data, and admins watching a room to look after
+				the service.
 			</li>
 		</ul>
 		<p>
@@ -685,11 +741,6 @@
 			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
 			standard contract terms. Apart from what you share or publish yourself, and the other services
 			named on this page, we give your data to nobody else unless the law makes us.
-		</p>
-		<p>
-			When we delete something, it is gone from the app at once. Cloudflare keeps a recovery history
-			of our databases for 30 days, so that we can undo a fault, and the deleted data leaves that
-			history when the 30 days are up.
 		</p>
 	</PageSection>
 	<PageSection title="Your rights">
