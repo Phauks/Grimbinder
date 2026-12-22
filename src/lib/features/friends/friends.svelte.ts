@@ -80,7 +80,8 @@ export const friends = {
 	},
 	/** What a list loaded on its own page says is waiting, so the menu's counts follow it. */
 	count(counts: Partial<WaitingCounts>): void {
-		if (data) data = { ...data, counts: { scripts: 0, groupRequests: 0, ...data.counts, ...counts } };
+		if (data)
+			data = { ...data, counts: { scripts: 0, groupRequests: 0, ...data.counts, ...counts } };
 	},
 	load(): Promise<void> {
 		if (account.status !== 'signed-in') return Promise.resolve();
