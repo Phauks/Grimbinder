@@ -37,10 +37,12 @@
 	} from '#lib/features/shell/shell.ts';
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
-	import { locale } from '#lib/i18n/locale.svelte.ts';
+	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
@@ -116,6 +118,28 @@
 			return () => cancelIdleCallback(id);
 		}
 		const id = setTimeout(warm, 3000);
+		return () => clearTimeout(id);
+	});
+
+	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
+	// the Workshop's code loads only on a device that downloaded something from it.
+	$effect(() => {
+		if (!hasWorkshopDownloads()) return;
+		const run = () =>
+			void import('#lib/features/workshop/workshop-updates.svelte.ts')
+				.then(async ({ updateLatest }) => {
+					const updated = await updateLatest();
+					if (updated === 1) toast(t('workshop.updates.autoOne'));
+					else if (updated > 1) toast(t('workshop.updates.autoMany', { count: updated }));
+				})
+				.catch(() => {
+					// Offline, or the Workshop is away: Updates checks again when opened.
+				});
+		if ('requestIdleCallback' in window) {
+			const id = requestIdleCallback(run, { timeout: 8000 });
+			return () => cancelIdleCallback(id);
+		}
+		const id = setTimeout(run, 5000);
 		return () => clearTimeout(id);
 	});
 

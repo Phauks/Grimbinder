@@ -135,7 +135,7 @@ describe('tracks that send nothing are not asked for', () => {
 		expect(
 			onlySending({ add, close: [], relayer: [] }, pubs, 1000 + EMPTY_RETRY_MS).add
 		).toHaveLength(2);
-		expect(nextEmptyRetry(pubs)).toBe(1000 + EMPTY_RETRY_MS);
+		expect(nextEmptyRetry(pubs, 0)).toBe(1000 + EMPTY_RETRY_MS);
 	});
 
 	it('waits twice as long after each refusal, and stops asking on its own after a few', () => {
@@ -144,9 +144,16 @@ describe('tracks that send nothing are not asked for', () => {
 		markEmpty(pubs.ann, 'cam', 0);
 		expect(pubs.ann.empty?.cam).toEqual({ until: 2 * EMPTY_RETRY_MS, tries: 2 });
 		for (let i = 2; i < EMPTY_TIMED_TRIES; i++) markEmpty(pubs.ann, 'cam', 0);
-		expect(nextEmptyRetry(pubs)).toBeDefined();
+		expect(nextEmptyRetry(pubs, 0)).toBeDefined();
 		markEmpty(pubs.ann, 'cam', 0);
-		expect(nextEmptyRetry(pubs)).toBeUndefined();
+		expect(nextEmptyRetry(pubs, 0)).toBeUndefined();
+	});
+
+	// A camera called empty, then turned off, is wanted by nobody: its timer must not run for ever.
+	it('sets no timer for a time that has passed', () => {
+		const pubs: Record<string, Publication> = { ann: { sessionId: 'a', tracks, connected: true } };
+		markEmpty(pubs.ann, 'cam', 0);
+		expect(nextEmptyRetry(pubs, EMPTY_RETRY_MS)).toBeUndefined();
 	});
 
 	it('asks for tracks that send', () => {
