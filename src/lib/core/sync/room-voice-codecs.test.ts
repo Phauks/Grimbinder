@@ -1,12 +1,63 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	assessVideoEncoder,
 	detectLocalVideoCodecCapabilities,
+	selectPublisherVideoCodec,
 	intersectVideoCodecCapabilities,
 	setVideoCodecPreference,
 	selectRoomVideoCodec,
 	supportedVideoCodecs,
 	type VideoCodecParticipant
 } from './room-voice-codecs.ts';
+
+
+describe('per-device video encoder suitability', () => {
+	const profile = { width: 640, height: 480, bitrate: 500_000, framerate: 15 };
+
+	it('marks a codec suitable only when supported, smooth, and power efficient', async () => {
+		const assessment = await assessVideoEncoder('av1', profile, {
+			encodingInfo: async () => ({
+				supported: true,
+				smooth: true,
+				powerEfficient: true
+			})
+		});
+		expect(assessment).toMatchObject({
+			codec: 'av1', suitable: true, reason: 'suitable'
+		});
+	});
+
+	it('rejects codecs that are supported but not smooth at the requested profile', async () => {
+		const assessment = await assessVideoEncoder('av1', profile, {
+			encodingInfo: async () => ({
+				supported: true,
+				smooth: false,
+				powerEfficient: false
+			})
+		});
+		expect(assessment).toMatchObject({
+			codec: 'av1', supported: true, suitable: false, reason: 'not-smooth'
+		});
+	});
+
+	it('handles missing or failing MediaCapabilities without blocking voice', async () => {
+		await expect(assessVideoEncoder('vp9', profile, undefined)).resolves.toMatchObject({
+			codec: 'vp9', suitable: false, reason: 'unknown'
+		});
+		await expect(assessVideoEncoder('av1', profile, {
+			encodingInfo: async () => { throw new Error('unsupported profile'); }
+		})).resolves.toMatchObject({ suitable: false, reason: 'unknown' });
+	});
+
+	it('does not select a publisher codec that fails its performance assessment', () => {
+		const assessments = [
+			{ codec: 'av1' as const, supported: true, smooth: false, powerEfficient: false, suitable: false, reason: 'not-smooth' as const },
+			{ codec: 'vp9' as const, supported: true, smooth: true, powerEfficient: true, suitable: true, reason: 'suitable' as const }
+		];
+		expect(selectPublisherVideoCodec('vp9', assessments)).toBe('vp9');
+		expect(selectPublisherVideoCodec('av1', assessments)).toBe('vp8');
+	});
+});
 
 describe('room voice video codecs', () => {
 	it('recognizes supported video MIME types, case-insensitively', () => {
