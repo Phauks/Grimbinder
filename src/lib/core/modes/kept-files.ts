@@ -21,13 +21,13 @@ import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
 import { anyGames, type GameNames } from './games.ts';
 import { heldAlone, heldIn } from './held-files.ts';
 import {
-	isElectionFile,
+	isTableFile,
 	isFileField,
-	parseElection,
+	parseTableGame,
 	parseGame,
 	parseGameMode,
 	parseSpecialRule,
-	type ParsedElection,
+	type ParsedTable,
 	type ParsedGame,
 	type ParsedMode,
 	type ParsedRule
@@ -303,14 +303,14 @@ export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): 
 	return up.ok ? hinted(parseGame(unstamped(up.file), known)) : up;
 }
 
-/** A whole game's file, whichever way it is played: on the board, or a game of elections. */
+/** A whole game's file, whichever way it is played: on the board, or by the app itself. */
 export function readAnyGameFile(
 	value: unknown,
 	known?: ReadonlySet<CharacterId>
-): ParsedGame | ParsedElection {
-	if (!isObject(value) || !isElectionFile(value)) return readGameFile(value, known);
+): ParsedGame | ParsedTable {
+	if (!isObject(value) || !isTableFile(value)) return readGameFile(value, known);
 	const up = upgradeFile(value);
-	return up.ok ? hinted(parseElection(unstamped(up.file))) : up;
+	return up.ok ? hinted(parseTableGame(unstamped(up.file))) : up;
 }
 
 /**

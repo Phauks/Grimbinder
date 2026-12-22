@@ -22,14 +22,23 @@ import { cardsOf, questsAt, trackPowers, type ElectionRules } from '#lib/core/el
 import type { ArgSpec, ItemTestsFile, TestKit } from './format.ts';
 import { runTests, type TestEngine, type TestResult } from './run.ts';
 import { SEAT_NAMES } from './table.ts';
+import {
+	castSeat,
+	flagProblem,
+	isText,
+	plain,
+	seatProblem,
+	seatsProblem,
+	seeded,
+	withPlaces,
+	type SeatRef
+} from './table-seats.ts';
 
 /** The game so far, with what its deck is shuffled by. */
 interface Table {
 	game: ElectionGame;
 	random: Random;
 }
-
-type SeatRef = number | string;
 
 interface ElectionStep {
 	about: string;
@@ -46,28 +55,12 @@ interface ElectionProbe {
 	run(rules: ElectionRules, at: Table | undefined, args: Record<string, unknown>): unknown;
 }
 
-const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
-
-const seatProblem = (value: unknown, seats: number): string | undefined =>
-	isText(value) || (Number.isInteger(value) && (value as number) >= 0 && (value as number) < seats)
-		? undefined
-		: 'a seat: its place in the cast (0 is the first) or a role in the cast';
-
-const seatsProblem = (value: unknown, seats: number): string | undefined =>
-	Array.isArray(value) ? value.map((v) => seatProblem(v, seats)).find(Boolean) : 'a list of seats';
-
 const cardProblem = (value: unknown) => (isText(value) ? undefined : 'a card id');
 const cardsProblem = (value: unknown) =>
 	Array.isArray(value) && value.length > 0 && value.every(isText)
 		? undefined
 		: 'a list of card ids';
-const flagProblem = (value: unknown) => (value === true ? undefined : 'true');
-
-function seatOf({ game }: Table, ref: SeatRef): number {
-	const seat = typeof ref === 'number' ? ref : game.roles.indexOf(ref);
-	if (seat < 0 || seat >= game.roles.length) throw new Error(`no seat "${ref}" in the cast`);
-	return seat;
-}
+const seatOf = ({ game }: Table, ref: SeatRef): number => castSeat(game.roles, ref);
 
 /** Seat `by` acts; a refusal fails the test, saying why. */
 function does(at: Table, by: number, action: Action): Table {
@@ -203,6 +196,8 @@ const ELECTION_STEPS = {
 	}
 } satisfies Record<string, ElectionStep>;
 
+const seatIn = (at: Table) => (ref: SeatRef) => seatOf(at, ref);
+
 const inPlay = (at: Table | undefined): Table => {
 	if (!at) throw new Error('this probe needs a cast');
 	return at;
@@ -255,7 +250,7 @@ const ELECTION_PROBES = {
 		args: { seat: { kind: 'seat' }, action: { kind: 'any' } },
 		run(_rules, table, args) {
 			const at = inPlay(table);
-			const action = parseAction(withPlaces(args.action, at));
+			const action = parseAction(withPlaces(args.action, seatIn(at)));
 			if (!action) throw new Error('not an action of this game');
 			const after = act(at.game, seatOf(at, args.seat as SeatRef), action, at.random);
 			return typeof after === 'string' ? after : null;
@@ -290,30 +285,6 @@ function electionEngine(rules: ElectionRules): TestEngine<Table, ElectionStepId,
 		},
 		step: (at, { step, value }) => ELECTION_STEPS[step].run(at, value as never),
 		ask: (at, { probe, args }) => plain(ELECTION_PROBES[probe].run(rules, at, args)),
-		expected: withPlaces
-	};
-}
-
-/** The value with each "@merlin" or "@2" text as that seat's place. */
-function withPlaces(value: unknown, at: Table | undefined): unknown {
-	if (typeof value === 'string' && value.startsWith('@') && at) {
-		const ref = value.slice(1);
-		return seatOf(at, /^\d+$/.test(ref) ? Number(ref) : ref);
-	}
-	if (Array.isArray(value)) return value.map((v) => withPlaces(v, at));
-	if (isObject(value))
-		return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withPlaces(v, at)]));
-	return value;
-}
-
-/** An answer as JSON holds it, so a tests file can write what it expects. */
-const plain = (answer: unknown): unknown => JSON.parse(JSON.stringify(answer ?? null));
-
-/** The same shuffle every run, so a test gives the same answer each time. */
-function seeded(): Random {
-	let s = 1;
-	return () => {
-		s = (s * 16807) % 2147483647;
-		return (s - 1) / 2147483646;
+		expected: (value, at) => withPlaces(value, at && seatIn(at))
 	};
 }

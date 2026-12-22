@@ -14,7 +14,7 @@
 	import CentreCards from './CentreCards.svelte';
 	import MostVotesTurn from './MostVotesTurn.svelte';
 	import NightTable from './NightTable.svelte';
-	import { oneNight } from './one-night-game.svelte.ts';
+	import { cardNight } from './night-games.svelte.ts';
 	import OneNightEnd from './OneNightEnd.svelte';
 	import OneNightResult from './OneNightResult.svelte';
 	import OneNightTurn from './OneNightTurn.svelte';
@@ -35,6 +35,7 @@
 
 	let { game }: Props = $props();
 	const rules = $derived(rulesOf(game));
+	const store = $derived(cardNight(game.game));
 	const name = (seat: number) => game.players[seat] ?? '';
 	/** Whose turn it is in the night. */
 	const seat = $derived(
@@ -45,7 +46,7 @@
 	/** A move by `by`: the seat holding the phone, or the phone itself for the table. */
 	function act(by: number | 'host', action: CardAction) {
 		const next = cardAct(game, by, action, Date.now());
-		if (typeof next !== 'string') oneNight.set(next);
+		if (typeof next !== 'string') store.set(next);
 	}
 
 	const doneLabel = $derived(passedDoneLabel(game));
@@ -116,7 +117,7 @@
 			<OneNightEnd {rules} end={table.end} players={game.players} />
 			<div class="actions two">
 				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
-				<Button variant="accent" onclick={() => oneNight.again()} data-testid="play-again"
+				<Button variant="accent" onclick={() => store.again()} data-testid="play-again"
 					>{t('one-night.playAgain')}</Button
 				>
 			</div>

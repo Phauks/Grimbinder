@@ -30,7 +30,7 @@ import {
 	withRefreshHint
 } from './kept-files.ts';
 import { SHARED_KINDS, type SharedKind } from './shared-kinds.ts';
-import { checkFileFields, isElectionFile } from './validate.ts';
+import { checkFileFields, isTableFile } from './validate.ts';
 
 export { SHARED_KINDS, type SharedKind };
 
@@ -70,7 +70,7 @@ export function checkSharedFile(
 			if (!up.ok) return up;
 			if (!isObject(up.file) || typeof up.file.id !== 'string' || !isObject(up.file.game))
 				return failed('(file): a game has an id and its game parts');
-			if (isElectionFile(up.file)) {
+			if (isTableFile(up.file)) {
 				const read = readAnyGameFile(up.file);
 				return read.ok ? { ok: true, file: read.game } : read;
 			}

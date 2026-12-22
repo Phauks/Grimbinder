@@ -5,20 +5,10 @@
  * here with no further work.
  */
 import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
-import type { FieldSpec } from '#lib/core/data/field-spec.ts';
 import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
-import { GAME_MODE_REVISION, type GuideField } from './guide-fields.ts';
-import { specFields } from './setup-guide.ts';
+import { GAME_MODE_REVISION } from './guide-fields.ts';
+import { partObjects, type GuideObject } from './guide-objects.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
-
-/** One object of the file: where it sits (`game.election.words`), and its fields. */
-export interface GuideObject {
-	path: string;
-	/** Whether the file holds a list of them there. */
-	list: boolean;
-	about: string;
-	fields: GuideField[];
-}
 
 export const ELECTION_GUIDE_INTRO = [
 	'Secret Hitler and Avalon are games of elections: a leader nominates, everyone votes at once, and the chosen players play secret cards. The app deals the roles and runs the game, so nobody hosts it.',
@@ -28,25 +18,8 @@ export const ELECTION_GUIDE_INTRO = [
 	'Import checks that a table can always finish: for example, that the deck can’t run out and that somebody can always be nominated.'
 ];
 
-/** The object `spec` holds, itself or as each entry of a list, and every one inside it. */
-function objects(path: string, spec: FieldSpec): GuideObject[] {
-	const item = spec.kind === 'list' ? spec.of : spec;
-	if (item.kind !== 'object') return [];
-	return [
-		{
-			path,
-			list: spec.kind === 'list',
-			about: spec.about ?? item.about ?? '',
-			fields: specFields(item)
-		},
-		...item.fields.flatMap((f) => objects(`${path}.${f.key}`, f.spec))
-	];
-}
-
 /** Every object of an election game, outermost first, in the order a file is written. */
-export const ELECTION_GUIDE: GuideObject[] = Object.entries(ELECTION_PARTS).flatMap(
-	([part, { spec }]) => objects(`game.${part}`, spec)
-);
+export const ELECTION_GUIDE: GuideObject[] = partObjects(ELECTION_PARTS);
 
 const { alignments, types, setup, election, source } = avalon;
 

@@ -1,22 +1,15 @@
-/** Cheese Thief: rules as https://rulespal.com/cheese-thief/rulebook gives them. */
+/**
+ * A night of dice: the setup, the two rounds and saved games. What each player sees, and who
+ * wins, is checked by the game's own tests (data/ruleset/cheese-thief.tests.json).
+ */
 import { describe, expect, it } from 'vitest';
 import {
-	awakeAt,
-	DICE_FORMAT,
-	canPeek,
-	chooseFollowers,
 	chooseHour,
+	DICE_FORMAT,
 	finished,
-	followerChoice,
-	followers,
-	learnedBy,
-	needsChoice,
-	peekAt,
 	readDice,
-	result,
 	setupProblem,
 	startDice,
-	voted,
 	type DiceGame
 } from './dice.ts';
 import { nextTurn } from './night.ts';
@@ -63,70 +56,6 @@ describe('setup', () => {
 });
 
 describe('the night', () => {
-	it('a Sleepyhead awake alone may peek at one die, and sees it next round', () => {
-		let game = table(['thief', ...sleepy(4)], [5, 3, 1, 1, 6]);
-		expect(canPeek(game, 1)).toBe(true);
-		expect(canPeek(game, 2)).toBe(false);
-		game = peekAt(game, 1, 4);
-		expect(learnedBy(game, 1)).toEqual([
-			{ kind: 'awake', hour: 3, with: [] },
-			{ kind: 'peeked', seat: 4, dice: [6] }
-		]);
-		expect(learnedBy(game, 2)).toEqual([{ kind: 'awake', hour: 1, with: [3] }]);
-	});
-
-	it('the Thief takes the cheese whoever is awake, and they see it', () => {
-		const game = table(['thief', ...sleepy(5)], [2, 2, 4, 5, 6, 1]);
-		expect(learnedBy(game, 1)).toEqual([{ kind: 'awake', hour: 2, with: [0], taker: 0 }]);
-	});
-
-	it('at 5 players the one Sleepyhead who watched becomes the Follower', () => {
-		const game = table(['thief', ...sleepy(4)], [2, 2, 4, 5, 6]);
-		expect(followerChoice(game)).toBeUndefined();
-		expect(followers(game)).toEqual([1]);
-		expect(learnedBy(game, 1)).toContainEqual({ kind: 'follower', knows: [0] });
-		expect(learnedBy(game, 0)).toContainEqual({ kind: 'followers', seats: [1] });
-	});
-
-	it('at 5 players the Thief chooses when more than one watched', () => {
-		let game = table(['thief', ...sleepy(4)], [2, 2, 2, 5, 6]);
-		expect(followerChoice(game)).toEqual({ seats: [1, 2], count: 1, watchers: true });
-		expect(needsChoice(game, 0)).toBe(true);
-		game = chooseFollowers(game, [2]);
-		expect(followers(game)).toEqual([2]);
-	});
-
-	it('at 6 the Thief picks one Follower, at 7 and 8 two; at 7 the two know only each other', () => {
-		const six = table(['thief', ...sleepy(5)], [1, 2, 3, 4, 5, 6]);
-		expect(followerChoice(six)).toEqual({ seats: [1, 2, 3, 4, 5], count: 1, watchers: false });
-		const seven = chooseFollowers(table(['thief', ...sleepy(6)], [1, 2, 3, 4, 5, 6, 6]), [2, 5]);
-		expect(learnedBy(seven, 2)).toContainEqual({ kind: 'follower', knows: [5] });
-		const eight = chooseFollowers(table(['thief', ...sleepy(7)], [1, 2, 3, 4, 5, 6, 6, 3]), [2, 5]);
-		expect(learnedBy(eight, 2)).toContainEqual({ kind: 'follower', knows: [0, 5] });
-	});
-
-	it('at 4 players a Sleepyhead chooses one die’s hour, the Thief wakes at both, and no one peeks', () => {
-		let game = table(
-			['thief', ...sleepy(3)],
-			[
-				[2, 5],
-				[5, 1],
-				[3, 4],
-				[6, 6]
-			]
-		);
-		expect(needsChoice(game, 1)).toBe(true);
-		expect(finished(game, 1).done[1]).toBe(false);
-		game = chooseHour(game, 1, 5);
-		game = chooseHour(game, 2, 3);
-		expect(awakeAt(game, 5)).toEqual([0, 1]);
-		expect(canPeek(game, 2)).toBe(false);
-		expect(learnedBy(game, 0)).toEqual([
-			{ kind: 'awake', hour: 2, with: [] },
-			{ kind: 'awake', hour: 5, with: [1] }
-		]);
-	});
-
 	it('two rounds, in any order, then the day', () => {
 		let game = table(
 			['thief', ...sleepy(3)],
@@ -148,30 +77,6 @@ describe('the night', () => {
 		expect(game.phase).toBe('learn');
 		for (const seat of [0, 1, 2, 3]) game = finished(game, seat);
 		expect(game.phase).toBe('day');
-	});
-});
-
-describe('the vote', () => {
-	const six = () =>
-		chooseFollowers(
-			table(
-				['thief', 'sleepyhead', 'sleepyhead', 'fallmouse', 'sleepyhead', 'sleepyhead'],
-				[1, 2, 3, 4, 5, 6]
-			),
-			[4]
-		);
-	it('the Sleepyheads win when the Thief has the most votes, tied or not', () => {
-		expect(result(voted(six(), [0, 2]))).toEqual({
-			sides: ['sleepyheads'],
-			roles: [],
-			winners: [1, 2, 5]
-		});
-	});
-	it('otherwise the Thief and the Followers win', () => {
-		expect(result(voted(six(), [1]))).toEqual({ sides: ['thief'], roles: [], winners: [0, 4] });
-	});
-	it('the Fall Mouse wins alone with the most votes', () => {
-		expect(result(voted(six(), [3]))).toEqual({ sides: [], roles: ['fallmouse'], winners: [3] });
 	});
 });
 

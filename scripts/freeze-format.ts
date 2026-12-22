@@ -3,7 +3,8 @@
  * `src/lib/core/modes/kept-files/revision-<n>.json`, and records again what the files of older
  * revisions read as after the new step. It runs once per revision: a frozen file is never
  * rewritten without the revision going up, so a change to how shared files read can't pass
- * unnoticed (Trevor, 2026-12-22).
+ * unnoticed (Trevor, 2026-12-22). Run again at the same revision, it only adds the samples that
+ * are new since: a kind of game or file the format gained without older files changing.
  *
  * Usage: raise `GAME_MODE_REVISION`, add its step in `kept-files.ts`, then `npm run format:freeze`.
  */
@@ -22,12 +23,6 @@ import {
 } from '../src/lib/core/modes/kept-files.test-support.ts';
 
 const path = frozenPath(GAME_MODE_REVISION);
-if (existsSync(path)) {
-	console.error(
-		`Revision ${GAME_MODE_REVISION} is frozen already. If older files must be converted, raise GAME_MODE_REVISION and add its step first; if not, nothing needs freezing.`
-	);
-	process.exit(1);
-}
 
 async function freeze(revision: number, files: Record<string, unknown>[]) {
 	const frozen = files.map((file) => {
@@ -45,9 +40,21 @@ async function freeze(revision: number, files: Record<string, unknown>[]) {
 	console.log(`Froze ${files.length} files at revision ${revision}`);
 }
 
-for (const revision of frozenRevisions())
-	await freeze(
-		revision,
-		frozenFiles(revision).map((f) => f.file)
-	);
-await freeze(GAME_MODE_REVISION, sampleFiles());
+if (existsSync(path)) {
+	const kept = frozenFiles(GAME_MODE_REVISION).map((f) => f.file);
+	const added = sampleFiles().filter((file) => !kept.some((k) => k.id === file.id));
+	if (!added.length) {
+		console.error(
+			`Revision ${GAME_MODE_REVISION} is frozen already. If older files must be converted, raise GAME_MODE_REVISION and add its step first; if not, nothing needs freezing.`
+		);
+		process.exit(1);
+	}
+	await freeze(GAME_MODE_REVISION, [...kept, ...added]);
+} else {
+	for (const revision of frozenRevisions())
+		await freeze(
+			revision,
+			frozenFiles(revision).map((f) => f.file)
+		);
+	await freeze(GAME_MODE_REVISION, sampleFiles());
+}

@@ -1,15 +1,15 @@
 /**
  * Games people make themselves in the Mode builder (Trevor, 2026-12-17: one builder makes games
- * and modes) or add from someone else, on the board or a game of elections, kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
+ * and modes) or add from someone else, on the board or run by the app, kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
  * stored game that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import {
-	isElectionFile,
+	isTableFile,
 	type AnyGameFile,
-	type ElectionFile,
-	type GameFile
+	type GameFile,
+	type TableFile
 } from '#lib/core/modes/index.ts';
 import { readAnyGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { PARTY_KINDS } from '#lib/core/party/kinds.ts';
@@ -53,11 +53,11 @@ function write(next: AnyGameFile[], { fromAccount = false } = {}) {
 export const customGames = {
 	/** The games played on the board. */
 	get list(): readonly GameFile[] {
-		return list.filter((g): g is GameFile => !isElectionFile(g));
+		return list.filter((g): g is GameFile => !isTableFile(g));
 	},
-	/** The games of elections, played on their own screen. */
-	get elections(): readonly ElectionFile[] {
-		return list.filter(isElectionFile);
+	/** The games the app runs itself (of elections, one night), each played on its own screen. */
+	get tables(): readonly TableFile[] {
+		return list.filter(isTableFile);
 	},
 	/** Every game, whichever way it is played. */
 	get all(): readonly AnyGameFile[] {

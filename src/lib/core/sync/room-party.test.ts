@@ -2,6 +2,8 @@ import { rosterOf, seatsOf } from '../../../../worker/room-voice-roster.ts';
 import { newVoiceState, receives } from './room-voice.ts';
 import { describe, expect, it } from 'vitest';
 import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
+import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
+import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import { hostView, join, newRoom, playerView, setName, type RoomState } from './room.ts';
 import {
 	closeParty,
@@ -132,6 +134,26 @@ describe('a game played from its own file', () => {
 		expect(next.party?.file?.id).toBe('my-quests');
 	});
 
+	it('plays a one night game of cards, each phone told its own card and the file', () => {
+		const r = open({ ...oneNight, id: 'long-night', name: 'Long Night' });
+		const setup = { cards: { ...oneNight.night.cards.first, villager: 3, drunk: 1 } };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		const view = playerView(started, 'm0').party;
+		expect(view).toMatchObject({ kind: 'long-night', file: { name: 'Long Night' }, seat: 0 });
+		expect(view?.mine).toHaveProperty('card');
+		expect(JSON.stringify(view?.table)).not.toContain('dealt');
+		const done = partyAct(started, { memberId: 'm0' }, { type: 'done' }, random, 0);
+		expect(done.party?.file?.id).toBe('long-night');
+	});
+
+	it('plays a one night game of dice', () => {
+		const r = open({ ...cheeseThief, id: 'crumbs', name: 'Crumbs' });
+		const setup = { optional: [], clockSeconds: 60 };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		expect(playerView(started, 'm0').party).toMatchObject({ kind: 'crumbs', seat: 0 });
+		expect(playerView(started, 'm0').party?.mine).toHaveProperty('dice');
+	});
+
 	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {
 		const empty = newRoom('hash');
 		const refused = [
@@ -139,6 +161,8 @@ describe('a game played from its own file', () => {
 			{ ...file, setup: { ...file.setup, max: 1e9 } },
 			{ ...file, about: 'x'.repeat(40_000) },
 			avalon,
+			oneNight,
+			{ ...oneNight, id: 'long-night', night: {} },
 			'avalon',
 			null
 		];
