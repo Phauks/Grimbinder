@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { withoutBlocked } from './blocked.ts';
-import { listLine, putEarlier, putLine } from './chat-changes.ts';
+import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import type { AccountChat, ChatPerson, OpenedChat } from './messages-protocol.ts';
 
 const person = (id: string): ChatPerson => ({ id, username: id, icon: null });
@@ -79,4 +79,53 @@ it('leaves out what a blocked person wrote and how they reacted', () => {
 	];
 	const seen = withoutBlocked(lines, new Set(['ben']));
 	expect(seen).toEqual([line(1, 'ann', { reactions: { '👍': ['cat'] } })]);
+});
+
+describe("a group's channels in the list", () => {
+	const on = { me: 'me', shown: false };
+	const channels = (first: number, games: number, muted?: true) => [
+		{ id: 'g-1', name: '', unread: first },
+		{ id: 'g-1.2', name: 'games', unread: games, ...(muted ? { muted } : {}) }
+	];
+	const group = (extra: Partial<AccountChat> = {}) =>
+		chat('g-1', {
+			kind: 'group',
+			last: line(9),
+			lastIn: 'g-1',
+			channels: channels(1, 0),
+			unread: 1,
+			...extra
+		});
+
+	it('are of the group, while they are there', () => {
+		const chats = [chat('a'), group()];
+		expect(chatOf(chats, 'g-1.2')?.id).toBe('g-1');
+		expect(chatOf(chats, 'g-1')?.id).toBe('g-1');
+		expect(chatOf(chats, 'g-1.3')).toBeUndefined();
+	});
+
+	it('count a new line in its own channel and in the group, which comes to the top', () => {
+		const [first] = listLine([chat('a'), group()], 'g-1.2', line(10), person('ann'), on);
+		expect(first).toMatchObject({
+			id: 'g-1',
+			unread: 2,
+			lastIn: 'g-1.2',
+			channels: channels(1, 1)
+		});
+		// A reaction to an older line of another channel changes nothing here.
+		expect(listLine([first], 'g-1', line(9), person('ann'), on)).toEqual([first]);
+	});
+
+	it('stay as they are for a line in a muted one', () => {
+		const chats = [chat('a'), group({ channels: channels(1, 0, true) })];
+		expect(listLine(chats, 'g-1.2', line(10), person('ann'), on)).toEqual(chats);
+	});
+
+	it('are read one at a time', () => {
+		const chats = [group({ channels: channels(1, 2), unread: 3 }), chat('a', { unread: 4 })];
+		const read = listRead(chats, 'g-1.2');
+		expect(read[0]).toMatchObject({ unread: 1, channels: channels(1, 0) });
+		expect(read[1].unread).toBe(4);
+		expect(listRead(read, 'a')[1].unread).toBe(0);
+	});
 });

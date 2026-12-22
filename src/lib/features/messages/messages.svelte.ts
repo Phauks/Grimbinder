@@ -9,9 +9,10 @@ import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
-import { listLine, putEarlier, putLine } from './chat-changes.ts';
+import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
 import {
+	chatAndChannel,
 	messageActionApi,
 	MESSAGES_API,
 	type AccountChat,
@@ -53,6 +54,8 @@ function listenOrNot(): void {
 function keep(response: MessagesResponse): void {
 	chats = response.chats;
 	error = '';
+	// A channel that was deleted while it was open leaves the group's first in its place.
+	if (shown && !chatOf(chats, shown)) shown = chatAndChannel(shown).chat;
 	listenOrNot();
 }
 
@@ -72,7 +75,7 @@ function onEvent(event: LiveEvent): void {
 			const lines = open.lines.filter((line) => line.id !== event.line);
 			opened = { ...opened, [event.chat]: { ...open, lines } };
 		}
-		if (chats?.find((chat) => chat.id === event.chat)?.last?.id === event.line) {
+		if (chatOf(chats ?? [], event.chat)?.last?.id === event.line) {
 			void messages.load();
 		}
 		return;
@@ -81,7 +84,7 @@ function onEvent(event: LiveEvent): void {
 	const [line] = withoutBlocked([event.line], blocked);
 	if (!line) return;
 	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
-	if (!chats?.some((chat) => chat.id === event.chat)) return void messages.load();
+	if (!chats || !chatOf(chats, event.chat)) return void messages.load();
 	chats = listLine(chats, event.chat, line, event.by, {
 		me: account.user?.id,
 		shown: shown === event.chat
@@ -108,7 +111,7 @@ export const messages = {
 	get shown(): string | undefined {
 		return shown;
 	},
-	/** Shows `chat`, or on a phone the list. */
+	/** Shows a chat, or a channel by its own id; or on a phone the list. */
 	show(chat: string | undefined): void {
 		shown = chat;
 	},
@@ -133,7 +136,7 @@ export const messages = {
 		await forNow(act<OpenedChat>('open', { chat }), (page) => {
 			opened = { ...opened, [chat]: page };
 			readTo[chat] = page.lines.at(-1)?.at ?? 0;
-			chats = chats?.map((other) => (other.id === chat ? { ...other, unread: 0 } : other));
+			chats = chats && listRead(chats, chat);
 		});
 	},
 	async earlier(chat: string): Promise<void> {
@@ -168,7 +171,8 @@ export const messages = {
 			keep(answer);
 		});
 		void friends.load();
-		if (shown && chats?.some((chat) => chat.id === shown && !chat.notJoined)) {
+		const here = shown && chatOf(chats ?? [], shown);
+		if (shown && here && !here.notJoined) {
 			await messages.open(shown);
 		}
 	},
@@ -181,11 +185,27 @@ export const messages = {
 	async leave(chat: string): Promise<void> {
 		await forNow(act<MessagesResponse>('leave', { chat }), (answer) => {
 			keep(answer);
-			if (shown === chat) shown = undefined;
+			if (shown && chatAndChannel(shown).chat === chat) shown = undefined;
 		});
 	},
 	async switchGroup(chat: string, off: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('switch', { chat, off }), keep);
+	},
+	async addChannel(chat: string, name: string): Promise<void> {
+		await forNow(act<MessagesResponse>('add-channel', { chat, name }), keep);
+	},
+	async renameChannel(channel: string, name: string): Promise<void> {
+		await forNow(act<MessagesResponse>('rename-channel', { chat: channel, name }), keep);
+	},
+	/** Deletes a channel with its messages; whoever has it open is left in the group's first. */
+	async deleteChannel(channel: string): Promise<void> {
+		await forNow(act<MessagesResponse>('delete-channel', { chat: channel }), keep);
+	},
+	async mute(channel: string, on: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('mute', { chat: channel, on }), keep);
+	},
+	async knowChannels(chat: string): Promise<void> {
+		await forNow(act<MessagesResponse>('know-channels', { chat }), keep);
 	}
 };
 

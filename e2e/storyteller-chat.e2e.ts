@@ -55,7 +55,7 @@ test('players message the Storyteller one-way at a table, and both write once th
 	await closePane(page);
 
 	// Online (here, the Storyteller's Chat on): a chat both ways, the player's earlier message in it.
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
 	await closePane(page);
 	await expect(words(mine, 'Can I swap seats?')).toBeVisible();

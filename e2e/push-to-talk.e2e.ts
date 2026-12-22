@@ -19,7 +19,7 @@ const heard = (page: Page) =>
 	page.evaluate(() => (window as unknown as { mic?: MediaStreamTrack }).mic?.enabled);
 
 async function openSetup(page: Page): Promise<void> {
-	await page.getByTestId('call-views').tap();
+	await openTab(page, 'Call');
 	await page.getByRole('button', { name: 'Microphone and camera' }).tap();
 }
 
@@ -37,7 +37,7 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
 

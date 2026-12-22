@@ -36,6 +36,9 @@ export const showcase = {
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.call': 'Call',
+	'showcase.callLine':
+		'Turns voice, video and chat on for everyone, and sets where faces show on your own screen.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
@@ -186,7 +189,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
-	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
+	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

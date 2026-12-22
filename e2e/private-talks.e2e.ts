@@ -26,7 +26,7 @@ async function hostCall(page: Page): Promise<string> {
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
 	await closePane(page);
@@ -141,9 +141,9 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	await expect(centre(cal.phone)).toBeVisible();
 
 	// Each person's own choice of look: big faces for Ann, the grim for the others.
-	await ann.phone.getByTestId('call-views').tap();
-	await ann.phone.getByTestId('call-faces-panel').getByText('Big faces', { exact: true }).tap();
-	await ann.phone.keyboard.press('Escape');
+	await openTab(ann.phone, 'Call');
+	await ann.phone.getByTestId('call-view').getByText('Big faces', { exact: true }).tap();
+	await openTab(ann.phone, 'Grim');
 	const stage = ann.phone.getByTestId('talk-stage');
 	await expect(stage).toBeVisible();
 	await expect(stage).toContainText('Bea');

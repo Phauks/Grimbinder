@@ -20,7 +20,7 @@
 	 * about the microphone never comes out of nowhere; closing it any way joins the call. Someone
 	 * with no account says here, once per device, that they are old enough for a call (Trevor,
 	 * 2026-12-22: "13 for calls"), and until they do this device stays out of it. After
-	 * that Faces opens it (CameraViewMenu), with how loud everyone else is here. Mounted once,
+	 * that the Call view opens it (CallView), with how loud everyone else is here. Mounted once,
 	 * beside the screen.
 	 *
 	 * Signing and captions are each person's own choice too (Trevor, 2026-12-22: "enabled per

@@ -76,7 +76,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	await phone.goto(`/join/${code}`);
 	await takeFirstSeat(phone, 'Ann');
 
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
 	await expect(session.getByRole('checkbox', { name: 'Voice', exact: true })).toBeChecked();
 

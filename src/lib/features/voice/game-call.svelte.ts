@@ -25,7 +25,7 @@ export class GameCall {
 	player = $state.raw<RoomPlayer>();
 	/**
 	 * This device turns the call on and off in a game with no Storyteller: it opened the room.
-	 * (A Storyteller's switches are in More's Session.)
+	 * (The Storyteller always does: CallView.)
 	 */
 	holdsSwitches = $state(false);
 	/** Voice and video set-up is open (CallSetup). */
