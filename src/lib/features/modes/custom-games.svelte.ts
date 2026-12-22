@@ -8,6 +8,7 @@ import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { type GameFile } from '#lib/core/modes/index.ts';
 import { readGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-games:v1';
 
@@ -48,6 +49,7 @@ export const customGames = {
 	},
 	remove(id: string): void {
 		write(list.filter((g) => g.id !== id));
+		itemTests.set(id, undefined);
 	},
 	/** Shows the account's games here (account sync); never sent back. */
 	show(next: GameFile[]): void {

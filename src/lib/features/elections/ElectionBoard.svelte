@@ -3,9 +3,7 @@
 	import type { TableView } from '#lib/core/elections/game.ts';
 	import type { ElectionRules } from '#lib/core/elections/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
-	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
+	import SeatRing, { type SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import ElectionTracks from './ElectionTracks.svelte';
 
 	/**
@@ -29,25 +27,14 @@
 
 	let { rules, table, phone, under = false, corner, toolbar }: Props = $props();
 
-	let width = $state(0);
-	let height = $state(0);
-	const ids = $derived(table.names.map((_, i) => `seat-${i}`));
-	const points = $derived(
-		seatPoints(ids, DEFAULT_SEAT_LAYOUT, { width: width || 1, height: height || 1 })
-	);
-	// A seat's token: big enough to tap, and smaller on a crowded or small ring.
-	const disc = $derived(
-		Math.max(44, Math.min(width, height) * (table.names.length > 8 ? 0.11 : phone ? 0.16 : 0.13))
-	);
-
-	function marksOf(seat: number): { text: string; kind?: 'office' | 'off' | 'done' }[] {
-		const marks: { text: string; kind?: 'office' | 'off' | 'done' }[] = [];
+	function marksOf(seat: number): SeatMark[] {
+		const marks: SeatMark[] = [];
 		if (table.phase === 'over') return marks;
-		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'office' });
+		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'now' });
 		if (table.nominated.includes(seat))
 			marks.push({
 				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
-				kind: 'office'
+				kind: 'now'
 			});
 		if (table.termLimited.includes(seat))
 			marks.push({ text: t('elections.mark.lastTerm'), kind: 'off' });
@@ -74,29 +61,19 @@
 	data-testid="election-board"
 >
 	<header class="toolbar">{@render toolbar()}</header>
-	<div class="ring" bind:clientWidth={width} bind:clientHeight={height}>
-		{#each table.names as name, seat (seat)}
-			<div
-				class="seat"
-				style:left="{points[seat]?.x}%"
-				style:top="{points[seat]?.y}%"
-				data-testid="election-seat-{seat}"
-				data-acting={table.waitingOn.includes(seat) || undefined}
-			>
-				<SeatDisc size={disc} {name} number={seat + 1} dead={table.dead[seat]} />
-				<span class="marks">
-					{#each marksOf(seat) as mark (mark.text)}
-						<span class="mark" data-kind={mark.kind}
-							>{#if mark.kind === 'done'}<Icon name="check" />{/if}{mark.text}</span
-						>
-					{/each}
-				</span>
-			</div>
-		{/each}
-		{#if !phone}
-			<div class="centre"><ElectionTracks {rules} {table} /></div>
-			<div class="corner">{@render corner()}</div>
-		{/if}
+	<div class="ring">
+		<SeatRing
+			seats={table.names.map((name, seat) => ({
+				name,
+				dead: table.dead[seat],
+				marks: marksOf(seat),
+				acting: table.waitingOn.includes(seat)
+			}))}
+			testid="election-seat"
+		>
+			{#if !phone}<div class="centre"><ElectionTracks {rules} {table} /></div>{/if}
+		</SeatRing>
+		{#if !phone}<div class="corner">{@render corner()}</div>{/if}
 	</div>
 	{#if phone}
 		<div class="corner static">{@render corner()}</div>
@@ -132,48 +109,9 @@
 		flex: none;
 		height: calc(100vw + 1rem);
 	}
-	.seat {
-		position: absolute;
-		transform: translate(-50%, -50%);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.2rem;
-	}
-	.marks {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.2rem;
-		min-height: 1.3rem;
-		max-width: 9rem;
-	}
-	.mark {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.15em;
-		font-size: 0.72rem;
-		padding: 0.05em 0.5em;
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
-		box-shadow: var(--button-ring);
-		white-space: nowrap;
-		--icon-size: 1em;
-	}
-	.mark[data-kind='office'] {
-		background: var(--accent);
-		color: var(--on-accent);
-	}
-	.mark[data-kind='off'] {
-		opacity: 0.7;
-		font-style: italic;
-	}
 	.centre {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		width: 46%;
+		width: 100%;
+		max-width: 34rem;
 	}
 	.below {
 		padding: var(--space-2) var(--space-1) var(--space-4);

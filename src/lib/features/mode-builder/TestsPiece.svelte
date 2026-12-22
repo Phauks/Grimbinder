@@ -248,7 +248,7 @@
 		width: 1.2em;
 	}
 	[data-result='fail'] {
-		color: var(--accent);
+		color: var(--danger-edge);
 	}
 	.got {
 		display: block;

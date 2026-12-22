@@ -17,6 +17,6 @@
 		before = after;
 		if (!action) return;
 		const sound = preferences.current.momentSounds[action];
-		if (sound !== 'none') soundboard.play(sound);
+		if (sound !== 'none') soundboard.play(sound, action);
 	});
 </script>

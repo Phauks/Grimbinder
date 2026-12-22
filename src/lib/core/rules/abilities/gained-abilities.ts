@@ -126,7 +126,7 @@ function ownGiverWorks(
 	const seat = game.seats[holder];
 	if (!seat) return false;
 	const sober = evenIfImpaired || abilityState(game, holder, characters).impairments.length === 0;
-	return sober && (!seat.dead || worksWhenDead(characterId, characters));
+	return sober && (!seat.dead || worksWhenDead(game, characterId, characters));
 }
 
 /**
@@ -208,7 +208,9 @@ export function keptWhenDead(
 	characterId: CharacterId,
 	characters: CharacterLookup
 ): boolean {
-	return worksWhenDead(characterId, characters) || actsWhenDead(game, characterId, characters);
+	return (
+		worksWhenDead(game, characterId, characters) || actsWhenDead(game, characterId, characters)
+	);
 }
 
 /**

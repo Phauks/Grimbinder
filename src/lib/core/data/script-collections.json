@@ -1833,6 +1833,9 @@
 								"from": "demon"
 							},
 							"nightOrder": {
+								"first": {
+									"stage": "reacts"
+								},
 								"other": {
 									"stage": "reacts"
 								}
