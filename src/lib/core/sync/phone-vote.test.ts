@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { loadScript, toScript } from '#lib/core/data/script.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import type { ReminderLabel } from '#lib/core/data/types.ts';
+import type { Game, ReminderId } from '#lib/core/model/types.ts';
 import { nominationOffer, phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 
@@ -9,6 +14,20 @@ const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 	return phoneVote(game, seats, s.seat(nominee), s.characters)!;
 };
 const seats = (s: Scenario, ...who: SeatRef[]) => who.map((w) => s.seat(w));
+
+/** `s` with `seat` sent out of the village by Ultimate Werewolf's Old Hag. */
+function sentAway(s: Scenario, seat: SeatRef) {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
+	const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
+	const characters = new Map(script!.characters.map((c) => [c.id, c]));
+	const game = structuredClone({ ...s.game, script: toScript(script!) });
+	game.seats[s.seat(seat)].reminders.push({
+		reminderId: 'r1' as ReminderId,
+		characterId: 'oldhag',
+		label: 'Banished' as ReminderLabel
+	});
+	return { game, characters };
+}
 
 describe('opening a vote on players’ phones', () => {
 	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
@@ -70,6 +89,15 @@ describe('opening a vote on players’ phones', () => {
 			needed: 3
 		});
 	});
+
+	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
+	// away can't vote that day.
+	it('bars a living player sent away for the day, as the Moderator told the town', () => {
+		const s = scenario(cast);
+		const { game, characters } = sentAway(s, 'empath');
+		const { seats: town } = publicProjection(game, () => false, undefined, undefined, characters);
+		expect(phoneVote(game, town, s.seat('imp'), characters)?.barred).toEqual(seats(s, 'empath'));
+	});
 });
 
 // Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller".
@@ -109,6 +137,27 @@ describe('whom players may nominate from their own devices', () => {
 	it('lets a Traveller nominate, but not be nominated, as they are exiled instead', () => {
 		const s = scenario(['beggar', ...cast]);
 		expect(offer(s)).toMatchObject({ by: seats(s, 'beggar', ...cast), of: seats(s, ...cast) });
+	});
+
+	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
+	// away takes no part in the day.
+	it('leaves out a player sent away for the day, both ways', () => {
+		const s = scenario(cast);
+		const { game, characters } = sentAway(s, 'empath');
+		const meta = { ...game.script.meta, ruleset: undefined };
+		const byPlayers = { ...game, script: { ...game.script, meta } } as Game;
+		const { seats: town } = publicProjection(
+			byPlayers,
+			() => false,
+			undefined,
+			undefined,
+			characters
+		);
+		const others = seats(s, 'chef', 'monk', 'saint', 'imp');
+		expect(nominationOffer(byPlayers, town, true, characters)).toMatchObject({
+			by: others,
+			of: others
+		});
 	});
 
 	it('is not offered in a game whose host records nominations', () => {

@@ -9,6 +9,7 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { voteOrder, type NominationOffer, type VoteCounting } from './room-nomination-vote.ts';
+import { keptFrom } from '#lib/core/rules/day/kept-from.ts';
 import { storytellerNominators, todaysNominations } from '#lib/core/rules/day/nominations.ts';
 import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
@@ -58,6 +59,8 @@ function tableVote(
 			characters.get(s.traveller)?.rules?.voting?.voters === 'self-and-dead'
 	);
 	const mayVote = (seat: Seat) => {
+		// Said aloud at dawn, so the town knows it (Ultimate Werewolf's Old Hag).
+		if (keptFrom(game, seat.seatId, 'voting', characters)) return false;
 		if (!seat.dead) return !only || only === seat;
 		if (ruleset.death.vote === 'none') return false;
 		return !!table.deadNeedNoToken || (seat.votes ?? (seat.ghostVote === 'used' ? 0 : 1)) > 0;
@@ -110,15 +113,19 @@ export function nominationOffer(
 		return rule && 'by' in rule && rule.by === 'storyteller';
 	});
 	const open = day && !hostOnly;
+	/** Sent out of the village for the day, as the town was told (Ultimate Werewolf's Old Hag). */
+	const kept = (id: SeatId, what: 'nominating' | 'nominated') =>
+		keptFrom(game, id, what, characters) !== undefined;
 	return {
 		...vote,
 		by: seats
 			.filter((s) => open && !(limits.livingOnly && s.dead))
 			.map((s) => s.seatId)
-			.filter((id) => made(id) < (limits.perDay ?? Infinity)),
+			.filter((id) => made(id) < (limits.perDay ?? Infinity) && !kept(id, 'nominating')),
 		of: seats
 			.filter((s) => !s.traveller)
 			.map((s) => s.seatId)
 			.filter((id) => !(limits.nominatedOnce && today.some((n) => n.nominee === id)))
+			.filter((id) => !kept(id, 'nominated'))
 	};
 }

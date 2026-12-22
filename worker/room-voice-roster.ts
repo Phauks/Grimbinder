@@ -12,7 +12,7 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 		return {
 			memberId: m.memberId,
 			seated: m.seatId !== undefined,
-			...(seat !== undefined && { seat }),
+			...(seat !== undefined && { seat, seatId: m.seatId }),
 			...(dead && { dead: true as const })
 		};
 	});

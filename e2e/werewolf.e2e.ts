@@ -3,6 +3,8 @@ import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.
 import { choose } from './night-two.ts';
 import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
+import { toDayOne } from './execution.ts';
+import { paneDay } from './players.ts';
 
 /**
  * Werewolf as a second game (Trevor, 2026-12-17: "Begin move to implement as alt game type"):
@@ -178,4 +180,28 @@ test('End game picks the Lovers when a Werewolf and a Seer are the last two', as
 	await end.screenshot({ path: `test-results/lovers-win-${test.info().project.name}.png` });
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toContainText('Lovers won');
+});
+
+test('the day names the player the Enchantress silenced and the one the Old Hag sent away', async ({
+	page
+}) => {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const cast = ['Werewolf', 'Enchantress', 'Old Hag', 'Seer'];
+	for (const [i, name] of cast.entries()) await choose(page, i + 1, name);
+	const seats = await page.getByTestId('seat').count();
+	for (let number = cast.length + 1; number <= seats; number++)
+		await choose(page, number, 'Villager');
+	await toDayOne(page);
+	await putReminder(page, 'Silenced', 4);
+	await putReminder(page, 'Banished', 5);
+	const day = await paneDay(page);
+	await expect(day.locator('li[data-character="enchantress"]')).toContainText(/silenced\s*Seer/i);
+	await expect(day.locator('li[data-character="oldhag"]')).toContainText(/sent away\s*Villager/i);
+	await day.locator('li[data-character="oldhag"]').scrollIntoViewIfNeeded();
+	await page.screenshot({ path: `test-results/sent-away-${test.info().project.name}.png` });
 });

@@ -124,6 +124,8 @@ export type WarningCode =
 	| 'already-nominee'
 	| 'storyteller-nominates'
 	| 'nominated-this-game'
+	| 'kept-from-nominating'
+	| 'kept-from-nominated'
 	| 'already-executed'
 	| 'traveller-executed'
 	| 'not-traveller'
