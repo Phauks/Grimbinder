@@ -38,6 +38,7 @@
 		onReply: (line: ChatLine) => void;
 		onEdit: (line: ChatLine) => void;
 		onHistory: (line: ChatLine) => void;
+		onReport: (line: ChatLine) => void;
 		onQuote: (id: string) => void;
 	}
 	let {
@@ -57,6 +58,7 @@
 		onReply,
 		onEdit,
 		onHistory,
+		onReport,
 		onQuote
 	}: Props = $props();
 
@@ -94,7 +96,17 @@
 			icon: 'edit' as const,
 			disabled: !edited,
 			onSelect: () => onHistory(line)
-		}
+		},
+		...(own
+			? []
+			: [
+					{
+						value: 'report',
+						label: t('reports.content'),
+						icon: 'report' as const,
+						onSelect: () => onReport(line)
+					}
+				])
 	]);
 </script>
 

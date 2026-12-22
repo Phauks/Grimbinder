@@ -12,16 +12,28 @@
 		/** The seat chosen, `null` for no one; none until the table has named someone. */
 		vote: number | null | undefined;
 		revealLabel: string;
+		/** What to tap a seat for, in place of the usual vote. */
+		question?: string;
+		/** Offer no one, for a tied vote. */
+		noOne?: boolean;
 		onvote: (seat: number | null) => void;
 	}
 
-	let { vote = $bindable(), revealLabel, onvote }: Props = $props();
+	let {
+		vote = $bindable(),
+		revealLabel,
+		question = t('word-games.voteSeat'),
+		noOne = true,
+		onvote
+	}: Props = $props();
 </script>
 
-<p class="lead">{t('word-games.voteSeat')}</p>
-<div>
-	<Chip pressed={vote === null} onclick={() => (vote = null)}>{t('word-games.noOne')}</Chip>
-</div>
+<p class="lead">{question}</p>
+{#if noOne}
+	<div>
+		<Chip pressed={vote === null} onclick={() => (vote = null)}>{t('word-games.noOne')}</Chip>
+	</div>
+{/if}
 <div class="actions">
 	<Button
 		variant="accent"

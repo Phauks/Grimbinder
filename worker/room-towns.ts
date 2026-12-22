@@ -19,7 +19,7 @@ import {
 	type ScriptView,
 	type TownBook
 } from '../src/lib/core/sync/room.ts';
-import { closeSocket, send, sendText, type Attachment } from './room-sockets.ts';
+import { closeSocket, send, sendText, type Attachment, tellAdminWatching } from './room-sockets.ts';
 
 const KEY = 'towns';
 
@@ -67,6 +67,7 @@ export async function welcomeTown(
 	const script = await ctx.storage.get<ScriptView>('script');
 	if (script) send(ws, script);
 	send(ws, townView(room));
+	tellAdminWatching(ctx, { to: ws });
 	// The finished grimoire, as phones get it: the town is the players' grim.
 	const reveal = await ctx.storage.get<RevealView>('reveal');
 	if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
