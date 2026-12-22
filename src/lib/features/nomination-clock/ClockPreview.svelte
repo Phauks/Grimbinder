@@ -43,28 +43,39 @@
 	});
 </script>
 
-<div class="table" bind:clientWidth={width} bind:clientHeight={height} data-testid="clock-preview">
-	{#each seats as seat, i (seat.seatId)}
-		<span class="seat" style:left="{points[i].x}%" style:top="{points[i].y}%"
-			><SeatDisc {size} name="" number={i + 1} growIn={false} /></span
-		>
-	{/each}
-	{#if width}<VoteOnBoard
-			{vote}
-			{seats}
-			{points}
-			{size}
-			board={{ width, height }}
-			{clock}
-			press={{
-				icon: 'timerStart',
-				label: t('nomination-clock.next'),
-				act: () => (counted = (counted + 1) % (COUNT + 1))
-			}}
-		/>{/if}
+<div class="room">
+	<div
+		class="table"
+		bind:clientWidth={width}
+		bind:clientHeight={height}
+		data-testid="clock-preview"
+	>
+		{#each seats as seat, i (seat.seatId)}
+			<span class="seat" style:left="{points[i].x}%" style:top="{points[i].y}%"
+				><SeatDisc {size} name="" number={i + 1} growIn={false} /></span
+			>
+		{/each}
+		{#if width}<VoteOnBoard
+				{vote}
+				{seats}
+				{points}
+				{size}
+				board={{ width, height }}
+				{clock}
+				press={{
+					icon: 'timerStart',
+					label: t('nomination-clock.next'),
+					act: () => (counted = (counted + 1) % (COUNT + 1))
+				}}
+			/>{/if}
+	</div>
 </div>
 
 <style>
+	.room {
+		container-type: inline-size;
+		inline-size: 100%;
+	}
 	.table {
 		position: relative;
 		inline-size: 100%;
@@ -74,6 +85,12 @@
 		border-radius: var(--radius-lg);
 		background: var(--surface-texture);
 		overflow: hidden;
+	}
+	/* Beside the maker's settings on a tablet: taller, so there is hand to see between clock and seat. */
+	@container (max-width: 19rem) {
+		.table {
+			aspect-ratio: 0.72;
+		}
 	}
 	.seat {
 		position: absolute;
