@@ -16,5 +16,7 @@ describe('changesWin', () => {
 		expect(changesWin({ holds: [{ kind: 'death-passes', to: 'minion' }] })).toBe(false);
 		expect(changesWin({ ends: [] })).toBe(false);
 		expect(changesWin(undefined)).toBe(false);
+		expect(changesWin(undefined, { token: 'Lover' })).toBe(false);
+		expect(changesWin(undefined, { token: 'Lover', ownTeam: 'lovers' })).toBe(true);
 	});
 });

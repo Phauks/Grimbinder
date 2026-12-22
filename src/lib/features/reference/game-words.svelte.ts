@@ -126,9 +126,11 @@ export function teamWonLabel(id: string): string {
 	return t('history.teamWon', { team: alignmentLabel(id) });
 }
 
-/** The teams that can win the game, in its own order: none that needs nothing to win. */
-export function winningTeamIds(): string[] {
-	return active.alignments.filter((a) => a.win.length > 0).map((a) => a.id);
+/** The teams that can win the game, in its own order, with those `formed` as it was played. */
+export function winningTeamIds(formed: readonly string[] = []): string[] {
+	return active.alignments
+		.filter((a) => a.win.length > 0 || formed.includes(a.id))
+		.map((a) => a.id);
 }
 
 /** A team's name in the middle of a sentence: "3 good alive", "3 villagers alive". */

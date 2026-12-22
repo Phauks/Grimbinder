@@ -48,7 +48,7 @@ export const ALIGNMENTS = gamePart(
 				),
 				winsAlone: opt(
 					about(
-						'No team of its own: each of its players wins by their own character’s rules, so `win` stays empty.',
+						'Its players win by a character’s rules, not as a team dealt at the start, so `win` stays empty.',
 						B
 					)
 				),

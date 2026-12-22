@@ -9,6 +9,7 @@
 		ownWinners,
 		type EndReason
 	} from '#lib/core/rules/game-end/end-reason.ts';
+	import { linkedTeams } from '#lib/core/rules/game-end/linked-team.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
@@ -60,7 +61,7 @@
 	const winners = $derived.by(() => {
 		const own = ownWinners(game, characters);
 		return [
-			...winningTeamIds().flatMap((team) =>
+			...winningTeamIds(linkedTeams(game, characters).map((l) => l.team)).flatMap((team) =>
 				[
 					own,
 					...joinsWinners(game, characters, team).map((id) => [...own, id]),

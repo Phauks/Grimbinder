@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 8,
+	"version": 9,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"categories": ["Execution games"],
 	"terms": {
@@ -49,7 +49,8 @@
 				{ "eliminatedTag": "werewolf" }
 			]
 		},
-		{ "id": "other", "name": "Other teams", "informed": false, "winsAlone": true, "win": [] }
+		{ "id": "other", "name": "Other teams", "informed": false, "winsAlone": true, "win": [] },
+		{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
 	],
 	"setup": {
 		"kind": "table",

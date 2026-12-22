@@ -1051,6 +1051,108 @@
 					"is": ["execution", "demon", "uwwitch", "hunter"]
 				}
 			]
+		},
+		{
+			"name": "Lovers on different teams win as the only two alive, and the Werewolves do not",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lovers",
+			"quote": "If they're on different teams, they form their own team and win only if they end up the sole survivors.",
+			"cast": ["werewolf", "cupid", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [0, "cupid", "Lover"]
+				},
+				{
+					"reminder": [3, "cupid", "Lover"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"winner": "lovers",
+							"rule": "linked-alive"
+						}
+					]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "lovers",
+					"is": ["@0", "@3"]
+				}
+			]
+		},
+		{
+			"name": "Lovers on different teams do not win with the Villagers or the Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lovers",
+			"quote": "If they're on different teams, they form their own team and win only if they end up the sole survivors.",
+			"cast": ["werewolf", "cupid", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [0, "cupid", "Lover"]
+				},
+				{
+					"reminder": [3, "cupid", "Lover"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@4", "@5"]
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "two Villager Lovers win with the Villagers",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lovers",
+			"quote": "If both Lovers are Villagers, they win together with the Villager team; if both are Werewolves, they win with the Werewolves.",
+			"cast": ["werewolf", "cupid", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "cupid", "Lover"]
+				},
+				{
+					"reminder": [3, "cupid", "Lover"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@1", "@2", "@3", "@4", "@5"]
+				}
+			]
 		}
 	]
 }

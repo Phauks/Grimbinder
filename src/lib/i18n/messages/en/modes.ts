@@ -47,6 +47,7 @@ export const modes = {
 	'modes.howToWin.aliveAtMost': 'Only {count} players are alive.',
 	'modes.howToWin.aliveAtMostWith': 'Only {count} players are alive, and one is the {type}.',
 	'modes.howToWin.matchesOthers': 'As many of them are alive as everyone else.',
+	'modes.howToWin.winsAlone': 'By their own characters’ rules.',
 	'modes.howToWin.characters': 'Special win conditions on this script',
 	'modes.scriptSearch.label': 'Find a script',
 	'modes.scriptSearch.custom': 'Custom',

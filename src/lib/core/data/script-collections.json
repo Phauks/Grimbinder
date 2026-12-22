@@ -1672,7 +1672,7 @@
 						"id": "cupid",
 						"name": "Cupid",
 						"team": "villager",
-						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
+						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too. If they are on different teams, they win only if they are the last two alive.",
 						"rules": {
 							"nightOrder": {
 								"first": {
@@ -1680,7 +1680,8 @@
 								}
 							},
 							"linkedDeath": {
-								"token": "Lover"
+								"token": "Lover",
+								"ownTeam": "lovers"
 							},
 							"reminderTargets": {
 								"Lover": {
