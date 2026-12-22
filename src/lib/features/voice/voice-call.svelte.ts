@@ -46,6 +46,7 @@ import {
 	thisPlatform,
 	UNAVAILABLE
 } from './call-media.ts';
+import { withoutStoryteller } from './call-faces.ts';
 import { fitPictures } from './call-pictures.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -89,6 +90,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	seats = $state<Record<string, string>>({});
 	/** This device's own speaker id, from the room: its face shows its own name and picture. */
 	you = $state<string>();
+	/** The room has no Storyteller in its call, so none of its lists or chats name one. */
+	noStoryteller = false;
 	/** This device sends in the call (it has a microphone), so its camera can be turned on and off. */
 	camera = $state(false);
 	/** This browser can send and show cameras (send-media.ts); one that can't has voice only. */
@@ -690,7 +693,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				}
 				this.on = media;
 				this.view = message.view;
-				this.names = message.names;
+				this.names = this.noStoryteller ? withoutStoryteller(message.names) : message.names;
 				this.you = message.you;
 				this.pictures = roomImagePaths(this.code, message.pictures);
 				this.seats = message.seats ?? {};

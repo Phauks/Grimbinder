@@ -131,8 +131,12 @@
 	// build and ask for a file from a place that holds the other. Nothing is wrong with either:
 	// the page tries again by itself, a little later each time, under the loading sign.
 	var TRIES_KEY = 'grim-games:boot-tries';
-	/** Seconds to wait before each try. */
-	var WAITS = [1, 4, 10];
+	/**
+	 * Seconds to wait before each try, a little over a minute with the loads between them. Three
+	 * tries in 25 seconds fell short on one of the first three deploys measured (2026-12-22):
+	 * four pages gave up, and another opened only after 33 seconds.
+	 */
+	var WAITS = [1, 4, 8, 10, 12, 15];
 	/** Tries older than this belong to an earlier trouble. */
 	var TRIES_LAST_MS = 60000;
 	var trying = false;

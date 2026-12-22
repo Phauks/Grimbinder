@@ -86,4 +86,12 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 			'spectators'
 		);
 	});
+
+	it('names no Town and no Storyteller in a room that has none (a party game, the Room)', () => {
+		const party = { ...source, noStoryteller: true, canSpectatorChat: true, privateTo: [] };
+		const [room, spectators] = conversationsOf(party);
+		expect([room.title, room.subtitle]).toEqual(['Room', 'Everyone in this room']);
+		expect(room.people).toEqual(['ben', 'dee']);
+		expect([spectators.subtitle, spectators.people]).toEqual(['Everyone watching', []]);
+	});
 });

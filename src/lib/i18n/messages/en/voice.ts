@@ -152,11 +152,13 @@ export const voice = {
 	'voice.chat.back': 'All chats',
 	'voice.chat.switch': 'Chats, {name} open',
 	'voice.chat.withUnread': '{name}, {count} unread',
+	'voice.chat.room': 'Room',
 	'voice.chat.townWho': 'Everyone in Town',
 	'voice.chat.roomWho': 'Everyone in this room',
 	'voice.chat.call': 'With the {Host}',
 	'voice.chat.callWho': 'Only the {Host} and who they call',
 	'voice.chat.spectators': 'Spectators',
+	'voice.chat.spectatorsOnly': 'Everyone watching',
 	'voice.chat.spectatorsWho': 'Spectators and the {Host}',
 	'voice.chat.private': 'Private',
 	// The rules accepted for the room, under its chats (Trevor, 2026-12-22).
