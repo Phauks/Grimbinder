@@ -1,9 +1,10 @@
-import type { Character, CharacterId } from '#lib/core/data/index.ts';
+import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom } from '#lib/core/data/ruleset/ports.ts';
 import { believerBluffsFor, bluffsFor, type BluffsFor } from '#lib/core/rules/setup/bluffs-for.ts';
 import { BLUFFS_PER_SET, type Command } from '#lib/core/engine/index.ts';
+import type { Character } from '#lib/core/data/types.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
 

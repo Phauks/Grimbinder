@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
+import { openStep } from './bag-steps.ts';
 import { choose } from './night-two.ts';
 import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { pickExecuted, startExecution, toDayOne } from './execution.ts';
 import { paneDay } from './players.ts';
-import { openStep } from './bag-steps.ts';
 
 /**
  * Werewolf as a second game (Trevor, 2026-12-17: "Begin move to implement as alt game type"):
