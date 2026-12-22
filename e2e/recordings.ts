@@ -1,7 +1,7 @@
-/** A tenth of a second of silence as a WAV file: what the sound is doesn't matter here. */
-export function silence(): Buffer {
+/** Silence as a WAV file, a tenth of a second or as long as asked: what it is doesn't matter. */
+export function silence(seconds = 0.1): Buffer {
 	const rate = 8000;
-	const samples = rate / 10;
+	const samples = Math.round(rate * seconds);
 	const wav = Buffer.alloc(44 + samples);
 	wav.write('RIFF', 0);
 	wav.writeUInt32LE(36 + samples, 4);
@@ -21,4 +21,8 @@ export function silence(): Buffer {
 }
 
 /** That silence as a picked file, for a sound pack made from recordings. */
-export const recording = (name: string) => ({ name, mimeType: 'audio/wav', buffer: silence() });
+export const recording = (name: string, seconds?: number) => ({
+	name,
+	mimeType: 'audio/wav',
+	buffer: silence(seconds)
+});

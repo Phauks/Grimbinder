@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { boardSeat, inHand, putReminder } from './reminder-bank.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 // The controls for wiki examples the engine now runs (M17a-g): the Wizard's wish, the
 // Yaggababble's phrase count, the Angel's Something Bad, the Ojo's named character, the
@@ -13,9 +13,9 @@ import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
 /** Adds a script from its JSON in the Library, then starts a five-player game of it. */
 async function newGame(page: Page, name: string, ids: string[]) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
 	await page.goto('/new');
@@ -85,6 +85,7 @@ async function endDay(page: Page) {
 /** Opens tonight's step for `title` from the walk-through under the board. */
 async function openStep(page: Page, title: string) {
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	for (const way of ['Next step', 'Previous step']) {

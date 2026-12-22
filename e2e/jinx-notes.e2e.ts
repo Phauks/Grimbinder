@@ -2,7 +2,7 @@ import { paneDay, closeStep } from './players.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 // Every jinx shown where it matters (L107): when both characters of a jinx are in play, its own
 // text shows on each one's night step and as a mark on each one's row in the day view.
@@ -39,9 +39,9 @@ async function setCharacter(page: Page, seat: number, name: string) {
  */
 async function startGame(page: Page, name: string, ids: string[], seats: string[]) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
 
@@ -68,6 +68,7 @@ async function openStep(page: Page, title: string) {
 		if (await ask.isVisible())
 			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	}
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	for (const way of ['Next step', 'Previous step']) {

@@ -1,7 +1,7 @@
 import { closePane, openPane, paneIsSheet } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
  * The Spy sees the Grimoire each night (https://wiki.bloodontheclocktower.com/Spy), so its night
@@ -38,6 +38,7 @@ async function openStep(page: Page, title: string) {
 	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });

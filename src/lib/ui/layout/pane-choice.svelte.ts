@@ -12,8 +12,11 @@ export class PaneChoice<S extends string, V extends string> {
 	subject = $state() as S;
 	/** Each subject keeps the view last chosen in it. */
 	views = $state() as { [K in S]: V };
-	/** The pane is beside the board, so always shown (set by the screen that lays it out). */
-	beside = $state(false);
+	/**
+	 * Where the pane is beside the board, so always shown: down its side, or under it on an
+	 * upright tablet; undefined on a phone (set by the screen that lays it out).
+	 */
+	beside = $state<'side' | 'under'>();
 
 	/** Every subject's views, the first of each chosen to start with; the first subject chosen. */
 	constructor(all: { readonly [K in S]: readonly V[] }) {
@@ -43,7 +46,7 @@ export class PaneChoice<S extends string, V extends string> {
 
 	/** Whether the view shows now: beside the board, or open over the board on a phone. */
 	shows(view: V): boolean {
-		return this.view === view && (this.beside || this.open);
+		return this.view === view && (!!this.beside || this.open);
 	}
 
 	show(view: V): void {

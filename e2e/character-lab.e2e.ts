@@ -218,7 +218,9 @@ test('loads a started game, the Marionette thinking they are a Townsfolk', async
 	await expect(seats.nth(0)).toHaveAttribute('aria-label', /Marionette, believes they are the /);
 	const frame = page.getByTestId('lab-frame');
 	const board = frame.locator('iframe').contentFrame();
-	await expect(board.getByRole('button', { name: 'End night', exact: true })).toBeVisible();
+	// The bank's: beside the board on a wide screen, tonight's checklist has its own.
+	const bank = board.getByRole('list', { name: 'Reminder bank' }).locator('..');
+	await expect(bank.getByRole('button', { name: 'End night', exact: true })).toBeVisible();
 	await expect(board.getByRole('button', { name: 'Start game', exact: true })).toHaveCount(0);
 });
 

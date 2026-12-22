@@ -22,8 +22,8 @@ describe('isQuiet', () => {
 });
 
 describe('quietLimits', () => {
-	it('cuts the data to under a third and halves the pictures a second', () => {
-		expect(quietLimits({ maxBitrate: 100_000, maxFramerate: 12 })).toEqual({
+	it('cuts the data by two fifths and halves the pictures a second', () => {
+		expect(quietLimits({ maxBitrate: 50_000, maxFramerate: 12 })).toEqual({
 			maxBitrate: 30_000,
 			maxFramerate: 6
 		});

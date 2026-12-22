@@ -29,23 +29,23 @@ static/data/       synced TPI data and icons (generated; see Data)
 
 ## Commands
 
-| Command                                          | What it does                                                                                                               |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                    | Vite dev server (no Worker)                                                                                                |
-| `npm run preview`                                | Build, then run the app and shared data Workers locally with `wrangler dev` on port 8787                                   |
-| `npm run check`                                  | svelte-check for the app, tsc for the Worker                                                                               |
-| `npm run lint`                                   | Prettier + ESLint (including module-boundary rules) + hex-colour check + rules coverage                                    |
-| `npm run icons`                                  | Regenerate the bundled icon modules after editing the icon catalogue                                                       |
-| `npm run test:unit -- --run`                     | Vitest (node + browser projects)                                                                                           |
-| `npm run test:e2e`                               | Playwright touch tests (phone + tablet)                                                                                    |
-| `npm run test:e2e:area -- <area>`                | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, scripts); CI runs each area as its own check   |
-| `npm run verify`                                 | check + lint + unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)                      |
-| `npm run sync:data`                              | Refresh TPI's data and icons in `static/data/` (see [Data](#data))                                                         |
-| `npm run bots -- <room code> [--players 15]`     | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                         |
-| `npm run scaffold:rules-tests`                   | Add missing character and jinx tests (see [Rules tests](#rules-tests))                                                     |
-| `npm run check:rules-coverage`                   | Fail if a character or jinx has no test file; count scenario todos                                                         |
-| `npm run export:setup-prep -- <file>`            | Write every character's setup preparation as JSON for review (from each rules file's `setupPrep`)                          |
-| `npm run export:reminder-placeholders -- <file>` | Write what every `:reminder:` in TPI's night text means as JSON for review (from each rules file's `reminderPlaceholders`) |
+| Command                                          | What it does                                                                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Vite dev server (no Worker)                                                                                                        |
+| `npm run preview`                                | Build, then run the app and shared data Workers locally with `wrangler dev` on port 8787                                           |
+| `npm run check`                                  | svelte-check for the app, tsc for the Worker                                                                                       |
+| `npm run lint`                                   | Prettier + ESLint (including module-boundary rules) + hex-colour check + rules coverage                                            |
+| `npm run icons`                                  | Regenerate the bundled icon modules after editing the icon catalogue                                                               |
+| `npm run test:unit -- --run`                     | Vitest (node + browser projects)                                                                                                   |
+| `npm run test:e2e`                               | Playwright touch tests (phone + tablet)                                                                                            |
+| `npm run test:e2e:area -- <area>`                | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, deployed, scripts); CI runs each area as its own check |
+| `npm run verify`                                 | check and lint side by side, then unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)           |
+| `npm run sync:data`                              | Refresh TPI's data and icons in `static/data/` (see [Data](#data))                                                                 |
+| `npm run bots -- <room code> [--players 15]`     | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                                 |
+| `npm run scaffold:rules-tests`                   | Add missing character and jinx tests (see [Rules tests](#rules-tests))                                                             |
+| `npm run check:rules-coverage`                   | Fail if a character or jinx has no test file; count scenario todos                                                                 |
+| `npm run export:setup-prep -- <file>`            | Write every character's setup preparation as JSON for review (from each rules file's `setupPrep`)                                  |
+| `npm run export:reminder-placeholders -- <file>` | Write what every `:reminder:` in TPI's night text means as JSON for review (from each rules file's `reminderPlaceholders`)         |
 
 If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRIGHT_CHROMIUM_PATH` to its executable instead of running `npx playwright install`.
 
