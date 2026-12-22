@@ -25,8 +25,10 @@
 	import { NO_RESTRICTIONS, STANDARD, type StackedPick } from '#lib/core/modes/index.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 	import {
 		loadScriptChoice,
+		ownGameFile,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
@@ -64,7 +66,6 @@
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
-		ownGameFileOf,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -148,7 +149,9 @@
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
 				const draft = readDraft();
-				if (draft.edition) edition = draft.edition as ScriptChoice;
+				// A game of one's own can be gone since, and its scripts with it.
+				if (draft.edition && (!draft.edition.startsWith(OWN_GAME) || ownGameFile(draft.edition)))
+					edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
 			}
 		}
@@ -230,6 +233,8 @@
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
+		// Another game's own script is no script of this one.
+		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
@@ -270,7 +275,7 @@
 	/** The game the Game drop-down names, for its About rows (Imposter has none). */
 	const chosenRuleset = $derived(rulesetById(game));
 	/** A game of one's own says what it is in its file. */
-	const ownFile = $derived(ownGameFileOf(game));
+	const ownFile = $derived(ownGameFile(game));
 	/** A source link's words: the site it is on. */
 	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
 	// The script preview says the chosen game's own words (Villagers, not Townsfolk).

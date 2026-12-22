@@ -15,7 +15,7 @@ import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts'
 import { electionFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { customGames, OWN } from './custom-games.svelte.ts';
+import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -255,7 +255,7 @@ export const electionPage = (id: string): string => resolve('/elections/[game]',
  * the app's, else a game of elections in this device's Library; none for any other game.
  */
 export function tableGame(id: string): TableGame | undefined {
-	const ownId = id.startsWith(OWN) ? id.slice(OWN.length) : undefined;
+	const ownId = id.startsWith(OWN_GAME) ? id.slice(OWN_GAME.length) : undefined;
 	const bundled = ownId === undefined ? BY_ID.get(id) : undefined;
 	if (bundled) return bundled;
 	const own = customGames.elections.find((game) => game.id === (ownId ?? id));

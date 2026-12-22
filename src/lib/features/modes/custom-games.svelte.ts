@@ -18,8 +18,11 @@ import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-games:v1';
 
-/** New game's value for a game of one's own is `own:<id>`, so it never meets a bundled one's. */
-export const OWN = 'own:';
+/**
+ * New game's value for a game of one's own is `own:<id>`, so it never meets a bundled one's, and
+ * `own:<id>:<script>` for a script it comes with (`script-choices.svelte.ts`).
+ */
+export const OWN_GAME = 'own:';
 
 /** Whether the app brings a game with this id, so no file may take it. */
 export const isBuiltInGame = (id: string): boolean =>

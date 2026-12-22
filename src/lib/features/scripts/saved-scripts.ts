@@ -51,6 +51,8 @@ export type ScriptSource =
 	| { kind: 'share'; code?: string }
 	/** One version of a campaign's script (Flesh and Bone): game `game` (from 1) of it. */
 	| { kind: 'campaign'; campaignId: string; game: number }
+	/** One of the scripts a game of one's own comes with (`GameFile.scripts`), by the game's name. */
+	| { kind: 'game'; name: string }
 	/** Downloaded from the Workshop: item `id`, as its version `workshopVersion` (src/lib/core/workshop/). */
 	| { kind: 'workshop'; id: string; workshopVersion: number };
 
@@ -138,6 +140,8 @@ export function describeSource(source: ScriptSource): string {
 		}
 		case 'botcscripts':
 			return t('scripts.from.botcscripts', { version: source.version });
+		case 'game':
+			return source.name;
 		case 'share':
 			return t('scripts.from.share');
 		case 'campaign':
