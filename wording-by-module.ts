@@ -85,8 +85,10 @@ export function wordingByModule(): Plugin {
 			};
 		},
 		transform(code, id) {
-			const file = path.relative(root, id.split('?')[0]);
-			if (!client || !file.startsWith('src/') || file.startsWith('src/lib/i18n/')) return null;
+			// `?` marks a part of a file, such as a component's styles.
+			if (!client || id.includes('?')) return null;
+			const file = path.relative(root, id);
+			if (!file.startsWith('src/') || file.startsWith('src/lib/i18n/')) return null;
 			const words = wordingNamed(code, all);
 			if (Object.keys(words).length === 0) return null;
 			byModule.set(file, words);
