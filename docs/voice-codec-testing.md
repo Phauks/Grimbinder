@@ -29,8 +29,9 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 - VP8 is selected only when every active video sender and receiver supports it. VP9-before-AV1
   is an experiment order, not a claim that VP9 is always faster or more efficient.
 - If no codec is common, the room disables video subscriptions and clients omit their video
-  transceiver. Audio continues on Opus. When membership or capabilities change, the room
-  recalculates the codec and connected clients renegotiate, allowing video to return.
+  transceiver. Audio continues on Opus. Clients also release local camera capture while no shared
+  video codec exists; when membership or capabilities restore a codec, renegotiation reacquires
+  the camera without reopening an already-live microphone.
 - If capability APIs are missing, the client advertises VP8 as its conservative baseline.
 - A no-common-codec state is represented explicitly; it must never be coerced to VP8.
 
@@ -120,6 +121,7 @@ Record the actual negotiated codec from `RTCPeerConnection.getStats()`, not just
 | Peer leaves or reconnects | Selection is recalculated without stale capability state |
 | Peer moves to a breakout | Source and destination rooms negotiate independently |
 | Codec restart fails | Audio remains available; video failure is visible and recoverable |
+| No common codec, then compatibility returns | Camera capture is released while video is unavailable and reacquired after renegotiation |
 
 Test Chromium, Firefox, and WebKit where supported, on representative desktop and physical mobile
 devices. Include older iOS Safari and lower-powered Android devices; advertised support alone does
