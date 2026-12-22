@@ -96,6 +96,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.scriptRules': 'Rules in a script',
+	'showcase.scriptRulesLine':
+		'Put rules on a script in Script builder. A game with that script has them on.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.categories': 'Categories',

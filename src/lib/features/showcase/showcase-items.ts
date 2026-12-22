@@ -264,6 +264,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/new' }
 			},
 			{
+				// Rules inside a script, on with it (2026-12-22).
+				id: 'script-rules',
+				icon: 'fabled',
+				title: 'showcase.scriptRules',
+				line: 'showcase.scriptRulesLine',
+				target: { page: '/build-script' }
+			},
+			{
 				// Version locking: each item on Latest or kept (2026-12-18).
 				id: 'updates',
 				icon: 'refresh',
