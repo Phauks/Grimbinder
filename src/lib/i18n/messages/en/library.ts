@@ -27,6 +27,7 @@ export const library = {
 	'library.kind.scripts': 'Scripts',
 	'library.kind.characters': 'Characters',
 	'library.kind.collections': 'Character Collections',
+	'library.kind.bundles': 'Collections',
 	'library.kind.modes': 'Game modes',
 	'library.kind.rules': 'Special rules',
 	'library.kind.art': 'Art packs',
@@ -37,6 +38,7 @@ export const library = {
 	'library.kindName.script': 'Script',
 	'library.kindName.character': 'Character',
 	'library.kindName.collection': 'Character Collection',
+	'library.kindName.bundle': 'Collection',
 	'library.kindName.mode': 'Game mode',
 	'library.kindName.rule': 'Special rule',
 	'library.kindName.art': 'Art pack',
@@ -62,6 +64,9 @@ export const library = {
 		other: '{count} characters were deleted from the Character builder.'
 	},
 	'library.deleteCollection': 'Delete collection',
+	'library.deleteBundleBody':
+		'{name} is deleted from your Library. The items in it stay where they are.',
+	'library.removeFromBundle': 'Remove {name}',
 	'library.deleteCollectionConfirm': 'Delete collection?',
 	'library.deleteCollectionBody': '{name} is deleted. Its characters stay where they are.',
 	'library.editCharacter': 'Edit character',

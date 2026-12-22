@@ -97,6 +97,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.collections': 'Collections',
+	'showcase.collectionsLine':
+		'Workshop items kept together. Subscribe to one to get everything in it.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',

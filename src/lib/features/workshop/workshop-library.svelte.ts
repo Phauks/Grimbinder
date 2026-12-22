@@ -39,8 +39,10 @@ import {
 	recentScripts,
 	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
+import type { BundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { bundles } from './bundles.svelte.ts';
 import { DOWNLOADS_KEY as KEY } from './workshop-downloads.ts';
 
 /** What this device downloaded: by item id, its version and where it went. */
@@ -225,6 +227,11 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		has: (ref) => characterCollections.get(ref) !== undefined,
 		save: (file, { previous }) => saveCollection(file, previous)
 	},
+	bundle: {
+		has: (ref) => bundles.get(ref) !== undefined,
+		// Kept by its item, apart from the user's own; what it holds downloads as its needs.
+		save: (file, { download }) => bundles.subscribe(download.id, file as BundleFile)
+	},
 	'art-pack': {
 		has: (ref) => characterArt.pack(ref) !== undefined,
 		save: (file) => saveArt(file),
@@ -323,6 +330,15 @@ export function setKept(id: string, kept: boolean): void {
 	const entry = downloads[id];
 	if (!entry) return;
 	downloads = { ...downloads, [id]: { ...entry, kept: kept || undefined } };
+	writeStored(KEY, downloads);
+}
+
+/** Stops a collection's updates; what it brought stays in the Library (Trevor, 2026-12-18). */
+export function unsubscribe(id: string): void {
+	const entry = downloads[id];
+	if (entry?.kind !== 'bundle') return;
+	bundles.remove(entry.ref);
+	downloads = Object.fromEntries(Object.entries(downloads).filter(([other]) => other !== id));
 	writeStored(KEY, downloads);
 }
 

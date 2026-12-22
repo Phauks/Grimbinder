@@ -322,3 +322,25 @@ describe('backgrounds', () => {
 		).toBeUndefined();
 	});
 });
+
+describe('collections of items', () => {
+	const held = { id: 'abcdefghij', kind: 'script', name: 'First script' };
+	const bundle = {
+		...mode,
+		kind: 'bundle',
+		game: undefined,
+		tags: [],
+		needs: [held.id],
+		file: { id: 'starter', name: 'Starter night', items: [held] }
+	};
+	it('needs just what it holds, and counts it', () => {
+		expect(readPublish(bundle)?.needs).toEqual([held.id]);
+		expect(itemFacets('bundle', bundle.file)).toEqual({ count: 1 });
+		expect(readPublish({ ...bundle, needs: [] })).toBeUndefined();
+	});
+	it('publishes with something in it', () => {
+		expect(
+			readPublish({ ...bundle, needs: [], file: { ...bundle.file, items: [] } })
+		).toBeUndefined();
+	});
+});

@@ -42,9 +42,20 @@
 		about?: string;
 		/** The game it is for; left out for a game. */
 		game?: string;
+		/** The Workshop items it needs, which download with it. */
+		needs?: string[];
 	}
 
-	let { open = $bindable(), kind, itemKey, file, name, about = '', game }: Props = $props();
+	let {
+		open = $bindable(),
+		kind,
+		itemKey,
+		file,
+		name,
+		about = '',
+		game,
+		needs = []
+	}: Props = $props();
 
 	let title = $state('');
 	let description = $state('');
@@ -108,7 +119,7 @@
 				tags,
 				notes: notes.trim(),
 				listed,
-				needs: [],
+				needs,
 				file: signedFile(file)
 			});
 			open = false;

@@ -118,6 +118,7 @@ import ph_gear_six_thin from '~icons/ph/gear-six-thin';
 import ph_ghost_thin from '~icons/ph/ghost-thin';
 import ph_git_diff_thin from '~icons/ph/git-diff-thin';
 import ph_globe_thin from '~icons/ph/globe-thin';
+import ph_grid_four_thin from '~icons/ph/grid-four-thin';
 import ph_hammer_thin from '~icons/ph/hammer-thin';
 import ph_hand_arrow_up_thin from '~icons/ph/hand-arrow-up-thin';
 import ph_hand_coins_thin from '~icons/ph/hand-coins-thin';
@@ -237,6 +238,7 @@ import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
 import ph_squares_four_thin from '~icons/ph/squares-four-thin';
+import ph_stack_thin from '~icons/ph/stack-thin';
 import ph_stamp_thin from '~icons/ph/stamp-thin';
 import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
@@ -405,6 +407,7 @@ const icons: IconMap = {
 	'ph:ghost-thin': ph_ghost_thin,
 	'ph:git-diff-thin': ph_git_diff_thin,
 	'ph:globe-thin': ph_globe_thin,
+	'ph:grid-four-thin': ph_grid_four_thin,
 	'ph:hammer-thin': ph_hammer_thin,
 	'ph:hand-arrow-up-thin': ph_hand_arrow_up_thin,
 	'ph:hand-coins-thin': ph_hand_coins_thin,
@@ -524,6 +527,7 @@ const icons: IconMap = {
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,
 	'ph:squares-four-thin': ph_squares_four_thin,
+	'ph:stack-thin': ph_stack_thin,
 	'ph:stamp-thin': ph_stamp_thin,
 	'ph:star-thin': ph_star_thin,
 	'ph:star-half-thin': ph_star_half_thin,

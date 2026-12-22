@@ -1,0 +1,18 @@
+/** Every kind of file people share, as the Workshop and the Library name them. */
+export const SHARED_KINDS = [
+	'game',
+	'game-mode',
+	'special-rule',
+	'script',
+	'character',
+	'collection',
+	'bundle',
+	'art-pack',
+	'background',
+	'sound-pack',
+	'achievements',
+	'laurel',
+	'info-tokens',
+	'connector'
+] as const;
+export type SharedKind = (typeof SHARED_KINDS)[number];

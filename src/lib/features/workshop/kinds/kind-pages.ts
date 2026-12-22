@@ -9,6 +9,8 @@ import CardsSection from './CardsSection.svelte';
 import ConnectorSection from './ConnectorSection.svelte';
 import BackgroundSection from './BackgroundSection.svelte';
 import { BackgroundView } from './background-view.svelte.ts';
+import { bundleFacts } from './bundle-facts.ts';
+import BundleSection from './BundleSection.svelte';
 import type { KindPage } from './kind-view.ts';
 import LaurelSection from './LaurelSection.svelte';
 import { LaurelView } from './laurel-view.svelte.ts';
@@ -22,6 +24,7 @@ export const KIND_PAGES: Readonly<Record<WorkshopKind, KindPage>> = {
 	script: { playable: true },
 	character: {},
 	collection: {},
+	bundle: { subscribes: true, facts: bundleFacts, below: BundleSection },
 	'art-pack': {},
 	background: { view: () => new BackgroundView(), above: BackgroundSection },
 	'sound-pack': { view: () => new SoundView(), above: SoundsSection },

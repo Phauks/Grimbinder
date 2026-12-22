@@ -46,6 +46,7 @@
 		script: 'script',
 		character: 'buildCharacter',
 		collection: 'players',
+		bundle: 'bundle',
 		mode: 'buildMode',
 		rule: 'specialRule',
 		art: 'appearance',

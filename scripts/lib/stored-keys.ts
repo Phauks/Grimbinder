@@ -131,6 +131,14 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'how each game was last played on this device'
 	},
+	'grim-games:bundles:v1': {
+		home: 'device',
+		why: 'collections of Workshop items, on this device until Workshop items sync'
+	},
+	'grim-games:workshop:contents:v1': {
+		home: 'device',
+		why: "how a collection's items show on this screen"
+	},
 	'grim-games:connectors:library:v1': {
 		home: 'device',
 		why: 'connectors added from the Workshop, on this device until Workshop items sync'

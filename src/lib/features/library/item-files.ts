@@ -1,35 +1,44 @@
 /**
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
- * collections format, a mode or rule file, an art pack, an achievements set, a laurel or an info
- * token set.
+ * collections format, a mode or rule file, an art pack, an achievements set, a laurel, an info
+ * token set or a collection of Workshop items.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { achievementsAt, achievementsItems, achievementsJson } from './achievement-items.ts';
 import { artAt, artItems, artJson } from './art-items.ts';
 import { laurelAt, laurelItems, laurelJson } from './laurel-items.ts';
+import { bundleAt, bundleItems, bundleJson } from './bundle-items.ts';
 import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
-export { achievementsAt, artAt, cardSetAt, laurelAt, modeAt };
+export { achievementsAt, artAt, bundleAt, cardSetAt, laurelAt, modeAt };
 
-/** Whether `key` names a mode, rule, art pack, achievements set, laurel or info token set here. */
+/** Whether `key` names a mode, rule, art pack, achievements set, laurel, info token set or collection here. */
 export const storeItemAt = (key: string | undefined): boolean =>
-	!!(modeAt(key) || artAt(key) || achievementsAt(key) || laurelAt(key) || cardSetAt(key));
+	!!(
+		modeAt(key) ||
+		artAt(key) ||
+		achievementsAt(key) ||
+		laurelAt(key) ||
+		cardSetAt(key) ||
+		bundleAt(key)
+	);
 
 /**
- * The game modes, special rules, art packs, achievements sets, laurels and info token sets added
- * on this device, as Library items.
+ * The game modes, special rules, art packs, achievements sets, laurels, info token sets and
+ * collections on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
 	...artItems(),
 	...achievementsItems(),
 	...laurelItems(),
-	...cardSetItems()
+	...cardSetItems(),
+	...bundleItems()
 ];
 
 /** The file for the item at `key`, or undefined when it isn't one of these (or is gone). */
@@ -46,6 +55,8 @@ export function itemJson(key: string): unknown {
 	if (set) return achievementsJson(set);
 	const laurel = laurelAt(key);
 	if (laurel) return laurelJson(laurel);
+	const bundle = bundleAt(key);
+	if (bundle) return bundleJson(bundle);
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);
 }

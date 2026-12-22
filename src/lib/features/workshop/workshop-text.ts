@@ -32,6 +32,11 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 	script: { icon: 'script' },
 	character: { icon: 'buildCharacter' },
 	collection: { icon: 'players' },
+	bundle: {
+		icon: 'bundle',
+		countLabel: () => t('workshop.fact.items'),
+		countText: (count) => t('workshop.itemCount', { count })
+	},
 	'art-pack': { icon: 'appearance' },
 	background: { icon: 'boardSettings' },
 	'sound-pack': {
