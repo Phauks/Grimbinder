@@ -57,14 +57,6 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(library.people).toEqual([STORYTELLER, 'cal', 'ben', 'dee']);
 	});
 
-	it('names no Town and no Storyteller in a room that has none (a party game, the Room)', () => {
-		const party = { ...source, noStoryteller: true, canSpectatorChat: true, privateTo: [] };
-		const [room, spectators] = conversationsOf(party);
-		expect([room.title, room.subtitle]).toEqual(['Room', 'Everyone in this room']);
-		expect(room.people).toEqual(['ben', 'dee']);
-		expect([spectators.subtitle, spectators.people]).toEqual(['Everyone watching', []]);
-	});
-
 	it('has no room chat in a game without typed chat, and a spectators chat only for them', () => {
 		const off = { ...DEFAULT_COMMUNICATION.day, chat: 'off' as const };
 		const silent = { ...view, communication: { ...view.communication, day: off, night: off } };
@@ -74,5 +66,13 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 		expect(conversationsOf({ ...source, canSpectatorChat: true }).map((c) => c.id)).toContain(
 			'spectators'
 		);
+	});
+
+	it('names no Town and no Storyteller in a room that has none (a party game, the Room)', () => {
+		const party = { ...source, noStoryteller: true, canSpectatorChat: true, privateTo: [] };
+		const [room, spectators] = conversationsOf(party);
+		expect([room.title, room.subtitle]).toEqual(['Room', 'Everyone in this room']);
+		expect(room.people).toEqual(['ben', 'dee']);
+		expect([spectators.subtitle, spectators.people]).toEqual(['Everyone watching', []]);
 	});
 });

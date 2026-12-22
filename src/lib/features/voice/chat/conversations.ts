@@ -82,12 +82,11 @@ function inCall(source: ChatSource): boolean {
 /** The room chat's title and who reads it, from where this device's words go. */
 function roomTitle(source: ChatSource): { title: string; subtitle: string } {
 	if (inCall(source)) return { title: t('voice.chat.call'), subtitle: t('voice.chat.callWho') };
-	if (source.noStoryteller)
-		return { title: t('voice.chat.room'), subtitle: t('voice.chat.roomWho') };
 	const here = source.view?.here ?? TOWN;
 	const room = source.view?.rooms.find((r) => r.id === here);
-	return room
-		? { title: room.name, subtitle: t('voice.chat.roomWho') }
+	if (room) return { title: room.name, subtitle: t('voice.chat.roomWho') };
+	return source.noStoryteller
+		? { title: t('voice.chat.room'), subtitle: t('voice.chat.roomWho') }
 		: { title: t('voice.call.town'), subtitle: t('voice.chat.townWho') };
 }
 
