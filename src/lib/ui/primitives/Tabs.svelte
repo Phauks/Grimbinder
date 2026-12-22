@@ -64,8 +64,8 @@
 		 */
 		toggle?: { label: string; icon: IconSlot; pressed: boolean; onToggle: () => void };
 		/**
-		 * Bottom bar only: something to use, not a tab, in the middle of the bar, with a tab's
-		 * share of its width (the call's Talk).
+		 * Bottom bar only: two buttons to use, not tabs, in the middle of the bar, with two tabs'
+		 * share of its width (the call's microphone and camera).
 		 */
 		middle?: Snippet;
 		/**
@@ -273,7 +273,7 @@
 				{#if toggle && bottom}<span class="face" data-toggle
 						><span class="tab-icon"><Icon name={toggle.icon} /></span>{toggle.label}</span
 					>{/if}
-				{#if middle && bottom}<span class="more" data-middle></span>{/if}
+				{#if middle && bottom}<span class="middle-size" data-middle></span>{/if}
 				<span class="more" data-more></span>
 			</div>
 		</div>
@@ -367,13 +367,17 @@
 		min-width: var(--tap-target);
 	}
 	.middle-room {
-		flex: 1 1 0;
-		min-width: var(--tap-target);
+		flex: 2 1 0;
+		min-width: calc(2 * var(--tap-target));
 	}
 	.middle {
 		position: absolute;
 		top: var(--space-1);
 		bottom: env(safe-area-inset-bottom);
+	}
+	.middle-size {
+		flex: none;
+		width: calc(2 * var(--tap-target));
 	}
 	.more {
 		flex: none;
