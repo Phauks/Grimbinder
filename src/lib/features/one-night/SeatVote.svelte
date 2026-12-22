@@ -14,19 +14,23 @@
 		/** Whom they voted for so far. */
 		vote?: number;
 		onvote: (seat: number) => void;
+		/** A seat no one may vote for (A Fake Artist's Question Master). */
+		spared?: number;
+		/** What the vote asks, in place of One Night's words. */
+		question?: string;
 	}
 
-	let { players, seat, vote, onvote }: Props = $props();
+	let { players, seat, vote, onvote, spared, question = t('one-night.voteFor') }: Props = $props();
 	let chosen = $state('');
 	const options = $derived(
-		players.flatMap((name, s) => (s === seat ? [] : [{ value: String(s), label: name }]))
+		players.flatMap((name, s) =>
+			s === seat || s === spared ? [] : [{ value: String(s), label: name }]
+		)
 	);
 </script>
 
 <p class="lead">
-	{vote === undefined
-		? t('one-night.voteFor')
-		: t('one-night.yourVote', { name: players[vote] ?? '' })}
+	{vote === undefined ? question : t('one-night.yourVote', { name: players[vote] ?? '' })}
 </p>
 <ChoiceGroup
 	label={t('one-night.vote')}
