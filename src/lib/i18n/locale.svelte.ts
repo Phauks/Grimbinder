@@ -19,19 +19,19 @@ import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
-const STORAGE_KEY = 'grim-games:locale:v1';
+export const LOCALE_KEY = 'grim-games:locale:v1';
 
 /** What the user picked: a locale, or "device" to follow the device's languages. */
 export type LocaleChoice = LocaleId | 'device';
 
 function readChoice(): LocaleChoice {
-	const raw = readStoredText(STORAGE_KEY);
+	const raw = readStoredText(LOCALE_KEY);
 	return isLocaleId(raw) ? raw : 'device';
 }
 
 function writeChoice(choice: LocaleChoice): void {
 	// Storage blocked: the choice still applies for this visit.
-	writeStoredText(STORAGE_KEY, choice === 'device' ? undefined : choice);
+	writeStoredText(LOCALE_KEY, choice === 'device' ? undefined : choice);
 }
 
 function deviceLocale(): LocaleId {

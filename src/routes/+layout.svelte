@@ -41,7 +41,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.ts';
+	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';

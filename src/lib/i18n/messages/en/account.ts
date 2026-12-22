@@ -98,6 +98,14 @@ export const account = {
 		one: '{count} campaign or game record',
 		other: '{count} campaigns and game records'
 	},
+	'account.firstSync.library-item': {
+		one: '{count} character, info token or other Library item',
+		other: '{count} characters, info tokens and other Library items'
+	},
+	'account.firstSync.notes': {
+		one: 'Player notes for {count} script',
+		other: 'Player notes for {count} scripts'
+	},
 	'account.sync.gameTwice': 'A game changed on two devices',
 	'account.sync.gameTwiceDetail': 'Both versions are kept in your saved games.',
 	'account.sync.otherDevice': '{name} (other device)',

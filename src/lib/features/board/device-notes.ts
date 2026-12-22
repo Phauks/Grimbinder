@@ -18,6 +18,7 @@ import {
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
 import { isEmptyMap, parseRoomMap, type RoomMap } from '#lib/ui/seating/room-map.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /**
  * Earlier builds kept names used before on this device, offered when naming a seat. Only the
@@ -116,7 +117,7 @@ export const seatLayouts = {
 	}
 };
 
-const ROOM_MAP_KEY = 'grim-games:room-map:v2';
+export const ROOM_MAP_KEY = 'grim-games:room-map:v2';
 
 /**
  * The room map last arranged on this device: a new game starts in it, so every seat with a
@@ -125,22 +126,17 @@ const ROOM_MAP_KEY = 'grim-games:room-map:v2';
 export const roomMaps = {
 	/** Keeps `map` (an empty one forgets it) as the room the next game starts in. */
 	remember(map: RoomMap): void {
-		try {
-			if (isEmptyMap(map)) globalThis.localStorage?.removeItem(ROOM_MAP_KEY);
-			else globalThis.localStorage?.setItem(ROOM_MAP_KEY, JSON.stringify(map));
-		} catch {
-			// Storage full or blocked: the next game starts without the map.
-		}
+		this.show(isEmptyMap(map) ? undefined : map);
+	},
+	/** The room as the account has it (profile-sync.svelte.ts), or none. */
+	show(map: RoomMap | undefined): void {
+		// Storage full or blocked: the next game starts without the map.
+		writeStored(ROOM_MAP_KEY, map);
 	},
 	/** The remembered room, read fresh: undefined when there is none (New game's Room map row). */
 	read(): RoomMap | undefined {
-		try {
-			const raw = globalThis.localStorage?.getItem(ROOM_MAP_KEY);
-			const map = raw ? parseRoomMap(JSON.parse(raw)) : undefined;
-			return map && !isEmptyMap(map) ? map : undefined;
-		} catch {
-			return undefined;
-		}
+		const map = parseRoomMap(readStored(ROOM_MAP_KEY));
+		return map && !isEmptyMap(map) ? map : undefined;
 	},
 	/** Starts the new game `gameId` in the remembered room, each seat with a spot on it. */
 	startIn(gameId: GameId): void {

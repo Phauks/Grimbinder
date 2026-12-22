@@ -577,6 +577,7 @@ test(
 		// The new account gets the device's settings shortly after sign-in; an import planned
 		// before then counts them as new too (CI flake, 2026-10-26 and 27).
 		await expect.poll(() => profileDocCount(second, 'settings')).toBe(1);
+		await expect.poll(() => profileDocCount(second, 'profile')).toBe(1);
 		const importOnce = async () => {
 			await second.locator('input[type="file"][aria-label="Import data"]').setInputFiles(file);
 			return second.getByRole('alertdialog', { name: 'Import data' });
@@ -584,15 +585,15 @@ test(
 		let dialog = await importOnce();
 		const plan = dialog.getByTestId('import-plan');
 		await expect(plan.getByRole('row', { name: 'Items to add' })).toContainText('1');
-		// Each account starts with its first device's settings (Trevor, 2026-11-09); both are the
-		// app's defaults, so they are already there.
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('1');
+		// Each account starts with its first device's settings (Trevor, 2026-11-09) and choices, here
+		// the answer about the Storyteller's sounds every test starts with, so both are already there.
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
 		await dialog.getByRole('button', { name: 'Confirm' }).tap();
 		await expect.poll(() => profileScriptNames(second)).toEqual(['Storm Front']);
 
 		// The same file again has nothing to add.
 		dialog = await importOnce();
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('3');
 		await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		await other.close();
 	}

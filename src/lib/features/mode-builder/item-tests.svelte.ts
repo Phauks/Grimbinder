@@ -7,19 +7,28 @@
  */
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
-const KEY = 'grim-games:item-tests:v1';
+export const ITEM_TESTS_KEY = 'grim-games:item-tests:v1';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
 
 let byId = $state.raw<Record<string, unknown>>(
-	readParsed(KEY, (raw) => (isObject(raw) ? raw : {}))
+	readParsed(ITEM_TESTS_KEY, (raw) => (isObject(raw) ? raw : {}))
 );
 
 export const itemTests = {
 	/** An item's tests file, or undefined when it has none. */
 	of(id: string): unknown {
 		return Object.hasOwn(byId, id) ? byId[id] : undefined;
+	},
+	/** Every tests file, by its item's id. */
+	get all(): Readonly<Record<string, unknown>> {
+		return byId;
+	},
+	/** Shows the account's tests files (library-items-sync.svelte.ts). */
+	show(next: Record<string, unknown>) {
+		byId = next;
+		writeStored(ITEM_TESTS_KEY, next);
 	},
 	/** Keeps an item's tests file; undefined removes it. */
 	set(id: string, tests: unknown) {
@@ -28,6 +37,6 @@ export const itemTests = {
 		else next[id] = tests;
 		byId = next;
 		// Storage blocked: the tests stay for this visit only.
-		writeStored(KEY, next);
+		writeStored(ITEM_TESTS_KEY, next);
 	}
 };

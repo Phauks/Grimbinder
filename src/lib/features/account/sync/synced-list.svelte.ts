@@ -7,19 +7,24 @@
  * - The first time an account signs in here, the first sign-in sheet offers this device's items:
  *   yes adds them to the account, no keeps them aside (`setAsideKey`) and shows the account's.
  * - After that the device shows the account's list, in this device's order, and sends its own
- *   changes (`changed`). An item from a newer build stops the whole list following until this
- *   build can read it, so nothing it can't read is overwritten.
+ *   changes: as they are made (`changed`), or, for those made offline or before the account was
+ *   checked, once it can (`list-book.ts`). An item from a newer build stops the whole list
+ *   following until this build can read it, so nothing it can't read is overwritten.
+ *
+ * `syncedList` is for a list every page loads anyway; one whose code is only wanted once
+ * someone is signed in registers its kind with `lazyList` and follows with `followList`.
  */
 import { untrack } from 'svelte';
 import { linkedTo, markLinked } from '#lib/features/library/library-sync.ts';
-import { writeStored } from '#lib/ui/stored.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { account } from '../account.svelte.ts';
 import type { DocKind, ProfileDoc } from '../account-protocol.ts';
 import { firstSignIn } from '../first-sign-in.svelte.ts';
+import { bookOf, changesSince, parseBook, signature, type ListBook } from './list-book.ts';
 import type { ConflictRules } from './outbox.ts';
 import { accountSync } from './sync.svelte.ts';
 
-export interface SyncedListOptions<T> {
+export interface FollowOptions<T> {
 	kind: DocKind;
 	/** Accounts this device's list has joined. */
 	linkedKey: string;
@@ -31,11 +36,10 @@ export interface SyncedListOptions<T> {
 	toBody(item: T): unknown;
 	/**
 	 * The item in a document body; undefined when only a newer build can read it, null when it is
-	 * in an old format no build reads any more, which is left alone and never shown.
+	 * in a format this build doesn't read, which is left alone and never shown. `id` is the
+	 * document's, which a copy kept from a conflict has of its own.
 	 */
-	fromBody(body: unknown): T | undefined | null;
-	/** How both devices changing one item is settled (outbox.ts). */
-	conflict?: ConflictRules;
+	fromBody(body: unknown, id: string): T | undefined | null;
 	/** The list on this device now. */
 	current(): readonly T[];
 	/** Shows and stores the account's list here; never sent back. */
@@ -44,6 +48,18 @@ export interface SyncedListOptions<T> {
 	aside?(items: readonly T[]): unknown;
 	/** False while this device's stored list is from a newer build: it is left alone. */
 	writable?(): boolean;
+	/** Whether the first sign-in sheet counts and asks about the item; every one, by default. */
+	asked?(item: T): boolean;
+	/**
+	 * Whether an item both this device and the account have when they join is put together by the
+	 * kind's `merge`; without it the account's is shown.
+	 */
+	mergeOnJoin?: boolean;
+}
+
+export interface SyncedListOptions<T> extends FollowOptions<T> {
+	/** How both devices changing one item is settled (outbox.ts). */
+	conflict?: ConflictRules;
 }
 
 export interface SyncedList<T> {
@@ -51,51 +67,114 @@ export interface SyncedList<T> {
 	changed(before: readonly T[], next: readonly T[]): void;
 	/** This device's items the account doesn't have (the first sign-in sheet's count). */
 	offerCount(): number;
+	/** The sheet's yes: this device's items join the account. */
+	upload(): void;
+	/** The sheet's no: this device's items are kept aside and the account's shown. */
+	skip(): void;
 }
+
+const bookKey = (kind: DocKind) => `grim-games:list-sync:v1:${kind}`;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Registers the list's kind and follows the account. */
 export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
+	accountSync.register(o.kind, o.conflict);
+	const list = followList(o);
+	firstSignIn.register(o.kind, {
+		count: async () => list.offerCount(),
+		upload: async () => list.upload(),
+		skip: async () => list.skip()
+	});
+	return list;
+}
+
+/** Follows the account for a kind already registered. */
+export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 	const writable = () => o.writable?.() ?? true;
 	/** Changes made here that the account's copy on this device doesn't show yet. */
 	let pending = $state(0);
 
-	accountSync.register(o.kind, o.conflict);
+	const state = (item: T) => ({ id: o.docId(item), sig: signature(o.toBody(item)) });
+
+	const refused = (item: T) => accountSync.refused(o.kind, o.docId(item));
+
+	const readBook = () => parseBook(readStored(bookKey(o.kind)));
+	function writeBook(book: ListBook): void {
+		// Storage blocked: the account's list is shown as it is, as before the book was kept.
+		if (!same(readBook(), book)) writeStored(bookKey(o.kind), book);
+	}
 
 	const fromDoc = (doc: ProfileDoc): T | undefined | null => {
-		const item = o.fromBody(doc.body);
+		const item = o.fromBody(doc.body, doc.id);
 		if (item === undefined || item === null) return item;
-		return o.docId(item) === doc.id ? item : undefined;
+		return o.docId(item) === doc.id ? item : null;
 	};
 
-	/** The account's items, or undefined while one is from a newer build. */
-	function theirs(): T[] | undefined {
-		const items = accountSync.docs(o.kind).map(fromDoc);
-		if (items.includes(undefined)) return undefined;
-		return items.filter((item) => item !== null && item !== undefined);
+	/** The account's items and their revisions, or undefined while one is from a newer build. */
+	function theirDocs(): { item: T; rev: number }[] | undefined {
+		const docs: { item: T; rev: number }[] = [];
+		for (const doc of accountSync.docs(o.kind)) {
+			const item = fromDoc(doc);
+			if (item === undefined) return undefined;
+			if (item !== null) docs.push({ item, rev: doc.rev });
+		}
+		return docs;
 	}
+	const theirs = (): T[] | undefined => theirDocs()?.map((doc) => doc.item);
 
 	function mine(account: readonly T[]): T[] {
 		const ids = account.map(o.docId);
 		return o.current().filter((item) => !ids.includes(o.docId(item)));
 	}
 
-	function push(id: string, item: T | undefined): void {
+	/** Items both have and that differ, for a kind that merges them on joining. */
+	function clashes(account: readonly T[]): T[] {
+		if (!o.mergeOnJoin) return [];
+		const theirs = new Map(account.map((item) => [o.docId(item), state(item).sig]));
+		return o.current().filter((item) => {
+			const { id, sig } = state(item);
+			return theirs.has(id) && theirs.get(id) !== sig;
+		});
+	}
+
+	/** Each item as last sent this visit, so one the account reads otherwise isn't sent forever. */
+	const sent: Record<string, string> = {};
+
+	function push(id: string, item: T | undefined, baseRev?: number): void {
 		pending++;
-		const sent =
+		if (item !== undefined) sent[id] = state(item).sig;
+		const queued =
 			item === undefined
 				? accountSync.remove(o.kind, id)
-				: accountSync.save(o.kind, id, o.toBody(item));
-		void sent.finally(() => pending--);
+				: accountSync.save(o.kind, id, o.toBody(item), baseRev);
+		void queued.finally(() => pending--);
+	}
+
+	/** Notes that this device now shows the account's list. */
+	function agree(userId: string): void {
+		const docs = theirDocs() ?? [];
+		writeBook(
+			bookOf(
+				userId,
+				o.current().map(state),
+				docs.map(({ item, rev }) => ({ id: o.docId(item), rev }))
+			)
+		);
 	}
 
 	function join(userId: string): void {
 		const account = theirs();
 		if (!account) return;
 		const extra = mine(account);
-		for (const item of extra) push(o.docId(item), item);
-		o.show([...extra, ...account]);
+		const both = clashes(account);
+		// Made on no revision of the account's, so the account answers with its own to merge.
+		for (const item of [...extra, ...both]) push(o.docId(item), item, 0);
+		const ours = both.map(o.docId);
+		// Until they are merged, this device's stay.
+		o.show([...extra, ...both, ...account.filter((item) => !ours.includes(o.docId(item)))]);
 		markLinked(o.linkedKey, userId);
+		agree(userId);
 	}
 
 	function setAside(userId: string): void {
@@ -105,16 +184,40 @@ export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
 			return;
 		o.show(account);
 		markLinked(o.linkedKey, userId);
+		agree(userId);
 	}
 
 	function offerCount(): number {
 		const account = theirs();
-		return account ? mine(account).length : 0;
+		if (!account) return 0;
+		return [...mine(account), ...clashes(account)].filter((item) => o.asked?.(item) ?? true).length;
+	}
+
+	/** Sends what was changed here while the account couldn't be told; whether there was any. */
+	function catchUp(userId: string, docs: readonly { item: T; rev: number }[]): boolean {
+		const book = readBook();
+		if (book?.user !== userId || !writable()) return false;
+		// One the account refused waits for its next change here, or the next visit.
+		const here = o.current().filter((item) => !refused(item));
+		const { save, remove } = changesSince(
+			book,
+			here.map(state),
+			docs.map(({ item, rev }) => ({ ...state(item), rev }))
+		);
+		if (book.gone) writeBook({ user: book.user, items: book.items });
+		const fresh = here.flatMap((item) => {
+			const { id, sig } = state(item);
+			const change = sent[id] === sig ? undefined : save.find((s) => s.id === id);
+			return change ? [{ ...change, item }] : [];
+		});
+		for (const { id, item, baseRev } of fresh) push(id, item, baseRev);
+		for (const id of remove) push(id, undefined);
+		return fresh.length + remove.length > 0;
 	}
 
 	function follow(userId: string, pulled: boolean): void {
-		const account = theirs();
-		if (!account) return;
+		const docs = theirDocs();
+		if (!docs) return;
 		if (!linkedTo(o.linkedKey, userId)) {
 			if (!pulled) return;
 			// Something to add waits for the first sign-in sheet's answer (Accounts, 2026-10-19).
@@ -122,6 +225,8 @@ export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
 			join(userId);
 			return;
 		}
+		// Runs again once those are queued, with them in the account's list.
+		if (catchUp(userId, docs)) return;
 		const here = o.current();
 		// Items this device has keep their order; new ones go after them.
 		const order = here.map(o.docId);
@@ -129,8 +234,13 @@ export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
 			const at = order.indexOf(o.docId(item));
 			return at < 0 ? Infinity : at;
 		};
-		const next = [...account].sort((a, b) => place(a) - place(b));
+		// One the account refused, such as a character with too large a picture, stays as it is here.
+		const kept = here.filter(refused);
+		const next = [...docs.map((doc) => doc.item).filter((item) => !refused(item)), ...kept].sort(
+			(a, b) => place(a) - place(b)
+		);
 		if (!same(next, here)) o.show(next);
+		agree(userId);
 	}
 
 	if (typeof window !== 'undefined') {
@@ -147,36 +257,34 @@ export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
 		});
 	}
 
-	firstSignIn.register(o.kind, {
-		async count() {
-			return offerCount();
-		},
-		async upload() {
-			if (account.user) join(account.user.id);
-		},
-		async skip() {
-			if (account.user) setAside(account.user.id);
-		}
-	});
+	/** Remembers deletes made while nobody is signed in, for the account this list follows. */
+	function noteGone(gone: readonly string[]): void {
+		const book = readBook();
+		const known = gone.filter((id) => book?.items[id]);
+		if (book && known.length > 0) writeBook({ ...book, gone: [...(book.gone ?? []), ...known] });
+	}
 
 	return {
 		offerCount,
+		upload() {
+			if (account.user) join(account.user.id);
+		},
+		skip() {
+			if (account.user) setAside(account.user.id);
+		},
 		changed(before, next) {
 			const user = account.user;
+			const kept = next.map(o.docId);
+			const gone = before.map(o.docId).filter((id) => !kept.includes(id));
+			if (!user) return noteGone(gone);
 			// Before this device has joined the account, its changes stay here.
-			if (!user || !linkedTo(o.linkedKey, user.id) || !writable() || !accountSync.enabled(o.kind)) {
-				return;
-			}
+			if (!linkedTo(o.linkedKey, user.id) || !writable() || !accountSync.enabled(o.kind)) return;
 			const was = (id: string) => before.find((item) => o.docId(item) === id);
 			for (const item of next) {
 				const id = o.docId(item);
-				if (!same(was(id), item)) push(id, item);
+				if (!same(was(id), item)) push(id, item, readBook()?.items[id]?.rev);
 			}
-			const kept = next.map(o.docId);
-			for (const item of before) {
-				const id = o.docId(item);
-				if (!kept.includes(id)) push(id, undefined);
-			}
+			for (const id of gone) push(id, undefined);
 		}
 	};
 }

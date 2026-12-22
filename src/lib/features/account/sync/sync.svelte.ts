@@ -7,11 +7,11 @@
  * Features register their kind, read `docs(kind)`, and call `save` or `remove`; they never
  * talk to the server themselves. Each kind can be switched off in Settings > Data.
  */
-/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps here are working copies; what the
+/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Set here are working copies; what the
    UI reads is `visible`, replaced whole on every change ($state.raw). */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, accountApi } from '../account-api.ts';
-import type { DocKind, ProfileDoc } from '../account-protocol.ts';
+import { MAX_DOC_BYTES, type DocKind, type ProfileDoc } from '../account-protocol.ts';
 import { account } from '../account.svelte.ts';
 import {
 	collapse,
@@ -48,6 +48,8 @@ let stored = new Map<string, ProfileDoc>();
 let outbox = new Map<string, OutboxEntry>();
 /** Each item's revisions that came from this device this visit, by `key`. */
 const own = new Map<string, OwnSaves>();
+/** Items the account refused this visit (too large, too many), by `key`: they stay here only. */
+const refused = new Set<string>();
 let loadedFor: string | undefined;
 let loading: Promise<void> | undefined;
 
@@ -125,6 +127,7 @@ function reset(): void {
 	stored = new Map();
 	outbox = new Map();
 	own.clear();
+	refused.clear();
 	loadedFor = undefined;
 	visible = new Map();
 	ready = false;
@@ -148,6 +151,12 @@ async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number)
 	await load(user.id);
 	if (loadedFor !== user.id) return;
 	const k = key(kind, id);
+	// The server would refuse it, and past its request limit so would every sync after it.
+	if (body !== undefined && JSON.stringify(body).length > MAX_DOC_BYTES) {
+		refused.add(k);
+		lastError = 'too-large';
+		return;
+	}
 	lastChangedAt = Math.max(Date.now(), lastChangedAt + 1);
 	const next: OutboxEntry = {
 		userId: user.id,
@@ -159,6 +168,7 @@ async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number)
 		...(body === undefined ? { deleted: true } : { body })
 	};
 	const entry = collapse(outbox.get(k), next);
+	refused.delete(k);
 	outbox.set(k, entry);
 	rebuild();
 	await store.write(user.id, { putOutbox: [entry] });
@@ -194,13 +204,15 @@ async function round(userId: string): Promise<boolean> {
 			}
 		} else if (result.status === 'conflict' && sent) {
 			const copyId = crypto.randomUUID();
+			const before = stored.get(key(result.kind, result.id));
 			const resolved = resolveConflict(
 				toChange(sent),
 				result.doc,
 				copyId,
 				kinds.get(result.kind),
-				// The body both devices started from: this device's copy before the change.
-				stored.get(key(result.kind, result.id))
+				// The body both devices started from: this device's copy before the change, unless a
+				// newer one has arrived since.
+				before?.rev === sent.baseRev ? before : undefined
 			);
 			putDocs.push(resolved.keep);
 			if (resolved.requeue?.id === copyId) kinds.get(result.kind)?.copied?.();
@@ -213,7 +225,10 @@ async function round(userId: string): Promise<boolean> {
 					changedAt: lastChangedAt
 				});
 			}
-		} else failures.push(result.status);
+		} else {
+			failures.push(result.status);
+			refused.add(key(result.kind, result.id));
+		}
 	}
 	// Results first, then later changes from other devices; a newer revision always wins.
 	for (const doc of response.changes) {
@@ -322,6 +337,10 @@ export const accountSync = {
 	/** Whether a change to the item still waits to reach the account. */
 	waiting(kind: DocKind, id: string): boolean {
 		return outbox.has(key(kind, id));
+	},
+	/** Whether the account refused the item this visit, so only this device has it. */
+	refused(kind: DocKind, id: string): boolean {
+		return refused.has(key(kind, id));
 	},
 	/** The revision an item was deleted at in the account, or undefined when it wasn't. */
 	deletedRev(kind: DocKind, id: string): number | undefined {

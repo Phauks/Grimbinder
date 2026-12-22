@@ -41,7 +41,7 @@
 			<li>
 				Your saved and ended games, player notes, scratch-pad drawings and grimoire backgrounds,
 				including pictures you add (IndexedDB). A background picture also goes to a live room you
-				share, below; saved games also go to your account if you sign in.
+				share, below; saved games and player notes also go to your account if you sign in.
 			</li>
 			<li>
 				Your own picture for your seat, if you choose one, and the whole picture it was cut from so
@@ -54,8 +54,9 @@
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
-				character collections, saved games, game history and settings, and any changes still waiting
-				to reach it, so they work offline (IndexedDB).
+				character collections, characters, info tokens, saved games, game history, player notes,
+				Profile and settings, and any changes still waiting to reach it, so they work offline
+				(IndexedDB).
 			</li>
 			<li>
 				Your settings and screen choices, such as theme, fonts, text size, language, column widths
@@ -85,10 +86,10 @@
 		<p>
 			None of this is sent to us, apart from a script you share, a game recap you share, a live
 			room's public table (and the grimoire, while its view-only link is on), a report you send, and
-			your scripts, games and history if you sign in (below). When the app opens it asks your
-			browser to keep this data rather than clear it to free up space; Settings, Data shows the
-			answer. Clearing this site's data in your browser deletes it all. Settings, Data lets you
-			clear parts of it, and Reset settings resets your settings.
+			your scripts, characters, games, history, notes and Profile if you sign in (below). When the
+			app opens it asks your browser to keep this data rather than clear it to free up space;
+			Settings, Data shows the answer. Clearing this site's data in your browser deletes it all.
+			Settings, Data lets you clear parts of it, and Reset settings resets your settings.
 		</p>
 	</PageSection>
 	<PageSection title="Shared scripts">
@@ -344,6 +345,24 @@
 				games played without a board. Only you can open them. Every device you sign in on keeps them
 				in step; the first time, you choose whether the games already there are added. Deleting a
 				game removes it from your account; you can stop a device syncing them in Settings, Data.
+			</li>
+			<li>
+				The rest of your Library: the characters and info tokens you make, the info token sets,
+				achievements, laurels and connectors you add, the tests kept with a game, and which of these
+				came from the Workshop. Art packs, sound packs and backgrounds stay on the device.
+			</li>
+			<li>
+				The notes you write as a player, one set for each script, with whatever you write in them,
+				such as other players' names. Only you can open them.
+			</li>
+			<li>
+				Your Profile and choices about you: your tag-line, details, character token, laurel and the
+				achievements you show, your print and sheet settings, language, starred games, whether the
+				Storyteller's sounds play on your devices, and the room map your next game starts in.
+			</li>
+			<li>
+				You can stop a device syncing any of these in Settings, Data, and deleting one on a device
+				removes it from your account.
 			</li>
 			<li>
 				Script ratings are public: when players rate a game told by a signed-in Storyteller, the

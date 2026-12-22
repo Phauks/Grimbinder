@@ -40,33 +40,8 @@ import {
 	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-import { DOWNLOADS_KEY as KEY } from './workshop-downloads.ts';
+import { downloads, type Downloaded } from './workshop-downloads.svelte.ts';
 
-/** What this device downloaded: by item id, its version and where it went. */
-interface Downloaded {
-	kind: WorkshopKind;
-	version: number;
-	/**
-	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's, the background's, the achievements set's, the laurel's or the info token set's id.
-	 */
-	ref: string;
-	/**
-	 * Kept at this version (Trevor, 2026-12-18: "allow version locking, or just setting to
-	 * 'latest'"): Update all leaves it. Unset is Latest.
-	 */
-	kept?: boolean;
-}
-
-function read(): Record<string, Downloaded> {
-	const stored = readStored(KEY);
-	return typeof stored === 'object' && stored !== null && !Array.isArray(stored)
-		? (stored as Record<string, Downloaded>)
-		: {};
-}
-
-let downloads = $state.raw<Record<string, Downloaded>>(read());
 // A downloaded script is there while the saved scripts hold it, so they are read from storage
 // on any page that asks (an item's page, a public game's Needs), not only the Library's.
 if (typeof window !== 'undefined') void restoreScripts();
@@ -275,7 +250,7 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 
 /** The version of item `id` in the Library, or undefined when it isn't there. */
 export function libraryVersion(id: string): number | undefined {
-	const entry = downloads[id];
+	const entry = downloads.get(id);
 	return entry && present(entry) ? entry.version : undefined;
 }
 
@@ -288,7 +263,7 @@ export function workshopItemOf(
 	kind: WorkshopKind,
 	ref: string
 ): { id: string; version: number } | undefined {
-	for (const [id, entry] of Object.entries(downloads)) {
+	for (const [id, entry] of Object.entries(downloads.all)) {
 		if (entry.kind === kind && entry.ref === ref && present(entry)) {
 			return { id, version: entry.version };
 		}
@@ -306,7 +281,7 @@ export interface LibraryDownload {
 
 /** Every Workshop item in the Library, for Updates. */
 export function libraryDownloads(): LibraryDownload[] {
-	return Object.entries(downloads).flatMap(([id, entry]) =>
+	return Object.entries(downloads.all).flatMap(([id, entry]) =>
 		present(entry)
 			? [{ id, kind: entry.kind, version: entry.version, kept: entry.kept === true }]
 			: []
@@ -315,15 +290,13 @@ export function libraryDownloads(): LibraryDownload[] {
 
 /** Whether item `id` is kept at the version the Library has, rather than Latest. */
 export function isKept(id: string): boolean {
-	return downloads[id]?.kept === true;
+	return downloads.get(id)?.kept === true;
 }
 
 /** Keeps item `id` at the version the Library has, or sets it back to Latest. */
 export function setKept(id: string, kept: boolean): void {
-	const entry = downloads[id];
-	if (!entry) return;
-	downloads = { ...downloads, [id]: { ...entry, kept: kept || undefined } };
-	writeStored(KEY, downloads);
+	const entry = downloads.get(id);
+	if (entry) downloads.set(id, { ...entry, kept: kept || undefined });
 }
 
 /** Why a downloaded file couldn't be added. */
@@ -384,14 +357,9 @@ export async function addDownload(
 	download: WorkshopDownload,
 	replace = false
 ): Promise<void> {
-	const earlier = downloads[download.id];
+	const earlier = downloads.get(download.id);
 	const previous = earlier && present(earlier) ? earlier.ref : undefined;
 	const ref = await save(kind, download, previous, replace);
 	// A kept item stays kept at the version it was given (its page can download any kept one).
-	downloads = {
-		...downloads,
-		[download.id]: { kind, version: download.version, ref, kept: earlier?.kept }
-	};
-	// Storage blocked: the item is still added; its page just won't remember it.
-	writeStored(KEY, downloads);
+	downloads.set(download.id, { kind, version: download.version, ref, kept: earlier?.kept });
 }
