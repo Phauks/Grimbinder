@@ -395,6 +395,11 @@
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	// A vote on a nomination turns the phone to the grim, where the hand to raise is, once.
+	const voteId = $derived(held.player?.view?.nominationVote?.voteId);
+	$effect(() => {
+		if (voteId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).
