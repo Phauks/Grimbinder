@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 import { withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { takeFirstSeat } from './player-name.ts';
 import { openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -49,19 +49,10 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	await withCallService(phone);
 	await phone.goto(`/join/${code}`);
 
-	// A spectator only listens, with nothing to set up, until they take a seat.
-	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
-	await openProfile(phone);
-	await setPlayerName(phone, 'Ann');
-	await phone.keyboard.press('Escape');
-	await openTab(phone, 'Grim');
-	await phone.getByTestId('grim-seat').first().tap();
-	await phone
-		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await takeFirstSeat(phone, 'Ann');
 
 	// Picked in the set-up before the first call, so the phone joins silent.
+	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup).toBeVisible();
 	await setup.getByText('Push to talk', { exact: true }).tap();
 	await setup.getByRole('button', { name: 'Join the call' }).tap();
