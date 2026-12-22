@@ -27,6 +27,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
@@ -75,7 +76,10 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
-		/** The people in its room; with it the pane gains Players: these, and the room's chat. */
+		/**
+		 * The people in its room, in place of a party game's own list (TablePeople). A game in a
+		 * room always has Players, with these and the room's chat; one phone passed round has none.
+		 */
 		people?: Snippet;
 		/** The game's own buttons at the top right (Share). */
 		tools?: Snippet;
@@ -162,7 +166,7 @@
 						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
 				]
 			: []),
-		...(people
+		...(people || gameCall
 			? [
 					{
 						value: 'players' as const,
@@ -207,7 +211,7 @@
 								>{/if}
 						</div>
 					{:else if view === 'people'}
-						{@render people?.()}
+						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
 						<ChatHere />
 					{:else}

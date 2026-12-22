@@ -1,18 +1,8 @@
-<script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { Menu } from '@ark-ui/svelte/menu';
-	import { Portal } from '@ark-ui/svelte/portal';
-	import { usePortalTarget } from './portal-target.ts';
-	import Icon from '#lib/ui/icons/Icon.svelte';
+<script lang="ts" module>
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-	import { onLayerOpen } from './layers.ts';
 
-	/**
-	 * A menu behind an icon button, such as ⋯ (Trevor, 2026-10-26: "make them actual menu
-	 * buttons"): a short list of actions, one row each, that opens on demand and closes on a
-	 * pick. Drawn as Select's list is, so the two read as one family.
-	 */
-	interface Item {
+	/** One row of a menu. */
+	export interface MenuEntry {
 		value: string;
 		label: string;
 		icon?: IconSlot;
@@ -20,12 +10,26 @@
 		disabled?: boolean;
 		onSelect: () => void;
 	}
+</script>
 
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { Menu } from '@ark-ui/svelte/menu';
+	import { Portal } from '@ark-ui/svelte/portal';
+	import { usePortalTarget } from './portal-target.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { onLayerOpen } from './layers.ts';
+
+	/**
+	 * A menu behind an icon button, such as ⋯ (Trevor, 2026-10-26: "make them actual menu
+	 * buttons"): a short list of actions, one row each, that opens on demand and closes on a
+	 * pick. Drawn as Select's list is, so the two read as one family.
+	 */
 	interface Props {
 		/** The button's accessible name, also its tooltip. */
 		label: string;
 		icon?: IconSlot;
-		items: Item[];
+		items: MenuEntry[];
 		/** Open; bound to open it from elsewhere (a held reminder's right-click). */
 		open?: boolean;
 		/** Where the list opens from the button: below it, or above it near a screen's foot. */
