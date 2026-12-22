@@ -115,6 +115,9 @@ export const room = {
 	'room.players.removeConfirm': 'Block this player from the room?',
 	'room.players.removeBody':
 		'Their phone leaves the room and can’t join again this game unless you let them back in.',
+	'room.players.removeSeated':
+		'Their device leaves the room and can’t join again unless you let them back in. The game may wait for their seat: a new game goes on without them.',
+	'room.players.spectator': 'Spectator',
 	'room.players.removed': 'Blocked',
 	'room.players.unblock': 'Unblock',
 	'room.seating.lock': 'Lock seating',
