@@ -1,7 +1,8 @@
 /** The Plans page (features/plans/PlansPage.svelte): Free Forever beside Pro. */
 export const plans = {
 	'plans.title': 'Plans',
-	'plans.intro': "Everything you need to play is free. Pro helps pay for everyone's calls.",
+	'plans.intro':
+		'Everything you need to play is free, and Pro helps pay for it. While a Pro member is playing, everyone in that game gets HD.',
 	'plans.compare': 'What each plan includes',
 	'plans.feature': 'Feature',
 	'plans.free': 'Free Forever',
@@ -13,8 +14,8 @@ export const plans = {
 	'plans.make': 'Make and share games',
 	'plans.video': 'Anyone you enlarge in a call',
 	'plans.video.free': 'Standard',
-	'plans.video.pro': 'HD',
-	'plans.files': 'Your pictures and sounds',
+	'plans.video.pro': 'HD for the whole game',
+	'plans.files': 'Room for your pictures and sounds',
 	'plans.mark': 'Pro mark on your profile',
 	'plans.mark.pro': 'Optional',
 	'plans.included': 'Included',

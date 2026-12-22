@@ -18,7 +18,14 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		table.getByRole('row').filter({ has: page.getByRole('rowheader', { name }) });
 	await expect(table.getByRole('columnheader', { name: 'Free Forever' })).toContainText('$0');
 	await expect(table.getByRole('columnheader', { name: 'Pro' })).toContainText('$5');
-	await expect(row('Your pictures and sounds').getByRole('cell')).toHaveText(['100 MB', '5 GB']);
+	await expect(row('Anyone you enlarge').getByRole('cell')).toHaveText([
+		'Standard',
+		'HD for the whole game'
+	]);
+	await expect(row('Room for your pictures and sounds').getByRole('cell')).toHaveText([
+		'100 MB',
+		'5 GB'
+	]);
 	await expect(row('Voice, video and chat').getByRole('cell')).toHaveText(['Included', 'Included']);
 	// Nothing is on sale yet.
 	await expect(page.getByRole('button', { name: 'Get Pro' })).toBeDisabled();

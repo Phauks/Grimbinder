@@ -17,7 +17,11 @@
 			minimumFractionDigits: cents % 100 ? 2 : 0
 		});
 
-	/** A row: what it is, then what each plan has of it; `true` is a tick. */
+	/**
+	 * A row: what it is, then what each plan has of it; `true` is a tick. What Pro adds to a game
+	 * reaches everyone in it while one Pro member plays (Trevor, 2026-12-22); what it adds to an
+	 * account, its files and its mark, stays with whoever pays.
+	 */
 	const rows = $derived<[label: string, free: string | true, pro: string | true][]>([
 		[t('plans.games'), true, true],
 		[t('plans.rooms'), true, true],
