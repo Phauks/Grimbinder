@@ -9,7 +9,7 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { abilityState } from './ability.ts';
 import { baseCounts } from '#lib/core/rules/setup/distribution.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import { abilityHolders } from './gained-abilities.ts';
 import { earlierTokens, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
 import {
@@ -167,8 +167,15 @@ export function becomesOffer(
 		const withSeatId = swapPartner(game, reminder.characterId, characters, seatId);
 		return isDemon && withSeatId !== undefined ? { into: 'swap', seatId, withSeatId } : undefined;
 	}
-	// The dead Demon's character (the one taken over), else another Demon in play.
+	// The character the token is named after, when that is one of the Demon type on the script
+	// (Ultimate Werewolf's Werewolf token), else the dead Demon's (the one taken over), else
+	// another Demon in play.
 	if (isDemon) return undefined;
+	const named = scriptCharacterIds(game.script).find((id) => {
+		const c = characters.get(id);
+		return c?.name === reminder.label && isDemonType(game, c.type);
+	});
+	if (named !== undefined) return { into: 'demon', seatId, characterId: named };
 	const demons = game.seating.filter(
 		(id) => id !== seatId && isDemonType(game, typeOf(game, id, characters))
 	);
