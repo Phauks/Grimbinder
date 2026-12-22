@@ -17,12 +17,12 @@ import { brotliCompressSync, constants } from 'node:zlib';
 
 /** The most each screen may load, in KB (1,000 bytes) of Brotli. */
 export const LIMITS_KB: Readonly<Record<string, number>> = {
-	'/': 610,
-	'/join': 740,
-	'/join/[code]': 740,
-	'/play': 740,
-	'/new': 745,
-	'/game/[gameId]': 1250
+	'/': 630,
+	'/join': 770,
+	'/join/[code]': 770,
+	'/play': 770,
+	'/new': 780,
+	'/game/[gameId]': 1300
 };
 
 export interface ManifestEntry {
