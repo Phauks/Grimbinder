@@ -111,16 +111,20 @@ export async function assessVideoEncoder(
 	});
 	if (!mediaCapabilities?.encodingInfo) return unknown('unknown');
 	try {
-		const result = await mediaCapabilities.encodingInfo({
-			type: 'webrtc',
-			video: {
-				contentType: `video/${codec.toUpperCase()}`,
-				width: profile.width,
-				height: profile.height,
-				bitrate: profile.bitrate,
-				framerate: profile.framerate
-			}
-		});
+\t\tconst video = {
+\t\t\tcontentType: `video/${codec.toUpperCase()}`,
+\t\t\twidth: profile.width,
+\t\t\theight: profile.height,
+\t\t\tbitrate: profile.bitrate,
+\t\t\tframerate: profile.framerate
+\t\t};
+\t\tlet result: Awaited<ReturnType<NonNullable<VideoMediaCapabilities['encodingInfo']>>>;
+\t\ttry {
+\t\t\tresult = await mediaCapabilities.encodingInfo({ type: 'webrtc', video });
+\t\t} catch {
+\t\t\t// Firefox historically exposes the WebRTC query type as "transmission".
+\t\t\tresult = await mediaCapabilities.encodingInfo({ type: 'transmission', video });
+\t\t}
 		if (!result.supported) return { codec, ...result, suitable: false, reason: 'unsupported' };
 		if (!result.smooth) return { codec, ...result, suitable: false, reason: 'not-smooth' };
 		// Power efficiency is an energy signal, not a real-time smoothness gate. A codec
