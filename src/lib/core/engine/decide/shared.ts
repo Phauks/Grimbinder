@@ -55,6 +55,7 @@ import {
 	type Night,
 	type NightStepOverride
 } from '#lib/core/model/overrides.ts';
+import { typeStepsInPlay } from '#lib/core/rules/night/type-step.ts';
 import { pretendTeamSource } from '#lib/core/rules/abilities/pretend.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { borrowedAbilities } from '#lib/core/rules/abilities/borrowed-abilities.ts';
@@ -312,6 +313,8 @@ export function checkReminder(
 		// Someone has its ability without being it (M50): Gain ability, the Boffin's.
 		borrowedAbilities(game, ctx.characters).has(character.id) ||
 		(global && isOnScript(game.script, character.id)) ||
+		// Its step is every player's of its type, so its tokens are too (a lone Wolf Cub's kill).
+		typeStepsInPlay(game, ctx.characters).includes(character.id) ||
 		pretendEvil;
 	if (!available) {
 		warn('reminder-character-not-in-play', `${character.name} is not in play`);

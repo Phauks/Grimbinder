@@ -1425,7 +1425,7 @@
 									"note": "The player the Werewolves choose tonight."
 								},
 								"Two Kills": {
-									"seat": "self",
+									"seat": "any",
 									"types": ["werewolf"],
 									"note": "On a Werewolf the night after the Wolf Cub dies: the Werewolves choose two players."
 								}

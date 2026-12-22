@@ -2174,6 +2174,49 @@
 			]
 		},
 		{
+			"name": "with no plain Werewolf dealt, the Werewolves' tokens still mark their choices",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf counts as a Werewolf and wakes with them every night to choose a victim.",
+			"cast": [
+				"lonewolf",
+				"wolfcub",
+				"seer",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"reminder": [3, "werewolf", "Dead"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"reminder": [0, "werewolf", "Two Kills"]
+				},
+				{
+					"probe": "warnings",
+					"is": []
+				},
+				{
+					"probe": "nightKill",
+					"seat": 0,
+					"character": "werewolf",
+					"matches": {
+						"max": 2
+					}
+				}
+			]
+		},
+		{
 			"name": "the Wolf Man wakes with the Werewolves, and the Seer sees a Villager",
 			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Wolf Man",
 			"quote": "The exact opposite of a lycan.",
