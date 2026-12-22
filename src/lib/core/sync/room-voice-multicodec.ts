@@ -64,7 +64,7 @@ export function selectRecipientCodecVariant(
 			variant.bitrateKbps > 0 &&
 			recipient.receive.includes(variant.codec)
 	);
-	const preference = recipient.preference ?? ['vp9', 'av1', 'vp8'];
+	const preference: readonly VideoCodec[] = recipient.preference ?? ['vp9', 'av1', 'vp8'];
 	for (const codec of preference) {
 		const match = available.find((variant) => variant.codec === codec);
 		if (match) return match;
