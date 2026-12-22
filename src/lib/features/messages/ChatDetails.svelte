@@ -6,18 +6,20 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import ChatChannels from './ChatChannels.svelte';
 	import { chatTitle, nameOf } from './chat-view.ts';
 	import {
 		groupOfChat,
 		MAX_CHAT_PEOPLE,
 		type AccountChat,
+		type ChatChannel,
 		type ChatPerson
 	} from './messages-protocol.ts';
 	import MessagesPanel from './MessagesPanel.svelte';
 
 	/**
 	 * Chat details: who is in it, how long its messages stay, and what this account may change:
-	 * add friends, leave, or as a group's owner turn its chat off.
+	 * add friends, leave, mute a group's channels, or as its owner manage them and turn its chat off.
 	 */
 	interface Props {
 		open: boolean;
@@ -27,8 +29,21 @@
 		onAdd: () => void;
 		onLeave: () => void;
 		onSwitch: (off: boolean) => void;
+		run: (task: () => Promise<void>) => Promise<void>;
+		/** Asks for a channel's new name, or a new channel's. */
+		onName: (channel?: ChatChannel) => void;
 	}
-	let { open = $bindable(), wide, chat, busy, onAdd, onLeave, onSwitch }: Props = $props();
+	let {
+		open = $bindable(),
+		wide,
+		chat,
+		busy,
+		onAdd,
+		onLeave,
+		onSwitch,
+		run,
+		onName
+	}: Props = $props();
 
 	const group = $derived(groupOfChat(chat.id));
 	const you = $derived<ChatPerson | undefined>(account.user);
@@ -48,6 +63,16 @@
 					label={t('messages.groupOn')}
 					checked={chat.closed !== 'off'}
 					onChange={(on) => onSwitch(!on)}
+				/>
+			{/if}
+			{#if chat.channels}
+				<ChatChannels
+					{chat}
+					channels={chat.channels}
+					{busy}
+					{run}
+					{onName}
+					onReport={() => (open = false)}
 				/>
 			{/if}
 			<Button

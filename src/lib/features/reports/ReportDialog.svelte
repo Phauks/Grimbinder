@@ -18,7 +18,12 @@
 	import { reportGame, type ReportGame } from './report-game.svelte.ts';
 	import { reportOutbox } from './outbox.svelte.ts';
 	import ReportOutboxList from './ReportOutboxList.svelte';
-	import { REPORT_KINDS, REPORT_LIMITS, type ReportKind } from './reports-protocol.ts';
+	import {
+		CHANNEL_NAME_LINE,
+		REPORT_KINDS,
+		REPORT_LIMITS,
+		type ReportKind
+	} from './reports-protocol.ts';
 
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
 	// leaves the device until Send, and "Metadata" shows everything sent besides the text.
@@ -176,8 +181,9 @@
 					<dt>{t('reports.device')}</dt>
 					<dd>{navigator.userAgent}</dd>
 					{#if message}
-						<dt>{t('reports.message')}</dt>
-						<dd>{t('reports.messageSent')}</dd>
+						{@const named = message.line === CHANNEL_NAME_LINE}
+						<dt>{t(named ? 'reports.channel' : 'reports.message')}</dt>
+						<dd>{t(named ? 'reports.channelSent' : 'reports.messageSent')}</dd>
 					{/if}
 					{#if script}
 						<dt>{t('reports.script')}</dt>

@@ -49,6 +49,17 @@ export interface Conversation {
 	profiles?: readonly (RowPerson | null)[];
 	/** Why this device can't write in it, in place of "Chat is closed now". */
 	closed?: string;
+	/** A group chat's channels, as rows under it in the list; none for one with a single channel. */
+	channels?: readonly ChannelRow[];
+	/** The channel its row opens: the one its last line is in. */
+	opens?: string;
+}
+
+export interface ChannelRow {
+	id: string;
+	name: string;
+	unread: number;
+	muted: boolean;
 }
 
 /**

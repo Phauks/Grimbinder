@@ -147,6 +147,93 @@ test("a group's owner joins its chat and turns it off", async ({ browser }) => {
 	await expect(ann.page.getByRole('textbox', { name: 'This chat is turned off' })).toBeDisabled();
 });
 
+test("a group's owner adds a channel, and a member mutes it", async ({ browser }) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	const post = async (page: Page, path: string, data: object) => {
+		const headers = { Origin: new URL(page.url()).origin };
+		const answer = await page.request.post(path, { headers, data });
+		expect(answer.ok(), path).toBe(true);
+		return answer;
+	};
+	const made = await post(ann.page, '/api/friends/groups/create', { name: 'Board Game Cafe' });
+	const { code } = (await made.json()) as { code: string };
+	const session = await (await bob.page.request.get('/api/auth/session')).json();
+	const { id } = (session as { user: { id: string } }).user;
+	await post(bob.page, '/api/friends/groups/join', { code });
+	await post(ann.page, '/api/friends/groups/approve', { code, id });
+	await bob.page.request.get('/api/friends/groups');
+
+	const joinChat = async (page: Page) => {
+		await page.goto('/messages');
+		await chatRow(page, /Board Game Cafe/)
+			.first()
+			.tap();
+		// The one yes covers every channel, and the question says so.
+		await expect(page.getByTestId('chat-asked')).toContainText('This covers every channel in it');
+		await page.getByTestId('chat-asked').getByRole('button', { name: 'Join' }).tap();
+		await expect(page.getByTestId('chat-thread')).toBeVisible();
+	};
+	/** To the list, which a phone shows in place of the chat. */
+	const toList = async (page: Page) => {
+		const back = page.getByTestId('chat-switch');
+		if (!(await back.isVisible())) return;
+		await back.tap();
+		await page.getByRole('menuitem', { name: 'All chats' }).tap();
+	};
+	const channelRow = (page: Page, name: string) =>
+		page.getByTestId('chat-list-channel').filter({ hasText: name });
+	await joinChat(ann.page);
+	await joinChat(bob.page);
+
+	// The owner adds a channel from the details, which open again with it in them.
+	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
+	const details = (page: Page) => page.getByRole('dialog', { name: 'Board Game Cafe' });
+	await expect(details(ann.page).getByRole('button', { name: 'Delete general' })).toBeDisabled();
+	await details(ann.page).getByRole('button', { name: 'Add channel' }).tap();
+	const naming = ann.page.getByRole('dialog', { name: 'Add channel' });
+	await naming.getByRole('textbox', { name: 'Channel name' }).fill('sunday-games');
+	await naming.getByRole('button', { name: 'Add', exact: true }).tap();
+	await expect(details(ann.page).getByTestId('chat-channels')).toContainText('sunday-games');
+	await ann.page.keyboard.press('Escape');
+	await expect(details(ann.page)).toBeHidden();
+
+	// It is a row under the group, and what is written in it is unread there.
+	await toList(ann.page);
+	await channelRow(ann.page, 'sunday-games').tap();
+	await write(ann.page, '# sunday-games', 'Who is in for Sunday?');
+	await toList(bob.page);
+	await expect(channelRow(bob.page, 'sunday-games').getByTestId('chat-unread')).toHaveText('1');
+	await expect(channelRow(bob.page, 'general').getByTestId('chat-unread')).toHaveCount(0);
+	await channelRow(bob.page, 'sunday-games').tap();
+	await expect(lines(bob.page)).toContainText('Who is in for Sunday?');
+
+	// A member mutes it for themselves, and has no way to change it.
+	await bob.page.getByRole('button', { name: 'Chat details' }).tap();
+	await expect(details(bob.page).getByRole('button', { name: 'Add channel' })).toHaveCount(0);
+	await details(bob.page).getByRole('button', { name: 'Mute sunday-games' }).tap();
+	await expect(
+		details(bob.page).getByRole('button', { name: 'Unmute sunday-games' })
+	).toBeVisible();
+	await bob.page.keyboard.press('Escape');
+	await expect(details(bob.page)).toBeHidden();
+	await toList(bob.page);
+	await expect(
+		channelRow(bob.page, 'sunday-games').getByRole('img', { name: 'Muted' })
+	).toBeVisible();
+
+	// Deleting it takes it, and whoever has it open, back to the group's first channel.
+	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
+	await details(ann.page).getByRole('button', { name: 'Delete sunday-games' }).tap();
+	const sure = ann.page.getByRole('alertdialog', { name: 'Delete sunday-games?' });
+	await sure.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(details(ann.page).getByTestId('chat-channels')).not.toContainText('sunday-games');
+	await ann.page.keyboard.press('Escape');
+	await expect(details(ann.page)).toBeHidden();
+	await expect(lines(ann.page)).not.toContainText('Who is in for Sunday?');
+	await expect(bob.page.getByTestId('chat-list-channel')).toHaveCount(0);
+});
+
 test('an admin deletes a reported message without opening the chat', async ({ browser }, info) => {
 	test.slow();
 	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
