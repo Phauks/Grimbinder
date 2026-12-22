@@ -47,25 +47,24 @@
 	let draft = $state<ListingDraft>(readListingDraft());
 	let listed = $state(false);
 
+	// Each time it opens. Worked out first, then set once: reading `draft` back here would run
+	// this again and again until Svelte stops it (tester report, 2026-12-20).
 	$effect(() => {
 		if (!open) return;
-		draft = readListingDraft();
-		listed = !!host.listing.current;
+		const next = readListingDraft();
 		const current = host.listing.current;
 		// In a game, the room's own listing is what is shown.
 		if (inGame && current) {
 			const { name, description, tags, language, talk, rules } = current;
-			draft = {
-				...draft,
-				listing: { name, description, tags, language, talk, ...(rules ? { rules } : {}) }
-			};
+			next.listing = { name, description, tags, language, talk, ...(rules ? { rules } : {}) };
 		}
-		const rules = draft.listing.rules;
-		rulesValue = rules
-			? rules.template
-				? { text: rules.text, template: rules.template }
-				: { text: rules.text }
-			: { text: '' };
+		const { rules } = next.listing;
+		draft = next;
+		listed = !!current;
+		rulesValue = {
+			text: rules?.text ?? '',
+			...(rules?.template ? { template: rules.template } : {})
+		};
 	});
 
 	let signIn = $state(false);

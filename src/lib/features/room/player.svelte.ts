@@ -303,7 +303,7 @@ export class RoomPlayer {
 				} else if (m.type === 'unreveal') {
 					if (this.revealed?.gameId === m.gameId) this.revealed = undefined;
 				} else if (m.type === 'call-town') {
-					hearGameSound(m.sound, { buzz: true });
+					hearGameSound(m.sound, 'townCall', { buzz: true });
 					toast(t('room.callTownHeard'));
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);

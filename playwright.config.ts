@@ -43,6 +43,7 @@ const RULE_CHECK_FILES = [
 const DATA_CHECK_FILES = [
 	'account-keys.e2e.ts',
 	'library-sync.e2e.ts',
+	'item-tests.e2e.ts',
 	'role-privacy.e2e.ts',
 	'script-rating.e2e.ts',
 	'feedback-account.e2e.ts',
