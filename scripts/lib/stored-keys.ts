@@ -34,6 +34,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:custom-games:v1': { home: 'synced', why: 'games made or added (kind game-file)' },
 	'grim-games:custom-modes:v1': { home: 'synced', why: 'game modes added (kind game-file)' },
 	'grim-games:custom-rules:v1': { home: 'synced', why: 'special rules added (kind game-file)' },
+	'grim-games:item-tests:v1': {
+		home: 'synced',
+		why: "own games' and modes' tests (M100), sent with their file (kind game-file)"
+	},
 
 	// ---- One saved game's own state ----
 	'grim-games:bank-copies:v1:*': { home: 'game', why: "a game's reminder bank copies" },
@@ -52,6 +56,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:reminder-copies:v1:*': { home: 'game', why: "a game's reminder copies" },
 	'grim-games:reminder-spots:v1:*': { home: 'game', why: "a game's reminder places" },
 	'grim-games:seat-layout:v1:*': { home: 'game', why: "a game's seat layout" },
+	'grim-games:game-room:v1:*': { home: 'game', why: 'the room a game started in' },
 	'grim-games:specters-ability:v1:*': { home: 'game', why: "a game's Specters state" },
 	'grim-games:upside-down:v1:': { home: 'game', why: "a game's upside-down tokens" },
 	'grim-games:play:counted:*': { home: 'game', why: "a player's counted reminders in a game" },
@@ -189,10 +194,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:table-hidden:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:table-widths:': { home: 'device', why: 'table columns on this screen' },
 	'grim-games:test-room:v2': { home: 'device', why: "an admin's test room" },
-	'grim-games:item-tests:v1': {
-		home: 'device',
-		why: "own games' and modes' tests (M100), until they publish with their item on the Workshop"
-	},
 	'grim-games:update-checked': { home: 'device', why: "the app's update bookkeeping" }
 };
 
@@ -210,7 +211,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',
-	'grim-games:room-map:v2': 'history',
+	'grim-games:rooms:v1': 'history',
 	'grim-games:recap-shares:v1': 'history',
 	'grim-games:player-settings:v1': 'profile',
 	'grim-games:storyteller-sounds:v1': 'profile',

@@ -46,6 +46,7 @@
 		script: 'script',
 		character: 'buildCharacter',
 		collection: 'players',
+		game: 'grimoire',
 		mode: 'buildMode',
 		rule: 'specialRule',
 		art: 'appearance',
