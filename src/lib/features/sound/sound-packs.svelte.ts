@@ -4,13 +4,16 @@
  * Use for game moments puts each sound on the moment it names (Trevor picked A, 2026-12-18).
  */
 import {
+	musicFor,
 	packMoments,
+	packMusic,
 	packSoundId,
 	parsePackSoundId,
 	soundVariations,
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
+import { DEFAULT_AMBIENCE, type AmbienceScene } from '#lib/core/sound/ambience.ts';
 import { SOUND_MOMENTS, type SoundMoment } from '#lib/core/sound/soundboard.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { deleteSoundPack, readSoundPacks, writeSoundPack } from './sound-pack-store.ts';
@@ -23,6 +26,11 @@ class SoundPacks {
 	 * moments play its sounds, and on this device, as no one else is at that table.
 	 */
 	trial = $state<string>();
+	/**
+	 * The packs of the room this device is in, loaded from it (room-packs.ts) and kept only
+	 * while it is there. The Storyteller's version of a pack comes before this device's own.
+	 */
+	room = $state.raw<readonly SoundPack[]>([]);
 	#loading: Promise<void> | undefined;
 
 	/** Reads the packs on this device, once; later calls wait for the same read. */
@@ -50,12 +58,13 @@ class SoundPacks {
 
 	/** A moment that played a recording no longer in the pack plays the pack's other for it. */
 	#keepMoments(pack: SoundPack): void {
-		const { momentSounds } = preferences.current;
-		const gone = SOUND_MOMENTS.filter(
-			(moment) =>
-				parsePackSoundId(momentSounds[moment])?.pack === pack.id &&
-				!this.sound(momentSounds[moment])
-		);
+		const { momentSounds, dayAmbience, nightAmbience } = preferences.current;
+		const lost = (id: string) => parsePackSoundId(id)?.pack === pack.id && !this.sound(id);
+		const music = packMusic(pack);
+		if (lost(dayAmbience)) preferences.update({ dayAmbience: music.day ?? DEFAULT_AMBIENCE.day });
+		if (lost(nightAmbience))
+			preferences.update({ nightAmbience: music.night ?? DEFAULT_AMBIENCE.night });
+		const gone = SOUND_MOMENTS.filter((moment) => lost(momentSounds[moment]));
 		if (!gone.length) return;
 		const named = packMoments(pack);
 		preferences.update({
@@ -72,7 +81,7 @@ class SoundPacks {
 	}
 
 	pack(id: string): SoundPack | undefined {
-		return this.packs.find((p) => p.id === id);
+		return this.room.find((p) => p.id === id) ?? this.packs.find((p) => p.id === id);
 	}
 
 	/** The sound a `pack:` id names, while its pack is on this device. */
@@ -95,10 +104,28 @@ class SoundPacks {
 		return packSoundId(found.pack.id, picked.id);
 	}
 
-	/** Puts each of the pack's sounds on the moment it names; other moments keep theirs. */
+	/**
+	 * The pack's music for a scene, when `id` is some of it: each day or night plays the next
+	 * one. Any other recording is itself.
+	 */
+	music(id: string, scene: AmbienceScene, number: number): string {
+		const found = this.sound(id);
+		const all = found ? musicFor(found.pack, scene) : [];
+		if (!found || !all.includes(found.sound)) return id;
+		return packSoundId(found.pack.id, all[(number - 1) % all.length].id);
+	}
+
+	/**
+	 * Puts each of the pack's sounds on the moment it names, and its music under the day and
+	 * night; the others keep theirs.
+	 */
 	useForMoments(pack: SoundPack): void {
+		const { momentSounds, dayAmbience, nightAmbience } = preferences.current;
+		const { day = dayAmbience, night = nightAmbience } = packMusic(pack);
 		preferences.update({
-			momentSounds: { ...preferences.current.momentSounds, ...packMoments(pack) }
+			momentSounds: { ...momentSounds, ...packMoments(pack) },
+			dayAmbience: day,
+			nightAmbience: night
 		});
 	}
 }

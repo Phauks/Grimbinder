@@ -460,7 +460,6 @@
 			<!-- Each group its own filled band, as the night's (Trevor, 2026-10-17; 2026-11-17). -->
 			{#each reminders.groups as group (group.group)}
 				<Collapsible
-					band="fill"
 					title={group.title}
 					storageKey={`day.group.${group.group}`}
 					count={group.reminders.length}
@@ -561,12 +560,7 @@
 		{/if}
 		{#if !assistance.preDayReminders || unlisted.length > 0}
 			{@const listed = assistance.preDayReminders ? unlisted : seats.filter((s) => s.characterId)}
-			<Collapsible
-				band="fill"
-				title={t('day.abilities')}
-				storageKey="day.abilities"
-				count={listed.length}
-			>
+			<Collapsible title={t('day.abilities')} storageKey="day.abilities" count={listed.length}>
 				<ul class="reminders rows">
 					{#each listed as seat (seat.seatId)}
 						{@const character = seat.characterId
@@ -732,7 +726,9 @@
 		background: var(--surface-hover);
 		overflow: hidden;
 	}
+	/* Beside the button wherever a few words fit, so the strip stays one row in a narrow pane. */
 	.state-line .sentence {
+		flex: 1 1 6rem;
 		align-self: center;
 		padding-block: var(--space-1);
 	}
@@ -743,7 +739,7 @@
 		border: 0;
 		border-inline-start: var(--card-border);
 		border-radius: 0;
-		padding-inline: var(--space-4);
+		padding-inline: var(--space-2);
 		font-size: 0.85rem;
 	}
 	/*

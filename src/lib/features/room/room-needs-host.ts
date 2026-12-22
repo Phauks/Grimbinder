@@ -13,6 +13,7 @@ import { picksOf } from '#lib/features/modes/game-mode.ts';
 import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
 import { currentScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 import { fetchItemPage } from '#lib/features/workshop/workshop-api.ts';
+import { roomSoundPacks } from '#lib/features/sound/room-offer.svelte.ts';
 import { libraryVersion, workshopItemOf } from '#lib/features/workshop/workshop-library.svelte.ts';
 
 /** A Workshop item the game uses, at the version this device has. */
@@ -23,7 +24,8 @@ export interface UsedItem {
 
 /**
  * The Workshop items game `gameId` uses: its script, when the script it plays came from the
- * Workshop (a saved script of its name); its game mode and special rules; and the art pack this device offers the room.
+ * Workshop (a saved script of its name); its game mode and special rules; the art pack this device offers the room; and the sound
+ * packs its moments play.
  * Reads reactive state, so an effect that calls it runs again when any of them changes.
  */
 export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script): UsedItem[] {
@@ -45,6 +47,10 @@ export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script):
 	const art = characterArt.active;
 	const pack = art && workshopItemOf('art-pack', art.id);
 	if (pack) used.push(pack);
+	for (const sounds of roomSoundPacks()) {
+		const item = workshopItemOf('sound-pack', sounds.id);
+		if (item) used.push(item);
+	}
 	return used.filter((u, i) => used.findIndex((v) => v.id === u.id) === i);
 }
 

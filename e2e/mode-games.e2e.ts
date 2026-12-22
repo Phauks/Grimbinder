@@ -11,7 +11,7 @@ import {
 	toBoard
 } from './new-game.ts';
 import { chooseExecution, startExecution } from './execution.ts';
-import { closePane } from './players.ts';
+import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
 import { BOTC_VERSION } from './shell.ts';
 
@@ -292,6 +292,18 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 	await expect(phase).toHaveText('Round 2');
 	await endRound('Round 2');
 	await expect(phase).toHaveText('Round 3');
+	// The way to another round lists rounds alone, never a night.
+	await openPane(page);
+	await pane.getByTestId('phase-select').filter({ visible: true }).tap();
+	await expect(page.getByRole('option')).toHaveText([
+		'Round 6',
+		'Round 5',
+		'Round 4',
+		'Round 3',
+		'Round 2',
+		'Round 1'
+	]);
+	await page.keyboard.press('Escape');
 	// Kept as it was after a reload.
 	await page.reload();
 	await expect(phase).toHaveText('Round 3');
