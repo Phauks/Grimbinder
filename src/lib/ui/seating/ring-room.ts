@@ -36,6 +36,8 @@ const ROOMY_BOARD = 340;
 /** What a seat takes beside the middle, its mark included, and the space between. */
 const SIDE_SEAT = 72;
 const SIDE_GAP = 16;
+/** A seat this near the board's middle line, as a share of its height, is beside the middle. */
+const BESIDE = 0.3;
 
 export function ringRoom(
 	points: readonly SeatPoint[],
@@ -64,7 +66,12 @@ export function ringRoom(
 	// Names reach past their tokens, but not into the next seat or off the board's side.
 	const edge = at.length ? 2 * Math.min(...at.map((p) => Math.min(p.x, width - p.x))) : NAME_MAX;
 	const inner = at.length ? Math.max(...at.map((p) => p.x)) - Math.min(...at.map((p) => p.x)) : 0;
-	const centre = Math.max(0, inner - Math.max(disc, SIDE_SEAT) - SIDE_GAP);
+	// One or two people sit over and under the middle, which then has the board's whole width.
+	const beside = at.some((p) => Math.abs(p.y - height / 2) < BESIDE * height);
+	const centre = Math.max(
+		0,
+		beside ? inner - Math.max(disc, SIDE_SEAT) - SIDE_GAP : width - 2 * SIDE_GAP
+	);
 	// The middle sits on the board's own middle, so its nearer side sets how tall it may be.
 	const over = at.filter((p) => Math.abs(p.x - width / 2) < (centre + disc) / 2);
 	const mid = height / 2;

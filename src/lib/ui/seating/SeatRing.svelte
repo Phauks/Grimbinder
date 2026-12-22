@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import type { AvatarId } from '#lib/core/avatars/index.ts';
+
 	/** A short word on a seat: what its player is or has just done. */
 	export interface SeatMark {
 		text: string;
@@ -18,6 +20,9 @@
 		disabled?: boolean;
 		/** This phone's own player: never faded, as they are still in the game. */
 		own?: boolean;
+		/** The player's avatar in place of the seat's number, and their own picture (a link). */
+		avatar?: AvatarId;
+		picture?: string;
 	}
 </script>
 
@@ -72,6 +77,8 @@
 		name={seat.name}
 		number={index + 1}
 		dead={seat.dead}
+		avatar={seat.avatar}
+		picture={seat.picture}
 		role={seat.picked ? 'both' : seat.acting ? 'source' : undefined}
 		nameBelow
 		camera={face ? seatFace : undefined}

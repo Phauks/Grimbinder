@@ -16,7 +16,7 @@ import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
 import { removedProbe } from '#lib/core/sync/room-removed.ts';
 import { parseTownSound } from '#lib/core/sync/room-sound.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
-import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
+import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
@@ -225,6 +225,8 @@ export class RoomPlayer {
 	 * Room transfer with no code (JoinPanel).
 	 */
 	transferOffers = $state(0);
+	/** Hears the room first (room-lobby.svelte.ts: this phone becomes the Storyteller). */
+	onMessage: ((message: ServerMessage) => void) | undefined;
 	/** Pictures this phone reported, by hash, so its menu says so (no success popup). */
 	reported = $state.raw<readonly string[]>([]);
 	readonly code: string;
@@ -267,6 +269,7 @@ export class RoomPlayer {
 				...withAccepted(code)
 			},
 			(m) => {
+				this.onMessage?.(m);
 				if (m.type === 'player-view') {
 					// Another player has this name: say so once, so the player can change it.
 					if (m.shownAs && m.shownAs !== this.view?.shownAs && m.me.name) {
@@ -445,6 +448,11 @@ export class RoomPlayer {
 	setName(name: string): boolean {
 		playerName.set(name);
 		return this.#socket.send({ type: 'request', name });
+	}
+
+	/** Sends to the room now; false when offline. */
+	send(message: ClientMessage): boolean {
+		return this.#socket.send(message);
 	}
 
 	leaveSeat(): void {
