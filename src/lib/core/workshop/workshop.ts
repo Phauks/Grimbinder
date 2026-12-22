@@ -320,8 +320,10 @@ const TYPE_ID = /^[a-z][a-z-]{0,29}$/;
 const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 	// A game file sets the game's parts.
 	game: { fits: (file) => hasId(file) && isObject(file.game) },
-	// A game mode or special rule names the games it fits.
-	'game-mode': { fits: (file) => hasId(file) && file.game === undefined },
+	// A game mode or special rule names the games it fits; a mode may also set parts of its game.
+	'game-mode': {
+		fits: (file) => hasId(file) && (file.game === undefined || Array.isArray(file.games))
+	},
 	'special-rule': { fits: (file) => hasId(file) && file.game === undefined },
 	script: { fits: (file) => Array.isArray(file) && file.length > 0 },
 	character: {
@@ -454,7 +456,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
  * Whether `tests` is shaped like a tests file and small enough to keep: an object whose `tests`
  * is a list of objects. What each test says is the app's to check when it runs them.
  */
-function fitsTests(tests: unknown): boolean {
+export function fitsTests(tests: unknown): boolean {
 	if (!isObject(tests) || !Array.isArray(tests.tests) || !tests.tests.every(isObject)) return false;
 	return JSON.stringify(tests).length <= MAX_TESTS;
 }

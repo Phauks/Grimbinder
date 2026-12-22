@@ -45,7 +45,7 @@ async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'):
 		undefined,
 		undefined,
 		{
-			map: false
+			room: false
 		}
 	);
 	for (const step of demoGameSteps(open.game.seating, upTo))

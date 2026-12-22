@@ -3,7 +3,10 @@ import { expectInRoom } from './player-status.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
-import { openCogSettings } from './player-name.ts';
+import { openCogSettings, openProfile, setPlayerName } from './player-name.ts';
+import { pickExecuted, startExecution } from './execution.ts';
+import { openSoundSettings } from './board-menu.ts';
+import { recording } from './recordings.ts';
 
 // Players opt in or out of the Storyteller's sounds on their phone (Trevor, 2026-11-14: "make
 // it so that players can opt in or out of this feature ... have them just approve and be able
@@ -137,3 +140,102 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
 	await phoneContext.close();
 });
+
+// A pack's recordings stay on the device that added it, so a phone without the pack was silent
+// whenever the Storyteller put one of its sounds on a moment (found 2026-12-22).
+test(
+	'a phone without the Storyteller’s sound pack plays the moment’s own default',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		const { code } = await roomGame(page);
+		const settings = await openSoundSettings(page);
+		const packs = settings.getByTestId('sound-packs');
+		await packs.getByRole('button', { name: 'Add sound pack' }).tap();
+		const add = page.getByRole('dialog', { name: 'Add sound pack' });
+		await add.getByTestId('sound-pack-files').setInputFiles([recording('dusk-bell.wav')]);
+		await add.getByRole('textbox', { name: 'Name' }).fill('Harbour');
+		await add.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(add).toBeHidden();
+		await packs.getByRole('button', { name: 'Use Harbour for game moments' }).tap();
+		await expect(settings.getByRole('combobox', { name: 'Dusk', exact: true })).toContainText(
+			'Harbour · Dusk bell'
+		);
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		const fetched: string[] = [];
+		phone.on('request', (request) => {
+			const path = new URL(request.url()).pathname;
+			if (path.startsWith('/sounds/board/')) fetched.push(path);
+		});
+		await phone.goto(`/join/${code}`);
+		await expectInRoom(phone);
+
+		await startNight(page);
+		await expect.poll(() => fetched).toContain('/sounds/board/temple-bell.mp3');
+		await phoneContext.close();
+	}
+);
+
+// "Player sounds are only heard by the player it affects" (a sound designer's list, 2026-12-22):
+// someone joining is heard by all, and the executed player hears their own death besides.
+test(
+	'everyone hears the room’s sounds, and a player alone hears their own',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		test.setTimeout(60_000);
+		const { board, code } = await roomGame(page);
+		const settings = await openSoundSettings(page);
+		for (const [moment, sound] of [
+			['A player joins', 'Hand bell'],
+			['You die', 'Train bell']
+		]) {
+			await settings.getByRole('combobox', { name: moment, exact: true }).tap();
+			await page.getByRole('option', { name: sound, exact: true }).tap();
+		}
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+
+		const joins = async (name: string) => {
+			const context = await browser.newContext({ ...testInfo.project.use });
+			const phone = await context.newPage();
+			const heard: string[] = [];
+			phone.on('request', (request) => {
+				const file = /^\/sounds\/board\/(.*)\.mp3$/.exec(new URL(request.url()).pathname);
+				if (file) heard.push(file[1]);
+			});
+			await phone.goto(`/join/${code}`);
+			await expectInRoom(phone);
+			const profile = await openProfile(phone);
+			await setPlayerName(phone, name);
+			await phone.keyboard.press('Escape');
+			await expect(profile).toBeHidden();
+			return { context, heard };
+		};
+		const alex = await joins('Alex');
+		await page.goto(`${board}/players`);
+		await expect(page.getByTestId('room-player').filter({ hasText: 'Alex' })).toBeVisible();
+		await page.goto(board);
+		// Naming the seat as the phone is named seats it.
+		await page.getByRole('button', { name: /^Seat 1:/ }).tap();
+		const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+		await sheet.getByRole('button', { name: 'Edit player name' }).tap();
+		await sheet.getByRole('textbox', { name: 'Player name' }).fill('Alex');
+		await sheet.getByRole('textbox', { name: 'Player name' }).press('Enter');
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		const sam = await joins('Sam');
+		await expect.poll(() => alex.heard).toContain('hand-bell');
+
+		await startExecution(page);
+		await pickExecuted(page, 'Seat 1');
+		await expect.poll(() => sam.heard).toContain('gallows');
+		await expect.poll(() => alex.heard, { timeout: 10_000 }).toContain('train-bell');
+		expect(alex.heard).toContain('gallows');
+		expect(sam.heard).not.toContain('train-bell');
+		await alex.context.close();
+		await sam.context.close();
+	}
+);

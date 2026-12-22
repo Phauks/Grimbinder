@@ -2,33 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { openSoundSettings } from './board-menu.ts';
 import { signedIn } from './friends.ts';
+import { recording, silence } from './recordings.ts';
 
 // Sound packs (Trevor, 2026-12-18: "Make sounds its own workshop item"; he picked A, a "Use for
 // game moments" button): recordings made into a pack in Settings > Sound, and a pack on the
 // Workshop heard on its page, then put on the moments its sounds name.
-
-/** A tenth of a second of silence as a WAV file: what the sound is doesn't matter here. */
-function silence(): Buffer {
-	const rate = 8000;
-	const samples = rate / 10;
-	const wav = Buffer.alloc(44 + samples);
-	wav.write('RIFF', 0);
-	wav.writeUInt32LE(36 + samples, 4);
-	wav.write('WAVE', 8);
-	wav.write('fmt ', 12);
-	wav.writeUInt32LE(16, 16);
-	wav.writeUInt16LE(1, 20); // PCM
-	wav.writeUInt16LE(1, 22); // mono
-	wav.writeUInt32LE(rate, 24);
-	wav.writeUInt32LE(rate, 28);
-	wav.writeUInt16LE(1, 32);
-	wav.writeUInt16LE(8, 34);
-	wav.write('data', 36);
-	wav.writeUInt32LE(samples, 40);
-	wav.fill(128, 44);
-	return wav;
-}
-const recording = (name: string) => ({ name, mimeType: 'audio/wav', buffer: silence() });
 
 async function momentChoice(page: Page, moment: string) {
 	return page.getByRole('dialog').getByRole('combobox', { name: moment, exact: true });
@@ -65,6 +43,75 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	const confirm = page.getByRole('alertdialog', { name: 'Delete Harbour?' });
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(packs.getByText('None')).toBeVisible();
+});
+
+// The pack editor (Trevor, 2026-12-22, "Build both"), with a sound designer's own file names.
+test('a pack’s editor shows what is missing, takes recordings, and tries them in a game', async ({
+	page
+}) => {
+	// Counts what plays, as a page can't hear itself.
+	await page.addInitScript(() => {
+		const start = AudioBufferSourceNode.prototype.start;
+		AudioBufferSourceNode.prototype.start = function (...args) {
+			document.documentElement.dataset.played = `${Number(document.documentElement.dataset.played ?? 0) + 1}`;
+			return start.apply(this, args);
+		};
+	});
+	await page.goto('/');
+	const settings = await openSoundSettings(page);
+	const packs = settings.getByTestId('sound-packs');
+	await packs.getByRole('button', { name: 'Add sound pack' }).tap();
+	const add = page.getByRole('dialog', { name: 'Add sound pack' });
+	await add
+		.getByTestId('sound-pack-files')
+		.setInputFiles([recording('Lobby_Death_01.wav'), recording('Lobby_Death_02.wav')]);
+	await add.getByRole('textbox', { name: 'Name' }).fill('Midnight');
+	await add.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(add).toBeHidden();
+
+	const edit = packs.getByRole('button', { name: 'Edit Midnight' });
+	const editor = page.getByRole('dialog', { name: 'Midnight', exact: true });
+	const row = (slot: string) => editor.locator(`[data-slot="${slot}"]`);
+	const files = editor.getByTestId('pack-editor-files');
+	await edit.tap();
+	await expect(editor.getByTestId('pack-filled')).toHaveText(/^1 of \d+$/);
+	await expect(row('playerDies')).toContainText('2 recordings · 0.1 s');
+	await expect(row('youWin')).toContainText('None');
+	await expect(row('youWin').getByRole('button', { name: 'Play You win' })).toBeDisabled();
+
+	// Add files goes by the names; a row's own takes any file.
+	await files.setInputFiles([recording('Player_Victory.wav'), recording('Lobby_TimerStart.wav')]);
+	await expect(row('youWin')).toContainText('1 recording · 0.1 s');
+	await expect(row('timerStart')).toContainText('1 recording');
+	const chooser = page.waitForEvent('filechooser');
+	await row('button').getByRole('button', { name: 'Add files for Button' }).tap();
+	await (await chooser).setFiles([recording('tick.wav')]);
+	await expect(row('button')).toContainText('1 recording');
+	await expect(editor.getByTestId('pack-filled')).toHaveText(/^4 of \d+$/);
+	await row('playerDies')
+		.getByRole('button', { name: 'Remove recordings from A player dies' })
+		.tap();
+	await expect(row('playerDies')).toContainText('None');
+
+	// Cancel keeps the pack as it was; Confirm keeps the edits.
+	await editor.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(editor).toBeHidden();
+	await edit.tap();
+	await expect(editor.getByTestId('pack-filled')).toHaveText(/^1 of \d+$/);
+	await files.setInputFiles([recording('Lobby_TimerStart.wav')]);
+	await expect(row('timerStart')).toContainText('1 recording');
+	await editor.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(editor).toBeHidden();
+	await expect(packs.getByText('3 sounds')).toBeVisible();
+
+	// Demo game: the pack plays there, on this device, though no moment here is set to it.
+	await edit.tap();
+	await editor.getByRole('button', { name: 'Demo game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+/);
+	await expect(page.getByTestId('seat').first()).toBeVisible();
+	await expect(page.locator('html')).not.toHaveAttribute('data-played');
+	await page.getByTestId('day-timer').getByRole('button', { name: 'Start' }).first().tap();
+	await expect(page.locator('html')).toHaveAttribute('data-played', /\d/);
 });
 
 test("a pack on the Workshop is heard on its page, then used for the game's moments", async ({

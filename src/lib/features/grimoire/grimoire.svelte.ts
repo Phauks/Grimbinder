@@ -38,7 +38,7 @@ import {
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
-import { isEmptyMap } from '#lib/ui/seating/room-map.ts';
+import { newRoomName } from '#lib/features/room-map/room-labels.ts';
 import type { Game, Reminder, ReminderId } from '#lib/core/model/index.ts';
 import {
 	bankCopies,
@@ -48,7 +48,7 @@ import {
 	nightViews,
 	reminderCopyIds,
 	reminderSpots,
-	roomMaps,
+	rooms,
 	seatLayouts,
 	type NightView
 } from '#lib/features/board/device-notes.ts';
@@ -339,9 +339,12 @@ export class Grimoire {
 
 	/** Changes where seats are drawn on this device; the seating order is untouched. */
 	setLayout(layout: SeatLayout): void {
-		// The room map outlasts the game: only a board that has one, or just lost it, keeps it.
-		const mapped = !isEmptyMap(layout.map) || layout.map !== this.layout.map;
-		if (mapped && !isSideGame(this.game.gameId)) roomMaps.remember(layout.map);
+		// The room map outlasts the game: a change to it is kept in the room the game started
+		// in, or a game with none gets a new room once its map has anything on it.
+		if (layout.map !== this.layout.map && !isSideGame(this.game.gameId)) {
+			const { gameId, seating } = this.game;
+			rooms.keepFromGame(gameId, layout.map, seating.length, () => newRoomName(rooms.read()));
+		}
 		this.layout = layout;
 		seatLayouts.write(this.game.gameId, layout);
 	}

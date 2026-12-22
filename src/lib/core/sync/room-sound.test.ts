@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parsePublicSound, parseTownSound } from './room-sound.ts';
+import { packSoundId } from '#lib/core/sound/soundboard.ts';
+import { isSoundId, parsePublicSound, parseTownSound, soundReaches } from './room-sound.ts';
 
 describe('parseTownSound', () => {
 	it('keeps a play command for one sound', () => {
@@ -7,14 +8,60 @@ describe('parseTownSound', () => {
 			command: 'play',
 			id: 'hand-bell'
 		});
-		expect(parseTownSound({ command: 'play', id: 'x'.repeat(65) })).toBeNull();
+		expect(parseTownSound({ command: 'play', id: 'x'.repeat(127) })).toBeNull();
+		expect(parseTownSound({ command: 'play', id: 'Not a sound' })).toBeNull();
 		expect(parseTownSound({ command: 'play' })).toBeNull();
+	});
+
+	it('keeps a sound pack’s sound however long its name, and the moment it plays for', () => {
+		const id = packSoundId('p'.repeat(60), 's'.repeat(60));
+		expect(isSoundId(id)).toBe(true);
+		expect(parseTownSound({ command: 'play', id, moment: 'dusk' })).toEqual({
+			command: 'play',
+			id,
+			moment: 'dusk'
+		});
+		expect(parseTownSound({ command: 'play', id, moment: 'lunch' })).toEqual({
+			command: 'play',
+			id
+		});
+	});
+
+	it('keeps that it waits for the sound before', () => {
+		const command = { command: 'play', id: 'bell', moment: 'playerDies', after: true };
+		expect(parseTownSound(command)).toEqual(command);
+		// Whom it is for stays with the room: no device is told whom else a sound went to.
+		expect(parseTownSound({ ...command, members: ['m1'], except: ['m2'] })).toEqual(command);
 	});
 
 	it('keeps stop, pause and resume', () => {
 		expect(parseTownSound({ command: 'stop' })).toEqual({ command: 'stop' });
 		expect(parseTownSound({ command: 'pause' })).toEqual({ command: 'pause' });
 		expect(parseTownSound({ command: 'resume' })).toEqual({ command: 'resume' });
+	});
+});
+
+describe('soundReaches', () => {
+	const phone = (memberId: string) => ({ role: 'player', memberId });
+	const town = { role: 'town' };
+
+	it('goes where Play on says, and never to the Storyteller’s device', () => {
+		expect(soundReaches({ to: 'all' }, phone('m1'))).toBe(true);
+		expect(soundReaches({ to: 'all' }, town)).toBe(true);
+		expect(soundReaches({ to: 'town' }, phone('m1'))).toBe(false);
+		expect(soundReaches({ to: 'all' }, { role: 'host' })).toBe(false);
+		expect(soundReaches({ to: 'all' }, null)).toBe(false);
+	});
+
+	it('sends a player’s own sound to them alone, and the room’s to everyone else', () => {
+		const own = { to: 'all', members: ['m1'] };
+		expect(soundReaches(own, phone('m1'))).toBe(true);
+		expect(soundReaches(own, phone('m2'))).toBe(false);
+		expect(soundReaches(own, town)).toBe(false);
+		const room = { to: 'all', except: ['m1'] };
+		expect(soundReaches(room, phone('m1'))).toBe(false);
+		expect(soundReaches(room, phone('m2'))).toBe(true);
+		expect(soundReaches(room, town)).toBe(true);
 	});
 });
 

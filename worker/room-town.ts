@@ -3,13 +3,13 @@
  * (plan U2, with a push to phones not showing the app, U12) and the town's sounds (U10).
  */
 import { parseTownSound, type ServerMessage } from '../src/lib/core/sync/room.ts';
-import { hearsSound, parseSoundOutput } from '../src/lib/core/sound/soundboard.ts';
+import { isSoundId, soundReaches } from '../src/lib/core/sync/room-sound.ts';
 import { pushCallTown, type PushEnv } from './push.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
-/** A sound's id as the app sends it (GAME_SOUNDS); the phones check it against their own list. */
+/** A sound's id as the app sends it, its own or a pack's; the phones check it against their own. */
 export function callTownSound(value: unknown): string | undefined {
-	return typeof value === 'string' && /^[a-z-]{1,40}$/.test(value) ? value : undefined;
+	return isSoundId(value) ? value : undefined;
 }
 
 /**
@@ -33,20 +33,13 @@ export function callTown(ctx: DurableObjectState, env: PushEnv, sound?: string):
 
 /**
  * Plays a sound on the devices it is for. Never the Storyteller's own (Trevor, 2026-10-30);
- * an older app's, which names none, reaches the town.
+ * `soundReaches` says which, and the devices never hear whom else a sound went to.
  */
 export function playTownSound(ctx: DurableObjectState, message: unknown): void {
 	const command = parseTownSound(message);
 	if (!command) return;
-	const to = (message as { to?: unknown }).to;
-	const output = parseSoundOutput(to) ?? 'town';
 	const text = JSON.stringify({ type: 'town-sound', ...command } satisfies ServerMessage);
-	for (const socket of ctx.getWebSockets()) {
-		const who = socket.deserializeAttachment() as Attachment | null;
-		if (
-			(who?.role === 'town' && hearsSound(output, 'town')) ||
-			(who?.role === 'player' && hearsSound(output, 'phones'))
-		)
+	for (const socket of ctx.getWebSockets())
+		if (soundReaches(message as object, socket.deserializeAttachment() as Attachment | null))
 			sendText(socket, text);
-	}
 }
