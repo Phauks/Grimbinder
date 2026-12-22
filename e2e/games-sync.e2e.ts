@@ -92,3 +92,53 @@ test('a saved game carries on, ends and is deleted on another signed-in device',
 	}).toPass({ timeout: 40_000 });
 	await context.close();
 });
+
+/** The board of a new game on a device signed in to a new account that has saved it. */
+async function savedGame(page: Page): Promise<string> {
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+	await signIn(page, `games-${Date.now()}-${part()}@example.com`);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	return new URL(page.url()).pathname;
+}
+
+const sentGame = (body: string | null) => /"changes":\[[^\]]*"kind":"game"/.test(body ?? '');
+
+/** The account has the change to seat 1, and the device still has one game, with that name. */
+async function expectOneGame(page: Page, board: string, name: string) {
+	await page.waitForResponse(
+		async (r) =>
+			r.url().endsWith('/api/account/sync') &&
+			sentGame(r.request().postData()) &&
+			(await r.text()).includes('"status":"saved"')
+	);
+	await expect(page.getByText('A game changed on two devices')).toHaveCount(0);
+	await page.goto('/join');
+	const saved = page.getByRole('region', { name: 'Saved games' }).getByRole('link');
+	await expect(saved).toHaveCount(1);
+	await page.goto(board);
+	await expect(seatOne(page, name)).toBeVisible();
+}
+
+// Leaving a page just as a game was saved to the account, the next change was taken for another
+// device's: the game was kept twice, and the open one went back to how it was before.
+test('a game saved as the connection dropped is not taken for another device’s', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	let lost = 0;
+	await page.route('**/api/account/sync', async (route) => {
+		if (lost || !sentGame(route.request().postData())) return route.fallback();
+		lost++;
+		// The account saves it; its answer never reaches the device.
+		await route.fetch();
+		await route.abort('connectionreset');
+	});
+	const board = await savedGame(page);
+	await expect.poll(() => lost, { timeout: 30_000 }).toBe(1);
+	const one = expectOneGame(page, board, 'Ana');
+	await nameSeat(page, 1, 'Ana');
+	await one;
+});
