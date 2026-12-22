@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { openStep } from './bag-steps.ts';
-import { chooseGame, pickOption, toBoard } from './new-game.ts';
+import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
@@ -247,4 +247,133 @@ test('an info token in a game shows in the font its creator chose', async ({ pag
 	await expect(
 		page.getByTestId('show-to-player').getByRole('heading', { name: 'A letter for you' })
 	).toHaveCSS('font-family', /Caveat/);
+});
+
+// Trevor picked B (2026-12-22): modes and rules share one section, and Try on a card plays it in
+// How it plays, which marks each step it changes and any conflict.
+const SILENT = {
+	format: 2,
+	id: 'silent',
+	name: 'Silent village',
+	about: 'Nobody learns what a dead player was.',
+	sources: [],
+	setup: {},
+	game: { death: { reveal: 'none', speak: false, vote: 'none' } }
+};
+const RESTLESS = {
+	...SILENT,
+	id: 'restless',
+	name: 'Restless dead',
+	about: 'The dead keep talking.',
+	game: { death: { reveal: 'character', speak: true, vote: 'once' } }
+};
+const MOON = {
+	kind: 'special-rule',
+	format: 2,
+	id: 'moon',
+	name: 'Full moon',
+	sources: [],
+	setup: { text: ['Every third night the wolves choose two players.'] }
+};
+const VILLAGE = {
+	characters: [WOLF, FARMER],
+	scripts: [{ id: 'both', name: 'Both', characters: ['oldwolf', 'farmer'] }]
+};
+
+test('a game’s modes are tried in How it plays, which marks what two of them both change', async ({
+	page
+}) => {
+	await openDesigner(page, { ...VILLAGE, modesAndRules: [SILENT, RESTLESS, MOON] });
+	const section = page.getByTestId('designer-modes-and-rules');
+	await expect(section.getByTestId('held-game-modes').getByTestId('held-pick')).toHaveCount(2);
+	await expect(section.getByTestId('held-special-rules').getByTestId('held-pick')).toHaveCount(1);
+	const card = (name: string) => section.getByTestId('held-pick').filter({ hasText: name }).first();
+	await expect(card('Nobody learns')).toContainText('On death, also changed by Restless dead');
+
+	const flow = page.getByRole('tab', { name: 'How it plays' });
+	const editor = page.getByRole('tab', { name: 'Settings' });
+	await flow.tap();
+	await expect(page.getByTestId('flow-trying')).toHaveText('Trying: None');
+	await expect(page.getByTestId('flow-death')).not.toContainText('Nothing is shown');
+
+	await editor.tap();
+	await card('Nobody learns').getByRole('button', { name: 'Try' }).tap();
+	await flow.tap();
+	await expect(page.getByTestId('flow-trying')).toHaveText('Trying: Silent village');
+	await expect(page.getByTestId('flow-death')).toContainText('Nothing is shown');
+	await expect(page.getByTestId('flow-note-death')).toHaveText('Silent village');
+
+	// The first one tried keeps the part both change.
+	await editor.tap();
+	await card('The dead keep talking').getByRole('button', { name: 'Try' }).tap();
+	await flow.tap();
+	await expect(page.getByTestId('flow-note-death')).toHaveText('Silent village, not Restless dead');
+	await expect(page.getByTestId('flow-death')).toContainText('Nothing is shown');
+});
+
+test('a mode made in a game opens in the designer, goes back, and plays from New game', async ({
+	page
+}) => {
+	await openDesigner(page, { ...VILLAGE, modesAndRules: [MOON] });
+	const section = page.getByTestId('designer-modes-and-rules');
+	await section.getByTestId('modes-new').tap();
+
+	// The mode has the designer to itself, for the game that holds it.
+	await expect(page.getByTestId('designer-characters')).toHaveCount(0);
+	await expect(page.getByRole('combobox', { name: 'Game', exact: true })).toHaveText(
+		'Village Wolves'
+	);
+	const name = page.locator('[data-path="name"]').getByRole('textbox');
+	await name.fill('Silent village');
+	await name.blur();
+	// Set, a part starts as the game has it.
+	const death = page.locator('[data-section="game.death"]');
+	await expect(death.getByTestId('game-part-from')).toHaveText('From Village Wolves');
+	await death.locator('[data-scope="switch"][data-part="root"]').first().tap();
+	await expect(death.getByTestId('game-part-from')).toHaveText('Changed');
+	await page.getByTestId('designer-back').tap();
+
+	const modes = section.getByTestId('held-game-modes');
+	await expect(modes.getByTestId('held-pick')).toHaveCount(1);
+	await expect(modes).toContainText('Silent village');
+	await expect(modes).toContainText('On death');
+	await page.getByRole('button', { name: 'Save', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
+
+	await page.goto('/new');
+	await chooseGame(page, 'Village Wolves (Custom)');
+	await page.getByTestId('modes-and-rules').tap();
+	const dialog = page.getByRole('dialog', { name: 'Modes and rules' });
+	await dialog.getByTestId('game-modes').getByText('Silent village').tap();
+	await dialog.getByTestId('special-rules').getByText('Full moon').tap();
+	// They are the game's, so they are changed in it, not deleted here.
+	await expect(
+		dialog.getByTestId('game-modes').getByRole('button', { name: /^Delete/ })
+	).toHaveCount(0);
+	await dialog.getByRole('button', { name: 'Close' }).tap();
+	// The script chosen stays, and the mode's own list is still the game's.
+	await expect(page.getByTestId('script-collection')).toHaveText('Village Wolves');
+	await expect(page.getByTestId('script-choice')).toHaveText('Both');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	await page.reload();
+	await expect(page.getByRole('main').getByText('Village Wolves')).toBeVisible();
+	// The game keeps both, and reads them back.
+	await toBoard(page);
+	const info = await openGameInfo(page);
+	await expect(info).toContainText('Silent village');
+	await expect(info).toContainText('Full moon');
+});
+
+test('a mode from the Library joins the game, and leaves it', async ({ page }) => {
+	await openDesigner(page, VILLAGE);
+	const section = page.getByTestId('designer-modes-and-rules');
+	await section.getByTestId('modes-library').tap();
+	const library = page.getByRole('dialog', { name: 'Add a mode or rule' });
+	await library.getByTestId('library-modes').getByRole('button').first().tap();
+	await expect(library).toHaveCount(0);
+	await expect(section.getByTestId('held-pick')).toHaveCount(1);
+	await section.getByRole('button', { name: /^Remove/ }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(section.getByTestId('held-pick')).toHaveCount(0);
 });

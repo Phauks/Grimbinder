@@ -15,6 +15,7 @@ import PartPiece from './PartPiece.svelte';
 import TestsPiece from './TestsPiece.svelte';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
+import GameModesPiece from './contents/GameModesPiece.svelte';
 import GameScriptsPiece from './contents/GameScriptsPiece.svelte';
 
 /**
@@ -48,6 +49,8 @@ export interface DesignerSection {
 export interface PieceProps {
 	designer: Designer;
 	section: DesignerSection;
+	/** Opens one of the game's modes or rules on the designer, by its place. */
+	onOpen: (at: number) => void;
 }
 
 export interface DesignerPiece {
@@ -123,7 +126,7 @@ const CONTENT_PATHS = CONTENT_FIELDS.flatMap((field) => [`${field}[`, `${field}:
 function contentSection(
 	designer: Designer,
 	field: ContentField,
-	label: 'characters' | 'scripts' | 'cards',
+	label: 'characters' | 'scripts' | 'cards' | 'modes',
 	icon: IconSlot,
 	held: number
 ): DesignerSection[] {
@@ -172,6 +175,11 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: GameCardsPiece
 	},
 	{
+		id: 'modes-and-rules',
+		sections: (d) => contentSection(d, 'modesAndRules', 'modes', 'fabled', d.held.length),
+		component: GameModesPiece
+	},
+	{
 		id: 'game',
 		heading: (d) =>
 			d.baseGame
@@ -193,25 +201,29 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: PartPiece
 	},
 	{
-		// The game's own tests (M100), each played on the file as it is now.
+		// The game's own tests (M100), each played on the file as it is now; a mode or rule inside a
+		// game has none of its own.
 		id: 'tests',
-		sections: (d) => [
-			{
-				id: 'tests',
-				label: t('modes.tests.title'),
-				icon: 'check',
-				code: true,
-				problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
-				...(d.results
-					? {
-							tally: {
-								count: d.results.filter((r) => r.outcome !== 'fail').length,
-								total: d.results.length
-							}
+		sections: (d) =>
+			d.holder
+				? []
+				: [
+						{
+							id: 'tests',
+							label: t('modes.tests.title'),
+							icon: 'check',
+							code: true,
+							problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
+							...(d.results
+								? {
+										tally: {
+											count: d.results.filter((r) => r.outcome !== 'fail').length,
+											total: d.results.length
+										}
+									}
+								: {})
 						}
-					: {})
-			}
-		],
+					],
 		component: TestsPiece
 	}
 ];

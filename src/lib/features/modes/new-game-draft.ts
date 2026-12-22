@@ -14,7 +14,7 @@ import { forgetGame } from '#lib/features/game/forget-game.ts';
 export interface NewGameDraft {
 	/** The game Start made, dropped when Back returns to New game before it begins. */
 	gameId?: GameId;
-	/** Standard's script choice and player count (NewGame.svelte). */
+	/** The script chosen, and Standard's player count (NewGame.svelte). */
 	edition?: string;
 	players?: number;
 	/** The modes and rules picked (GameModesPanel.svelte): the first mode, the others, the rules. */
@@ -27,7 +27,6 @@ export interface NewGameDraft {
 	banned?: string[];
 	allowed?: string[];
 	modePlayers?: number;
-	modeScript?: string;
 }
 
 const KEY = 'grim-games:new-game-draft:v1';
@@ -66,8 +65,7 @@ export function readDraft(): NewGameDraft {
 		rulesOff: offKey !== undefined && offIds ? { key: offKey, ids: offIds } : undefined,
 		banned: strings(r.banned),
 		allowed: strings(r.allowed),
-		modePlayers: number(r.modePlayers),
-		modeScript: text(r.modeScript)
+		modePlayers: number(r.modePlayers)
 	};
 	return Object.fromEntries(
 		Object.entries(draft).filter(([, v]) => v !== undefined)

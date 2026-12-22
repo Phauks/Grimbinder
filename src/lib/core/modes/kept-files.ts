@@ -5,9 +5,12 @@
  * device records are still never migrated; a file someone else published can't be re-saved by
  * the person who downloads it, so it is upgraded as it is read instead.
  *
- * Every change to the format raises `GAME_MODE_REVISION` (format-guide.test.ts) and adds the
- * step from the old revision here, even when the step changes nothing; `kept-files.test.ts`
- * fails otherwise, and reads every file in `kept-files/` through the steps.
+ * `GAME_MODE_REVISION` goes up only when older files must be converted (Trevor, 2026-12-22), and
+ * the step from the old revision goes here. `kept-files/` holds real files of every kind as each
+ * revision wrote them, with what they read as; `kept-files.test.ts` reads them all, so a change
+ * that would alter one fails until it has its step. Then raise the revision, add the step and
+ * run `npm run format:freeze`. Before 46 the number rose with every change, so many of those
+ * steps change nothing.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
@@ -15,8 +18,11 @@ import { isObject } from '#lib/core/data/validate.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
+import { anyGames, type GameNames } from './games.ts';
+import { heldAlone, heldIn } from './held-files.ts';
 import {
 	isElectionFile,
+	isFileField,
 	parseElection,
 	parseGame,
 	parseGameMode,
@@ -117,22 +123,29 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 45 added who nominates (`nominations.by`), the host when left out: files read unchanged.
 	44: (file) => file,
 	// 46 let a game say whether spectators talk and show their cameras. Before it they never did,
-	// so a file that sets how people talk online keeps them listening.
-	45: (file) =>
-		isObject(file.game) && isObject(file.game.communication)
+	// so a file that sets how people talk online keeps them listening. Fields the format doesn't
+	// have were ignored before it and are refused since, so they are dropped.
+	45: (file) => {
+		const known = withoutUnknownFields(file);
+		return isObject(known.game) && isObject(known.game.communication)
 			? {
-					...file,
+					...known,
 					game: {
-						...file.game,
+						...known.game,
 						communication: {
 							spectatorVoice: false,
 							spectatorVideo: false,
-							...file.game.communication
+							...known.game.communication
 						}
 					}
 				}
-			: file
+			: known;
+	}
 };
+
+/** The file with only the top fields the format has. */
+const withoutUnknownFields = (file: Record<string, unknown>): Record<string, unknown> =>
+	Object.fromEntries(Object.entries(file).filter(([key]) => isFileField(key)));
 
 /** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */
 function hostBefore41(
@@ -210,9 +223,21 @@ export function upgradeFile(
 	for (let r = from; r < to; r++) {
 		const step = upgrades[r];
 		if (!step) return { ok: false, issues: [`revision: no upgrade from revision ${r}`] };
-		next = step(next);
+		next = stepHeld(step(next), step);
 	}
 	return { ok: true, file: { ...next, revision: to } };
+}
+
+/** A game's own modes and rules, each taken through the same step as a file of its own. */
+function stepHeld(file: Record<string, unknown>, step: UpgradeStep): Record<string, unknown> {
+	if (!Array.isArray(file.modesAndRules)) return file;
+	const holder = { id: String(file.id), version: Number(file.version) };
+	return {
+		...file,
+		modesAndRules: file.modesAndRules.map((held: unknown) =>
+			isObject(held) ? heldIn(step(heldAlone(held, holder))) : held
+		)
+	};
 }
 
 /** The file with the current revision written in, for saving or sharing. */
@@ -231,22 +256,50 @@ function unstamped(file: unknown): unknown {
 	return rest;
 }
 
+/** What a reader answers when a file has a field, part or choice this build doesn't know. */
+const UNKNOWN = /: (?:unknown (?:field|part|section|value)|expected one of: )/;
+
+/**
+ * The problems found, and what to try when one is something this build doesn't know: the
+ * revision doesn't rise for an optional addition, so only this tells a newer file apart.
+ */
+export function withRefreshHint(issues: readonly string[]): string[] {
+	if (!issues.some((issue) => UNKNOWN.test(issue))) return [...issues];
+	return [
+		...issues,
+		'(file): what this app doesn’t know may be a typo, or written for a newer version; Refresh the app to check'
+	];
+}
+
+const hinted = <T extends { ok: true }>(
+	read: T | { ok: false; issues: string[] }
+): T | { ok: false; issues: string[] } =>
+	read.ok ? read : { ok: false, issues: withRefreshHint(read.issues) };
+
 /** `parseGameMode` of the file upgraded to the current revision. */
-export function readGameModeFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedMode {
+export function readGameModeFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named?: GameNames
+): ParsedMode {
 	const up = upgradeFile(value);
-	return up.ok ? parseGameMode(unstamped(up.file), known) : up;
+	return up.ok ? hinted(parseGameMode(unstamped(up.file), known, named)) : up;
 }
 
 /** `parseSpecialRule` of the file upgraded to the current revision. */
-export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedRule {
+export function readSpecialRuleFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named?: GameNames
+): ParsedRule {
 	const up = upgradeFile(value);
-	return up.ok ? parseSpecialRule(unstamped(up.file), known) : up;
+	return up.ok ? hinted(parseSpecialRule(unstamped(up.file), known, named)) : up;
 }
 
 /** `parseGame` of the file upgraded to the current revision. */
 export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
 	const up = upgradeFile(value);
-	return up.ok ? parseGame(unstamped(up.file), known) : up;
+	return up.ok ? hinted(parseGame(unstamped(up.file), known)) : up;
 }
 
 /** A whole game's file, whichever way it is played: on the board, or a game of elections. */
@@ -256,7 +309,7 @@ export function readAnyGameFile(
 ): ParsedGame | ParsedElection {
 	if (!isObject(value) || !isElectionFile(value)) return readGameFile(value, known);
 	const up = upgradeFile(value);
-	return up.ok ? parseElection(unstamped(up.file)) : up;
+	return up.ok ? hinted(parseElection(unstamped(up.file))) : up;
 }
 
 /**
@@ -267,7 +320,7 @@ export function readAnyGameFile(
 export function keptSpecialRules(rules: readonly GameRule[] | undefined): SpecialRule[] {
 	return (rules ?? []).flatMap((rule) => {
 		if (rule.group !== undefined) return [];
-		const read = readSpecialRuleFile(rule);
+		const read = readSpecialRuleFile(rule, undefined, anyGames);
 		return read.ok ? [read.rule] : [];
 	});
 }
