@@ -32,8 +32,9 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import { callTrouble } from '#lib/features/voice/call-state.ts';
+	import CallView from '#lib/features/voice/CallView.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
-	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
@@ -112,7 +113,7 @@
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
-		players: ['people', 'chat'],
+		players: ['people', 'chat', 'call'],
 		more: ['theme', 'session']
 	});
 
@@ -141,9 +142,11 @@
 
 	/** Chat lines this device hasn't read. */
 	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	/** One mark on the Call view while something stops this device from being heard or seen. */
+	const trouble = $derived(callTrouble(call) ? 1 : 0);
 	const viewsOf = (
 		subject: Subject
-	): { value: string; label: string; icon: IconSlot; count?: number }[] =>
+	): { value: string; label: string; icon: IconSlot; count?: number; warn?: boolean }[] =>
 		subject === 'more'
 			? [
 					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
@@ -152,13 +155,26 @@
 			: subject === 'players'
 				? [
 						{ value: 'people', label: t('room.players.title'), icon: 'players' },
-						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread }
+						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
+						...(gameCall
+							? [
+									{
+										value: 'call',
+										label: t('voice.call.title'),
+										icon: 'callOpen' as const,
+										count: trouble,
+										warn: true
+									}
+								]
+							: [])
 					]
 				: [
 						...(wide ? [{ value: 'turn', ...turnView }] : []),
 						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
 					];
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
+	const subjects = $derived<
+		{ value: Subject; label: string; icon: IconSlot; count?: number; warn?: boolean }[]
+	>([
 		...(wide || shownViews.length
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
@@ -173,7 +189,8 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: unread
+						count: unread + trouble,
+						warn: trouble > 0
 					}
 				]
 			: []),
@@ -202,7 +219,7 @@
 			{#snippet panel(view)}
 				<div
 					class="view"
-					class:words={!['theme', 'people', 'chat'].includes(view)}
+					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -219,6 +236,8 @@
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
 						<ChatHere />
+					{:else if view === 'call'}
+						<CallView />
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}
@@ -253,12 +272,7 @@
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
-				{#if call}
-					<span class="tools">
-						{#if wide && call.reachable}<CallControls {call} />{/if}
-						<CameraViewMenu />
-					</span>
-				{/if}
+				{#if wide && call?.reachable}<CallControls {call} />{/if}
 				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
@@ -293,12 +307,6 @@
 		position: sticky;
 		top: 0;
 		z-index: var(--z-raised);
-	}
-	.tools {
-		display: flex;
-		flex: none;
-		align-items: center;
-		gap: var(--menu-gap);
 	}
 	.title {
 		flex: 1;

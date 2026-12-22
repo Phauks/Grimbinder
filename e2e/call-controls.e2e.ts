@@ -30,7 +30,7 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
 	await page.goto(board);
 	await expect(page.getByTestId('call-controls')).toHaveCount(0);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	for (const name of ['Voice', 'Video']) {
 		await session.getByText(name, { exact: true }).tap();
 		await expect(session.getByRole('checkbox', { name, exact: true })).toBeChecked();
