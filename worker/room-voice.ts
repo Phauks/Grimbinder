@@ -339,6 +339,29 @@ function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel)
 
 const LEVEL_KEY = 'voice-level';
 
+/** Retires every live session when voice is switched fully off. */
+async function retireAll(host: VoiceHost, sfu: Sfu): Promise<void> {
+	const state = await loadSfu(host.ctx);
+	for (const [speaker, publication] of Object.entries(state.pubs)) {
+		const mids = [
+			...publication.tracks.flatMap((track) => (track.mid ? [track.mid] : [])),
+			...(state.pulls[speaker] ?? []).map((pull) => pull.mid),
+			...(state.pending[speaker] ?? []).map((pull) => pull.mid)
+		];
+		if (mids.length)
+			state.retiring = { ...state.retiring, [publication.sessionId]: [...new Set(mids)] };
+	}
+	state.pubs = {};
+	state.pulls = {};
+	state.pending = {};
+	state.dirty = {};
+	state.spotlight = {};
+	state.unseen = {};
+	state.mirrored = {};
+	const failed = await cleanupRetiring(host.ctx, sfu, state);
+	await notePullCleanupRetry(host.ctx, failed);
+}
+
 /**
  * Stops publications on sessions removed from discovery. Keep failed mids durably so an alarm
  * can retry even when the participant never reconnects; already-closed mids are idempotent.
@@ -520,8 +543,13 @@ async function drop(
 	const state = await loadSfu(host.ctx);
 	const publication = state.pubs[speaker];
 	if (!publication) return;
-	const mids = publication.tracks.flatMap((track) => (track.mid ? [track.mid] : []));
-	if (mids.length) state.retiring = { ...state.retiring, [publication.sessionId]: mids };
+	const mids = [
+		...publication.tracks.flatMap((track) => (track.mid ? [track.mid] : [])),
+		...(state.pulls[speaker] ?? []).map((pull) => pull.mid),
+		...(state.pending[speaker] ?? []).map((pull) => pull.mid)
+	];
+	if (mids.length)
+		state.retiring = { ...state.retiring, [publication.sessionId]: [...new Set(mids)] };
 	delete state.pubs[speaker];
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
@@ -688,10 +716,11 @@ async function voiceStep(
 				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
 				if (next) await ctx.storage.put(VOICE_KEY, next);
 				else if (voice) {
+					if (sfu) await retireAll(host, sfu);
 					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
 				}
-				// Only chat left on: phones close their connections, and the room forgets them.
-				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+				// Only chat left on: stop every publisher and subscription before forgetting sessions.
+				if (next && !hasMedia(next) && sfu) await retireAll(host, sfu);
 				tellViews(ctx, next, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
