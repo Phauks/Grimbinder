@@ -9,6 +9,7 @@ import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { voteOrder, type VoteCounting } from './room-nomination-vote.ts';
+import { keptFrom } from '#lib/core/rules/day/kept-from.ts';
 import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
 import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
@@ -43,6 +44,8 @@ export function phoneVote(
 			characters.get(s.traveller)?.rules?.voting?.voters === 'self-and-dead'
 	);
 	const mayVote = (seat: Seat) => {
+		// Said aloud at dawn, so the town knows it (Ultimate Werewolf's Old Hag).
+		if (keptFrom(game, seat.seatId, 'voting', characters)) return false;
 		if (!seat.dead) return !only || only === seat;
 		if (ruleset.death.vote === 'none') return false;
 		return !!table.deadNeedNoToken || (seat.votes ?? (seat.ghostVote === 'used' ? 0 : 1)) > 0;

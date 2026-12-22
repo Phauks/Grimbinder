@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
-import { walkThrough } from './night-step.ts';
+import { leaveChecklist, walkThrough } from './night-step.ts';
 
 /**
  * A token placed inside a night step may end that character's own wake (`wakesWhen.untilToken`:
@@ -41,6 +41,7 @@ test("the Courtier's No Ability keeps the night going past its step", async ({ p
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(strip).toBeVisible();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step', exact: true });
 	for (let i = 0; i < 10 && (await name.textContent()) !== 'Courtier'; i++) await next.tap();
