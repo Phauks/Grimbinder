@@ -451,6 +451,31 @@ test('my data downloads with the account name and the time in its file name', as
 	);
 });
 
+test('my data downloads whole when it is more than is read at once', async ({ page }) => {
+	await signInWithCode(page, uniqueEmail('export-large'));
+	const ids = await page.evaluate(async () => {
+		// Over 4 MB together (MAX_SYNC_BYTES), so the server reads them in more than one part.
+		const body = 'x'.repeat(900_000);
+		for (let i = 0; i < 6; i++) {
+			const saved = await fetch('/api/account/sync', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					since: 0,
+					kinds: [],
+					changes: [{ kind: 'notes', id: `large-${i}`, baseRev: 0, body }]
+				})
+			});
+			if (!saved.ok) throw new Error(`Saving answered ${saved.status}`);
+		}
+		const { docs } = await (await fetch('/api/account/export')).json();
+		return docs
+			.filter((doc: { kind: string; body: unknown }) => doc.kind === 'notes' && doc.body === body)
+			.map((doc: { id: string }) => doc.id);
+	});
+	expect(ids).toEqual([0, 1, 2, 3, 4, 5].map((i) => `large-${i}`));
+});
+
 /** The session cookie the browser holds, if any. */
 async function sessionCookie(page: Page) {
 	return (await page.context().cookies()).find((cookie) => cookie.name === 'gg_session');
