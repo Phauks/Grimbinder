@@ -14,7 +14,6 @@ export const scripts = {
 	'scripts.logoAlt': '{name} logo',
 	'scripts.dropHint': 'Drop the script file to save it',
 	'scripts.add.badCollection': "This collection file can't be read.",
-	'scripts.add.failed': 'Could not add the script',
 	'scripts.add.failed': 'Could not import it',
 	'scripts.openSharedFailed': 'Could not open the shared script',
 
