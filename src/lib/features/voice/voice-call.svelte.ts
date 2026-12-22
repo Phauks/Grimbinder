@@ -88,17 +88,28 @@ const PICTURES = [
 ] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
 const VOICE_BITRATE = 20_000;
-/** Preflight both simulcast encoder workloads; the API cannot model their combined load. */
+/** Preflight both simulcast layers in both orientations; the API cannot model their combined load. */
 const VIDEO_ENCODER_PROFILES = [
 	{ width: 640, height: 480, bitrate: 500_000, framerate: 15 },
-	{ width: 240, height: 180, bitrate: 100_000, framerate: 12 }
+	{ width: 240, height: 180, bitrate: 100_000, framerate: 12 },
+	{ width: 480, height: 640, bitrate: 500_000, framerate: 15 },
+	{ width: 180, height: 240, bitrate: 100_000, framerate: 12 }
 ] as const;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
 
-/** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
-function scaleTo(width: number | undefined, target: number): number {
-	return width && width > target ? width / target : 1;
+/** Scale an input frame to fit the layer bounds without cropping, in either orientation. */
+function scaleTo(
+	width: number | undefined,
+	height: number | undefined,
+	targetWidth: number,
+	targetHeight: number
+): number {
+	if (!width || !height) return 1;
+	const portrait = height > width;
+	const boundedWidth = portrait ? targetHeight : targetWidth;
+	const boundedHeight = portrait ? targetWidth : targetHeight;
+	return Math.max(1, width / boundedWidth, height / boundedHeight);
 }
 
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
@@ -535,7 +546,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const sentVideo =
 			video && !this.muted.video && this.#roomVideoCodec !== undefined ? video : undefined;
 		if (audio) audio.enabled = !this.muted.audio;
-		const width = sentVideo?.getSettings().width;
+		const videoSettings = sentVideo?.getSettings();
 		const sent = [
 			{
 				kind: 'audio' as const,
@@ -553,7 +564,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 								rid: picture.rid,
 								maxBitrate: picture.maxBitrate,
 								maxFramerate: picture.fps,
-								scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
+								scaleResolutionDownBy: scaleTo(videoSettings?.width, videoSettings?.height, picture.width, picture.height)
 							}))
 						})
 					}]
