@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
  * A night step's reminder row (Trevor, 2026-11-19): the seat the token is on, with its
@@ -41,6 +41,7 @@ test("a step's seat badge moves its reminder and never opens the character", asy
 	const strip = walkThrough(page);
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	const next = strip.getByRole('button', { name: 'Next step' });

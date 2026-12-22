@@ -1,0 +1,173 @@
+<script lang="ts" generics="T extends string">
+	import { Tabs } from '@ark-ui/svelte/tabs';
+	import type { Snippet } from 'svelte';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import CountBadge from './CountBadge.svelte';
+
+	/**
+	 * Every view of a pane in one rail, an icon over its name, one tap each (Trevor, 2026-12-22,
+	 * picked "A: one side rail" over two rows of tabs). It runs down the pane's left; in a wide,
+	 * short pane (under the board on an upright tablet) it runs along the top instead. A line
+	 * parts each group from the next. The panels keep their place once shown, as Tabs' do.
+	 */
+	interface Props {
+		value?: T;
+		groups: {
+			value: T;
+			label: string;
+			icon: IconSlot;
+			/** Things waiting in the view, as a CountBadge on its icon (none at 0). */
+			count?: number;
+			/** The count in the accent colour, when it needs attention. */
+			warn?: boolean;
+		}[][];
+		/** Renders the panel for one view. */
+		panel: Snippet<[T]>;
+		/** The rail's name, read out. */
+		label: string;
+		/** Down the left, or along the top. */
+		along?: 'left' | 'top';
+	}
+
+	let { value = $bindable(), groups, panel, label, along = 'left' }: Props = $props();
+
+	const views = $derived(groups.flat());
+</script>
+
+<div class="rail-tabs" data-along={along}>
+	<Tabs.Root
+		value={value ?? views[0]?.value}
+		onValueChange={(details) => (value = details.value as T)}
+		orientation={along === 'left' ? 'vertical' : 'horizontal'}
+		lazyMount
+	>
+		<Tabs.List aria-label={label}>
+			{#each groups as group, i (i)}
+				{#each group as view, j (view.value)}
+					<Tabs.Trigger value={view.value} data-group-start={(i > 0 && j === 0) || undefined}>
+						<span class="icon">
+							<Icon name={view.icon} weight={view.value === value ? 'fill' : undefined} />
+						</span><span>{view.label}</span>{#if view.count}<span class="count"
+								><CountBadge count={view.count} warn={view.warn} /></span
+							>{/if}
+					</Tabs.Trigger>
+				{/each}
+			{/each}
+			<Tabs.Indicator />
+		</Tabs.List>
+		{#each views as view (view.value)}
+			<Tabs.Content value={view.value}>{@render panel(view.value)}</Tabs.Content>
+		{/each}
+	</Tabs.Root>
+</div>
+
+<style>
+	/* Child selectors throughout, so tabs inside a view keep their own look (Tabs.svelte). */
+	.rail-tabs,
+	.rail-tabs > :global([data-part='root']) {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+		min-height: 0;
+	}
+	.rail-tabs[data-along='top'] > :global([data-part='root']) {
+		flex-direction: column;
+	}
+	.rail-tabs > :global([data-part='root'] > [data-part='list']) {
+		flex: none;
+		gap: 0;
+		scrollbar-width: none;
+	}
+	.rail-tabs[data-along='left'] > :global([data-part='root'] > [data-part='list']) {
+		flex-direction: column;
+		width: calc(4.25 * var(--u));
+		overflow: hidden auto;
+	}
+	/* All on one row; at a large text size the names that don't fit go to a second. */
+	.rail-tabs[data-along='top'] > :global([data-part='root'] > [data-part='list']) {
+		flex-wrap: wrap;
+	}
+	.rail-tabs > :global([data-part='root'] > [data-part='list'] > [data-part='trigger']) {
+		position: relative;
+		z-index: var(--z-above);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: calc(0.125 * var(--u));
+		min-height: var(--tap-target);
+		padding: 0;
+		border-radius: var(--radius-sm);
+		font-size: 0.75rem;
+		line-height: 1.2;
+		cursor: pointer;
+	}
+	/* Tall while the pane is, down to a tap target each on a short laptop. */
+	.rail-tabs[data-along='left']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger']) {
+		flex: 0 1 calc(3.25 * var(--u));
+		min-width: 0;
+	}
+	.rail-tabs[data-along='top']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger']) {
+		flex: 1 1 calc(3.25 * var(--u));
+		min-height: calc(3.25 * var(--u));
+	}
+	.rail-tabs
+		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger'][data-selected]) {
+		color: var(--heading);
+		font-weight: 700;
+	}
+	/* The chosen view's fill, sliding between them as every tab's mark does. */
+	.rail-tabs > :global([data-part='root'] > [data-part='list'] > [data-part='indicator']) {
+		top: var(--top);
+		left: var(--left);
+		width: var(--width);
+		height: var(--height);
+		border-radius: var(--radius-sm);
+		background: var(--surface-selected);
+	}
+	/* The line between two groups. */
+	.rail-tabs[data-along='left']
+		> :global([data-part='root'] > [data-part='list'] > [data-group-start]) {
+		margin-top: calc(2 * var(--space-1));
+	}
+	.rail-tabs[data-along='top']
+		> :global([data-part='root'] > [data-part='list'] > [data-group-start]) {
+		margin-inline-start: calc(2 * var(--space-1));
+	}
+	.rail-tabs > :global([data-part='root'] > [data-part='list'] > [data-group-start])::before {
+		content: '';
+		position: absolute;
+		background: var(--border);
+	}
+	.rail-tabs[data-along='left']
+		> :global([data-part='root'] > [data-part='list'] > [data-group-start])::before {
+		inset: calc(-1 * var(--space-1)) 0 auto;
+		height: 1px;
+	}
+	.rail-tabs[data-along='top']
+		> :global([data-part='root'] > [data-part='list'] > [data-group-start])::before {
+		inset: 0 auto 0 calc(-1 * var(--space-1));
+		width: 1px;
+	}
+	.icon {
+		display: inline-flex;
+		font-size: 1.3rem;
+	}
+	.count {
+		position: absolute;
+		top: var(--space-1);
+		inset-inline-start: 55%;
+		font-size: 0.65rem;
+	}
+	.rail-tabs > :global([data-part='root'] > [data-part='content']:not([hidden])) {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+		padding-top: 0;
+	}
+</style>

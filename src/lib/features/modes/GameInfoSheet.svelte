@@ -161,7 +161,7 @@
 	.info th {
 		padding-right: var(--space-3);
 		color: var(--on-surface-muted);
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		text-align: left;
 		white-space: nowrap;
 	}

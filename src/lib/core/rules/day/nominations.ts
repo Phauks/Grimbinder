@@ -27,6 +27,7 @@ import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { registrations } from '#lib/core/rules/abilities/registration.ts';
 import { heldAbilitiesOf } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { ownJinxEffects } from '#lib/core/rules/jinxes/jinxes.ts';
+import { keptFrom } from './kept-from.ts';
 
 /**
  * The abilities `seatId` has now: its own character's, while it works, and each it holds
@@ -214,9 +215,10 @@ export function storytellerRenominations(
 /**
  * Whether a player may nominate at all today (`nominationsPerDay`). A character's limit for the
  * whole game (`nominationsLeftThisGame`, the Golem) only warns when they nominate (warn, never
- * lock), so it doesn't count here.
+ * lock), so it doesn't count here. A player a reminder keeps from nominating (`keepsFrom`) may not.
  */
 export function mayNominate(game: Game, seatId: SeatId, characters: CharacterLookup): boolean {
+	if (keptFrom(game, seatId, 'nominating', characters)) return false;
 	return nominationsPerDay(game, seatId, characters) > 0;
 }
 

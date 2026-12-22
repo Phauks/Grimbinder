@@ -7,6 +7,8 @@
 		label: string;
 		icon: IconSlot;
 		content: Snippet;
+		/** Only beside a wide table; a phone shows it under the ring instead. */
+		wideOnly?: boolean;
 	}
 </script>
 
@@ -67,7 +69,7 @@
 	const placement = $derived(besidePlacement(width, height, rootRem()));
 	const wide = $derived(!!placement);
 	$effect.pre(() => {
-		choice.beside = wide;
+		choice.beside = placement;
 	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
 	$effect.pre(() => {
@@ -75,22 +77,24 @@
 		untrack(() => choice.turnTo('turn'));
 	});
 
-	const viewsOf = (subject: Subject) =>
+	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
+
+	const viewsOf = (subject: Subject): { value: string; label: string; icon: IconSlot }[] =>
 		subject === 'more'
 			? [
-					{ value: 'theme', label: t('settings.theme.title') },
-					{ value: 'session', label: t('room.pane.session') }
+					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
+					{ value: 'session', label: t('room.pane.session'), icon: 'settings' }
 				]
 			: [
-					...(wide ? [{ value: 'turn', label: t('room.pane.turn') }] : []),
-					...views.map(({ value, label }) => ({ value, label }))
+					...(wide ? [{ value: 'turn', label: t('room.pane.turn'), icon: 'vote' as const }] : []),
+					...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
 				];
 	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
-		...(wide || views.length
+		...(wide || shownViews.length
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
-					!wide && views.length === 1
-						? { value: 'game' as const, label: views[0].label, icon: views[0].icon }
+					!wide && shownViews.length === 1
+						? { value: 'game' as const, label: shownViews[0].label, icon: shownViews[0].icon }
 						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
 				]
 			: []),
@@ -116,7 +120,7 @@
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
-						<ThemePanel bands={['icons', 'colours']} />
+						<ThemePanel bands={['text', 'icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
 							<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
@@ -181,7 +185,7 @@
 	.title {
 		flex: 1;
 		min-width: 0;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.title > * {
 		overflow: hidden;
@@ -240,6 +244,12 @@
 		margin: 0;
 		font-size: 1.5rem;
 	}
+	/* A small ring's middle: the words stay clear of the seats. */
+	@container middle (max-width: 11rem) {
+		.middle :global(.who) {
+			font-size: 1.15rem;
+		}
+	}
 	.screen :global(.actions) {
 		display: grid;
 		gap: var(--space-2);
@@ -256,6 +266,19 @@
 	.turn.under :global(.actions) {
 		position: sticky;
 		bottom: var(--space-2);
+	}
+	/* There they are a bar of their own above the tabs, so what scrolls under them never shows
+	   between them. */
+	@media (max-height: 40rem) {
+		.turn.under :global(.actions) {
+			bottom: 0;
+			margin: 0 calc(-1 * var(--space-3));
+			padding: var(--space-2) var(--space-3);
+			background: var(--surface);
+		}
+		.turn.under {
+			padding-bottom: 0;
+		}
 	}
 	/* The pane's own inset, inside each view's scroll box, as a player's (PlayerPane). */
 	.pane {

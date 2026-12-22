@@ -6,14 +6,16 @@
  */
 import { artPackId, readArtPack, type ArtPack } from '#lib/core/art/art-pack.ts';
 import { loadScript } from '#lib/core/data/index.ts';
-import { sha256Hex } from '#lib/core/codes/hash.ts';
-import { roomScriptPath, type OwnFile } from '#lib/core/sync/own-files.ts';
-import type { RoomArt } from '#lib/core/sync/room-art.ts';
+import { roomScriptPath, type OwnFile, type OwnKind } from '#lib/core/sync/own-files.ts';
+import { roomArtPath, type RoomArt } from '#lib/core/sync/room-art.ts';
+import { roomSoundPackPath } from '#lib/core/sync/room-sound-packs.ts';
+import { readSoundPack, soundPackText } from '#lib/core/sound/sound-pack.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { chooseScript } from '#lib/features/scripts/current-script.svelte.ts';
-import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { loadRoomFile } from './room-file.ts';
 import { asksFor, type RoomNeed } from '#lib/core/sync/room-needs.ts';
-import { characterArt, loadRoomPackText } from '#lib/features/art/art-packs.svelte.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { downloadItem } from '#lib/features/workshop/workshop-api.ts';
 import {
@@ -117,20 +119,15 @@ export async function addToLibrary(
  * The text of own file `file` of room `code`, only when its checksum matches: unchanged since
  * the Storyteller offered it. Undefined when it can't be loaded or doesn't match.
  */
-export async function loadOwnFileText(code: string, file: OwnFile): Promise<string | undefined> {
-	if (file.kind === 'art-pack') return loadRoomPackText(code, file.hash);
-	try {
-		const response = await fetchWithTimeout(roomScriptPath(code, file.hash), {
-			timeoutMs: SLOW_FETCH_TIMEOUT_MS
-		});
-		if (!response.ok) return undefined;
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		if ((await sha256Hex(bytes)) !== file.hash) return undefined;
-		return new TextDecoder().decode(bytes);
-	} catch {
-		return undefined;
-	}
+export function loadOwnFileText(code: string, file: OwnFile): Promise<string | undefined> {
+	return loadRoomFile(OWN_PATHS[file.kind](code, file.hash), file.hash);
 }
+
+const OWN_PATHS: Record<OwnKind, (code: string, hash: string) => string> = {
+	'art-pack': roomArtPath,
+	'sound-pack': roomSoundPackPath,
+	script: roomScriptPath
+};
 
 /**
  * Keeps one of the Storyteller's own files in this device's Library, checked against the
@@ -145,6 +142,18 @@ async function keepOwn(code: string, file: OwnFile): Promise<void> {
 		const loaded = loadScript(JSON.parse(text) as unknown[], await loadOfficialData()).script;
 		if (!loaded) throw failed();
 		await chooseScript(loaded, { kind: 'share' });
+		return;
+	}
+	if (file.kind === 'sound-pack') {
+		const read = readSoundPack(JSON.parse(text), text.length);
+		if (!read.ok) throw failed();
+		await soundPacks.load();
+		const clash = soundPacks.packs.find((p) => p.id === read.pack.id);
+		await soundPacks.add(
+			clash && soundPackText(clash) !== soundPackText(read.pack)
+				? { ...read.pack, id: `${read.pack.id.slice(0, 51)}-${file.hash.slice(0, 8)}` }
+				: read.pack
+		);
 		return;
 	}
 	const read = readArtPack(JSON.parse(text), text.length);

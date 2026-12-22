@@ -96,7 +96,7 @@
 	}
 	.cards thead th {
 		color: var(--on-surface-muted);
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		font-size: 0.9rem;
 	}
 	.cards .muted {

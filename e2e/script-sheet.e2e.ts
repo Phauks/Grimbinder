@@ -4,7 +4,7 @@ import { openCustomSheet, toBoard } from './new-game.ts';
 /**
  * The Choose a script sheet (Trevor, 2026-11-06, option B of "Custom script picker"): one
  * sheet for every custom script, with this device's scripts, Search's online sources and
- * Add script, used by New game's Custom and /play's Custom alike.
+ * Import, used by New game's Custom and /play's Custom alike.
  */
 
 const bigTown = [
@@ -51,7 +51,8 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	await expect(sheet(page)).toBeHidden();
 	await expect(page).toHaveURL(/\/new$/);
 	await expect(field).toHaveText('Big Town');
-	await expect(page.getByTestId('script-collection')).toHaveText('Saved');
+	// Custom lists it, under the import field in place of the Collection drop-down.
+	await expect(page.getByTestId('script-import')).toBeVisible();
 	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
 		'by Someone Big'
 	);
@@ -68,14 +69,14 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	await toBoard(page);
 });
 
-test('Add script opens from the sheet', async ({ page }) => {
+test('Import opens from the sheet', async ({ page }) => {
 	await page.goto('/new');
 	await openCustomSheet(page);
 	await page
 		.getByRole('dialog', { name: 'Choose a script' })
-		.getByRole('button', { name: 'Add script' })
+		.getByRole('button', { name: 'Import', exact: true })
 		.tap();
-	const add = page.getByRole('dialog', { name: 'Add script' });
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
 	await expect(add).toBeVisible();
 	await expect(add.getByRole('button', { name: 'Upload File' })).toBeVisible();
 	await expect(add.getByRole('button', { name: 'Take a Photo' })).toBeVisible();

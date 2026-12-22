@@ -15,7 +15,8 @@ const publication = (speaker: string): Publication => ({
 	sessionId: `s-${speaker}`,
 	tracks: [
 		{ name: 'mic', kind: 'audio' },
-		{ name: 'cam', kind: 'video' }
+		{ name: 'cam', kind: 'video' },
+		{ name: 'cam-large', kind: 'video' }
 	],
 	connected: true
 });
@@ -27,7 +28,7 @@ function call(close: (mids: string[]) => Promise<CloseResult>) {
 		pulls: {
 			ann: [
 				{ speaker: 'bob', track: 'mic', mid: '2' },
-				{ speaker: 'bob', track: 'cam', mid: '3', layer: 'q' }
+				{ speaker: 'bob', track: 'cam', mid: '3' }
 			]
 		},
 		pending: {},
@@ -114,5 +115,32 @@ describe('a track the SFU did not stop', () => {
 			if (at) vi.setSystemTime(at);
 		}
 		expect(waits).toEqual([5_000, 10_000, 20_000, 40_000, 80_000, undefined]);
+	});
+});
+
+describe('a face going big', () => {
+	it('is sent large first, and its small picture stops once the phone has answered', async () => {
+		const { state, pulled, told, sync } = call(async (mids) => ({ closed: mids, failed: [] }));
+		state.spotlight = { ann: 'bob' };
+		await sync('ok');
+		expect(pulled).toEqual(['s-bob/cam-large']);
+		expect(told.map((message) => message.type)).toEqual(['voice-offer']);
+		// Looked at again when the answer comes (room-voice.ts `voice-answer`).
+		expect(state.dirty.ann).toBe(true);
+
+		state.pulls.ann.push(...state.pending.ann);
+		delete state.pending.ann;
+		await sync('ok');
+		expect(told.at(-1)).toEqual({ type: 'voice-closed', mids: ['3'] });
+		expect(state.pulls.ann.map((pull) => pull.track)).toEqual(['mic', 'cam-large']);
+	});
+
+	it('keeps its small picture when the large one sends nothing', async () => {
+		const { state, told, sync } = call(async (mids) => ({ closed: mids, failed: [] }));
+		state.spotlight = { ann: 'bob' };
+		state.pubs.bob.empty = { 'cam-large': { until: Date.now() + 1000, tries: 1 } };
+		await sync('ok');
+		expect(told).toEqual([]);
+		expect(state.pulls.ann.map((pull) => pull.track)).toEqual(['mic', 'cam']);
 	});
 });

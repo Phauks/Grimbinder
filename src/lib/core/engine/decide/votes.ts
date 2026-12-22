@@ -75,7 +75,7 @@ export const VOTES_DECIDERS: Deciders<'RecordVotes' | 'GiveVoteToken' | 'RegainG
 			const allowed = mayVote(game, seatId, characters);
 			if (!allowed.ok) {
 				// Counted as the Storyteller recorded it, but spends nothing it may not use.
-				warn('may-not-vote', 'only the dead and one player may vote today', [allowed.by]);
+				warn('may-not-vote', 'a voter may not vote today', [allowed.by]);
 				continue;
 			}
 			const voter = voterRule(game, seatId, characters);

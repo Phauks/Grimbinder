@@ -3,6 +3,7 @@ import { openProfile, setPlayerName } from './player-name.ts';
 import { pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { paneButton } from './players.ts';
+import { dealToEveryone } from './deal.ts';
 
 // The game result (Trevor, 2026-11-12, plan R4 option A): once a game played in a room ends,
 // a seated phone's Game over sheet says "You won as" or "You lost as" its character, and Share
@@ -47,12 +48,7 @@ test('after End game a seated phone shares its result, and the page names nobody
 	await page.keyboard.press('Escape');
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '2');
 	await page.goto(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	await dealToEveryone(page, { show: true });
 	await expect(phone.getByTestId('your-character')).toBeVisible();
 
 	await page.goto(board);
