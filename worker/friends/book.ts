@@ -492,6 +492,13 @@ export class FriendBook extends DurableObject {
 		this.keepPushDevices(kind, dropPushDevices(this.pushRows(kind), endpoints));
 	}
 
+	/** Every device that gets notifications, for "Download my data": its push address, not its keys. */
+	async pushDevices(): Promise<{ kind: PushKind; endpoint: string; at: number }[]> {
+		return (Object.keys(PUSH_TABLES) as PushKind[]).flatMap((kind) =>
+			this.pushRows(kind).map(({ endpoint, at }) => ({ kind, endpoint, at }))
+		);
+	}
+
 	/** Whether the device at `endpoint` gets `kind` notifications, and when one was last pushed. */
 	async pushDevice(
 		endpoint: string,

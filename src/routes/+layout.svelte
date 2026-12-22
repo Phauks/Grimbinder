@@ -26,6 +26,7 @@
 	} from '#lib/features/offline/stale-build.svelte.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
+	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import InstallDialog from '#lib/features/settings/InstallDialog.svelte';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
@@ -261,6 +262,7 @@
 {#snippet toastText(text: string)}<Sentence {text} fill={characterBadge} />{/snippet}
 <Toaster describe={toastText} />
 <InstallDialog />
+<AdultDialog />
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
 
 <style>

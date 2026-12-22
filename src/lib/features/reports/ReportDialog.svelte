@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { buildInfo } from '#lib/build-info.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { describeBuild } from '#lib/features/about/report-issue.ts';
 	import { scrubUrls } from '#lib/features/errors/app-error.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -47,7 +48,7 @@
 		const start = reportDialog.start;
 		kind = start.kind ?? 'bug';
 		title = start.title ?? '';
-		body = '';
+		body = start.body ?? '';
 		includeDetails = true;
 		sending = false;
 		sentId = undefined;
@@ -66,7 +67,14 @@
 		sentId ?? reportOutbox.sent.find((s) => s.sendId === waitingId && s.id !== undefined)?.id
 	);
 	const build = describeBuild(buildInfo);
-	const ready = $derived(title.trim() !== '' && body.trim() !== '' && !sending);
+	/** Someone asking for a removal is answered, so signed out they leave a way to reach them. */
+	const needsContact = $derived(kind === 'removal' && account.status !== 'signed-in');
+	const ready = $derived(
+		title.trim() !== '' &&
+			body.trim() !== '' &&
+			(!needsContact || contact.trim() !== '') &&
+			!sending
+	);
 	const kinds = $derived(
 		REPORT_KINDS.map((value) => ({ value, label: t(`reports.kind.${value}`) }))
 	);
@@ -127,8 +135,9 @@
 				required
 			/>
 			<TextField
-				label={t('reports.contact')}
+				label={t(needsContact ? 'reports.contactNeeded' : 'reports.contact')}
 				bind:value={contact}
+				required={needsContact}
 				maxlength={REPORT_LIMITS.contact}
 				oncommit={sendOnEnter}
 			/>

@@ -65,7 +65,8 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'Support',
 		'Changelog',
 		'Roadmap',
-		'Privacy'
+		'Privacy',
+		'Terms'
 	]);
 	const build = menu.getByTestId('build-info');
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
@@ -134,6 +135,27 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await (await theMenu(page)).getByRole('link', { name: 'Privacy' }).tap();
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
+});
+
+test('the menu links the Terms, whose button opens a report to ask for a removal', async ({
+	page
+}) => {
+	await page.goto('/');
+	await (await theMenu(page)).getByRole('link', { name: 'Terms' }).tap();
+	await expect(page).toHaveURL(/\/terms$/);
+	await expect(page.getByRole('heading', { name: 'Terms', level: 1 })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('within 48 hours');
+	await page.getByRole('button', { name: 'Report something' }).tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(
+		/Harmful or private content/
+	);
+	// Signed out, it needs a way to answer.
+	await form.getByRole('textbox', { name: 'Title' }).fill('A picture of me');
+	await form.getByRole('textbox', { name: 'Description' }).fill('In the public game Moon.');
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 
 // Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
