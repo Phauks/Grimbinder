@@ -151,7 +151,7 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	});
 	// The arrow keys walk it, as every row of tabs.
 	await rail.getByRole('tab', { name: 'Night', exact: true }).press('ArrowDown');
-	await expect(rail.getByRole('tab', { name: 'Bluffs', exact: true })).toBeFocused();
+	await expect(rail.getByRole('tab', { name: 'Votes', exact: true })).toBeFocused();
 });
 
 test("tonight's checklist is the pane's Night tab, and a phone has the strip", async ({ page }) => {

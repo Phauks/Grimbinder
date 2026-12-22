@@ -1,19 +1,27 @@
-import { en } from '#lib/i18n/messages/en.ts';
+import { english } from '#lib/i18n/english.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import * as PARTS from '#lib/core/data/parts/index.ts';
+
+/** Each group's keys, its start written out so the build finds its words (`wording-by-module.ts`). */
+const LABEL_KEYS = {
+	part: (name: string) => `modes.part.${name}`,
+	field: (name: string) => `modes.field.${name}`,
+	kind: (name: string) => `modes.kind.${name}`,
+	value: (name: string) => `modes.value.${name}`
+};
 
 /**
  * The label for a mode file's part, field, kind or value; a name with none shows as itself. A
  * part of the file's rules block (`rules.<part>`) shows as the part's own label, and a part of
  * the game (`game.<part>`) as that part's.
  */
-export function modeLabel(group: 'part' | 'field' | 'kind' | 'value', name: string): string {
+export function modeLabel(group: keyof typeof LABEL_KEYS, name: string): string {
 	if (group === 'part' && name.startsWith('rules.')) return rulesPartLabel(name.slice(6));
 	if (group === 'part' && name.startsWith('game.')) return modeLabel('part', name.slice(5));
-	const key = `modes.${group}.${name}`;
-	return key in en ? t(key as PlainMessageKey) : name;
+	const key = LABEL_KEYS[group](name);
+	return key in english ? t(key as PlainMessageKey) : name;
 }
 
 /** A rules block part's own label (`data/parts/`), or its name when it has none. */
@@ -27,7 +35,7 @@ export function rulesPartLabel(name: string): string {
  */
 export function fieldLabel(parent: string, name: string): string {
 	const key = `modes.field.${parent}.${name}`;
-	return key in en ? t(key as PlainMessageKey) : modeLabel('field', name);
+	return key in english ? t(key as PlainMessageKey) : modeLabel('field', name);
 }
 
 /** Fields holding lists of character ids, shown as badges. */
