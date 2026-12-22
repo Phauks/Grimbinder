@@ -76,7 +76,7 @@ codec. Per-publisher codec choice becomes possible only with a later multi-codec
 SFU-routing design.
 
 After a publisher falls back to VP8 for sustained advanced-codec CPU overload, it waits for
-120 consecutive healthy five-second samples (ten minutes) before one recovery probe. The probe
+12 consecutive healthy five-second samples (one minute) before one recovery probe. The probe
 re-runs the same profile-specific MediaCapabilities preflight and only re-advertises a previously
 rejected codec if it is still reported supported and smooth. The room then re-evaluates its shared
 codec and renegotiates if appropriate. Each VoiceCall instance makes at most one recovery probe,
