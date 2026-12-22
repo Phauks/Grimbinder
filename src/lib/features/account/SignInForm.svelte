@@ -9,16 +9,25 @@
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
-	import { cleanEmail, CODE_LENGTH, normaliseCode, PRIVACY_VERSION } from './account-protocol.ts';
+	import {
+		cleanEmail,
+		CODE_LENGTH,
+		normaliseCode,
+		normaliseUsername,
+		PRIVACY_VERSION,
+		USERNAME_MAX,
+		USERNAME_MIN
+	} from './account-protocol.ts';
 
 	/**
 	 * Signing in, one question at a time (Trevor, 2026-12-18: "a single button for an email, you
 	 * click next, and it tells you to register or gives you login options"). The email comes
-	 * first; then a known address picks a code or its password, and a new one accepts the
-	 * Privacy policy and gets a code that makes the account. The code signs in as soon as its
+	 * first; then a known address picks a code or its password, and a new one picks a username
+	 * (Trevor, 2026-12-22), accepts the Privacy policy and gets a code that makes the account. The code signs in as soon as its
 	 * last digit is typed. A forgotten password is replaced in Account settings once signed in.
 	 */
 	interface Props {
@@ -39,6 +48,8 @@
 	/** The code makes the account, with the Privacy policy already accepted. */
 	let creating = $state(false);
 	let accepted = $state(false);
+	let username = $state('');
+	const validUsername = $derived(normaliseUsername(username));
 	let password = $state('');
 	/** Off: the session ends when the browser closes, or after a while unused. */
 	let remember = $state(true);
@@ -112,13 +123,18 @@
 	/** Emails a code; `create` makes the account when it is typed. */
 	function send(create: boolean): void {
 		void run(async () => {
-			const sent = await accountApi.start(address);
+			const sent = await accountApi.start(address, create ? validUsername : undefined);
 			creating = create;
 			previewCode = sent.preview?.code;
 			code = '';
 			step = 'code';
 			countDown();
 		});
+	}
+
+	function create(event: SubmitEvent): void {
+		event.preventDefault();
+		if (validUsername && accepted) send(true);
 	}
 
 	function verify(event?: SubmitEvent): void {
@@ -128,15 +144,16 @@
 			error = t('account.signIn.badCode', { length: CODE_LENGTH });
 			return;
 		}
-		void run(async () =>
-			account.signedIn(
-				creating
-					? await accountApi.verifyCode(address, typed, remember, undefined, PRIVACY_VERSION)
-					: await withPrivacyConsent((ok) =>
-							accountApi.verifyCode(address, typed, remember, undefined, ok)
-						)
-			)
-		);
+		void run(async () => {
+			const session = creating
+				? await accountApi.verifyCode(address, typed, remember, undefined, PRIVACY_VERSION)
+				: await withPrivacyConsent((ok) =>
+						accountApi.verifyCode(address, typed, remember, undefined, ok)
+					);
+			account.signedIn(session);
+			// Free when the code was sent, and someone else's by now.
+			if (creating && session.user?.username === null) toast(t('account.signIn.usernameGone'));
+		});
 	}
 
 	function signInWithPassword(event?: SubmitEvent): void {
@@ -225,23 +242,47 @@
 	{:else if step === 'new'}
 		{@render who()}
 		<p class="lead">{t('account.signIn.noAccount')}</p>
-		<div class="consent">
-			<Toggle
-				label={t('account.privacy.accept')}
-				checked={accepted}
-				onChange={(on) => (accepted = on)}
-				disabled={busy}
-			/>
-			<a href={resolve('/terms')} target="_blank" rel="noopener">{t('account.privacy.readTerms')}</a
-			>
-			<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
-		</div>
-		{@render keepSignedIn()}
-		<div class="main">
-			<Button variant="accent" onclick={() => send(true)} disabled={!accepted || busy}
-				>{t('account.signIn.create')}</Button
-			>
-		</div>
+		<form onsubmit={create}>
+			<div>
+				<!-- Not autocomplete="username": browsers would fill in the email. -->
+				<TextField
+					plain
+					label={t('account.username.label')}
+					bind:value={username}
+					maxlength={USERNAME_MAX}
+					autocomplete="nickname"
+					spellcheck={false}
+					invalid={username.trim() !== '' && !validUsername}
+					disabled={busy}
+				/>
+				<!-- This step's errors take the rules' place: under the button they are off a phone's screen. -->
+				<p class="rules" class:wrong={error !== ''} role="status">
+					{error || t('account.username.rules', { min: USERNAME_MIN, max: USERNAME_MAX })}
+				</p>
+			</div>
+			<div class="consent">
+				<Toggle
+					label={t('account.privacy.accept')}
+					checked={accepted}
+					onChange={(on) => (accepted = on)}
+					disabled={busy}
+				/>
+				<div class="links">
+					<a href={resolve('/terms')} target="_blank" rel="noopener"
+						>{t('account.privacy.readTerms')}</a
+					>
+					<a href={resolve('/privacy')} target="_blank" rel="noopener"
+						>{t('account.privacy.read')}</a
+					>
+				</div>
+			</div>
+			{@render keepSignedIn()}
+			<div class="main">
+				<Button type="submit" variant="accent" disabled={!validUsername || !accepted || busy}
+					>{t('account.signIn.create')}</Button
+				>
+			</div>
+		</form>
 	{:else if step === 'code'}
 		<form onsubmit={verify}>
 			<label class="lead" for="{id}-code">
@@ -305,7 +346,11 @@
 	{/if}
 	<!-- Always there, so an error never moves what is above it. -->
 	<p class="error" role="status">
-		{unavailable && step === 'email' ? t('account.signIn.unavailable') : error || notice}
+		{unavailable && step === 'email'
+			? t('account.signIn.unavailable')
+			: step === 'new'
+				? ''
+				: error || notice}
 	</p>
 </div>
 
@@ -390,12 +435,24 @@
 		display: grid;
 		gap: var(--space-2);
 	}
+	.rules {
+		margin-block-start: var(--space-1);
+		min-block-size: 2lh;
+		color: var(--on-surface-muted);
+	}
+	.rules.wrong {
+		color: var(--evil-text);
+	}
 	.consent {
 		display: grid;
 		gap: var(--space-1);
 	}
-	.consent a {
-		justify-self: start;
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: var(--space-4);
+	}
+	.links a {
 		color: var(--heading);
 	}
 	.code {
