@@ -13,6 +13,7 @@ import {
 	type Reaction
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
+import { VIDEO_CODECS, type VideoCodec } from './room-voice-codecs.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
 import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
 import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
@@ -25,7 +26,7 @@ export interface LocalTrack extends PublishedTrack {
 /** What a phone or the Storyteller's app may send. */
 export type VoiceClientMessage =
 	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
-	| { type: 'voice-ready' }
+	| { type: 'voice-ready'; codecs?: { send: VideoCodec[]; receive: VideoCodec[] } }
 	/**
 	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
 	 * this device's camera picture is shown mirrored (`voice-mirror`).
@@ -130,6 +131,8 @@ export type VoiceServerMessage =
 	 * (voice-limits.ts).
 	 */
 	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
+	/** The one video codec shared by the active members of this voice room. */
+	| { type: 'voice-codec'; codec: VideoCodec }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** The account budget recovered: devices may restore cameras if their own settings allow. */
@@ -272,6 +275,20 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
 }
 
+function cleanCodecs(raw: unknown): { send: VideoCodec[]; receive: VideoCodec[] } | undefined {
+	if (raw === undefined) return undefined;
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const value = raw as Record<string, unknown>;
+	const clean = (list: unknown): VideoCodec[] | null => {
+		if (!Array.isArray(list) || list.length > VIDEO_CODECS.length) return null;
+		if (!list.every((codec) => VIDEO_CODECS.includes(codec as VideoCodec))) return null;
+		return [...new Set(list as VideoCodec[])];
+	};
+	const send = clean(value.send);
+	const receive = clean(value.receive);
+	return send && receive ? { send, receive } : undefined;
+}
+
 function cleanTracks(raw: unknown): LocalTrack[] | null {
 	if (raw === undefined) return [];
 	if (!Array.isArray(raw) || raw.length > 4) return null;
@@ -302,7 +319,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		}
 		case 'voice-answer':
 			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
-		case 'voice-ready':
+		case 'voice-ready': {
+			const codecs = cleanCodecs(m.codecs);
+			return m.codecs !== undefined && !codecs
+				? null
+				: { type: 'voice-ready', ...(codecs && { codecs }) };
+		}
 		case 'voice-connected':
 		case 'voice-leave':
 		case 'voice-all-to-town':
