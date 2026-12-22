@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
+import { listedAdmin, signIn } from './admin.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
 import { previewCode, signInWithCode as signInWith } from './sign-in.ts';
@@ -44,9 +45,13 @@ async function signInWithCode(page: Page, email: string) {
 /** A new account accepts the privacy policy before it is made (Trevor, 2026-10-18). */
 async function acceptPrivacy(page: Page) {
 	const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await expect(dialog).toContainText('To create your account, accept the Privacy policy.');
+	await expect(dialog).toContainText(
+		'To create your account, accept the Terms and Privacy policy.'
+	);
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await dialog.getByText('I am 13 or over and accept the Privacy policy', { exact: true }).tap();
+	await dialog
+		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.tap();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 }
 
@@ -65,7 +70,9 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
 	const create = page.getByRole('button', { name: 'Create account' });
 	await expect(create).toBeDisabled();
-	await page.getByText('I am 13 or over and accept the Privacy policy', { exact: true }).tap();
+	await page
+		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.tap();
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.
 	const field = page.getByLabel(`Code sent to ${email}`);
@@ -410,7 +417,8 @@ test(
 		});
 		expect(JSON.stringify(data)).not.toMatch(/secret|p256dh/i);
 
-		// Someone else signed in sees both reports, until the account goes.
+		// Someone else signed in sees the bug until the account goes, and never the report about an
+		// item, which only the admins and its sender read.
 		const other = await browser.newContext({ ...testInfo.project.use });
 		const reader = await other.newPage();
 		await signInWithCode(reader, uniqueEmail('reader'));
@@ -419,13 +427,26 @@ test(
 				const list = await (await fetch('/api/reports')).json();
 				return (list.reports as { title: string }[]).map((r) => r.title);
 			});
-		expect(await titles()).toEqual(expect.arrayContaining([title, itemTitle]));
+		const seen = await titles();
+		expect(seen).toContain(title);
+		expect(seen).not.toContain(itemTitle);
 		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
-		const left = await titles();
-		expect(left).not.toContain(title);
-		// The open report about an item stays for the admins, no longer from an account.
-		expect(left).not.toContain(itemTitle);
+		expect(await titles()).not.toContain(title);
 		await other.close();
+		// The open report about an item stays for the admins, no longer from an account.
+		const adminContext = await browser.newContext({ ...testInfo.project.use });
+		const admin = await adminContext.newPage();
+		await signIn(admin, listedAdmin(testInfo, 7));
+		const left = await admin.evaluate(async () => {
+			const list = await (await fetch('/api/reports')).json();
+			return list.reports as { title: string; fromAccount?: boolean; contact?: string }[];
+		});
+		expect(left.map((r) => r.title)).not.toContain(title);
+		const item = left.find((r) => r.title === itemTitle);
+		expect(item).toBeDefined();
+		expect(item).not.toHaveProperty('fromAccount');
+		expect(item).not.toHaveProperty('contact');
+		await adminContext.close();
 	}
 );
 

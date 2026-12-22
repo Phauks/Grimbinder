@@ -664,6 +664,10 @@
 		padding: 0;
 		list-style: none;
 	}
+	.choose li {
+		display: grid;
+		gap: var(--space-2);
+	}
 	.choose :global(a),
 	.choose :global(button) {
 		width: 100%;

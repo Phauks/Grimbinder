@@ -171,6 +171,23 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await expect(history).toContainText('A 1');
 	await ann.keyboard.press('Escape');
 
+	// Someone else's line can be reported to the site's admins, with its words quoted (Trevor,
+	// 2026-12-22); your own can't.
+	await lineActions(ann, 'A 2, sorry');
+	if (wide) {
+		await edited.getByRole('button', { name: 'More' }).tap();
+		await ann.getByRole('menuitem', { name: 'Report', exact: true }).tap();
+	} else {
+		await ann.getByRole('button', { name: 'Report', exact: true }).tap();
+	}
+	const form = ann.getByRole('dialog', { name: 'Report', exact: true });
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Chat message from Ben');
+	await expect(form.getByRole('textbox', { name: 'Description' })).toHaveValue(
+		'The message: A 2, sorry'
+	);
+	await form.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(form).toBeHidden();
+
 	// A private message to a neighbour reaches them alone.
 	const toBen = await openChat(ann, { name: /^Ben/ });
 	await toBen.getByRole('textbox').fill('Psst, a question');
