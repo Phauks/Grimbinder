@@ -15,7 +15,7 @@ import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptio
 import { gameLedger } from './game-ledger.ts';
 import { paymentProviders } from './payments/providers.ts';
 import { reportBox } from './report-box.ts';
-import { workshop } from './workshop.ts';
+import { workshop } from './workshop-api.ts';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -48,7 +48,7 @@ async function endUnusedAccount(env: Env, id: string, now: number): Promise<void
 	const profile = await user.profile();
 	if (!profile) return;
 	const step = unusedStep(await user.use(now), now);
-	if (step === 'keep' || (await workshop(env)?.mine(id))?.published.length) return;
+	if (step === 'keep' || (await workshop(env)?.mine(id, null))?.published.length) return;
 	const site = new URL(SITE_URL);
 	const paid = await currentSubscriptions(paymentProviders(env, site), user, now);
 	if (paid.some((each) => pays(each, now))) return;

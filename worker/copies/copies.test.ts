@@ -16,6 +16,7 @@ import {
 	issuePath,
 	type WorkshopIssueThread
 } from '../../src/lib/core/workshop/workshop-issues.ts';
+import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
 import { localAccounts } from '../account/objects.ts';
 import { localReports } from '../report-box.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
@@ -198,6 +199,8 @@ describe('the Workshop, reports and history', () => {
 		await fan.post(itemPath(id, 'review'), { recommend: true, text: 'Good', version: 2 });
 		await fan.post(issuePath(id), { title: 'Typo', text: 'In the name', version: 2 });
 		await author.post(issuePath(id, 1, 'reply'), { text: 'Fixed' });
+		await author.post(itemPath(id, 'people'), { action: 'invite', name: 'Fan' });
+		await fan.post(WORKSHOP_ANSWER_API, { item: id, accept: true });
 		const copy = await take();
 		await author.post(itemPath(id, 'remove'));
 
@@ -209,7 +212,11 @@ describe('the Workshop, reports and history', () => {
 		});
 		expect((await restore(copy, { items: [id] })).items).toEqual([id]);
 		const page = (await (await fan.get(itemPath(id))).json()) as WorkshopPage;
-		expect(page).toMatchObject({ favourite: true, item: { version: 2, favourites: 1 } });
+		expect(page).toMatchObject({
+			favourite: true,
+			item: { version: 2, favourites: 1 },
+			people: [{ name: 'Fan', accepted: true }]
+		});
 		expect(page.reviews.mine).toMatchObject({ recommend: true, text: 'Good' });
 		const thread = (await (await fan.get(issuePath(id, 1))).json()) as WorkshopIssueThread;
 		expect(thread).toMatchObject({ issue: { title: 'Typo' }, replies: [{ text: 'Fixed' }] });

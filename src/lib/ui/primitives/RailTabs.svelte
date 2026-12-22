@@ -4,6 +4,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import CountBadge from './CountBadge.svelte';
+	import { useLook } from '#lib/ui/themes/look.ts';
 
 	/**
 	 * Every view of a pane in one rail, an icon over its name, one tap each (Trevor, 2026-12-22,
@@ -33,9 +34,10 @@
 	let { value = $bindable(), groups, panel, label, along = 'left' }: Props = $props();
 
 	const views = $derived(groups.flat());
+	const look = useLook();
 </script>
 
-<div class="rail-tabs" data-along={along}>
+<div class="rail-tabs" data-along={along} data-style={look.current.tabs}>
 	<Tabs.Root
 		value={value ?? views[0]?.value}
 		onValueChange={(details) => (value = details.value as T)}
@@ -127,6 +129,37 @@
 		height: var(--height);
 		border-radius: var(--radius-sm);
 		background: var(--surface-selected);
+	}
+	/* The theme's other tab styles, as Tabs draws them; a folder's tab opens towards its view. */
+	.rail-tabs[data-style='folder'] > :global([data-part='root'] > [data-part='list']) {
+		background: var(--surface);
+		box-shadow: inset 0 -1px 0 var(--button-edge);
+	}
+	.rail-tabs[data-style='folder'][data-along='left']
+		> :global([data-part='root'] > [data-part='list']) {
+		box-shadow: inset -1px 0 0 var(--button-edge);
+	}
+	.rail-tabs[data-style='folder']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='indicator']) {
+		border: 1px solid var(--button-edge);
+		border-bottom: 0;
+		border-radius: var(--radius-md) var(--radius-md) 0 0;
+		background: var(--surface-raised);
+	}
+	.rail-tabs[data-style='folder'][data-along='left']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='indicator']) {
+		border-bottom: 1px solid var(--button-edge);
+		border-right: 0;
+		border-radius: var(--radius-md) 0 0 var(--radius-md);
+	}
+	.rail-tabs[data-style='filled']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='indicator']) {
+		border-radius: var(--radius-md);
+		background: var(--accent);
+	}
+	.rail-tabs[data-style='filled']
+		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger'][data-selected]) {
+		color: var(--on-accent);
 	}
 	/* The line between two groups. */
 	.rail-tabs[data-along='left']
