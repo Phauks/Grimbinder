@@ -109,6 +109,9 @@
 		if (grimoire.reincarnateAsk) return;
 		// A death that takes others with it (Cupid's Lovers): ask once those deaths are settled.
 		if (grimoire.linkedDeathAsk) return;
+		// A player about to take over the dead one's character (the Doppelganger) may keep the
+		// game going: ask once that is settled.
+		if (grimoire.characterAsk) return;
 		shown = ends;
 		winner = suggestedWinner(ends);
 		alsoWon = ownWinners(game, characters);

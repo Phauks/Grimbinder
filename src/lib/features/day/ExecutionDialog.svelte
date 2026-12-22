@@ -3,6 +3,11 @@
 	import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 	import { executedInstead, insteadCandidates } from '#lib/core/rules/day/executed-instead.ts';
 	import {
+		anotherExecutionDue,
+		executionOwed,
+		extraExecutions
+	} from '#lib/core/rules/day/execution-limit.ts';
+	import {
 		executionOutcomes,
 		outcomeHolders,
 		type ExecutionOutcome,
@@ -85,11 +90,13 @@
 	});
 	/** A player, not No execution or the Storyteller. */
 	const player = $derived(choice !== undefined && choice !== NONE && choice !== STORYTELLER);
-	let keepGoing = $state(false);
+	/** The Storyteller's own choice; until made, the day goes on when it owes an execution. */
+	let keepGoing = $state<boolean | undefined>();
 	$effect(() => {
 		if (!open) return;
-		choice = executed ?? chosen;
-		keepGoing = false;
+		// A day that owes another execution asks who is next, not who was first.
+		choice = executionOwed(game, characters) ? chosen : (executed ?? chosen);
+		keepGoing = undefined;
 	});
 
 	const DIES = 'dies';
@@ -200,16 +207,23 @@
 	/**
 	 * Keep the day going (Trevor, 2026-10-26, on the Butcher): while a player could still
 	 * nominate after this execution (`nominationsAfterExecution`), Confirm may record it and
-	 * leave the day open; off to start with, so Confirm ends the day as before. The switch is
+	 * leave the day open; off to start with, so Confirm ends the day as before. On to start with
+	 * while a reminder gives the day another execution (`extraExecutions`, Ultimate Werewolf's
+	 * Trouble Maker, whose second one follows the first). The switch is
 	 * there whenever such a player is in play, and disabled while the choice gives none.
 	 */
-	const extraShown = $derived(extraNominators(game, characters).length > 0);
+	const extraShown = $derived(
+		extraNominators(game, characters).length > 0 || extraExecutions(game, characters) > 0
+	);
+	const due = $derived(player && anotherExecutionDue(game, choice as SeatId, characters));
 	const keepAvailable = $derived.by(() => {
 		if (!extraShown || !player) return false;
+		if (due) return true;
 		const seatId = choice as SeatId;
 		const dies = !game.seats[seatId]?.dead && savedByNow === undefined;
 		return nominatorsAfterExecution(game, { seatId, dies }, characters).length > 0;
 	});
+	const keepsGoing = $derived(keepGoing ?? due);
 
 	/**
 	 * Executed instead (the Scapegoat, https://wiki.bloodontheclocktower.com/Scapegoat): while
@@ -304,7 +318,7 @@
 						saveOff || insteadOf || save === OVERRIDE || outcome?.kind === 'failed'
 							? undefined
 							: (save as CharacterId | 'dies'),
-						failed || (keepAvailable && keepGoing),
+						failed || (keepAvailable && keepsGoing),
 						...(outcome && !insteadOf ? [outcome] : [])
 					)}
 >
@@ -421,7 +435,7 @@
 		{#if extraShown}
 			<Toggle
 				label={t('day.keepDayGoing')}
-				checked={keepAvailable && keepGoing}
+				checked={keepAvailable && keepsGoing}
 				disabled={!keepAvailable}
 				onChange={(checked) => (keepGoing = checked)}
 			/>

@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import {
@@ -45,9 +46,11 @@ interface Scenario {
 	expected: object;
 }
 
+type BecomesInto = NonNullable<CharacterRules['becomes']>['into'];
+
 /** For each kind of change, a game where the token has something to change. */
 const SCENARIOS: Record<
-	'demon' | 'evil' | 'swap' | 'carrier-alignment',
+	Exclude<BecomesInto, 'carrier-character'>,
 	(id: CharacterId) => Scenario
 > = {
 	// The Demon dies and the character's player becomes it.
@@ -74,7 +77,15 @@ const SCENARIOS: Record<
 	})
 };
 
-const BECOMES = [...OFFICIAL_RULES].flatMap(([id, r]) => (r.becomes ? [{ id, ...r.becomes }] : []));
+/**
+ * `carrier-character` is offered when the carrier dies, not when a token moves: its tests are in
+ * the game that has one (`ultimate-werewolf.tests.json`, the Doppelganger).
+ */
+const BECOMES = [...OFFICIAL_RULES].flatMap(([id, r]) =>
+	r.becomes && r.becomes.into !== 'carrier-character'
+		? [{ id, ...r.becomes, into: r.becomes.into }]
+		: []
+);
 
 describe('every becomes rule offers its change, at its moment only', () => {
 	it('covers the characters the wiki says change a player', () => {
