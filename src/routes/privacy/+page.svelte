@@ -301,18 +301,20 @@
 			Caption my voice yourself, and only while someone who hears you has Show captions on. You can
 			turn it off at any time. While that is so, Cloudflare's Realtime service also sends your
 			microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare), with the
-			names in the room and the script to help it spell them. Workers AI keeps neither the audio nor
-			the text once it answers, and does not train on them (<a
+			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare). To help it
+			spell, it also gets the names of everyone in the room, whether or not they use captions, and
+			words from the script. Workers AI keeps neither the audio nor the text once it answers, and
+			does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
 			>). Each line of text goes only to the people who heard you say it and have Show captions on,
 			you too if you have, and only if they heard all of it. Our server keeps no audio and no text.
-			Your device keeps the lines until you close the app, unless the Storyteller turns on Keep
-			transcripts after the game on the voice test page: then each device keeps the lines it heard,
-			in that browser only, for its 20 most recent games, until the Storyteller turns it off again
-			or you clear the site's data. The voice test page says which it is.
+			Your device keeps the lines until you close the app. On test copies of the app, the
+			Storyteller can turn on Keep transcripts after the game on the voice test page: then each
+			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
+			Storyteller turns it off again or you clear the site's data. The voice test page says which it
+			is.
 		</p>
 		<p>
 			Recording is a test, offered only on test copies of the app and not on this site. It is off
@@ -615,9 +617,9 @@
 				or share.
 			</li>
 			<li>
-				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, transcription
-				and recording, your pronouns, and showing your profile to everyone. You can turn each off at any
-				time, which doesn't change what was done before.
+				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
+				of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
+				each off at any time, which doesn't change what was done before.
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
