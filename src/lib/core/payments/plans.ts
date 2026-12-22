@@ -1,0 +1,17 @@
+/**
+ * What the two plans are (Trevor, 2026-12-22: "Free Forever tier and the paid tier $5", and
+ * "free or pro" for their names). Everything the app does stays free; Pro adds what costs money
+ * for each person who uses it.
+ */
+
+/**
+ * Whether everyone sees the Plans page. Only admins do until everything it promises works
+ * (HD in calls, the larger storage and the mark on a profile) and payments are switched on.
+ */
+export const PLANS_OPEN: boolean = false;
+
+/** What Pro costs a month before tax, in cents: the same as the provider's own price. */
+export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
+
+/** The most bytes of pictures and sounds one account keeps, by plan (Trevor, 2026-12-22). */
+export const FILE_ROOM = { free: 100_000_000, pro: 5_000_000_000 } as const;

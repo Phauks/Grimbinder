@@ -32,6 +32,7 @@ import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
+import { plans } from '#lib/i18n/messages/en/plans.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
@@ -43,6 +44,7 @@ import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
@@ -90,6 +92,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...messages,
 	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,
@@ -98,6 +101,7 @@ export const en = {
 	...storytellers,
 	...lab,
 	...faq,
+	...plans,
 	...showcase,
 	...publicGames,
 	...schedule,

@@ -159,6 +159,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'games-sync.e2e.ts',
 			'library-items-sync.e2e.ts',
 			'media-sync.e2e.ts',
+			'messages.e2e.ts',
 			'friends.e2e.ts',
 			'call-controls.e2e.ts',
 			'game-call.e2e.ts',
@@ -168,6 +169,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
 			'payments.e2e.ts',
+			'plans.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'player-status.e2e.ts',
@@ -203,6 +205,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'player',
 			'friends',
 			'groups',
+			'messages',
 			'account',
 			'push',
 			'show',
@@ -283,7 +286,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'reports', 'spikes']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'spikes']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{

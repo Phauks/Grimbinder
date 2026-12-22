@@ -1,7 +1,8 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts) and scheduled games (worker/schedule.ts), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts) and messages between
+ * accounts (worker/messages/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -30,8 +31,12 @@ import { FriendGroup } from './friends/group.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
+import { AccountChatRoom } from './messages/chat.ts';
+import * as messages from './messages/messages.ts';
+import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
 
 export {
+	AccountChatRoom,
 	AccountDirectory,
 	AccountEmail,
 	AccountName,
@@ -55,6 +60,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		WORKSHOPS: DurableObjectNamespace<Workshop>;
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
+		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -134,6 +140,38 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	restoreCopy(id: string, asked: RestoreRequest) {
 		return copies.restoreCopy(this.env, id, asked, Date.now());
+	}
+
+	listChats(account: string) {
+		return messages.listChats(this.env, account);
+	}
+
+	runMessages(account: string, action: MessageAction, body: Record<string, unknown>) {
+		return messages.runMessages(this.env, account, action, body);
+	}
+
+	forgetMessages(account: string) {
+		return messages.forgetMessages(this.env, account);
+	}
+
+	messageSeenBy(account: string, chat: string, line: string) {
+		return messages.messageSeenBy(this.env, account, chat, line);
+	}
+
+	takeDownMessage(chat: string, line: string) {
+		return messages.takeDownMessage(this.env, chat, line);
+	}
+
+	leaveGroupChat(code: string, account: string) {
+		return messages.leaveGroupChat(this.env, code, account);
+	}
+
+	endGroupChat(code: string) {
+		return messages.endGroupChat(this.env, code);
+	}
+
+	exportMessages(account: string) {
+		return messages.exportMessages(this.env, account);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

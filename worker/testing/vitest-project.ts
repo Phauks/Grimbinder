@@ -60,7 +60,9 @@ export const workerTests: TestProjectConfiguration = {
 					ADMIN_EMAILS: 'admin@example.com',
 					// Local sign-in shows its code, so admins count only with this (admins.ts).
 					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
-					OTHER_SITES: 'off'
+					OTHER_SITES: 'off',
+					// The pretend one, which takes no money (payments/adapters/practice.ts).
+					PAYMENT_PROVIDER: 'practice-test'
 				}
 			}
 		})
