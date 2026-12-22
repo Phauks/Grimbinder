@@ -135,7 +135,7 @@
 			items={friends.data.friends}
 			key={(friend) => friend.id}
 			testid="invite-friends"
-			icon={(friend) => friend.icon}
+			person={(friend) => friend}
 			label={friendLabel}
 			actions={inviteAction}
 		/>

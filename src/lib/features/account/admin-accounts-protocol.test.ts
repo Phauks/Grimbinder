@@ -38,6 +38,7 @@ describe('the admins’ list of accounts (plan S27)', () => {
 		email,
 		username,
 		hasPassword: false,
+		hasProfile: false,
 		createdAt: 0,
 		devices: 0,
 		admin: false

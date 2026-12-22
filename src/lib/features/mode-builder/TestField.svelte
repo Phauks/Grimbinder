@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
+	import { cardsOf } from '#lib/core/elections/rules.ts';
 	import { argName, type EntryField, type EntryValues } from '#lib/core/item-tests/entry-forms.ts';
-	import type { ItemTest } from '#lib/core/item-tests/format.ts';
-	import { PROBES } from '#lib/core/item-tests/probes/index.ts';
+	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
 	import { GENERAL_DEATH_CAUSES } from '#lib/core/model/types.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -15,6 +15,8 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import CharactersField from './CharactersField.svelte';
+	import CardCountsField from './elections/CardCountsField.svelte';
+	import CardsField from './elections/CardsField.svelte';
 	import JsonField from './JsonField.svelte';
 	import { causeName, isClocktower, playersOf } from './test-lines.ts';
 	import type { TestTable } from './test-table.ts';
@@ -26,7 +28,7 @@
 	interface Props {
 		field: EntryField;
 		values: EntryValues;
-		test: ItemTest;
+		test: AnyItemTest;
 		table: TestTable;
 		onChange: (value: unknown) => void;
 	}
@@ -47,6 +49,10 @@
 	/** A seat named by the character cast there reads as its place. */
 	const place = (ref: unknown) =>
 		String(typeof ref === 'string' ? (test.cast ?? []).indexOf(ref) : ref);
+
+	const cards = $derived(
+		(table.election ? cardsOf(table.election) : []).map((c) => ({ value: c.id, label: c.name }))
+	);
 
 	/** The options of the kinds that are one of a few. */
 	const options = $derived.by(() => {
@@ -76,6 +82,8 @@
 					(r) => ({ value: r as string, label: r as string })
 				);
 			}
+			case 'card':
+				return cards;
 			default:
 				return [];
 		}
@@ -89,9 +97,9 @@
 		...characterOptions
 	]);
 	const probes = $derived(
-		Object.values(PROBES)
-			.filter((p) => !p.game || players.length > 0)
-			.map((p) => ({ value: p.id, label: p.id, description: p.about }))
+		Object.entries(table.forms.kit.probes)
+			.filter(([, p]) => !p.game || players.length > 0)
+			.map(([id, p]) => ({ value: id, label: id, description: p.about }))
 	);
 	const numbers = Array.from({ length: SEAT_NAMES.length + 1 }, (_, n) => n);
 </script>
@@ -173,6 +181,15 @@
 		placeholder={t('common.none')}
 		onChange={(v) => onChange(Number(v))}
 		onClear={clear}
+	/>
+{:else if field.kind === 'cards'}
+	<CardsField {label} {cards} value={(value as string[] | undefined) ?? []} {onChange} />
+{:else if field.kind === 'cardCounts'}
+	<CardCountsField
+		{label}
+		{cards}
+		value={(value as Record<string, number> | undefined) ?? {}}
+		{onChange}
 	/>
 {:else if field.kind === 'json'}
 	<div class="json">

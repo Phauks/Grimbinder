@@ -65,6 +65,7 @@
 		categoryOfGame,
 		categoryOptions,
 		gameOfChoice,
+		playedAs,
 		gameOptions,
 		needsNoStoryteller,
 		gameVersions,
@@ -242,11 +243,7 @@
 	}
 	/** A game made in the Mode builder: whatever script is chosen plays it, carrying it whole. */
 	const ownGame = $derived(ownGameOf(game));
-	function playing(loaded: LoadedScript): LoadedScript {
-		return ownGame
-			? { ...loaded, meta: { ...loaded.meta, game: ownGame, ruleset: ownGame.id } }
-			: loaded;
-	}
+	const playing = (loaded: LoadedScript): LoadedScript => playedAs(loaded, ownGame);
 	function chooseGame(next: string) {
 		game = next;
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
@@ -651,7 +648,8 @@
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
-			standardScript={edition}
+			script={edition}
+			{game}
 			standardPlayers={(!compact && seatsKept ? lastSeats?.names.length : undefined) ??
 				players ??
 				8}

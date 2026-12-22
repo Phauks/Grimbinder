@@ -18,6 +18,7 @@ import ElectionPiece from './elections/ElectionPiece.svelte';
 import { electionSections, sectionOf } from './elections/election-sections.ts';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
+import GameModesPiece from './contents/GameModesPiece.svelte';
 import GameScriptsPiece from './contents/GameScriptsPiece.svelte';
 
 /**
@@ -51,6 +52,8 @@ export interface DesignerSection {
 export interface PieceProps {
 	designer: Designer;
 	section: DesignerSection;
+	/** Opens one of the game's modes or rules on the designer, by its place. */
+	onOpen: (at: number) => void;
 }
 
 export interface DesignerPiece {
@@ -126,7 +129,7 @@ const CONTENT_PATHS = CONTENT_FIELDS.flatMap((field) => [`${field}[`, `${field}:
 function contentSection(
 	designer: Designer,
 	field: ContentField,
-	label: 'characters' | 'scripts' | 'cards',
+	label: 'characters' | 'scripts' | 'cards' | 'modes',
 	icon: IconSlot,
 	held: number
 ): DesignerSection[] {
@@ -178,6 +181,11 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: GameCardsPiece
 	},
 	{
+		id: 'modes-and-rules',
+		sections: (d) => contentSection(d, 'modesAndRules', 'modes', 'fabled', d.held.length),
+		component: GameModesPiece
+	},
+	{
 		// A game of elections' own parts, in place of the board's.
 		id: 'election',
 		heading: (d) => (d.election ? t('modes.builder.parts.game') : undefined),
@@ -208,18 +216,18 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: PartPiece
 	},
 	{
-		// The game's own tests (M100), each played on the file as it is now. A game of elections'
-		// tests have steps of their own, which have no forms here yet.
+		// The game's own tests (M100), each played on the file as it is now; a mode or rule inside a
+		// game has none of its own.
 		id: 'tests',
 		sections: (d) =>
-			d.election
+			d.holder
 				? []
 				: [
 						{
 							id: 'tests',
 							label: t('modes.tests.title'),
 							icon: 'check',
-							code: true,
+							code: !d.election,
 							problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
 							...(d.results
 								? {

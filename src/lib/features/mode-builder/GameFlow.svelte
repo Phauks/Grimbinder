@@ -5,7 +5,8 @@
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowStep, type FlowTeam } from './FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from './FlowChart.svelte';
+	import type { FlowNote } from './flow-notes.ts';
 
 	/**
 	 * How the game being written plays, as a flowchart (Trevor, 2026-12-18: "the final product on
@@ -31,8 +32,23 @@
 		failed?: ReadonlySet<string>;
 		/** One line on how the game's tests went, above the teams; set while it has tests. */
 		testsLine?: { text: string; failing: boolean };
+		/** The game's modes and rules being tried, in one line above the teams; set for a game. */
+		trying?: FlowNote;
+		/** Which of those change each step, by step. */
+		notes?: Readonly<Record<string, FlowNote>>;
 	}
-	let { parts, cast = [], changed, current, onPick, tested, failed, testsLine }: Props = $props();
+	let {
+		parts,
+		cast = [],
+		changed,
+		current,
+		onPick,
+		tested,
+		failed,
+		testsLine,
+		trying,
+		notes = {}
+	}: Props = $props();
 
 	const host = $derived(parts.terms?.host ?? t('modes.designer.aHost'));
 	const role = $derived((parts.terms?.role ?? t('modes.designer.aRole')).toLowerCase());
@@ -97,14 +113,16 @@
 			id: phase.runs,
 			icon: phase.runs === 'night' ? 'night' : 'day',
 			title: withoutNumber(phase.name),
-			line: phase.runs === 'night' ? nightLine : dayLine
+			line: phase.runs === 'night' ? nightLine : dayLine,
+			note: notes[phase.runs]
 		})),
 		{
 			part: 'death',
 			id: 'death',
 			icon: 'dead',
 			title: t('modes.designer.death'),
-			line: deathLine
+			line: deathLine,
+			note: notes.death
 		}
 	]);
 	const deal = $derived<FlowStep>({
@@ -115,7 +133,8 @@
 		line:
 			setup?.kind === 'free'
 				? t('modes.designer.dealFree', { host, role })
-				: t('modes.designer.dealTable', { role })
+				: t('modes.designer.dealTable', { role }),
+		note: notes.setup
 	});
 	const wins = $derived(
 		(parts.alignments ?? []).map((team) => ({
@@ -126,19 +145,40 @@
 				: ''
 		}))
 	);
+	const lines = $derived<FlowLine[]>([
+		...(trying
+			? [
+					{
+						id: 'trying',
+						icon: trying.warn ? ('warning' as const) : ('fabled' as const),
+						text: `${t('modes.designer.trying')}:`,
+						names: trying.text,
+						warn: trying.warn
+					}
+				]
+			: []),
+		...(testsLine
+			? [
+					{
+						id: 'tests',
+						icon: testsLine.failing ? ('warning' as const) : ('check' as const),
+						...testsLine
+					}
+				]
+			: [])
+	]);
 </script>
 
 <FlowChart
 	players={setup && { min, max, shown: players, onchange: (n) => (chosen = n) }}
-	lines={testsLine && [
-		{ id: 'tests', icon: testsLine.failing ? 'warning' : 'check', ...testsLine }
-	]}
+	{lines}
 	{teams}
 	{deal}
 	{round}
 	winPart="alignments"
 	won={t('modes.designer.won')}
 	{wins}
+	winNote={notes.alignments}
 	{changed}
 	{current}
 	{onPick}

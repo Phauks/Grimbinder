@@ -1,14 +1,25 @@
 /**
  * Shared files keep reading in every later build (Trevor, 2026-12-17): each revision from
- * KEPT_FROM_REVISION has an upgrade step, and every frozen file in `kept-files/` still reads.
+ * KEPT_FROM_REVISION has an upgrade step, and every frozen file in `kept-files/` still reads as
+ * it did. A new optional field passes; a field moved or removed, or a default changed, fails
+ * until the revision goes up with a step that converts older files.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
+import { isObject } from '#lib/core/data/validate.ts';
 import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
+import { MINIMAL_EXAMPLE } from './mode-guide.ts';
+import { RULE_MINIMAL_EXAMPLE } from './rule-guide.test-support.ts';
 import { specialRuleById } from './rules/index.ts';
+import {
+	frozenFiles,
+	frozenRevisions,
+	readFrozen,
+	unstampedFile
+} from './kept-files.test-support.ts';
 import {
 	gameRuleOf,
 	keptSpecialRules,
@@ -21,8 +32,8 @@ import {
 	UPGRADES
 } from './kept-files.ts';
 
-const DIR = new URL('./kept-files/', import.meta.url);
-const FROZEN = readdirSync(DIR).filter((name) => /^revision-\d+\.json$/.test(name));
+/** The last revision that rose with every change to the format, however small. */
+const EVERY_CHANGE_UNTIL = 47;
 
 describe('files kept readable across revisions', () => {
 	it('has an upgrade step for every revision since files were kept', () => {
@@ -30,27 +41,64 @@ describe('files kept readable across revisions', () => {
 		for (let r = KEPT_FROM_REVISION; r < GAME_MODE_REVISION; r++)
 			expect(
 				UPGRADES[r],
-				`GAME_MODE_REVISION went past ${r}: add UPGRADES[${r}] in kept-files.ts, even one that returns the file unchanged`
+				`GAME_MODE_REVISION went past ${r}: add UPGRADES[${r}] in kept-files.ts`
 			).toBeTypeOf('function');
 	});
 
-	it('keeps a frozen file from the first kept revision', () => {
-		expect(FROZEN).toContain(`revision-${KEPT_FROM_REVISION}.json`);
+	it('keeps frozen files of the first kept revision and of this one', () => {
+		expect(frozenRevisions()).toContain(KEPT_FROM_REVISION);
+		expect(frozenRevisions(), 'GAME_MODE_REVISION went up: run `npm run format:freeze`').toContain(
+			GAME_MODE_REVISION
+		);
 	});
 
-	it.each(FROZEN)('still reads every mode and rule in %s', (name) => {
-		const frozen = JSON.parse(readFileSync(new URL(name, DIR), 'utf8')) as {
-			modes: unknown[];
-			rules: unknown[];
+	it.each(
+		frozenRevisions().flatMap((r) =>
+			frozenFiles(r).map((frozen) => [r, String(frozen.file.id), frozen] as const)
+		)
+	)('still reads revision %i’s %s as it did', (_, id, { file, reads }) => {
+		expect(
+			readFrozen(file),
+			`${id} no longer reads as it did, so files people have shared don't either. Something new and optional leaves them alone; for anything else raise GAME_MODE_REVISION, add the step to UPGRADES and run \`npm run format:freeze\``
+		).toMatchObject((reads ?? unstampedFile(file)) as object);
+	});
+
+	it('goes up only for a step that converts older files (Trevor, 2026-12-22)', () => {
+		const idle: number[] = [];
+		for (let r = EVERY_CHANGE_UNTIL; r < GAME_MODE_REVISION; r++) {
+			const files = frozenRevisions()
+				.filter((frozen) => frozen <= r)
+				.flatMap(frozenFiles)
+				.map(({ file }) => upgradeFile(file, UPGRADES, r))
+				.flatMap((up) => (up.ok && isObject(up.file) ? [up.file] : []));
+			if (files.every((file) => isDeepStrictEqual(UPGRADES[r]!(file), file))) idle.push(r);
+		}
+		expect(
+			idle,
+			'These steps change no frozen file: a change that converts nothing needs no new revision'
+		).toEqual([]);
+	});
+
+	it('drops a field the format doesn’t have from a file written before it was refused', () => {
+		const rule = { ...RULE_MINIMAL_EXAMPLE, note: 'Mine' };
+		const old = readSpecialRuleFile({ ...rule, revision: 46 });
+		expect(old.ok && 'note' in old.rule).toBe(false);
+		expect(old.ok).toBe(true);
+		const now = readSpecialRuleFile({ ...rule, revision: 47 });
+		expect(now.ok ? [] : now.issues).toEqual([
+			'note: unknown field',
+			expect.stringContaining('Refresh the app')
+		]);
+	});
+
+	it('offers a refresh for a part or choice it doesn’t know, and not for other problems', () => {
+		const issues = (file: unknown) => {
+			const read = readGameModeFile(file);
+			return read.ok ? '' : read.issues.join('\n');
 		};
-		for (const mode of frozen.modes) {
-			const read = readGameModeFile(mode);
-			expect(read.ok ? [] : read.issues, JSON.stringify(mode).slice(0, 80)).toEqual([]);
-		}
-		for (const rule of frozen.rules) {
-			const read = readSpecialRuleFile(rule);
-			expect(read.ok ? [] : read.issues, JSON.stringify(rule).slice(0, 80)).toEqual([]);
-		}
+		const setup = { newPart: {} };
+		expect(issues({ ...MINIMAL_EXAMPLE, setup })).toContain('Refresh the app');
+		expect(issues({ ...MINIMAL_EXAMPLE, name: '' })).not.toContain('Refresh the app');
 	});
 
 	it.each([
@@ -210,10 +258,7 @@ describe('a whole game written before revision 24', () => {
 
 describe('reading a stamped file', () => {
 	it('leaves the stamp off the mode or rule it reads, so kept rules compare equal', () => {
-		const rule = JSON.parse(
-			readFileSync(new URL(`revision-${KEPT_FROM_REVISION}.json`, DIR), 'utf8')
-		).rules[0];
-		const read = readSpecialRuleFile(stampRevision(rule));
+		const read = readSpecialRuleFile(stampRevision(RULE_MINIMAL_EXAMPLE));
 		expect(read.ok && 'revision' in read.rule).toBe(false);
 	});
 });

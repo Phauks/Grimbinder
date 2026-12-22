@@ -35,6 +35,10 @@
 			10 wrong passwords for one address in an hour, that address has to wait or use a code.
 		</li>
 		<li>
+			Your username, and the ones you changed it from. An old username stays yours for 90 days, so
+			nobody else can take it and pass for you, and then it is forgotten. We keep at most five.
+		</li>
+		<li>
 			Your profile icon, if you choose one: only the id of an official character (such as "imp"),
 			never an image.
 		</li>
@@ -80,10 +84,10 @@
 			such as other players' names. Only you can open them.
 		</li>
 		<li>
-			Your Profile and choices about you: your tag-line, details and what else you say about
-			yourself there, your character token, laurel and the achievements you show, your print and
-			sheet settings, language, starred games, and whether the Storyteller's sounds play on your
-			devices.
+			Your Profile, who may see it, and choices about you: your pronouns, tag-line, details and what
+			else you say about yourself there, your character token, laurel and the achievements you show,
+			your print and sheet settings, language, starred games, and whether the Storyteller's sounds
+			play on your devices.
 		</li>
 		<li>
 			You can stop a device syncing any of these in Settings, Data, and deleting one on a device
