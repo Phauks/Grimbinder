@@ -16,16 +16,55 @@ async function fetchJson(path: string): Promise<unknown> {
 	return response.json();
 }
 
-export function loadOfficialData(): Promise<GameData> {
-	loading ??= Promise.all([
+async function read(): Promise<GameData> {
+	const [{ loadGameData }, roles, jinxes, nightsheet] = await Promise.all([
 		import('#lib/core/data/game-data.ts'),
 		fetchJson('/data/roles.json'),
 		fetchJson('/data/jinxes.json'),
 		fetchJson('/data/nightsheet.json')
-	]).then(
-		([{ loadGameData }, roles, jinxes, nightsheet]) =>
-			(data = loadGameData({ roles, jinxes, nightsheet }))
-	);
+	]);
+	return (data = loadGameData({ roles, jinxes, nightsheet }));
+}
+
+/** The service worker answering for this page, which has the files stored; none on a first visit. */
+const answering = () => globalThis.navigator?.serviceWorker?.controller ?? undefined;
+
+/**
+ * Reads the files again by itself once they may be in reach: the connection is back, or the
+ * service worker, which has them, now answers for this page (on a first visit it takes over a
+ * moment after the page opens).
+ */
+let waiting = false;
+function readOnceInReach(): void {
+	if (waiting || typeof window === 'undefined') return;
+	waiting = true;
+	const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+	const again = () => {
+		window.removeEventListener('online', again);
+		worker?.removeEventListener('controllerchange', again);
+		waiting = false;
+		// Failing again, it waits again.
+		loadOfficialData().catch(() => undefined);
+	};
+	window.addEventListener('online', again);
+	worker?.addEventListener('controllerchange', again);
+}
+
+/** A failed read is not kept: the next call reads again. */
+export function loadOfficialData(): Promise<GameData> {
+	if (loading) return loading;
+	const before = answering();
+	loading = read()
+		// The service worker took over meanwhile.
+		.catch((e: unknown) => {
+			if (answering() === before) throw e;
+			return read();
+		})
+		.catch((e: unknown) => {
+			loading = undefined;
+			readOnceInReach();
+			throw e;
+		});
 	return loading;
 }
 
