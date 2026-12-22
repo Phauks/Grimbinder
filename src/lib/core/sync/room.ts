@@ -42,6 +42,8 @@ import {
 	keepNominationVote,
 	nominationVoteHostView,
 	nominationVoteView,
+	nominationsFor,
+	type NominationOffer,
 	type NominationVote
 } from './room-nomination-vote.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
@@ -143,6 +145,8 @@ export interface RoomState {
 	/** A count off the Storyteller has open (room-count-off.ts, plan J40); a new game ends it. */
 	countOff?: CountOff;
 	/** The vote on a nomination the Storyteller has open (room-nomination-vote.ts). */
+	/** Who may nominate whom from their own phone, in a game whose players nominate. */
+	nominating?: NominationOffer;
 	nominationVote?: NominationVote;
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
@@ -380,6 +384,8 @@ export function playerView(
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const nominationVote = nominationVoteView(room, me.seatId);
 	if (nominationVote) view.nominationVote = nominationVote;
+	const nominate = nominationsFor(room, me.seatId);
+	if (nominate) view.nominate = nominate;
 	const party = partyPlayerView(room, memberId, Date.now(), present);
 	if (party) view.party = party;
 	const travellers = travellerPickPlayerView(room, memberId, present);
@@ -550,6 +556,17 @@ export function publish(
 			return joins(m) ? { ...kept, game: gameId } : kept;
 		})
 	});
+}
+
+/** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
+export function publishTable(
+	room: RoomState,
+	{ gameId, state, nominating }: Extract<ClientMessage, { type: 'publish' }>,
+	present: ReadonlySet<string>
+): RoomState {
+	const { nominating: _was, ...next } = publish(room, gameId, state, present);
+	void _was;
+	return nominating ? { ...next, nominating } : next;
 }
 
 /**

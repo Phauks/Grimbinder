@@ -38,8 +38,9 @@ import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-v
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
 import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
+	forgetModeration,
 	loadModeration,
-	MODERATION_KEY,
+	moderationIn,
 	moderationMessage,
 	tellModeration
 } from './room-voice-moderation.ts';
@@ -191,7 +192,7 @@ const LEVEL_KEY = 'voice-level';
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
-	const mod = await loadModeration(host.ctx);
+	const mod = await moderationIn(host.ctx, room);
 	if (voice) {
 		const roster = rosterOf(room);
 		const { level } = await voiceBudget(host.env);
@@ -379,19 +380,12 @@ export function voiceMessage(
 	if (moderation) {
 		return serial(host.ctx, async () => {
 			const sfu = sfuOf(host.env);
-			await moderationMessage(
-				host.ctx,
-				rosterOf(room),
-				voiceSockets(host.ctx),
-				speaker,
-				moderation,
-				{
-					drop: (member) => drop(host, sfu, room, member),
-					resync: async () => {
-						if (sfu) await syncAll(host, sfu, room);
-					}
+			await moderationMessage(host.ctx, room, voiceSockets(host.ctx), speaker, moderation, {
+				drop: (member) => drop(host, sfu, room, member),
+				resync: async () => {
+					if (sfu) await syncAll(host, sfu, room);
 				}
-			);
+			});
 		});
 	}
 	const message = parseVoiceMessage(raw);
@@ -459,7 +453,7 @@ async function voiceStep(
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
 				tellViews(ctx, voice, room);
-				tellModeration(await loadModeration(ctx), rosterOf(room), [{ ws, speaker }]);
+				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
@@ -470,12 +464,13 @@ async function voiceStep(
 				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
 				if (next) await ctx.storage.put(VOICE_KEY, next);
 				else if (voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
+					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY]);
+					await forgetModeration(ctx);
 				}
 				// Only chat left on: phones close their connections, and the room forgets them.
 				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
 				tellViews(ctx, next, room);
-				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
+				await tellModeration(ctx, room, voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
 				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
 				return;
@@ -641,13 +636,15 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 
 /**
  * Someone joined, left, took a seat or was renamed: names follow at once (the Storyteller chat
- * shows them with the call off), and the call follows while it is on.
+ * shows them with the call off), and the call follows while it is on. So it does when a
+ * nomination opens or closes, which can say who is heard.
  */
 function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		tellViews(host.ctx, voice, room);
 		const sfu = sfuOf(host.env);
+		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
 	});
 }

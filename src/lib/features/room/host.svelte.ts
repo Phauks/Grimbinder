@@ -20,11 +20,7 @@ import {
 } from '#lib/core/engine/index.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
 import type { GamePhase, PlayersPhase } from '#lib/core/rules/game-phase.ts';
-import type {
-	PublicCorner,
-	PublicLook,
-	PublicGameState
-} from '#lib/core/sync/public-projection.ts';
+import type { PublicCorner, PublicLook } from '#lib/core/sync/public-projection.ts';
 import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
@@ -69,6 +65,7 @@ import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { HostListing } from '#lib/features/public-games/host-listing.svelte.ts';
 import { RoomInbox } from './inbox.svelte.ts';
 import { tableState } from './table-state.svelte.ts';
+import { publishedTable, type Published } from './player-nominations.svelte.ts';
 import { seatRoles, type SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts';
 import { applyTravellerPicks } from './host-traveller-pick.ts';
@@ -151,9 +148,9 @@ export class RoomHost {
 	#socket = $state.raw<RoomSocket>();
 	#game: OpenGame | undefined;
 	#stopWatching: (() => void) | undefined;
-	#published: { gameId: string; state: PublicGameState } | undefined;
+	#published: Published | undefined;
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
-	#table = $state.raw<{ gameId: string; state: PublicGameState }>();
+	#table = $state.raw<Published>();
 	#script: Script | undefined;
 	/** Names the room the Workshop items the game uses again (host-offers.svelte.ts). */
 	#resendNeeds = (): void => {};
@@ -282,7 +279,7 @@ export class RoomHost {
 					},
 					corner
 				);
-				this.#publish({ gameId: game.game.gameId, state });
+				this.#publish(publishedTable(game, state));
 			});
 			// Each seat's own character, for its own phone, while players may see theirs.
 			$effect(() => {
@@ -731,7 +728,7 @@ export class RoomHost {
 		if (!this.grimoireTooLarge) this.#socket?.send(shared);
 	}
 
-	#publish(published: { gameId: string; state: PublicGameState }): void {
+	#publish(published: Published): void {
 		// The board's notes change with every reminder moved; the table only when it does.
 		if (JSON.stringify(published) === JSON.stringify(this.#published)) return;
 		this.#published = published;

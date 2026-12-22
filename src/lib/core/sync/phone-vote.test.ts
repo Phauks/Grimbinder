@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
-import { phoneVote } from './phone-vote.ts';
+import { nominationOffer, phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
@@ -69,5 +69,51 @@ describe('opening a vote on players’ phones', () => {
 			barred: seats(s, 'chef'),
 			needed: 3
 		});
+	});
+});
+
+// Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller".
+describe('whom players may nominate from their own devices', () => {
+	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
+	const offer = (s: Scenario, game = s.game, day = true) => {
+		const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
+		return nominationOffer(game, seats, day, s.characters);
+	};
+
+	it('lets each living player nominate once a day, and each player be nominated once', () => {
+		// Each player nominates once a day and is nominated once a day
+		// (https://wiki.bloodontheclocktower.com/Rules_Explanation).
+		const s = scenario(cast).dies('chef', 'imp').nominate('empath', 'chef');
+		expect(offer(s)).toMatchObject({
+			by: seats(s, 'monk', 'saint', 'imp'),
+			of: seats(s, 'empath', 'monk', 'saint', 'imp'),
+			seats: seats(s, ...cast),
+			counting: 'sequence',
+			needed: 2
+		});
+	});
+
+	it('lets nobody nominate out of the day', () => {
+		const s = scenario(cast);
+		expect(offer(s, s.game, false)?.by).toEqual([]);
+	});
+
+	it('leaves nominating to the Storyteller while a Bishop the town knows is alive', () => {
+		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
+		const s = scenario(['bishop', ...cast]);
+		expect(offer(s)?.by).toEqual([]);
+		expect(offer(s.dies('bishop', 'imp'))?.by).toEqual(seats(s, ...cast));
+	});
+
+	it('lets a Traveller nominate, but not be nominated, as they are exiled instead', () => {
+		const s = scenario(['beggar', ...cast]);
+		expect(offer(s)).toMatchObject({ by: seats(s, 'beggar', ...cast), of: seats(s, ...cast) });
+	});
+
+	it('is not offered in a game whose host records nominations', () => {
+		const s = scenario(cast);
+		const meta = { name: 'Classic', ruleset: 'werewolf' };
+		expect(offer(s, { ...s.game, script: { ...s.game.script, meta } })).toBeUndefined();
 	});
 });

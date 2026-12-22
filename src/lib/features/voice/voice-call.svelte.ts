@@ -25,7 +25,7 @@ import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
-import { roomImagePath } from '#lib/core/sync/room-images.ts';
+import { roomImagePaths } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import {
 	gathered,
@@ -271,7 +271,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
-	control(message: VoiceClientMessage): void {
+	control(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#send(message);
 	}
 
@@ -337,9 +337,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
 		this.#offByRoom = [];
-		if (mic && !this.voiceOn) this.#offByRoom.push('audio');
+		if (mic && !this.canTalk) this.#offByRoom.push('audio');
 		if (camera && !this.canShow) this.#offByRoom.push('video');
-		mic &&= this.voiceOn;
+		mic &&= this.canTalk;
 		camera &&= this.canShow;
 		this.muted = { audio: !mic, video: !camera };
 		try {
@@ -504,9 +504,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		return this.videoOn && !this.camerasOff;
 	}
 
+	/** The call carries this device's voice now: it is on, and nobody else's nomination is open. */
+	get canTalk(): boolean {
+		return this.voiceOn && !this.moderation.quiet;
+	}
+
 	/** The room changed whether the call carries `kind`: off here too, and back on after. */
 	#carry(kind: MediaKind, change: () => void): void {
-		const carried = () => (kind === 'audio' ? this.voiceOn : this.canShow);
+		const carried = () => (kind === 'audio' ? this.canTalk : this.canShow);
 		const was = carried();
 		change();
 		const on = carried();
@@ -526,7 +531,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
-		const carried = kind === 'audio' ? this.voiceOn : this.canShow;
+		const carried = kind === 'audio' ? this.canTalk : this.canShow;
 		const off = muted || held === true || !carried;
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
@@ -571,7 +576,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Follows what the Storyteller did to this device. */
 	#moderated(view: ModerationView): void {
 		const before = this.moderation;
-		this.moderation = view;
+		this.#carry('audio', () => (this.moderation = view));
 		if (view.muted && !before.muted) this.mute('audio', true);
 		if (view.cameraOff && !before.cameraOff) this.mute('video', true);
 		if (view.removed && !before.removed) {
@@ -712,12 +717,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.view = message.view;
 				this.names = message.names;
 				this.you = message.you;
-				this.pictures = Object.fromEntries(
-					Object.entries(message.pictures ?? {}).map(([speaker, hash]) => [
-						speaker,
-						this.#code ? roomImagePath(this.#code, hash) : ''
-					])
-				);
+				this.pictures = roomImagePaths(this.#code, message.pictures);
 				this.seats = message.seats ?? {};
 				this.#carry('audio', () => (this.voiceOn = media && !message.noVoice));
 				this.#carry('video', () => (this.videoOn = media && !message.noVideo));

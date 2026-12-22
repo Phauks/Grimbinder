@@ -11,7 +11,7 @@
 	 * the room is in the call while the game has it on). Before this device is in the call they
 	 * set how it joins; in it they turn each on and off, and either way are remembered for the
 	 * next game. Each stays in place, off, while the Storyteller has the call's voice or video
-	 * off (CallSwitch).
+	 * off (CallSwitch), and the microphone while others are muted for a nomination.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -42,7 +42,7 @@
 		icon={micOn ? 'mic' : 'micOff'}
 		label={micOn ? t('voice.call.micOff') : t('voice.call.micOn')}
 		aria-pressed={!micOn}
-		disabled={!usable || !call.voiceOn}
+		disabled={!usable || !call.canTalk}
 		data-testid="call-mic"
 		onclick={() => toggle('audio')}
 	/>

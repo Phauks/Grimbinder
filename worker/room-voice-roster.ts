@@ -1,5 +1,6 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
 import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 
 export function rosterOf(room: RoomState): VoiceMember[] {
@@ -40,10 +41,18 @@ export function picturesOf(room: RoomState): Record<string, string> {
 }
 
 /**
- * What of the room decides who hears whom: its members, their seats and their names. A seat
+ * What of the room decides who hears whom: its members, their seats and names, and whose
+ * nomination is open (the Storyteller may mute the rest for it, room-voice-moderation.ts). A seat
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
  * only their own camera, a player saw both).
  */
 export function voiceRosterKey(room: RoomState): string {
-	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
+	const vote = nominationVoteHostView(room);
+	return JSON.stringify([
+		rosterOf(room),
+		namesOf(room),
+		picturesOf(room),
+		seatsOf(room),
+		vote && [vote.nominator, vote.nominee]
+	]);
 }

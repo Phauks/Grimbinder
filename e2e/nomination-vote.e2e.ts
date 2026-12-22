@@ -122,3 +122,62 @@ test(
 		await expect(seat(page, 5).getByTestId('nominator-mark')).toHaveAttribute('data-on');
 	}
 );
+
+// Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller. But
+// storyteller initiates vote count. Storyteller should allow setting to mute non nominators or
+// nominated"; from the sheet of the player they tap (his pick the same day, "B").
+test('a player nominates from their phone, everyone sees it, and the others are muted', async ({
+	page,
+	browser
+}, info) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const session = await openPane(page, 'Session');
+	const mute = session.getByRole('checkbox', {
+		name: 'Mute others in nominations',
+		includeHidden: true
+	});
+	await expect(mute).toBeDisabled();
+	// A call turns votes on phones on by itself (no SFU in CI: the call is on, not set up).
+	await session.getByText('Voice', { exact: true }).tap();
+	await expect(mute).toBeEnabled();
+	await expect(mute).not.toBeChecked();
+	await session.getByText('Mute others in nominations', { exact: true }).tap();
+	await expect(mute).toBeChecked();
+	await closePane(page);
+
+	const [cat, dev] = await Promise.all(
+		['Cat', 'Dev'].map((name) => join(browser, info.project.use, code, name))
+	);
+	const nominate = cat.getByTestId('nominate');
+	// Fay has been nominated today: the button stays in place, off.
+	await cat.getByTestId('grim-seat').nth(5).tap();
+	await expect(nominate).toBeDisabled();
+	await cat.keyboard.press('Escape');
+	await expect(nominate).toBeHidden();
+	await cat.getByTestId('grim-seat').nth(6).tap();
+	await expect(nominate).toBeEnabled();
+	await cat.screenshot({ path: `test-results/nominate-${info.project.name}.png` });
+	await nominate.tap();
+
+	// Its vote is on every board at once; the count waits for the Storyteller.
+	await expect(nominate).toBeHidden();
+	for (const screen of [cat, dev, page])
+		await expect(screen.getByTestId('nomination-vote')).toContainText('Gus');
+	await expect(dev.getByText('You are muted during this nomination')).toBeVisible();
+	await expect(cat.getByText('You are muted during this nomination')).toHaveCount(0);
+	await dev.getByRole('button', { name: 'Raise hand' }).tap();
+	const clock = page.getByTestId('nomination-vote');
+	await clock.getByRole('button', { name: 'Start the count' }).tap();
+	const save = clock.getByRole('button', { name: 'Save the votes' });
+	await expect(save).toBeVisible({ timeout: 20_000 });
+	await save.tap();
+	await expect(dev.getByTestId('nomination-vote')).toBeHidden();
+	await expect(dev.getByText('You can be heard again')).toBeVisible();
+
+	// Recorded once, as if the Storyteller had: Cat has had today's nomination.
+	const history = await openPane(page, 'History');
+	await expect(history.getByText(', 1 voted')).toHaveCount(1);
+	await cat.getByTestId('grim-seat').nth(0).tap();
+	await expect(nominate).toBeDisabled();
+});

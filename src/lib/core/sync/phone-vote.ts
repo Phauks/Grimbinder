@@ -8,20 +8,24 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
-import { voteOrder, type VoteCounting } from './room-nomination-vote.ts';
-import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
+import { voteOrder, type NominationOffer, type VoteCounting } from './room-nomination-vote.ts';
+import { storytellerNominators, todaysNominations } from '#lib/core/rules/day/nominations.ts';
 import { townCounts, type TownSeat } from '#lib/core/rules/day/voting.ts';
 import { townVoting, votesSecret } from '#lib/core/rules/day/voting-table.ts';
 
 type Seat = TownSeat & { seatId: SeatId };
 
-export interface PhoneVote {
+/** A vote on anyone at the table: only the order it is counted in depends on who. */
+interface TableVote {
 	counting: VoteCounting;
-	order: SeatId[];
+	/** Everyone at the table, in seating order. */
+	seats: SeatId[];
 	barred: SeatId[];
 	needed?: number;
 	secret: boolean;
 }
+
+export type PhoneVote = Omit<TableVote, 'seats'> & { order: SeatId[] };
 
 /** The vote on `nominee`, or undefined in a game whose day has no vote the app counts. */
 export function phoneVote(
@@ -30,6 +34,17 @@ export function phoneVote(
 	nominee: SeatId,
 	characters: CharacterLookup
 ): PhoneVote | undefined {
+	const vote = tableVote(game, all, characters);
+	if (!vote) return undefined;
+	const { seats, ...rest } = vote;
+	return { ...rest, order: voteOrder(seats, nominee) };
+}
+
+function tableVote(
+	game: Game,
+	all: readonly Seat[],
+	characters: CharacterLookup
+): TableVote | undefined {
 	const ruleset = rulesetOf(game.script);
 	if (ruleset.day.kind === 'none') return undefined;
 	const seats = all.filter((s) => !s.notInPlay);
@@ -61,12 +76,49 @@ export function phoneVote(
 	}
 	return {
 		counting: ruleset.day.votes,
-		order: voteOrder(
-			seats.map((s) => s.seatId),
-			nominee
-		),
+		seats: seats.map((s) => s.seatId),
 		barred: seats.filter((s) => !mayVote(s)).map((s) => s.seatId),
 		...(needed === undefined ? {} : { needed }),
 		secret
+	};
+}
+
+/**
+ * What players may nominate for themselves now (`by: 'players'` in the game's nominations), with
+ * the vote a nomination opens, or undefined in a game whose host records them. Like the vote, it
+ * goes by what the town sees: a player a hidden ability lets nominate (a dead Banshee, a second
+ * one for the Butcher) has it recorded by the Storyteller, and so does an exile: Travellers are
+ * exiled, not nominated, with a count of its own (`neededToExile`). Out of the day nobody may.
+ */
+export function nominationOffer(
+	game: Game,
+	all: readonly Seat[],
+	day: boolean,
+	characters: CharacterLookup
+): NominationOffer | undefined {
+	const limits = rulesetOf(game.script).nominations;
+	const vote = limits.by === 'players' ? tableVote(game, all, characters) : undefined;
+	if (!vote) return undefined;
+	const seats = all.filter((s) => !s.notInPlay);
+	const today = todaysNominations(game);
+	const made = (id: SeatId) =>
+		[...today.map((n) => n.nominator), ...storytellerNominators(game)].filter((s) => s === id)
+			.length;
+	/** A Traveller the town knows, under whom only the Storyteller nominates (the Bishop). */
+	const hostOnly = seats.some((s) => {
+		const rule = s.traveller && !s.dead && characters.get(s.traveller)?.rules?.nominating;
+		return rule && 'by' in rule && rule.by === 'storyteller';
+	});
+	const open = day && !hostOnly;
+	return {
+		...vote,
+		by: seats
+			.filter((s) => open && !(limits.livingOnly && s.dead))
+			.map((s) => s.seatId)
+			.filter((id) => made(id) < (limits.perDay ?? Infinity)),
+		of: seats
+			.filter((s) => !s.traveller)
+			.map((s) => s.seatId)
+			.filter((id) => !(limits.nominatedOnce && today.some((n) => n.nominee === id)))
 	};
 }

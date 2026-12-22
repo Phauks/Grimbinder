@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
+	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -24,11 +24,11 @@
 	const gameCall = gameCallOf();
 	const face = $derived(gameCall?.onSeats.get(seatId));
 	const speaking = $derived(face ? (gameCall?.call?.speaking.includes(face.id) ?? false) : false);
-	const held = $derived(
-		face && gameCall?.call ? heldOf(gameCall.call.moderation, face.id) : undefined
+	const marks = $derived(
+		face && gameCall?.call ? marksOf(gameCall.call.moderation, face.id) : undefined
 	);
-	const muted = $derived(held?.muted ?? false);
-	const cameraOff = $derived(held?.cameraOff ?? false);
+	const muted = $derived(marks?.muted ?? false);
+	const cameraOff = $derived(marks?.cameraOff ?? false);
 	const big = $derived(
 		callSettings.current.size === 'big' && !!face && !!(face.video || face.picture)
 	);
@@ -136,9 +136,12 @@
 	}
 	.marks {
 		position: absolute;
-		inset-inline-end: -10%;
-		inset-block-end: -10%;
+		inset-inline-end: 2%;
+		inset-block-end: 4%;
 		display: flex;
+		padding: calc(0.2 * var(--u));
+		border-radius: var(--radius-full);
+		background: var(--surface);
 		font-size: 0.75rem;
 	}
 	/* A square or the camera's rectangle: soft corners, the talking frame with them. */

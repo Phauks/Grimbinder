@@ -31,7 +31,7 @@ function setup() {
 
 describe('a game with no limits on the day', () => {
 	it('is not Blood on the Clocktower, whose file sets every limit', () => {
-		expect(BOTC.nominations).toEqual({
+		expect(BOTC.nominations).toMatchObject({
 			perDay: 1,
 			livingOnly: true,
 			nominatedOnce: true,

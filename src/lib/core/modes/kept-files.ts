@@ -45,7 +45,7 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// whole game written before it played with Blood on the Clocktower's, so it keeps them.
 	24: (file) =>
 		fileKind(file) === 'game' && isObject(file.game)
-			? { ...file, game: { nominations: botc.nominations, ...file.game } }
+			? { ...file, game: { nominations: CLOCKTOWER_LIMITS_BEFORE_25, ...file.game } }
 			: file,
 	// 26 added a type's `role`, dealt when left out. Before it, the Traveller type joined beyond
 	// the table and the Fabled and Loric types were rules, so a whole game keeps them that way.
@@ -80,7 +80,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 32 added a special rule's optional `group` and `token` (M103): older files read unchanged.
 	31: (file) => file,
 	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
-	32: (file) => file
+	32: (file) => file,
+	// 34 added who nominates (`nominations.by`), the host when left out: files read unchanged.
+	33: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
@@ -113,6 +115,14 @@ const CLOCKTOWER_PARTS_BEFORE_24 = {
 	setup: botc.setup,
 	day: { kind: 'block', votes: 'sequence' },
 	death: { reveal: 'none', speak: true, vote: 'once' }
+};
+
+/** The nomination limits of every game until revision 25, whose host recorded each nomination. */
+const CLOCKTOWER_LIMITS_BEFORE_25 = {
+	perDay: 1,
+	livingOnly: true,
+	nominatedOnce: true,
+	executionsPerDay: 1
 };
 
 export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };

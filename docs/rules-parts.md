@@ -417,7 +417,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **Who may nominate.** Only the Storyteller nominates, or its player may nominate only so many times a game.
 
 - Part: `src/lib/core/data/parts/nominating.ts`
-- Read by: `core/rules/day/nominations.ts`
+- Read by: `core/rules/day/nominations.ts`, `core/sync/phone-vote.ts`
 
 ### nominationsAfterExecution
 

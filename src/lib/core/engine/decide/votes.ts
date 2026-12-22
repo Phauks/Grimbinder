@@ -10,10 +10,11 @@ import {
 	carriersOf,
 	mustVoteNow,
 	uncountedVote,
+	voteWorth,
 	voterRule
 } from '#lib/core/rules/day/vote-weights.ts';
 import { ghostVotesRestored, mayVote } from '#lib/core/rules/day/voting-table.ts';
-import { votesWithoutToken } from '#lib/core/rules/day/voting.ts';
+import { blockThreshold, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import type { GameEvent } from '../events.ts';
 import { entryOfKind, refuse, seatOf, type Deciders } from './shared.ts';
 
@@ -118,6 +119,10 @@ export const VOTES_DECIDERS: Deciders<'RecordVotes' | 'GiveVoteToken' | 'RegainG
 		const inOrder = (list: SeatId[]) => game.seating.filter((s) => list.includes(s));
 		if (ghostVotes.length > 0) votes.ghostVotes = inOrder(ghostVotes);
 		if (tokens.length > 0) votes.tokens = inOrder(tokens);
+		const count = voters.reduce((sum, s) => sum + voteWorth(game, s, characters), 0);
+		if (count !== voters.length) votes.count = count;
+		const { needed } = blockThreshold(game, characters);
+		if (needed !== undefined) votes.needed = needed;
 		return [...events, { type: 'DayEntryReplaced', entry: { ...entry, votes } }];
 	},
 
