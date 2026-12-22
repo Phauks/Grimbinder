@@ -18,6 +18,8 @@
 		picked?: boolean;
 		/** Can't be tapped now, and faded, while others can. */
 		disabled?: boolean;
+		/** This phone's own player: never faded, as they are still in the game. */
+		own?: boolean;
 		/** The player's avatar in place of the seat's number, and their own picture (a link). */
 		avatar?: AvatarId;
 		picture?: string;
@@ -112,6 +114,7 @@
 				disabled={seat.disabled}
 				data-testid="{testid}-{index}"
 				data-acting={seat.acting || undefined}
+				data-own={seat.own || undefined}
 				onclick={() => onseat(index)}>{@render seatBody(seat, index)}</button
 			>
 		{:else}
@@ -155,7 +158,7 @@
 		cursor: default;
 	}
 	/* The seat the table waits on stays plain to see, even when it isn't the one to tap. */
-	button.seat:disabled:not([data-acting]) {
+	button.seat:disabled:not([data-acting], [data-own]) {
 		opacity: 0.45;
 	}
 	/* Over the token's foot, as the name badge on the grim's tokens. */

@@ -21,8 +21,10 @@
 		picks: SeatPicks;
 		/** Tapping a seat; `picks` itself unless the game has more to change with it. */
 		onpick?: (seat: number) => void;
-		/** Whose turn it is on one phone; this phone's own seat in a room. */
+		/** Whose turn it is on one phone. */
 		acting?: number;
+		/** This phone's own seat, on each player's own device. */
+		own?: number;
 		marks?: (seat: number) => SeatMark[];
 		dead?: readonly number[];
 		/** The day's clock, in the middle while the table talks. */
@@ -43,6 +45,7 @@
 		picks,
 		onpick = (seat) => picks.toggle(seat),
 		acting,
+		own,
 		marks,
 		dead = [],
 		clock,
@@ -60,6 +63,7 @@
 	seats={players.map((player, seat) => ({
 		name: player,
 		acting: seat === acting,
+		own: seat === own,
 		dead: dead.includes(seat),
 		marks: marks?.(seat),
 		...picks.seat(seat)
