@@ -133,6 +133,7 @@
 		NightWalk,
 		type NightWalkContext
 	} from '#lib/features/grimoire/night/night-walk.svelte.ts';
+	import { callFollowsNight } from '#lib/features/grimoire/night/step-talk.svelte.ts';
 	import { PhaseFlow } from './phase-flow.svelte.ts';
 	import { SeatHints } from '#lib/features/grimoire/seats/seat-hints.svelte.ts';
 	import GrimCoverActions from './GrimCoverActions.svelte';
@@ -664,6 +665,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
+	callFollowsNight(nw, () => phaseNow.kind === 'night' && !ended && !watching);
 	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;

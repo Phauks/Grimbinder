@@ -5,12 +5,8 @@
  * Uses `node:fs`, so `src/lib/core/testing/` is excluded from the Worker typecheck.
  */
 import { readFileSync } from 'node:fs';
-import {
-	loadGameData,
-	type Character,
-	type CharacterId,
-	type GameData
-} from '#lib/core/data/index.ts';
+import { loadGameData, type GameData } from '#lib/core/data/game-data.ts';
+import type { Character, CharacterId } from '#lib/core/data/index.ts';
 
 const dataDir = new URL('../../../../static/data/', import.meta.url);
 

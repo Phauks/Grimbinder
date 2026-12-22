@@ -17,6 +17,43 @@
 				background: #140b0b;
 				color-scheme: dark;
 			}
+			/* The loading sign, only while the app has drawn nothing. It waits a moment, so a start
+			   from this device's own copy never flashes it. */
+			#boot-loading {
+				display: none;
+			}
+			#app-root:not(:has(> :not(script))) ~ #boot-loading {
+				position: fixed;
+				inset: 0;
+				display: grid;
+				place-items: center;
+				animation: boot-loading-in 0.3s 0.4s both;
+			}
+			#boot-loading::before {
+				content: '';
+				width: 3rem;
+				aspect-ratio: 1;
+				box-sizing: border-box;
+				border: 0.25rem solid #4a3a2c;
+				border-top-color: #e0b95b;
+				border-radius: 50%;
+				animation: boot-loading-turn 1s linear infinite;
+			}
+			@keyframes boot-loading-in {
+				from {
+					opacity: 0;
+				}
+			}
+			@keyframes boot-loading-turn {
+				to {
+					transform: rotate(360deg);
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				#boot-loading::before {
+					animation-duration: 3s;
+				}
+			}
 		</style>
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,5 +69,6 @@
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div id="app-root" style="display: contents">%sveltekit.body%</div>
+		<div id="boot-loading" role="status" aria-label="Loading"></div>
 	</body>
 </html>

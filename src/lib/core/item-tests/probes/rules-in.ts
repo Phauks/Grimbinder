@@ -1,4 +1,4 @@
-import { rulesIn } from '#lib/core/data/rules/index.ts';
+import { rulesIn } from '#lib/core/data/rules-of.ts';
 import { gameOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {

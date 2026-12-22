@@ -4,12 +4,12 @@
 	import {
 		copiedEntry,
 		copyable,
-		gameScriptJson,
 		gameSource,
 		readSource,
 		typeInGame,
 		type SourceCharacter
-	} from '#lib/core/modes/index.ts';
+	} from '#lib/core/modes/game-copy.ts';
+	import { gameScriptJson } from '#lib/core/modes/index.ts';
 	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';

@@ -1,4 +1,4 @@
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { lookupOf, type Probe } from './probe.ts';
 
 export const probe: Probe = {

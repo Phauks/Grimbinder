@@ -12,7 +12,7 @@ import {
 	type GameFile
 } from '#lib/core/modes/index.ts';
 import { readAnyGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
-import { partyRules } from '#lib/core/party/registry.ts';
+import { PARTY_KINDS } from '#lib/core/party/kinds.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { itemTests } from './item-tests.svelte.ts';
 
@@ -26,7 +26,7 @@ export const OWN_GAME = 'own:';
 
 /** Whether the app brings a game with this id, so no file may take it. */
 export const isBuiltInGame = (id: string): boolean =>
-	rulesetById(id) !== undefined || partyRules(id) !== undefined;
+	rulesetById(id) !== undefined || PARTY_KINDS.includes(id);
 
 function read(): AnyGameFile[] {
 	const raw = readStored(KEY);

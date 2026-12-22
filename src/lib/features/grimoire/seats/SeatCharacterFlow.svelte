@@ -15,7 +15,7 @@
 		typeText,
 		winningTeamIds
 	} from '#lib/features/reference/game-words.svelte.ts';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { barredAbilities, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';

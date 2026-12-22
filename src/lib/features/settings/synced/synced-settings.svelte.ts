@@ -161,5 +161,5 @@ class SyncedSettings {
 	}
 }
 
-// Runs once the account starts (account/start.ts imports this module).
+// Runs once the account starts (account/signed-in.ts imports this module).
 new SyncedSettings();

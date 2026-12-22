@@ -9,7 +9,6 @@
 	import type { RowMarker } from './character-templates.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import CharacterDialog from './CharacterDialog.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 
@@ -138,7 +137,7 @@
 	/** The band controls' width, kept free on the band, and the marks' width they sit before. */
 	let bandControlsWidth = $state(0);
 	let marksWidth = $state(0);
-	// The character's page, made on first use.
+	// The character's page, downloaded and made on first use.
 	let infoUsed = $state(false);
 	let infoOpen = $state(false);
 	function openInfo() {
@@ -234,11 +233,11 @@
 	{#if end}<span class="end" bind:offsetWidth={endWidth}>{@render end()}</span>{/if}
 	{#if aside}<span class="aside">{@render aside()}</span>{/if}
 </div>
-{#if infoUsed && character}<CharacterDialog
-		bind:open={infoOpen}
-		{character}
-		alignment={tokenAlignment}
-	/>{/if}
+{#if infoUsed && character}{#await import('./CharacterDialog.svelte') then { default: CharacterDialog }}<CharacterDialog
+			bind:open={infoOpen}
+			{character}
+			alignment={tokenAlignment}
+		/>{/await}{/if}
 
 <style>
 	/*

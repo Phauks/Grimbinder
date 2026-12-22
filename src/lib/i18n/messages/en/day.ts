@@ -277,6 +277,9 @@ export const day = {
 	'day.hostAbilityRemove': "Remove the {Host}'s ability",
 	'day.hostAbilityRemoveAsk': "Remove the {Host}'s ability?",
 	'day.showBoard': 'Show the {Board}',
+	'day.stepMessage': 'Message',
+	'day.stepTalk': 'Private talk',
+	'day.stepEndTalk': 'End talk',
 	// Why a reminder can't go on a seat, by an Interaction Override (a jinx in Clocktower).
 	'day.miss.override': 'its {override} says who carries it',
 	'day.miss.overrideChoice': "its {override} says its character can't choose this player",

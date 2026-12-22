@@ -11,7 +11,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import {
 		ruleReminders,
 		type CharacterLookup,
