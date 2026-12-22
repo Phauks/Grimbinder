@@ -45,6 +45,10 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), this.ownOnSeat), this.ownOnSeat)
 			: NONE
 	);
+	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
+	readonly talkingSeats = $derived(
+		this.call?.view?.call?.flatMap((id) => this.call?.seats[id] ?? []) ?? []
+	);
 
 	constructor(conduct: () => RoomConduct | undefined) {
 		this.conduct = $derived(conduct());
