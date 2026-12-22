@@ -156,7 +156,9 @@ export class Sfu {
 		const failed: string[] = [];
 		for (const mid of mids) {
 			const result = results.get(mid);
-			if (result && !result.errorCode) closed.push(mid);
+			// Cloudflare reports close_track_error when the track is absent or already closed.
+			// That is an idempotent success for cleanup; only unresolved failures need retrying.
+			if (result && (!result.errorCode || result.errorCode === 'close_track_error')) closed.push(mid);
 			else {
 				failed.push(mid);
 				console.error('SFU track close failed', sessionId, mid, result?.errorCode ?? 'missing result');
