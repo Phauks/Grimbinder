@@ -82,6 +82,7 @@ test('the player view is a reading page, with no Storyteller controls', async ({
 	// Script, night order, the town and notes only (Trevor, 2026-10-16: "nothing close to ...
 	// controls"; 2026-10-19: a Grim tab of what the town knows). The live room is a row over
 	// the tabs, not a tab (plan J12).
+	// The tabs download beside the page, so its title can show before them.
 	await expect(page.getByRole('tab').first()).toBeVisible();
 	const onRow = await page.getByRole('tab').allTextContents();
 	const more = page.getByRole('button', { name: 'More tabs' });
@@ -1133,7 +1134,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	for (const logo of await share.getByTestId('script-logo').all())
 		await expect(logo).toHaveAttribute('data-logo', '/data/logos/tb.webp');
 	await expect(share.getByTestId('share-script')).toContainText('Trouble Brewing');
-	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await share.getByRole('button', { name: 'Close' }).tap();
 
 	// /play itself shows the same room, while the phone is in it.

@@ -68,6 +68,13 @@ export function everyoneElse(
 		.sort(storytellerThenName);
 }
 
+/** The room's names without the Storyteller's, for a room that has none (a party game, the Room). */
+export function withoutStoryteller(
+	names: Readonly<Record<string, string>>
+): Record<string, string> {
+	return Object.fromEntries(Object.entries(names).filter(([id]) => id !== STORYTELLER));
+}
+
 function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
 	return (
 		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
@@ -86,8 +93,17 @@ function faceOf(call: FacesOf, id: string): CallFace {
 }
 
 /**
+ * The faces of `ids`, in their order, each there even with nothing arriving from it: the people in
+ * a private talk, who may have both microphone and camera off.
+ */
+export function facesFor(call: FacesOf, ids: readonly string[]): CallFace[] {
+	const arriving = new Map(callFaces(call, false).map((face) => [face.id, face]));
+	return ids.map((id) => arriving.get(id) ?? faceOf(call, id));
+}
+
+/**
  * This device's own face, by its name and picture in the room: always there, joined or not,
- * as it carries this device's microphone and camera (OwnFace).
+ * so a phone sees itself as the others will (OwnFace, SeatCamera).
  */
 export function ownFace(call: FacesOf): CallFace {
 	const own: CallFace = {
@@ -101,16 +117,11 @@ export function ownFace(call: FacesOf): CallFace {
 
 /**
  * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
- * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
- * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall). With
- * `own` (a game with no Storyteller) yours is on your seat too.
+ * seat id: everyone seated, you too, so the middle covers nobody's seat on a phone (Trevor,
+ * 2026-12-22). Whoever has no seat, the Storyteller first, is in the middle (BoardCentreCall).
  */
-export function seatFaces(faces: readonly CallFace[], own = false): ReadonlyMap<string, CallFace> {
-	return new Map(
-		faces.flatMap((face) =>
-			face.seatId && (own || !face.you) ? [[face.seatId, face] as const] : []
-		)
-	);
+export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
+	return new Map(faces.flatMap((face) => (face.seatId ? [[face.seatId, face] as const] : [])));
 }
 
 /**

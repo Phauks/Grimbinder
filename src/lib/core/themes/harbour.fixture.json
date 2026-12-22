@@ -1,0 +1,31 @@
+{
+	"kind": "theme",
+	"format": 1,
+	"id": "harbour",
+	"name": "Harbour",
+	"author": "Test",
+	"colors": {
+		"background": "#0a171e",
+		"glow": "#16303c",
+		"panel": "#10232d",
+		"selected": "#1c3c4b",
+		"text": "#e6eef0",
+		"mutedText": "#a3b8c0",
+		"heading": "#7fd1c4",
+		"main": "#7fd1c4",
+		"onMain": "#0a171e",
+		"focus": "#7fd1c4",
+		"button": "#1f4a5c",
+		"onButton": "#e6eef0",
+		"traveller": "#563463",
+		"onTraveller": "#f4e9cf",
+		"tokenRim": "#2c6e7f",
+		"flower": "#d07a22",
+		"flowerCentre": "#e7c873",
+		"sheet": "#f1f5f4",
+		"onSheet": "#12252d",
+		"onSheetMuted": "#45606b"
+	},
+	"font": "andika",
+	"icons": "ph-bold"
+}

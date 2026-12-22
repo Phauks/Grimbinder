@@ -37,7 +37,6 @@ import ph_cross from '~icons/ph/cross';
 import ph_crown from '~icons/ph/crown';
 import ph_diamond from '~icons/ph/diamond';
 import ph_dice_five from '~icons/ph/dice-five';
-import ph_door_open from '~icons/ph/door-open';
 import ph_dots_three_circle from '~icons/ph/dots-three-circle';
 import ph_drop from '~icons/ph/drop';
 import ph_envelope_simple from '~icons/ph/envelope-simple';
@@ -82,7 +81,6 @@ import ph_plant from '~icons/ph/plant';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
-import ph_question from '~icons/ph/question';
 import ph_rectangle from '~icons/ph/rectangle';
 import ph_scales from '~icons/ph/scales';
 import ph_scan from '~icons/ph/scan';
@@ -157,7 +155,6 @@ const icons: IconMap = {
 	'ph:crown': ph_crown,
 	'ph:diamond': ph_diamond,
 	'ph:dice-five': ph_dice_five,
-	'ph:door-open': ph_door_open,
 	'ph:dots-three-circle': ph_dots_three_circle,
 	'ph:drop': ph_drop,
 	'ph:envelope-simple': ph_envelope_simple,
@@ -202,7 +199,6 @@ const icons: IconMap = {
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
-	'ph:question': ph_question,
 	'ph:rectangle': ph_rectangle,
 	'ph:scales': ph_scales,
 	'ph:scan': ph_scan,

@@ -15,7 +15,7 @@ import {
 	modesAndRules,
 	pickModes
 } from './new-game.ts';
-import { menuButton } from './shell.ts';
+import { menuButton, theMenu } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -185,7 +185,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await phone.getByRole('button', { name: 'Share script' }).tap();
 	const passOn = phone.getByRole('dialog', { name: 'Share', exact: true });
 	await expect(passOn.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
-	await expect(passOn.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(passOn.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await phone.keyboard.press('Escape');
 	await expect(passOn).toBeHidden();
 
@@ -1294,8 +1294,8 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\D/g, '');
 	expect(code).toMatch(/^\d{6}$/);
 	const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
-	// The room's one link (Trevor, 2026-10-26): Join game, its code in the hash.
-	const link = new RegExp(`/join#${code}$`);
+	// The room's one link (Trevor, 2026-10-26): Join game, with its code.
+	const link = new RegExp(`/join/${code}#pick$`);
 	// The game's script logo sits in the middle of the join QR (Trevor, 2026-10-19).
 	const qr = page.getByRole('img', { name: 'QR code to join the room' });
 	await expect(qr.getByTestId('script-logo')).toHaveAttribute('data-logo', '/data/logos/tb.webp');
@@ -1318,6 +1318,7 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	// It opens Join game with the code filled in, so whoever opens it picks how to join.
 	const opened = await context.newPage();
 	await opened.goto(shared.url!);
+	await expect(opened).toHaveURL(new RegExp(`/join#${code}$`));
 	await expect(opened.getByTestId('room-preview')).toContainText('Trouble Brewing');
 	await expect(opened.getByRole('button', { name: 'Join as player' })).toBeEnabled();
 	await expect(opened.getByTestId('join-status')).toHaveCount(0);
@@ -2726,6 +2727,48 @@ test("a player's pane beside the grim fills the screen with Full width, and Esca
 	await context.close();
 });
 
+// The room tells the Storyteller's device about a look once. Told while no board was open, right
+// after the app loaded, the seat never got it, however long the board stayed open afterwards.
+test('a frame picked while the board is closed is on the seat once it opens @data-check', async ({
+	page,
+	browser
+}, testInfo) => {
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await openProfile(phone);
+	await setPlayerName(phone, 'Alex Kim');
+	await phone.keyboard.press('Escape');
+	await expect(page.getByTestId('status-players')).toHaveText('1 player');
+	await nameSeat(page, 3, 'Alex Kim');
+	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
+	const seat = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
+	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');
+
+	const told = page.waitForEvent('websocket').then((socket) =>
+		socket.waitForEvent('framereceived', {
+			predicate: ({ payload }) => String(payload).includes(OLIVE_DEMON)
+		})
+	);
+	// The vote page opens this device's room, with no game on the table.
+	await page.goto('/vote');
+	await phone.evaluate((frame) => {
+		const key = 'grim-games:player-settings:v1';
+		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
+	await phone.reload();
+	await told;
+	await (await theMenu(page)).getByRole('link', { name: 'Join game' }).tap();
+	await page.getByRole('link', { name: /Trouble Brewing/ }).tap();
+	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
+	await phoneContext.close();
+});
+
 test("a player's initials and frame go on their seat, until a guess covers their avatar", async ({
 	page,
 	browser
@@ -2910,6 +2953,20 @@ const PICTURE = Buffer.from(
 	'base64'
 );
 
+// A tester had no photo to use (Trevor, 2026-12-22).
+test('a ready-made picture becomes the profile picture with one tap', async ({ page }) => {
+	await page.goto('/profile');
+	const picture = page.getByTestId('avatar-picture');
+	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	await sheet.getByRole('button', { name: 'Fish' }).tap();
+	await expect(sheet).toBeHidden();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await page.reload();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+});
+
 test("a player's own picture goes on their seat, and a report lets the Storyteller remove it for the game", async ({
 	page,
 	browser
@@ -2934,7 +2991,7 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	// Remove wait for a picture.
 	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
 	await expect(alex.getByRole('menuitem', { name: 'Remove picture' })).toBeDisabled();
-	await expect(alex.getByRole('menuitem', { name: 'Choose picture' })).toBeEnabled();
+	await expect(alex.getByRole('menuitem', { name: 'Choose a photo' })).toBeEnabled();
 	await alex.keyboard.press('Escape');
 	await picture.getByLabel('Picture for your seat').setInputFiles({
 		name: 'me.png',

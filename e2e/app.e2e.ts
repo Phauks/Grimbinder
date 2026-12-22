@@ -60,6 +60,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 	const menu = await theMenu(page);
 	await expect(menu.getByRole('list', { name: 'App', exact: true }).getByRole('link')).toHaveText([
 		'Features',
+		'FAQ',
 		'About',
 		'Credits',
 		'Support',
@@ -135,6 +136,19 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await (await theMenu(page)).getByRole('link', { name: 'Privacy' }).tap();
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
+});
+
+test('the menu links the FAQ, whose button opens a report', async ({ page }) => {
+	await page.goto('/');
+	await (await theMenu(page)).getByRole('link', { name: 'FAQ' }).tap();
+	await expect(page).toHaveURL(/\/faq$/);
+	await expect(page.getByRole('heading', { name: 'FAQ', level: 1 })).toBeVisible();
+	const main = page.getByRole('main');
+	await expect(main.getByText('Do I need an account?')).toBeVisible();
+	// Answers name buttons by the app's own words for them.
+	await expect(main).toContainText('choose Make Storyteller');
+	await main.getByRole('button', { name: 'Submit feedback' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 
 test('the menu links the Terms, whose button opens a report to ask for a removal', async ({
@@ -213,7 +227,7 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 
 	// Character setup is part of the game too (Trevor, 2026-10-23): no sidebar or menu there.
 	await page.goto(`${new URL(page.url()).pathname}/setup`);
-	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 });

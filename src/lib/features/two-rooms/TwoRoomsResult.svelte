@@ -5,8 +5,8 @@
 	import { cardName, predictionName } from './two-rooms-text.ts';
 
 	/**
-	 * The end of the game: which team won, then every player's card, room and own result, as
-	 * each card wins its own way (cards.json). A card that predicted shows its answer.
+	 * The end of the game: every player's card, room and own result, as each card wins its own
+	 * way (cards.json). A card that predicted shows its answer.
 	 */
 	interface Props {
 		table: TwoRoomsTableView;
@@ -27,11 +27,6 @@
 	);
 </script>
 
-{#if table.winner}
-	<p class="who {table.winner}-text" data-testid="two-rooms-winner">
-		{t(`two-rooms.wins.${table.winner}`)}
-	</p>
-{/if}
 <table class="results" data-testid="two-rooms-results">
 	<tbody>
 		{#each rows as row (row.seat)}
@@ -54,12 +49,12 @@
 
 <style>
 	.results {
+		width: 100%;
 		border-collapse: collapse;
-		font-size: 1.05rem;
 	}
 	.results td {
-		padding: var(--space-1) var(--space-2);
-		white-space: nowrap;
+		padding: var(--space-1);
+		border-bottom: 1px solid var(--border); /* px-ok: hairline rule */
 	}
 	.muted {
 		color: var(--on-surface-muted);
@@ -82,11 +77,5 @@
 	}
 	.grey {
 		background: var(--on-surface-muted);
-	}
-	.blue-text {
-		color: var(--good);
-	}
-	.red-text {
-		color: var(--evil);
 	}
 </style>

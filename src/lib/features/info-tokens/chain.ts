@@ -1,14 +1,22 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
+import type { InfoToken } from '#lib/core/data/info-tokens.ts';
 import { plainText } from '#lib/core/text/rich.ts';
 
+/** How a card's words are set: lines kept whole, and its maker's font. */
+export type CardLook = Pick<InfoToken, 'nowrap' | 'font'>;
+
+/** Only the look of a card, to carry with its words. */
+export const lookOf = ({ nowrap, font }: CardLook): CardLook => ({
+	...(nowrap && { nowrap }),
+	...(font && { font })
+});
+
 /** A card to show: its words, the characters chosen with it, and what was filled in. */
-export interface ChainCard {
+export interface ChainCard extends CardLook {
 	text: string;
 	characterIds: CharacterId[];
 	/** What the Storyteller filled in, e.g. the Mezepheles's secret word. */
 	detail?: string;
-	/** Each typed line kept whole when shown (`InfoToken.nowrap`). */
-	nowrap?: true;
 }
 
 /** A filled-in card's words and answer; a card with no words (Yes/No) is only its answer. */

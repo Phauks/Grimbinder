@@ -26,9 +26,11 @@
 		 * Close (Trevor, 2026-11-01: "friend as icon").
 		 */
 		iconOnly?: boolean;
+		/** The icon with `iconOnly`: a list of people to add shows +, as the page's own Add friend. */
+		icon?: 'friends' | 'add';
 	}
 
-	let { open, target, known, iconOnly = false }: Props = $props();
+	let { open, target, known, iconOnly = false, icon = 'friends' }: Props = $props();
 
 	let seat = $state<SeatFriendState>();
 	let busy = $state(false);
@@ -91,7 +93,7 @@
 
 {#if iconOnly}
 	<IconButton
-		icon="friends"
+		{icon}
 		{label}
 		data-testid="seat-friend"
 		data-state={signedIn ? (seat ?? 'loading') : 'signed-out'}

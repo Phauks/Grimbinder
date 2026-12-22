@@ -10,6 +10,8 @@ import type { NightStep } from './night-order.ts';
 export interface NarratedStep {
 	/** The step's id, as the night order has it. */
 	id: string;
+	/** Who it calls, for the line that says who is next; none for Dusk and Dawn. */
+	name?: string;
 	/** Read before the players act. */
 	wake: string[];
 	/** Seconds the players have to act, counted down after `wake`. */
@@ -47,6 +49,7 @@ export function narrateStep(step: NightStep): NarratedStep | undefined {
 	const name = step.title ?? character.name;
 	return {
 		id: step.id,
+		name,
 		wake: [`${name}, open your eyes.`, character.ability].filter((line) => line.trim() !== ''),
 		seconds: ACT_SECONDS,
 		sleep: [`${name}, close your eyes.`]

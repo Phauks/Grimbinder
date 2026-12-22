@@ -47,6 +47,68 @@
 	--control-border: 1px solid var(--button-edge);
 	--button-font: var(--font-control-weight) 0.95rem / 1.1 var(--font-control);
 	--button-radius: var(--radius-md);
+	/* A heading on the Band style's fill. A shared theme sets these two where they need it. */
+	--heading-on-band: var(--heading);
+	/* The Pill style's plain button: a wash of the text colour on the surface it sits on. */
+	--button-pill: color-mix(in srgb, var(--on-surface) 13%, var(--surface-raised));
+	/*
+	 * The Plate style (Button, IconButton): the shape with its corners cut, and the frame drawn
+	 * just inside it, thin as an edge or thick as the focus ring. A cut shape clips what is drawn
+	 * outside it, an outline too, so the ring follows the plate's own edge.
+	 */
+	--plate-cut: calc(0.625 * var(--u));
+	--plate-shape: polygon(
+		var(--plate-cut) 0%,
+		calc(100% - var(--plate-cut)) 0%,
+		100% var(--plate-cut),
+		100% calc(100% - var(--plate-cut)),
+		calc(100% - var(--plate-cut)) 100%,
+		var(--plate-cut) 100%,
+		0% calc(100% - var(--plate-cut)),
+		0% var(--plate-cut)
+	);
+	--plate-edge: polygon(
+		evenodd,
+		var(--plate-cut) 0%,
+		calc(100% - var(--plate-cut)) 0%,
+		100% var(--plate-cut),
+		100% calc(100% - var(--plate-cut)),
+		calc(100% - var(--plate-cut)) 100%,
+		var(--plate-cut) 100%,
+		0% calc(100% - var(--plate-cut)),
+		0% var(--plate-cut),
+		var(--plate-cut) 0%,
+		calc(var(--plate-cut) + 0.41px) 1px,
+		calc(100% - var(--plate-cut) - 0.41px) 1px,
+		calc(100% - 1px) calc(var(--plate-cut) + 0.41px),
+		calc(100% - 1px) calc(100% - var(--plate-cut) - 0.41px),
+		calc(100% - var(--plate-cut) - 0.41px) calc(100% - 1px),
+		calc(var(--plate-cut) + 0.41px) calc(100% - 1px),
+		1px calc(100% - var(--plate-cut) - 0.41px),
+		1px calc(var(--plate-cut) + 0.41px),
+		calc(var(--plate-cut) + 0.41px) 1px
+	);
+	--plate-ring: polygon(
+		evenodd,
+		var(--plate-cut) 0%,
+		calc(100% - var(--plate-cut)) 0%,
+		100% var(--plate-cut),
+		100% calc(100% - var(--plate-cut)),
+		calc(100% - var(--plate-cut)) 100%,
+		var(--plate-cut) 100%,
+		0% calc(100% - var(--plate-cut)),
+		0% var(--plate-cut),
+		var(--plate-cut) 0%,
+		calc(var(--plate-cut) + 0.0775 * var(--u)) calc(0.1875 * var(--u)),
+		calc(100% - var(--plate-cut) - 0.0775 * var(--u)) calc(0.1875 * var(--u)),
+		calc(100% - 0.1875 * var(--u)) calc(var(--plate-cut) + 0.0775 * var(--u)),
+		calc(100% - 0.1875 * var(--u)) calc(100% - var(--plate-cut) - 0.0775 * var(--u)),
+		calc(100% - var(--plate-cut) - 0.0775 * var(--u)) calc(100% - 0.1875 * var(--u)),
+		calc(var(--plate-cut) + 0.0775 * var(--u)) calc(100% - 0.1875 * var(--u)),
+		calc(0.1875 * var(--u)) calc(100% - var(--plate-cut) - 0.0775 * var(--u)),
+		calc(0.1875 * var(--u)) calc(var(--plate-cut) + 0.0775 * var(--u)),
+		calc(var(--plate-cut) + 0.0775 * var(--u)) calc(0.1875 * var(--u))
+	);
 
 	/*
 	 * A seat's name in its character's badge: a pale tint of the team colour, the name in a
@@ -141,6 +203,8 @@
 	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
+	/* Over the seats outside the private talk this device is in. */
+	--call-outside: color-mix(in srgb, var(--surface) 60%, transparent);
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
@@ -266,4 +330,13 @@
 	--scratch-good: var(--scratch-white-good);
 	--scratch-evil: var(--scratch-white-evil);
 	--scratch-highlight: var(--scratch-white-highlight);
+}
+
+/* The shades of a team in one of the game file's own colours, from the `--team` its tone sets
+   (base.css). */
+[data-team^='team-'],
+[data-tone^='team-'] {
+	--team-pale: color-mix(in oklab, var(--team) 25%, white);
+	--team-deep: color-mix(in oklab, var(--team) 75%, black);
+	--team-tint: color-mix(in srgb, var(--team) 12%, transparent);
 }

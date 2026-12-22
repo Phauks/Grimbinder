@@ -45,6 +45,15 @@ describe('parseDraft', () => {
 		});
 	});
 
+	it('keeps a time zone it can write a time in, and drops any other', () => {
+		expect(parseDraft({ ...draft, zone: 'America/Puerto_Rico' }, NOW)?.zone).toBe(
+			'America/Puerto_Rico'
+		);
+		for (const zone of ['Mars/Olympus', 5, 'x'.repeat(100)]) {
+			expect(parseDraft({ ...draft, zone }, NOW)).not.toHaveProperty('zone');
+		}
+	});
+
 	it('keeps the place in person', () => {
 		expect(parseDraft({ ...draft, location: 'person', place: 'Back room' }, NOW)?.place).toBe(
 			'Back room'

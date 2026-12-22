@@ -13,7 +13,7 @@ import {
 	borrowedCopyHolder,
 	reminderHolders
 } from '#lib/core/rules/abilities/borrowed-abilities.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { actsTwice } from '#lib/core/rules/abilities/acts-twice.ts';
 import { gainedAbilities } from '#lib/core/rules/abilities/gained-abilities.ts';
 import { reminderOffered } from '#lib/core/rules/reminders/reminder-targets.ts';

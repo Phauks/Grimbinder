@@ -12,6 +12,8 @@ export const narrator = {
 	'narrator.resume': 'Resume',
 	'narrator.skip': 'Skip',
 	'narrator.left': '{seconds} seconds left',
+	'narrator.next': 'Next: {names}.',
+	'narrator.whoDied': 'Tap anyone who died.',
 	'narrator.nightOver': 'The night is over.',
 	'narrator.startDay': 'Start the day',
 	'narrator.dayLine': 'Talk it over, then vote.',
@@ -20,5 +22,5 @@ export const narrator = {
 	'narrator.hostApp': 'The app (Beta)',
 	'narrator.hostAppHint':
 		'The app reads each night step aloud, so everyone plays. For games that need no {Host}.',
-	'narrator.hostAppNeedsGame': '{game} needs a {Host}. Choose a Werewolf script.'
+	'narrator.hostAppNeedsGame': '{game} needs a {Host}.'
 } as const;

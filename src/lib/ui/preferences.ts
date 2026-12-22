@@ -1,4 +1,5 @@
-import { FONT_ROLES, isFontFor, type FontId, type FontRole } from '#lib/ui/fonts/catalogue.ts';
+import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
+import { FONT_ROLES, isFontFor, type FontRole } from '#lib/ui/fonts/catalogue.ts';
 import {
 	ICON_SETS,
 	ICON_SLOTS,
@@ -24,6 +25,7 @@ import {
 	type TokenAppearance
 } from '#lib/ui/token/token-appearance.ts';
 import type { Theme } from '#lib/ui/themes/types.ts';
+import { DEFAULT_STYLES, knownStyles, type ThemeStyles } from '#lib/core/themes/styles.ts';
 import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
@@ -50,11 +52,18 @@ export interface Preferences {
 	themeId: string;
 	/** Theme colours the user changed one by one; the rest come from the theme. */
 	colors: CustomColors;
+	/** Button, tab and heading styles the user picked in place of the theme's. */
+	styles: Partial<ThemeStyles>;
 	/**
 	 * The user's font for each role; a missing role uses the theme's font. A font picked on
 	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
 	 */
 	fonts: Partial<Record<FontRole, FontId>>;
+	/**
+	 * Whether a script or game shows in the fonts its creator chose (Trevor, 2026-12-22). A font
+	 * picked here always wins over those; off, only this device's fonts show.
+	 */
+	creatorFonts: boolean;
 	textScale: TextScale;
 	/** Extra room between letters, in em; words get a little more (WCAG 1.4.12's ratio). */
 	letterSpacing: number;
@@ -367,7 +376,9 @@ export type TextAlign = (typeof TEXT_ALIGNS)[number];
 export const DEFAULT_PREFERENCES: Preferences = {
 	themeId: DEFAULT_THEME_ID,
 	colors: {},
+	styles: {},
 	fonts: {},
+	creatorFonts: true,
 	textScale: 1,
 	letterSpacing: 0,
 	lineSpacing: 1,
@@ -434,7 +445,9 @@ export function parsePreferences(raw: unknown): Preferences {
 	return {
 		themeId: isThemeId(input.themeId) ? input.themeId : DEFAULT_PREFERENCES.themeId,
 		colors: parseColors(input.colors),
+		styles: knownStyles(input.styles),
 		fonts: parseFonts(input),
+		creatorFonts: input.creatorFonts !== false,
 		textScale: parseScale(input.textScale, TEXT_SCALE, DEFAULT_PREFERENCES.textScale),
 		letterSpacing: parseScale(
 			input.letterSpacing,
@@ -547,11 +560,31 @@ function parseFonts(input: Record<string, unknown>): Preferences['fonts'] {
 	return fonts;
 }
 
-/** The font for every role: the user's choice, else the theme's. */
-export function resolveFonts(prefs: Preferences, theme: Theme): Record<FontRole, FontId> {
+/** Whether a creator's font shows for this role: the user lets them, and picked none of their own. */
+export const showsMadeFont = (prefs: Preferences, role: FontRole): boolean =>
+	prefs.creatorFonts && prefs.fonts[role] === undefined;
+
+/**
+ * The font for every role: the user's choice, else the one the creator of what is on screen
+ * chose (`made`, while the user lets them), else the theme's.
+ */
+export function resolveFonts(
+	prefs: Preferences,
+	theme: Theme,
+	made: MadeFonts = {}
+): Record<FontRole, FontId> {
+	const creator: Partial<Record<FontRole, FontId>> = made;
 	return Object.fromEntries(
-		FONT_ROLES.map((role) => [role, prefs.fonts[role] ?? theme.fonts[role]])
+		FONT_ROLES.map((role) => [
+			role,
+			(showsMadeFont(prefs, role) ? creator[role] : prefs.fonts[role]) ?? theme.fonts[role]
+		])
 	) as Record<FontRole, FontId>;
+}
+
+/** Each part's style: the user's own pick, else the theme's, else the app's default. */
+export function resolveStyles(prefs: Preferences, theme: Theme): ThemeStyles {
+	return { ...DEFAULT_STYLES, ...theme.styles, ...prefs.styles };
 }
 
 export function resolveIconSet(prefs: Preferences, theme: Theme): IconSetId {

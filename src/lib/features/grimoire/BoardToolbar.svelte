@@ -6,6 +6,8 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
@@ -142,7 +144,11 @@
 		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
 		     spectator's. -->
 		<!-- Where the call's faces show (online play), while this board hosts a room. -->
-		{#if !watching && gameCall?.call}<CameraViewMenu />{/if}
+		{#if !watching && gameCall?.call}
+			<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22). -->
+			{#if sidePane.beside && gameCall.call.on}<CallControls call={gameCall.call} />{/if}
+			<CameraViewMenu />
+		{/if}
 		{#if !watching}<Button
 				variant="quiet"
 				icon="info"

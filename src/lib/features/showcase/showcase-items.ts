@@ -66,6 +66,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'step-talk',
+				icon: 'mic',
+				title: 'showcase.stepTalk',
+				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -92,6 +99,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.chat',
 				line: 'showcase.chatLine',
 				target: { demo: 'day', view: 'chat' }
+			},
+			{
+				id: 'private-talks',
+				icon: 'lock',
+				title: 'showcase.privateTalks',
+				line: 'showcase.privateTalksLine',
+				target: { demo: 'day', view: 'players' }
 			},
 			{
 				id: 'notes',
@@ -149,6 +163,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 		id: 'before',
 		title: 'showcase.groupBefore',
 		items: [
+			{
+				id: 'room',
+				icon: 'room',
+				title: 'showcase.room',
+				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
 			{
 				id: 'new',
 				icon: 'add',
@@ -218,6 +239,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.fakeArtist',
 				line: 'showcase.fakeArtistLine',
 				target: { page: '/fake-artist' }
+			},
+			{
+				id: 'heads-up',
+				icon: 'players',
+				title: 'showcase.headsUp',
+				line: 'showcase.headsUpLine',
+				target: { page: '/heads-up' }
+			},
+			{
+				id: 'sounds-fishy',
+				icon: 'players',
+				title: 'showcase.soundsFishy',
+				line: 'showcase.soundsFishyLine',
+				target: { page: '/sounds-fishy' }
 			},
 			{
 				id: 'one-night',
@@ -316,6 +351,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/charts' }
 			},
 			{
+				// On each Workshop item's page, reached from Search (round 2, Trevor 2026-12-18).
+				id: 'reviews',
+				icon: 'recommend',
+				title: 'showcase.reviews',
+				line: 'showcase.reviewsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
@@ -367,6 +410,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-script' }
 			},
 			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
+				target: { page: '/build-script' }
+			},
+			{
 				id: 'build-character',
 				icon: 'buildCharacter',
 				title: 'showcase.buildCharacter',
@@ -378,6 +429,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				// What a game holds, in the Game designer (M136).
+				id: 'game-contents',
+				icon: 'players',
+				title: 'showcase.gameContents',
+				line: 'showcase.gameContentsLine',
 				target: { page: '/build-mode' }
 			},
 			{
@@ -429,6 +488,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'achievement',
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
+				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
+				id: 'shared-themes',
+				icon: 'appearance',
+				title: 'showcase.sharedThemes',
+				line: 'showcase.sharedThemesLine',
 				target: { page: '/library' }
 			},
 			{

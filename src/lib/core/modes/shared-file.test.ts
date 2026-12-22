@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { electionFileValue } from './election-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from './rules/index.ts';
 import { fileKind } from './file-kind.ts';
@@ -42,6 +43,20 @@ describe('checking a shared file', () => {
 		const bad = { ...game, game: { day: { kind: 'shout' } } };
 		expect(checkSharedFile('game', bad, data).ok).toBe(false);
 		expect(checkSharedFile('game', { ...game, game: { scripts: 'run me' } }, data).ok).toBe(false);
+	});
+
+	it('reads a game of elections by its own parts, and refuses what only a Storyteller runs', () => {
+		const game = electionFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (value: unknown) => {
+			const check = checkSharedFile('game', value, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		expect(issues({ ...game, setup: {} })).toContain('setup: ');
+		expect(issues({ ...game, rules: { night: [] } })).toContain('rules: ');
+		expect(issues({ ...game, game: { ...game.game, day: { kind: 'majority' } } })).toContain('day');
+		expect(issues({ ...game, game: { ...game.game, types: undefined } })).toContain('game.types');
+		expect(issues({ ...game, revision: GAME_MODE_REVISION + 1 })).toContain('Refresh the app');
 	});
 
 	it('reads scripts, characters and collections as the script loader does', () => {

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { seatView, startProblem, tableView, waitingOn } from '#lib/core/elections/game.ts';
-	import { electionRules } from '#lib/core/elections/rules.ts';
+	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -29,8 +30,9 @@
 	let { game, playOn }: Props = $props();
 
 	const store = $derived(sharedElection(game));
-	const rules = $derived(electionRules(game));
 	const shared = $derived(store.shared);
+	// A game in play keeps the file it started with.
+	const rules = $derived(shared?.game.rules ?? electionGame(game));
 
 	let players = $state<string[]>([]);
 	// The last names, once for each game: removing every player leaves none.
@@ -45,8 +47,8 @@
 		problem === 'players'
 			? t('elections.problem.players', {
 					game: rules?.name ?? game,
-					least: rules?.players.min ?? 0,
-					most: rules?.players.max ?? 0
+					least: rules?.setup.min ?? 0,
+					most: rules?.setup.max ?? 0
 				})
 			: problem
 				? t('elections.problem.names')
@@ -66,21 +68,20 @@
 </script>
 
 {#snippet gate(seat: number)}
-	<p class="lead">{t('elections.passTo')}</p>
-	<p class="who"><PlayerBadge name={name(seat)} /></p>
-	<Button variant="accent" onclick={() => store.hold(seat)} data-testid="election-ready"
-		>{t('elections.ready', { name: name(seat) })}</Button
-	>
+	<p class="lead">{t('elections.passTo')} <PlayerBadge name={name(seat)} /></p>
+	<div class="actions">
+		<Button variant="accent" onclick={() => store.hold(seat)} data-testid="election-ready"
+			>{t('elections.ready', { name: name(seat) })}</Button
+		>
+	</div>
 {/snippet}
 
-{#snippet turn()}
+{#snippet turn(picks: SeatPicks)}
 	{#if shared && rules && table}
 		<div class="turn" data-testid="election-your-turn">
 			{#if seeing !== undefined}
 				<!-- Each player sees their role in turn before the first government. -->
-				<p class="lead">{t('elections.seeRoles')}</p>
-				<p class="lead">{t('elections.passTo')}</p>
-				<p class="who"><PlayerBadge name={name(seeing)} /></p>
+				<p class="lead">{t('elections.passTo')} <PlayerBadge name={name(seeing)} /></p>
 				{#key seeing}
 					<ElectionRole
 						{rules}
@@ -89,25 +90,30 @@
 						label={t('elections.holdOwnRole', { name: name(seeing) })}
 					/>
 				{/key}
-				<Button variant="accent" onclick={() => store.seenRole()} data-testid="election-seen"
-					>{seeing === shared.game.names.length - 1
-						? t('elections.seenLast')
-						: t('elections.seenRole')}</Button
-				>
+				<div class="actions">
+					<Button variant="accent" onclick={() => store.seenRole()} data-testid="election-seen"
+						>{seeing === shared.game.names.length - 1
+							? t('elections.seenLast')
+							: t('elections.seenRole')}</Button
+					>
+				</div>
 			{:else if table.phase === 'over'}
-				<ElectionTurn {rules} {table} mine={seatView(shared.game, 0)} onact={() => {}} />
-				<Button
-					variant="accent"
-					icon="add"
-					onclick={() => store.clear()}
-					data-testid="election-again">{t('elections.newGame')}</Button
-				>
+				<ElectionTurn {rules} {table} mine={seatView(shared.game, 0)} {picks} onact={() => {}} />
+				<div class="actions">
+					<Button
+						variant="accent"
+						icon="add"
+						onclick={() => store.clear()}
+						data-testid="election-again">{t('elections.newGame')}</Button
+					>
+				</div>
 			{:else if holding !== undefined}
 				{@const mine = seatView(shared.game, holding)}
-				<ElectionTurn {rules} {table} {mine} onact={(action) => store.act(action)} />
-				{#key holding}
-					<ElectionRole {rules} names={shared.game.names} {mine} />
-				{/key}
+				<ElectionTurn {rules} {table} {mine} {picks} onact={(action) => store.act(action)}>
+					{#key holding}
+						<ElectionRole {rules} names={shared.game.names} {mine} />
+					{/key}
+				</ElectionTurn>
 			{:else if next !== undefined}
 				{@render gate(next)}
 			{/if}
@@ -132,12 +138,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-	}
-	.lead {
-		margin: 0;
-	}
-	.who {
-		margin: 0;
-		font-size: 1.3rem;
 	}
 </style>

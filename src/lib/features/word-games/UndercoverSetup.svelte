@@ -4,11 +4,13 @@
 		UNDERCOVER_CHOICES,
 		type UndercoverSetup
 	} from '#lib/core/word-games/undercover.ts';
+	import type { UndercoverTableSetup } from '#lib/core/word-games/undercover-party.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { problemText } from './problem-text.ts';
+	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
 	import { undercover } from './undercover-game.svelte.ts';
@@ -16,7 +18,13 @@
 	/**
 	 * Undercover's own setup screen: the players and words every word game has (the near
 	 * word is drawn from the same list), how many Undercovers, and whether Mr. White plays.
+	 * In a room (`room`), the players are who joined it, and the room deals.
 	 */
+	interface Props {
+		room?: RoomSetup<UndercoverTableSetup>;
+	}
+
+	let { room }: Props = $props();
 	const last = undercover.lastSetup();
 	let players = $state<string[]>([...last.players]);
 	let list = $state(last.list);
@@ -24,17 +32,26 @@
 	let undercovers = $state(last.undercovers);
 	let mrWhite = $state(last.mrWhite);
 
-	const setup = $derived<UndercoverSetup>({ players, list, ownWords, undercovers, mrWhite });
+	const setup = $derived<UndercoverSetup>({
+		players: room?.players ?? players,
+		list,
+		ownWords,
+		undercovers,
+		mrWhite
+	});
 	const problem = $derived(setupProblem(setup));
 
 	function start() {
-		undercover.start(setup);
+		if (room) room.onstart({ list, ownWords: $state.snapshot(ownWords), undercovers, mrWhite });
+		else undercover.start(setup);
 	}
 </script>
 
 <WordGameSetup
 	bind:players
-	problem={problemText(problem, t('word-games.undercover'))}
+	game="undercover"
+	seats={room?.seats}
+	problem={room?.problem ?? problemText(problem, t('word-games.undercover'))}
 	onstart={start}
 >
 	<WordsSection bind:list bind:ownWords />

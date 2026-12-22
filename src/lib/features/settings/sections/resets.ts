@@ -18,12 +18,13 @@ const pick = <K extends keyof Preferences>(...keys: K[]): Pick<Preferences, K> =
  * back to their defaults. Saved games, scripts, notes and backgrounds you added stay.
  */
 export const resets = {
-	theme: () => preferences.update(pick('themeId', 'colors', 'animations')),
+	theme: () => preferences.update(pick('themeId', 'colors', 'styles', 'animations')),
 	text: () =>
 		preferences.update({
 			// Every font: Text's Font sets the tokens' too.
 			...pick(
 				'fonts',
+				'creatorFonts',
 				'textScale',
 				'letterSpacing',
 				'lineSpacing',

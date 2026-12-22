@@ -30,6 +30,11 @@ export class AccountName extends DurableObject<AccountEnv> {
 		return true;
 	}
 
+	/** Whether an account could take the name now, for someone making one (`/api/auth/start`). */
+	async isFree(): Promise<boolean> {
+		return (await this.holder()) === undefined;
+	}
+
 	/** Who holds the name, if anyone (friend requests by username, worker/friends/). */
 	async holder(): Promise<string | undefined> {
 		return this.sql.exec<{ user_id: string }>('SELECT user_id FROM owner WHERE id = 1').toArray()[0]

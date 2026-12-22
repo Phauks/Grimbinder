@@ -13,6 +13,7 @@ import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type { RoomConduct } from './chat/conversations.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
+import { talkNow } from './talks/talk-now.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
 
 const NONE: ReadonlyMap<string, CallFace> = new Map();
@@ -26,11 +27,6 @@ export class GameCall {
 	 * (A Storyteller's switches are in More's Session.)
 	 */
 	holdsSwitches = $state(false);
-	/**
-	 * Your own face goes on your seat with everyone else's: a game with no Storyteller, whose
-	 * table's middle is the game's own. Its microphone and camera are in the top bar then.
-	 */
-	ownOnSeat = false;
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
 	/** How loud each person is on this device; none without a call. */
@@ -39,11 +35,27 @@ export class GameCall {
 	readonly talk = new PushToTalk(() => this.call);
 	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
 	readonly conduct: RoomConduct | undefined;
-	/** Everyone else's face by their seat (yours too, `ownOnSeat`), while the call is on and shown On the seats. */
+	/** Each seated face, yours too, by its seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
-			? seatFaces(callFaces(facesOf(this.call), this.ownOnSeat), this.ownOnSeat)
+			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
+	);
+	/** The private talk this device is in, while the call is on. */
+	readonly privateTalk = $derived(
+		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
+	);
+	/** This game's screens have the captions strip; a game with no Storyteller doesn't yet. */
+	hasStrip = true;
+	/** This game can caption its call: the server can, and there is a strip to read them in. */
+	readonly captionable = $derived(
+		!!this.call?.on && this.call.captions.state.available && this.hasStrip
+	);
+	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
+	readonly captioned = $derived(this.captionable && callSettings.current.captions);
+	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
+	readonly talkingSeats = $derived(
+		this.call?.view?.call?.flatMap((id) => this.call?.seats[id] ?? []) ?? []
 	);
 
 	constructor(conduct: () => RoomConduct | undefined) {
@@ -66,14 +78,16 @@ export function followGameCall(
 				desk?: StorytellerDesk;
 				/** The room's own socket, on the device that opened it while it also plays (a party game). */
 				switches?: VoiceSocket;
+				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
+				noStoryteller?: boolean;
 		  }
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined,
-	ownOnSeat = false
+	hasStrip = true
 ): GameCall {
 	const held = new GameCall(conduct);
-	held.ownOnSeat = ownOnSeat;
+	held.hasStrip = hasStrip;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
@@ -81,6 +95,7 @@ export function followGameCall(
 		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
+		call.noStoryteller = !!current.noStoryteller;
 		held.call = call;
 		held.player = current.player;
 		held.holdsSwitches = !!current.switches;
@@ -103,8 +118,9 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, and closing that joins.
-		if (!callSettings.current.ready) {
+		// This device's first call: its set-up first, and closing that joins. Not for a spectator who
+		// only listens, with nothing to set up.
+		if (!callSettings.current.ready && call.maySend) {
 			held.setupOpen = true;
 			return;
 		}
@@ -121,6 +137,14 @@ export function followGameCall(
 		if (now === inChat) return;
 		inChat = now;
 		if (view) untrack(() => held.player?.sounds.privateChat(now));
+	});
+	// Captions, read and of your own voice, are each person's choice on this device, for every
+	// room it joins (Trevor, 2026-12-22: "enabled per user").
+	$effect(() => {
+		const call = held.call;
+		if (!held.captionable || call?.status !== 'in') return;
+		const { captions, captionMe } = callSettings.current;
+		call.captions.follow({ read: captions, me: captionMe });
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {

@@ -29,7 +29,7 @@ const base = () => scenario(['chef', 'empath', 'monk', 'imp', 'poisoner']).nomin
 describe('RecordVotes', () => {
 	it('records the voters in seat order, and clears them', () => {
 		const s = votes(base(), 'monk', 'chef');
-		expect(latest(s).votes).toEqual({ voters: [s.seat('chef'), s.seat('monk')] });
+		expect(latest(s).votes).toEqual({ voters: [s.seat('chef'), s.seat('monk')], needed: 3 });
 		expect(warned(s.session, s.ctx, record(s, ['chef', 'monk']))).toEqual(['no-change']);
 		const cleared = s.do(record(s));
 		expect(latest(cleared).votes).toBeUndefined();
@@ -38,20 +38,24 @@ describe('RecordVotes', () => {
 
 	it('records nobody voting', () => {
 		const s = votes(base());
-		expect(latest(s).votes).toEqual({ voters: [] });
+		expect(latest(s).votes).toEqual({ voters: [], needed: 3 });
 	});
 
 	it('spends a dead voter’s ghost vote, and gives it back when they are taken off', () => {
 		const dead = base().dies('empath', 'imp');
 		const s = votes(dead, 'empath');
 		expect(s.game.seats[s.seat('empath')].ghostVoteUsed).toBe(true);
-		expect(latest(s).votes).toEqual({ voters: [s.seat('empath')], ghostVotes: [s.seat('empath')] });
+		expect(latest(s).votes).toEqual({
+			voters: [s.seat('empath')],
+			ghostVotes: [s.seat('empath')],
+			needed: 2
+		});
 		// Re-recorded with the same voter plus another: the vote stays spent once.
 		const more = votes(s, 'empath', 'chef');
 		expect(latest(more).votes?.ghostVotes).toEqual([s.seat('empath')]);
 		const off = votes(more, 'chef');
 		expect(off.game.seats[s.seat('empath')].ghostVoteUsed).toBe(false);
-		expect(latest(off).votes).toEqual({ voters: [s.seat('chef')] });
+		expect(latest(off).votes).toEqual({ voters: [s.seat('chef')], needed: 2 });
 	});
 
 	it('gives the ghost votes back when the nomination is removed', () => {
@@ -66,7 +70,7 @@ describe('RecordVotes', () => {
 			.do((at) => ({ type: 'SpendGhostVote', seatId: at.seat('empath') }));
 		expect(warnings(s, 'empath')).toEqual(['no-ghost-vote']);
 		const after = votes(s, 'empath');
-		expect(latest(after).votes).toEqual({ voters: [s.seat('empath')] });
+		expect(latest(after).votes).toEqual({ voters: [s.seat('empath')], needed: 2 });
 	});
 
 	it('spends no ghost vote for a Banshee killed by the Demon', () => {

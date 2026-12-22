@@ -7,14 +7,15 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarCropDialog from './AvatarCropDialog.svelte';
+	import ReadyMadePictures from './ReadyMadePictures.svelte';
 	import type { AvatarCrop } from '#lib/core/avatars/crop.ts';
 
 	/**
 	 * The player's own picture for their seat (Trevor, 2026-10-27: "allow setting users
 	 * profile/icon in the player settings"), in the Profile and the player screen's own
 	 * settings. The token shows what the table will see; without a picture, the initials. A
-	 * pencil on the token is its only control (Trevor, 2026-11-16): a menu to choose a picture,
-	 * move or zoom it, or remove it, the last two disabled without one so nothing moves.
+	 * pencil on the token is its only control (Trevor, 2026-11-16): a menu to choose a photo or
+	 * a ready-made picture (2026-12-22), move or zoom it, or remove it, the last two disabled without one so nothing moves.
 	 */
 	interface Props {
 		/** The name the initials come from; else the one this phone last gave a room. */
@@ -24,6 +25,8 @@
 	let { name }: Props = $props();
 	let input = $state<HTMLInputElement>();
 	let error = $state('');
+	/** The ready-made pictures are open. */
+	let ready = $state(false);
 
 	/** The picture just picked, on the crop screen (Trevor, 2026-10-27) until it is saved. */
 	let picking = $state<Blob>();
@@ -47,6 +50,9 @@
 		start = undefined;
 		cropping = true;
 	}
+	async function keep(svg: string) {
+		error = (await avatarPicture.chooseDrawn(svg)) ? '' : t('player.pictureError');
+	}
 	async function save(file: Blob, crop: AvatarCrop) {
 		error = (await avatarPicture.choose(file, crop)) ? '' : t('player.pictureError');
 	}
@@ -60,9 +66,15 @@
 				items={[
 					{
 						value: 'choose',
-						label: avatarPicture.url ? t('player.pictureChange') : t('player.pictureChoose'),
+						label: t('player.pictureChoose'),
 						icon: 'add',
 						onSelect: () => input?.click()
+					},
+					{
+						value: 'ready',
+						label: t('player.pictureReady'),
+						icon: 'account',
+						onSelect: () => (ready = true)
 					},
 					{
 						value: 'crop',
@@ -101,6 +113,7 @@
 	{/snippet}
 </SettingRow>
 
+<ReadyMadePictures bind:open={ready} onPick={keep} />
 <AvatarCropDialog bind:open={cropping} file={picking} initial={start} onSave={save} />
 
 <style>

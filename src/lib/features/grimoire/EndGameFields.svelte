@@ -91,7 +91,7 @@
 	);
 </script>
 
-<!-- Each team in its own colour (Trevor, 2026-11-01). -->
+<!-- Each team in its colour (Trevor, 2026-11-01), every team that can win (2026-12-22). -->
 {#snippet winnerLabel(option: { value: string; label: string })}
 	{@const [team, also] = option.value.split(':') as [string, string | undefined]}
 	{#if team !== 'none'}

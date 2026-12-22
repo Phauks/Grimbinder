@@ -1,6 +1,6 @@
 import { LIGHT_SHEET } from './print.ts';
-import { parseHex, relativeLuminance } from './contrast.ts';
-import { TEAM_TEXT } from './team-colors.ts';
+import { parseHex, relativeLuminance } from '#lib/core/themes/contrast.ts';
+import { TEAM_TEXT } from '#lib/core/themes/team-colors.ts';
 import type { Theme } from './types.ts';
 
 /**

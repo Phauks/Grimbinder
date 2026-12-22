@@ -575,6 +575,10 @@ export interface NominationVotes {
 	voters: SeatId[];
 	ghostVotes?: SeatId[];
 	tokens?: SeatId[];
+	/** What the votes added up to, when a voter's counted for more or less than one. */
+	count?: number;
+	/** The votes the first nominee needed as they were counted; the living change later. */
+	needed?: number;
 }
 
 /**

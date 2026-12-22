@@ -18,8 +18,8 @@ export type DemonTarget = (typeof DEMON_TARGETS)[number];
 export const demonAttack = partWords(
 	specPart(
 		'deaths',
-		'Demon attack',
-		'While in play, the Demon may choose not to attack at night, may have to once per game, or attacks whom the rule says.',
+		'{demon_one} attack',
+		'While in play, the {demon_one} may choose not to attack at night, may have to once per game, or attacks whom the rule says.',
 		// `mustSkipOnce`: the Demon must choose not to attack at least once per game. This reminder
 		// marks the Demon until it has, and while it is on the Demon, the Demon doesn't wake on a
 		// night its attack could end the game (the Toymaker's Final Night: No Attack,
@@ -40,13 +40,13 @@ export const demonAttack = partWords(
 	),
 	{
 		maySkip: {
-			label: 'Demon may not attack'
+			label: '{demon_one} may not attack'
 		},
 		mustSkipOnce: {
 			label: 'Must skip once, marked by'
 		},
 		target: {
-			label: 'Demon attacks',
+			label: '{demon_one} attacks',
 			names: {
 				'script-order': 'The next character in script order'
 			}

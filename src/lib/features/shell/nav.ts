@@ -11,7 +11,7 @@ export interface NavItem {
 	id: string;
 	path:
 		| '/'
-		| '/new'
+		| '/room'
 		| '/join'
 		| '/history'
 		| '/scripts'
@@ -36,6 +36,7 @@ export interface NavItem {
 		| '/test-room'
 		| '/accounts'
 		| '/features'
+		| '/faq'
 		| '/about'
 		| '/credits'
 		| '/support'
@@ -70,7 +71,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		id: 'games',
 		label: 'shell.navSectionGames',
 		items: [
-			{ id: 'new', path: '/new', label: 'shell.navNewGame', icon: 'add' },
+			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22).
+			{ id: 'new', path: '/room', label: 'shell.navNewGame', icon: 'add' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
@@ -221,12 +223,20 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * A spike page's place in the menu. Its own path type, since `resolve` checks a path against at
+ * A spike page's or the Server page's place in the menu. Their own path type, since `resolve` checks a path against at
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface SpikeItem extends Omit<NavItem, 'path'> {
-	path: '/spikes/voice';
+	path: '/spikes/voice' | '/server';
 }
+
+/** Error counts and copies of the server's data; in the Admin group, for admins only. */
+export const SERVER_ITEM: SpikeItem = {
+	id: 'server',
+	path: '/server',
+	label: 'shell.navServer',
+	icon: 'data'
+};
 
 /**
  * The spike pages, tried before a feature is built, in their own "Spikes" group after Admin
@@ -243,6 +253,8 @@ export const SPIKE_ITEMS: readonly SpikeItem[] = [
 export const APP_ITEMS: readonly NavItem[] = [
 	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
 	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
+	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },

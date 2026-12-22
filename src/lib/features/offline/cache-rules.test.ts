@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FONT_IDS } from '#lib/ui/fonts/catalogue.ts';
+import { FONT_IDS } from '#lib/core/data/fonts.ts';
 import { THEMES } from '#lib/ui/themes/registry.ts';
 import {
 	FONTS_ON_USE,
@@ -136,7 +136,7 @@ describe('otherBuild', () => {
 	});
 });
 
-// Wrangler's single-page-application setting answers a missing file with the app's page.
+// The Worker answers a missing file with the app's page (worker/app-page.ts).
 describe('servedPageInstead', () => {
 	it('names the app page answered for a missing build file', () => {
 		expect(servedPageInstead('/_app/immutable/chunks/a.js', 'text/html; charset=utf-8')).toBe(true);

@@ -80,7 +80,7 @@ export const wakesWhen = partWords(
 		'diedTonight.by': {
 			label: 'Killed by',
 			names: {
-				demon: 'The Demon'
+				demon: 'The {demon_one}'
 			}
 		},
 		diedToday: {

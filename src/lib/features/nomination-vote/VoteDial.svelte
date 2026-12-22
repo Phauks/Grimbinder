@@ -3,8 +3,8 @@
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import OwnCallControls from '#lib/features/voice/OwnCallControls.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { votesShown, type DialPress, type ShownVote } from './vote-clock.ts';
@@ -55,7 +55,6 @@
 </script>
 
 <div class="dial" data-enough={enough || undefined} bind:clientWidth={width}>
-	<div class="call"><OwnCallControls /></div>
 	<svg viewBox="-50 -50 100 100" aria-hidden="true">
 		{#each vote.order as seatId (seatId)}
 			{@const angle = angles.get(seatId)}
@@ -68,6 +67,7 @@
 				/>{/if}
 		{/each}
 	</svg>
+	<div class="talk"><TalkLeave /></div>
 	{#if nominee}<span class="nominee"><PlayerBadge name={nominee} /></span>{/if}
 	<span
 		class="count"
@@ -212,8 +212,8 @@
 		font-weight: 600;
 		opacity: 0.8;
 	}
-	/* Above the name on the clock's top: a vote takes the middle from the call's faces. */
-	.call {
+	/* Above the name on the clock's top: a vote takes the middle from a private talk. */
+	.talk {
 		position: absolute;
 		inset-block-end: calc(100% + 0.75 * var(--u));
 		border-radius: var(--radius-full);

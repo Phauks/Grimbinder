@@ -15,7 +15,8 @@ export interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's, the background's, the achievements set's, the laurel's or the info token set's id.
+	 * art pack's, the background's, the achievements set's, the laurel's, the info token set's or
+	 * the theme's id.
 	 */
 	ref: string;
 	/**

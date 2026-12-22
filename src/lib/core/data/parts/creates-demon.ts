@@ -6,6 +6,6 @@ import { booleanPart } from './part.ts';
  */
 export const createsDemon = booleanPart(
 	'night',
-	'Creates a Demon',
-	'Its night ability can turn a player into a new Demon.'
+	'Creates {demon_a}',
+	'Its night ability can turn a player into a new {demon_one}.'
 );

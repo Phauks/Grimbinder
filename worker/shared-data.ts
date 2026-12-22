@@ -8,6 +8,12 @@
  *
  * Without the binding, this Worker's own objects are used, as before.
  */
+import type {
+	CopyContents,
+	RestoreRequest,
+	RestoreResult,
+	ServerCopy
+} from '../src/lib/features/account/admin-copies-protocol.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -35,6 +41,11 @@ export interface DataCall {
 /** What the shared data Worker offers over its service binding. */
 export interface DataBinding {
 	call(request: DataCall): Promise<unknown>;
+	/** The nightly copies (worker/copies/copies.ts), for the admins' routes. */
+	listCopies(): Promise<ServerCopy[]>;
+	takeCopy(): Promise<ServerCopy>;
+	compareCopy(id: string): Promise<CopyContents | undefined>;
+	restoreCopy(id: string, asked: RestoreRequest): Promise<RestoreResult | undefined>;
 }
 
 /**

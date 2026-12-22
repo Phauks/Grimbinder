@@ -1,21 +1,9 @@
 import { plainGame } from '#lib/core/model/fixtures.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
-import { promptApplies, REMINDER_PROMPTS, reminderPrompt } from './reminder-prompts.ts';
+import { promptApplies, reminderPrompt } from './reminder-prompts.ts';
 
 const data = committedGameData();
-
-describe('REMINDER_PROMPTS', () => {
-	it.each(REMINDER_PROMPTS.flatMap((rule) => rule.characters.map((id) => [rule.label, id])))(
-		'"%s" is a reminder of %s',
-		(label, id) => {
-			const character = data.byId.get(id);
-			expect(character, id).toBeDefined();
-			const own = [...character!.reminders, ...character!.remindersGlobal];
-			expect(own.map((r) => r.toLowerCase())).toContain(label.toLowerCase());
-		}
-	);
-});
 
 describe('reminderPrompt', () => {
 	it('asks to mark dead for the reminders that record a death', () => {

@@ -1,8 +1,8 @@
 /**
  * Push to talk (Trevor, 2026-12-22): this device's microphone is heard only while a key, or a
- * Talk button, is held. On a phone the button is in the bar along the bottom, on every tab (his
- * pick "In the bottom bar"); on a computer it is a key, V unless changed. The microphone button
- * on your own face is held too, for a tablet, which has neither.
+ * microphone button, is held (CallControls). On a phone that button is in the bar along the
+ * bottom, on every tab (his pick "In the bottom bar"), and in the top bar where the pane is beside
+ * the board; on a computer there is a key too, V unless changed.
  *
  * The microphone stays in the call and sends silence while nothing is held (VoiceCall.hush), as
  * taking it out and back makes the call server wait for it each time.
@@ -13,7 +13,7 @@ import type { VoiceCall } from './voice-call.svelte.ts';
 /** What push to talk needs of the call. */
 export type TalkCall = Pick<
 	VoiceCall,
-	'on' | 'status' | 'camera' | 'voiceOn' | 'moderation' | 'muted' | 'mute' | 'hush'
+	'on' | 'status' | 'camera' | 'canTalk' | 'moderation' | 'muted' | 'mute' | 'hush'
 >;
 
 /** Keys that move around the page or press what is focused, so never the one to hold. */
@@ -44,8 +44,6 @@ export class PushToTalk {
 	#pressed = $state(false);
 	readonly #call: () => TalkCall | undefined;
 	readonly on = $derived(callSettings.current.talk === 'push');
-	/** The Talk button shows in a phone's bottom bar: a call is on and this device uses it. */
-	readonly inBar = $derived.by(() => this.on && !!this.#call()?.on);
 	/** There is a microphone in the call that the game and the Storyteller let through. */
 	readonly ready = $derived.by(() => {
 		const call = this.#call();
@@ -53,7 +51,7 @@ export class PushToTalk {
 			!!call?.on &&
 			call.status === 'in' &&
 			call.camera &&
-			call.voiceOn &&
+			call.canTalk &&
 			!call.moderation.muted &&
 			!call.moderation.removed
 		);

@@ -32,7 +32,10 @@
 	"assets": {
 		"directory": "./build",
 		"binding": "ASSETS",
-		"not_found_handling": "single-page-application",
+		// An address with no file reaches the Worker, which answers with the app's page or, for a
+		// build file, a 404 (worker/app-page.ts). Not "single-page-application": that answers a
+		// missing build file with the page too, and browsers kept it for a year (2026-12-22).
+		"not_found_handling": "none",
 		// The service worker too: on a former address the Worker retires it (worker/former-domain.ts).
 		"run_worker_first": ["/api/*", "/service-worker.js"]
 	},
@@ -94,7 +97,9 @@
 		{ "name": "AUTH_PASSWORDS", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
 		// Friend requests by username per account (worker/friends/routes.ts), so names can't be
 		// tried one after another.
-		{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } }
+		{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
+		// Anonymous counts of games and errors (worker/counts.ts), per address.
+		{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -114,6 +119,9 @@
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
 	"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+	// The last few builds' app files, so the old version and the new can hand out each other's
+	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
+	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
 	// Worker Previews, made by hand with `npx wrangler preview` (see README): each Preview gets
 	// its own URL on this same Worker and its own Durable Object namespaces (the account allows
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
@@ -154,7 +162,8 @@
 			{ "name": "REPORT_CREATES", "namespace_id": "1006", "simple": { "limit": 5, "period": 60 } },
 			{ "name": "AUTH_PASSWORDS", "namespace_id": "1007", "simple": { "limit": 10, "period": 60 } },
 			{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } },
-			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } }
+			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } },
+			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } }
 		]
 	}
 }

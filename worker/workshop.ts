@@ -21,7 +21,45 @@ import {
 	type WorkshopVersion,
 	workshopChecksum
 } from '../src/lib/core/workshop/workshop.ts';
+import type {
+	WorkshopReviewRequest,
+	WorkshopReviews
+} from '../src/lib/core/workshop/workshop-reviews.ts';
+import type {
+	WorkshopIssueRequest,
+	WorkshopIssueThread
+} from '../src/lib/core/workshop/workshop-issues.ts';
+import {
+	dropOldFiles,
+	putBackItems,
+	RETIRED_TABLE,
+	retireFiles,
+	saveWorkshop,
+	type ItemSummary,
+	type RetiredFile
+} from './copies/workshop.ts';
 import { remote, type DataBinding } from './shared-data.ts';
+import {
+	deleteFromIssue,
+	dropIssues,
+	forgetIssues,
+	ISSUE_TABLES,
+	issueOpener,
+	issuesBy,
+	issuesOf,
+	issueThread,
+	openIssue,
+	replyTo,
+	setIssueOpen,
+	type WrittenIssue
+} from './workshop-issues.ts';
+import {
+	deleteReview,
+	REVIEW_TABLE,
+	reviewsBy,
+	reviewsOf,
+	writeReview
+} from './workshop-reviews.ts';
 
 export interface WorkshopEnv {
 	DATA?: DataBinding;
@@ -30,6 +68,8 @@ export interface WorkshopEnv {
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
 interface FilesEnv {
 	WORKSHOP_FILES: R2Bucket;
+	/** Where the rows are copied every night (worker/copies/). */
+	COPIES: R2Bucket;
 }
 
 /** Where one version's file and tests are kept: `{ file, tests? }` as JSON. */
@@ -48,6 +88,12 @@ export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 	return env.DATA ? remote<WorkshopApi>(env.DATA, 'workshop', 'all') : undefined;
 }
 
+/** What an account wrote on items, for its own copy of its data (account/export.ts). */
+export interface WorkshopWritten {
+	reviews: ReturnType<typeof reviewsBy>;
+	issues: WrittenIssue[];
+}
+
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
@@ -61,9 +107,53 @@ export interface WorkshopApi {
 		now: number
 	): Promise<WorkshopPublishResult>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
+	review(
+		account: string,
+		authorName: string,
+		id: string,
+		review: WorkshopReviewRequest,
+		now: number
+	): Promise<WorkshopReviews | 'gone' | 'yours'>;
+	removeReview(
+		account: string,
+		id: string,
+		review: string,
+		admin?: boolean
+	): Promise<WorkshopReviews | undefined>;
+	issue(id: string, n: number, account?: string): Promise<WorkshopIssueThread | undefined>;
+	openIssue(
+		account: string,
+		authorName: string,
+		id: string,
+		issue: WorkshopIssueRequest,
+		now: number
+	): Promise<number | undefined>;
+	reply(
+		account: string,
+		authorName: string,
+		id: string,
+		n: number,
+		text: string,
+		now: number
+	): Promise<boolean>;
+	setIssueOpen(
+		account: string,
+		id: string,
+		n: number,
+		open: boolean,
+		admin?: boolean
+	): Promise<boolean>;
+	removeFromIssue(
+		account: string,
+		id: string,
+		n: number,
+		reply?: string,
+		admin?: boolean
+	): Promise<boolean>;
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	mine(account: string): Promise<WorkshopMine>;
+	written(account: string): Promise<WorkshopWritten>;
 	forget(account: string): Promise<void>;
 }
 
@@ -126,11 +216,14 @@ function newId(): string {
 export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;
 	private readonly files: R2Bucket;
+	private readonly copies: R2Bucket;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.files = env.WORKSHOP_FILES;
+		this.copies = env.COPIES;
+		this.sql.exec(RETIRED_TABLE);
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS item (
 				id TEXT PRIMARY KEY,
@@ -171,6 +264,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				PRIMARY KEY (account, item)
 			);
 			CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
+			${REVIEW_TABLE}
+			${ISSUE_TABLES}
 		`);
 		// Hidden by an admin after a report (Trevor, 2026-12-18): a Workshop made before has no column.
 		const itemColumns = this.sql.exec<{ name: string }>('PRAGMA table_info(item)').toArray();
@@ -279,7 +374,16 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			account !== undefined &&
 			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
 				.length > 0;
-		return { item: toItem(row), versions, needs, favourite, mine, hidden: row.hidden === 1 };
+		return {
+			item: toItem(row),
+			versions,
+			needs,
+			favourite,
+			mine,
+			reviews: reviewsOf(this.sql, id, account),
+			issues: issuesOf(this.sql, id),
+			hidden: row.hidden === 1
+		};
 	}
 
 	/** The newest version's file, or a kept older one's, counted as a download. */
@@ -394,15 +498,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			body.length
 		);
 		// Older versions keep their notes; only the newest few keep their files and tests.
-		const old = this.sql
-			.exec<{ version: number }>(
-				'SELECT version FROM version WHERE item = ? AND version <= ? AND kept = 1',
-				id,
-				version - KEPT_FILES
-			)
-			.toArray();
+		const old = this.keptFiles(id, version - KEPT_FILES);
 		if (old.length) {
-			await this.files.delete(old.map((v) => fileKey(id, v.version)));
+			await retireFiles(this.ctx.storage, this.files, author, old, now);
 			this.sql.exec(
 				`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
 					WHERE item = ? AND version <= ?`,
@@ -429,7 +527,98 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		return this.row(id)?.favourites;
 	}
 
-	/** Takes an item down, with its versions and favourites: its author's, or any for an admin. */
+	/** Writes or changes an account's review; never the author's own item, or a hidden one. */
+	async review(
+		account: string,
+		authorName: string,
+		id: string,
+		review: WorkshopReviewRequest,
+		now: number
+	): Promise<WorkshopReviews | 'gone' | 'yours'> {
+		const row = this.row(id);
+		if (!row || row.hidden === 1) return 'gone';
+		if (row.author === account) return 'yours';
+		const version = Math.min(review.version, row.version);
+		writeReview(this.sql, id, account, authorName, { ...review, version }, now);
+		return reviewsOf(this.sql, id, account);
+	}
+
+	/** Deletes an account's own review, or any for an admin; the item's reviews after it. */
+	async removeReview(
+		account: string,
+		id: string,
+		review: string,
+		admin = false
+	): Promise<WorkshopReviews | undefined> {
+		if (!deleteReview(this.sql, id, review, account, admin)) return undefined;
+		return reviewsOf(this.sql, id, account);
+	}
+
+	/** The item, unless it is gone or hidden: its issues are read and written only while it shows. */
+	private shown(id: string): ItemRow | undefined {
+		const row = this.row(id);
+		return row?.hidden === 0 ? row : undefined;
+	}
+
+	/** One issue opened, with its replies. */
+	async issue(id: string, n: number, account?: string): Promise<WorkshopIssueThread | undefined> {
+		const row = this.shown(id);
+		return row && issueThread(this.sql, id, n, row.author, account);
+	}
+
+	/** Opens an issue on an item; its number, or undefined when the item is gone. */
+	async openIssue(
+		account: string,
+		authorName: string,
+		id: string,
+		issue: WorkshopIssueRequest,
+		now: number
+	): Promise<number | undefined> {
+		const row = this.shown(id);
+		if (!row) return undefined;
+		const version = Math.min(issue.version, row.version);
+		return openIssue(this.sql, id, account, authorName, { ...issue, version }, now);
+	}
+
+	async reply(
+		account: string,
+		authorName: string,
+		id: string,
+		n: number,
+		text: string,
+		now: number
+	): Promise<boolean> {
+		return this.shown(id) !== undefined && replyTo(this.sql, id, n, account, authorName, text, now);
+	}
+
+	/** Closes an issue or opens it again: the item's author, whoever opened it, or an admin. */
+	async setIssueOpen(
+		account: string,
+		id: string,
+		n: number,
+		open: boolean,
+		admin = false
+	): Promise<boolean> {
+		const row = this.shown(id);
+		const opener = row && issueOpener(this.sql, id, n);
+		if (!row || opener === undefined) return false;
+		if (!admin && account !== row.author && account !== opener) return false;
+		setIssueOpen(this.sql, id, n, open, row.version);
+		return true;
+	}
+
+	/** Deletes an issue, or one reply: its writer's own, or any for an admin. */
+	async removeFromIssue(
+		account: string,
+		id: string,
+		n: number,
+		reply?: string,
+		admin = false
+	): Promise<boolean> {
+		return deleteFromIssue(this.sql, id, n, reply, account, admin);
+	}
+
+	/** Takes an item down, with its versions, favourites, reviews and issues: its author's, or any for an admin. */
 	async remove(author: string, id: string, admin = false): Promise<boolean> {
 		const row = this.row(id);
 		if (!row || (row.author !== author && !admin)) return false;
@@ -457,7 +646,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		};
 	}
 
-	/** A deleted account: its items and its favourites go. */
+	async written(account: string): Promise<WorkshopWritten> {
+		return { reviews: reviewsBy(this.sql, account), issues: issuesBy(this.sql, account) };
+	}
+
+	/** A deleted account: its items, its favourites, its reviews and its issues go. */
 	async forget(account: string): Promise<void> {
 		const own = this.sql
 			.exec<{ id: string }>('SELECT id FROM item WHERE author = ?', account)
@@ -470,15 +663,52 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			this.sql.exec('UPDATE item SET favourites = favourites - 1 WHERE id = ?', item);
 		}
 		this.sql.exec('DELETE FROM favourite WHERE account = ?', account);
+		this.sql.exec('DELETE FROM review WHERE account = ?', account);
+		forgetIssues(this.sql, account);
+	}
+
+	/** The kept files of an item's versions, up to version `last`. */
+	private keptFiles(id: string, last = Number.MAX_SAFE_INTEGER): RetiredFile[] {
+		return this.sql
+			.exec<{ version: number; bytes: number }>(
+				'SELECT version, bytes FROM version WHERE item = ? AND version <= ? AND kept = 1',
+				id,
+				last
+			)
+			.toArray()
+			.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));
+	}
+
+	/** Files no item has used for 30 days go (worker/copies/workshop.ts). */
+	async alarm(): Promise<void> {
+		await dropOldFiles(this.ctx.storage, this.files, Date.now());
+	}
+
+	async itemIds(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM item')
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** Writes the Workshop's part of a nightly copy, and says what is in it. */
+	async saveCopy(path: string): Promise<ItemSummary[]> {
+		return saveWorkshop(this.copies, path, this.sql);
+	}
+
+	/** Puts back these items from a copy, where they are gone; the ones put back. */
+	async putBack(path: string, ids: string[], accounts: string[]): Promise<string[]> {
+		return putBackItems(this.copies, path, this.sql, this.files, fileKey, ids, accounts);
 	}
 
 	private async drop(id: string): Promise<void> {
-		const kept = this.sql
-			.exec<{ version: number }>('SELECT version FROM version WHERE item = ? AND kept = 1', id)
-			.toArray();
-		if (kept.length) await this.files.delete(kept.map((v) => fileKey(id, v.version)));
+		const { ctx, files } = this;
+		const author = this.row(id)?.author ?? '';
+		await retireFiles(ctx.storage, files, author, this.keptFiles(id), Date.now());
 		this.sql.exec('DELETE FROM item WHERE id = ?', id);
 		this.sql.exec('DELETE FROM version WHERE item = ?', id);
 		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);
+		this.sql.exec('DELETE FROM review WHERE item = ?', id);
+		dropIssues(this.sql, id);
 	}
 }

@@ -51,6 +51,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'achievement sets added (kind library-item)'
 	},
+	'grim-games:themes:library:v1': {
+		home: 'synced',
+		why: 'themes saved or added (kind library-item)'
+	},
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
 	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
 	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
@@ -174,6 +178,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
+	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:*-game:v1': {
 		home: 'device',
@@ -192,6 +197,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },
 	'grim-games:draw-locked-game': { home: 'device', why: 'the game locked on this device' },
 	'grim-games:error-log:v1': { home: 'device', why: "this device's error log" },
+	'grim-games:counts-off:v1': {
+		home: 'device',
+		why: 'the anonymous counts turned off here'
+	},
 	'grim-games:games-changed:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:games-sync:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:records-before-sync': { home: 'device', why: "sync's bookkeeping" },

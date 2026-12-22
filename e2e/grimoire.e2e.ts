@@ -61,7 +61,9 @@ import {
 	putReminder,
 	placeFromStep,
 	putRunReminder,
-	tapToSeat
+	tapToSeat,
+	undoDead,
+	deadToast
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat, distributeButton, seatingTools } from './seating.ts';
@@ -69,6 +71,7 @@ import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-st
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
+import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -1717,7 +1720,7 @@ test('Share in the toolbar shows the room code, QR and join link, never the game
 	const code = (await share.getByTestId('share-code').textContent())!.replace(/\D/g, '');
 	// The link is the room's one (Trevor, 2026-10-26): Join game with its code. Grim view has
 	// no link or tab of its own: it is given per person on Players (2026-11-16).
-	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await expect(share.getByRole('tab', { name: 'Grimoire' })).toHaveCount(0);
 	expect(page.url()).toBe(url);
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();
@@ -2429,13 +2432,10 @@ test('copies of a reminder are in the bank one by one, or stacked with a count',
 	await openBin(page);
 	await expect(dead).toHaveCount(1);
 	await expect(bin.getByLabel('2 copies')).toBeVisible();
-	await dragToSeat(page, dead, 1);
-	// A Dead token on a living player asks whether to mark them dead; not here.
-	await page
-		.getByRole('alertdialog', { name: /^Mark .* dead\?$/ })
-		.getByRole('button', { name: 'Cancel', exact: true })
-		.tap();
-	await expect(seatLabelled(page, 'Seat 1: no name, Shabaloth, 1 reminder')).toBeAttached();
+	await dragToSeat(page, dead, 2);
+	// A Dead token on a living player marks them dead; not here.
+	await undoDead(page, 2);
+	await expect(seatLabelled(page, 'Seat 2: no name, no character, 1 reminder')).toBeAttached();
 	// One left, so no count.
 	await openBin(page);
 	await expect(dead).toHaveCount(1);
@@ -4284,7 +4284,7 @@ test("on a crowded table one seat's reminders never cover another's", async ({ p
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 15);
+	await setPlayers(page, 15);
 	await toBoard(page);
 	await expect(page.getByTestId('seat')).toHaveCount(15);
 	for (const [seat, name] of [
@@ -6119,7 +6119,7 @@ test('the script name in the corner keeps clear of every seat, and a town names 
 		await page.getByRole('button', { name: 'Create game' }).tap();
 		await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 		const count = page.getByTestId('player-count');
-		await pickNumber(page, 'Players', players);
+		await setPlayers(page, players);
 		await expect(count).toContainText(String(players));
 		await toBoard(page);
 		await expect(page.getByTestId('seat')).toHaveCount(players);
@@ -6192,7 +6192,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 7);
+	await setPlayers(page, 7);
 	await toBoard(page);
 	const board = page.url();
 	// Always in place, so the bank never moves: Set up until the tokens are handed out
@@ -6206,9 +6206,10 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await expect(button('Set up')).toBeEnabled();
 	await expect(start).toHaveCount(0);
 	await page.goto(`${new URL(board).pathname}/setup`);
+	await openBagStep(page, 'Characters');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Chef', 'Fortune Teller', 'Poisoner', 'Imp'])
 		await page.getByRole('button', { name, exact: true }).first().tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	for (let n = 1; n <= 7; n++) {
 		await page.getByRole('button', { name: `Tile ${n}`, exact: true }).tap();
 		await page.getByRole('button', { name: 'Confirm' }).tap();
@@ -7265,9 +7266,9 @@ test(
 	}
 );
 
-test('a Dead reminder put on a living player asks whether to mark them dead', async ({ page }) => {
-	// Trevor (2026-10-19): placing a death reminder offers to mark the player dead; a help
-	// switch turns the question off. The Imp's "Dead" (https://wiki.bloodontheclocktower.com/Imp).
+test('a Dead reminder put on a living player marks them dead', async ({ page }) => {
+	// Trevor (2026-12-22, "C: The Demon's Dead reminder does it"): placing a death reminder marks
+	// the player dead at once, with Undo; a switch in Settings turns it off. The Imp's "Dead" (https://wiki.bloodontheclocktower.com/Imp).
 	await startGame(page);
 	const sheet = await openSeat(page, 1);
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -7290,9 +7291,8 @@ test('a Dead reminder put on a living player asks whether to mark them dead', as
 		await putReminder(page, 'Dead', seat);
 	};
 	await addDead(2);
-	const ask = page.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' });
-	await expect(ask).toBeVisible();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(deadToast(page, 2)).toContainText('Imp');
+	await expect(page.getByRole('alertdialog')).toHaveCount(0);
 	await expect(seatLabelled(page, 'Seat 2: no name, no character, dead')).toBeAttached();
 	await closeBin(page);
 	await openSeat(page, 2);
@@ -7305,16 +7305,17 @@ test('a Dead reminder put on a living player asks whether to mark them dead', as
 	).toBeVisible();
 	await closeSheet(page);
 
-	// Cancel leaves them alive; switched off, it never asks.
+	// Undo leaves them alive, with the reminder; switched off, it marks nobody.
 	await addDead(3, 2);
-	const again = page.getByRole('alertdialog', { name: 'Mark Seat 3 dead?' });
-	const settings = await aidInSettings(page, again, 'Ask to mark dead');
-	await settings.getByText('Ask to mark dead', { exact: true }).tap();
-	await expect(settings.getByRole('checkbox', { name: 'Ask to mark dead' })).not.toBeChecked();
-	await closeSettings(settings);
-	await again.getByRole('button', { name: 'Cancel', exact: true }).tap();
+	await undoDead(page, 3);
 	await expect(seatLabelled(page, 'Seat 3: no name, no character, 1 reminder')).toBeAttached();
 	await closeBin(page);
+	await boardSettings(page, 'Blood on the Clocktower');
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	const aid = 'Dead reminders mark players dead';
+	await settings.getByText(aid, { exact: true }).tap();
+	await expect(settings.getByRole('checkbox', { name: aid })).not.toBeChecked();
+	await closeSettings(settings);
 	await addDead(4, 3);
 	await expect(seatLabelled(page, 'Seat 4: no name, no character, 1 reminder')).toBeAttached();
 	await expect(seatLabelled(page, 'Seat 4: no name, no character, 1 reminder')).not.toHaveAttribute(
@@ -7509,10 +7510,6 @@ test('an Alive reminder put on a dead player asks whether to revive them', async
 
 	const add = (seat: number, label: 'Dead' | 'Alive') => putReminder(page, label, seat);
 	await add(2, 'Dead');
-	await page
-		.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
 	await expect(seatLabelled(page, 'Seat 2: no name, no character, dead')).toBeAttached();
 	// Gone, not still fading over the board, before the next token is picked up.
 	await expect(page.locator('[data-part="backdrop"]')).toHaveCount(0);
@@ -7526,7 +7523,7 @@ test('an Alive reminder put on a dead player asks whether to revive them', async
 		.getByRole('alertdialog', { name: 'Take Dead off?' })
 		.getByRole('button', { name: 'Cancel', exact: true })
 		.tap();
-	const ask = page.getByRole('alertdialog', { name: 'Revive Seat 2?' });
+	const ask = page.getByRole('alertdialog', { name: /^Revive Seat 2 ?\?$/ });
 	await expect(ask).toBeVisible();
 	await closeSettings(await aidInSettings(page, ask, 'Ask to revive'));
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -7571,11 +7568,8 @@ test('two copies of a character each have their own reminders, in their own colo
 
 	// The good Imp's token keeps its colour on the board; the evil Imp's stays in the bank.
 	await tapToSeat(page, dead.nth(1), 2);
-	// A Dead reminder asks whether to mark the player dead; not this time.
-	await page
-		.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' })
-		.getByRole('button', { name: 'Cancel' })
-		.tap();
+	// A Dead reminder marks the player dead; not this time.
+	await undoDead(page, 2);
 	await expect(dead).toHaveCount(1);
 	await expect(dead).toHaveAttribute('data-alignment', 'evil');
 	const all = page.locator('[data-testid="board-reminder"][aria-label="Dead reminder"]');
@@ -7669,11 +7663,12 @@ test("a dragged seat's reminders go along with it, and fit around it again once 
 		.first()
 		.tap();
 	await boardSeat(page, 1).tap();
+	// The Demon died, so the game may be over: not this time, and Undo is still there after it.
 	await page
-		.getByRole('alertdialog', { name: /^Mark .*dead\?$/ })
+		.getByRole('alertdialog', { name: 'End game?' })
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
-	await expect(page.getByRole('alertdialog')).toBeHidden();
+	await undoDead(page, 1);
 	const chip = page.locator('.chip-slot[data-seat="1"]');
 	await expect(chip).toHaveCount(1);
 
@@ -8031,12 +8026,14 @@ test(
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
+		await openBagStep(page, 'Characters');
 		await page.getByRole('button', { name: 'Add a Loric' }).tap();
 		const loric = page.getByRole('dialog', { name: 'All Loric' });
 		await loric.getByRole('searchbox').fill('Hindu');
 		await loric.getByRole('button', { name: /^Hindu/ }).tap();
 		await page.keyboard.press('Escape');
 		await expect(loric).toBeHidden();
+		await openBagStep(page, 'Players');
 		await page.getByTestId('setup-special-rules').tap();
 		const rules = page.getByRole('dialog', { name: 'Special rules' });
 		const optional = rules.getByTestId('optional-rules');

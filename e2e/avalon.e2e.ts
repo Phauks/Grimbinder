@@ -15,11 +15,6 @@ interface Saved {
 const saved = (page: Page): Promise<Saved> =>
 	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:avalon-shared:v1')!));
 
-async function openGame(page: Page): Promise<void> {
-	const bar = page.getByTestId('election-screen-bar');
-	if (await bar.isVisible()) await bar.getByRole('tab', { name: 'Game' }).tap();
-}
-
 /** The device goes to whoever must act, who says it is them, unless they hold it already. */
 async function takeTurn(page: Page, then: string): Promise<void> {
 	const ready = page.getByTestId('election-ready');
@@ -42,9 +37,6 @@ test('Avalon: a team is approved and plays its quest cards, a good seat only Suc
 	await expect(page.getByTestId('election-quests')).toBeVisible();
 	await expect(page.getByTestId('election-quest-0')).toHaveText('2');
 	await expect(page.getByTestId('election-quest-2')).toHaveText('2');
-	await openGame(page);
-	await expect(page.getByTestId('election-counts')).toContainText('Success 0/3');
-	await expect(page.getByTestId('election-counts')).toContainText('Rejected 0/5');
 
 	// Merlin sees the evil seats as Evil, not as which role.
 	const { game } = await saved(page);
@@ -65,9 +57,9 @@ test('Avalon: a team is approved and plays its quest cards, a good seat only Suc
 	await takeTurn(page, 'election-nominate');
 	const good = game.roles.findIndex((r, seat) => r === 'servant' && seat !== game.leader);
 	const team = [game.leader, good];
-	await page.getByTestId(`election-nominee-${team[0]}`).tap();
+	await page.getByTestId(`table-seat-${team[0]}`).tap();
 	await expect(page.getByTestId('election-nominate')).toBeDisabled();
-	await page.getByTestId(`election-nominee-${team[1]}`).tap();
+	await page.getByTestId(`table-seat-${team[1]}`).tap();
 	await page.getByTestId('election-nominate').tap();
 	for (let i = 0; i < 5; i++) {
 		await takeTurn(page, 'election-yes');
@@ -86,7 +78,6 @@ test('Avalon: a team is approved and plays its quest cards, a good seat only Suc
 	}
 
 	await expect(page.getByTestId('election-quest-0')).toHaveText('Success');
-	await expect(page.getByTestId('election-counts')).toContainText('Success 1/3');
 	await page.getByRole('tab', { name: 'History' }).tap();
 	await expect(page.getByTestId('election-history')).toContainText('Quest 1');
 	await expect(page.getByTestId('election-history')).toContainText('0 Fail');

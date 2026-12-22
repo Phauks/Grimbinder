@@ -27,7 +27,7 @@ import {
 	type Special
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
-import { loadBootlegger, loadSpecialRules } from './script-bootlegger.ts';
+import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
@@ -649,8 +649,7 @@ function loadMeta(
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
 	const note = (message: string) => problems.push(warn(where, message));
 	Object.assign(meta, readScriptGame(raw, note));
-	loadBootlegger(raw, meta, note);
-	loadSpecialRules(raw, meta, note);
+	loadMadeWith(raw, meta, note);
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;
 		if (!Array.isArray(raw[key])) {

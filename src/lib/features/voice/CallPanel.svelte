@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
+	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -15,7 +15,7 @@
 
 	/**
 	 * The Beside the board view (Trevor, 2026-12-17: "videos on the right side"): a column of
-	 * faces beside the board, your own last with your microphone and camera on it, and a tap
+	 * faces beside the board, your own last, and a tap
 	 * shows one big above them, with Back to small (on a phone, over the board: SpotlightFace). `column` where there is room, two across;
 	 * `narrow` on a phone, one across, scrolling.
 	 *
@@ -59,7 +59,7 @@
 			: face.name || t('voice.call.youAlone');
 	}
 	function marks(face: CallFace) {
-		return heldOf(call.moderation, face.id);
+		return marksOf(call.moderation, face.id);
 	}
 	function tap(face: CallFace): void {
 		call.spotlight(call.spotlit === face.id ? undefined : face.id);

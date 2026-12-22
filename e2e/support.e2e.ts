@@ -9,6 +9,7 @@ test('Support sits beneath About and holds the Ko-fi button', async ({ page }) =
 	const app = menu.getByRole('list', { name: 'App', exact: true }).getByRole('link');
 	await expect(app).toHaveText([
 		'Features',
+		'FAQ',
 		'About',
 		'Credits',
 		'Support',

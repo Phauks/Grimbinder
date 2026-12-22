@@ -6,6 +6,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { DOC_KINDS, type DocKind } from '#lib/features/account/account-protocol.ts';
 	import { accountSync } from '#lib/features/account/sync/sync.svelte.ts';
+	import { countsSwitch } from '#lib/features/errors/counts-switch.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -151,6 +152,12 @@
 		onChange={(on) => void accountSync.setEnabled(kind, on)}
 	/>
 {/each}
+<SettingToggle
+	label={t('settings.counts')}
+	description={t('settings.countsHelp')}
+	checked={countsSwitch.on}
+	onChange={(on) => countsSwitch.set(on)}
+/>
 
 <SettingRow
 	layout="stacked"

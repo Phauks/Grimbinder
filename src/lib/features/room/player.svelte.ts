@@ -12,19 +12,16 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import {
-	isNewerBuild,
-	ROOM_PROTOCOL,
-	parseTownSound,
-	removedProbe,
-	type PlayerView,
-	type SharedGrimoire
-} from '#lib/core/sync/room.ts';
-import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
+import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import { removedProbe } from '#lib/core/sync/room-removed.ts';
+import { parseTownSound } from '#lib/core/sync/room-sound.ts';
+import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
+import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
-import { forgetRecentRoom, rememberRoom } from './recent-rooms.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
+import { forgetRecentRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay, type TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
@@ -228,6 +225,8 @@ export class RoomPlayer {
 	 * Room transfer with no code (JoinPanel).
 	 */
 	transferOffers = $state(0);
+	/** Hears the room first (room-lobby.svelte.ts: this phone becomes the Storyteller). */
+	onMessage: ((message: ServerMessage) => void) | undefined;
 	/** Pictures this phone reported, by hash, so its menu says so (no success popup). */
 	reported = $state.raw<readonly string[]>([]);
 	readonly code: string;
@@ -255,6 +254,8 @@ export class RoomPlayer {
 	constructor(code: string) {
 		this.code = code;
 		writeStoredText(LAST_ROOM_KEY, code);
+		/** Joining counts once: not each time this phone comes back to the room. */
+		let joining = !recentRooms().some((room) => room.code === code);
 		rememberRoom(code);
 		this.#socket = new RoomSocket(
 			code,
@@ -268,6 +269,7 @@ export class RoomPlayer {
 				...withAccepted(code)
 			},
 			(m) => {
+				this.onMessage?.(m);
 				if (m.type === 'player-view') {
 					// Another player has this name: say so once, so the player can change it.
 					if (m.shownAs && m.shownAs !== this.view?.shownAs && m.me.name) {
@@ -277,6 +279,10 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					if (joining && m.me?.name) {
+						joining = false;
+						countGame('game-joined');
+					}
 					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.sounds.offer(this.code, m.soundPacks ?? []);
@@ -444,6 +450,11 @@ export class RoomPlayer {
 		return this.#socket.send({ type: 'request', name });
 	}
 
+	/** Sends to the room now; false when offline. */
+	send(message: ClientMessage): boolean {
+		return this.#socket.send(message);
+	}
+
 	leaveSeat(): void {
 		this.#socket.send({ type: 'leave-seat' });
 	}
@@ -463,6 +474,11 @@ export class RoomPlayer {
 	raiseHand(up: boolean): boolean {
 		const voteId = this.view?.nominationVote?.voteId;
 		return voteId ? this.#socket.send({ type: 'raise-hand', voteId, up }) : false;
+	}
+
+	/** Nominates `nominee`, whom the room says this phone may (`view.nominate`). */
+	nominate(nominee: SeatId): boolean {
+		return this.#socket.send({ type: 'nominate', voteId: crypto.randomUUID(), nominee });
 	}
 
 	/** This phone's ballot in the script vote (plan R1); a new one replaces the last. */

@@ -5,7 +5,7 @@
  * drawing, the line being drawn too. The rules are fake-artist.ts's: here every artist points
  * from their own device, and a caught Fake Artist types their one guess.
  */
-import { fairVote, seatNames } from '../one-night/table-votes.ts';
+import { fairVote, seatNames, typed, votedFor } from '../one-night/table-votes.ts';
 import type { Actor, PartyRules } from '../party/types.ts';
 import {
 	allSeen,
@@ -30,7 +30,8 @@ import {
 	type FakeArtistSetup,
 	type Stroke
 } from './fake-artist.ts';
-import { MIN_PLAYERS, type Random } from './table.ts';
+import { anyPlayers, readSource } from './party-setup.ts';
+import { MIN_PLAYERS, sameWord, type Random } from './table.ts';
 
 export type FakeArtistTableSetup = Omit<FakeArtistSetup, 'players'>;
 
@@ -63,34 +64,24 @@ export type FakeArtistAction =
 
 /** More numbers than a tidied line has; anything longer is not a line this app sent. */
 const MAX_LINE = 6000;
-const MAX_TEXT = 40;
 
-const fresh = (game: FakeArtistGame): FakeArtistTable => ({
+/** A round no device has touched yet; one device passed round shows its game through this. */
+export const fresh = (game: FakeArtistGame): FakeArtistTable => ({
 	game,
 	seen: game.players.map(() => false),
 	line: [],
 	votes: game.players.map(() => null)
 });
 
-/** Letter for letter, but for capitals, accents, spaces and punctuation. */
-const plain = (word: string) =>
-	word
-		.normalize('NFD')
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]/gu, '');
-
 /** Who may mark a guess: the Question Master, or any artist but the Fake Artist. */
 const mayMark = ({ round }: FakeArtistGame, seat: number): boolean =>
 	round.master === undefined ? seat !== round.fake : seat === round.master;
 
 /** Everyone who pointed, counted: a tie, or no one pointing, catches no one. */
-function counted(table: FakeArtistTable): FakeArtistTable {
-	const votes = table.votes.filter((v) => v !== null);
-	const counts = table.game.players.map((_, seat) => votes.filter((v) => v === seat).length);
-	const top = Math.max(...counts);
-	const most = counts.flatMap((c, seat) => (c === top && c > 0 ? [seat] : []));
-	return { ...table, game: pointed(table.game, most.length === 1 ? most[0] : null) };
-}
+const counted = (table: FakeArtistTable): FakeArtistTable => ({
+	...table,
+	game: pointed(table.game, votedFor(table.votes))
+});
 
 /** On without whoever is holding the table up. */
 function skipped(table: FakeArtistTable, random: Random): FakeArtistTable | string {
@@ -160,7 +151,7 @@ export function fakeArtistAct(
 			return {
 				...table,
 				guess: action.word,
-				game: plain(action.word) === plain(round.word) ? named(game, true) : game
+				game: sameWord(action.word, round.word) ? named(game, true) : game
 			};
 		case 'mark':
 			if (round.phase !== 'guess' || table.guess === undefined) return 'phase';
@@ -217,8 +208,9 @@ export interface FakeArtistTableView {
 	guess?: string;
 	/** Known once the guess is in, or the round is over. */
 	word?: string;
-	/** The round's end: how, and everyone's points. */
-	end?: { outcome: FakeArtistOutcome; added: number[]; points: number[]; winners: number[] };
+	points: number[];
+	/** The round's end: how, the points it added, and who has won the game. */
+	end?: { outcome: FakeArtistOutcome; added: number[]; winners: number[] };
 }
 
 export function fakeArtistTableView(table: FakeArtistTable): FakeArtistTableView {
@@ -233,6 +225,7 @@ export function fakeArtistTableView(table: FakeArtistTable): FakeArtistTableView
 		artists: [...order.slice(start), ...order.slice(0, start)],
 		strokes: round.strokes,
 		line: table.line,
+		points: game.points,
 		seen: order.filter((seat) => table.seen[seat]).length,
 		voted: order.filter((seat) => table.votes[seat] !== null).length
 	};
@@ -247,7 +240,6 @@ export function fakeArtistTableView(table: FakeArtistTable): FakeArtistTableView
 		view.end = {
 			outcome: round.outcome,
 			added: roundPoints(game),
-			points: game.points,
 			winners: winners(game)
 		};
 	return view;
@@ -279,10 +271,6 @@ const isLine = (v: unknown): v is number[] =>
 	v.length % 3 === 0 &&
 	v.every((n) => Number.isFinite(n));
 
-/** Typed text, trimmed; none when blank or too long. */
-const text = (v: unknown): string | undefined =>
-	typeof v === 'string' && v.trim() && v.length <= MAX_TEXT ? v.trim() : undefined;
-
 export function parseFakeArtistAction(raw: unknown): FakeArtistAction | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const a = raw as Record<string, unknown>;
@@ -292,12 +280,12 @@ export function parseFakeArtistAction(raw: unknown): FakeArtistAction | null {
 		case 'next':
 			return { type: a.type };
 		case 'word': {
-			const word = text(a.word);
-			const category = text(a.category) ?? '';
+			const word = typed(a.word);
+			const category = typed(a.category) ?? '';
 			return word ? { type: 'word', category, word } : null;
 		}
 		case 'guess': {
-			const word = text(a.word);
+			const word = typed(a.word);
 			return word ? { type: 'guess', word } : null;
 		}
 		case 'drawing':
@@ -313,16 +301,12 @@ export function parseFakeArtistAction(raw: unknown): FakeArtistAction | null {
 }
 
 export function parseFakeArtistSetup(raw: unknown, seats: number): FakeArtistTableSetup | null {
-	if (typeof raw !== 'object' || raw === null) return null;
-	const { laps, list, ownWords } = raw as Record<string, unknown>;
-	if (!(LAP_CHOICES as readonly unknown[]).includes(laps) || typeof list !== 'string') return null;
-	const setup: FakeArtistTableSetup = { laps: laps as number, list };
-	if (ownWords !== undefined) {
-		if (!Array.isArray(ownWords) || !ownWords.every((w) => typeof w === 'string')) return null;
-		setup.ownWords = ownWords;
-	}
-	const players = Array.from({ length: seats }, (_, seat) => String(seat + 1));
-	return setupProblem({ ...setup, players }) ? null : setup;
+	const source = readSource(raw);
+	if (!source) return null;
+	const { raw: sent, ...words } = source;
+	if (!(LAP_CHOICES as readonly unknown[]).includes(sent.laps)) return null;
+	const setup: FakeArtistTableSetup = { ...words, laps: sent.laps as number };
+	return setupProblem({ ...setup, players: anyPlayers(seats) }) ? null : setup;
 }
 
 /** A Fake Artist Goes to New York as a party game, for the room server and the registry. */

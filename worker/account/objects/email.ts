@@ -15,7 +15,8 @@ export type StartResult =
 	{ ok: true; code: string; token: string } | { ok: false; reason: 'rate-limited' };
 
 export type VerifyResult =
-	| { ok: true; userId: string; created: boolean }
+	/** `username`: what a new account asked to be called, for the caller to claim. */
+	| { ok: true; userId: string; created: boolean; username?: string }
 	| { ok: false; reason: 'expired' | 'wrong' | 'too-many' }
 	/** The code is right but the privacy policy must be accepted first; the code still works. */
 	| { ok: false; reason: 'privacy'; creating: boolean };
@@ -70,6 +71,12 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 				expires_at INTEGER NOT NULL,
 				attempts INTEGER NOT NULL DEFAULT 0
 			);
+			-- The username asked for with the pending code, for the account it makes. Its own table,
+			-- so addresses that were sent a code before this need no change to theirs.
+			CREATE TABLE IF NOT EXISTS wanted_name (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				username TEXT NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS sent (at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS owner (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -118,8 +125,11 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 		await this.ctx.storage.setAlarm(now + HOUR_MS);
 	}
 
-	/** Makes a new code and link token, replacing any earlier one. */
-	async start(now: number): Promise<StartResult> {
+	/**
+	 * Makes a new code and link token, replacing any earlier one, and the username asked for
+	 * with it when the code is to make an account.
+	 */
+	async start(now: number, username?: string): Promise<StartResult> {
 		if (!this.countSend(now)) return { ok: false, reason: 'rate-limited' };
 		const code = randomCode();
 		const token = randomToken();
@@ -129,6 +139,8 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 			await sha256(`token:${token}`),
 			now + CODE_TTL_MS
 		);
+		this.sql.exec('DELETE FROM wanted_name');
+		if (username) this.sql.exec('INSERT INTO wanted_name (id, username) VALUES (1, ?)', username);
 		// Clear stale rows later even if nobody signs in.
 		await this.ctx.storage.setAlarm(now + HOUR_MS);
 		return { ok: true, code, token };
@@ -218,7 +230,11 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 				return { ok: false, reason: 'privacy', creating: false };
 			}
 		}
+		const username = this.sql
+			.exec<{ username: string }>('SELECT username FROM wanted_name WHERE id = 1')
+			.toArray()[0]?.username;
 		this.sql.exec('DELETE FROM pending');
+		this.sql.exec('DELETE FROM wanted_name');
 
 		if (owner) {
 			if (accepted === PRIVACY_VERSION)
@@ -231,7 +247,15 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 			userId = randomAccountId();
 		}
 		this.sql.exec('INSERT INTO owner (id, user_id) VALUES (1, ?)', userId);
-		return { ok: true, userId, created: true };
+		return { ok: true, userId, created: true, username };
+	}
+
+	/** A deleted account is put back from a copy (worker/copies/); false when another has the address. */
+	async putBack(userId: string): Promise<boolean> {
+		const owner = this.owner();
+		if (owner && owner !== userId) return false;
+		this.sql.exec('INSERT OR REPLACE INTO owner (id, user_id) VALUES (1, ?)', userId);
+		return true;
 	}
 
 	/** The user this address belongs to, if anyone has signed in with it. */
@@ -255,6 +279,7 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 		const now = Date.now();
 		this.sql.exec('DELETE FROM sent WHERE at < ?', now - HOUR_MS);
 		this.sql.exec('DELETE FROM pending WHERE expires_at < ?', now);
+		this.sql.exec('DELETE FROM wanted_name WHERE NOT EXISTS (SELECT 1 FROM pending)');
 		this.sql.exec('DELETE FROM change_pending WHERE expires_at < ?', now);
 		this.sql.exec('DELETE FROM failed WHERE at < ?', now - HOUR_MS);
 		const owned = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM owner').one().n;

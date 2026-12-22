@@ -94,6 +94,11 @@ export interface ScheduleDraft {
 	place: string;
 	/** `PUBLIC_VISIBILITY` and the group codes it shows in. */
 	visibility: string[];
+	/**
+	 * The poster's time zone (IANA), which the link's preview gives the start in: a chat app
+	 * shows everyone the same picture of a link, so it can't be in each reader's own.
+	 */
+	zone?: string;
 }
 
 const GAME_ID = /^[a-z0-9-]{1,40}$/;
@@ -103,6 +108,16 @@ function text(value: unknown, max: number): string | undefined {
 	if (typeof value !== 'string') return undefined;
 	const trimmed = value.trim();
 	return trimmed.length <= max ? trimmed : undefined;
+}
+
+/** A time zone this server can write a time in; undefined for anything else. */
+function timeZone(value: unknown): string | undefined {
+	if (typeof value !== 'string' || value.length > 64) return undefined;
+	try {
+		return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+	} catch {
+		return undefined;
+	}
 }
 
 /** A draft as a device sent it, checked against `now`; undefined when anything is wrong. */
@@ -149,6 +164,7 @@ export function parseDraft(value: unknown, now: number): ScheduleDraft | undefin
 		return undefined;
 	}
 	const visibility = [...new Set(v.visibility as string[])];
+	const zone = timeZone(v.zone);
 	return {
 		name,
 		games,
@@ -160,7 +176,8 @@ export function parseDraft(value: unknown, now: number): ScheduleDraft | undefin
 		seats,
 		location,
 		place: location === 'online' ? '' : place,
-		visibility
+		visibility,
+		...(zone ? { zone } : {})
 	};
 }
 

@@ -326,40 +326,44 @@
 				<TextField
 					label="Names to spell right"
 					bind:value={words}
-					disabled={!call.transcription.available}
+					disabled={!call.captions.state.available}
 				/>
-				<Toggle
-					label="Transcription on"
-					checked={call.transcription.on}
-					disabled={!call.transcription.available}
-					onChange={(on) => call?.transcribe(on, wordList())}
-				/>
+				<Button
+					disabled={!call.captions.state.available}
+					onclick={() => call?.captions.spell(wordList())}>Send names</Button
+				>
 				<Toggle
 					label="Keep transcripts after the game"
-					checked={call.transcription.kept}
-					disabled={!call.transcription.available}
-					onChange={(on) => call?.keepTranscripts(on)}
+					checked={call.captions.state.kept}
+					disabled={!call.captions.state.available}
+					onChange={(on) => call?.captions.keep(on)}
 				/>
 			{/if}
 			<!-- Said before anyone opts in: whether what they say outlasts the game. -->
 			<p class="hint" data-testid="voice-transcript-kept">
-				{call.transcription.kept
+				{call.captions.state.kept
 					? 'Each device keeps the lines it heard after the game'
 					: 'Lines are forgotten when the game ends'}
 			</p>
 			<Toggle
-				label="Transcribe my voice"
-				checked={call.transcription.me}
-				disabled={!call.transcription.on}
-				onChange={(on) => call?.transcribeMe(on)}
+				label="Show captions"
+				checked={call.captions.state.reading}
+				disabled={!call.captions.state.available}
+				onChange={(on) => call?.captions.read(on)}
+			/>
+			<Toggle
+				label="Caption my voice"
+				checked={call.captions.state.me}
+				disabled={!call.captions.state.available}
+				onChange={(on) => call?.captions.captionMe(on)}
 			/>
 			<p class="hint" data-testid="voice-transcribing">
-				{call.transcription.speakers.length
-					? `Transcribing ${call.transcription.speakers.map(nameOf).join(', ')}`
-					: 'Transcribing None'}
+				{call.captions.state.speakers.length
+					? `Captions on for ${call.captions.state.speakers.map(nameOf).join(', ')}`
+					: 'Captions on for None'}
 			</p>
 			<ol class="chat" data-testid="voice-transcript">
-				{#each call.transcript as line (line.id)}
+				{#each call.captions.lines as line (line.id)}
 					<li
 						data-speaker={line.speaker}
 						data-model={line.model}

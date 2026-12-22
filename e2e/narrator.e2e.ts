@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 /**
  * The app runs the game (Trevor, 2026-12-17: "Having it run the game could be interesting as
@@ -37,25 +37,28 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await page.clock.install();
 	await page.goto('/new');
 	const host = page.getByRole('combobox', { name: 'Host' });
-	await host.tap();
-	await page.getByRole('option', { name: /^The app \(Beta\)/ }).tap();
-	// A Blood on the Clocktower script needs a Storyteller: Create game waits for another.
+	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
+	// Who can run it is each game's own rule (Trevor, 2026-12-22): Blood on the Clocktower needs
+	// a Storyteller, so the app is listed but can't be chosen.
 	await chooseScript(page, 'Trouble Brewing');
-	await expect(page.getByTestId('host-hint')).toHaveText(
-		'Blood on the Clocktower needs a Storyteller. Choose a Werewolf script.'
-	);
+	await host.tap();
+	await expect(theApp).toContainText('Blood on the Clocktower needs a Storyteller.');
+	await expect(theApp).toHaveAttribute('data-disabled', '');
+	await page.keyboard.press('Escape');
+	await expect(theApp).toBeHidden();
 	const create = page.getByRole('button', { name: 'Create game' });
-	await expect(create).toBeDisabled();
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
+	await host.tap();
+	await theApp.tap();
 	await expect(page.getByTestId('host-hint')).toContainText('reads each night step aloud');
 	await create.tap();
 
 	// Setup as ever: the characters, then the bag, dealt at random.
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	await pickNumber(page, 'Players', 6);
+	await setPlayers(page, 6);
 	for (const name of [
 		'Werewolf',
 		'Add another Werewolf',
@@ -65,7 +68,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 		'Add another Villager'
 	])
 		await page.getByRole('button', { name, exact: true }).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 	// No Storyteller to check the deal, so each player sees theirs on this device straight away.
 	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
@@ -76,7 +79,9 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	const narrator = page.getByTestId('narrator');
 	await expect(narrator).toBeVisible();
 	await expect(page.getByRole('button', { name: /^Seat 1:/ })).toHaveCount(0);
-	await expect(narrator.getByRole('heading', { name: 'Night 1' })).toBeVisible();
+	const status = page.getByTestId('narrator-status');
+	await expect(status).toHaveText('Night 1');
+	await expect(page.locator('[data-testid^="table-seat-"]')).toHaveCount(6);
 	await narrator.getByRole('button', { name: 'Start' }).tap();
 
 	// Everyone closes their eyes, then the Werewolves wake and have time to choose.
@@ -85,7 +90,8 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 		.toHaveText('Werewolf, open your eyes.', { timeout: 10_000 })
 		.catch(() => {});
 	await expect(page.getByTestId('narrator-timer')).toBeVisible();
-	await expect(narrator).toHaveAttribute('data-part', 'act');
+	await expect(narrator).toHaveAttribute('data-phase', 'night');
+	await expect(narrator).toContainText('Next: Seer.');
 	expect(await said(page)).toEqual([
 		'Night falls. Everyone, close your eyes.',
 		'Werewolf, open your eyes.',
@@ -105,11 +111,19 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await expect.poll(() => said(page)).toContain('Seer, open your eyes.');
 	// Skip moves on: morning comes, and the day can start.
 	await narrator.getByRole('button', { name: 'Skip' }).tap();
-	await expect(narrator).toHaveAttribute('data-part', 'done');
+	await expect(narrator).toHaveAttribute('data-phase', 'done');
 	await expect(line).toHaveText('The night is over.');
 	expect((await said(page)).at(-1)).toBe('Morning comes. Everyone, open your eyes.');
 	await narrator.getByRole('button', { name: 'Start the day' }).tap();
-	await expect(narrator.getByRole('heading', { name: 'Day 1' })).toBeVisible();
+	await expect(status).toHaveText('Day 1');
+	// By day a tap on a seat says who died, and another takes it back.
+	const alex = page.getByTestId('table-seat-0');
+	await alex.tap();
+	await expect(alex).toHaveAttribute('aria-pressed', 'true');
+	await alex.tap();
+	await expect(alex).toHaveAttribute('aria-pressed', 'false');
+	await alex.tap();
 	await narrator.getByRole('button', { name: 'Start the night' }).tap();
-	await expect(narrator.getByRole('heading', { name: 'Night 2' })).toBeVisible();
+	await expect(status).toContainText('Night 2');
+	await expect(alex.locator('button')).toHaveCount(0);
 });

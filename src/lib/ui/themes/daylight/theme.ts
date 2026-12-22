@@ -1,5 +1,5 @@
 import { grimoire } from '../grimoire/theme.ts';
-import { TEAM_TEXT } from '../team-colors.ts';
+import { TEAM_TEXT } from '#lib/core/themes/team-colors.ts';
 import type { Theme } from '../types.ts';
 
 /** Daylight: dark ink on pale paper, for a bright room or a game outdoors. */
