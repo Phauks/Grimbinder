@@ -8,6 +8,7 @@ import {
 	setVideoCodecPreference,
 	selectRoomVideoCodec,
 	isRoomTrackCompatible,
+	shouldCaptureRoomVideo,
 	supportedVideoCodecs,
 	type VideoCodecParticipant,
 	type VideoCodecTransceiver
@@ -171,6 +172,12 @@ describe('room voice video codecs', () => {
 				{ send: ['vp8'], receive: ['vp8'] }
 			])
 		).toBeUndefined();
+	});
+
+	it('does not capture video without a shared room codec, and restores camera eligibility when one returns', () => {
+		expect(shouldCaptureRoomVideo(undefined, true)).toBe(false);
+		expect(shouldCaptureRoomVideo('vp8', true)).toBe(true);
+		expect(shouldCaptureRoomVideo('vp9', false)).toBe(false);
 	});
 
 	it('keeps audio subscriptions while disabling video when no codec is shared', () => {
