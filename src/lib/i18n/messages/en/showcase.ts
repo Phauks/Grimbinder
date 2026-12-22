@@ -57,7 +57,7 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
-		'Gather with voice and video before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
+		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',

@@ -6,12 +6,13 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import CallPlace from '#lib/features/voice/CallPlace.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
 	import { LOCATIONS, roomSetup } from '#lib/features/room/room-setup.svelte.ts';
 
 	/**
 	 * What the Room is getting ready for (Trevor, 2026-12-22): its game, who the Storyteller is,
-	 * and on the device that runs it where its people are and whether they sit at random. Beside
+	 * whether people talk in the app or on Discord, and on the device that runs it where its people are and whether they sit at random. Beside
 	 * the table on a wide screen, under it on a phone.
 	 */
 	interface Props {
@@ -24,6 +25,8 @@
 	let { room, game, onChoose, onBecome }: Props = $props();
 
 	let ending = $state(false);
+	let placing = $state(false);
+	const call = $derived(room.gameCall.call);
 	const storyteller = $derived(room.people.find((p) => p.id === room.storyteller));
 	const mine = $derived(!!room.storyteller && room.storyteller === room.me);
 	const named = $derived(room.people.some((p) => p.id === room.me));
@@ -64,6 +67,19 @@
 				data-testid="room-become">{t('room.lobby.become')}</Button
 			>{/if}
 	</div>
+	<div class="row">
+		<span class="what">{t('voice.call.title')}</span>
+		<span class="value" data-testid="room-call"
+			>{#if call?.discord}{t('voice.discord.there')}{:else if call?.on}{t(
+					'voice.discord.here'
+				)}{:else}<NoneState inline />{/if}</span
+		>
+		<Button
+			disabled={!room.runs || !online || !call}
+			onclick={() => (placing = true)}
+			data-testid="room-call-change">{t('voice.discord.change')}</Button
+		>
+	</div>
 	{#if room.runs}
 		<Select
 			label={t('room.lobby.place')}
@@ -81,6 +97,8 @@
 		/>
 	{/if}
 </div>
+
+{#if call}<CallPlace {call} bind:open={placing} />{/if}
 
 <ConfirmDialog
 	bind:open={ending}

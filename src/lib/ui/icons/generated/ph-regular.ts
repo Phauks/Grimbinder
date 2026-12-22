@@ -111,6 +111,7 @@ import ph_pause from '~icons/ph/pause';
 import ph_pen_nib from '~icons/ph/pen-nib';
 import ph_pencil_simple from '~icons/ph/pencil-simple';
 import ph_person_simple_walk from '~icons/ph/person-simple-walk';
+import ph_phone_call from '~icons/ph/phone-call';
 import ph_phone_x from '~icons/ph/phone-x';
 import ph_play from '~icons/ph/play';
 import ph_play_circle from '~icons/ph/play-circle';
@@ -283,6 +284,7 @@ const icons: IconMap = {
 	'ph:pen-nib': ph_pen_nib,
 	'ph:pencil-simple': ph_pencil_simple,
 	'ph:person-simple-walk': ph_person_simple_walk,
+	'ph:phone-call': ph_phone_call,
 	'ph:phone-x': ph_phone_x,
 	'ph:play': ph_play,
 	'ph:play-circle': ph_play_circle,

@@ -188,6 +188,8 @@ import ph_pen_nib_fill from '~icons/ph/pen-nib-fill';
 import ph_pencil_simple_fill from '~icons/ph/pencil-simple-fill';
 import ph_pencil_simple_line_fill from '~icons/ph/pencil-simple-line-fill';
 import ph_person_simple_walk_fill from '~icons/ph/person-simple-walk-fill';
+import ph_phone_fill from '~icons/ph/phone-fill';
+import ph_phone_call_fill from '~icons/ph/phone-call-fill';
 import ph_phone_x_fill from '~icons/ph/phone-x-fill';
 import ph_plant_fill from '~icons/ph/plant-fill';
 import ph_play_fill from '~icons/ph/play-fill';
@@ -476,6 +478,8 @@ const icons: IconMap = {
 	'ph:pencil-simple-fill': ph_pencil_simple_fill,
 	'ph:pencil-simple-line-fill': ph_pencil_simple_line_fill,
 	'ph:person-simple-walk-fill': ph_person_simple_walk_fill,
+	'ph:phone-fill': ph_phone_fill,
+	'ph:phone-call-fill': ph_phone_call_fill,
 	'ph:phone-x-fill': ph_phone_x_fill,
 	'ph:plant-fill': ph_plant_fill,
 	'ph:play-fill': ph_play_fill,

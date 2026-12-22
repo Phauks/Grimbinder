@@ -19,6 +19,7 @@ import {
 	silenced,
 	STORYTELLER,
 	switchCall,
+	callOnDiscord,
 	hasMedia,
 	chatOn,
 	TOWN,
@@ -360,6 +361,31 @@ describe('voice and video apart', () => {
 		};
 		const want = wantedTracks(audioOnly, members, publications, 'ann');
 		expect(want.map((t) => t.track)).toEqual(['mic']);
+	});
+});
+
+describe('the call on Discord (Trevor, 2026-12-22)', () => {
+	const link = 'https://discord.gg/aB3xyz';
+
+	it('nobody hears or sees anyone here, and chat stays as it was', () => {
+		const away = callOnDiscord(newVoiceState(), link);
+		expect(away.discord).toBe(link);
+		expect(hasMedia(away)).toBe(false);
+		expect(chatOn(away)).toBe(true);
+		expect(chatOn(callOnDiscord(undefined, link))).toBe(false);
+	});
+
+	it('stays there with chat off, and comes back with voice and video', () => {
+		const quiet = switchCall(callOnDiscord(newVoiceState(), link), false, 'chat')!;
+		expect(quiet.discord).toBe(link);
+		expect(callOnDiscord(callOnDiscord(newVoiceState(), link))).toEqual(newVoiceState());
+	});
+
+	it('ends when voice comes back on here, or the whole call is turned off', () => {
+		const away = callOnDiscord(newVoiceState(), link);
+		expect(switchCall(away, true, 'audio')?.discord).toBeUndefined();
+		expect(switchCall(away, true, 'chat')?.discord).toBe(link);
+		expect(switchCall(away, false)).toBeUndefined();
 	});
 });
 
