@@ -359,6 +359,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				id: 'collections',
+				icon: 'bundle',
+				title: 'showcase.collections',
+				line: 'showcase.collectionsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
