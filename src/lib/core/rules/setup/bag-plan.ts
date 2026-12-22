@@ -19,7 +19,13 @@
  * - Fabled and Loric are rule characters and never go in the bag.
  */
 import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
-import type { Character, CharacterId, CharacterType, Jinx } from '#lib/core/data/types.ts';
+import type {
+	Character,
+	CharacterId,
+	CharacterType,
+	Jinx,
+	ReminderLabel
+} from '#lib/core/data/types.ts';
 import type { Bag, Game, Reminder, SeatId, TileId } from '#lib/core/model/types.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { analyseSetup, type SetupAnalysis, type SetupWarning } from './setup.ts';
@@ -177,6 +183,10 @@ export function planBag(input: BagPlanInput): BagPlan {
 			continue;
 		}
 		if (isNotDealt(character)) {
+			// Its own setup tokens still go on a player (the Charm's), so the bag notes them.
+			for (const spec of rulesOfCharacter(character)?.setupPrep?.reminders ?? [])
+				if ((spec.timing ?? 'setup') === 'setup' && !('self' in spec.target))
+					unseated.push({ characterId: id, label: spec.label as ReminderLabel });
 			issues.push({
 				code: 'not-dealt',
 				message: `${character.name} is not put in the bag.`,
