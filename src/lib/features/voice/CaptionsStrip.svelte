@@ -59,7 +59,7 @@
 	.captions {
 		padding-block: var(--space-2);
 		font-size: 1.05rem;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 		color: var(--on-surface);
 		background: var(--surface);
 		border-top: 1px solid var(--border); /* px-ok: a hairline, as the bar's */

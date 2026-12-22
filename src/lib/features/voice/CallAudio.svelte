@@ -2,9 +2,11 @@
 	import { onDestroy } from 'svelte';
 	import { YOU } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { gameCallOf } from './game-call.svelte.ts';
+	import { Loudspeaker } from './loudspeaker.ts';
 	import { OwnPicture } from './own-picture.ts';
 	import { SpeakingMeter } from './speaking.ts';
-	import type { VoiceCall } from './voice-call.svelte.ts';
+	import type { RemoteMedia, VoiceCall } from './voice-call.svelte.ts';
 
 	/**
 	 * Everyone's voice in the call, played once for the whole game screen: mounted beside the
@@ -49,11 +51,21 @@
 	});
 	onDestroy(() => meter.stop());
 
-	/** Started by the call's keeper, which knows when the browser holds sound back for a tap. */
-	function play(stream: MediaStream) {
+	const gameCall = gameCallOf();
+	const loudspeaker = new Loudspeaker();
+	onDestroy(() => loudspeaker.stop());
+
+	/**
+	 * Started by the call's keeper, which knows when the browser holds sound back for a tap, at
+	 * the volume this device has set for them (VolumeList).
+	 */
+	function play({ stream, speaker }: RemoteMedia) {
 		return (audio: HTMLAudioElement) => {
 			const release = call.keeper.play(audio, stream);
+			const voice = loudspeaker.add(audio, stream);
+			$effect(() => voice.at(gameCall?.volumes?.of(speaker) ?? 1));
 			return () => {
+				voice.stop();
 				release();
 				audio.srcObject = null;
 			};
@@ -62,5 +74,5 @@
 </script>
 
 {#each voices as media (media.mid)}
-	<audio autoplay {@attach play(media.stream)}></audio>
+	<audio autoplay {@attach play(media)}></audio>
 {/each}

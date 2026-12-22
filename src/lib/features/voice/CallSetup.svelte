@@ -5,6 +5,8 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import CallControls from './CallControls.svelte';
 	import CallHealth from './CallHealth.svelte';
+	import TalkChoice from './TalkChoice.svelte';
+	import VolumeList from './VolumeList.svelte';
 	import { callSettings } from './call-settings.svelte.ts';
 	import type { GameCall } from './game-call.svelte.ts';
 
@@ -13,7 +15,8 @@
 	 * on or off, which microphone and camera, a sound check, and what is wrong with how to fix
 	 * it. It opens by itself once, before this device's first call, so the browser's question
 	 * about the microphone never comes out of nowhere; closing it any way joins the call. After
-	 * that the cog on your own face opens it (OwnFace). Mounted once, beside the screen.
+	 * that the cog on your own face opens it (OwnFace), with how loud everyone else is here.
+	 * Mounted once, beside the screen.
 	 *
 	 * Signing and captions are each person's own choice too (Trevor, 2026-12-22: "enabled per
 	 * user"): I sign, reading captions, and letting your own voice be captioned. Captions need a
@@ -49,6 +52,7 @@
 		<div class="setup" data-testid="call-setup">
 			<CallHealth keeper={call.keeper} callProblem={call.problem}>
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
+				{#snippet talk()}<TalkChoice talk={gameCall.talk} />{/snippet}
 			</CallHealth>
 			<div class="own">
 				<Toggle
@@ -72,6 +76,9 @@
 					/>
 				{/if}
 			</div>
+			{#if call.status === 'in' && gameCall.volumes}
+				<VolumeList {call} volumes={gameCall.volumes} />
+			{/if}
 		</div>
 		{#snippet actions()}
 			<ModalActions

@@ -1,6 +1,7 @@
 /**
  * How this device takes part in a game's call, kept in this browser only: where the faces
- * show, how big and in what frame, and whether its microphone and camera start on.
+ * show, how big and in what frame, whether its microphone and camera start on, and whether it
+ * is heard all the time or only while a key or button is held.
  */
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
@@ -29,6 +30,12 @@ export type FaceSize = (typeof FACE_SIZES)[number];
 export const FACE_SHAPES = ['circle', 'square', 'video'] as const;
 export type FaceShape = (typeof FACE_SHAPES)[number];
 
+/** The key held to talk: `code` is its place on the keyboard, `label` what is printed on it. */
+export interface TalkKey {
+	code: string;
+	label: string;
+}
+
 export interface CallSettings {
 	/** Faces on the seats unless picked otherwise (Trevor's pick, 2026-12-17: "A"). */
 	view: CameraView;
@@ -46,6 +53,9 @@ export interface CallSettings {
 	captionMe: boolean;
 	/** Its owner signs, so their picture never slows while their microphone is quiet. */
 	signs: boolean;
+	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
+	talk: 'open' | 'push';
+	talkKey: TalkKey;
 }
 
 const DEFAULTS: CallSettings = {
@@ -57,8 +67,17 @@ const DEFAULTS: CallSettings = {
 	ready: false,
 	captions: false,
 	captionMe: false,
-	signs: false
+	signs: false,
+	talk: 'open',
+	talkKey: { code: 'KeyV', label: 'V' }
 };
+
+function parseKey(raw: unknown): TalkKey {
+	const { code, label } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+	return typeof code === 'string' && typeof label === 'string' && code && label
+		? { code, label }
+		: DEFAULTS.talkKey;
+}
 
 function parse(raw: unknown): CallSettings {
 	const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -71,7 +90,9 @@ function parse(raw: unknown): CallSettings {
 		ready: stored.ready === true,
 		captions: stored.captions === true,
 		captionMe: stored.captionMe === true,
-		signs: stored.signs === true
+		signs: stored.signs === true,
+		talk: stored.talk === 'push' ? 'push' : 'open',
+		talkKey: parseKey(stored.talkKey)
 	};
 }
 

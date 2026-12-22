@@ -36,8 +36,9 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -101,6 +102,8 @@
 
 	/** This phone's call in the room, for its captions. */
 	const gameCall = gameCallOf();
+	/** Push to talk in this game's call, held from the bar on a phone. */
+	const talk = gameCall?.talk;
 
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const me = $derived(joinedRoom.player?.view?.me.name);
@@ -214,6 +217,7 @@
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
 		foot={gameCall?.captioned && !inDialog ? captions : undefined}
+		barMiddle={talk?.inBar ? talkButton : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -245,6 +249,8 @@
 </div>
 
 {#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
+{#snippet talkButton()}{#if talk}<TalkButton {talk} />{/if}{/snippet}
+
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
 		<SubjectPane
