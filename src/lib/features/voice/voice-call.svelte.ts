@@ -23,7 +23,12 @@ import type {
 } from '#lib/core/sync/room-voice-moderation.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
-import { detectLocalVideoCodecCapabilities, setVideoCodecPreference, type VideoCodec } from '#lib/core/sync/room-voice-codecs.ts';
+import {
+	assessLocalVideoCodecCapabilities,
+	detectLocalVideoCodecCapabilities,
+	setVideoCodecPreference,
+	type VideoCodec
+} from '#lib/core/sync/room-voice-codecs.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -76,6 +81,8 @@ const PICTURES = [
 ] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
 const VOICE_BITRATE = 20_000;
+/** The largest simulcast layer; preflight this concrete realtime encoder workload. */
+const VIDEO_ENCODER_PROFILE = { width: 640, height: 480, bitrate: 500_000, framerate: 15 } as const;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
 
@@ -233,7 +240,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
-			opened: () => this.#send({ type: 'voice-ready', codecs: detectLocalVideoCodecCapabilities() })
+			opened: () => {
+				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE).then((codecs) => {
+					this.#send({ type: 'voice-ready', codecs });
+				});
+			}
 		});
 	}
 
