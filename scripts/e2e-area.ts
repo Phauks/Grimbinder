@@ -30,6 +30,11 @@ export function playwrightArgs(area: E2eArea, part: string | undefined, rest: st
 	return ['playwright', 'test', ...files, ...shard, ...rest];
 }
 
+/** The environment an area's app is built in: as one file, unless the area needs the real build. */
+export function buildEnv(area: E2eArea): { E2E_ONE_FILE?: string } {
+	return area.splitBuild ? {} : { E2E_ONE_FILE: '1' };
+}
+
 /** Why a changed file runs the areas it does. */
 export type AreaReason = { file: string; areas: string[] | 'all' };
 
@@ -103,6 +108,9 @@ if (process.argv.includes('--run')) {
 	const area = areaById(args[0]);
 	const part = args[1] && /^\d+\/\d+$/.test(args[1]) ? args[1] : undefined;
 	const rest = args.slice(part ? 2 : 1);
-	const result = spawnSync('npx', playwrightArgs(area, part, rest), { stdio: 'inherit' });
+	const result = spawnSync('npx', playwrightArgs(area, part, rest), {
+		stdio: 'inherit',
+		env: { ...process.env, ...buildEnv(area) }
+	});
 	process.exit(result.status ?? 1);
 }

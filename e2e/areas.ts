@@ -22,6 +22,12 @@ export type E2eArea = {
 	files: string[];
 	/** Folders in src/lib/features/ whose changes run this area. */
 	features: string[];
+	/**
+	 * Tests the app split into files, as it is deployed; the other areas test it built as one file,
+	 * which opens twice as fast (vite.config.ts). For the area that opens every route and checks
+	 * how the app's files load: offline, updates and a build whose files are gone.
+	 */
+	splitBuild?: true;
 };
 
 export const E2E_AREAS: E2eArea[] = [
@@ -224,6 +230,7 @@ export const E2E_AREAS: E2eArea[] = [
 		id: 'app',
 		name: 'App, settings and theme',
 		jobs: 1,
+		splitBuild: true,
 		files: [
 			'animations.e2e.ts',
 			'app.e2e.ts',

@@ -4,6 +4,7 @@ import { E2E_AREAS } from '../e2e/areas.ts';
 import {
 	areaById,
 	areasForFile,
+	buildEnv,
 	matrix,
 	plannedAreas,
 	planSummary,
@@ -98,6 +99,11 @@ describe('e2e areas', () => {
 		expect(playwrightArgs(areaById('day'), '1/1', []).some((a) => a.startsWith('--shard'))).toBe(
 			false
 		);
+	});
+
+	it('tests the app split into files, as deployed, where the files themselves are tested', () => {
+		expect(buildEnv(areaById('app'))).toEqual({});
+		expect(buildEnv(areaById('rooms'))).toEqual({ E2E_ONE_FILE: '1' });
 	});
 
 	it('refuses an unknown area', () => {
