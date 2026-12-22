@@ -25,8 +25,6 @@ export const showcase = {
 		'Players raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': '{demon_one} bluffs',
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
-	'showcase.bluffs': 'Demon bluffs',
-	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
