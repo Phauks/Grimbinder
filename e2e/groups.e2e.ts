@@ -70,6 +70,10 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await annRow.getByRole('button', { name: 'Open' }).tap();
 	const requests = ann.page.getByTestId('group-requests').getByRole('listitem');
 	await expect(requests).toContainText(bob.username);
+	// Counted beside Groups in the owner's menu.
+	const count = (await theMenu(ann.page)).getByTestId('group-requests-count');
+	await expect(count).toHaveText('1');
+	await ann.page.keyboard.press('Escape');
 	await requests.getByRole('button', { name: 'Approve' }).tap();
 	await expect(ann.page.getByTestId('group-requests-none')).toBeVisible();
 	const members = ann.page.getByTestId('group-members').getByRole('listitem');

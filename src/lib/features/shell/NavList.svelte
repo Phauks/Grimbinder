@@ -18,6 +18,7 @@
 		APP_ITEMS,
 		FRIENDS_ITEM,
 		GAME_HISTORY_ITEM,
+		GROUPS_ITEM,
 		HISTORY_ITEM,
 		HOME_ITEM,
 		isCurrent,
@@ -105,10 +106,15 @@
 			<!-- Each destination's own icon, never the Profile's character (Trevor, 2026-10-30). -->
 			<Icon name={item.icon} />
 			<span>{label(item.label)}</span>
-			<!-- Friend requests and game invites waiting for an answer (plan F1, F4). -->
+			<!-- Everything waiting for an answer: on Friends its Waiting for you card (plan F1, F4,
+			     F9), on Groups the requests to join this account's own groups (plan M119). -->
 			{#if item === FRIENDS_ITEM && friends.waiting > 0}<CountBadge
 					count={friends.waiting}
 					testid="friend-requests-count"
+				/>{/if}
+			{#if item === GROUPS_ITEM && friends.groupRequests > 0}<CountBadge
+					count={friends.groupRequests}
+					testid="group-requests-count"
 				/>{/if}
 		</a>
 	</li>

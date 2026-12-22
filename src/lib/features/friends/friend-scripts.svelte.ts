@@ -5,6 +5,7 @@
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
+import { friends } from './friends.svelte.ts';
 import {
 	DISMISS_SCRIPT_API,
 	FRIEND_SCRIPTS_API,
@@ -28,7 +29,9 @@ async function update(load: () => Promise<FriendScriptsResponse>): Promise<void>
 	const started = generation;
 	try {
 		const next = await load();
-		if (started === generation) data = next;
+		if (started !== generation) return;
+		data = next;
+		friends.count({ scripts: next.inbox.length });
 	} catch (e) {
 		if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
 		throw e;
