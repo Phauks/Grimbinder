@@ -916,11 +916,11 @@
 {#if !watching}
 	<!-- Sounds for the Storyteller's actions (plan U7). -->
 	<BoardActionSounds
-		now={{
-			phase: phaseNow.kind,
-			executions: game.today.entries.filter((entry) => entry.kind === 'execution').length,
-			ended: !!ended
-		}}
+		{game}
+		{characters}
+		phase={phaseNow.kind}
+		{ended}
+		lookingBack={grimoire.open.viewOnly}
 	/>
 	<SoundboardLink />
 	<SessionDialogs />
