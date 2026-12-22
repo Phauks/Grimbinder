@@ -30,12 +30,7 @@ import {
 	type RemoteTracks
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
-import {
-	spectatorsMay,
-	type MediaKind,
-	type VoicePhase,
-	type VoiceView
-} from '#lib/core/sync/room-voice.ts';
+import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
@@ -719,12 +714,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				);
 				this.seats = message.seats ?? {};
 				const before = this.maySend;
-				const seated = this.#role === 'host' || (message.you ?? '') in this.seats;
-				const may = (kind: MediaKind) =>
-					seated || (!!message.view && spectatorsMay(message.view.communication, kind));
-				const [voice, video] = [!message.noVoice && may('audio'), !message.noVideo && may('video')];
-				this.#carry('audio', () => (this.voiceOn = media && voice));
-				this.#carry('video', () => (this.videoOn = media && video));
+				const may = (kind: MediaKind) => media && !message.cantSend?.includes(kind);
+				this.#carry('audio', () => (this.voiceOn = may('audio') && !message.noVoice));
+				this.#carry('video', () => (this.videoOn = may('video') && !message.noVideo));
 				// Listening only, and may send now (they took a seat): in again with their microphone.
 				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);

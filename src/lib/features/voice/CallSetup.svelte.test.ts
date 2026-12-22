@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { callSettings } from './call-settings.svelte.ts';
 import CallSetupTest from './CallSetup.test-support.svelte';
-import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
+import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
@@ -22,16 +22,15 @@ function room() {
 	return {
 		sent,
 		socket,
-		/** The call is on, with this device's person in a seat or watching. */
-		start(seated = true) {
+		/** The call is on; a spectator who only listens may send neither. */
+		start(cantSend: MediaKind[] = []) {
 			receive({ type: 'voice-ice', iceServers: [] });
 			receive({
 				type: 'voice-view',
 				on: true,
-				view: { here: 'town', rooms: [], communication: DEFAULT_COMMUNICATION },
+				view: { here: 'town', rooms: [], communication: {} },
 				names: {},
-				you: 'ann',
-				seats: seated ? { ann: 'seat-1' } : {}
+				cantSend
 			});
 		}
 	};
@@ -64,7 +63,7 @@ describe('voice and video set-up', () => {
 		callSettings.update({ ready: false });
 		const { sent, socket, start } = room();
 		const screen = render(CallSetupTest, { socket });
-		start(false);
+		start(['audio', 'video']);
 		await expect.poll(() => joins(sent)).toBe(1);
 		await expect.element(screen.getByTestId('call-setup')).not.toBeInTheDocument();
 		expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();

@@ -32,7 +32,7 @@ beforeEach(async () => {
 	talk = new PushToTalk(() => call);
 	unlisten = talk.listen();
 	say({ type: 'voice-ice', iceServers: [] } satisfies VoiceServerMessage);
-	say({ type: 'voice-view', on: true, names: {}, you: 'me', seats: { me: 'seat-1' } });
+	say({ type: 'voice-view', on: true, names: {}, you: 'me' });
 });
 afterEach(() => {
 	unlisten();

@@ -107,7 +107,7 @@ interface Join {
 	tracks: { mid: string; name: string; kind: string }[];
 }
 
-/** Joins the call of a pretend room, in a seat, with the camera on; what the phone sent to join. */
+/** Joins the call of a pretend room with the camera on; what the phone sent to join. */
 async function joinWithCamera(page: Page): Promise<Join> {
 	const joined = new Promise<Join>((resolve) => {
 		void page.routeWebSocket(/\/api\/room\//, (ws) => {
@@ -115,9 +115,7 @@ async function joinWithCamera(page: Page): Promise<Join> {
 				const message = JSON.parse(String(raw)) as { type: string } & Join;
 				if (message.type === 'voice-ready') {
 					ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-					// In a seat: a spectator sends nothing unless the game says so.
-					const you = { you: 'me', seats: { me: 'seat-1' } };
-					ws.send(JSON.stringify({ type: 'voice-view', on: true, names: {}, ...you }));
+					ws.send(JSON.stringify({ type: 'voice-view', on: true, names: {}, you: 'me' }));
 				}
 				if (message.type === 'voice-join') resolve(message);
 			});

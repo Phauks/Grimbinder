@@ -194,6 +194,17 @@ export function spectatorsMay(
 	return channel === 'video' ? rules.spectatorVideo : rules.spectatorVoice;
 }
 
+/** What `who` may not send in this call: a spectator's voice or video the game leaves out. */
+export function cantSend(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	who: string
+): MediaKind[] {
+	if (who === STORYTELLER || seatedOf(members, who)) return [];
+	const rules = communicationOf(voice);
+	return (['audio', 'video'] as const).filter((kind) => !spectatorsMay(rules, kind));
+}
+
 /**
  * Whether `listener` gets what `speaker` says on `channel` in the current phase. Nobody gets
  * their own. The Storyteller's call comes first: those in it get only each other and the

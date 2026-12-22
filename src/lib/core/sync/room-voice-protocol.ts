@@ -14,7 +14,7 @@ import {
 } from './room-chat.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { PublishedTrack } from './room-voice-pulls.ts';
-import type { CallPart, Communication, VoicePhase, VoiceView } from './room-voice.ts';
+import type { CallPart, Communication, MediaKind, VoicePhase, VoiceView } from './room-voice.ts';
 import { cleanVocabulary, type TranscriptLine } from '../transcribe/transcriber.ts';
 
 /** A track this device publishes on its connection: where (`mid`), its name and kind. */
@@ -166,6 +166,8 @@ export type VoiceServerMessage =
 			noVoice?: true;
 			noVideo?: true;
 			noChat?: true;
+			/** What this device may not send, as a spectator who only listens or watches. */
+			cantSend?: MediaKind[];
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */

@@ -13,6 +13,7 @@ import {
 	setMovementLocked,
 	STORYTELLER,
 	switchCall,
+	cantSend,
 	closeRoom,
 	lockRoom,
 	moveTo,
@@ -146,6 +147,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 		const view = voiceView(voice, roster, speaker);
 		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
 		const privateTo = messageable(voice, roster, speaker, everyone);
+		const unsent = cantSend(voice, roster, speaker);
 		send(ws, {
 			type: 'voice-view',
 			on: true,
@@ -158,6 +160,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),
+			...(unsent.length > 0 && { cantSend: unsent }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo })
 		});

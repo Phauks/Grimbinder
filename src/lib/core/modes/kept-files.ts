@@ -89,9 +89,12 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
 	// read unchanged.
 	35: (file) => file,
-	// 37 let a game say whether spectators talk and show their cameras. Before it they never did,
+	// 37 added the `extraExecutions` part, `execution.insteadOf` "anyone" and `becomes.into`
+	// "carrier-character": older files read unchanged.
+	36: (file) => file,
+	// 38 let a game say whether spectators talk and show their cameras. Before it they never did,
 	// so a file that sets how people talk online keeps them listening.
-	36: (file) =>
+	37: (file) =>
 		isObject(file.game) && isObject(file.game.communication)
 			? {
 					...file,
