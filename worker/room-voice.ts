@@ -658,7 +658,8 @@ async function voiceStep(
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
 				if (message.mirrored) tellMirrors(ctx, state);
 				// Someone joining after cameras went off is told too.
-				if (budget.level === 'audio-only') send(ws, { type: 'voice-cameras-off' });
+				if (budget.level === 'audio-only' || budget.level === 'unknown')
+					send(ws, { type: 'voice-cameras-off' });
 				await syncAll(host, sfu, room);
 				return;
 			}
