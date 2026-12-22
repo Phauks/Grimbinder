@@ -78,13 +78,16 @@ export const DEFAULT_SORT: WorkshopSort = { column: 'downloads', descending: tru
 /**
  * Tapping a header: a new column starts the way people want it most (numbers and dates
  * biggest or newest first, names A to Z), a second tap turns it round, a third goes back to
- * most downloaded.
+ * the order the list starts in (undefined).
  */
-export function nextWorkshopSort(current: WorkshopSort, column: WorkshopSortColumn): WorkshopSort {
+export function nextWorkshopSort(
+	current: WorkshopSort | undefined,
+	column: WorkshopSortColumn
+): WorkshopSort | undefined {
 	const first = column !== 'name';
-	if (current.column !== column) return { column, descending: first };
+	if (current?.column !== column) return { column, descending: first };
 	if (current.descending === first) return { column, descending: !first };
-	return DEFAULT_SORT;
+	return undefined;
 }
 
 function sortValue(item: WorkshopItem, column: WorkshopSortColumn): number | string {

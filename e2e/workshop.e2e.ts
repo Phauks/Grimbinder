@@ -1241,3 +1241,31 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 	await page.goto(`/workshop/${ids[1]}`);
 	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
+
+// Charts (Trevor, 2026-12-18, menu option A): the items ranked one way, narrowed by kind and game;
+// a header sorts the chart another way, and another chart starts from its own order.
+test('Charts rank the items, narrowed by kind and game', async ({ browser }) => {
+	const author = await signedIn(browser, 'chartist');
+	const ids: string[] = [];
+	for (const [id, name] of [
+		['chart-loved', 'Chart Loved'],
+		['chart-taken', 'Chart Taken']
+	]) {
+		ids.push((await post(author.page, '/api/workshop/publish', quietRule(id, name, []))).body.id);
+	}
+	const { page } = await signedIn(browser, 'chartfan');
+	await post(page, `/api/workshop/items/${ids[0]}/favourite`, { on: true });
+	for (let i = 0; i < 2; i++) await post(page, `/api/workshop/items/${ids[1]}/download`);
+
+	await page.goto('/workshop/charts');
+	const rows = page.getByTestId('workshop-table').getByRole('link', { name: /^Chart / });
+	await expect(rows).toHaveText([/^Chart Loved/, /^Chart Taken/]);
+	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most downloaded');
+	await expect(rows).toHaveText([/^Chart Taken/, /^Chart Loved/]);
+	await page.getByRole('button', { name: 'Name' }).tap();
+	await expect(rows).toHaveText([/^Chart Loved/, /^Chart Taken/]);
+	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Newest');
+	await expect(rows).toHaveText([/^Chart Taken/, /^Chart Loved/]);
+	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
+	await expect(rows).toHaveCount(0);
+});

@@ -91,6 +91,8 @@ export const showcase = {
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
+	'showcase.charts': 'Charts',
+	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',

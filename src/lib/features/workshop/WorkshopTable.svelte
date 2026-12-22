@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { chartItems, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 	import {
 		DEFAULT_SORT,
 		filterItems,
@@ -33,11 +34,18 @@
 		 * went; Search's own list when left out.
 		 */
 		source?: Pick<typeof workshopList, 'items' | 'status' | 'error'>;
+		/** Ranks the items as this chart does (Charts, Categories) until a header is tapped. */
+		chart?: WorkshopChart;
 	}
-	let { filter, source }: Props = $props();
+	let { filter, source, chart }: Props = $props();
 	const list = $derived(source ?? workshopList);
 
-	let sort = $state<WorkshopSort>(DEFAULT_SORT);
+	/** The header tapped, or undefined for the order the list starts in; another chart starts over. */
+	let picked = $derived.by<WorkshopSort | undefined>(() => {
+		void chart;
+		return undefined;
+	});
+	const sort = $derived(picked ?? (chart ? undefined : DEFAULT_SORT));
 
 	onMount(() => {
 		// The games' names come from Search's list, so it loads for other items too.
@@ -45,7 +53,9 @@
 	});
 
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
-	const rows = $derived(sortItems(filterItems(list.items, filter, name), sort));
+	const matches = $derived(filterItems(list.items, filter, name));
+	const ranked = $derived(chart ? chartItems(matches, chart, Date.now()) : matches);
+	const rows = $derived(sort ? sortItems(ranked, sort) : ranked);
 
 	/**
 	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
@@ -112,10 +122,12 @@
 		}
 	]);
 
-	const tableSort = $derived<DataSort<WorkshopSortColumn>>({
-		column: sort.column,
-		direction: sort.descending ? 'descending' : 'ascending'
-	});
+	const tableSort = $derived<DataSort<WorkshopSortColumn> | undefined>(
+		sort && {
+			column: sort.column,
+			direction: sort.descending ? 'descending' : 'ascending'
+		}
+	);
 
 	const empty = $derived(
 		list.status === 'failed'
@@ -133,7 +145,7 @@
 		{rows}
 		key={(i) => i.id}
 		sort={tableSort}
-		onSort={(column) => (sort = nextWorkshopSort(sort, column))}
+		onSort={(column) => (picked = nextWorkshopSort(sort, column))}
 		narrow="hide"
 		fit="container"
 		hideKey="workshop"
