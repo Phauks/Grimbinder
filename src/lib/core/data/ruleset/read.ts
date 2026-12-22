@@ -5,6 +5,7 @@
  * mode reader does, so a file can be fixed in one go.
  */
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
+import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
@@ -140,8 +141,8 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
 
 /**
- * `raw` as a bundled game file (`botc.json`): its id, name, version, source and optional about,
- * then its parts.
+ * `raw` as a bundled game file (`botc.json`), or as a game a script carries: its id, name,
+ * version, source and optional about and info token cards, then its parts.
  */
 export function readGame(raw: unknown): GameRead {
 	const issues = new Issues();
@@ -149,7 +150,7 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { id, name, version, source, about, categories, ...rest } = raw;
+	const { id, name, version, source, about, categories, infoTokens, ...rest } = raw;
 	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
 		// A game of one's own may have no page for its rules: its source is empty.
@@ -167,6 +168,7 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
 	const listed = readCategories(categories, 'categories', issues);
+	const cards = readCards(infoTokens, 'infoTokens', issues);
 	const parts = readGameParts(rest, '', issues, true);
 	return parts && listed && issues.list.length === 0
 		? {
@@ -174,6 +176,7 @@ export function readGame(raw: unknown): GameRead {
 				ruleset: {
 					...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source' | 'about'>),
 					categories: listed,
+					...(cards.length ? { infoTokens: cards } : {}),
 					...parts
 				}
 			}

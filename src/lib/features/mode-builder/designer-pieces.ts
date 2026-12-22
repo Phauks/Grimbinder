@@ -1,8 +1,9 @@
 import type { Component } from 'svelte';
 import {
 	buildParts,
+	CONTENT_FIELDS,
 	GAME_GUIDE_SECTIONS,
-	splitIssue,
+	type ContentField,
 	type GuideSection
 } from '#lib/core/modes/index.ts';
 import { modeLabel } from '#lib/features/modes/labels.ts';
@@ -12,6 +13,9 @@ import type { Designer } from './designer.svelte.ts';
 import DetailsPiece from './DetailsPiece.svelte';
 import PartPiece from './PartPiece.svelte';
 import TestsPiece from './TestsPiece.svelte';
+import GameCardsPiece from './contents/GameCardsPiece.svelte';
+import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
+import GameScriptsPiece from './contents/GameScriptsPiece.svelte';
 
 /**
  * The Game designer is a list of pieces (Trevor, 2026-12-18: "Design modular so pieces can be
@@ -35,6 +39,10 @@ export interface DesignerSection {
 	part?: GuideSection;
 	/** How many of something pass, shown "4 of 5" (a game's tests). */
 	tally?: { count: number; total: number };
+	/** How many of something the game holds. */
+	held?: number;
+	/** Its settings are the file's own words and keys, shown in the coding font. */
+	code?: boolean;
 }
 
 export interface PieceProps {
@@ -46,7 +54,7 @@ export interface DesignerPiece {
 	/** `data-testid="mode-builder-group-<id>"` on its heading. */
 	id: string;
 	/** Its heading in the nav and the editor; none for a piece of one section. */
-	heading?: (designer: Designer) => string;
+	heading?: (designer: Designer) => string | undefined;
 	sections: (designer: Designer) => DesignerSection[];
 	component: Component<PieceProps>;
 }
@@ -57,7 +65,7 @@ const PART_ICONS: Record<string, IconSlot> = {
 	types: 'tag',
 	alignments: 'alignment',
 	setup: 'deal',
-	scripts: 'script',
+	scripts: 'deal',
 	day: 'day',
 	nominations: 'nominator',
 	death: 'dead',
@@ -97,6 +105,7 @@ function partSections(
 		label: modeLabel('part', part.part),
 		icon: partIcon(part.part),
 		problems: designer.problemsIn(part.part, root),
+		code: true,
 		changed:
 			root === 'game'
 				? !!designer.baseGame && part.part in designer.gameParts
@@ -107,6 +116,28 @@ function partSections(
 
 const groups = buildParts();
 
+const CONTENT_PATHS = CONTENT_FIELDS.flatMap((field) => [`${field}[`, `${field}:`]);
+
+/** One kind of thing a game holds; no section in a mode or rule. */
+function contentSection(
+	designer: Designer,
+	field: ContentField,
+	label: 'characters' | 'scripts' | 'cards',
+	icon: IconSlot,
+	held: number
+): DesignerSection[] {
+	if (designer.kind !== 'game') return [];
+	return [
+		{
+			id: field,
+			label: t(`modes.contents.${label}`),
+			icon,
+			problems: countIn(designer, [`${field}[`, `${field}:`]),
+			held
+		}
+	];
+}
+
 export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 	{
 		id: 'details',
@@ -115,10 +146,29 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				id: 'details',
 				label: t('modes.builder.details'),
 				icon: 'edit',
-				problems: d.shownIssues.length - countIn(d, ['setup.', 'game.'])
+				code: true,
+				problems: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...CONTENT_PATHS])
 			}
 		],
 		component: DetailsPiece
+	},
+	{
+		// What a game of its own holds (Trevor, 2026-12-18); a mode or rule changes a game, so it
+		// holds nothing.
+		id: 'characters',
+		heading: (d) => (d.kind === 'game' ? t('modes.contents.heading') : undefined),
+		sections: (d) => contentSection(d, 'characters', 'characters', 'players', d.characters.length),
+		component: GameCharactersPiece
+	},
+	{
+		id: 'scripts',
+		sections: (d) => contentSection(d, 'scripts', 'scripts', 'script', d.scripts.length),
+		component: GameScriptsPiece
+	},
+	{
+		id: 'info-tokens',
+		sections: (d) => contentSection(d, 'infoTokens', 'cards', 'info', d.cards.length),
+		component: GameCardsPiece
 	},
 	{
 		id: 'game',
@@ -149,6 +199,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				id: 'tests',
 				label: t('modes.tests.title'),
 				icon: 'check',
+				code: true,
 				problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
 				...(d.results
 					? {
@@ -169,8 +220,5 @@ export const SETUP_PARTS: readonly GuideSection[] = [...groups.any, ...groups.wh
 
 /** How many of the shown problems are under one of these paths. */
 function countIn(designer: Designer, prefixes: readonly string[]): number {
-	return designer.shownIssues.filter((i) => {
-		const { path } = splitIssue(i);
-		return prefixes.some((p) => path.startsWith(p));
-	}).length;
+	return designer.shownIssues.filter((i) => prefixes.some((p) => i.startsWith(p))).length;
 }

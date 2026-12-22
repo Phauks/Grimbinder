@@ -80,7 +80,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 32 added a special rule's optional `group` and `token` (M103): older files read unchanged.
 	31: (file) => file,
 	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
-	32: (file) => file
+	32: (file) => file,
+	// 34 let a game hold characters, scripts and info tokens (M136): older files read unchanged.
+	33: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

@@ -3,7 +3,7 @@
  * the first row, above Host): the bundled games, then the games played on their own screen with
  * no script (`table-games.ts`), then the games made on this device in the Mode builder (Trevor,
  * 2026-12-17: one builder makes games and modes). A game's scripts are the collections whose scripts play it
- * (`collectionGame`); a game of one's own has none, so it plays a saved script.
+ * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -12,14 +12,17 @@ import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
-import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
+import {
+	collectionChoices,
+	OWN_GAME,
+	ownGameFile,
+	ownGameScripts,
+	type ScriptChoice
+} from './script-choices.svelte.ts';
 import { FAMILY_CATEGORY, TABLE_GAMES, tableGame } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
 export const isScriptless = (game: string): boolean => tableGame(game) !== undefined;
-
-/** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
-const OWN = 'own:';
 
 /** One game New game can start, with the categories it is listed under. */
 interface ListedGame {
@@ -38,7 +41,7 @@ function listedGames(): ListedGame[] {
 			categories: [t(FAMILY_CATEGORY[game.family])]
 		})),
 		...customGames.list.map((g) => ({
-			value: `${OWN}${g.id}`,
+			value: `${OWN_GAME}${g.id}`,
 			label: t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
@@ -118,19 +121,19 @@ export function gameVersions(game: string): { value: string; label: string }[] {
 
 /** The id of the game of one's own a Game drop-down value names; undefined for any other. */
 export function ownGameIdOf(choice: string): string | undefined {
-	return choice.startsWith(OWN) ? choice.slice(OWN.length) : undefined;
+	return choice.startsWith(OWN_GAME) ? choice.slice(OWN_GAME.length) : undefined;
 }
 
 /** The game of one's own a Game drop-down value names, as the ruleset its scripts carry. */
 export function ownGameOf(choice: string): Ruleset | undefined {
-	if (!choice.startsWith(OWN)) return undefined;
-	const id = choice.slice(OWN.length);
-	const file = customGames.list.find((g) => g.id === id);
+	const file = ownGameFile(choice);
 	return file ? gameFileRuleset(file) : undefined;
 }
 
-/** The game a script choice plays: its collection's, else Blood on the Clocktower. */
+/** The game a script choice plays: its own game's or collection's, else Blood on the Clocktower. */
 export function gameOfChoice(choice: ScriptChoice): string {
+	const own = ownGameFile(choice);
+	if (own) return `${OWN_GAME}${own.id}`;
 	const found = SCRIPT_COLLECTIONS.find(
 		(c) =>
 			'scripts' in c &&
@@ -142,6 +145,8 @@ export function gameOfChoice(choice: ScriptChoice): string {
 /** The first script a game offers, chosen when the game is picked. */
 export function firstChoiceOf(game: string): ScriptChoice | undefined {
 	if (game === 'botc') return 'tb';
+	const own = ownGameFile(game);
+	if (own) return ownGameScripts(own)[0]?.value;
 	const collection = SCRIPT_COLLECTIONS.find((c) => collectionGame(c) === game);
 	if (!collection || !('scripts' in collection)) return undefined;
 	const values = new Set(collectionChoices().map((o) => o.value));

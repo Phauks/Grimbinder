@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Character } from '#lib/core/data/index.ts';
+	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -18,6 +20,8 @@
 	interface Props {
 		/** The parts as the game plays them (`partsAsPlayed`). */
 		parts: Partial<GameParts>;
+		/** The game's characters, shown on their team's card. */
+		cast?: readonly Character[];
 		/** Game parts the file changes from its game, marked. */
 		changed: ReadonlySet<string>;
 		/** The part whose settings are in view, outlined. */
@@ -33,6 +37,7 @@
 	}
 	let {
 		parts,
+		cast = [],
 		changed,
 		current,
 		onPick,
@@ -53,6 +58,9 @@
 	);
 	const teamTypes = (team: string) =>
 		(parts.types ?? []).filter((type) => type.alignment === team && type.role !== 'rule');
+
+	const castOf = (team: string) =>
+		cast.filter((c) => teamTypes(team).some((type) => type.id === c.type));
 
 	/** A phase's own name without its number (Night {number} is Night). */
 	const phaseTitle = (name: string) => name.replace('{number}', '').replace(/\s+/g, ' ').trim();
@@ -162,6 +170,13 @@
 								</span>
 							{/each}
 						</span>
+						{#if cast.length}
+							<span class="cast" data-testid="flow-cast">
+								{#each castOf(team.id) as character (character.id)}
+									<span class="face"><CharacterPiece template="icon" {character} /></span>
+								{/each}
+							</span>
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -297,6 +312,18 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
+	}
+	.cast {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem;
+	}
+	.face {
+		display: inline-grid;
+		place-items: center;
+		width: 1.7rem;
+		height: 1.7rem;
+		font-size: 1.5rem;
 	}
 	.token-name {
 		font-size: 0.85rem;

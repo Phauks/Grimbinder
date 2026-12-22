@@ -288,6 +288,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
+			'game-contents.e2e.ts',
 			'glossary.e2e.ts',
 			'library.e2e.ts',
 			'library-sync.e2e.ts',

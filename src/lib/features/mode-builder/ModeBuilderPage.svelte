@@ -86,9 +86,9 @@
 	const shownIssues = $derived(designer.shownIssues);
 	const baseGame = $derived(designer.baseGame);
 	const name = $derived(designer.name || t('common.none'));
-	provideBuilderGame(() => baseGame?.id);
+	provideBuilderGame(() => ({ id: baseGame?.id, cast: designer.cast }));
 	// Its characters' types in the game's own words, as on Choose characters.
-	useGameWords(() => (baseGame ? rulesetById(baseGame.id) : undefined));
+	useGameWords(() => (baseGame ? rulesetById(baseGame.id) : designer.ownRuleset));
 
 	/** Every piece's sections, under its heading, in the editor's order. */
 	const groups = $derived(
@@ -413,7 +413,7 @@
 						onProblems={() => (tab = 'output')}
 					/>
 				</div>
-				<div class="settings code-font" bind:this={settingsEl}>
+				<div class="settings" bind:this={settingsEl}>
 					{#each groups as group (group.id)}
 						{#if group.heading}
 							<h2 class="group" data-testid="mode-builder-group-{group.id}">
@@ -421,7 +421,12 @@
 							</h2>
 						{/if}
 						{#each group.sections as section (section.id)}
-							<div class="section" data-section={section.id} tabindex="-1">
+							<div
+								class="section"
+								class:code-font={section.code}
+								data-section={section.id}
+								tabindex="-1"
+							>
 								<group.piece.component {designer} {section} />
 							</div>
 						{/each}
@@ -443,6 +448,7 @@
 					{#if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}
+							cast={designer.cast}
 							changed={changedParts}
 							current={currentPart}
 							onPick={(part) => go(`game.${part}`)}

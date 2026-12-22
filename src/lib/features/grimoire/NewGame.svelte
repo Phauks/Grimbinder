@@ -25,6 +25,8 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import {
 		loadScriptChoice,
+		OWN_GAME,
+		ownGameFile,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
@@ -141,7 +143,9 @@
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
 				const draft = readDraft();
-				if (draft.edition) edition = draft.edition as ScriptChoice;
+				// A game of one's own can be gone since, and its scripts with it.
+				if (draft.edition && (!draft.edition.startsWith(OWN_GAME) || ownGameFile(draft.edition)))
+					edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
 			}
 		}
@@ -223,6 +227,8 @@
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
+		// Another game's own script is no script of this one.
+		else if (ownGameFile(edition)) edition = 'tb';
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();

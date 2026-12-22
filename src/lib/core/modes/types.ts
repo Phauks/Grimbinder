@@ -8,6 +8,7 @@
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 import type { RuleToken } from '#lib/core/model/game-rule.ts';
+import type { GameContents } from './game-contents.ts';
 import type { GameVersion } from './games.ts';
 import type { CAMPAIGN_ENDS, LinkValue, SectionValue } from './setup-spec.ts';
 
@@ -213,11 +214,11 @@ export interface SpecialRule {
 /**
  * A whole game of one's own, made in the Mode builder (Trevor, 2026-12-17: games and modes "are
  * the same", one builder for both): the same header as a mode, its version, and every part of
- * the game (`data/ruleset/parts/`). It may also set setup sections and a rules block, as a mode
- * does. The app labels a file a game when it sets `game` and names no game it changes
+ * the game (`data/ruleset/parts/`), and what it holds: its characters, scripts and info token
+ * cards (`game-contents.ts`). It may also set setup sections and a rules block, as a mode does. The app labels a file a game when it sets `game` and names no game it changes
  * (`fileKind`).
  */
-export interface GameFile {
+export interface GameFile extends GameContents {
 	kind: 'game';
 	format: typeof GAME_MODE_FORMAT;
 	id: string;
