@@ -535,7 +535,7 @@
 	}
 	.import th {
 		text-align: start;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		padding: var(--space-1) var(--space-4) var(--space-1) 0;
 	}
 	.import td {

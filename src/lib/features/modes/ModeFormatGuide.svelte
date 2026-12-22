@@ -259,7 +259,7 @@
 	}
 	.fields th {
 		width: 35%;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 	}
 	.fields th .muted {
 		display: block;
