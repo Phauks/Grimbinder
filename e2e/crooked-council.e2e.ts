@@ -3,9 +3,9 @@ import { addPlayers, chooseGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
 
 /**
- * Secret Hitler on one device passed round the table (Trevor, 2026-12-18: tracks "on the
+ * Crooked Council on one device passed round the table (Trevor, 2026-12-18: tracks "on the
  * board", and several ways to play): New game only picks the game, the players come on its own
- * screen, each player holds to see their role, and a government is elected and passes its
+ * screen, each player holds to see their role, and a council is elected and passes its
  * cards behind the gate that names who holds the device.
  */
 const PLAYERS = ['Ana', 'Ben', 'Cara', 'Dev', 'Eli'];
@@ -14,11 +14,11 @@ interface Saved {
 	game: { roles: string[]; leader: number; phase: string; enacted: Record<string, number> };
 }
 const saved = (page: Page): Promise<Saved> =>
-	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:secret-hitler-shared:v1')!));
+	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:crooked-council-shared:v1')!));
 
 /**
  * The device goes to whoever must act, who says it is them; a player who acts again straight
- * away (a President voting first) keeps it, with no gate. `then` is the control they use next.
+ * away (a Mayor voting first) keeps it, with no gate. `then` is the control they use next.
  */
 async function takeTurn(page: Page, then: string): Promise<void> {
 	const ready = page.getByTestId('election-ready');
@@ -26,16 +26,16 @@ async function takeTurn(page: Page, then: string): Promise<void> {
 	if (await ready.isVisible()) await ready.tap();
 }
 
-test('New game picks Secret Hitler, then a government is elected and enacts a card', async ({
+test('New game picks Crooked Council, then a council is elected and enacts a card', async ({
 	page
 }) => {
 	await page.goto('/new');
-	await chooseGame(page, 'Secret Hitler (Beta)');
+	await chooseGame(page, 'Crooked Council (Beta)');
 	// Nothing but the game on New game (Trevor, 2026-12-18).
 	await expect(page.getByTestId('script-collection')).toHaveCount(0);
 	await expect(page.getByTestId('word-game-players')).toHaveCount(0);
 	await page.getByTestId('table-game-create').tap();
-	await expect(page).toHaveURL(/\/secret-hitler$/);
+	await expect(page).toHaveURL(/\/crooked-council$/);
 	// Each player's own device is the first choice; this table passes one round.
 	await page.getByTestId('election-play-on').getByText('This device, passed round').tap();
 
@@ -46,30 +46,30 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 
 	// The board: every seat round the ring, and both tracks empty.
 	await expectSeatsApart(page, 'table-seat', 5);
-	await expect(page.getByTestId('election-track-fascist')).toContainText('Policy peek');
+	await expect(page.getByTestId('election-track-crooked')).toContainText('Read the drafts');
 
-	// Each player sees their role in turn; Hitler knows the Fascist at 5 players.
+	// Each player sees their role in turn; the Kingpin knows the Outlaw at 5 players.
 	const { game } = await saved(page);
 	for (const [seat, role] of game.roles.entries()) {
 		const hold = page.getByTestId('election-role');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		const card = page.getByTestId('election-role-card');
 		await expect(card).toContainText(
-			role === 'hitler' ? 'Hitler' : role === 'fascist' ? 'Fascist' : 'Liberal'
+			role === 'kingpin' ? 'The Kingpin' : role === 'outlaw' ? 'Outlaw' : 'Settler'
 		);
-		if (role === 'hitler')
-			await expect(card).toContainText(PLAYERS[game.roles.indexOf('fascist')]!);
+		if (role === 'kingpin')
+			await expect(card).toContainText(PLAYERS[game.roles.indexOf('outlaw')]!);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page.getByTestId('election-seen').tap();
 		if (seat < 4)
 			await expect(page.getByTestId('election-your-turn')).toContainText(PLAYERS[seat + 1]!);
 	}
 
-	// The President nominates, behind the gate.
+	// The Mayor nominates, behind the gate.
 	await expect(page.getByTestId('election-your-turn')).toContainText(`I'm ${PLAYERS[game.leader]}`);
 	await takeTurn(page, 'election-nominate');
 	const nominee = (game.leader + 1) % 5;
-	// The President can't choose themselves: only the seats on offer take a tap.
+	// The Mayor can't choose themselves: only the seats on offer take a tap.
 	await expect(page.getByTestId(`table-seat-${game.leader}`)).toBeDisabled();
 	await page.getByTestId(`table-seat-${nominee}`).tap();
 	await page.getByTestId('election-nominate').tap();
@@ -80,7 +80,7 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 		await page.getByTestId('election-yes').tap();
 	}
 
-	// The President discards one of three, the Chancellor enacts one of two.
+	// The Mayor discards one of three, the Sheriff enacts one of two.
 	await takeTurn(page, 'election-discard');
 	await expect(page.getByTestId('election-hand').getByRole('button')).toHaveCount(3);
 	await page.getByTestId('election-card-0').tap();
@@ -91,19 +91,19 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await page.getByTestId('election-enact').tap();
 
 	const after = await saved(page);
-	const enacted = after.game.enacted.liberal === 1 ? 'liberal' : 'fascist';
+	const enacted = after.game.enacted.fair === 1 ? 'fair' : 'crooked';
 	const filled = page.getByTestId(`election-track-${enacted}`).locator('[data-filled]');
 	await expect(filled).toHaveCount(1);
 	await page.getByRole('tab', { name: 'History' }).tap();
 	await expect(page.getByTestId('election-history').locator('li')).toHaveCount(2);
-	await expect(page.getByTestId('election-history')).toContainText('Ja!');
+	await expect(page.getByTestId('election-history')).toContainText('Aye');
 });
 
 /** A phone joins the room from Join game and names itself. */
 async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, name: string) {
 	const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
 	await phone.goto(`/join/${code}`);
-	await expect(phone).toHaveURL(new RegExp(`/secret-hitler#${code}$`));
+	await expect(phone).toHaveURL(new RegExp(`/crooked-council#${code}$`));
 	await joinAs(phone, name);
 	return phone;
 }
@@ -114,12 +114,12 @@ async function joinAs(phone: Page, name: string): Promise<void> {
 	await expect(phone.getByTestId('election-lobby')).toContainText(name);
 }
 
-test('each player plays on their own phone: the room deals and runs a government', async ({
+test('each player plays on their own phone: the room deals and runs a council', async ({
 	page,
 	browser
 }, testInfo) => {
 	test.slow();
-	await page.goto('/secret-hitler');
+	await page.goto('/crooked-council');
 	await page.getByTestId('election-play-on').getByText("Each player's own device").tap();
 	await expect(page.getByTestId('election-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('election-code').textContent())!.replace(/\s/g, '');
@@ -180,11 +180,11 @@ test('each player plays on their own phone: the room deals and runs a government
 	for (const phone of phones) {
 		await expect(phone.getByTestId('election-tracks')).toBeVisible();
 	}
-	const president = await Promise.all(
+	const mayor = await Promise.all(
 		phones.map((p) => p.getByTestId('election-nominate').isVisible())
 	).then((shown) => shown.indexOf(true));
-	expect(president).toBeGreaterThanOrEqual(0);
-	const leader = phones[president]!;
+	expect(mayor).toBeGreaterThanOrEqual(0);
+	const leader = phones[mayor]!;
 	const roles = await Promise.all(
 		phones.map(async (phone) => {
 			const hold = phone.getByTestId('election-role');
@@ -194,24 +194,24 @@ test('each player plays on their own phone: the room deals and runs a government
 			return text ?? '';
 		})
 	);
-	expect(roles.filter((r) => /You are\s*Hitler/.test(r))).toHaveLength(1);
+	expect(roles.filter((r) => /You are\s*The Kingpin/.test(r))).toHaveLength(1);
 
-	// The President nominates; everyone votes on their own phone; the vote shows when all are in.
-	const nominee = (president + 1) % 5;
+	// The Mayor nominates; everyone votes on their own phone; the vote shows when all are in.
+	const nominee = (mayor + 1) % 5;
 	await leader.getByTestId(`table-seat-${nominee}`).tap();
 	await leader.getByTestId('election-nominate').tap();
 	for (const phone of phones) await phone.getByTestId('election-yes').tap();
 
-	// Only the President holds three cards, then only the Chancellor two.
+	// Only the Mayor holds three cards, then only the Sheriff two.
 	await expect(leader.getByTestId('election-hand').getByRole('button')).toHaveCount(3);
 	for (const [i, phone] of phones.entries())
-		if (i !== president) await expect(phone.getByTestId('election-hand')).toHaveCount(0);
+		if (i !== mayor) await expect(phone.getByTestId('election-hand')).toHaveCount(0);
 	await leader.getByTestId('election-card-0').tap();
 	await leader.getByTestId('election-discard').tap();
-	const chancellor = phones[nominee]!;
-	await expect(chancellor.getByTestId('election-hand').getByRole('button')).toHaveCount(2);
-	await chancellor.getByTestId('election-card-0').tap();
-	await chancellor.getByTestId('election-enact').tap();
+	const sheriff = phones[nominee]!;
+	await expect(sheriff.getByTestId('election-hand').getByRole('button')).toHaveCount(2);
+	await sheriff.getByTestId('election-card-0').tap();
+	await sheriff.getByTestId('election-enact').tap();
 
 	// Every phone's tracks show the card enacted.
 	for (const phone of phones)

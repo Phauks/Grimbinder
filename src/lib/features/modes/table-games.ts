@@ -266,7 +266,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy'),
 		onOwnDevices: ownDevices('sounds-fishy')
 	}),
-	election('secret-hitler', () => resolve('/secret-hitler')),
+	election('crooked-council', () => resolve('/crooked-council')),
 	election('avalon', () => resolve('/avalon')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),

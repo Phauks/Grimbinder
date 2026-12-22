@@ -81,7 +81,7 @@
 						{:else if i === track.length - 1}
 							{t('elections.wins', { team: teamName(rules, team) })}
 						{:else}
-							{power ? powerName(power) : ''}
+							{power ? powerName(rules, power) : ''}
 							{#if veto && veto.card === track.card && i === veto.from - 1}
 								<small>{t('elections.vetoOpens')}</small>
 							{/if}

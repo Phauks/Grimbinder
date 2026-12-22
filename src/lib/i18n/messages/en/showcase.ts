@@ -81,9 +81,9 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
-	'showcase.secretHitler': 'Secret Hitler',
-	'showcase.secretHitlerLine':
-		'Elect a government and pass its cards in secret, with the tracks on the board, on everyone’s own device or one passed round.',
+	'showcase.crookedCouncil': 'Crooked Council',
+	'showcase.crookedCouncilLine':
+		'Elect a Mayor and a Sheriff, pass their laws in secret and find the Kingpin, on everyone’s own device or one passed round.',
 	'showcase.avalon': 'Avalon',
 	'showcase.avalonLine':
 		'Approve each quest’s team, play Success or Fail face down, and give the Assassin one chance to name Merlin.',
@@ -170,7 +170,7 @@ export const showcase = {
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
-		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from Crooked Council or Avalon, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

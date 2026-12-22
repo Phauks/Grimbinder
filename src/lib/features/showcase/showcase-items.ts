@@ -227,11 +227,11 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
-				id: 'secret-hitler',
+				id: 'crooked-council',
 				icon: 'players',
-				title: 'showcase.secretHitler',
-				line: 'showcase.secretHitlerLine',
-				target: { page: '/secret-hitler' }
+				title: 'showcase.crookedCouncil',
+				line: 'showcase.crookedCouncilLine',
+				target: { page: '/crooked-council' }
 			},
 			{
 				id: 'avalon',

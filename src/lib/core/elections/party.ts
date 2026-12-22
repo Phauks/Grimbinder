@@ -83,6 +83,6 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 	};
 }
 
-/** Secret Hitler and Avalon in the room (core/party/registry.ts). */
-export const SECRET_HITLER: ElectionParty = electionParty(electionRules('secret-hitler')!);
+/** Crooked Council and Avalon in the room (core/party/registry.ts). */
+export const CROOKED_COUNCIL: ElectionParty = electionParty(electionRules('crooked-council')!);
 export const AVALON: ElectionParty = electionParty(electionRules('avalon')!);

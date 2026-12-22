@@ -28,7 +28,7 @@
  * checks one part of the answer by its path ("0.reminder", "@imp", "-1" for the last item,
  * "length" for a list's length).
  *
- * A game of elections (Secret Hitler, Avalon) and a one night game (One Night, Cheese Thief) use
+ * A game of elections (Crooked Council, Avalon) and a one night game (One Night, Cheese Thief) use
  * the same format with steps and probes of their own, and no script (`elections.ts`,
  * `one-night.ts`).
  */

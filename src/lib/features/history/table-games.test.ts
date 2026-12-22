@@ -36,12 +36,12 @@ const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i
 describe('the games played without a board, as History counts them', () => {
 	it('names every game and its teams in its own words', () => {
 		const ids = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords', 'fake-artist'];
-		for (const id of [...ids, 'one-night', 'cheese-thief', 'secret-hitler']) {
+		for (const id of [...ids, 'one-night', 'cheese-thief', 'crooked-council']) {
 			expect(gameName(id)).not.toBe(id);
 			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
 		}
 		expect(teamName('spyfall', 'spy')).toBe('Spy');
-		expect(teamName('secret-hitler', 'fascist')).toBe('Fascists');
+		expect(teamName('crooked-council', 'outlaw')).toBe('Outlaws');
 		expect(teamSide('imposter', 'imposter')).toBe('evil');
 		expect(teamSide('undercover', 'mr-white')).toBeUndefined();
 	});
@@ -171,21 +171,21 @@ describe('the games played without a board, as History counts them', () => {
 		expect(ended?.seats[0]).toMatchObject({ role: 'thief', team: 'thief', won: true });
 	});
 
-	it('Secret Hitler: the winning team, by each seat’s role', () => {
-		const rules = electionRules('secret-hitler');
-		if (!rules) throw new Error('no Secret Hitler');
+	it('Crooked Council: the winning team, by each seat’s role', () => {
+		const rules = electionRules('crooked-council');
+		if (!rules) throw new Error('no Crooked Council');
 		const game = startGame(rules, players, first);
 		expect(electionResult(game)).toBeUndefined();
 		const ended = electionResult({
 			...game,
 			phase: 'over',
 			round: 6,
-			winner: { team: 'liberal', reason: 'track' }
+			winner: { team: 'settler', reason: 'track' }
 		});
-		expect(ended).toMatchObject({ game: 'secret-hitler', winner: 'liberal', rounds: 6 });
-		const liberals = ended?.seats.filter((s) => s.team === 'liberal') ?? [];
-		expect(liberals.length).toBe(3);
-		expect(liberals.every((s) => s.won && s.roleName === 'Liberal')).toBe(true);
+		expect(ended).toMatchObject({ game: 'crooked-council', winner: 'settler', rounds: 6 });
+		const settlers = ended?.seats.filter((s) => s.team === 'settler') ?? [];
+		expect(settlers.length).toBe(3);
+		expect(settlers.every((s) => s.won && s.roleName === 'Settler')).toBe(true);
 	});
 });
 
