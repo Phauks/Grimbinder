@@ -62,8 +62,11 @@ during a real call using outbound-rtp stats:
 Sample periodically and compare deltas, not lifetime counters. The current pure health helper
 separates `qualityLimitationReason: cpu` from `bandwidth`, and its hysteresis helper requires
 three consecutive CPU-limited samples before recommending a codec downgrade. Missing samples
-reset the streak. This is policy groundwork; the periodic sampler and automatic profile changes
-are not wired yet. First reduce the publishing profile
+reset the streak. The client now samples `RTCPeerConnection.getStats()` every five seconds while
+connected. After three consecutive CPU-limited samples it first reduces simulcast bitrate, frame
+rate, and resolution. If overload persists on VP9/AV1 and VP8 is available, it reports that codec
+as unsuitable; the room removes it from that publisher's send list and renegotiates the next common
+codec. Network-limited samples do not trigger a codec downgrade. First reduce the publishing profile
 (frame rate/resolution/bitrate); if overload persists, request the next codec the room can
 negotiate. A publisher cannot independently change codec while the room is on a single shared
 codec. Per-publisher codec choice becomes possible only with a later multi-codec publication and
