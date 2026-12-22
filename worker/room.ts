@@ -176,6 +176,17 @@ export class Room extends DurableObject<RoomEnv> {
 			(await this.ctx.storage.getAlarm()) ??
 			now;
 		if (idleAt <= now) {
+			const room = await this.load();
+			// Stop every transcription/recording adapter before deleting its durable identifiers.
+			// If Cloudflare cannot confirm closure, keep the room state and retry instead of
+			// orphaning a billable WebSocket stream.
+			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
+			const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+			if (retryAt !== undefined) {
+				await this.ctx.storage.put('room-idle-at', retryAt);
+				await scheduleRoomAlarm(this.ctx);
+				return;
+			}
 			this.broadcastClosed('Room expired');
 			// Its game stopped being played when the room last heard from anyone.
 			await this.forget('expired', idleAt - ROOM_IDLE_MS);
