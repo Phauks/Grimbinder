@@ -11,7 +11,7 @@ const assets = {
 
 function ask(path: string): Promise<Response> {
 	const url = new URL(path, 'https://app.example');
-	return appPage(new Request(url), assets, url);
+	return appPage(new Request(url), { ASSETS: assets }, url);
 }
 
 describe('appPage', () => {

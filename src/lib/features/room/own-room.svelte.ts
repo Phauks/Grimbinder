@@ -49,6 +49,7 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 				socket: player.voiceSocket,
 				code: player.code,
 				player,
+				noStoryteller: true,
 				...(hosting && host.voiceSocket && { switches: host.voiceSocket })
 			},
 		'player',
