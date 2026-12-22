@@ -31,6 +31,8 @@ function hidden(unseen: Unseen | undefined, speaker: string, spotlight?: string)
 export interface PublishedTrack {
 	name: string;
 	kind: MediaKind;
+	/** The publisher-side transceiver mid, used to stop a publication when its session is retired. */
+	mid?: string;
 }
 
 /** A speaker's SFU session and what it publishes. */
