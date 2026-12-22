@@ -3,6 +3,7 @@
 	import { YOU } from './call-faces.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import { Loudspeaker } from './loudspeaker.ts';
+	import { OwnPicture } from './own-picture.ts';
 	import { SpeakingMeter } from './speaking.ts';
 	import type { RemoteMedia, VoiceCall } from './voice-call.svelte.ts';
 
@@ -17,7 +18,25 @@
 	let { call }: Props = $props();
 	const voices = $derived(call.remote.filter((media) => media.kind === 'audio'));
 
-	const meter = new SpeakingMeter((ids) => (call.speaking = ids));
+	const meter = new SpeakingMeter((ids) => {
+		call.speaking = ids;
+		slowWhileQuiet();
+	});
+
+	// This device's own camera sends less while its owner isn't talking (own-picture.ts).
+	const picture = new OwnPicture();
+	const FOLLOW_MS = 500;
+	function slowWhileQuiet() {
+		const now = Date.now();
+		if (call.speaking.includes(YOU)) picture.talked(now);
+		const { view } = call;
+		const carried = call.voiceOn && view?.communication[view.phase].voice !== 'off';
+		const voice = { carried, micOn: !call.muted.audio, measured: meter.hearing };
+		void picture.follow(call.cameraSender, voice, now);
+	}
+	const following = setInterval(slowWhileQuiet, FOLLOW_MS);
+	onDestroy(() => clearInterval(following));
+
 	$effect(() => {
 		const own = call.local && !call.muted.audio ? [{ id: YOU, stream: call.local }] : [];
 		meter.watch([...voices.map((media) => ({ id: media.speaker, stream: media.stream })), ...own]);

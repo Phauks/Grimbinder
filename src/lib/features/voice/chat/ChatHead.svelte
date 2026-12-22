@@ -1,0 +1,97 @@
+<script lang="ts" module>
+	/**
+	 * On a phone, an open chat's name is a drop-down of the other chats and All chats (Trevor: no
+	 * Back buttons); `onOpen` with no id goes to the list.
+	 */
+	export interface ChatSwitcher {
+		/** Everything the list holds, this one included. */
+		chats: readonly { id: string; title: string; unread?: number }[];
+		current: string;
+		onOpen: (id?: string) => void;
+	}
+</script>
+
+<script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import ChatFace from './ChatFace.svelte';
+
+	/** The top of an open chat, and of the room's rules under them: its face, name and who reads it. */
+	interface Props {
+		title: string;
+		subtitle: string;
+		picture?: string;
+		group?: boolean;
+		icon?: IconSlot;
+		switcher?: ChatSwitcher;
+	}
+	let { title, subtitle, picture, group = false, icon, switcher }: Props = $props();
+</script>
+
+<header class="head">
+	{#if switcher}
+		{@const { chats, current, onOpen } = switcher}
+		<Menu
+			label={t('voice.chat.switch', { name: title })}
+			items={[
+				{ value: '', label: t('voice.chat.back'), icon: 'messages', onSelect: () => onOpen() },
+				...chats
+					.filter((other) => other.id !== current)
+					.map((other) => ({
+						value: other.id,
+						label: other.unread
+							? t('voice.chat.withUnread', { name: other.title, count: other.unread })
+							: other.title,
+						onSelect: () => onOpen(other.id)
+					}))
+			]}
+			triggerAttrs={{ 'data-testid': 'chat-switch', class: 'switch' }}
+		>
+			{#snippet trigger()}{@render heading()}<Icon name="expand" />{/snippet}
+		</Menu>
+	{:else}
+		{@render heading()}
+	{/if}
+</header>
+
+{#snippet heading()}
+	<ChatFace name={title} {picture} {group} {icon} />
+	<span class="title">
+		<span class="name">{title}</span>
+		<span class="who">{subtitle}</span>
+	</span>
+{/snippet}
+
+<style>
+	.head {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		padding: var(--space-2) var(--space-3);
+		border-block-end: 1px solid var(--border);
+	}
+	.head :global(.switch) {
+		gap: var(--space-2);
+		block-size: auto;
+		max-inline-size: 100%;
+		padding-inline-end: var(--space-2);
+		border-radius: var(--radius-md);
+		text-align: start;
+	}
+	.title {
+		display: grid;
+		min-inline-size: 0;
+	}
+	.name {
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.who {
+		color: var(--on-surface-muted);
+		font-size: 0.85em;
+	}
+</style>

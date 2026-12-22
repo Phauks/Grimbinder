@@ -114,6 +114,9 @@ export const voice = {
 	'voice.chat.spectators': 'Spectators',
 	'voice.chat.spectatorsWho': 'Spectators and the {Host}',
 	'voice.chat.private': 'Private',
+	// The rules accepted for the room, under its chats (Trevor, 2026-12-22).
+	'voice.chat.conduct': 'Rules of conduct',
+	'voice.chat.conductAccepted': 'Accepted {date}',
 	'voice.chat.someone': 'Someone',
 	'voice.chat.you': 'You',
 	'voice.chat.unread': { one: '{count} unread', other: '{count} unread' },

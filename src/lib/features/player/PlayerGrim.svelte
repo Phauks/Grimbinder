@@ -6,7 +6,13 @@
 	import type { CharacterId, LoadedScript } from '#lib/core/data/index.ts';
 	import { parsePublicLook, type PublicSeat } from '#lib/core/sync/public-projection.ts';
 	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
-	import { finalGrimoireOf, type PlayerGrimTown } from './player-grim-town.ts';
+	import {
+		finalGrimoireOf,
+		seatPicture,
+		seatProfile,
+		type PlayerGrimTown
+	} from './player-grim-town.ts';
+	import PlayerGrimMiddle from './PlayerGrimMiddle.svelte';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -16,7 +22,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
-	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -76,8 +81,6 @@
 	import GenericGuessGrid from './GenericGuessGrid.svelte';
 	import SeatPictureMenu from './SeatPictureMenu.svelte';
 	import SeatAvatarButton from './SeatAvatarButton.svelte';
-	import type { ProfileWords } from '#lib/core/profile/index.ts';
-	import { wordsOf } from '#lib/core/sync/room-look.ts';
 	import FullScreenStage from '#lib/ui/layout/FullScreenStage.svelte';
 	import { fitAboveBar } from '#lib/ui/fit-above-bar.ts';
 	import { localGuessKey, localPickable, localSeats, localTown } from './local-town.svelte.ts';
@@ -205,21 +208,8 @@
 
 	const nameOf = (seat: PublicSeat) =>
 		seat.playerName ?? t('common.seat', { number: seat.seatNumber });
-	function pictureOf(seat: PublicSeat): string | undefined {
-		const hash = (town ? town.pictures : player?.view?.pictures)?.[seat.seatId];
-		const room = town ? town.roomCode : code;
-		if (hash && room) return roomImagePath(room, hash);
-		return town && !town.roomCode && !display ? roomHost().pictureOf(seat.seatId) : undefined;
-	}
-
-	/** A seat's player's tag-line and details, from wherever its picture comes (2026-11-01). */
-	function wordsOfSeat(seat: PublicSeat): ProfileWords | undefined {
-		const words = (town ? town.profiles : player?.view?.profiles)?.[seat.seatId];
-		if (words) return words;
-		if (!town || town.roomCode || display) return undefined;
-		const member = roomHost().members.find((m) => m.seatId === seat.seatId);
-		return member ? wordsOf(member) : undefined;
-	}
+	const source = $derived({ town, player, code, display });
+	const pictureOf = (seat: PublicSeat) => seatPicture(source, seat.seatId);
 
 	// The board's own layout, read like a saved one, so a bad one never stops the drawing; a
 	// players-only town's is the player's own.
@@ -272,8 +262,10 @@
 	let titleH = $state(0);
 	const title = $derived({ w: titleW, h: titleH });
 	let middle = $state<{ w: number; h: number }>(); // The seating ask in the town's middle.
+	let vote = $state<{ x: number; y: number; w: number; h: number }>(); // The open vote's place.
 	const reminderClear = $derived([
 		...toolsClear,
+		...(vote ? [vote] : []),
 		...(middle?.w ? [{ x: width / 2, y: height / 2, w: middle.w + 12, h: middle.h + 12 }] : []),
 		...keepClear({ edge: { w: 0, h: 0 }, timer: undefined, title, board: ring })
 	]);
@@ -481,7 +473,15 @@
 					onfail={() => (logoFailed = true)}
 				/>
 			{/if}
-			{#if !display}<BoardCentreCall />{/if}
+			<PlayerGrimMiddle
+				ring={{ seats, points: arrange.shown, size }}
+				{board}
+				{nameOf}
+				{display}
+				{town}
+				{player}
+				bind:box={vote}
+			/>
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
 				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
@@ -640,7 +640,7 @@
 		name={nameOf(chosen!)}
 		picture={pictureOf(chosen!)}
 		frame={chosen!.frame}
-		words={wordsOfSeat(chosen!)}
+		words={seatProfile(source, chosen!.seatId)}
 		friend={friendRoom ? { code: friendRoom, seatId: chosen!.seatId } : undefined}
 	/>{/snippet}
 <BottomSheet

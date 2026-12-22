@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 7,
+	"version": 9,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"categories": ["Execution games"],
 	"terms": {
@@ -28,7 +28,8 @@
 			"alignment": "evil",
 			"nightKill": true
 		},
-		{ "id": "vampire", "one": "Vampire", "many": "Vampires", "alignment": "vampires" }
+		{ "id": "vampire", "one": "Vampire", "many": "Vampires", "alignment": "vampires" },
+		{ "id": "other-team", "one": "Other team", "many": "Other teams", "alignment": "other" }
 	],
 	"alignments": [
 		{
@@ -47,23 +48,25 @@
 				{ "eliminatedTag": "werewolf-team" },
 				{ "eliminatedTag": "werewolf" }
 			]
-		}
+		},
+		{ "id": "other", "name": "Other teams", "informed": false, "winsAlone": true, "win": [] },
+		{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
 	],
 	"setup": {
 		"kind": "table",
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "villager": 5, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
-			"7": { "villager": 6, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
-			"8": { "villager": 7, "werewolf-team": 0, "werewolf": 1, "vampire": 0 },
-			"9": { "villager": 7, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
-			"10": { "villager": 8, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
-			"11": { "villager": 9, "werewolf-team": 0, "werewolf": 2, "vampire": 0 },
-			"12": { "villager": 9, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
-			"13": { "villager": 10, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
-			"14": { "villager": 11, "werewolf-team": 0, "werewolf": 3, "vampire": 0 },
-			"15": { "villager": 12, "werewolf-team": 0, "werewolf": 3, "vampire": 0 }
+			"6": { "villager": 5, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
+			"7": { "villager": 6, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
+			"8": { "villager": 7, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
+			"9": { "villager": 7, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
+			"10": { "villager": 8, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
+			"11": { "villager": 9, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
+			"12": { "villager": 9, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
+			"13": { "villager": 10, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
+			"14": { "villager": 11, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
+			"15": { "villager": 12, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

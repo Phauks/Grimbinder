@@ -8,15 +8,13 @@
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
-	import ChatFace from './ChatFace.svelte';
+	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import { speakerName, type Conversation } from './conversations.ts';
 	import ReactionRow from './ReactionRow.svelte';
@@ -31,11 +29,8 @@
 		call: VoiceCall;
 		chat: Conversation;
 		wide: boolean;
-		/**
-		 * On a phone, the chat's name is a drop-down of the other chats and All chats (Trevor: no
-		 * Back buttons); `onOpen` with no id goes to the list.
-		 */
-		switcher?: { chats: readonly Conversation[]; onOpen: (id?: string) => void };
+		/** On a phone, the other chats, from this one's name (ChatHead). */
+		switcher?: ChatSwitcher;
 	}
 	let { call, chat, wide, switcher }: Props = $props();
 
@@ -99,9 +94,11 @@
 				: undefined
 	);
 
-	// Another chat starts with an empty field.
+	// Another chat starts with an empty field. `chat` is a new object at every room update, so only
+	// its id counts: a line or a player coming in never clears what is being typed.
+	const chatId = $derived(chat.id);
 	$effect(() => {
-		void chat.id;
+		void chatId;
 		untrack(() => {
 			text = '';
 			replyTo = undefined;
@@ -181,31 +178,13 @@
 </script>
 
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
-	<header class="head">
-		{#if switcher}
-			{@const { chats, onOpen } = switcher}
-			<Menu
-				label={t('voice.chat.switch', { name: chat.title })}
-				items={[
-					{ value: '', label: t('voice.chat.back'), icon: 'messages', onSelect: () => onOpen() },
-					...chats
-						.filter((other) => other.id !== chat.id)
-						.map((other) => ({
-							value: other.id,
-							label: other.unread
-								? t('voice.chat.withUnread', { name: other.title, count: other.unread })
-								: other.title,
-							onSelect: () => onOpen(other.id)
-						}))
-				]}
-				triggerAttrs={{ 'data-testid': 'chat-switch', class: 'switch' }}
-			>
-				{#snippet trigger()}{@render heading()}<Icon name="expand" />{/snippet}
-			</Menu>
-		{:else}
-			{@render heading()}
-		{/if}
-	</header>
+	<ChatHead
+		title={chat.title}
+		subtitle={chat.subtitle}
+		picture={chat.with ? call.pictures[chat.with] : undefined}
+		group={chat.kind !== 'private'}
+		{switcher}
+	/>
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
 		{#each chat.lines as line, i (line.id)}
 			{#if line.report && call.desk?.judge}
@@ -308,53 +287,12 @@
 	{/if}
 {/if}
 
-{#snippet heading()}
-	<ChatFace
-		name={chat.title}
-		picture={chat.with ? call.pictures[chat.with] : undefined}
-		group={chat.kind !== 'private'}
-	/>
-	<span class="title">
-		<span class="name">{chat.title}</span>
-		<span class="who">{chat.subtitle}</span>
-	</span>
-{/snippet}
-
 <style>
 	.thread {
 		display: grid;
 		grid-template-rows: auto 1fr auto;
 		min-block-size: 0;
 		block-size: 100%;
-	}
-	.head {
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
-		padding: var(--space-2) var(--space-3);
-		border-block-end: 1px solid var(--border);
-	}
-	.head :global(.switch) {
-		gap: var(--space-2);
-		block-size: auto;
-		max-inline-size: 100%;
-		padding-inline-end: var(--space-2);
-		border-radius: var(--radius-md);
-		text-align: start;
-	}
-	.title {
-		display: grid;
-		min-inline-size: 0;
-	}
-	.name {
-		font-weight: 600;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.who {
-		color: var(--on-surface-muted);
-		font-size: 0.85em;
 	}
 	.lines {
 		list-style: none;

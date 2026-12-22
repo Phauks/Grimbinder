@@ -21,16 +21,16 @@
 			{#each sounds.sounds as sound (sound.id)}
 				<li class="row">
 					<IconButton
-						icon={sv.hearing === sound.id ? 'soundStop' : 'soundPlay'}
-						label={t(sv.hearing === sound.id ? 'workshop.stopSound' : 'workshop.playSound', {
+						icon={sv.player.hearing === sound.id ? 'soundStop' : 'soundPlay'}
+						label={t(sv.player.hearing === sound.id ? 'workshop.stopSound' : 'workshop.playSound', {
 							name: sound.name
 						})}
-						onclick={() => sv.hear(sound.id, sound.audio)}
+						onclick={() => sv.player.hear(sound)}
 					/>
 					<span class="what">
 						<span class="name">{sound.name}</span>
 						<span class="muted"
-							>{[sound.moment ? momentName(sound.moment) : '', sv.lengths[sound.id] ?? '']
+							>{[sound.moment ? momentName(sound.moment) : '', sv.player.length([sound]) ?? '']
 								.filter(Boolean)
 								.join(' · ')}</span
 						>

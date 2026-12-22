@@ -7,11 +7,12 @@
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
-import type {
-	IncomingTrack,
-	LocalTrack,
-	VoiceClientMessage,
-	VoiceServerMessage
+import {
+	FULL_OFFER,
+	type IncomingTrack,
+	type LocalTrack,
+	type VoiceClientMessage,
+	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
@@ -28,12 +29,14 @@ import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import {
+	CAMERAS_OFF,
 	gathered,
 	MediaOpenError,
 	openMedia,
 	openTrack,
 	problemText,
-	thisPlatform
+	thisPlatform,
+	UNAVAILABLE
 } from './call-media.ts';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
@@ -45,19 +48,6 @@ const TRANSCRIPT_KEPT = 500;
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
-
-/** Why voice can't be used, in words. */
-const UNAVAILABLE: Record<
-	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
-	string
-> = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
-	budget: 'Voice and video are off for now: this month’s allowance is used up.'
-};
-
-const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
@@ -228,6 +218,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
+	get cameraSender(): RTCRtpSender | undefined {
+		return this.status === 'in' && !this.muted.video ? this.#senders.video : undefined;
 	}
 
 	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room
@@ -744,6 +739,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				});
 				return;
 			case 'voice-offer':
+				if (message.sdp.length > FULL_OFFER) return this.keeper.signal({ type: 'connection-full' });
 				this.#queue(async () => {
 					const pc = this.#pc;
 					if (!pc) return;

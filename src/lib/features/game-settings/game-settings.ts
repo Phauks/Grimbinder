@@ -24,6 +24,11 @@ export interface GameSettings {
 	setupForPlayers: SetupLook;
 	/** Players' Day shows today's nominations and executions; off, phones are sent neither. */
 	dayForPlayers: boolean;
+	/**
+	 * A nomination opens a vote on players' phones (features/nomination-vote). Not set, it
+	 * follows the game's call, so it has no default in Settings.
+	 */
+	phoneVotes?: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** The bag draw's choices. */
@@ -63,8 +68,8 @@ export function asPreferences(
 	change: Partial<GameSettings>,
 	prefs: Preferences
 ): Partial<Preferences> {
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- New game's own, never Settings'
-	const { trackNominations, narrated, ...rest } = change;
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
+	const { trackNominations, narrated, phoneVotes, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -85,6 +90,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 			? (r.setupForPlayers as SetupLook)
 			: fallback.setupForPlayers,
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
+		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

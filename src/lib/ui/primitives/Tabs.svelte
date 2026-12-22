@@ -447,10 +447,11 @@
 		> .bar
 		> :global([data-part='list'])
 		> :global([data-part='trigger'][data-selected]) {
-		color: var(--on-accent);
+		color: var(--heading);
 	}
 	:global(.minor) > .bar > :global([data-part='list']) > :global([data-part='indicator']) {
-		background: var(--accent);
+		background: var(--surface-raised);
+		box-shadow: var(--button-ring);
 	}
 	/* All panels in one cell: the hidden ones keep their room but can't be seen or reached. */
 	.steady {

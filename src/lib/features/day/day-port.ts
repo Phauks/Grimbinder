@@ -39,9 +39,10 @@ export function describeEntry(
 ): string {
 	switch (entry.kind) {
 		case 'nomination':
-			return t('day.logNomination', {
+			return t(entry.votes ? 'day.logNominationVoted' : 'day.logNomination', {
 				nominator: seatName(entry.nominator),
-				nominee: seatName(entry.nominee)
+				nominee: seatName(entry.nominee),
+				count: entry.votes?.voters.length ?? 0
 			});
 		case 'execution':
 			if (entry.savedBy)

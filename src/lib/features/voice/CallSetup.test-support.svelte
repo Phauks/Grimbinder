@@ -6,7 +6,11 @@
 	import type { VoiceSocket } from './voice-call.svelte.ts';
 
 	let { socket }: { socket: VoiceSocket } = $props();
-	const gameCall = followGameCall(() => ({ socket, code: 'ABCDEFGHI' }), 'player');
+	const gameCall = followGameCall(
+		() => ({ socket, code: 'ABCDEFGHI' }),
+		'player',
+		() => undefined
+	);
 </script>
 
 {#if gameCall.call}<CameraViewMenu />{/if}
