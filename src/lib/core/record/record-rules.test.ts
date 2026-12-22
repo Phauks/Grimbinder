@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { newRecordState, recordedSpeakers, switchRecording } from './record-rules.ts';
+import {
+	chooseOwn,
+	CONSENT_WORDING,
+	endGame,
+	mayDownloadAll,
+	newRecordState,
+	nextGame,
+	recordedCameras,
+	recordedSpeakers,
+	switchRecording
+} from './record-rules.ts';
 import { optIn, type InCall } from '../transcribe/transcribe-rules.ts';
 import {
 	moveTo,
@@ -23,7 +33,8 @@ const inCall: InCall[] = [STORYTELLER, 'ann', 'bob', 'cat'].map((speaker) => ({
 describe('recording switch', () => {
 	it('starts a recording the first time it is turned on', () => {
 		const state = switchRecording(newRecordState(), true, 'r1', 1000);
-		expect(state).toEqual({ on: true, optedIn: [], recording: { id: 'r1', startedAt: 1000 } });
+		expect(state.on).toBe(true);
+		expect(state.recording).toEqual({ id: 'r1', startedAt: 1000 });
 	});
 
 	it('carries on the same recording when turned off and on again', () => {
@@ -72,5 +83,56 @@ describe('who is recorded', () => {
 		state = optIn(state, 'cat', true);
 		const muted = inCall.map((c) => (c.speaker === 'cat' ? { ...c, audio: false } : c));
 		expect(recordedSpeakers(state, newVoiceState(), members, muted)).toEqual([]);
+	});
+});
+
+describe('own choices', () => {
+	const yes = { voice: true, camera: true, adult: true };
+
+	it('records nothing of someone who did not say they are 18 or over', () => {
+		const state = chooseOwn(newRecordState(), 'ann', { ...yes, adult: false }, 5);
+		expect(state.optedIn).toEqual([]);
+		expect(state.cameras).toEqual([]);
+	});
+
+	it('takes voice and camera apart, and keeps every choice with its wording', () => {
+		let state = chooseOwn(newRecordState(), 'ann', { ...yes, camera: false }, 5);
+		state = chooseOwn(state, 'ann', { ...yes, voice: false }, 9);
+		expect(state.optedIn).toEqual([]);
+		expect(state.cameras).toEqual(['ann']);
+		expect(state.consents).toEqual([
+			{ speaker: 'ann', voice: true, camera: false, adult: true, at: 5, wording: CONSENT_WORDING },
+			{ speaker: 'ann', voice: false, camera: true, adult: true, at: 9, wording: CONSENT_WORDING }
+		]);
+	});
+
+	it('records cameras only while recording is on', () => {
+		const state = chooseOwn(newRecordState(), 'bob', yes, 1);
+		expect(recordedCameras(state)).toEqual([]);
+		expect(recordedCameras(switchRecording(state, true, 'r1', 2))).toEqual(['bob']);
+	});
+
+	it('forgets every yes in the next game', () => {
+		expect(nextGame()).toEqual(newRecordState());
+	});
+});
+
+describe("the owner's download", () => {
+	const started = switchRecording(newRecordState(), true, 'r1', 1, 'acct-pro');
+
+	it('keeps the payer from when recording started', () => {
+		expect(started.recording?.owner).toBe('acct-pro');
+	});
+
+	it('opens only for the owner, and only once the game has ended', () => {
+		expect(mayDownloadAll(started, 'acct-pro')).toBe(false);
+		const ended = endGame(started, 50);
+		expect(mayDownloadAll(ended, 'acct-pro')).toBe(true);
+		expect(mayDownloadAll(ended, 'acct-other')).toBe(false);
+		expect(mayDownloadAll(ended, undefined)).toBe(false);
+	});
+
+	it('counts the first end only', () => {
+		expect(endGame(endGame(started, 50), 90).endedAt).toBe(50);
 	});
 });

@@ -5,8 +5,15 @@
  * recording is deleted `RECORDING_DAYS` after it started.
  */
 
-/** How long a recording is kept (Trevor's pick pending; the design's recommendation). */
+/** How long a recording is kept (Trevor, 2026-12-22: "available for like a month"). */
 export const RECORDING_DAYS = 30;
+
+/**
+ * Room for a Pro member's recordings at one time, apart from Pro's Workshop space (coordinator,
+ * 2026-12-22: 15 GB, one setting easy to change). A full room stops new recordings; nothing old
+ * is removed to make space.
+ */
+export const PRO_RECORDING_BYTES = 15 * 1000 ** 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const HEX_64 = /^[0-9a-f]{64}$/;
