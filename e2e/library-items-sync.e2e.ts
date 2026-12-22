@@ -93,3 +93,54 @@ test('characters, the Profile and notes reach another device, and offline change
 	await expectNotes(other, ['Read: Ana is the Spy']);
 	await context.close();
 });
+
+/** The account's own copy of its Library items, by name. */
+const inAccount = (page: Page) =>
+	page.evaluate(async () => {
+		const response = await fetch('/api/account/sync', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ since: 0, changes: [], kinds: ['library-item'] })
+		});
+		return response.text();
+	});
+
+/** Saves a character on this device; the next page load reads it. */
+const make = (page: Page, savedId: string, name: string) =>
+	page.evaluate(
+		(value) => localStorage.setItem('grim-games:characters', value),
+		JSON.stringify({ version: 1, characters: [character(savedId, name)] })
+	);
+
+test('the first sign-in asks about the data here on whichever screen comes next', async ({
+	page
+}) => {
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+	await page.goto('/privacy');
+	await make(page, 'c-1', 'Baker');
+	await page.goto('/account');
+	await signInWithCode(page, `asks-${Date.now()}-${part()}@example.com`);
+	await expect(page.getByTestId('account-email')).toBeVisible();
+
+	// Off to the Library with the question unanswered: it is asked again there.
+	await page.goto('/library');
+	const sheet = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
+	await sheet.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(sheet).toBeHidden();
+	await expect.poll(() => inAccount(page), { timeout: 20_000 }).toContain('Baker');
+});
+
+test('what is made after signing in on an empty device joins the account unasked', async ({
+	page
+}) => {
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+	// The account's own data hasn't come yet when the character is made.
+	await page.route('**/api/account/sync', (route) => route.abort());
+	await page.goto('/account');
+	await signInWithCode(page, `unasked-${Date.now()}-${part()}@example.com`);
+	await make(page, 'c-2', 'Miller');
+	await page.unroute('**/api/account/sync');
+	await page.goto('/library');
+	await expect.poll(() => inAccount(page), { timeout: 40_000 }).toContain('Miller');
+	await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});

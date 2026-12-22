@@ -140,6 +140,13 @@ export async function accountGroups(env: FriendsEnv, accountId: string): Promise
 	return groups.filter((group) => group !== undefined);
 }
 
+/** Requests to join waiting in the groups this account owns. */
+export async function requestsToAnswer(env: FriendsEnv, accountId: string): Promise<number> {
+	const codes = await friendBook(env, accountId).groups();
+	const infos = await Promise.all(codes.map((code) => friendGroup(env, code).info()));
+	return infos.reduce((n, info) => n + (info?.owner === accountId ? info.requests : 0), 0);
+}
+
 async function changed(env: FriendsEnv, accountId: string, code: string) {
 	return { ok: true, code, groups: await accountGroups(env, accountId) } as const;
 }

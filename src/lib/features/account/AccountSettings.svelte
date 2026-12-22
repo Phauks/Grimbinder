@@ -33,7 +33,6 @@
 	import './profile-scripts.svelte.ts';
 	import SignInPanel from './SignInPanel.svelte';
 	import PrivacyConsent from './PrivacyConsent.svelte';
-	import FirstSignIn from './FirstSignIn.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -434,7 +433,6 @@
 </div>
 
 <PrivacyConsent />
-<FirstSignIn />
 
 <ConfirmDialog
 	bind:open={confirmImport}

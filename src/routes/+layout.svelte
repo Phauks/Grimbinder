@@ -14,6 +14,7 @@
 	} from '#lib/features/about/auto-update.svelte.ts';
 	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
 	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
+	import { firstSignIn } from '#lib/features/account/first-sign-in.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -249,6 +250,11 @@
 <!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
 {#if glossaryPopover.term || glossaryDialog.used}
 	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+		/>{/await}
+{/if}
+<!-- The first sign-in's question, wherever the person is by the time it is ready; never over a game. -->
+{#if shell && firstSignIn.wanted}
+	{#await import('#lib/features/account/FirstSignIn.svelte') then { default: FirstSignIn }}<FirstSignIn
 		/>{/await}
 {/if}
 <!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->

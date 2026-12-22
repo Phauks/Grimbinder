@@ -453,6 +453,22 @@ test('people from a finished game are on Recent players, with Add friend', async
 			.getByRole('dialog', { name: 'Report', exact: true })
 			.getByRole('textbox', { name: 'Title' })
 	).toHaveValue(`Profile ${bob.username}`);
+
+	// Someone met in a game can be blocked from Recent players, which they then leave (Trevor,
+	// 2026-12-22: "Block anyone you meet").
+	await bob.page.goto('/friends');
+	await row.getByRole('button', { name: `Actions for ${ann.username}` }).tap();
+	await bob.page.getByRole('menuitem', { name: 'Block' }).tap();
+	await bob.page
+		.getByRole('alertdialog', { name: `Block ${ann.username}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(bob.page.getByTestId('friend-recent-none')).toBeVisible();
+	await bob.page.goto(`/u/${ann.username}`);
+	await bob.page.getByRole('button', { name: 'More actions' }).tap();
+	await bob.page.getByRole('menuitem', { name: 'Unblock' }).tap();
+	await bob.page.getByRole('button', { name: 'More actions' }).tap();
+	await expect(bob.page.getByRole('menuitem', { name: 'Block', exact: true })).toBeVisible();
 });
 
 /** Ends the board's game from ⋯, as it stands. */
@@ -652,6 +668,10 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	const inbox = waiting(bob.page);
 	await expect(inbox).toContainText(ann.username);
 	await expect(inbox).toContainText('Sent you Friend Night');
+	// The menu counts it too.
+	const count = (await theMenu(bob.page)).getByTestId('friend-requests-count');
+	await expect(count).toHaveText('1');
+	await bob.page.keyboard.press('Escape');
 	await inbox.getByRole('link', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(/\/scripts$/);
 	// Search shows it once saved; leaving sooner would drop the save.

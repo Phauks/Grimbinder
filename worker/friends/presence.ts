@@ -18,13 +18,13 @@ async function presenceOf(env: FriendsEnv, id: string, now: number): Promise<Fri
 	if (!(await book.showsPresence())) return {};
 	const [lastSeen, rooms] = await Promise.all([userStub(env, id).lastSeen(), book.rooms(now)]);
 	const presence: FriendPresence = lastSeen ? { lastSeen } : {};
-	if (!rooms.length) return presence;
-	for (const code of rooms) {
-		if ((await env.ROOMS.get(env.ROOMS.idFromName(code)).friendsView())?.friendsJoin) {
-			return { ...presence, inGame: true, join: code };
-		}
-	}
-	return { ...presence, inGame: true };
+	const views = await Promise.all(
+		rooms.map((code) => env.ROOMS.get(env.ROOMS.idFromName(code)).friendsView())
+	);
+	const join = rooms.find((_, i) => views[i]?.friendsJoin);
+	// A room closed since is no game to be in.
+	if (!views.some((view) => view)) return presence;
+	return { ...presence, inGame: true, ...(join ? { join } : {}) };
 }
 
 /** Each friend's presence, by id; empty while the shared data Worker is older than this app. */
