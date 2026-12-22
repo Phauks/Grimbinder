@@ -45,6 +45,7 @@ export const resets = {
 				'timerMode',
 				'timerKeepAwake',
 				'timerPerPlayer',
+				'timerMinutes',
 				'coverPin',
 				'qrCentre',
 				'qrPictureWhole',

@@ -3,6 +3,7 @@ import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import {
 	arrangeFaces,
 	callFaces,
+	everyoneElse,
 	ownFace,
 	seatFaces,
 	YOU,
@@ -21,6 +22,13 @@ const call = (remote: RemoteMedia[], more: Partial<FacesOf> = {}): FacesOf => ({
 	names: { [STORYTELLER]: 'Storyteller', a: 'Bea', b: 'Alex', c: 'Cy' },
 	pictures: { c: '/api/room/ABC/image/c' },
 	...more
+});
+
+describe('everyoneElse', () => {
+	it('has the Storyteller first, then everyone by name, without this device', () => {
+		const names = { a: 'Bea', you: 'Dee', b: 'Alex', [STORYTELLER]: 'Storyteller' };
+		expect(everyoneElse(names, 'you').map(({ id }) => id)).toEqual([STORYTELLER, 'b', 'a']);
+	});
 });
 
 describe('callFaces', () => {
@@ -67,6 +75,14 @@ describe('seatFaces', () => {
 		const onSeats = seatFaces(faces);
 		expect([...onSeats.keys()]).toEqual(['seat-1']);
 		expect(onSeats.get('seat-1')?.name).toBe('Bea');
+	});
+
+	it('puts you on your seat too where the screen has no other place for you', () => {
+		const faces = callFaces(
+			call([media('a', 'video')], { seats: { a: '0', c: '2' }, you: 'c', local: stream() }),
+			true
+		);
+		expect([...seatFaces(faces, true).keys()]).toEqual(['0', '2']);
 	});
 });
 

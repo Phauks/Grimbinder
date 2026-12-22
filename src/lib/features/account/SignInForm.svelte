@@ -56,7 +56,7 @@
 	const id = $props.id();
 	const unavailable = $derived(account.delivery === 'unavailable');
 	const titles = $derived<Record<Step, string>>({
-		email: t('account.signIn.title'),
+		email: t('account.signIn.orUp'),
 		options: t('account.signIn.welcomeBack'),
 		new: t('account.signIn.createTitle'),
 		code: t('account.signIn.codeTitle'),

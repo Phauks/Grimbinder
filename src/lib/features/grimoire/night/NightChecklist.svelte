@@ -16,6 +16,7 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import type { PaneTokenAt, PaneTokenDrag } from '#lib/features/grimoire/hosting/pane-tokens.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { rootRem } from '#lib/ui/layout/beside.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
@@ -30,8 +31,9 @@
 	 * Tonight as a checklist, what the pane's Night tab opens on (Trevor, 2026-12-22, "A:
 	 * Checklist first"): each step's tick, its character and player, and its reminder token. A
 	 * tap on the character opens the step (GuidedStep); a tap on the token puts it in hand, to
-	 * place without opening anything. Every row is there from the start, so nothing moves as the
-	 * night is run.
+	 * place without opening anything. Beside the pane's rail on a small laptop the player goes
+	 * under the character, so neither name is cut. Every row is there from the start, so nothing
+	 * moves as the night is run.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -58,6 +60,9 @@
 	const characters = $derived(grimoire.open.characters);
 	const steps = $derived(walk.checklist);
 	const done = $derived(steps.filter((s) => grimoire.isNightStepDone(night, s)).length);
+	/** The rows' width in px: a narrow row has no room for two names side by side. */
+	let width = $state(0);
+	const narrow = $derived(width > 0 && width < 23 * rootRem());
 	const total = $derived(reminderCopies(game, characters, grimoire.copies, grimoire.bankCopies));
 
 	/**
@@ -83,7 +88,7 @@
 	data-walk
 >
 	<StepHead {night} {phase} tonight />
-	<ol>
+	<ol bind:clientWidth={width}>
 		{#each steps as step (step.id)}
 			{@const holders = stepHolders(game, step, characters)}
 			{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}
@@ -101,11 +106,11 @@
 						{step}
 						template="name"
 						alignment={one && step.character ? alignmentOf(game, one) : undefined}
-						playerName={one ? seatName(game, one) : undefined}
+						playerName={one && !narrow ? seatName(game, one) : undefined}
 						onclick={() => walk.openStep(step)}
 					>
 						{#if step.storytellerAbility}<span class="who">{t('day.storyteller')}</span
-							>{:else if holders.length > 1}<span class="who"
+							>{:else if holders.length > (narrow ? 0 : 1)}<span class="who"
 								>{#each holders as seatId (seatId)}<PlayerBadge
 										name={seatName(game, seatId)}
 									/>{/each}</span

@@ -36,7 +36,7 @@ static/data/       synced TPI data and icons (generated; see Data)
 | `npm run check`                                  | svelte-check for the app, tsc for the Worker                                                                                       |
 | `npm run lint`                                   | Prettier + ESLint (including module-boundary rules) + hex-colour check + rules coverage                                            |
 | `npm run icons`                                  | Regenerate the bundled icon modules after editing the icon catalogue                                                               |
-| `npm run test:unit -- --run`                     | Vitest (node + browser projects)                                                                                                   |
+| `npm run test:unit -- --run`                     | Vitest (node, browser and server projects)                                                                                         |
 | `npm run test:e2e`                               | Playwright touch tests (phone + tablet)                                                                                            |
 | `npm run test:e2e:area -- <area>`                | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, deployed, scripts); CI runs each area as its own check |
 | `npm run verify`                                 | check and lint side by side, then unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)           |
@@ -58,6 +58,10 @@ A test names its `source` (the wiki page) and `quote` (the wiki text it encodes,
 `src/lib/core/testing/item-tests/bundled.test.ts` runs every tests file in the `rules` Vitest project, and the parity run (`npm run check:parity`) runs them again with every official character loaded as custom character data. What each character's committed data says is pinned once in `src/lib/core/data/official-pin.test.ts`.
 
 `npm run check:rules-coverage` (part of `npm run lint`, so CI runs it) fails when a character or jinx in `static/data/` has no test, when a tests file doesn't cite its character's wiki page, or when a tests file is left for a character that no longer exists. When a data sync adds one, run `npm run scaffold:rules-tests`: it only adds missing tests, each waiting to be written, and never touches existing ones. `-- --fetch-examples` makes one waiting test per wiki example (it counts them through the wiki's API and writes no wiki text).
+
+## Server tests
+
+The server has its own tests, `worker/**/*.test.ts`: the `worker` Vitest project runs them inside workerd, Cloudflare's runtime, with [`@cloudflare/vitest-plugin`](https://developers.cloudflare.com/workers/testing/vitest-integration/), against the real routes and Durable Objects of both Workers. They use local, empty storage and never reach Cloudflare. `worker/testing/client.ts` has a signed-in device and a room's phones to write one with; `npx vitest --run --project worker` runs them alone. What the server refuses, stores or sends to whom is tested there rather than through a screen.
 
 ## Room bots
 

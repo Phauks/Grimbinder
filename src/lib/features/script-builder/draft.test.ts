@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { chosenHomebrew, emptyDraft, isEmptyDraft, isTeensyville, parseDraft } from './draft.ts';
+import {
+	chosenHomebrew,
+	draftRules,
+	emptyDraft,
+	isEmptyDraft,
+	isTeensyville,
+	metaRules,
+	parseDraft
+} from './draft.ts';
 
 describe('script builder draft', () => {
 	it('reads a stored draft', () => {
@@ -18,6 +26,17 @@ describe('script builder draft', () => {
 			variationOf: { name: 'Trouble Brewing', source: { kind: 'edition' }, json: [{ id: '_meta' }] }
 		};
 		expect(parseDraft(stored)).toEqual(stored);
+	});
+
+	// Trevor, 2026-12-22: rules inside a script.
+	it('keeps the rules of a script opened on it, lines as typed', () => {
+		const rule = { id: 'quiet-days', name: 'Quiet days' };
+		const rules = draftRules({ name: 'x', bootlegger: ['One.', 'Two.'], specialRules: [rule] });
+		expect(rules).toEqual({ rulesText: 'One.\nTwo.', specialRules: [rule] });
+		const typing = { ...emptyDraft(), ...rules, rulesText: 'One.\n' };
+		expect(parseDraft(typing)).toEqual(typing);
+		expect(isEmptyDraft(typing)).toBe(false);
+		expect(metaRules(typing)).toEqual({ bootlegger: ['One.', ''], specialRules: [rule] });
 	});
 
 	// Trevor, 2026-12-18: the builder chooses the game it is built for.
