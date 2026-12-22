@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { nameStoryteller, toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { openPane } from './players.ts';
+import { openPane, openPlayerSheet } from './players.ts';
 
 // Room transfer (Trevor, 2026-10-28): "Storyteller A can transfer the rights of hosting the
 // room to storyteller B so that people don't have to rejoin". The board's ⋯ > Room transfer
@@ -163,6 +163,40 @@ test('a Storyteller hands the room and the game to another device, and the playe
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');
 	await phoneContext.close();
 	await otherContext.close();
+});
+
+// Trevor, 2026-12-22: "someone can become" the Storyteller, before a game or during one.
+test('Make Storyteller hands the game to a player, who accepts on their own phone', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.slow();
+	const { board, code } = await startGame(page);
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await openProfile(phone);
+	await setPlayerName(phone, 'Alex');
+	await phone.keyboard.press('Escape');
+	await expect(page.getByTestId('status-players')).toHaveText('1 player');
+	await page.goto(board);
+	await openPlayerSheet(page, 'Alex');
+	await page.getByTestId('make-storyteller').tap();
+	const sure = page.getByRole('alertdialog', { name: 'Make Storyteller' });
+	await expect(sure).toContainText('Alex');
+	await sure.getByRole('button', { name: 'Confirm' }).tap();
+
+	// Their phone asks them: no code to type, and what comes with it.
+	const offer = phone.getByRole('dialog', { name: 'Room transfer' });
+	await expect(offer).toContainText('The Storyteller is handing this room to you.');
+	await expect(offer.getByTestId('transfer-status')).toContainText('and the game');
+	await offer.getByRole('button', { name: 'Take over' }).tap();
+
+	// The same game on their phone, and the old Storyteller in the room as a player.
+	await expect(phone).toHaveURL(new RegExp(`${board}$`));
+	await expect(phone.locator('[data-testid="seat"]').first()).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`/join/${code}$`));
+	await phoneContext.close();
 });
 
 test('a closed room transfer turns its code away, and a new game goes without the game', async ({

@@ -25,7 +25,7 @@ import { toast } from '#lib/ui/primitives/toaster.ts';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import { keepGrimoire } from './board-notes.ts';
 import { roomHost } from './host.svelte.ts';
-import { playerName } from './player.svelte.ts';
+import { deviceKey, playerName } from './player.svelte.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 
 /** The Storyteller's side: the open transfer's code and its switches, on this device only. */
@@ -36,6 +36,8 @@ class RoomTransferHost {
 	/** This device joins the room as a player once it is handed over. */
 	joinAsPlayer = $state(true);
 	#codeHash: string | undefined;
+	/** The room has said this transfer is open, so a view without it means it ended. */
+	#opened = false;
 
 	constructor() {
 		roomHost().onMessage = (message) => this.#heard(message);
@@ -70,6 +72,23 @@ class RoomTransferHost {
 		return roomHost().send({ type: 'offer-transfer', to: accountId });
 	}
 
+	/**
+	 * Hands the room and its game to someone in it, by member id (Make Storyteller in Players):
+	 * their phone asks them to take over, with no code to type. False when it can't be sent.
+	 */
+	async handTo(to: string): Promise<boolean> {
+		this.code = undefined;
+		this.#codeHash = await sha256Hex(randomKey());
+		this.joinAsPlayer = true;
+		roomHost().sendingGame = true;
+		return roomHost().send({
+			type: 'open-transfer',
+			codeHash: this.#codeHash,
+			bringGame: true,
+			to
+		});
+	}
+
 	/** Allows, or turns down, the device asking to take over; false when it can't be sent. */
 	answer(allow: boolean): boolean {
 		return roomHost().send({ type: 'answer-transfer', allow });
@@ -89,12 +108,16 @@ class RoomTransferHost {
 	#reset(): void {
 		this.code = undefined;
 		this.#codeHash = undefined;
+		this.#opened = false;
 		roomHost().sendingGame = false;
 	}
 
 	#heard(message: ServerMessage): void {
 		// The room no longer has this transfer: it ran out, or wrong codes ended it.
-		if (message.type === 'host-view' && !message.transfer && this.code) this.#reset();
+		if (message.type === 'host-view') {
+			if (message.transfer) this.#opened = true;
+			else if (this.#opened) this.#reset();
+		}
 		if (message.type === 'transfer-offer-refused') toast(t('room.transfer.offerFailed'));
 		// Someone in the room became its Storyteller: this device stays in it, on the same screen.
 		if (message.type !== 'handed-over' || message.lobby) return;
@@ -161,7 +184,8 @@ export class RoomClaim {
 				role: 'claim',
 				key: this.#key,
 				protocol: ROOM_PROTOCOL,
-				builtAt: buildInfo.builtAt
+				builtAt: buildInfo.builtAt,
+				...(offered ? { member: deviceKey() } : {})
 			},
 			(m) => void this.#heard(m),
 			// A code typed before the socket opened (or while it reconnected) is checked now.

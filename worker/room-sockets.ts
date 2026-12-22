@@ -14,8 +14,8 @@ export type Attachment =
 	/** `townId`: its id in the room's list (room-towns.ts); `shape`: it draws the Storyteller's shape. */
 	| { role: 'town'; townId: string; shape?: boolean }
 	| { role: 'admin' }
-	/** A device typing a transfer code (room-transfer.ts), by its new host key's hash. */
-	| { role: 'claim'; keyHash: string };
+	/** A device taking the room over (room-transfer.ts), by its new host key's hash; `memberId`: its place in the room, when it showed it. */
+	| { role: 'claim'; keyHash: string; memberId?: string };
 
 export function send(ws: WebSocket, message: ServerMessage): void {
 	sendText(ws, JSON.stringify(message));
