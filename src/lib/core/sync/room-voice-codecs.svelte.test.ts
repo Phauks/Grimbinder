@@ -33,7 +33,7 @@ describe('live video sender orientation in Chromium', () => {
 			// the dimensions exposed by getSettings() without replacing that track.
 			canvas.width = 720;
 			canvas.height = 1280;
-			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 			const rotated = track.getSettings();
 			expect(rotated.width).toBe(720);
 			expect(rotated.height).toBe(1280);
