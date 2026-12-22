@@ -189,6 +189,8 @@ import ph_pen_nib_duotone from '~icons/ph/pen-nib-duotone';
 import ph_pencil_simple_duotone from '~icons/ph/pencil-simple-duotone';
 import ph_pencil_simple_line_duotone from '~icons/ph/pencil-simple-line-duotone';
 import ph_person_simple_walk_duotone from '~icons/ph/person-simple-walk-duotone';
+import ph_phone_duotone from '~icons/ph/phone-duotone';
+import ph_phone_call_duotone from '~icons/ph/phone-call-duotone';
 import ph_phone_x_duotone from '~icons/ph/phone-x-duotone';
 import ph_plant_duotone from '~icons/ph/plant-duotone';
 import ph_play_duotone from '~icons/ph/play-duotone';
@@ -479,6 +481,8 @@ const icons: IconMap = {
 	'ph:pencil-simple-duotone': ph_pencil_simple_duotone,
 	'ph:pencil-simple-line-duotone': ph_pencil_simple_line_duotone,
 	'ph:person-simple-walk-duotone': ph_person_simple_walk_duotone,
+	'ph:phone-duotone': ph_phone_duotone,
+	'ph:phone-call-duotone': ph_phone_call_duotone,
 	'ph:phone-x-duotone': ph_phone_x_duotone,
 	'ph:plant-duotone': ph_plant_duotone,
 	'ph:play-duotone': ph_play_duotone,
