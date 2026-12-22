@@ -227,7 +227,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#encoderStatsPending = false;
 	#runtimeRejectedCodecs = new Set<VideoCodec>();
 	#cpuLimitedSamples = 0;
-	#encoderProfileReduced = false;
+	#encoderProfileStage = 0;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -658,7 +658,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
 	#closeConnection(keep?: MediaStream): void {
 		this.#stopEncoderMonitoring();
-		this.#encoderProfileReduced = false;
+		this.#encoderProfileStage = 0;
 		this.#pc?.close();
 		this.#pc = undefined;
 		if (!keep) {
@@ -696,28 +696,23 @@ export class VoiceCall extends CallChat implements KeptCall {
 					if (!state.shouldDowngrade) return;
 					this.#cpuLimitedSamples = 0;
 					const sender = this.#senders.video;
-					if (!this.#encoderProfileReduced && sender) {
-						let profileReduced = false;
+					if (this.#encoderProfileStage < 2 && sender) {
 						try {
 							const parameters = sender.getParameters();
 							if (parameters.encodings.length) {
-								parameters.encodings = parameters.encodings.map((encoding) => ({
-									...encoding,
-									...(encoding.maxBitrate !== undefined && {
-										maxBitrate: Math.floor(encoding.maxBitrate * 0.75)
-									}),
-									maxFramerate: Math.min(encoding.maxFramerate ?? 15, 12),
-									scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, 1.5)
-								}));
+								const nextStage = (this.#encoderProfileStage + 1) as 1 | 2;
+								parameters.encodings = reduceVideoEncodingProfile(
+									parameters.encodings,
+									nextStage
+								);
 								await sender.setParameters(parameters);
 								if (pc !== this.#pc) return;
-								profileReduced = true;
+								this.#encoderProfileStage = nextStage;
+								return;
 							}
 						} catch {
 							// Some browsers reject runtime encoding changes; still allow codec fallback.
 						}
-						this.#encoderProfileReduced = true;
-						if (profileReduced) return;
 					}
 					if (
 						this.#roomVideoCodec !== undefined &&
