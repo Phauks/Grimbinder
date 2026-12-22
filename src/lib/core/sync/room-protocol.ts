@@ -96,6 +96,7 @@ export type ClientMessage =
 			avatar?: string;
 			frame?: string;
 			picture?: string;
+			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
 			achievements?: ShownAchievement[];

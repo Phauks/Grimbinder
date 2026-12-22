@@ -27,24 +27,12 @@
 		owner?: string;
 		/** Invites or removes someone; left out for someone who can't. */
 		onChange?: (change: PeopleChange) => Promise<void>;
-		/** Asks before the item goes to this collaborator; the owner's alone. */
-		onHandOver?: (name: string) => void;
 		/** Asks before the signed-in person leaves. */
 		onLeave?: () => void;
 	}
-	let {
-		open = $bindable(),
-		title,
-		note,
-		people,
-		role,
-		owner,
-		onChange,
-		onHandOver,
-		onLeave
-	}: Props = $props();
+	let { open = $bindable(), title, note, people, role, owner, onChange, onLeave }: Props = $props();
 
-	interface Row extends WorkshopPerson {
+	interface Row extends Omit<WorkshopPerson, 'role'> {
 		owner?: boolean;
 	}
 	const rows = $derived<Row[]>([
@@ -87,14 +75,6 @@
 				{#if row.owner}
 					<!-- Nobody removes the owner. -->
 				{:else if onChange}
-					{#if onHandOver && row.accepted}
-						<Button
-							variant="quiet"
-							icon="transfer"
-							disabled={busy}
-							onclick={() => onHandOver(row.name)}>{t('workshop.people.handOver')}</Button
-						>
-					{/if}
 					<IconButton
 						icon="close"
 						label={t('workshop.people.remove', { name: row.name })}

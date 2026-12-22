@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
@@ -50,7 +51,7 @@ const game = {
 	about: 'Werewolf where the wolves never learn each other.',
 	tags: ['Hidden roles'],
 	notes: 'First version.',
-	listed: true,
+	access: 'everyone',
 	needs: [],
 	// A game file sets its game's parts; the server reads it as the app does (security review W5).
 	file: {
@@ -68,7 +69,7 @@ const rule = (needs: string[], gameId: string) => ({
 	players: { min: 7, max: 15 },
 	tags: ['Chaotic'],
 	notes: 'First version.',
-	listed: true,
+	access: 'everyone',
 	needs,
 	file: {
 		kind: 'special-rule',
@@ -184,7 +185,7 @@ const quietRule = (id: string, name: string, needs: string[]) => ({
 	game: 'botc',
 	tags: ['Beginner friendly'],
 	notes: 'First version.',
-	listed: true,
+	access: 'everyone',
 	needs,
 	file: {
 		kind: 'special-rule',
@@ -392,7 +393,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		game: 'botc',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: { id, name, team, ability: 'Each night, learn something.' }
 	});
@@ -409,7 +410,7 @@ test('Characters filter by type, and a collection downloads with its characters'
 		game: 'botc',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: {
 			id: 'pack',
@@ -457,7 +458,7 @@ test("the Workshop's scripts are a source under Kind Scripts", async ({ browser 
 		game: 'botc',
 		tags: ['Teensy'],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: [{ id: '_meta', name: `${mark} Harvest`, author: 'scribe' }, 'washerwoman', 'imp']
 	});
@@ -711,7 +712,7 @@ test('a background is tried on its page, then used on the board from the Library
 		about: 'A low fire.',
 		tags: ['Moving', 'Calm'],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: {
 			id: 'ember-hearth',
@@ -833,7 +834,7 @@ test('an art pack must hold its pictures, and a script page names where its pict
 		about: '',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		game: 'botc',
 		file: {
@@ -853,7 +854,7 @@ test('an art pack must hold its pictures, and a script page names where its pict
 		game: 'botc',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: [
 			{ id: '_meta', name: `${mark} Lantern`, logo: 'https://logos.example.org/lantern.png' },
@@ -945,7 +946,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 		game: 'botc',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: {
 			id: `connector-${mark}`,
@@ -963,7 +964,7 @@ test('a connector is added from the Workshop, then its scripts are searched', as
 		game: 'botc',
 		tags: [],
 		notes: 'First version.',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file: { id: `inside-${mark}`, name: 'Inside', reads: 'scripts', url: 'http://127.0.0.1/x' }
 	});
@@ -1100,7 +1101,7 @@ const wholeGame = (name: string) => ({
 	about: 'Every part of a game, made in the Game designer.',
 	tags: [],
 	notes: 'First version.',
-	listed: true,
+	access: 'everyone',
 	needs: [],
 	file: {
 		kind: 'game',
@@ -1245,7 +1246,7 @@ test('My items lists what you published, unlisted items too', async ({ browser, 
 	await post(author.page, '/api/workshop/publish', quietRule('shown-rule', 'Shown Rule', []));
 	await post(author.page, '/api/workshop/publish', {
 		...quietRule('unlisted-rule', 'Unlisted Rule', []),
-		listed: false
+		access: 'link'
 	});
 	await author.page.goto('/workshop/mine');
 	const table = author.page.getByTestId('workshop-table');
@@ -1358,8 +1359,9 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await post(author.page, '/api/workshop/publish', rule);
 
 	await page.goto('/workshop/categories');
-	await page.getByRole('link', { name: /^Werewolf/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Werewolf', exact: true })).toBeVisible();
+	// No test publishes a rule for Mafia, so this server has none.
+	await page.getByRole('link', { name: /^Mafia/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
@@ -1598,6 +1600,21 @@ async function answerInvitation(page: Page, name: string, answer: 'Accept' | 'De
 	await expect(row).toHaveCount(0);
 }
 
+/** Opens an item's Share window from its page. */
+async function openShare(page: Page, name: string): Promise<Locator> {
+	await page.getByRole('button', { name: 'Share', exact: true }).tap();
+	const share = page.getByRole('dialog', { name: `Share ${name}` });
+	await expect(share).toBeVisible();
+	return share;
+}
+
+/** Adds someone in the Share window with what they may do. */
+async function addPerson(share: Locator, username: string, role: string) {
+	await share.getByLabel('Username').fill(username);
+	await pickOption(share.page(), share.getByRole('combobox', { name: 'Role', exact: true }), role);
+	await share.getByRole('button', { name: 'Add', exact: true }).tap();
+}
+
 // Collaborators (Trevor, 2026-12-18: "allow for multiple people to be contributors and
 // collaborators on a workshop item"; mockups-9 A, 2026-12-22: people accept first).
 test('a collaborator accepts, publishes a version, is handed the item and lets the other leave', async ({
@@ -1611,15 +1628,13 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 	const version = { ...quietRule('shared-rule', name, []), id, notes: 'Fixed the count.' };
 
 	await owner.page.goto(`/workshop/${id}`);
-	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
-	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
-	await people.getByLabel('Username').fill('nobody-has-this-name');
-	await people.getByRole('button', { name: 'Invite' }).tap();
+	const share = await openShare(owner.page, name);
+	await addPerson(share, 'nobody-has-this-name', 'Collaborator');
 	await expect(owner.page.getByText('Nobody by that username can be invited.')).toBeVisible();
-	await people.getByLabel('Username').fill(helper.username);
-	await people.getByRole('button', { name: 'Invite' }).tap();
-	const row = people.getByRole('listitem').filter({ hasText: helper.username });
-	await expect(row).toContainText('Invited');
+	await addPerson(share, helper.username, 'Collaborator');
+	await expect(share.getByRole('listitem').filter({ hasText: helper.username })).toContainText(
+		'Invited'
+	);
 
 	// Until they accept, nobody else sees their name and they can't publish.
 	expect((await get(helper.page, `/api/workshop/items/${id}`)).body.people).toEqual([]);
@@ -1655,15 +1670,21 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 
 	// Handed over: the helper owns it, and the old owner is a collaborator who may leave.
 	await owner.page.reload();
-	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
-	await row.getByRole('button', { name: 'Hand over' }).tap();
+	await openShare(owner.page, name);
+	await share.getByRole('combobox', { name: `Role of ${helper.username}` }).tap();
+	await owner.page.getByRole('option', { name: 'Hand over' }).tap();
 	await owner.page
 		.getByRole('alertdialog', { name: `Hand ${name} over to ${helper.username}?` })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
+	await expect(share).toHaveCount(0);
+	await owner.page.getByRole('button', { name: 'Collaborators' }).tap();
+	const people = owner.page.getByRole('dialog', { name: 'Collaborators' });
 	const old = people.getByRole('listitem').filter({ hasText: owner.username });
 	await expect(old).toContainText('Collaborator');
-	await expect(row).toContainText('Owner');
+	await expect(people.getByRole('listitem').filter({ hasText: helper.username })).toContainText(
+		'Owner'
+	);
 	await old.getByRole('button', { name: 'Leave' }).tap();
 	await owner.page
 		.getByRole('alertdialog', { name: `Stop working on ${name}?` })
@@ -1676,6 +1697,185 @@ test('a collaborator accepts, publishes a version, is handed the item and lets t
 		role: 'owner',
 		people: []
 	});
+});
+
+// Private sharing and beta versions (Trevor, 2026-12-22: "Allow private sharing and beta access to
+// workshop items"; mockups-13, option A, one Share window).
+test('a private item opens for the people added, and its beta only for testers', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Private Rule', testInfo);
+	const owner = await signedIn(browser, 'keeper');
+	const tester = await signedIn(browser, 'tester');
+	const rule = { ...quietRule('private-rule', name, []), access: 'people' };
+	const id = (await post(owner.page, '/api/workshop/publish', rule)).body.id as string;
+
+	const { page } = tester;
+	await page.goto(`/workshop/${id}`);
+	await expect(page.getByText('its author has not shared it with you')).toBeVisible();
+
+	await owner.page.goto(`/workshop/${id}`);
+	await expect(owner.page.getByTestId('workshop-access')).toHaveText('Only people I add');
+	const share = await openShare(owner.page, name);
+	await addPerson(share, tester.username, 'Can download');
+	const role = share.getByRole('combobox', { name: `Role of ${tester.username}` });
+	await expect(role).toHaveText('Can download');
+
+	// No list names a private item, so My items is where the tester finds it.
+	await page.goto('/workshop/mine');
+	const given = page.getByTestId('workshop-given').getByRole('listitem').filter({ hasText: name });
+	await given.getByRole('link', { name }).tap();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	// A beta version stays with the testers until it is released.
+	const beta = { ...rule, id, beta: true, notes: 'Trying a new count.' };
+	expect((await post(owner.page, '/api/workshop/publish', beta)).body).toMatchObject({
+		version: 2
+	});
+	await page.reload();
+	const channel = page.getByRole('combobox', { name: 'Version' });
+	await expect(channel).toHaveText('Latest, version 1');
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await pickOption(owner.page, role, 'Beta tester');
+	await page.reload();
+	await channel.tap();
+	await page.getByRole('option', { name: /^Beta, version 2/ }).tap();
+	await expect(page.getByTestId('workshop-version')).toHaveText('2');
+	await page.getByRole('button', { name: 'Update to version 2' }).tap();
+	await page
+		.getByRole('alertdialog', { name: `Update ${name}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	await owner.page.reload();
+	await openTab(owner.page, 'Versions');
+	await owner.page.getByRole('button', { name: 'Release to everyone' }).tap();
+	await owner.page
+		.getByRole('alertdialog', { name: 'Release version 2 to everyone?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(owner.page.getByTestId('workshop-channel')).toHaveText('Latest, version 2');
+
+	await page.goto('/workshop/mine');
+	await given.getByRole('button', { name: `Leave ${name}` }).tap();
+	await page
+		.getByRole('alertdialog', { name: `Leave ${name}?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(given).toHaveCount(0);
+	expect((await get(page, `/api/workshop/items/${id}`)).status).toBe(404);
+});
+
+// "Beta access may be a code, not just a role" (Trevor, 2026-12-22).
+test('a beta code opens a private item and its beta, typed or by its link', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Coded Rule', testInfo);
+	const owner = await signedIn(browser, 'coder');
+	const rule = { ...quietRule('coded-rule', name, []), access: 'people' };
+	const id = (await post(owner.page, '/api/workshop/publish', rule)).body.id as string;
+	await post(owner.page, '/api/workshop/publish', { ...rule, id, beta: true });
+
+	await owner.page.goto(`/workshop/${id}`);
+	const share = await openShare(owner.page, name);
+	await share.getByRole('button', { name: 'New code' }).tap();
+	const shown = share.getByTestId('beta-code');
+	await expect(shown).toHaveText(/[A-Z0-9]{4}\W?[A-Z0-9]{4}/);
+	const code = ((await shown.textContent()) ?? '').replace(/[^A-Z0-9]/g, '');
+
+	// Nobody needs an account to use one.
+	const context = await browser.newContext(testInfo.project.use);
+	const page = await context.newPage();
+	await page.goto(`/workshop/${id}`);
+	await page.getByRole('button', { name: 'Enter a beta code' }).tap();
+	const enter = page.getByRole('dialog', { name: 'Enter a beta code' });
+	const get = enter.getByRole('button', { name: 'Get the beta' });
+	await enter.getByRole('textbox').first().tap();
+	await page.keyboard.type('ZZZZZZZZ');
+	await get.tap();
+	await expect(enter.getByRole('alert')).toHaveText('This code does not work.');
+	await enter.getByRole('textbox').first().tap();
+	for (let i = 0; i < 8; i++) await page.keyboard.press('Backspace');
+	await page.keyboard.type(code);
+	await get.tap();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+	await expect(page.getByTestId('workshop-channel')).toHaveText('Beta, version 2');
+	await page.getByRole('button', { name: 'Download' }).tap();
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+
+	// The link enters the code, then leaves the address without it.
+	const linked = await (await browser.newContext(testInfo.project.use)).newPage();
+	await linked.goto(`/workshop/${id}#beta=${code}`);
+	await expect(linked.getByRole('heading', { name })).toBeVisible();
+	await expect(linked).toHaveURL(new RegExp(`/workshop/${id}$`));
+
+	// Stopped, it opens nothing any more.
+	await owner.page.reload();
+	await openShare(owner.page, name);
+	await expect(share.getByTestId('workshop-beta-code')).toContainText('Entered 2 times.');
+	await share.getByRole('button', { name: 'Stop code' }).tap();
+	await owner.page
+		.getByRole('alertdialog', { name: 'Stop this code?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(share.getByRole('button', { name: 'Stop code' })).toBeDisabled();
+	await linked.reload();
+	await expect(linked.getByText('its author has not shared it with you')).toBeVisible();
+});
+
+/** Picks an option that has a line under its name, which `pickOption` can't match. */
+async function pickNoted(scope: Locator, select: string, name: string) {
+	const trigger = scope.getByRole('combobox', { name: select });
+	await trigger.tap();
+	await scope
+		.page()
+		.getByRole('option', { name: new RegExp(`^${name}`) })
+		.tap();
+	await expect(trigger).toHaveText(name);
+}
+
+test('Publish sets who can see an item, and sends a new version to testers only', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Hidden Rule', testInfo);
+	const { page } = await signedIn(browser, 'sharer');
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'hidden-rule.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(quietRule('hidden-rule', name, []).file))
+	});
+	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	let publish = page.getByRole('dialog', { name: `Publish ${name}` });
+	// The first version is there for everyone who can see it.
+	await expect(publish.getByRole('combobox', { name: 'Release to' })).toBeDisabled();
+	await pickNoted(publish, 'Who can see it', 'Anyone with the link');
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page.getByTestId('workshop-access')).toHaveText('Anyone with the link');
+	const id = page.url().split('/').at(-1) ?? '';
+	const listed = (await get(page, '/api/workshop/items')).body.items as { id: string }[];
+	expect(listed.some((item) => item.id === id)).toBe(false);
+
+	await page.goto('/library');
+	await page
+		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.first()
+		.dblclick();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	publish = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
+	await pickNoted(publish, 'Release to', 'Beta testers only');
+	await publish.getByLabel("What's new").fill('For testers.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await openTab(page, 'Versions');
+	const newest = page.getByTestId('workshop-versions').getByRole('listitem').first();
+	await expect(newest).toContainText('Version 2');
+	await expect(newest).toContainText('Beta');
+	expect((await get(page, `/api/workshop/items/${id}`)).body.item.version).toBe(1);
 });
 
 // Team accounts (Trevor, 2026-12-19: "Publish keys plus team accounts"; mockups-9 A).
@@ -1773,4 +1973,62 @@ test('deleting an account hands an item over to its collaborator and takes the r
 		people: []
 	});
 	expect((await get(helper.page, `/api/workshop/items/${ids[1]}`)).status).toBe(404);
+});
+
+// A profile lists what someone published, one section per game (Trevor, 2026-12-22: "Scripts
+// could be for multiple games. Should be by game"; mockups-11 A).
+test('a profile lists items and scripts by game, and its owner publishes a script from it', async ({
+	browser
+}, testInfo) => {
+	const { page, username } = await signedIn(browser, 'lister');
+	const names = ['Dusk Rule', 'Village Rule', 'Village Script', 'Friday Script'].map((name) =>
+		runName(name, testInfo)
+	);
+	const [dusk, village, villageScript, friday] = names;
+	await post(page, '/api/workshop/publish', quietRule('dusk-rule', dusk, []));
+	await post(page, '/api/workshop/publish', {
+		...quietRule('village-rule', village, []),
+		game: 'werewolf'
+	});
+	for (const [name, meta] of [
+		[villageScript, { ruleset: 'werewolf' }],
+		[friday, {}]
+	] as const) {
+		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
+		const hash = sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(json) });
+		expect((await post(page, '/api/friends/scripts/publish', { name, hash })).status).toBe(200);
+	}
+
+	// Anyone sees them, each under its game, with no way to publish.
+	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
+	await stranger.goto(`/u/${username}`);
+	const section = (on: Page, game: string) =>
+		on
+			.getByTestId('profile-items')
+			.locator('section')
+			.filter({ has: on.getByRole('heading', { name: game }) });
+	const clocktower = section(stranger, 'Blood on the Clocktower').getByRole('listitem');
+	await expect(clocktower).toHaveCount(2);
+	await expect(clocktower.first()).toContainText(dusk);
+	await expect(clocktower.last()).toContainText('Script, only on this profile');
+	const werewolf = section(stranger, 'Werewolf').getByRole('listitem');
+	await expect(werewolf).toHaveCount(2);
+	await expect(werewolf.first()).toContainText(village);
+	await expect(werewolf.last()).toContainText(villageScript);
+	await expect(stranger.getByRole('button', { name: /to the Workshop$/ })).toHaveCount(0);
+	await clocktower.first().getByRole('link').tap();
+	await expect(stranger).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	// Its owner publishes one, which is then listed once, as a Workshop item.
+	await page.goto(`/u/${username}`);
+	await page.getByRole('button', { name: `Publish ${friday} to the Workshop` }).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${friday}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	await page.goto(`/u/${username}`);
+	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
+	await expect(mine).toHaveCount(2);
+	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
+	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
 });

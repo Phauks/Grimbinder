@@ -9,6 +9,7 @@ import { isObject } from '#lib/core/data/validate.ts';
 import { plainText } from './plain-text.ts';
 import { isItemId } from './item-id.ts';
 import type { WorkshopKind } from './workshop.ts';
+import { readShareRole, type ShareRole } from './workshop-share.ts';
 
 /** `GET` lists the signed-in account's team; `POST` changes it (`PeopleChange`). */
 export const WORKSHOP_TEAM_API = '/api/workshop/team';
@@ -16,7 +17,7 @@ export const WORKSHOP_TEAM_API = '/api/workshop/team';
 export const WORKSHOP_ANSWER_API = '/api/workshop/invitations';
 
 /** The most people one item or team may have, invited ones too. */
-export const MAX_PEOPLE = 20;
+export const MAX_PEOPLE = 100;
 
 /**
  * What an account is to an item: the owner published it, a member is on the owner's team and a
@@ -33,6 +34,8 @@ export interface WorkshopPerson {
 	name: string;
 	/** False while they haven't answered; only those who invite see them until then. */
 	accepted: boolean;
+	/** What they may do with an item; a team's members are all collaborators. */
+	role: ShareRole;
 }
 
 /** An invitation the signed-in account hasn't answered: to one item, or to a team. */
@@ -40,10 +43,15 @@ export type WorkshopInvitation = { from: string } & (
 	{ item: { id: string; name: string; kind: WorkshopKind } } | { team: string }
 );
 
-/** What the owner or a team does with one person; only an item is handed over. */
+/**
+ * What the owner or a team does with one person; only an item is handed over. Inviting someone
+ * already there as another `role` changes theirs.
+ */
 export interface PeopleChange {
 	action: 'invite' | 'remove' | 'hand-over';
 	name: string;
+	/** What an invited person may do; a collaborator when left out. */
+	role?: ShareRole;
 }
 
 /** Why an invitation or a change didn't happen. */
@@ -71,7 +79,9 @@ export function readPeopleChange(body: unknown): PeopleChange | undefined {
 	if (!name || (action !== 'invite' && action !== 'remove' && action !== 'hand-over')) {
 		return undefined;
 	}
-	return { action, name };
+	if (body.role === undefined) return { action, name };
+	const role = readShareRole(body.role);
+	return role && action === 'invite' ? { action, name, role } : undefined;
 }
 
 /** The answer in `body`, checked: to one item or one team, never both. */

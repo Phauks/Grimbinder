@@ -7,8 +7,19 @@ import {
 	workshopChecksum,
 	type WorkshopDownload,
 	type WorkshopList,
-	type WorkshopPage
+	type WorkshopMine,
+	type WorkshopPage,
+	type WorkshopPublishRequest
 } from '../src/lib/core/workshop/workshop.ts';
+import {
+	BETA_CODE_HEADER,
+	type ShareChange,
+	type ShareResult
+} from '../src/lib/core/workshop/workshop-share.ts';
+import {
+	WORKSHOP_ANSWER_API,
+	WORKSHOP_TEAM_API
+} from '../src/lib/core/workshop/workshop-people.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
@@ -71,7 +82,7 @@ describe('publishing', () => {
 			game: 'botc',
 			tags: [],
 			notes: '',
-			listed: true,
+			access: 'everyone' as const,
 			needs: [],
 			file,
 			checksum: await workshopChecksum(file, undefined)
@@ -174,5 +185,187 @@ describe('reviews and issues', () => {
 			version: 1
 		});
 		expect(answer.ok).toBe(false);
+	});
+});
+
+describe('private sharing and beta versions', () => {
+	/** Reads as someone who entered `code`. */
+	const coded = (code?: string): Record<string, string> =>
+		code ? { [BETA_CODE_HEADER]: code } : {};
+	const opens = async (device: Device, id: string, code?: string) =>
+		(await device.get(itemPath(id), coded(code))).status === 200;
+	const page = async (device: Device, id: string, code?: string) =>
+		(await (await device.get(itemPath(id), coded(code))).json()) as WorkshopPage;
+	const share = async (device: Device, id: string, change: ShareChange) =>
+		(await (await device.post(itemPath(id, 'share'), change)).json()) as ShareResult;
+	const newCode = async (device: Device, id: string) => {
+		const shared = await share(device, id, { code: 'new' });
+		if (!shared.ok || !shared.betaCode.code) throw new Error('No code');
+		return shared.betaCode.code;
+	};
+
+	it('a private item opens for the people added and nobody else', async () => {
+		const author = await signedIn('private@example.com', 'Private');
+		const friend = await signedIn('friend@example.com', 'Friend');
+		const stranger = await signedIn('stranger@example.com', 'Stranger');
+		const { id } = await published(author, { access: 'people' });
+		expect(await listed()).not.toContain(id);
+		expect(await opens(friend, id)).toBe(false);
+		await author.post(itemPath(id, 'people'), { action: 'invite', name: 'Friend', role: 'viewer' });
+		expect(await opens(friend, id)).toBe(true);
+		expect((await friend.post(itemPath(id, 'download'))).status).toBe(200);
+		expect((await friend.post(itemPath(id, 'favourite'), { on: true })).status).toBe(200);
+		for (const other of [stranger, new Device()]) {
+			expect(await opens(other, id)).toBe(false);
+			expect((await other.post(itemPath(id, 'download'))).status).toBe(404);
+			expect((await other.get(itemPath(id, 'file'))).status).toBe(404);
+		}
+		expect((await stranger.post(itemPath(id, 'favourite'), { on: true })).status).toBe(404);
+		const written = { title: 'Hi', text: 'There', version: 1 };
+		expect((await stranger.post(issuePath(id), written)).status).toBe(404);
+		// Only who manages it sees who was added.
+		expect((await page(friend, id)).people).toEqual([]);
+		expect((await page(author, id)).people).toEqual([
+			{ name: 'Friend', accepted: true, role: 'viewer' }
+		]);
+		const mine = (await (await friend.get('/api/workshop/mine')).json()) as WorkshopMine;
+		expect(mine.given.map((item) => item.id)).toEqual([id]);
+	});
+
+	it('a link item opens for anyone but is not in Search', async () => {
+		const author = await signedIn('linked@example.com', 'Linked');
+		const { id } = await published(author, { access: 'link' });
+		expect(await listed()).not.toContain(id);
+		expect(await opens(new Device(), id)).toBe(true);
+		expect(await share(author, id, { access: 'everyone' })).toMatchObject({ access: 'everyone' });
+		expect(await listed()).toContain(id);
+	});
+
+	it('a beta version is for testers until it is released, and changes nothing before', async () => {
+		const author = await signedIn('beta@example.com', 'Beta');
+		const tester = await signedIn('tester@example.com', 'Tester');
+		const { id } = await published(author);
+		await author.post(itemPath(id, 'people'), { action: 'invite', name: 'Tester', role: 'tester' });
+		expect(await published(author, { id, name: 'New name', beta: true })).toMatchObject({
+			version: 2
+		});
+		const seen = await page(new Device(), id);
+		expect(seen.item).toMatchObject({ name: 'My script', version: 1 });
+		expect(seen.versions.map((v) => v.version)).toEqual([1]);
+		expect((await download(id, 2)).status).toBe(404);
+		const forTester = await page(tester, id);
+		expect(forTester.tester).toBe(true);
+		expect(forTester.versions[0]).toMatchObject({ version: 2, beta: true });
+		expect((await tester.post(itemPath(id, 'download', 2))).status).toBe(200);
+
+		expect((await tester.post(itemPath(id, 'release'), { version: 2 })).status).toBe(404);
+		expect((await author.post(itemPath(id, 'release'), { version: 2 })).status).toBe(200);
+		const after = await page(new Device(), id);
+		expect(after.item).toMatchObject({ name: 'New name', version: 2 });
+		expect(after.versions[0].beta).toBeUndefined();
+		expect((await download(id, 2)).status).toBe(200);
+		// The next version counts on from the newest, and an older beta never comes back.
+		await published(author, { id, beta: true });
+		expect(await published(author, { id })).toMatchObject({ version: 4 });
+		expect((await author.post(itemPath(id, 'release'), { version: 3 })).status).toBe(404);
+	});
+
+	it('the version everyone gets keeps its file however many betas follow', async () => {
+		const author = await signedIn('betas@example.com', 'Betas');
+		const { id } = await published(author);
+		const file = ['imp'];
+		const beta: WorkshopPublishRequest = {
+			id,
+			kind: 'script',
+			name: 'My script',
+			about: '',
+			game: 'botc',
+			tags: [],
+			notes: '',
+			access: 'everyone',
+			needs: [],
+			file,
+			checksum: await workshopChecksum(file, undefined),
+			beta: true
+		};
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		for (let i = 0; i <= KEPT_FILES; i++) {
+			await store.publish(author.id, 'Betas', beta, Date.now());
+		}
+		expect((await download(id)).status).toBe(200);
+		expect((await author.post(itemPath(id, 'download', 2))).status).toBe(404);
+	});
+
+	it('the beta code opens the item and its beta, until a new one or none', async () => {
+		const author = await signedIn('coder@example.com', 'Coder');
+		const { id } = await published(author, { access: 'people' });
+		await published(author, { id, access: 'people', beta: true });
+		const code = await newCode(author, id);
+		const anyone = new Device();
+		expect((await anyone.post(itemPath(id, 'code'), { code: 'AAAAAAAA' })).status).toBe(404);
+		// As people type it: small letters and a hyphen.
+		const typed = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
+		expect((await anyone.post(itemPath(id, 'code'), { code: typed })).status).toBe(200);
+		expect((await page(anyone, id, code)).versions[0]).toMatchObject({ version: 2, beta: true });
+		const got = await anyone.post(itemPath(id, 'download', 2), {}, coded(code));
+		expect(got.status).toBe(200);
+		expect((await page(author, id)).betaCode).toEqual({ code, uses: 1 });
+		expect((await page(anyone, id, code)).betaCode).toBeUndefined();
+
+		const next = await newCode(author, id);
+		expect(await opens(anyone, id, code)).toBe(false);
+		expect(await opens(anyone, id, next)).toBe(true);
+		await share(author, id, { code: 'off' });
+		expect(await opens(anyone, id, next)).toBe(false);
+	});
+
+	it('sharing is for whoever manages the item, not its collaborators', async () => {
+		const author = await signedIn('manager@example.com', 'Manager');
+		const helper = await signedIn('helper@example.com', 'Helper');
+		const { id } = await published(author, { access: 'link' });
+		const people = itemPath(id, 'people');
+		await author.post(people, { action: 'invite', name: 'Helper', role: 'collaborator' });
+		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
+		expect((await helper.post(itemPath(id, 'share'), { access: 'everyone' })).status).toBe(404);
+		// A collaborator's version leaves who can see it as it was.
+		expect(await published(helper, { id, access: 'everyone' })).toMatchObject({ version: 2 });
+		expect((await page(author, id)).item.access).toBe('link');
+		expect((await page(helper, id)).betaCode).toBeUndefined();
+	});
+
+	it('nobody is on a team without being asked', async () => {
+		const team = await signedIn('team@example.com', 'Team');
+		const member = await signedIn('asked@example.com', 'Asked');
+		const invite = { action: 'invite', name: 'Asked' };
+		expect((await team.post(WORKSHOP_TEAM_API, { ...invite, role: 'tester' })).status).toBe(400);
+		expect((await team.post(WORKSHOP_TEAM_API, invite)).status).toBe(200);
+		const mine = (await (await member.get('/api/workshop/mine')).json()) as WorkshopMine;
+		expect(mine.teams).toEqual([]);
+		expect(mine.invitations).toEqual([{ from: 'Team', team: 'Team' }]);
+	});
+
+	it('an item others can open never needs a private one', async () => {
+		const author = await signedIn('needy@example.com', 'Needy');
+		const stranger = await signedIn('guesser@example.com', 'Guesser');
+		const { id: need } = await published(author, { access: 'people' });
+		const refused = async (device: Device, extra: Record<string, unknown>) =>
+			(await (await publish(device, { needs: [need], ...extra })).json()) as unknown;
+		expect(await refused(author, {})).toEqual({ ok: false, reason: 'needs-private' });
+		expect(await refused(stranger, { access: 'people' })).toEqual({
+			ok: false,
+			reason: 'needs-missing'
+		});
+		const { id } = await published(author, { needs: [need], access: 'people' });
+		expect(await share(author, id, { access: 'link' })).toEqual({
+			ok: false,
+			reason: 'needs-private'
+		});
+		// Nor by a beta that was published while the item was private too.
+		const { id: later } = await published(author, { access: 'people' });
+		await published(author, { id: later, needs: [need], access: 'people', beta: true });
+		expect(await share(author, later, { access: 'link' })).toMatchObject({ ok: true });
+		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(404);
+		await share(author, later, { access: 'people' });
+		expect((await author.post(itemPath(later, 'release'), { version: 2 })).status).toBe(200);
 	});
 });

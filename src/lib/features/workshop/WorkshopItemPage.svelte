@@ -3,11 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { loadScript } from '#lib/core/data/script.ts';
-	import {
-		workshopItemHref,
-		type WorkshopItem,
-		type WorkshopPage
-	} from '#lib/core/workshop/workshop.ts';
+	import { newestFor, type WorkshopItem, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
@@ -32,11 +28,15 @@
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
+	import EnterCodeDialog from './EnterCodeDialog.svelte';
 	import ItemPeople from './ItemPeople.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
+	import ShareDialog from './ShareDialog.svelte';
 	import VersionList from './VersionList.svelte';
+	import VersionSelect from './VersionSelect.svelte';
+	import { codeInHash, itemLink } from './beta-link.ts';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
 	import type { KindView } from './kinds/kind-view.ts';
@@ -47,15 +47,19 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import {
 		downloadItem,
+		enterBetaCode,
 		fetchItemPage,
+		releaseVersion,
 		setFavourite,
 		setHidden,
 		takeDown
 	} from './workshop-api.ts';
 	import {
 		addDownload,
+		followsBeta,
 		libraryVersion,
 		ReplaceError,
+		setFollowsBeta,
 		unsubscribe
 	} from './workshop-library.svelte.ts';
 	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
@@ -75,7 +79,16 @@
 	let tab = $state<ItemTab>('overview');
 	let withNeeds = $state(true);
 	let busy = $state(false);
+	/** The Share window, for who manages it; everyone else gets its link and QR code. */
 	let sharing = $state(false);
+	let showLink = $state(false);
+	/** Entering a beta code. */
+	let entering = $state(false);
+	/** Latest or its beta, once chosen here; until then as the Library's copy follows it. */
+	let channel = $state<'latest' | 'beta'>();
+	/** The beta version about to go to everyone. */
+	let releasing = $state(0);
+	let askRelease = $state(false);
 	/** Who works on it, for those who do. */
 	let showPeople = $state(false);
 	/** Whoever manages it or an admin takes it down, after typing its name. */
@@ -95,18 +108,36 @@
 	/** The kind's own state and button, when it has one (`kinds/kind-pages.ts`). */
 	let view = $state.raw<KindView | undefined>();
 
+	async function load() {
+		try {
+			const found = await fetchItemPage(id);
+			page = found;
+			problem = found ? '' : t('workshop.notHere');
+			if (found && !view) {
+				view = KIND_PAGES[found.item.kind].view?.();
+				await view?.load(id, found.hidden);
+			}
+		} catch (e) {
+			problem = errorMessage(e);
+		}
+	}
+
+	/** A beta link enters its code first, then leaves the address without it. */
+	async function enterFromLink(code: string) {
+		history.replaceState(history.state, '', location.pathname);
+		try {
+			if (await enterBetaCode(id, code)) channel = 'beta';
+			else toast(t('workshop.beta.wrong'));
+		} catch (e) {
+			toast(t('workshop.beta.wrong'), errorMessage(e));
+		}
+	}
+
 	onMount(() => {
 		void (async () => {
-			try {
-				page = await fetchItemPage(id);
-				if (!page) problem = t('workshop.gone');
-				else {
-					view = KIND_PAGES[page.item.kind].view?.();
-					await view?.load(id, page.hidden);
-				}
-			} catch (e) {
-				problem = errorMessage(e);
-			}
+			const code = codeInHash(location.hash);
+			if (code) await enterFromLink(code);
+			await load();
 		})();
 	});
 
@@ -144,10 +175,16 @@
 
 	const item = $derived(page?.item);
 	/** Who accepted working on it; those still invited show only in the dialog. */
-	const collaborators = $derived((page?.people ?? []).filter((person) => person.accepted));
+	const collaborators = $derived(
+		(page?.people ?? []).filter((person) => person.accepted && person.role === 'collaborator')
+	);
+	const manages = $derived(managesItem(page?.role));
 
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
-	const current = $derived(item !== undefined && have === item.version);
+	const beta = $derived(channel === undefined ? followsBeta(id) : channel === 'beta');
+	/** The version Download and Play get: the newest, or for a tester on it the newest beta. */
+	const wanted = $derived(page ? newestFor(page, beta) : 0);
+	const current = $derived(item !== undefined && have === wanted);
 	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>([
 		{ value: 'overview', label: t('workshop.overview') },
 		{ value: 'files', label: t('workshop.files') },
@@ -157,9 +194,11 @@
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
 	const missing = $derived((page?.needs ?? []).filter((n) => libraryVersion(n.id) === undefined));
-	/** The versions newer than the Library's, newest first, for Update's What's new. */
+	/** The versions after the Library's, newest first, for Update's What's new. */
 	const newer = $derived(
-		have === undefined ? [] : (page?.versions ?? []).filter((v) => v.version > have)
+		have === undefined
+			? []
+			: (page?.versions ?? []).filter((v) => v.version > have && v.version <= wanted)
 	);
 	const playable = $derived(item !== undefined && KIND_PAGES[item.kind].playable === true);
 	const kindPage = $derived(item && KIND_PAGES[item.kind]);
@@ -172,6 +211,29 @@
 		return gameName(game, [...(page?.needs ?? []), ...(item ? [item] : [])]);
 	}
 
+	/** Switches between Latest and the beta; the Library's copy follows it once it is that version. */
+	function follow(next: boolean) {
+		channel = next ? 'beta' : 'latest';
+		if (page && libraryVersion(id) === newestFor(page, next)) setFollowsBeta(id, next);
+	}
+
+	/** The newest version's file is asked for as such, so one published since comes at once. */
+	const getFile = (i: WorkshopItem) =>
+		downloadItem(i.id, wanted === i.version ? undefined : wanted);
+
+	async function release() {
+		busy = true;
+		try {
+			await releaseVersion(id, releasing);
+			await load();
+			toast(t('workshop.released', { version: releasing }));
+		} catch (e) {
+			toast(t('workshop.takeDownFailed'), errorMessage(e));
+		} finally {
+			busy = false;
+		}
+	}
+
 	const date = (at: number) => intl.date(at, { dateStyle: 'medium' });
 
 	/** Adds it, and what it needs unless switched off, to the Library: needs first. */
@@ -182,10 +244,11 @@
 			for (const need of missing.filter((n) => withNeeds || holds(n))) {
 				await addDownload(need.kind, await downloadItem(need.id), replace);
 			}
-			const got = await downloadItem(item.id);
+			const got = await getFile(item);
 			// A background keeps the settings changed on this page.
 			const file = view?.fileForDownload ? view.fileForDownload(got.file) : got.file;
 			await addDownload(item.kind, { ...got, file }, replace);
+			setFollowsBeta(item.id, beta);
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
 			toast(kindPage?.subscribes ? t('workshop.subscribed') : t('workshop.downloaded'));
 			return true;
@@ -203,7 +266,7 @@
 		if (!item) return;
 		if (item.kind === 'script') {
 			try {
-				const { file, version } = await downloadItem(item.id);
+				const { file, version } = await getFile(item);
 				const script = loadScript(file, await loadOfficialData()).script;
 				if (!script) throw new Error(t('workshop.notAScript'));
 				playScript(script, { kind: 'workshop', id: item.id, workshopVersion: version });
@@ -239,9 +302,7 @@
 		reviewing = true;
 	}
 
-	const shareUrl = $derived(
-		typeof location === 'undefined' ? undefined : `${location.origin}${workshopItemHref(id)}`
-	);
+	const shareUrl = $derived(typeof location === 'undefined' ? undefined : itemLink(id));
 </script>
 
 {#snippet facts(i: WorkshopItem)}
@@ -277,8 +338,12 @@
 			<dt>{t('workshop.fact.players')}</dt>
 			<dd>{playersText(i)}</dd>
 		{/if}
+		{#if manages || i.access !== 'everyone'}
+			<dt>{t('workshop.access')}</dt>
+			<dd data-testid="workshop-access">{t(`workshop.access.${i.access}`)}</dd>
+		{/if}
 		<dt>{t('workshop.fact.version')}</dt>
-		<dd class="num" data-testid="workshop-version">{intl.number(i.version)}</dd>
+		<dd class="num" data-testid="workshop-version">{intl.number(wanted)}</dd>
 		<dt>{t('workshop.fact.updated')}</dt>
 		<dd>{date(i.updated)}</dd>
 		<dt>{t('workshop.fact.published')}</dt>
@@ -320,7 +385,17 @@
 				onChanged={(issues) => (page = page && { ...page, issues })}
 			/>
 		{:else if which === 'versions'}
-			<VersionList versions={shown.versions} testid="workshop-versions" full />
+			<VersionList
+				versions={shown.versions}
+				testid="workshop-versions"
+				latest={shown.item.version}
+				onRelease={shown.role
+					? (version) => {
+							releasing = version;
+							askRelease = true;
+						}
+					: undefined}
+			/>
 		{:else}
 			{@const section = {
 				id,
@@ -370,7 +445,7 @@
 			icon="share"
 			label={t('workshop.share')}
 			disabled={!page}
-			onclick={() => (sharing = true)}
+			onclick={() => (manages ? (sharing = true) : (showLink = true))}
 		/>
 		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
 		<IconButton
@@ -383,6 +458,7 @@
 	{/snippet}
 	{#snippet side()}
 		<div class="side">
+			<VersionSelect {page} {beta} onChange={follow} onEnterCode={() => (entering = true)} />
 			<div class="buttons">
 				{#if current && item && kindPage?.subscribes}
 					<Button
@@ -400,13 +476,13 @@
 					<Button
 						icon="download"
 						disabled={!item || busy || page?.hidden}
-						onclick={() => (have === undefined ? void download() : (updating = true))}
+						onclick={() => (newer.length ? (updating = true) : void download())}
 					>
 						{have === undefined || !item
 							? kindPage?.subscribes
 								? t('workshop.subscribe')
 								: t('workshop.download')
-							: t('workshop.update', { version: item.version })}
+							: t(have > wanted ? 'workshop.getVersion' : 'workshop.update', { version: wanted })}
 					</Button>
 				{/if}
 				{#if view}
@@ -439,12 +515,12 @@
 			{/if}
 			{#if page && (page.role || account.admin)}
 				<div class="manage" data-testid="workshop-manage">
-					{#if page.role}
+					{#if page.role === 'collaborator'}
 						<Button icon="accounts" onclick={() => (showPeople = true)}
 							>{t('workshop.people.title')}</Button
 						>
 					{/if}
-					{#if managesItem(page.role) || account.admin}
+					{#if manages || account.admin}
 						<DeleteButton
 							label={t('workshop.takeDownLabel', { name: page.item.name })}
 							disabled={busy}
@@ -465,7 +541,11 @@
 	{/snippet}
 
 	{#if problem}
-		<NoneState>{problem}</NoneState>
+		<p class="problem" role="status">{problem}</p>
+		{#if !page}
+			<!-- A private one opens with its beta code. -->
+			<Button onclick={() => (entering = true)}>{t('workshop.beta.enter')}</Button>
+		{/if}
 	{:else if page}
 		{#if page.hidden}
 			<p class="hidden-note" data-testid="workshop-hidden">
@@ -514,9 +594,44 @@
 	/>
 {/if}
 
-{#if page}
-	<ItemPeople bind:open={showPeople} {page} onChanged={(changed) => (page = changed)} />
+{#if page?.role === 'collaborator'}
+	<ItemPeople
+		bind:open={showPeople}
+		{page}
+		onLeft={() => {
+			page = undefined;
+			void load();
+		}}
+	/>
 {/if}
+
+{#if page && manages}
+	<ShareDialog
+		bind:open={sharing}
+		{page}
+		onChanged={(changed) => (page = changed)}
+		onQrCode={() => (showLink = true)}
+	/>
+{/if}
+
+{#if entering}
+	<EnterCodeDialog
+		bind:open={entering}
+		{id}
+		onEntered={() => {
+			channel = 'beta';
+			void load();
+		}}
+	/>
+{/if}
+
+<ConfirmDialog
+	bind:open={askRelease}
+	title={t('workshop.releaseTitle', { version: releasing })}
+	description={t('workshop.releaseText')}
+	disabled={busy}
+	onConfirm={() => void release()}
+/>
 
 {#if item && collecting}
 	<CollectDialog bind:open={collecting} {item} />
@@ -534,7 +649,7 @@
 	onConfirm={() => void confirmTakeDown()}
 />
 
-<Dialog bind:open={sharing} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
+<Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}
 		title={item?.name ?? ''}
@@ -555,6 +670,9 @@
 		gap: var(--space-2);
 		margin: 0 0 var(--space-3);
 		color: var(--on-surface-muted);
+	}
+	.problem {
+		margin: 0 0 var(--space-3);
 	}
 	.side {
 		display: grid;

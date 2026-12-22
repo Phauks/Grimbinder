@@ -130,6 +130,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.privateSharing': 'Private sharing and beta versions',
+	'showcase.privateSharingLine':
+		'Share a Workshop item with chosen people, and let testers try the next version first.',
 	'showcase.collaborators': 'Collaborators and teams',
 	'showcase.collaboratorsLine':
 		'Invite people to work on a Workshop item, or to publish as a shared account',
@@ -175,7 +178,8 @@ export const showcase = {
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
 	'showcase.profile': 'Profile',
-	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
+	'showcase.profileLine':
+		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

@@ -21,10 +21,12 @@ import type {
 	PeopleResult,
 	WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
 import type { Named } from './workshop-people.ts';
 import type { reviewsBy } from './workshop-reviews.ts';
+import type { Reader } from './workshop-share.ts';
 
 export interface WorkshopEnv {
 	DATA?: DataBinding;
@@ -44,15 +46,19 @@ export interface WorkshopWritten {
 /** What the app Worker calls; each call goes over the service binding as plain data. */
 export interface WorkshopApi {
 	list(): Promise<WorkshopItem[]>;
-	page(id: string, account?: string, admin?: boolean): Promise<WorkshopPage | undefined>;
-	download(id: string, version?: number): Promise<WorkshopDownload | undefined>;
-	file(id: string, version?: number): Promise<WorkshopDownload | undefined>;
+	opens(id: string, reader: Reader): Promise<boolean>;
+	page(id: string, reader?: Reader): Promise<WorkshopPage | undefined>;
+	download(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
+	file(id: string, version?: number, reader?: Reader): Promise<WorkshopDownload | undefined>;
 	publish(
 		author: string,
 		authorName: string,
 		item: WorkshopPublishRequest,
 		now: number
 	): Promise<WorkshopPublishResult>;
+	release(account: string, id: string, version: number, now: number): Promise<boolean>;
+	share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined>;
+	enterCode(id: string, code: string): Promise<boolean>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
 	review(
 		account: string,

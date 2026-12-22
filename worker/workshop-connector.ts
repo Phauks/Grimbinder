@@ -14,16 +14,21 @@ import type { ItemTarget } from '../src/lib/core/workshop/workshop.ts';
 import { fail, json } from './friends/routes.ts';
 import { USER_AGENT } from './user-agent.ts';
 import type { WorkshopApi } from './workshop-api.ts';
+import type { Reader } from './workshop-share.ts';
 
 const CACHE_SECONDS = 3600;
 /** The cache's own name for an answer; it is never fetched. */
 const CACHE_ORIGIN = 'https://workshop-connector.invalid';
 
-export async function connectorScripts(store: WorkshopApi, target: ItemTarget): Promise<Response> {
-	const page = await store.page(target.id);
+export async function connectorScripts(
+	store: WorkshopApi,
+	target: ItemTarget,
+	reader: Reader
+): Promise<Response> {
+	const page = await store.page(target.id, reader);
 	if (!page || page.item.kind !== 'connector')
 		return fail(404, 'This is no longer in the Workshop.');
-	const found = await store.file(target.id, target.version);
+	const found = await store.file(target.id, target.version, reader);
 	const read = found && readConnectorFile(found.file);
 	if (!found || !read?.ok) return fail(404, 'This is no longer in the Workshop.');
 

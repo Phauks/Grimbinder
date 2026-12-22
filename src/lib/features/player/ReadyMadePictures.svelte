@@ -20,14 +20,16 @@
 	let { open = $bindable(), onPick }: Props = $props();
 
 	let drawings = $state.raw<Record<ReadyMadePicture, string>>();
+	const load = async () =>
+		(drawings ??= (await import('#lib/ui/icons/generated/ready-made.ts')).default);
 	$effect(() => {
-		if (open && !drawings)
-			void import('#lib/ui/icons/generated/ready-made.ts').then((m) => (drawings = m.default));
+		if (open) void load();
 	});
 
-	function pick(index: number) {
-		if (!drawings) return;
-		onPick(readyMadeSvg(index, drawings[READY_MADE_PICTURES[index]]));
+	/** A tap before the drawings are in waits for them, rather than doing nothing. */
+	async function pick(index: number) {
+		const drawn = await load();
+		onPick(readyMadeSvg(index, drawn[READY_MADE_PICTURES[index]]));
 		open = false;
 	}
 </script>
@@ -39,7 +41,7 @@
 				type="button"
 				aria-label={t(`player.pictureReady.${id}`)}
 				style:background={discColour(i)}
-				onclick={() => pick(i)}
+				onclick={() => void pick(i)}
 				>{#if drawings}<img
 						src="data:image/svg+xml,{encodeURIComponent(readyMadeSvg(i, drawings[id]))}"
 						alt=""
