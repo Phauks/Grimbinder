@@ -44,7 +44,7 @@
 			: face.name || (face.you ? t('voice.call.youAlone') : '')
 	);
 
-	// The frame this device picked (CameraViewMenu): a circle or square, or the camera's own
+	// The frame this device picked (CallView): a circle or square, or the camera's own
 	// rectangle, as its picture arrives (4:3, as cameras are asked for, until it does).
 	const shape = $derived(callSettings.current.shape);
 	let ratio = $state(4 / 3);

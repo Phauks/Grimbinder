@@ -12,7 +12,7 @@
 	 * else small at its top left so the token stays readable. Lit up while they talk, as their
 	 * tile is (Trevor, 2026-12-17: "you should see their video get highlighted"), and a seat
 	 * with neither camera nor picture still lights up. Shows only: the seat beneath takes the tap.
-	 * Big faces (CameraViewMenu) fill the seat and the token shrinks to a badge on them (Trevor,
+	 * Big faces (CallView) fill the seat and the token shrinks to a badge on them (Trevor,
 	 * 2026-12-17: "takes up the space of the token, and the token they are is small"); the frame
 	 * is this device's shape, a circle, a square or the camera's own rectangle.
 	 */

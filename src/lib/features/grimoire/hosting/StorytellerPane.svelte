@@ -1,6 +1,9 @@
 <script lang="ts">
+	import CallView from '#lib/features/voice/CallView.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { playersWaiting } from './players-waiting.ts';
+	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
+	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
@@ -82,6 +85,7 @@
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('room.pane.notes'), icon: 'notes' },
 		seats: { label: t('room.pane.seats'), icon: 'arrange' },
 		sounds: { label: t('room.pane.sounds'), icon: 'sound' },
@@ -100,7 +104,8 @@
 			.map((view) => ({
 				value: view,
 				...faces[view],
-				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent })
+				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
+				...(view === 'call' && { count: waiting.call, warn: true })
 			}));
 	}
 </script>
@@ -139,6 +144,14 @@
 			<div class="players"><PlayersPanel {game} {run} /></div>
 		{:else if view === 'chat'}
 			<div class="players"><ChatHere /></div>
+		{:else if view === 'call'}
+			<div class="notes">
+				<CallView
+					everyone
+					offline={host.status !== 'open'}
+					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
+				/>
+			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
 			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>

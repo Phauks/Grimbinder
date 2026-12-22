@@ -201,10 +201,14 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	await page.getByRole('option', { name: 'In person with phones' }).tap();
 	// Off for everyone, and Random seats with it: people sit where they sit.
 	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
-	// A phone's Session is under More; beside the table the rail holds every view.
-	const more = page.getByRole('tab', { name: 'More' });
-	if (await more.count()) await more.first().tap();
-	await page.getByRole('tab', { name: 'Session' }).tap();
+	// A phone's Call is under Players; beside the table the rail holds every view.
+	const call = page.getByRole('tab', { name: /^Call/ });
+	if (!(await call.count()))
+		await page
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+	await call.tap();
 	await expect(page.getByRole('checkbox', { name: 'Voice', exact: true })).not.toBeChecked();
 	await page
 		.getByRole('tab', { name: /^(Table|Room)$/ })

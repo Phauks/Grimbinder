@@ -11,7 +11,7 @@
 
 	/**
 	 * A private talk as big faces over the grim (Trevor, 2026-12-22, on the look he picked:
-	 * "Allow this to be customized as well"): the Faces panel's choice on this device. Its parent
+	 * "Allow this to be customized as well"): the Call view's choice on this device. Its parent
 	 * is the board's own box, which stays as it is underneath.
 	 */
 	interface Props {
