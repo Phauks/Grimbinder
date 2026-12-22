@@ -66,6 +66,14 @@ export function evilTeamInfoRemovedBy(inPlay: readonly Character[]): Character |
 }
 
 /**
+ * The character in play whose own ability gives it the bluffs, at any player count: `evilInfo`
+ * with `getsBluffs` (the Summoner, https://wiki.bloodontheclocktower.com/Summoner).
+ */
+export function getsBluffsItself(inPlay: readonly Character[]): Character | undefined {
+	return inPlay.find((c) => rulesOfCharacter(c)?.evilInfo?.getsBluffs === true);
+}
+
+/**
  * Whether the first night has the Minion info and Demon info steps: at least `from` players (the
  * game's `teamInfoFrom`, 7 in Blood on the Clocktower), or a character in play whose `evilInfo`
  * has `anyPlayerCount` (the Toymaker: "evil players get normal starting info").

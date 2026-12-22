@@ -5,7 +5,8 @@ import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 
 /**
  * The one setup flow (Trevor, 2026-10-16): Characters, then Draw, moved between by the bar
- * at the bottom (no step header, Trevor 2026-10-17). Finishing the draw opens the board with
+ * at the bottom. Building the bag has steps of its own on its screen (Trevor, 2026-12-22:
+ * "Steps"): Players on a phone, Characters, Bluffs. Finishing the draw opens the board with
  * its setup reminders tray, which is not a step of its own.
  */
 export type SetupStep = 'characters' | 'draw' | 'reminders';
