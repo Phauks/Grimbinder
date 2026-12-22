@@ -1,14 +1,5 @@
-import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
-import {
-	characterNominationPrompts,
-	seatNominations,
-	type CharacterNominationPrompt
-} from '#lib/core/rules/day/nominations.ts';
-import {
-	nominationPrompts,
-	ruleSources,
-	type NominationPrompt
-} from '#lib/core/rules/rule-sources.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
+import { seatNominations } from '#lib/core/rules/day/nominations.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
 
 /**
@@ -42,17 +33,4 @@ export function recordNomination(
 			: { type: 'Nominate', ...pair }
 	);
 	return done ? pair : undefined;
-}
-
-/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
-export function nominationAsks(
-	game: Game,
-	nomination: { nominator: SeatId; nominee: SeatId },
-	characters: CharacterLookup,
-	files: Parameters<typeof ruleSources>[2]
-): (NominationPrompt | CharacterNominationPrompt)[] {
-	return [
-		...nominationPrompts(game, nomination, ruleSources(game, characters, files), characters),
-		...characterNominationPrompts(game, nomination, characters)
-	];
 }

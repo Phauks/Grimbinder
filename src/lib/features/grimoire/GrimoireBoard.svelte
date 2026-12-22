@@ -15,7 +15,6 @@
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomPanel from '#lib/features/room/RoomPanel.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import GameBackdrop from './GameBackdrop.svelte';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -38,8 +37,6 @@
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import { nominationMarks } from '#lib/core/rules/day/nominations.ts';
-	import { nominationAsks as asksOf } from './record-nomination.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
@@ -146,7 +143,8 @@
 	import DealCheckBar from './DealCheckBar.svelte';
 	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
-	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import BoardMiddle from './BoardMiddle.svelte';
+	import { BoardNominations } from './board-nominations.svelte.ts';
 
 	interface Props {
 		grimoire: Grimoire;
@@ -243,12 +241,6 @@
 		};
 	});
 	const layout = $derived(seatArr.room.shown(grimoire.layout));
-	// Today's nomination marks on the seats, while Track nominations is on.
-	const seatNominationMarks = $derived(
-		gameSettings.of(game.gameId).trackNominations
-			? nominationMarks(game, characters)
-			: () => undefined
-	);
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
 	 * scales with text). Tokens are sized as if it weren't there, so starting the night only
@@ -400,8 +392,9 @@
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
+		else if (part === 'nominate') nominations.ask(seatId);
+		else if (votes.vote) votes.hand(seatId);
 		else if (part === 'note') editNote(seatId, true);
-		else if (part === 'nominate') askNomination(seatId);
 		else openSeat(seatId);
 	}
 	/**
@@ -511,19 +504,8 @@
 		hand,
 		bank
 	}));
-	/** What a recorded nomination sets off under the game's rules (The Warrens, The Djinn's Bargain). */
-	let nominationAsks = $state<ReturnType<typeof asksOf>>([]);
-	const nominated = (nomination: { nominator: SeatId; nominee: SeatId }) =>
-		(nominationAsks = asksOf(grimoire.game, nomination, characters, gameRules));
-	/**
-	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
-	 * not nominate (the dead) is asked who nominated them instead.
-	 */
-	let nominatingFrom = $state<{ seatId: SeatId; side: 'made' | 'received' }>();
-	function askNomination(seatId: SeatId) {
-		const made = seatNominationMarks(seatId)?.made;
-		nominatingFrom = { seatId, side: made === undefined ? 'received' : 'made' };
-	}
+	const nominations = new BoardNominations(() => ({ grimoire, characters, gameRules }));
+	const { votes } = nominations; // From players' phones.
 
 	// ── From one phase to the next: the bank's button and what it asks (phase-flow.svelte.ts) ──
 	const flow = new PhaseFlow(() => ({
@@ -839,7 +821,7 @@
 						: undefined}
 				/>
 			{/if}
-			{#if !watching}<BoardCentreCall />{/if}
+			{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
 			<BoardSeats
 				{grimoire}
 				{shown}
@@ -854,7 +836,7 @@
 				{watching}
 				{offScriptOk}
 				{nightNumbers}
-				nominations={seatNominationMarks}
+				nominations={nominations.marks}
 				{heldSeat}
 				{heldDrag}
 				heldReminder={hand.placed}
@@ -897,7 +879,7 @@
 					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 					focusMode={stepFocus.current.mode}
 					onHints={(h) => (hints.tray = h)}
-					run={asks.run}
+					run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
 					disabled={watching}
 				>
 					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
@@ -1008,7 +990,7 @@
 <ExplosionAsk {grimoire} />
 <ReincarnateAsk {grimoire} />
 <LinkedDeathAsk {grimoire} />
-<NominationAsk {grimoire} bind:asks={nominationAsks} />
+<NominationAsk {grimoire} bind:asks={nominations.asks} />
 <EndGameDialogs
 	{grimoire}
 	{ended}
@@ -1052,14 +1034,19 @@
 	}}
 	onNotes={(id) => editNote(id)}
 	onReminder={showReminder}
-	onNominated={nominated}
+	onNominated={nominations.nominated}
 	onExecute={(seatId) => flow.executeFromSeat(seatId)}
 />
 
 <SeatProfileDialog bind:open={profileOpen} {game} seatId={profileSeat} />
 
 <!-- The board's nomination marks: who did this player nominate? (Trevor, 2026-10-23) -->
-<NominationChooser {grimoire} {characters} bind:asking={nominatingFrom} onNominated={nominated} />
+<NominationChooser
+	{grimoire}
+	{characters}
+	bind:asking={nominations.asking}
+	onNominated={nominations.nominated}
+/>
 
 {#if !watching}<LateSeatOnBoard
 		bind:this={latePlayer}

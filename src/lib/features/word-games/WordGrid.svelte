@@ -9,13 +9,15 @@
 		columns?: number;
 		/** Mark each word with its column letter and row number. */
 		placed?: boolean;
+		/** In the middle of a wide table: larger words, centred. */
+		large?: boolean;
 		testid?: string;
 	}
 
-	let { words, label, columns = 4, placed = false, testid }: Props = $props();
+	let { words, label, columns = 4, placed = false, large = false, testid }: Props = $props();
 </script>
 
-<ol class="grid" aria-label={label} data-testid={testid} style:--columns={columns}>
+<ol class="grid" class:large aria-label={label} data-testid={testid} style:--columns={columns}>
 	{#each words as word, i (i)}
 		<li>
 			{#if placed}<span class="n">{'ABCDEFGH'[i % columns]}{Math.floor(i / columns) + 1}</span
@@ -40,6 +42,17 @@
 		background: var(--surface-raised);
 		font-size: 0.85rem;
 		overflow-wrap: anywhere;
+	}
+	.large {
+		width: 100%;
+		max-width: 36rem;
+		text-align: center;
+	}
+	@container middle (min-width: 30rem) {
+		.large li {
+			padding: var(--space-2);
+			font-size: 1.05rem;
+		}
 	}
 	.n {
 		font-size: 0.7rem;

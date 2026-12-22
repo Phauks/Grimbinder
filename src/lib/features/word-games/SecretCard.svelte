@@ -5,6 +5,7 @@
 	/**
 	 * A player's card in a secret word game: held to see, and drawn in a token's round face so
 	 * seeing it moves nothing. Inside, `strong` is the word or role and `.kind` a small line.
+	 * On a phone passed round the next player's is a new card, so it is never still held.
 	 */
 	interface Props {
 		label: string;
@@ -14,9 +15,11 @@
 	let { label, children }: Props = $props();
 </script>
 
-<HoldToSee {label} testid="word-game-card">
-	<span class="secret" data-testid="word-game-secret">{@render children()}</span>
-</HoldToSee>
+{#key label}
+	<HoldToSee {label} testid="word-game-card">
+		<span class="secret" data-testid="word-game-secret">{@render children()}</span>
+	</HoldToSee>
+{/key}
 
 <style>
 	.secret {
