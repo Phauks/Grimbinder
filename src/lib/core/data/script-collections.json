@@ -1637,6 +1637,59 @@
 						"reminders": ["Saved", "Dead", "No Save", "No Kill"]
 					},
 					{
+						"id": "uwsorcerer",
+						"name": "Sorcerer",
+						"team": "villager",
+						"ability": "Once per game, at night, you may save the player the Werewolves chose. Once per game, at night, you may eliminate a player. You may do both on the same night.",
+						"rules": {
+							"protects": {
+								"who": "marked",
+								"token": "Saved",
+								"from": "demon"
+							},
+							"kills": {
+								"by": "other"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "kills",
+									"after": "uwwitch"
+								},
+								"other": {
+									"stage": "kills",
+									"after": "uwwitch"
+								}
+							},
+							"reminderTargets": {
+								"Saved": {
+									"seat": "any",
+									"note": "The Werewolves' choice tonight, if the Sorcerer saves them."
+								},
+								"Dead": {
+									"seat": "any",
+									"note": "The player the Sorcerer eliminates."
+								},
+								"No Save": {
+									"seat": "self",
+									"note": "On the Sorcerer once they have saved a player."
+								},
+								"No Kill": {
+									"seat": "self",
+									"note": "On the Sorcerer once they have eliminated a player."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "Point to the player the Werewolves chose. The Sorcerer may save them (place Saved, and No Save beside the Sorcerer) and may point to a player to eliminate (place Dead, and No Kill beside the Sorcerer). Call the Sorcerer every night, even after both are used.",
+						"otherNightReminder": "Point to the player the Werewolves chose. The Sorcerer may save them (place Saved, and No Save beside the Sorcerer) and may point to a player to eliminate (place Dead, and No Kill beside the Sorcerer). Call the Sorcerer every night, even after both are used.",
+						"reminders": ["Saved", "Dead", "No Save", "No Kill"]
+					},
+					{
 						"id": "hunter",
 						"name": "Hunter",
 						"team": "villager",
@@ -1667,6 +1720,196 @@
 							}
 						},
 						"reminders": ["Dead"]
+					},
+					{
+						"id": "psychicdetective",
+						"name": "Psychic Detective",
+						"team": "villager",
+						"ability": "Once per game, at night, choose a player: the Moderator tells you if they or either of their neighbors is a Werewolf, but not who.",
+						"rules": {
+							"learns": {
+								"measure": "any-of",
+								"choose": 1,
+								"types": ["werewolf"],
+								"neighbours": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "seer"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "seer"
+								}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Psychic Detective chose."
+								},
+								"No Ability": {
+									"seat": "self",
+									"note": "On the Psychic Detective once they have chosen a player."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "If the Psychic Detective has not used their ability, they may point to a player. Place the Seen token beside them. Thumbs-up if that player or a neighbor of theirs is a Werewolf; shake your head if not. Place No Ability beside the Psychic Detective.",
+						"reminders": ["Seen", "No Ability"],
+						"otherNightReminder": "If the Psychic Detective has not used their ability, they may point to a player. Place the Seen token beside them. Thumbs-up if that player or a neighbor of theirs is a Werewolf; shake your head if not. Place No Ability beside the Psychic Detective."
+					},
+					{
+						"id": "uwmedium",
+						"name": "Medium",
+						"team": "villager",
+						"ability": "Each night, point to a player: the Moderator tells you if they have a special role, one that is neither a plain Villager nor a Werewolf.",
+						"rules": {
+							"learns": {
+								"measure": "any-of",
+								"choose": 1,
+								"types": ["villager", "werewolf-team", "vampire", "other-team"],
+								"notCharacters": ["villager"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "psychicdetective"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "psychicdetective"
+								}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "any",
+									"note": "The player the Medium points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "The Medium points to a player. Place the Seen token beside them. Thumbs-up if that player is neither a plain Villager nor a Werewolf; shake your head if not.",
+						"reminders": ["Seen"],
+						"otherNightReminder": "The Medium points to a player. Place the Seen token beside them. Thumbs-up if that player is neither a plain Villager nor a Werewolf; shake your head if not."
+					},
+					{
+						"id": "enchantress",
+						"name": "Enchantress",
+						"team": "villager",
+						"ability": "Each night, you may choose a player, yourself included: they cannot speak the following day, but may still vote and gesture. You may not choose the same player twice in a game.",
+						"rules": {
+							"keepsFrom": {
+								"token": "Silenced",
+								"from": ["speaking"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "sorceress"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "sorceress"
+								}
+							},
+							"reminderTargets": {
+								"Silenced": {
+									"seat": "any",
+									"note": "The player the Enchantress silences for the day.",
+									"differsFrom": {
+										"by": "player",
+										"from": "every"
+									}
+								}
+							},
+							"marksChoice": ["Silenced"],
+							"reminderEnds": {
+								"Silenced": "dusk"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "announcement",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "silenced"
+											},
+											{
+												"target": true
+											}
+										],
+										"when": {
+											"self": "any",
+											"reminder": "Silenced"
+										}
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Enchantress may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture.",
+						"reminders": ["Silenced"],
+						"otherNightReminder": "The Enchantress may point to a player they have not silenced before. Place the Silenced token beside them: they cannot speak tomorrow, but may vote and gesture."
+					},
+					{
+						"id": "oldhag",
+						"name": "Old Hag",
+						"team": "villager",
+						"ability": "Each night, choose a player other than yourself: they leave the village for the whole of the following day. They do not speak, vote or take part in anything, and cannot be eliminated that day.",
+						"rules": {
+							"keepsFrom": {
+								"token": "Banished",
+								"from": ["speaking", "voting", "nominating", "nominated", "dying"]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "enchantress"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "enchantress"
+								}
+							},
+							"reminderTargets": {
+								"Banished": {
+									"seat": "other",
+									"note": "The player the Old Hag sends out of the village for the day."
+								}
+							},
+							"marksChoice": ["Banished"],
+							"reminderEnds": {
+								"Banished": "dusk"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "announcement",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "sent away"
+											},
+											{
+												"target": true
+											}
+										],
+										"when": {
+											"self": "any",
+											"reminder": "Banished"
+										}
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Old Hag points to a player other than themselves. Place the Banished token beside them: they leave the village tomorrow.",
+						"reminders": ["Banished"],
+						"otherNightReminder": "The Old Hag points to a player other than themselves. Place the Banished token beside them: they leave the village tomorrow."
 					},
 					{
 						"id": "cupid",
@@ -1865,6 +2108,9 @@
 								"from": "demon"
 							},
 							"nightOrder": {
+								"first": {
+									"stage": "reacts"
+								},
 								"other": {
 									"stage": "reacts"
 								}
@@ -2009,11 +2255,11 @@
 							"nightOrder": {
 								"first": {
 									"stage": "learns",
-									"after": "seer"
+									"after": "uwmedium"
 								},
 								"other": {
 									"stage": "learns",
-									"after": "seer"
+									"after": "uwmedium"
 								}
 							},
 							"setupModifier": {
@@ -2209,11 +2455,11 @@
 							"nightOrder": {
 								"first": {
 									"stage": "learns",
-									"after": "sorceress"
+									"after": "oldhag"
 								},
 								"other": {
 									"stage": "learns",
-									"after": "sorceress"
+									"after": "oldhag"
 								}
 							},
 							"gameEnd": {

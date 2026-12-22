@@ -92,9 +92,14 @@ export type VoiceClientMessage =
 	| { type: 'voice-spectators'; on: boolean }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
-	 * death part's `speak`; left out, they may).
+	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
 	 */
-	| { type: 'voice-communication'; rules: Communication; deadSpeak?: boolean }
+	| {
+			type: 'voice-communication';
+			rules: Communication;
+			deadSpeak?: boolean;
+			silentSeats?: string[];
+	  }
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
@@ -229,6 +234,8 @@ const CLIENT_TYPES = new Set([
 ]);
 
 const MAX_SDP = 64 * 1024;
+/** More seats than a game has. */
+const MAX_SILENT_SEATS = 64;
 const isMid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-z]{1,8}$/i.test(v);
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v);
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -338,9 +345,15 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
-			return m.deadSpeak === false
-				? { type: 'voice-communication', rules, deadSpeak: false }
-				: { type: 'voice-communication', rules };
+			const silentSeats = Array.isArray(m.silentSeats)
+				? m.silentSeats.filter(isId).slice(0, MAX_SILENT_SEATS)
+				: [];
+			return {
+				type: 'voice-communication',
+				rules,
+				...(m.deadSpeak === false && { deadSpeak: false }),
+				...(silentSeats.length > 0 && { silentSeats })
+			};
 		}
 		case 'voice-spotlight':
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };
