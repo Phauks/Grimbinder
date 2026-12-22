@@ -356,9 +356,11 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 					return await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
 				} catch (error) {
 					// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
-					if (!(error instanceof SfuError && error.status === 425))
-						console.error('voice sync', speaker, String(error));
-					return false;
+					if (error instanceof SfuError && error.status === 425) return false;
+					console.error('voice sync', speaker, String(error));
+					// A failed close request may have reached Cloudflare despite a lost response.
+					// Retry reconciliation rather than assuming the old subscriptions are gone.
+					return true;
 				}
 			})
 		);
@@ -425,6 +427,8 @@ export async function retryVoiceCleanup(
 			(await host.ctx.storage.get<Record<string, { adapterId: string }>>('voice-transcribe-streams')) ??
 			{};
 		await noteCleanupRetry(host.ctx, Object.keys(streams).length > 0);
+		const pullRetry = await host.ctx.storage.get<number>('voice-pull-retry-at');
+		if (pullRetry !== undefined) await notePullCleanupRetry(host.ctx, true);
 		return;
 	}
 	if (!off) {
