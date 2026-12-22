@@ -281,7 +281,7 @@
 	.question {
 		margin: 0;
 		font-size: 1.25rem;
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--line-spacing));
 		text-wrap: balance;
 	}
 	.middle {
