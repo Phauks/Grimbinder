@@ -1,7 +1,7 @@
 /**
  * What the Library holds, like files in a file manager (Trevor, 2026-10-18: "designate files
  * as scripts, characters, or character collections"), game modes and special rules
- * (Trevor, 2026-11-01), character art packs (Trevor, 2026-12-17), achievements sets, laurels and
+ * (Trevor, 2026-11-01), games made in the Game designer (2026-12-22), character art packs (Trevor, 2026-12-17), achievements sets, laurels and
  * info token sets (2026-12-18). Every item has a kind and a key; its
  * folder and tags live in the labels (library-labels.ts) under that key, whatever its kind.
  */
@@ -12,6 +12,7 @@ export const ITEM_KINDS = [
 	'script',
 	'character',
 	'collection',
+	'game',
 	'mode',
 	'rule',
 	'art',
@@ -27,6 +28,8 @@ export type KindFilter = 'all' | ItemKind;
 export const characterKey = (savedId: string) => `character:${savedId}`;
 /** A character collection, by its id. */
 export const collectionKey = (id: string) => `collection:${id}`;
+/** A game made or added on this device, by its id. */
+export const gameKey = (id: string) => `game:${id}`;
 /** A game mode added on this device (Trevor, 2026-11-01: mode files in the Library), by id. */
 export const modeKey = (id: string) => `mode:${id}`;
 /** A special rule added on this device, by its id. */

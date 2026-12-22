@@ -91,7 +91,7 @@ export function sheetSwatch(background: SheetBackground): string {
  */
 const LIGHT_SCREEN: Tokens = {
 	'--focus': '#7a1d12',
-	'--accent-edge': '#7a1d12',
+	'--accent-edge': '#6b4a10',
 	'--danger-edge': '#7a1d12',
 	'--code-key': '#5a3d0a',
 	'--code-string': '#1f5226',
@@ -106,7 +106,7 @@ const LIGHT_SCREEN: Tokens = {
  */
 function darkScreen(tokens: Tokens): Tokens {
 	return {
-		'--accent-edge': '#e8907e',
+		'--accent-edge': '#e7c873',
 		'--danger-edge': '#e8907e',
 		'--sheet': tokens['--surface-raised']!,
 		'--on-sheet': tokens['--on-surface']!,
