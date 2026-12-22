@@ -13,7 +13,7 @@
 		type GameEnd,
 		type GameHold
 	} from '#lib/core/rules/game-end/game-end.ts';
-	import { type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { impairmentOfLabel } from '#lib/core/rules/abilities/ability.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
@@ -26,6 +26,8 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
 	import { dismissedGameEnds } from '#lib/features/board/device-notes.ts';
+	import { alignmentLabel, teamWonLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import EndGameFields from './EndGameFields.svelte';
 	import { tonight } from '#lib/core/rules/night/board-steps.ts';
 	import { isGeneric, reminderWords } from '#lib/features/board/reminders.ts';
@@ -110,7 +112,7 @@
 		if (grimoire.linkedDeathAsk) return;
 		shown = ends;
 		winner = suggestedWinner(ends);
-		alsoWon = [];
+		alsoWon = ownWinners(game, characters);
 		open = true;
 	});
 
@@ -122,7 +124,12 @@
 	const shownAs = (id: SeatId): CharacterId | undefined =>
 		trueCharacter(game, id, characters) ?? game.seats[id]?.characterId;
 
-	const teamText = (team: Alignment) => (team === 'good' ? 'Good wins' : 'Evil wins');
+	/** "Good wins", "Evil wins"; a game with its own team names says "Villagers won". */
+	const teamText = (team: Alignment) => {
+		const name = alignmentLabel(team);
+		const isDefault = name === t('characters.good') || name === t('characters.evil');
+		return isDefault ? `${name} wins` : teamWonLabel(team);
+	};
 </script>
 
 {#snippet seat(id: SeatId, characterId?: CharacterId)}

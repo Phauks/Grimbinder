@@ -27,6 +27,8 @@ export function winSentence(game: Game, team: AlignmentRule, win: WinCondition):
 	return t('modes.howToWin.matchesOthers');
 }
 
-/** All of a team's win conditions, as one line. */
+/** All of a team's win conditions, as one line; its characters say how one with none wins. */
 export const teamWins = (game: Game, team: AlignmentRule): string =>
-	team.win.map((win) => winSentence(game, team, win)).join(' ');
+	team.winsAlone
+		? t('modes.howToWin.winsAlone')
+		: team.win.map((win) => winSentence(game, team, win)).join(' ');
