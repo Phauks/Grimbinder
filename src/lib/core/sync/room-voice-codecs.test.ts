@@ -11,6 +11,7 @@ import {
 	shouldCaptureRoomVideo,
 	videoLayerScale,
 	scaleVideoEncodingLayers,
+	observeVideoDimensions,
 	supportedVideoCodecs,
 	type VideoCodecParticipant,
 	type VideoCodecTransceiver
@@ -147,6 +148,26 @@ describe('orientation-aware simulcast scaling', () => {
 		expect(scaleVideoEncodingLayers(encodings, undefined, undefined, [
 			{ rid: 'large', width: 640, height: 480 }
 		])).toEqual(encodings);
+	});
+
+	it('requires two consecutive readings before applying changed camera dimensions', () => {
+		const initial = { applied: '1920x1080', samples: 0 };
+		const first = observeVideoDimensions(initial, 720, 1280);
+		expect(first.shouldApply).toBe(false);
+		expect(first.state).toEqual({ applied: '1920x1080', pending: '720x1280', samples: 1 });
+		const second = observeVideoDimensions(first.state, 720, 1280);
+		expect(second.shouldApply).toBe(true);
+		expect(second.state.samples).toBe(2);
+		const stable = observeVideoDimensions({ applied: '720x1280', samples: 0 }, 720, 1280);
+		expect(stable.shouldApply).toBe(false);
+		expect(stable.state).toEqual({ applied: '720x1280', pending: undefined, samples: 0 });
+	});
+
+	it('resets the pending rotation observation when dimensions change again', () => {
+		const first = observeVideoDimensions({ applied: '1920x1080', samples: 0 }, 720, 1280);
+		const changed = observeVideoDimensions(first.state, 1280, 720);
+		expect(changed.shouldApply).toBe(false);
+		expect(changed.state).toEqual({ applied: '1920x1080', pending: '1280x720', samples: 1 });
 	});
 });
 
