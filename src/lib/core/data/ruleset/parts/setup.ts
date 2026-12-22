@@ -20,7 +20,7 @@ import { gamePart } from './part.ts';
 export const SETUP_TABLE = about(
 	'Counts of each character type by player count, from the fewest players to the most.',
 	obj({
-		kind: oneOf(['table']),
+		kind: about('Always table: a setup sheet.', oneOf(['table'])),
 		min: about('The fewest players.', NUM),
 		max: about('The most players.', NUM),
 		counts: about('For each player count, how many of each character type.', byKey(byKey(NUM)))
