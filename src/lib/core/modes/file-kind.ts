@@ -71,3 +71,19 @@ export function modeRule(mode: GameMode): SpecialRule | undefined {
 		...(mode.rules ? { rules: mode.rules } : {})
 	};
 }
+
+/**
+ * Whether loaded JSON is a game, mode or rule file, and which kind (Import takes them beside
+ * scripts): an object with a numeric `format`, no other kind named, labelled by its parts
+ * (`fileKind`). One with no `setup` yet still reads as one, so its problems are listed. A script
+ * is a list, and a single character has no `format`, so neither reads as one.
+ */
+export function modeFileKind(json: unknown): FileKind | undefined {
+	if (typeof json !== 'object' || json === null || Array.isArray(json)) return undefined;
+	const file = json as Record<string, unknown>;
+	if (typeof file.format !== 'number' || Array.isArray(file.setup)) return undefined;
+	if (file.kind !== undefined && !FILE_KINDS.includes(file.kind)) return undefined;
+	return fileKind(file);
+}
+
+const FILE_KINDS: readonly unknown[] = ['game', 'game-mode', 'special-rule'] satisfies FileKind[];

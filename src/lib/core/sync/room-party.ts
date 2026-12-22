@@ -89,7 +89,7 @@ function running(
 ): { rules: AnyPartyRules; game: Required<RoomParty>['game'] } | undefined {
 	const rules = rulesOfParty(room.party);
 	const game = room.party?.game;
-	return rules && game ? { rules, game } : undefined;
+	return rules && game && rules.reads?.(game.state) !== false ? { rules, game } : undefined;
 }
 
 /**

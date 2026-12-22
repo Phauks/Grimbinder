@@ -6,15 +6,17 @@
  * play is cleared. A new game of this kind is an entry here and nowhere else (code-health review
  * C2, 2026-12-19: the same games were listed by name in six files).
  *
- * Election games are data (core/elections), so their names and teams come from their files; only
- * their screens are named here.
+ * Election and one night games are data (core/elections, core/one-night), so their names and
+ * teams come from their files; only their screens are named here.
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
+import { nightRules } from '#lib/core/one-night/rules.ts';
 import { electionFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
+import type { OneNightTitle } from '#lib/features/one-night/roles.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { TABLE_GAME_NAMES, type NamedTableGame } from './table-game-names.ts';
@@ -99,6 +101,10 @@ export function electionGame(id: string): ElectionRules | undefined {
 	return electionRules(id) ?? (own && electionFileRules(own));
 }
 
+/** A game's teams as its file names and colours them. */
+const teamsOf = (rules: Pick<ElectionRules, 'alignments'>): TableTeam[] =>
+	rules.alignments.map(({ id, name }) => ({ id, name, side: teamTone(id, rules) }));
+
 /** An election game's entry, its name and teams read from its file. */
 function election(id: string, screen: () => string): TableGame {
 	const rules = () => electionGame(id);
@@ -112,11 +118,7 @@ function election(id: string, screen: () => string): TableGame {
 		},
 		get teams() {
 			const game = rules();
-			return (game?.alignments ?? []).map(({ id, name }) => ({
-				id,
-				name,
-				side: teamTone(id, game!)
-			}));
+			return game ? teamsOf(game) : [];
 		},
 		rounds: true,
 		deaths: true,
@@ -142,6 +144,22 @@ function stored<K extends string>(
 /** Sets a game to each player's own device (one-night/played-on.svelte.ts). */
 const ownDevices = (game: PlayedOnGame) => async () =>
 	(await import('#lib/features/one-night/played-on.svelte.ts')).playedOn.set(game, 'devices');
+
+/** A one night game's entry, its name and teams read from its file. */
+function oneNight(
+	id: OneNightTitle,
+	rest: Omit<TableGame, 'id' | 'family' | 'name' | 'teams' | 'onOwnDevices'>
+): TableGame {
+	const rules = nightRules(id);
+	return {
+		id,
+		family: 'one-night',
+		name: rules.name,
+		teams: teamsOf(rules),
+		...rest,
+		onOwnDevices: ownDevices(id)
+	};
+}
 
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
@@ -234,31 +252,15 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
-	make({
-		id: 'one-night',
-		family: 'one-night',
-		teams: [
-			['village', 'history.team.village', 'good'],
-			['werewolf', 'history.team.werewolves', 'evil'],
-			['tanner', 'history.team.tanner']
-		],
+	oneNight('one-night', {
 		deaths: true,
 		nobody: true,
 		screen: () => resolve('/one-night'),
-		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight'),
-		onOwnDevices: ownDevices('one-night')
+		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
 	}),
-	make({
-		id: 'cheese-thief',
-		family: 'one-night',
-		teams: [
-			['sleepyheads', 'history.team.sleepyheads', 'good'],
-			['thief', 'history.team.thief', 'evil'],
-			['fallmouse', 'history.team.fallMouse']
-		],
+	oneNight('cheese-thief', {
 		screen: () => resolve('/cheese-thief'),
-		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief'),
-		onOwnDevices: ownDevices('cheese-thief')
+		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
 	}),
 	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
 	make({

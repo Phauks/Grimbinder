@@ -17,19 +17,14 @@ export function seatNames(names: readonly string[]): string[] {
 }
 
 /**
- * Everyone tied for the most votes, once every seat has voted. With `moreThanOne`, no one when
- * no player got more than one vote (One Night's rule); without it, everyone tied, however few
- * (Cheese Thief: every card is shown when each player has one vote).
+ * Everyone tied for the most votes, once every seat has voted; no one when none got at least
+ * `least` (One Night: no one is voted out on one vote each; Cheese Thief: every card is shown).
  */
-export function mostVoted(
-	votes: readonly (number | null)[],
-	moreThanOne: boolean
-): number[] | undefined {
+export function mostVoted(votes: readonly (number | null)[], least: number): number[] | undefined {
 	if (votes.some((v) => v === null)) return undefined;
 	const counts = votes.map((_, seat) => votes.filter((v) => v === seat).length);
 	const top = Math.max(...counts);
-	if (moreThanOne && top < 2) return [];
-	return counts.flatMap((c, seat) => (c === top ? [seat] : []));
+	return top < least ? [] : counts.flatMap((c, seat) => (c === top ? [seat] : []));
 }
 
 /** Everyone tied for the most votes among those cast; no one when none is. */

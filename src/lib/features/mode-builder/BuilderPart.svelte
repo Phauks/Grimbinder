@@ -6,10 +6,9 @@
 		PART_NOTES,
 		partFields,
 		setAt,
-		setPartAt,
-		type GuideField,
-		type GuideSection
-	} from '#lib/core/modes/index.ts';
+		setPartAt
+	} from '#lib/core/modes/builder.ts';
+	import { type GuideField, type GuideSection } from '#lib/core/modes/format-guide.ts';
 	import { fieldLabel, modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';

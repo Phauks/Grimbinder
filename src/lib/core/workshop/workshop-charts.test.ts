@@ -24,7 +24,7 @@ function item(
 		updated,
 		downloads,
 		favourites,
-		listed: true,
+		access: 'everyone',
 		needs: []
 	};
 }

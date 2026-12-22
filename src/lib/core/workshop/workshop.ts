@@ -27,6 +27,7 @@ import {
 	type WorkshopRole
 } from './workshop-people.ts';
 import type { WorkshopReviews } from './workshop-reviews.ts';
+import { readAccess, type BetaCode, type WorkshopAccess } from './workshop-share.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
@@ -130,8 +131,10 @@ export interface WorkshopPublish {
 	tags: WorkshopTag[];
 	/** What's new in this version. */
 	notes: string;
-	/** Shown in Search. Off keeps it reachable only by its link. */
-	listed: boolean;
+	/** Who it shows to; kept as it is when someone who doesn't manage the item publishes. */
+	access: WorkshopAccess;
+	/** A new version for beta testers only, until it is released; never a new item. */
+	beta?: boolean;
 	/** Item ids it needs, which download with it. */
 	needs: string[];
 	/** The item itself, as the Library would save it to a file. */
@@ -161,14 +164,14 @@ export interface WorkshopItem {
 	tags: WorkshopTag[];
 	/** The author's username when they last published. */
 	author: string;
-	/** Whole number, one more for each version published. */
+	/** The newest version for everyone: whole numbers, one more for each version published. */
 	version: number;
 	/** Milliseconds since the epoch. */
 	published: number;
 	updated: number;
 	downloads: number;
 	favourites: number;
-	listed: boolean;
+	access: WorkshopAccess;
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
@@ -189,6 +192,8 @@ export interface WorkshopVersion {
 	notes: string;
 	/** Its file is still kept, so it can be downloaded. */
 	kept: boolean;
+	/** Published to beta testers, and not released to everyone; only they see it. */
+	beta?: true;
 	/** Who published it: the owner or someone who works on the item. Unset on older versions. */
 	by?: string;
 	/** The checksum of its file and tests (`workshopChecksum`), while they are kept. */
@@ -206,8 +211,12 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** What the signed-in account is to it; left out for anyone who doesn't work on it. */
 	role?: WorkshopRole;
-	/** Its collaborators; those who haven't accepted yet only for whoever may invite. */
+	/** Its collaborators; whoever may invite also sees those who haven't accepted, and everyone else added. */
 	people: WorkshopPerson[];
+	/** The reader gets its beta versions: they work on it, were added as a tester or have its code. */
+	tester: boolean;
+	/** Its beta code, for whoever manages it. */
+	betaCode?: BetaCode;
 	reviews: WorkshopReviews;
 	issues: WorkshopIssues;
 	/** An admin hid it after a report: only who works on it and admins see its page, and nobody can download it. */
@@ -229,6 +238,8 @@ export interface WorkshopDownload {
 	file: unknown;
 	/** The version's tests file, when its author published one. */
 	tests?: unknown;
+	/** Only some people may get it: a private item, or a beta version. */
+	limited?: true;
 	/**
 	 * The checksum of `file` and `tests` (`workshopChecksum`), taken when the version was
 	 * published; the app checks it before anything reaches the Library.
@@ -241,17 +252,31 @@ export interface WorkshopMine {
 	published: WorkshopItem[];
 	/** Other accounts' items it works on, as a collaborator or on their team. */
 	shared: WorkshopItem[];
+	/** Other accounts' items it was added to, to download or test. */
+	given: WorkshopItem[];
 	favourites: string[];
 	/** The teams it is on, by username, which it may publish as. */
 	teams: string[];
 	invitations: WorkshopInvitation[];
+	/** The newest beta version waiting for its release, by the id of an item it works on. */
+	betas: Record<string, number>;
 	/** Who accepted working on each published item, by item id: whom it can be handed over to. */
 	collaborators: Record<string, string[]>;
 }
 
 export type WorkshopPublishResult =
 	| { ok: true; id: string; version: number }
-	| { ok: false; reason: 'not-found' | 'not-yours' | 'kind-changed' | 'full' | 'needs-missing' };
+	| {
+			ok: false;
+			reason:
+				'not-found' | 'not-yours' | 'kind-changed' | 'full' | 'needs-missing' | 'needs-private';
+	  };
+
+/** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */
+export function newestFor(page: WorkshopPage, beta: boolean): number {
+	const { item, tester, versions } = page;
+	return beta && tester ? Math.max(item.version, versions[0]?.version ?? 0) : item.version;
+}
 
 /** An item's own page in the app. */
 export function workshopItemHref(id: string): string {
@@ -267,6 +292,9 @@ export type WorkshopAction =
 	| 'review'
 	| 'remove-review'
 	| 'people'
+	| 'share'
+	| 'release'
+	| 'code'
 	| 'remove'
 	| 'hide';
 
@@ -290,7 +318,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|share|release|code|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -435,7 +463,10 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	const notes = plainText(body.notes, MAX_NOTES);
 	if (!kind || !name || about === undefined || notes === undefined) return undefined;
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
-	if (typeof body.listed !== 'boolean') return undefined;
+	const access = readAccess(body.access);
+	if (!access || (body.beta !== undefined && typeof body.beta !== 'boolean')) return undefined;
+	// A beta is a version of something people already have.
+	if (body.beta === true && body.id === undefined) return undefined;
 
 	// A game names none; a kind that fits any game may name one or none.
 	const game = body.game;
@@ -487,7 +518,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		...(players ? { players } : {}),
 		tags: tags as WorkshopTag[],
 		notes,
-		listed: body.listed,
+		access,
+		...(body.beta === true ? { beta: true } : {}),
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),

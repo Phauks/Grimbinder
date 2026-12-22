@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { cardRole } from '#lib/core/one-night/one-night.ts';
-	import type { OneNightTableView } from '#lib/core/one-night/one-night-party.ts';
+	import { cardRole } from '#lib/core/one-night/cards.ts';
+	import type { CardTableView } from '#lib/core/one-night/cards-party.ts';
+	import type { NightRules } from '#lib/core/one-night/rules.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -14,11 +15,12 @@
 	 * device, whom each player voted for too.
 	 */
 	interface Props {
-		end: NonNullable<OneNightTableView['end']>;
+		rules: NightRules;
+		end: NonNullable<CardTableView['end']>;
 		players: readonly string[];
 	}
 
-	let { end, players }: Props = $props();
+	let { rules, end, players }: Props = $props();
 	const isCentre = (at: number) => at >= players.length;
 </script>
 
@@ -42,10 +44,10 @@
 				<td
 					><CharacterPiece
 						template="badge"
-						character={roleCharacter('one-night', now)}
+						character={roleCharacter(rules, now)}
 						interactive={false}
 					/>{#if card.role !== now}<span class="dealt"
-							>{t('one-night.dealtAs', { role: roleName(card.role) })}</span
+							>{t('one-night.dealtAs', { role: roleName(rules, card.role) })}</span
 						>{/if}</td
 				>
 				{#if end.votes}
