@@ -18,10 +18,8 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
-	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
-	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
@@ -90,7 +88,8 @@
 	}: Props = $props();
 
 	// The room's call (Trevor, 2026-12-22: video and audio for all games); none on one device
-	// passed round. Your face is on your seat, so your microphone and camera are in the top bar.
+	// passed round. Your microphone and camera are in the top bar beside the pane, and in the
+	// middle of a phone's bottom bar, as on every game screen.
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 
@@ -197,7 +196,7 @@
 	</div>
 {/snippet}
 
-{#snippet talkButton()}{#if gameCall}<TalkButton talk={gameCall.talk} />{/if}{/snippet}
+{#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
 <div class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
@@ -210,7 +209,7 @@
 		overTop="var(--board-toolbar-height)"
 		scroll
 		{pane}
-		barMiddle={gameCall?.talk.inBar ? talkButton : undefined}
+		barMiddle={call?.on ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
 		<div class="table">
@@ -222,8 +221,7 @@
 				</div>
 				{#if call}
 					<span class="tools">
-						<CallControls {call} />
-						<CallSetupButton />
+						{#if wide && call.on}<CallControls {call} />{/if}
 						<CameraViewMenu />
 					</span>
 				{/if}

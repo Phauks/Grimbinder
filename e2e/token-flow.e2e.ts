@@ -31,10 +31,11 @@ test("placing the Pukka's Dead asks to take its Poisoned off", async ({ page }) 
 	const ask = page.getByRole('alertdialog', { name: /^Take .*Poisoned.* off\?$/ });
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	// Then the Dead token's own question.
-	const dead = page.getByRole('alertdialog', { name: /^Mark .* dead\?$/ });
-	await expect(dead).toBeVisible();
-	await dead.getByRole('button', { name: 'Cancel', exact: true }).tap();
+	// Then the Dead token marks them dead.
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 2:"]')).toHaveAttribute(
+		'aria-label',
+		/dead/
+	);
 	await expect(onSeat2.getByRole('button', { name: 'Poisoned reminder' })).toHaveCount(0);
 	await expect(onSeat2.getByRole('button', { name: 'Dead reminder' })).toHaveCount(1);
 });

@@ -48,22 +48,23 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(video).toBeChecked();
 	await closePane(page);
 
-	// On the seats: your own face in the middle of the board, your microphone and camera on it,
-	// off here as there is no call service.
+	// On the seats: your own face in the middle of the board, as this phone has no seat, and
+	// your microphone and camera in the bar, off here as there is no call service.
 	const centre = phone.getByTestId('board-centre-call');
 	await expect(centre).toBeVisible();
 	await expect(centre.getByTestId('call-own-face')).toBeVisible();
-	await expect(centre.getByTestId('call-mic')).toBeDisabled();
-	await expect(centre.getByTestId('call-camera')).toBeDisabled();
+	await expect(phone.getByTestId('call-mic')).toBeDisabled();
+	await expect(phone.getByTestId('call-camera')).toBeDisabled();
+	await expect(centre.getByRole('button', { name: /microphone|camera/i })).toHaveCount(0);
 	// Joining is said on your face while it lasts, and not once the call says it can't start.
 	await expect(centre.getByTestId('call-waiting')).toBeEmpty();
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
-	// The cog beside them opens this phone's voice and video set-up, and warns while something is
-	// wrong; there is no first-call set-up in the way here, as the call can't start.
+	// Faces opens this phone's voice and video set-up, and warns while something is wrong; there is no first-call set-up in the way here, as the call can't start.
 	await expect(phone.getByTestId('call-setup')).toHaveCount(0);
-	await centre.getByRole('button', { name: 'Voice and video, needs attention' }).tap();
+	await phone.getByRole('button', { name: 'Faces, needs attention' }).tap();
+	await phone.getByRole('button', { name: 'Microphone and camera' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await expect(setup.getByTestId('call-check')).toBeEnabled();

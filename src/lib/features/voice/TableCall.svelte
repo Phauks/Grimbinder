@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { callFaces, ownFace } from './call-faces.ts';
+	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
+	import CallSetupButton from './CallSetupButton.svelte';
 	import CallSwitch from './CallSwitch.svelte';
 	import { facesOf } from './faces-of.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -11,7 +13,7 @@
 	 * The room's call on a screen with no board to put faces on: a party game's lobby, and the
 	 * games whose play is a page (Trevor, 2026-12-22: "We want video and Audio for all games").
 	 * Voice, Video and Chat on the device that opened the room, and while the call is on
-	 * everyone's face, yours last with your microphone and camera. Nothing outside a room.
+	 * everyone's face, yours last, over your microphone and camera. Nothing outside a room.
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -34,6 +36,7 @@
 				{/each}
 				<li><OwnFace {call} face={ownFace(facesOf(call))} /></li>
 			</ul>
+			<span class="yours"><CallControls {call} /><CallSetupButton /></span>
 		{/if}
 	</div>
 {/if}
@@ -51,6 +54,11 @@
 		grid-template-columns: repeat(auto-fill, minmax(calc(2.2 * var(--tap-target)), 1fr));
 		gap: var(--space-2);
 		align-items: start;
+	}
+	.yours {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
 	}
 	/* Small on a phone, so the game itself stays on the screen under them. */
 	@media (min-width: 60rem) {

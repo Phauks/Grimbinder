@@ -8,6 +8,7 @@ import {
 	type HomebrewEntry
 } from '#lib/core/rules/setup/script-builder.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
+import { readMadeFonts, type MadeFonts } from '#lib/core/data/fonts.ts';
 import { loadBootlegger, loadSpecialRules } from '#lib/core/data/script-bootlegger.ts';
 import type { CharacterId, ScriptMeta } from '#lib/core/data/types.ts';
 import type { ScriptSource, VariationOf } from '#lib/features/scripts/saved-scripts.ts';
@@ -39,6 +40,8 @@ export interface ScriptDraft {
 	scriptVersion?: string;
 	/** What the script is about (`ScriptMeta.description`), as rich text. */
 	description?: string;
+	/** The fonts chosen for it (`ScriptMeta.fonts`). Optional like `scriptVersion`. */
+	fonts?: MadeFonts;
 	/**
 	 * The game mode the script is made for, when it changes the counts a script is measured
 	 * against (Teensyville; Trevor, 2026-12-18: a Clocktower mode, not a switch). Absent is
@@ -170,6 +173,7 @@ export function parseDraft(raw: unknown): ScriptDraft {
 	if (raw.version !== 1 && raw.version !== 2 && raw.version !== DRAFT_VERSION) return emptyDraft();
 	const variationOf = readVariationOf(raw.variationOf);
 	const expected = readExpected(raw.expected);
+	const fonts = readMadeFonts(raw.fonts);
 	const ids = Array.isArray(raw.ids) ? raw.ids.filter((id) => typeof id === 'string') : [];
 	const game = knownGame(raw.game);
 	return {
@@ -179,6 +183,7 @@ export function parseDraft(raw: unknown): ScriptDraft {
 		author: text(raw.author),
 		...(text(raw.scriptVersion) ? { scriptVersion: text(raw.scriptVersion) } : {}),
 		...(text(raw.description) ? { description: text(raw.description) } : {}),
+		...(fonts ? { fonts } : {}),
 		...(typeof raw.mode === 'string' && raw.mode ? { mode: raw.mode } : {}),
 		...(expected ? { expected } : {}),
 		...readRules(raw),
@@ -205,6 +210,7 @@ export function isEmptyDraft(draft: ScriptDraft): boolean {
 		!draft.author.trim() &&
 		!draft.scriptVersion?.trim() &&
 		!draft.description?.trim() &&
+		!draft.fonts &&
 		!draft.rulesText?.trim() &&
 		!draft.specialRules?.length
 	);

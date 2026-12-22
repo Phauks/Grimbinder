@@ -14,8 +14,8 @@
 	 * on or off, which microphone and camera, a sound check, and what is wrong with how to fix
 	 * it. It opens by itself once, before this device's first call, so the browser's question
 	 * about the microphone never comes out of nowhere; closing it any way joins the call. After
-	 * that the cog on your own face opens it (OwnFace), with how loud everyone else is here.
-	 * Mounted once, beside the screen.
+	 * that Faces opens it (CameraViewMenu), with how loud everyone else is here. Mounted once,
+	 * beside the screen.
 	 */
 	interface Props {
 		gameCall: GameCall;

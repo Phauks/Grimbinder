@@ -5,8 +5,8 @@
 	import { toaster } from './toaster.ts';
 
 	interface Props {
-		/** Draws a description, so a feature can turn names in it into badges. */
-		describe?: Snippet<[string]>;
+		/** Draws a toast's words, so a feature can turn names in them into badges: its own `badge`s, if any. */
+		describe?: Snippet<[string, Snippet<[string]>?]>;
 	}
 
 	let { describe }: Props = $props();
@@ -16,12 +16,16 @@
 	{#snippet children(toast)}
 		<Toast.Root>
 			<div class="text">
-				<Toast.Title>{toast().title}</Toast.Title>
+				<Toast.Title
+					>{#if describe}{@render describe(`${toast().title}`, toast().meta?.badge)}{:else}{toast()
+							.title}{/if}</Toast.Title
+				>
 				{#if toast().description}<Toast.Description
 						>{#if describe}{@render describe(`${toast().description}`)}{:else}{toast()
 								.description}{/if}</Toast.Description
 					>{/if}
 			</div>
+			{#if toast().action}<Toast.ActionTrigger>{toast().action?.label}</Toast.ActionTrigger>{/if}
 			<Toast.CloseTrigger aria-label="Dismiss"><Icon name="close" /></Toast.CloseTrigger>
 		</Toast.Root>
 	{/snippet}
@@ -55,6 +59,18 @@
 	}
 	:global([data-scope='toast'][data-part='title']) {
 		font-weight: 600;
+	}
+	:global([data-scope='toast'][data-part='action-trigger']) {
+		flex: none;
+		min-height: var(--tap-target);
+		padding: 0 var(--space-3);
+		border: 1px solid currentcolor;
+		border-radius: var(--button-radius);
+		/* Not `background: none`: that would reset the shared hover tint (base.css). */
+		background-color: transparent;
+		color: inherit;
+		font: var(--button-font);
+		cursor: pointer;
 	}
 	:global([data-scope='toast'][data-part='close-trigger']) {
 		display: grid;

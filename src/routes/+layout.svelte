@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { untrack, type Component } from 'svelte';
+	import { untrack, type Component, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -49,6 +49,7 @@
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -60,7 +61,8 @@
 		const screen = screenTheme.current;
 		applyAppearance(
 			screen ?? preferences.theme,
-			screen ? { ...preferences.current, colors: {} } : preferences.current
+			screen ? { ...preferences.current, colors: {} } : preferences.current,
+			madeFonts.current
 		);
 	});
 
@@ -260,7 +262,10 @@
 {/if}
 <!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
 {#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
-{#snippet toastText(text: string)}<Sentence {text} fill={characterBadge} />{/snippet}
+{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
+		{text}
+		fill={badge ?? characterBadge}
+	/>{/snippet}
 <Toaster describe={toastText} />
 <InstallDialog />
 <AdultDialog />
