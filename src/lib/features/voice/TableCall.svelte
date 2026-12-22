@@ -48,9 +48,15 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(calc(3 * var(--tap-target)), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(calc(2.2 * var(--tap-target)), 1fr));
 		gap: var(--space-2);
 		align-items: start;
+	}
+	/* Small on a phone, so the game itself stays on the screen under them. */
+	@media (min-width: 60rem) {
+		.faces {
+			grid-template-columns: repeat(auto-fill, minmax(calc(3 * var(--tap-target)), 1fr));
+		}
 	}
 	li {
 		min-inline-size: 0;
