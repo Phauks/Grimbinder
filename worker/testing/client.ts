@@ -36,7 +36,7 @@ export class Device {
 	/** Sends a request as our own pages do: JSON, with our `Origin`. */
 	fetch(
 		path: string,
-		{ method = 'GET', body, headers = {} }: RequestOptions = {}
+		{ method = 'GET', body, raw, headers = {} }: RequestOptions = {}
 	): Promise<Response> {
 		return app.fetch(
 			new Request(`${SITE}${path}`, {
@@ -47,7 +47,7 @@ export class Device {
 					...(this.cookie ? { Cookie: this.cookie } : {}),
 					...headers
 				},
-				...(body === undefined ? {} : { body: JSON.stringify(body) })
+				...(raw ? { body: raw } : body === undefined ? {} : { body: JSON.stringify(body) })
 			})
 		);
 	}
@@ -106,6 +106,8 @@ export class Device {
 interface RequestOptions {
 	method?: string;
 	body?: unknown;
+	/** Sent as it is, in place of `body`. */
+	raw?: Uint8Array<ArrayBuffer>;
 	headers?: Record<string, string>;
 }
 

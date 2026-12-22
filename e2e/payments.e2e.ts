@@ -3,10 +3,13 @@ import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts
 import {
 	CANCEL_API,
 	CHECKOUT_API,
+	COVER_FEES_API,
 	MANAGE_API,
 	NOTICES_API,
 	PAYMENTS_API,
+	REFUND_API,
 	type PaymentsPage,
+	type PaymentsRefund,
 	type PaymentsStatus
 } from '../src/lib/core/payments/payments-api.ts';
 
@@ -43,9 +46,12 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 
 	expect((await session.get(PAYMENTS_API)).status()).toBe(401);
 	await newAccount(session, json);
-	expect(await status()).toEqual({
+	expect(await status()).toMatchObject({
 		subscribed: false,
-		plans: ['monthly', 'yearly'],
+		plans: [
+			{ plan: 'monthly', amount: 500, covering: { fee: 70, total: 570 } },
+			{ plan: 'yearly', amount: 5000, covering: { fee: 414, total: 5414 } }
+		],
 		subscription: null
 	});
 
@@ -66,10 +72,19 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 	const paid = await status();
 	expect(paid).toMatchObject({
 		subscribed: true,
-		subscription: { plan: 'monthly', state: 'active', cancels: false, manageable: false }
+		subscription: { plan: 'monthly', state: 'active', cancels: false, coversFees: false }
 	});
 	expect((await buy('yearly')).status()).toBe(409);
 	expect((await session.post(MANAGE_API, { headers: json })).status()).toBe(404);
+
+	// Covering the fees is theirs to start and stop, and nobody else's.
+	const cover = (coversFees: unknown, headers = json) =>
+		session.post(COVER_FEES_API, { headers, data: { coversFees } });
+	expect((await cover(true, { ...json, Origin: 'https://example.com' })).status()).toBe(403);
+	expect((await cover('yes')).status()).toBe(400);
+	for (const coversFees of [true, false]) {
+		expect(await (await cover(coversFees)).json()).toMatchObject({ subscription: { coversFees } });
+	}
 
 	// A failed renewal keeps the paid tier while the card is tried again.
 	await provider.post(NOTICES, { data: { id, state: 'late' } });
@@ -91,4 +106,42 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 	// Heard of again, it finds no account to go back to.
 	expect((await provider.post(NOTICES, { data: { id, state: 'active' } })).status()).toBe(204);
 	expect((await session.get(PAYMENTS_API)).status()).toBe(401);
+});
+
+test('an account ends its plan and gets its money back @data-check', async ({
+	playwright,
+	baseURL
+}) => {
+	const part = () => Math.floor(Math.random() * 254) + 1;
+	const extraHTTPHeaders = { 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` };
+	const headers = { Origin: baseURL!, 'Content-Type': 'application/json' };
+	const session = await playwright.request.newContext({ baseURL, extraHTTPHeaders });
+	const giveBack = (back: unknown, from = headers) =>
+		session.post(REFUND_API, { headers: from, data: { back } });
+
+	expect((await session.get(REFUND_API)).status()).toBe(401);
+	await newAccount(session, headers);
+	expect((await session.get(REFUND_API)).status()).toBe(404);
+	expect((await giveBack(0)).status()).toBe(404);
+	const bought = await session.post(CHECKOUT_API, {
+		headers,
+		data: { plan: 'yearly', coversFees: true }
+	});
+	const id = ((await bought.json()) as PaymentsPage).url.split('#')[1];
+	await session.post(NOTICES, { headers: { 'Practice-Signature': 'practice' }, data: { id } });
+
+	// Just paid, so all of it comes back, the covered fees too.
+	const { refund } = (await (await session.get(REFUND_API)).json()) as PaymentsRefund;
+	expect(refund).toMatchObject({ paid: 5414, back: 5414, currency: 'USD' });
+
+	// Only from our own pages, and only the amount they were shown.
+	expect((await giveBack(5414, { ...headers, Origin: 'https://example.com' })).status()).toBe(403);
+	expect((await giveBack('all')).status()).toBe(400);
+	expect((await giveBack(9999)).status()).toBe(409);
+	const ended = await giveBack(5414);
+	expect(await ended.json()).toMatchObject({
+		subscribed: false,
+		subscription: { state: 'ended' }
+	});
+	expect((await giveBack(5414)).status()).toBe(404);
 });
