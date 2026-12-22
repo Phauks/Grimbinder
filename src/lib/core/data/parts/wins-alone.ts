@@ -42,12 +42,9 @@ export const WINS_ALONE = obj({
 export type WinsAlone = SpecValue<typeof WINS_ALONE>;
 
 /** Needs something to check, and a token exactly when it says who has it. */
-export function checkWinsAlone(
-	{ orWithTeam: _, ...rule }: WinsAlone,
-	path: string,
-	issues: Issues
-) {
-	if (Object.keys(rule).length === 0) issues.add(path, 'needs something that must hold');
+export function checkWinsAlone(rule: WinsAlone, path: string, issues: Issues) {
+	if (Object.keys(rule).every((key) => key === 'orWithTeam'))
+		issues.add(path, 'needs something that must hold');
 	if (rule.marked && !rule.token) issues.add(`${path}.token`, 'missing');
 	if (rule.token && !rule.marked) issues.add(`${path}.marked`, 'missing');
 	if (rule.predicts && Object.keys(rule.predicts).length === 0)
