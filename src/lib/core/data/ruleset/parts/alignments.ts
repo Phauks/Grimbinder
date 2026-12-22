@@ -1,7 +1,8 @@
 /**
  * The sides of the game and what each needs to win (Trevor, 2026-12-17: "it's just a question
  * of alignment is what is their win condition"). An alignment wins when every one of its
- * conditions holds. Required.
+ * conditions holds. One that `winsAlone` has none: each of its players wins on their own
+ * (Ultimate Werewolf's Tanner). Required.
  */
 import { about, B, INT, list, NUM, obj, opt, STR, T, variants } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
@@ -43,6 +44,12 @@ export const ALIGNMENTS = gamePart(
 					about(
 						'The fewest players at which they learn each other; at any number when left out.',
 						INT
+					)
+				),
+				winsAlone: opt(
+					about(
+						'Its players win by a character’s rules, not as a team dealt at the start, so `win` stays empty.',
+						B
 					)
 				),
 				win: about('It wins when all of these hold.', list(WIN))

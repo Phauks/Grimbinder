@@ -38,6 +38,9 @@
 			: t('account.privacy.signIn')}
 	</p>
 	<p>
+		<a href={resolve('/terms')} target="_blank" rel="noopener">{t('account.privacy.readTerms')}</a>
+	</p>
+	<p>
 		<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
 	</p>
 	<Toggle

@@ -83,6 +83,7 @@ export const publicGames = {
 	'public-games.name': 'Name',
 	'public-games.description': 'Description',
 	'public-games.table': 'Table',
+	'public-games.listRefusedAge': 'Public games are for people 18 or over.',
 	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
 	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
 	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.'

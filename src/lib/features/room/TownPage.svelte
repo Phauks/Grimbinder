@@ -241,7 +241,8 @@
 							look: table.look,
 							roomCode: room,
 							pictures: town?.view?.pictures,
-							profiles: town?.view?.profiles
+							profiles: town?.view?.profiles,
+							vote: town?.view?.nominationVote
 						}}
 					/>{/if}
 			{:else}

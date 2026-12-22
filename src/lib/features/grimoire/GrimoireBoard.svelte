@@ -2,7 +2,6 @@
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
-	import GuidedStep from '#lib/features/grimoire/night/GuidedStep.svelte';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -12,10 +11,10 @@
 	import { liveDayTimer, timerFacts } from '#lib/features/day/day-timer.svelte.ts';
 	import AlignmentDraw from '#lib/features/grimoire/seats/AlignmentDraw.svelte';
 	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
+	import { teamWonLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomPanel from '#lib/features/room/RoomPanel.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import GameBackdrop from './GameBackdrop.svelte';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -38,20 +37,10 @@
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import {
-		nominationMarks,
-		characterNominationPrompts,
-		type CharacterNominationPrompt
-	} from '#lib/core/rules/day/nominations.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
-	import {
-		deadKeepRule,
-		nominationPrompts,
-		ruleSources,
-		type NominationPrompt
-	} from '#lib/core/rules/rule-sources.ts';
+	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import DayTimer from '#lib/features/day/DayTimer.svelte';
 	import BoardActionSounds from '#lib/features/sound/BoardActionSounds.svelte';
 	import SoundboardLink from '#lib/features/sound/SoundboardLink.svelte';
@@ -116,7 +105,7 @@
 	import TownPreview from './TownPreview.svelte';
 	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
-	import NightOrderPane from './hosting/NightOrderPane.svelte';
+	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
 	import { paneTokens } from './hosting/pane-tokens.ts';
 	import RuleCharacters from './RuleCharacters.svelte';
@@ -151,8 +140,11 @@
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
+	import DealCheckBar from './DealCheckBar.svelte';
+	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
-	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
+	import BoardMiddle from './BoardMiddle.svelte';
+	import { BoardNominations } from './board-nominations.svelte.ts';
 
 	interface Props {
 		grimoire: Grimoire;
@@ -249,12 +241,6 @@
 		};
 	});
 	const layout = $derived(seatArr.room.shown(grimoire.layout));
-	// Today's nomination marks on the seats, while Track nominations is on.
-	const seatNominationMarks = $derived(
-		gameSettings.of(game.gameId).trackNominations
-			? nominationMarks(game, characters)
-			: () => undefined
-	);
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
 	 * scales with text). Tokens are sized as if it weren't there, so starting the night only
@@ -406,8 +392,9 @@
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
+		else if (part === 'nominate') nominations.ask(seatId);
+		else if (votes.vote) votes.hand(seatId);
 		else if (part === 'note') editNote(seatId, true);
-		else if (part === 'nominate') askNomination(seatId);
 		else openSeat(seatId);
 	}
 	/**
@@ -517,29 +504,8 @@
 		hand,
 		bank
 	}));
-	/** What a recorded nomination sets off under the game's rules (The Warrens, The Djinn's Bargain). */
-	let nominationAsks = $state<(NominationPrompt | CharacterNominationPrompt)[]>([]);
-	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
-	function nominated(nomination: { nominator: SeatId; nominee: SeatId }) {
-		nominationAsks = [
-			...nominationPrompts(
-				grimoire.game,
-				nomination,
-				ruleSources(grimoire.game, characters, gameRules),
-				characters
-			),
-			...characterNominationPrompts(grimoire.game, nomination, characters)
-		];
-	}
-	/**
-	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
-	 * not nominate (the dead) is asked who nominated them instead.
-	 */
-	let nominatingFrom = $state<{ seatId: SeatId; side: 'made' | 'received' }>();
-	function askNomination(seatId: SeatId) {
-		const made = seatNominationMarks(seatId)?.made;
-		nominatingFrom = { seatId, side: made === undefined ? 'received' : 'made' };
-	}
+	const nominations = new BoardNominations(() => ({ grimoire, characters, gameRules }));
+	const { votes } = nominations; // From players' phones.
 
 	// ── From one phase to the next: the bank's button and what it asks (phase-flow.svelte.ts) ──
 	const flow = new PhaseFlow(() => ({
@@ -556,6 +522,14 @@
 		hand,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
+	}));
+
+	// ── What the board asks to tap seats for: the Execution, the check of the deal ──
+	const asks = new SeatAsks(() => ({
+		game,
+		characters,
+		flow,
+		readOnly: watching || !!grimoire.open.viewOnly || !!ended
 	}));
 
 	// ── End game (Trevor, 2026-10-16): the game moves to History ──
@@ -603,18 +577,13 @@
 			cursor,
 			characters,
 			winner: ended?.winner,
-			reason: ended?.reason
+			reason: ended?.reason,
+			alsoWon: ended?.alsoWon
 		};
 	};
 	// Reopening puts it back in Join game.
 	let reopenOpen = $state(false);
-	const endedText = $derived(
-		ended?.winner === 'good'
-			? 'Good won'
-			: ended?.winner === 'evil'
-				? 'Evil won'
-				: 'Winner not recorded'
-	);
+	const endedText = $derived(ended?.winner ? teamWonLabel(ended.winner) : 'Winner not recorded');
 	/** Share grim (R5) while the room is connected, and changing or stopping it (2026-11-16). */
 	const shareGrim = $derived(
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId
@@ -847,7 +816,7 @@
 						: undefined}
 				/>
 			{/if}
-			{#if !watching}<BoardCentreCall />{/if}
+			{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
 			<BoardSeats
 				{grimoire}
 				{shown}
@@ -862,7 +831,7 @@
 				{watching}
 				{offScriptOk}
 				{nightNumbers}
-				nominations={seatNominationMarks}
+				nominations={nominations.marks}
 				{heldSeat}
 				{heldDrag}
 				heldReminder={hand.placed}
@@ -871,7 +840,7 @@
 				onSeat={tapSeat}
 				onReminder={(seatId, id) => holdReminder(id, seatId)}
 				onLooseReminder={(id) => holdReminder(id)}
-				executionPick={flow.picking ? flow : undefined}
+				pick={asks.pick}
 			/>
 			<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
 			{#if nw.walk && !ended && !paneAt}
@@ -885,11 +854,7 @@
 					asleepBy={nw.asleepRule}
 					emptySeatBy={nw.emptySeatRule}
 					attack={nw.attack}
-					onOpen={(step) => {
-						if (!nw.walk) return;
-						nw.guided = { step, night: nw.walk.night };
-						nw.guideOpen = true;
-					}}
+					onOpen={(step) => nw.openStep(step)}
 					onClose={() => (nw.walk = undefined)}
 				/>
 			{/if}
@@ -905,10 +870,11 @@
 					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 					focusMode={stepFocus.current.mode}
 					onHints={(h) => (hints.tray = h)}
-					run={flow.run}
+					run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
 					disabled={watching}
 				>
-					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />{/if}
+					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
+					{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
 				</ReminderBank>
 				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 			{/if}
@@ -952,11 +918,11 @@
 {#if !watching}
 	<!-- Sounds for the Storyteller's actions (plan U7). -->
 	<BoardActionSounds
-		now={{
-			phase: phaseNow.kind,
-			executions: game.today.entries.filter((entry) => entry.kind === 'execution').length,
-			ended: !!ended
-		}}
+		{game}
+		{characters}
+		phase={phaseNow.kind}
+		{ended}
+		lookingBack={grimoire.open.viewOnly}
 	/>
 	<SoundboardLink />
 	<SessionDialogs />
@@ -1015,7 +981,7 @@
 <ExplosionAsk {grimoire} />
 <ReincarnateAsk {grimoire} />
 <LinkedDeathAsk {grimoire} />
-<NominationAsk {grimoire} bind:asks={nominationAsks} />
+<NominationAsk {grimoire} bind:asks={nominations.asks} />
 <EndGameDialogs
 	{grimoire}
 	{ended}
@@ -1059,14 +1025,19 @@
 	}}
 	onNotes={(id) => editNote(id)}
 	onReminder={showReminder}
-	onNominated={nominated}
+	onNominated={nominations.nominated}
 	onExecute={(seatId) => flow.executeFromSeat(seatId)}
 />
 
 <SeatProfileDialog bind:open={profileOpen} {game} seatId={profileSeat} />
 
 <!-- The board's nomination marks: who did this player nominate? (Trevor, 2026-10-23) -->
-<NominationChooser {grimoire} {characters} bind:asking={nominatingFrom} onNominated={nominated} />
+<NominationChooser
+	{grimoire}
+	{characters}
+	bind:asking={nominations.asking}
+	onNominated={nominations.nominated}
+/>
 
 {#if !watching}<LateSeatOnBoard
 		bind:this={latePlayer}
@@ -1115,33 +1086,23 @@
 {/snippet}
 
 {#snippet nightPane()}
-	{#if nw.walk && !ended}
-		<GuidedStep
-			{grimoire}
-			step={nw.guidedStep}
-			night={nw.guided?.night ?? nw.walk.night}
-			steps={nw.guidedSteps}
-			onStep={(step) => nw.open(step)}
-			onNext={() => nw.next() || flow.endHint++}
-			onEndNight={() => (flow.endNightOpen = true)}
-			walkNotes={{ asleepBy: nw.asleepRule, emptySeatBy: nw.emptySeatRule, attack: nw.attack }}
-			onStop={() => (nw.walk = undefined)}
-			onInfoTokens={(token, filled) => {
-				// A card the step's text names opens over the step, which stays as it is.
-				if (token && infoSheet) return infoSheet.openWith(token, filled);
-				infoReturn = undefined;
-				infoOpen = true;
-			}}
-			onChooseBluffs={() => (bluffsOpen = true)}
-			onShowGrimoire={() => (showingGrim = true)}
-			onPlace={(reminder, at) => nw.placeOnBoard(reminder, at)}
-			onDrag={tokens.drag}
-			onClose={() => sidePane.hide()}
-			{onDraw}
-		/>
-	{:else}
-		<NightOrderPane walk={nw} setup={phaseNow.kind === 'setup'} />
-	{/if}
+	<NightPane
+		{grimoire}
+		walk={nw}
+		{flow}
+		ended={!!ended}
+		setup={phaseNow.kind === 'setup'}
+		onDrag={tokens.drag}
+		onInfoTokens={(token, filled) => {
+			// A card the step's text names opens over the step, which stays as it is.
+			if (token && infoSheet) return infoSheet.openWith(token, filled);
+			infoReturn = undefined;
+			infoOpen = true;
+		}}
+		onChooseBluffs={() => (bluffsOpen = true)}
+		onShowGrimoire={() => (showingGrim = true)}
+		{onDraw}
+	/>
 {/snippet}
 
 <!-- The day timer, the toolbar's last button (Trevor, 2026-11-18: "i like it in the very top"),

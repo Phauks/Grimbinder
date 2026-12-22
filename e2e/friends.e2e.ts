@@ -338,6 +338,13 @@ test('people from a finished game are on Recent players, with Add friend', async
 	// The game counts on both profiles, which anyone can open (plan F11).
 	await ann.page.goto(`/u/${bob.username}`);
 	await expect(ann.page.getByTestId('profile-games')).toHaveText('Games played: 1');
+	// Its Report goes to the site's admins (Trevor, 2026-12-22).
+	await ann.page.getByRole('button', { name: 'Report', exact: true }).tap();
+	await expect(
+		ann.page
+			.getByRole('dialog', { name: 'Report', exact: true })
+			.getByRole('textbox', { name: 'Title' })
+	).toHaveValue(`Profile ${bob.username}`);
 });
 
 /** Ends the board's game from ⋯, as it stands. */

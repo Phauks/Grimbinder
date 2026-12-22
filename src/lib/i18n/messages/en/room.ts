@@ -31,6 +31,7 @@ export const room = {
 	'room.copyFailedHint': 'Use the QR code instead.',
 	'room.connected': 'Connected',
 	'room.watching': '{count} watching',
+	'room.adminWatching': 'An admin is watching',
 	'room.connecting': 'Connecting…',
 	'room.offline': 'Offline: reconnecting. The game carries on here.',
 	'room.tooOld': `This room needs a newer version of ${APP_NAME}. Refresh to update, then try again.`,
@@ -55,6 +56,8 @@ export const room = {
 	'room.pane.night': 'Night',
 	'room.pane.notes': 'Notes',
 	'room.pane.game': 'Game',
+	'room.pane.table': 'Table',
+	'room.pane.turn': 'Turn',
 	'room.pane.board': 'Grim',
 	'room.pane.more': 'More',
 	'room.pane.bluffs': 'Bluffs',
@@ -164,6 +167,8 @@ export const room = {
 	// A game listed in Public games takes newcomers who are signed in.
 	'room.signInPublic':
 		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
+	'room.adultPublic':
+		'This game is in Public games, which are for people 18 or over. Say so to join it.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
@@ -360,7 +365,6 @@ export const room = {
 	'room.feedback.accoladeCount': '{accolade} × {count}',
 	'room.feedback.entries': 'From players',
 	// Players' own characters on their phones (Trevor, 2026-10-26)
-	'room.roles.toggle': 'Players can see their character',
 	'room.roles.show': 'Show characters',
 	'room.roles.hideLeft': 'Hide characters, {time} left',
 	'room.roles.noPhoneTitle': 'Players with no phone',
@@ -412,7 +416,7 @@ export const room = {
 	'room.town.removeBody': 'It closes now. Opening its link again adds it as a new Public Town.',
 	'room.town.qr': 'Public Town link',
 	'room.town.shareText': 'Open this on the screen for the table. Room code: {code}',
-	// Live games: admins watch any open room, unseen (plan J31, Trevor 2026-10-26)
+	// Live games: admins watch any open room (plan J31, Trevor 2026-10-26)
 	'room.liveGames.title': 'Live games',
 	'room.liveGames.boardProblem': "The {Host}'s {board} can't be shown",
 	'room.liveGames.code': 'Code',

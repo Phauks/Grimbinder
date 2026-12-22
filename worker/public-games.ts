@@ -13,23 +13,22 @@ import {
 } from '../src/lib/core/sync/public-games.ts';
 import { liveGameIndex } from './live-games.ts';
 import type { LiveGamesEnv } from './live-games.ts';
+import { allowed, type LimitsEnv } from './rate-limits.ts';
 
 const clientAddress = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'local';
 
 /** Undefined for any other path. */
 export async function handlePublicGames(
 	request: Request,
-	env: LiveGamesEnv,
+	env: LiveGamesEnv & LimitsEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	const one = parsePublicGamePath(url.pathname);
 	if (url.pathname !== PUBLIC_GAMES_API && !one) return undefined;
 	if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 	// The list and each game are public, but each read wakes rooms, so callers are limited.
-	if (!one?.ping) {
-		const limit = await env.ROOM_JOINS.limit({ key: clientAddress(request) });
-		if (!limit.success) return new Response('Too many tries', { status: 429 });
-	}
+	if (!one?.ping && !(await allowed(env, env.ROOM_JOINS, clientAddress(request))))
+		return new Response('Too many tries', { status: 429 });
 	if (one) {
 		const game = await env.ROOMS.get(env.ROOMS.idFromName(one.code)).publicGame(one.code);
 		if (!game) return new Response('Not found', { status: 404, headers: noStore });

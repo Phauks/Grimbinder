@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
+	import { argName, type EntryField, type EntryValues } from '#lib/core/item-tests/entry-forms.ts';
+	import type { ItemTest } from '#lib/core/item-tests/format.ts';
+	import { PROBES } from '#lib/core/item-tests/probes/index.ts';
+	import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
+	import { GENERAL_DEATH_CAUSES } from '#lib/core/model/types.ts';
+	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
+	import { en } from '#lib/i18n/messages/en.ts';
+	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Combobox from '#lib/ui/primitives/Combobox.svelte';
+	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import CharactersField from './CharactersField.svelte';
+	import JsonField from './JsonField.svelte';
+	import { causeName, isClocktower, playersOf } from './test-lines.ts';
+	import type { TestTable } from './test-table.ts';
+
+	/**
+	 * One question of a test's step or check (`core/item-tests/entry-forms.ts`), with the control
+	 * its kind of answer needs: a player of the test, a character, a team of the game, a number.
+	 */
+	interface Props {
+		field: EntryField;
+		values: EntryValues;
+		test: ItemTest;
+		table: TestTable;
+		onChange: (value: unknown) => void;
+	}
+
+	let { field, values, test, table, onChange }: Props = $props();
+
+	const wording = (group: 'field' | 'option', name: string) => {
+		const key = `modes.tests.${group}.${name}`;
+		return key in en ? t(key as PlainMessageKey) : name;
+	};
+	const label = $derived(wording('field', argName(field.key) ?? field.key));
+	const value = $derived(values[field.key]);
+	const text = $derived(value === undefined ? undefined : String(value));
+	const clear = $derived(field.optional ? () => onChange(undefined) : undefined);
+	const players = $derived(playersOf(test, table));
+	const playerOptions = $derived(players.map((p, i) => ({ value: String(i), label: p.name })));
+	const characterOptions = $derived(table.choices.map((c) => ({ value: c.id, label: c.name })));
+	/** A seat named by the character cast there reads as its place. */
+	const place = (ref: unknown) =>
+		String(typeof ref === 'string' ? (test.cast ?? []).indexOf(ref) : ref);
+
+	/** The options of the kinds that are one of a few. */
+	const options = $derived.by(() => {
+		switch (field.kind) {
+			case 'choice':
+				return (field.of ?? []).map((o) => ({ value: o, label: wording('option', o) }));
+			case 'boolean':
+				return [
+					{ value: 'true', label: wording('option', 'yes') },
+					{ value: 'false', label: wording('option', 'no') }
+				];
+			case 'team':
+				return table.ruleset.alignments
+					.filter((a) => !field.of || field.of.includes(a.id))
+					.map((a) => ({ value: a.id as string, label: a.name }));
+			case 'type':
+				return table.ruleset.types.map((type) => ({ value: type.id as string, label: type.many }));
+			case 'game': {
+				const named = rulesetById(String(value));
+				return [table.ruleset, ...(named && named.id !== table.ruleset.id ? [named] : [])].map(
+					(g) => ({ value: g.id, label: g.name })
+				);
+			}
+			case 'label': {
+				const from = table.characters.get(String(values.character) as CharacterId);
+				return [...new Set([...(from?.reminders ?? []), ...(from?.remindersGlobal ?? [])])].map(
+					(r) => ({ value: r as string, label: r as string })
+				);
+			}
+			default:
+				return [];
+		}
+	});
+	const causes = $derived([
+		{ value: '', label: t('common.none') },
+		...GENERAL_DEATH_CAUSES.filter((c) => c !== 'exile' || isClocktower(table)).map((c) => ({
+			value: c as string,
+			label: causeName(c, table)
+		})),
+		...characterOptions
+	]);
+	const probes = $derived(
+		Object.values(PROBES)
+			.filter((p) => !p.game || players.length > 0)
+			.map((p) => ({ value: p.id, label: p.id, description: p.about }))
+	);
+	const numbers = Array.from({ length: SEAT_NAMES.length + 1 }, (_, n) => n);
+</script>
+
+{#snippet player(option: { value: string; label: string })}
+	{@const seat = players[Number(option.value)]}
+	<CharacterPiece
+		template="badge"
+		interactive={false}
+		characterId={seat?.id}
+		character={seat?.character}
+		playerName={seat?.name ?? (option.label as PlayerName)}
+	/>
+{/snippet}
+{#snippet character(option: { value: string; label: string })}
+	{@const found = table.characters.get(option.value as CharacterId)}
+	{#if found}
+		<CharacterPiece template="badge" interactive={false} character={found} />
+	{:else}
+		{option.label}
+	{/if}
+{/snippet}
+
+{#if field.kind === 'seat'}
+	<Select
+		{label}
+		value={text === undefined ? undefined : place(value)}
+		options={playerOptions}
+		item={player}
+		selected={player}
+		placeholder={t('common.none')}
+		onChange={(v) => onChange(Number(v))}
+		onClear={clear}
+	/>
+{:else if field.kind === 'seats'}
+	<Select
+		{label}
+		multiple
+		values={((value as unknown[] | undefined) ?? []).map(place)}
+		options={playerOptions}
+		item={player}
+		placeholder={t('common.none')}
+		onValuesChange={(v) => onChange(v.map(Number).toSorted((a, b) => a - b))}
+	/>
+{:else if field.kind === 'character' || field.kind === 'cause'}
+	<Combobox
+		{label}
+		value={field.kind === 'cause' ? (text ?? '') : text}
+		options={field.kind === 'cause' ? causes : characterOptions}
+		item={character}
+		placeholder={t('common.none')}
+		empty={t('common.none')}
+		onChange={(v) => onChange(v || undefined)}
+	/>
+{:else if field.kind === 'probe'}
+	<Combobox
+		{label}
+		value={text}
+		options={probes}
+		placeholder={t('common.none')}
+		empty={t('common.none')}
+		onChange={(v) => onChange(v || undefined)}
+	/>
+{:else if field.kind === 'characters'}
+	<CharactersField {label} ids={(value as CharacterId[] | undefined) ?? []} {onChange} />
+{:else if (field.kind === 'number' || field.kind === 'players') && !field.optional}
+	<NumberSelect
+		{label}
+		value={Number(value ?? 1)}
+		min={field.kind === 'players' ? 1 : 0}
+		max={SEAT_NAMES.length}
+		onchange={(n) => onChange(n)}
+	/>
+{:else if field.kind === 'number' || field.kind === 'players'}
+	<Select
+		{label}
+		value={text}
+		options={numbers.map((n) => ({ value: String(n), label: String(n) }))}
+		placeholder={t('common.none')}
+		onChange={(v) => onChange(Number(v))}
+		onClear={clear}
+	/>
+{:else if field.kind === 'json'}
+	<div class="json">
+		<span>{label}</span>
+		<JsonField {label} {value} {onChange} />
+	</div>
+{:else if field.kind === 'text'}
+	<TextField {label} value={text ?? ''} oninput={(v) => onChange(v || undefined)} />
+{:else}
+	<Select
+		{label}
+		value={text}
+		{options}
+		disabled={!options.length}
+		placeholder={t('common.none')}
+		onChange={(v) => onChange(field.kind === 'boolean' ? v === 'true' : v)}
+		onClear={clear}
+	/>
+{/if}
+
+<style>
+	.json {
+		display: grid;
+		gap: var(--space-1);
+	}
+</style>
