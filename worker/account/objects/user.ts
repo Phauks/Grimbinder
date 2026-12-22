@@ -42,6 +42,8 @@ import {
 	type AccountSummary
 } from '../../copies/account.ts';
 import { AccountFiles } from './files.ts';
+import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
+import { readKeys, type KeyRow } from './keys.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
 import { USER_TABLES } from './user-tables.ts';
@@ -50,19 +52,6 @@ import type { AccountUse } from '../../../src/lib/features/account/unused-accoun
 
 /** Names one document. */
 type DocKey = { kind: string; id: string };
-
-/** A row of `api_keys`, as listed. */
-type KeyRow = {
-	id: string;
-	name: string;
-	scopes: string;
-	items: string | null;
-	addresses: string | null;
-	created_at: number;
-	starts_at: number | null;
-	expires_at: number | null;
-	last_used_at: number | null;
-};
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -111,6 +100,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		this.sql.exec(SUBSCRIPTION_TABLE);
 		this.files.createTable();
 		this.sql.exec(USE_TABLE);
+		this.sql.exec(OLD_NAMES_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -169,7 +159,13 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async setUsername(name: string): Promise<{ old: string | null; user: User | undefined }> {
 		const old = this.user()?.username ?? null;
 		this.sql.exec('INSERT OR REPLACE INTO username (id, name) VALUES (1, ?)', name);
+		dropOldName(this.sql, name);
 		return { old, user: this.user() };
+	}
+
+	/** A name it changed from, kept for it (objects/old-names.ts). Returns any to free instead. */
+	async keepOldName(name: string, now: number): Promise<string[]> {
+		return keepOldName(this.sql, name, now);
 	}
 
 	/** An admin took the name away (plan S27). Returns the old name, to release. */
@@ -438,24 +434,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	async listKeys(now: number): Promise<AccountKey[]> {
 		this.dropExpiredKeys(now);
-		return this.sql
-			.exec<KeyRow>(
-				`SELECT id, name, scopes, items, addresses, created_at, starts_at, expires_at,
-				   last_used_at
-				 FROM api_keys ORDER BY created_at`
-			)
-			.toArray()
-			.map((row) => ({
-				id: row.id,
-				name: row.name,
-				scopes: storedScopes(row.scopes),
-				items: row.items === null ? null : (JSON.parse(row.items) as string[]),
-				addresses: row.addresses === null ? null : (JSON.parse(row.addresses) as string[]),
-				createdAt: row.created_at,
-				startsAt: row.starts_at,
-				expiresAt: row.expires_at,
-				lastUsedAt: row.last_used_at
-			}));
+		return readKeys(this.sql);
 	}
 
 	/** Whether there was such a key. It stops working at once. */
@@ -682,6 +661,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		subscriptions: KeptSubscription[];
 		adultConfirmedAt: number | undefined;
 		apiKeys: AccountKey[];
+		oldUsernames: OldName[];
 	}> {
 		return {
 			user: this.user(),
@@ -695,7 +675,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			adultConfirmedAt: this.sql
 				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
 				.toArray()[0]?.at,
-			apiKeys: await this.listKeys(Date.now())
+			apiKeys: await this.listKeys(Date.now()),
+			oldUsernames: oldNames(this.sql, Date.now())
 		};
 	}
 
@@ -778,13 +759,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/** Deletes the user and everything stored for them. Returns the email and name to release. */
-	async deleteAccount(): Promise<{ email?: string; username?: string }> {
+	async deleteAccount(): Promise<{ email?: string; usernames: string[] }> {
 		// First, while the account is still there to try again.
 		await this.files.clear();
 		const user = this.user();
+		const old = oldNames(this.sql, Date.now()).map(({ name }) => name);
 		if (user) await this.directory()?.remove(user.id);
 		await this.ctx.storage.deleteAll();
 		this.createTables();
-		return { email: user?.email, username: user?.username ?? undefined };
+		return { email: user?.email, usernames: [...(user?.username ? [user.username] : []), ...old] };
 	}
 }

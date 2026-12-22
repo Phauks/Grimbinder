@@ -4,6 +4,7 @@
 	import { holding } from '#lib/ui/primitives/holding.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { YOU } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -23,6 +24,8 @@
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
+	 *
+	 * While the room talks on Discord (CallPlace), one button that opens it takes their place.
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -133,9 +136,24 @@
 	{/if}
 {/snippet}
 
-<span class="controls" class:bar data-testid="call-controls">
-	{#if only !== 'video'}{@render control('audio', mic)}{/if}
-	{#if only !== 'audio'}{@render control('video', camera)}{/if}
+<span class="controls" class:bar class:one-button={!!call.discord} data-testid="call-controls">
+	{#if call.discord}
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- an https address, checked (call-link.ts) -->
+		{#if bar}<a
+				class="in-bar"
+				href={call.discord}
+				target="_blank"
+				rel="noopener noreferrer"
+				data-testid="call-discord"
+				><span class="disc"><Icon name="callOpen" /></span><span>{t('voice.discord.open')}</span></a
+			>{:else}<Button href={call.discord} icon="callOpen" data-testid="call-discord"
+				>{t('voice.discord.open')}</Button
+			>{/if}
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	{:else}
+		{#if only !== 'video'}{@render control('audio', mic)}{/if}
+		{#if only !== 'audio'}{@render control('video', camera)}{/if}
+	{/if}
 </span>
 
 <style>
@@ -150,6 +168,9 @@
 		gap: 0;
 		inline-size: 100%;
 		block-size: 100%;
+	}
+	.controls.one-button {
+		grid-template-columns: 1fr;
 	}
 	.one {
 		display: inline-flex;
@@ -179,6 +200,7 @@
 		font-family: var(--font-control);
 		font-weight: var(--font-control-weight);
 		font-size: 0.85rem;
+		text-decoration: none;
 		cursor: pointer;
 		user-select: none;
 		-webkit-user-select: none;

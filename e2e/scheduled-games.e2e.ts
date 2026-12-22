@@ -195,7 +195,8 @@ test(
 		await ann.page.reload();
 		await expect(ann.page.getByTestId('coming-up')).toContainText(name);
 
-		await ann.page.getByRole('button', { name: `Remove ${bob.username} from the group` }).tap();
+		await ann.page.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
+		await ann.page.getByRole('menuitem', { name: 'Remove from the group' }).tap();
 		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(1);
 		await ann.page.reload();
 		await expect(ann.page.getByTestId('group-requests-none')).toBeVisible();

@@ -4,6 +4,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import PrivacyConsent from '#lib/features/account/PrivacyConsent.svelte';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -150,6 +151,21 @@
 
 {#snippet recentActions(other: RecentPlayer)}
 	<SeatFriendButton open target={{ recent: other.id }} known={other.state} iconOnly icon="add" />
+	<Menu
+		label={t('friends.actionsFor', { name: nameOf(other) })}
+		items={[
+			{ value: 'block', label: t('friends.block'), onSelect: () => ask('block', other) },
+			{
+				value: 'report',
+				label: t('reports.content'),
+				onSelect: () =>
+					reportDialog.show({
+						kind: 'removal',
+						title: t('reports.about.profile', { name: nameOf(other) })
+					})
+			}
+		]}
+	/>
 {/snippet}
 
 <Page title={t('friends.title')}>

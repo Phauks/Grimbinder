@@ -38,9 +38,14 @@ export interface DataCall {
 	args: unknown[];
 }
 
+/** What became of one call among several sent together. */
+export type DataAnswer = { ok: true; value: unknown } | { ok: false; error: unknown };
+
 /** What the shared data Worker offers over its service binding. */
 export interface DataBinding {
 	call(request: DataCall): Promise<unknown>;
+	/** Several calls at once, each answered on its own; missing from an older data Worker. */
+	callAll(requests: DataCall[]): Promise<DataAnswer[]>;
 	/** The nightly copies (worker/copies/copies.ts), for the admins' routes. */
 	listCopies(): Promise<ServerCopy[]>;
 	takeCopy(): Promise<ServerCopy>;
@@ -48,10 +53,61 @@ export interface DataBinding {
 	restoreCopy(id: string, asked: RestoreRequest): Promise<RestoreResult | undefined>;
 }
 
+interface Waiting {
+	request: DataCall;
+	answer(value: unknown): void;
+	refuse(error: unknown): void;
+}
+
+/** The calls made in this turn, for each binding, until they are sent. */
+const waiting = new WeakMap<DataBinding, Waiting[]>();
+/** Turns waited, so calls that follow from the same answer, some a step later, go together. */
+const TURNS = 10;
+
+/**
+ * Calls made together travel together. One request may call another Worker at most 32 times,
+ * and every call past that throws
+ * (developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/#limits), which an
+ * account with a handful of friends would reach at a few calls for each. Waits only for turns
+ * of the same request, never a timer, so no other request's calls are mixed in.
+ */
+function send(binding: DataBinding, request: DataCall): Promise<unknown> {
+	return new Promise((answer, refuse) => {
+		const one: Waiting = { request, answer, refuse };
+		const others = waiting.get(binding);
+		if (others) return void others.push(one);
+		waiting.set(binding, [one]);
+		void (async () => {
+			for (let i = 0; i < TURNS; i++) await undefined;
+			const calls = waiting.get(binding) ?? [];
+			waiting.delete(binding);
+			await deliver(binding, calls);
+		})();
+	});
+}
+
+async function deliver(binding: DataBinding, calls: Waiting[]): Promise<void> {
+	if (calls.length > 1) {
+		try {
+			const answers = await binding.callAll(calls.map(({ request }) => request));
+			calls.forEach((one, i) => {
+				const got = answers[i];
+				if (got.ok) one.answer(got.value);
+				else one.refuse(got.error);
+			});
+			return;
+		} catch (e) {
+			// A data Worker from before this one takes them one at a time, as it always did.
+			if (!String(e).includes('does not implement')) return calls.forEach((one) => one.refuse(e));
+		}
+	}
+	for (const one of calls) binding.call(one.request).then(one.answer, one.refuse);
+}
+
 /**
  * Stands in for a stub of the shared data Worker's object. A Durable Object stub can't be
  * handed across a service binding, so each method call goes over it by name, with plain data
- * in and out, as calls to a stub do.
+ * in and out, as calls to a stub do. Calls made together are sent as one (`send`).
  */
 export function remote<T>(binding: DataBinding, kind: DataKind, key: string): T {
 	return new Proxy(
@@ -59,7 +115,7 @@ export function remote<T>(binding: DataBinding, kind: DataKind, key: string): T 
 		{
 			get: (_target, method) =>
 				typeof method === 'string' && method !== 'then'
-					? (...args: unknown[]) => binding.call({ kind, key, method, args })
+					? (...args: unknown[]) => send(binding, { kind, key, method, args })
 					: undefined
 		}
 	) as T;

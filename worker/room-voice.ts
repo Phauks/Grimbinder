@@ -12,6 +12,7 @@ import {
 	hasMedia,
 	setMovementLocked,
 	STORYTELLER,
+	callOnDiscord,
 	switchCall,
 	cantSend,
 	closeRoom,
@@ -163,6 +164,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			...(voice.noVoice && { noVoice: true as const }),
 			...(voice.noVideo && { noVideo: true as const }),
 			...(voice.noChat && { noChat: true as const }),
+			...(voice.discord && { discord: voice.discord }),
 			...(unsent.length > 0 && { cantSend: unsent }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo })
@@ -476,8 +478,11 @@ async function voiceStep(
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}
-			if (message.type === 'voice-on') {
-				const next = switchCall(voice, message.on, message.kind);
+			if (message.type === 'voice-on' || message.type === 'voice-discord') {
+				const next =
+					message.type === 'voice-on'
+						? switchCall(voice, message.on, message.kind)
+						: callOnDiscord(voice, message.link);
 				// No voice or video left: transcription's streams stop with the call.
 				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
 				if (next) await ctx.storage.put(VOICE_KEY, next);

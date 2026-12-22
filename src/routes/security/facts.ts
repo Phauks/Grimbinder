@@ -1,0 +1,83 @@
+import type { ResolvedPathname } from '$app/types';
+import { resolve } from '$app/paths';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+
+/**
+ * What the Security and rules page says (Trevor, 2026-12-22: option A, "everything on the
+ * page"). Only what is true and was checked on `CHECKED`: the date moves when someone checks
+ * every line again, and a change that makes a line untrue changes the line with it. The page
+ * never says "compliant" or "certified", and known open problems are never described here.
+ */
+export const CHECKED = '2026-12-22';
+
+export interface Fact {
+	icon: IconSlot;
+	name: string;
+	text: string;
+	/** Where the rest of it is written, as words and an address. */
+	link?: { text: string; href: ResolvedPathname };
+}
+
+export const PROTECTS: readonly Fact[] = [
+	{
+		icon: 'hide',
+		name: 'Secrets stay secret',
+		text: "The server sends each player's phone only what that seat may know. The grimoire reaches a phone only when the Storyteller turns on Grim view."
+	},
+	{
+		icon: 'lock',
+		name: 'Signing in',
+		text: 'An emailed code works once, for 10 minutes. A password is optional, and we never keep the password itself, only a scrambled form for checking it. Account can sign out your other devices.'
+	},
+	{
+		icon: 'protected',
+		name: 'Encrypted connections',
+		text: 'Everything between your device and this site is encrypted. A page asked for without encryption is sent to the encrypted address instead.'
+	},
+	{
+		icon: 'script',
+		name: "Shared files can't run code",
+		text: 'Workshop items are read as plain data, never as a program. They are checked when published, and again before they reach your Library.'
+	},
+	{
+		icon: 'mic',
+		name: 'Calls and chat',
+		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site or keep room chat."
+	},
+	{
+		icon: 'check',
+		name: 'Tested in the open',
+		text: 'Our code is public. Automated tests run on every change before it goes live, and GitHub scans the code for security mistakes and leaked keys.'
+	}
+];
+
+export const RULES: readonly Fact[] = [
+	{
+		icon: 'account',
+		name: 'GDPR and UK GDPR',
+		text: "Europe's and the UK's privacy laws. We use them for everyone, wherever you live: you can download or delete what your account holds, and we say why we use each thing.",
+		link: { text: 'Privacy policy', href: resolve('/privacy') }
+	},
+	{
+		icon: 'report',
+		name: 'UK Online Safety Act and EU Digital Services Act',
+		text: 'Rules for sites where people talk and share. You can report messages, profiles, groups, public games and Workshop items. A person decides, and says why when we can reach you.',
+		link: { text: 'Terms', href: resolve('/terms') }
+	},
+	{
+		icon: 'cameraOff',
+		name: 'US TAKE IT DOWN Act',
+		text: 'Intimate pictures or video shared without consent are removed within 48 hours of a valid request.',
+		link: { text: 'How to ask', href: resolve('/terms') }
+	},
+	{
+		icon: 'players',
+		name: 'Young people',
+		text: 'You must be 13 or over to make an account, and 18 or over to list or join a public game, where you may not know the others.'
+	},
+	{
+		icon: 'notes',
+		name: 'OWASP ASVS, Level 2',
+		text: "A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We haven't finished checking ourselves against it."
+	}
+];

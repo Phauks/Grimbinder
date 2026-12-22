@@ -65,7 +65,7 @@
 		endGameRequest.pending = undefined;
 		if (ended) return;
 		winner = pending.winner;
-		alsoWon = ownWinners(grimoire.game, grimoire.open.characters);
+		alsoWon = ownWinners(grimoire.game, grimoire.open.characters, winner);
 		endOpen = true;
 		void tick().then(() => (endReason = pending.reason));
 	});

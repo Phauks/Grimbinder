@@ -26,11 +26,11 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await forgetSchedule(env, userId);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
-	const { email, username } = await userStub(env, userId).deleteAccount();
+	const { email, usernames } = await userStub(env, userId).deleteAccount();
 	if (email) {
 		await emailStub(env, email).forget(userId);
 	}
-	if (username) {
+	for (const username of usernames) {
 		await nameStub(env, usernameKey(username)).release(userId);
 	}
 	return true;

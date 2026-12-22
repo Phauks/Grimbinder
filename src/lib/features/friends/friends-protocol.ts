@@ -18,7 +18,7 @@ export const REQUEST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Invites one account may send in a day (the plan's limit, approved 2026-10-29). */
 export const INVITES_PER_DAY = 50;
-/** An invite is gone after this long; a room that closed sooner just can't be joined. */
+/** An invite is gone after this long, or once its room has closed. */
 export const INVITE_TTL_MS = 12 * 60 * 60 * 1000;
 /** Invites kept waiting per account, newest first. */
 export const MAX_INVITES = 50;
@@ -57,6 +57,16 @@ export interface FriendsResponse {
 	presence?: Record<string, FriendPresence>;
 	/** Whether this account shows friends its own presence (on unless turned off). */
 	showPresence?: boolean;
+	/** What waits on lists that load with their own pages; missing from older Workers. */
+	counts?: WaitingCounts;
+}
+
+/** How much waits for this account beside its requests and invites, for the menu's counts. */
+export interface WaitingCounts {
+	/** Scripts friends sent, not yet dismissed (plan F9). */
+	scripts: number;
+	/** Requests to join the groups it owns (plan M119). */
+	groupRequests: number;
 }
 
 /**
@@ -107,7 +117,11 @@ export type RequestResponse =
 	| { ok: true; outcome: RequestOutcome; friends: FriendsResponse }
 	| { ok: false; reason: RequestRefusal };
 
-/** The actions on another account already on the Friends page (by its id). */
+/**
+ * The actions on another account already on the Friends page, by its id: `POST {id}`. Block also
+ * takes `{username}`, for someone whose profile is open (Trevor, 2026-12-22: "Block anyone you
+ * meet").
+ */
 export const FRIEND_ACTIONS = [
 	'accept',
 	'decline',
