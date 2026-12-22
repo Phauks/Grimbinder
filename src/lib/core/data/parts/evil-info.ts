@@ -18,6 +18,8 @@ import { specPart, type PartValue, partWords } from './part.ts';
  * instead, https://wiki.bloodontheclocktower.com/Lil%27_Monsta). `lateNote`: what to do on the night it comes
  * into play after the first night, on the step that wakes its new player (a Snitch the
  * Pit-Hag makes: each Minion learns 3 bluffs that night, https://wiki.bloodontheclocktower.com/Snitch).
+ * `getsBluffs`: its own ability gives it the Demon's 3 bluffs, at any player count (the Summoner:
+ * there is no Demon yet, https://wiki.bloodontheclocktower.com/Summoner).
  * `wakeToken`: one of its reminders; on a night after the first while it is on a player, the
  * Minion info and Demon info steps come back (`late-evil-info.ts`; the Poppy Grower's Evil Wakes).
  */
@@ -35,6 +37,7 @@ export const evilInfo = partWords(
 			hidesMinions: T,
 			shownAsOtherEvil: T,
 			whileWorking: T,
+			getsBluffs: T,
 			none: T
 		})
 	),
@@ -63,6 +66,10 @@ export const evilInfo = partWords(
 		},
 		whileWorking: {
 			label: 'Only while its ability works'
+		},
+		getsBluffs: {
+			label: 'Gets the bluffs',
+			about: 'It is shown the 3 bluffs in place of the {demon_one}, at any player count.'
 		},
 		none: {
 			label: 'No evil info',

@@ -7,6 +7,7 @@ import { pickNumber } from './number-select.ts';
 import { clippedBands } from './type-bands.ts';
 import { openPane, storytellerPane } from './players.ts';
 import { dealToEveryone } from './deal.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Add late player (Trevor, 2026-10-30): someone arrives after the tiles are dealt and joins as
 // one more player instead of a Traveller. Roll suggests who changes; the Storyteller confirms.
@@ -34,10 +35,10 @@ test('Add late player seats late players where tapped and makes room in the bag'
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 
 	await dealToEveryone(page);
@@ -144,10 +145,10 @@ test('Add late player can seat a phone in the room, as the bag draw does', async
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
 	await dealToEveryone(page);
@@ -190,10 +191,10 @@ test('Add late player is in the ⋯ menu once the draw is done, until Start game
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
 	await dealToEveryone(page);
