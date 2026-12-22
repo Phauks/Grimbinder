@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import { untrack } from 'svelte';
 import type { Alignment } from '#lib/core/data/types.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
@@ -245,6 +246,8 @@ export class RoomHost {
 		if (this.#game === game) return;
 		this.#stopWatching?.();
 		this.#game = game;
+		// The room may have answered before this game loaded: those players' looks go on now.
+		untrack(() => applySeats(game, [], this.members));
 		this.#linked.run(this.code, this.#game);
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.

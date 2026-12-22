@@ -2814,6 +2814,59 @@ test("a player's initials and frame go on their seat, until a guess covers their
 	await phoneContext.close();
 });
 
+test('a laurel picked while the board was closed is on the seat when it opens @data-check', async ({
+	page,
+	browser
+}, testInfo) => {
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await seatSheet(phone);
+	await setPlayerName(phone, 'Alex Kim');
+	await phone.keyboard.press('Escape');
+	await nameSeat(page, 3, 'Alex Kim');
+	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
+
+	await page.goto('/robots.txt');
+	await phone.evaluate((frame) => {
+		const key = 'grim-games:player-settings:v1';
+		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
+	const sent = phone
+		.waitForEvent('websocket')
+		.then((socket) =>
+			socket.waitForEvent('framesent', (frame) => String(frame.payload).includes(OLIVE_DEMON))
+		);
+	await phone.reload();
+	await sent;
+
+	// The room answers before the saved game is read, as on a slow device.
+	await page.addInitScript(() => {
+		const get = IDBObjectStore.prototype.get;
+		IDBObjectStore.prototype.get = function (this: IDBObjectStore, query: IDBValidKey) {
+			const request = get.call(this, query);
+			const listen = request.addEventListener.bind(request);
+			const late = (handler: (event: Event) => void) => (event: Event) =>
+				void setTimeout(() => handler.call(request, event), 1500);
+			request.addEventListener = ((type: string, handler: (event: Event) => void) =>
+				listen(type, late(handler))) as typeof request.addEventListener;
+			Object.defineProperty(request, 'onsuccess', {
+				set: (handler: (event: Event) => void) => listen('success', late(handler))
+			});
+			return request;
+		};
+	});
+	await page.goto(board);
+	const seat = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
+	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
+	await phoneContext.close();
+});
+
 test("a player's avatar opens their profile, never their character, on the board and on phones", async ({
 	page,
 	browser

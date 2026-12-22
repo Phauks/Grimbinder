@@ -26,7 +26,7 @@
 		display: grid;
 		align-content: center;
 		min-height: var(--tap-target);
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	a {
 		display: inline;
