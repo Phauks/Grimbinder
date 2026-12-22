@@ -123,7 +123,7 @@ import {
 	type TransferRoom
 } from './room-transfer.ts';
 import * as voice from './room-voice.ts';
-import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { noteOrigin, scheduleRoomAlarm, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -165,13 +165,69 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Pushes the expiry back; called on every connection and message. */
 	private async touch(): Promise<void> {
-		await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE_MS);
+		await this.ctx.storage.put('room-idle-at', Date.now() + ROOM_IDLE_MS);
+		await scheduleRoomAlarm(this.ctx);
 	}
 
 	async alarm(): Promise<void> {
-		this.broadcastClosed('Room expired');
-		// Its game stopped being played when the room last heard from anyone.
-		await this.forget('expired', Date.now() - ROOM_IDLE_MS);
+		const now = Date.now();
+		const idleAt =
+			(await this.ctx.storage.get<number>('room-idle-at')) ??
+			(await this.ctx.storage.getAlarm()) ??
+			now;
+		const pendingFinish = await this.ctx.storage.get<{
+			finish: 'closed' | 'expired';
+			ended: number;
+		}>('room-finish');
+		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
+		const cleanupRetryAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
+		if (pendingFinish) {
+			if (cleanupRetryAt.length === 0 || cleanupRetryAt.some((at) => at <= now)) {
+				const room = await this.load();
+				if (room) await this.finishWhenClean(pendingFinish.finish, pendingFinish.ended, room);
+			} else await scheduleRoomAlarm(this.ctx);
+			return;
+		}
+		if (idleAt <= now) {
+			const room = await this.load();
+			if (room) {
+				// Its game stopped being played when the room last heard from anyone.
+				await this.finishWhenClean('expired', idleAt - ROOM_IDLE_MS, room);
+			} else {
+				this.broadcastClosed('Room expired');
+				await this.forget('expired', idleAt - ROOM_IDLE_MS);
+			}
+			return;
+		}
+		if (cleanupRetryAt.some((at) => at <= now)) {
+			const room = await this.load();
+			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room);
+		}
+		await scheduleRoomAlarm(this.ctx);
+	}
+
+	/** A room is only forgotten after transcription adapters and known SFU media are confirmed closed. */
+	private async finishWhenClean(
+		finish: 'closed' | 'expired',
+		ended: number,
+		room: RoomState
+	): Promise<void> {
+		// Shutdown closes both transcription adapters and every known SFU publication/pull.
+		// Keep the room until both independent cleanup retry queues are empty.
+		await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
+		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
+		const cleanupAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
+		if (cleanupAt.length) {
+			await this.ctx.storage.put('room-finish', { finish, ended });
+			await this.ctx.storage.put('room-idle-at', Math.min(...cleanupAt));
+			await scheduleRoomAlarm(this.ctx);
+			return;
+		}
+		await this.ctx.storage.delete('room-finish');
+		this.broadcastClosed(finish === 'closed' ? 'Room closed' : 'Room expired');
+		await this.forget(finish, ended);
 	}
 
 	/**
@@ -224,8 +280,10 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		if (!room) return undefined;
 		const script = await this.ctx.storage.get<ScriptView>('script');
-		const expires = await this.ctx.storage.getAlarm();
-		const active = expires === null ? Date.now() : expires - ROOM_IDLE_MS;
+		const idleAt =
+			(await this.ctx.storage.get<number>('room-idle-at')) ??
+			(await this.ctx.storage.getAlarm());
+		const active = idleAt === null || idleAt === undefined ? Date.now() : idleAt - ROOM_IDLE_MS;
 		return liveGame(code, room, script?.script, {
 			phones: presentMembers(this.ctx).size,
 			storyteller: hostConnected(this.ctx),
@@ -259,6 +317,8 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async fetch(request: Request): Promise<Response> {
+		if (await this.ctx.storage.get('room-finish'))
+			return new Response('Room is closing', { status: 410 });
 		const room = await this.load();
 		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
 		if (file) return file;
@@ -682,8 +742,7 @@ export class Room extends DurableObject<RoomEnv> {
 				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
 				break;
 			case 'close':
-				this.broadcastClosed('Room closed');
-				await this.forget('closed', Date.now());
+				await this.finishWhenClean('closed', Date.now(), room);
 				return;
 			default:
 				return;

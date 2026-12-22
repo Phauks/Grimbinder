@@ -23,6 +23,23 @@ import type {
 } from '#lib/core/sync/room-voice-moderation.ts';
 import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
+import {
+	assessLocalVideoCodecCapabilities,
+	setVideoCodecPreference,
+	shouldCaptureRoomVideo,
+	videoLayerScale,
+	updateVideoSenderLayerScale,
+	observeVideoDimensions,
+	type VideoDimensionsState,
+	type LocalVideoCodecCapabilities,
+	type VideoCodec
+} from '#lib/core/sync/room-voice-codecs.ts';
+import {
+	assessOutboundVideoHealth,
+	reduceVideoEncodingProfile,
+	updateCodecRecoveryState,
+	updateEncoderOverloadState
+} from '#lib/core/sync/room-voice-codec-metrics.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -74,14 +91,16 @@ const PICTURES = [
 	{ rid: LAYERS.small, width: 240, height: 180, maxBitrate: 100_000, fps: 12 }
 ] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
-const VOICE_BITRATE = 24_000;
+const VOICE_BITRATE = 20_000;
+/** Preflight both simulcast layers in both orientations; the API cannot model their combined load. */
+const VIDEO_ENCODER_PROFILES = [
+	{ width: 640, height: 480, bitrate: 500_000, framerate: 15 },
+	{ width: 240, height: 180, bitrate: 100_000, framerate: 12 },
+	{ width: 480, height: 640, bitrate: 500_000, framerate: 15 },
+	{ width: 180, height: 240, bitrate: 100_000, framerate: 12 }
+] as const;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
-function scaleTo(width: number | undefined, target: number): number {
-	return width && width > target ? width / target : 1;
-}
 
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
@@ -206,7 +225,20 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
+	/** The room's account-wide budget temporarily overrides the local camera preference. */
+	#budgetVideoOff = false;
 	#ice: RTCIceServer[] = [];
+	#roomVideoCodec: VideoCodec | undefined = 'vp8';
+	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
+	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
+	#videoOrientationTimer: ReturnType<typeof setInterval> | undefined;
+	#videoDimensions: VideoDimensionsState = { samples: 0 };
+	#encoderStatsPending = false;
+	#runtimeRejectedCodecs = new Set<VideoCodec>();
+	#runtimeCodecRecoveryAttempted = false;
+	#stableVp8Samples = 0;
+	#cpuLimitedSamples = 0;
+	#encoderProfileStage = 0;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -229,7 +261,22 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
-			opened: () => this.#send({ type: 'voice-ready' })
+			opened: () => {
+				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILES)
+					.then((codecs) => {
+						this.#localVideoCodecs = {
+							...codecs,
+							send: codecs.send.filter((codec) => !this.#runtimeRejectedCodecs.has(codec))
+						};
+						this.#send({ type: 'voice-ready', codecs: this.#localVideoCodecs });
+					})
+					.catch(() =>
+						this.#send({
+							type: 'voice-ready',
+							codecs: { send: ['vp8'], receive: ['vp8'] }
+						})
+					);
+			}
 		});
 	}
 
@@ -365,7 +412,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			try {
 				const opened = await openMedia({
 					audio: true,
-					video: camera,
+					video: shouldCaptureRoomVideo(this.#roomVideoCodec, camera),
 					mic: this.keeper.deviceFor('audio'),
 					camera: this.keeper.deviceFor('video')
 				});
@@ -422,20 +469,33 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		this.#queue(async () => {
-			const stream =
-				kept ??
-				(
+			let stream = kept;
+			let openedStream = false;
+			let openedVideo: MediaStreamTrack | undefined;
+			if (!stream) {
+				stream = (
 					await openMedia({
 						audio: true,
-						video: !this.muted.video,
+						video: shouldCaptureRoomVideo(this.#roomVideoCodec, !this.muted.video),
 						mic: this.keeper.deviceFor('audio'),
 						camera: this.keeper.deviceFor('video')
 					})
 				).stream;
+				openedStream = true;
+			} else if (
+				shouldCaptureRoomVideo(this.#roomVideoCodec, !this.muted.video) &&
+				!stream.getVideoTracks().length
+			) {
+				// A previous no-common-codec session deliberately released the camera. Reacquire
+				// it only after this room has a usable codec again, without reopening the mic.
+				openedVideo = await openTrack('video', this.keeper.deviceFor('video'));
+				if (openedVideo) stream = new MediaStream([...stream.getTracks(), openedVideo]);
+			}
 			if (pc === this.#pc) await this.#publish(pc, stream);
-			// Another rejoin started meanwhile: let go of a microphone opened only for this one.
-			else if (stream !== kept && stream !== this.local)
-				for (const track of stream.getTracks()) track.stop();
+			// Another rejoin started meanwhile: preserve kept microphone tracks, stopping only
+			// resources opened exclusively for this stale attempt.
+			else if (openedStream) for (const track of stream.getTracks()) track.stop();
+			else openedVideo?.stop();
 		});
 	}
 
@@ -452,7 +512,23 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		track.enabled = !off;
-		await this.#senders[kind]?.replaceTrack(off ? null : track);
+		const sender = this.#senders[kind];
+		await sender?.replaceTrack(off ? null : track);
+		if (kind === 'video' && sender && !off) {
+			// A newly selected camera can have a different orientation or sensor resolution.
+			// Recalculate the negotiated simulcast scales instead of carrying the old camera's
+			// dimensions into the replacement track.
+			const { width, height } = track.getSettings();
+			if (width && height) {
+				// replaceTrack has already succeeded; a browser that rejects a live scale update
+				// should keep the new camera rather than interrupting voice/device switching.
+				try {
+					await updateVideoSenderLayerScale(sender, width, height, PICTURES);
+				} catch {
+					// Runtime stats and the existing bitrate/frame-rate caps remain in force.
+				}
+			}
+		}
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
 		for (const t of old) t.stop();
 		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
@@ -469,13 +545,16 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.camera = true;
 		const [audio] = stream.getAudioTracks();
 		const [video] = stream.getVideoTracks();
-		if (video && this.muted.video) {
+		if (video && (this.muted.video || this.#roomVideoCodec === undefined)) {
+			// No shared room codec means no video can be sent. Release the camera hardware
+			// instead of keeping an unused capture alive; rejoin reacquires it if video returns.
 			video.stop();
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
-		const sentVideo = video && !this.muted.video ? video : undefined;
+		const sentVideo =
+			video && !this.muted.video && this.#roomVideoCodec !== undefined ? video : undefined;
 		if (audio) audio.enabled = !this.muted.audio;
-		const width = sentVideo?.getSettings().width;
+		const videoSettings = sentVideo?.getSettings();
 		const sent = [
 			{
 				kind: 'audio' as const,
@@ -484,20 +563,26 @@ export class VoiceCall extends CallChat implements KeptCall {
 					sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
 				})
 			},
-			{
-				kind: 'video' as const,
-				t: pc.addTransceiver(sentVideo ?? 'video', {
-					direction: 'sendonly',
-					sendEncodings: PICTURES.map((picture) => ({
-						rid: picture.rid,
-						maxBitrate: picture.maxBitrate,
-						maxFramerate: picture.fps,
-						scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
-					}))
-				})
-			}
+			...(this.#roomVideoCodec
+				? [{
+						kind: 'video' as const,
+						t: pc.addTransceiver(sentVideo ?? 'video', {
+							direction: 'sendonly',
+							sendEncodings: PICTURES.map((picture) => ({
+								rid: picture.rid,
+								maxBitrate: picture.maxBitrate,
+								maxFramerate: picture.fps,
+								scaleResolutionDownBy: videoLayerScale(videoSettings?.width, videoSettings?.height, picture.width, picture.height)
+							}))
+						})
+					}]
+				: [])
 		];
-		this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
+		this.#senders = { audio: sent[0].t.sender };
+		if (sent[1]) {
+			this.#senders.video = sent[1].t.sender;
+			setVideoCodecPreference(sent[1].t, this.#roomVideoCodec!, 'send');
+		}
 		if (this.muted.audio) await sent[0].t.sender.replaceTrack(null);
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -538,7 +623,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
 		const carried = kind === 'audio' ? this.voiceOn : this.videoOn;
-		const off = muted || held === true || !carried;
+		const off = muted || held === true || !carried || (kind === 'video' && this.#budgetVideoOff);
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -573,6 +658,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
 			await sender.replaceTrack(track);
+			const { width, height } = track.getSettings();
+			if (width && height) {
+				try {
+					await updateVideoSenderLayerScale(sender, width, height, PICTURES);
+				} catch {
+					// Keep the replacement camera even if this browser cannot update live scaling.
+				}
+			}
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
@@ -615,6 +708,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
 	#closeConnection(keep?: MediaStream): void {
+		this.#stopEncoderMonitoring();
+		this.#encoderProfileStage = 0;
 		this.#pc?.close();
 		this.#pc = undefined;
 		if (!keep) {
@@ -626,6 +721,133 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.spotlit = undefined;
 		this.remote = [];
 		this.#incoming = {};
+	}
+
+	#stopEncoderMonitoring(): void {
+		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
+		if (this.#videoOrientationTimer !== undefined) clearInterval(this.#videoOrientationTimer);
+		this.#encoderStatsTimer = undefined;
+		this.#videoOrientationTimer = undefined;
+		this.#videoDimensions = { samples: 0 };
+		this.#cpuLimitedSamples = 0;
+		this.#stableVp8Samples = 0;
+	}
+
+	#startEncoderMonitoring(pc: RTCPeerConnection): void {
+		if (this.#encoderStatsTimer !== undefined || !this.#senders.video) return;
+		const initialSettings = this.#senders.video.track?.getSettings();
+		if (initialSettings?.width && initialSettings.height)
+			this.#videoDimensions = { applied: `${initialSettings.width}x${initialSettings.height}`, samples: 0 };
+		// MediaStreamTrack has no dependable cross-browser orientation-change event. Poll its
+		// current settings: the Media Capture spec requires getSettings() to reflect rotated
+		// output dimensions on systems that automatically rotate camera frames.
+		this.#videoOrientationTimer = setInterval(() => {
+			void this.#refreshVideoOrientation(pc);
+		}, 1_000);
+		this.#encoderStatsTimer = setInterval(() => {
+			if (this.#encoderStatsPending) return;
+			this.#encoderStatsPending = true;
+			void (async () => {
+				if (pc !== this.#pc || pc.connectionState !== 'connected') return;
+				try {
+					const report = await pc.getStats();
+					if (pc !== this.#pc) return;
+					const health = assessOutboundVideoHealth(
+						[...report.values()].map((stat) => stat as unknown as Record<string, unknown>)
+					);
+					const state = updateEncoderOverloadState(this.#cpuLimitedSamples, health);
+					this.#cpuLimitedSamples = state.consecutiveCpuLimitedSamples;
+					const recovery = updateCodecRecoveryState(
+						this.#stableVp8Samples,
+						this.#roomVideoCodec === 'vp8' && health.streams > 0 && !health.cpuLimited &&
+							this.#runtimeRejectedCodecs.size > 0 && !this.#runtimeCodecRecoveryAttempted
+					);
+					this.#stableVp8Samples = recovery.stableSamples;
+					if (recovery.shouldAttempt) {
+						this.#runtimeCodecRecoveryAttempted = true;
+						try {
+							const codecs = await assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILES);
+							if (pc !== this.#pc || this.#roomVideoCodec !== 'vp8') return;
+							const recovered = codecs.send.some((codec) => this.#runtimeRejectedCodecs.has(codec));
+							if (recovered) {
+								this.#runtimeRejectedCodecs.clear();
+								this.#localVideoCodecs = codecs;
+								this.#send({ type: 'voice-ready', codecs });
+							}
+							return;
+						} catch {
+							// A failed preflight is not a reason to disturb the working VP8 call.
+							return;
+						}
+					}
+					if (!state.shouldDowngrade) return;
+					this.#cpuLimitedSamples = 0;
+					const sender = this.#senders.video;
+					if (this.#encoderProfileStage < 2 && sender) {
+						try {
+							const parameters = sender.getParameters();
+							if (parameters.encodings.length) {
+								const nextStage = (this.#encoderProfileStage + 1) as 1 | 2;
+								parameters.encodings = reduceVideoEncodingProfile(
+									parameters.encodings,
+									nextStage
+								);
+								await sender.setParameters(parameters);
+								if (pc !== this.#pc) return;
+								this.#encoderProfileStage = nextStage;
+								return;
+							}
+						} catch {
+							// Some browsers reject runtime encoding changes; still allow codec fallback.
+						}
+					}
+					if (
+						this.#roomVideoCodec !== undefined &&
+						this.#roomVideoCodec !== 'vp8' &&
+						this.#localVideoCodecs.send.includes(this.#roomVideoCodec) &&
+						this.#localVideoCodecs.send.includes('vp8')
+					) {
+						const overloadedCodec = this.#roomVideoCodec;
+						this.#runtimeRejectedCodecs.add(overloadedCodec);
+						this.#localVideoCodecs = {
+							...this.#localVideoCodecs,
+							send: this.#localVideoCodecs.send.filter((codec) => codec !== overloadedCodec)
+						};
+						this.#send({ type: 'voice-codec-overloaded', codec: overloadedCodec });
+					}
+				} catch {
+					// Stats and setParameters vary by browser; voice must remain usable if either fails.
+				}
+			})().finally(() => {
+				this.#encoderStatsPending = false;
+			});
+		}, 5_000);
+	}
+
+	async #refreshVideoOrientation(pc: RTCPeerConnection): Promise<void> {
+		if (this.#encoderStatsPending || pc !== this.#pc || pc.connectionState !== 'connected') return;
+		const sender = this.#senders.video;
+		const track = sender?.track;
+		if (!sender || !track || track.readyState !== 'live') return;
+		const { width, height } = track.getSettings();
+		if (!width || !height) return;
+		const dimensions = `${width}x${height}`;
+		const observation = observeVideoDimensions(this.#videoDimensions, width, height);
+		this.#videoDimensions = observation.state;
+		// Require two consecutive readings to avoid reacting to a transient camera reconfigure.
+		if (!observation.shouldApply) return;
+		this.#encoderStatsPending = true;
+		try {
+			await updateVideoSenderLayerScale(sender, width, height, PICTURES);
+			if (pc === this.#pc && sender === this.#senders.video) {
+				this.#videoDimensions = { applied: dimensions, samples: 0 };
+			}
+		} catch {
+			// Keep the call alive if a browser cannot update simulcast parameters mid-call.
+			// A later poll retries; a failed orientation update never triggers codec fallback.
+		} finally {
+			this.#encoderStatsPending = false;
+		}
 	}
 
 	#connection(keep?: MediaStream): RTCPeerConnection {
@@ -647,7 +869,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 		pc.addEventListener('connectionstatechange', () => {
 			if (pc !== this.#pc) return;
 			// The SFU adds others' tracks to this connection only once it is up.
-			if (pc.connectionState === 'connected') this.#send({ type: 'voice-connected' });
+			if (pc.connectionState === 'connected') {
+				this.#send({ type: 'voice-connected' });
+				this.#startEncoderMonitoring(pc);
+			} else {
+				this.#stopEncoderMonitoring();
+			}
 			// A drop joins again (call-keeper.svelte.ts) rather than ending the call.
 			this.keeper.signal({ type: 'connection', state: pc.connectionState });
 		});
@@ -689,8 +916,29 @@ export class VoiceCall extends CallChat implements KeptCall {
 				}
 				return;
 			case 'voice-cameras-off':
+				this.#budgetVideoOff = true;
 				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
+				void this.#switch('video', true).catch((error) => {
+					this.problem = error instanceof Error ? error.message : String(error);
+				});
 				return;
+			case 'voice-cameras-on': {
+				this.#budgetVideoOff = false;
+				const off = this.muted.video || this.moderation.cameraOff === true || !this.videoOn;
+				void this.#switch('video', off).catch((error) => {
+					this.problem = error instanceof Error ? error.message : String(error);
+				});
+				if (this.problem?.startsWith('Cameras are off for now:')) this.problem = undefined;
+				return;
+			}
+			case 'voice-codec': {
+				const changed = this.#roomVideoCodec !== (message.codec ?? undefined);
+				this.#roomVideoCodec = message.codec ?? undefined;
+				// A room-wide codec change requires a fresh offer/answer; setParameters cannot
+				// switch codecs outside the negotiated SDP envelope.
+				if (changed && this.status === 'in') this.rejoin();
+				return;
+			}
 			case 'voice-ice':
 				this.#ice = message.iceServers;
 				if (this.status === 'connecting') this.status = 'ready';
@@ -751,6 +999,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 					if (!pc) return;
 					for (const track of message.tracks) this.#incoming[track.mid] = track;
 					await pc.setRemoteDescription({ type: 'offer', sdp: withOpusDtx(message.sdp) });
+					for (const transceiver of pc.getTransceivers()) {
+						if (this.#roomVideoCodec && transceiver.receiver.track.kind === 'video')
+							setVideoCodecPreference(transceiver, this.#roomVideoCodec, 'receive');
+					}
 					await pc.setLocalDescription(await pc.createAnswer());
 					await gathered(pc);
 					this.#send({ type: 'voice-answer', sdp: pc.localDescription?.sdp ?? '' });

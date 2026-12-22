@@ -122,6 +122,41 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 	});
 });
 
+describe('voice protocol: codec capability exchange', () => {
+	it('accepts bounded AV1, VP9 and VP8 sender/receiver capabilities', () => {
+		expect(
+			parseVoiceMessage({
+				type: 'voice-ready',
+				codecs: { send: ['av1', 'vp9', 'vp8'], receive: ['vp9', 'vp8'] }
+			})
+		).toEqual({
+			type: 'voice-ready',
+			codecs: { send: ['av1', 'vp9', 'vp8'], receive: ['vp9', 'vp8'] }
+		});
+	});
+
+	it('keeps older clients compatible and rejects malformed capability lists', () => {
+		expect(parseVoiceMessage({ type: 'voice-ready' })).toEqual({ type: 'voice-ready' });
+		expect(
+			parseVoiceMessage({ type: 'voice-ready', codecs: { send: ['h264'], receive: ['vp8'] } })
+		).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-ready', codecs: { send: ['vp8'], receive: 'vp8' } })).toBeNull();
+	});
+});
+
+describe('voice protocol: runtime codec overload', () => {
+	it('accepts a supported codec overload report from any participant', () => {
+		const report = parseVoiceMessage({ type: 'voice-codec-overloaded', codec: 'vp9' });
+		expect(report).toEqual({ type: 'voice-codec-overloaded', codec: 'vp9' });
+		expect(storytellerOnly(report!)).toBe(false);
+	});
+
+	it('rejects unsupported codecs in an overload report', () => {
+		expect(parseVoiceMessage({ type: 'voice-codec-overloaded', codec: 'h264' })).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-codec-overloaded' })).toBeNull();
+	});
+});
+
 describe('voice protocol: a mirrored camera', () => {
 	it('reads Mirror on and off, from any device', () => {
 		expect(parseVoiceMessage({ type: 'voice-mirror', mirrored: true })).toEqual({

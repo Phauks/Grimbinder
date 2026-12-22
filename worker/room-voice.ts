@@ -67,6 +67,8 @@ import { sendText, type Attachment } from './room-sockets.ts';
 import {
 	deliverLine,
 	isListenSwitch,
+	noteCleanupRetry,
+	notePullCleanupRetry,
 	reconcileStreams,
 	tellTranscribing,
 	transcribeMessage,
@@ -75,7 +77,9 @@ import {
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
 import { recordReaders } from './room-record.ts';
+import { closeRetiredSessions } from './room-voice-cleanup.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
+import { isRoomTrackCompatible, selectRoomVideoCodec, type VideoCodec, type VideoCodecParticipant } from '../src/lib/core/sync/room-voice-codecs.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
 interface SfuState {
@@ -87,10 +91,16 @@ interface SfuState {
 	pending: Record<string, Pull[]>;
 	/** Devices whose tracks changed while they had an offer unanswered: looked at again after. */
 	dirty: Record<string, true>;
+	/** Publisher-side mids awaiting forced closure after a speaker's session was retired. */
+	retiring?: Record<string, string[]>;
 	/** The one face each device shows big, by speaker id. */
 	spotlight?: Record<string, string>;
 	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
 	unseen?: Record<string, Unseen>;
+	/** Speakers' advertised video encoder/decoder capabilities, retained across session replacement. */
+	codecCapabilities?: Record<string, { send: VideoCodec[]; receive: VideoCodec[] }>;
+	/** The codec currently negotiated by this room's active participants. */
+	roomCodec?: VideoCodec;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
 }
@@ -165,6 +175,31 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 	);
 }
 
+/** Recalculates the common codec after a participant leaves; each room is independent. */
+async function refreshRoomCodec(ctx: DurableObjectState): Promise<void> {
+	const state = await loadSfu(ctx);
+	// Include listen-only sockets too: they still decode everyone else's video and can force
+	// a downgrade even though they have no publisher session in state.pubs.
+	const participants: VideoCodecParticipant[] = voiceSockets(ctx).map(({ speaker }) => {
+		const capabilities = state.codecCapabilities?.[speaker] ?? {
+			send: ['vp8'] as VideoCodec[],
+			receive: ['vp8'] as VideoCodec[]
+		};
+		const sendsVideo = (state.pubs[speaker]?.tracks ?? []).some((track) => track.kind === 'video');
+		return {
+			send: capabilities.send,
+			receive: capabilities.receive,
+			sendsVideo
+		};
+	});
+	const selected = selectRoomVideoCodec(participants);
+	if (state.roomCodec === selected) return;
+	state.roomCodec = selected;
+	await ctx.storage.put(SFU_KEY, state);
+	for (const socket of voiceSockets(ctx))
+		send(socket.ws, { type: 'voice-codec', codec: selected ?? null });
+}
+
 /** Tells every voice socket what it may know of the voice room. */
 function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room: RoomState): void {
 	const roster = rosterOf(room);
@@ -225,16 +260,16 @@ async function syncOne(
 	speaker: string,
 	mod: VoiceModeration | undefined,
 	level: BudgetLevel
-): Promise<void> {
+): Promise<boolean> {
 	const pub = state.pubs[speaker];
-	if (!pub) return;
+	if (!pub) return false;
 	if (state.pending[speaker]) {
 		state.dirty[speaker] = true;
-		return;
+		return false;
 	}
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
-	if (!canReceive(pub, have)) return;
+	if (!canReceive(pub, have)) return false;
 	// The Storyteller's moderation (room-voice-moderation.ts) on top of who would hear whom.
 	const wanted = allowedTracks(
 		mod,
@@ -252,14 +287,26 @@ async function syncOne(
 			state,
 			level
 		)
-	);
+	).filter((track) => {
+		const kind = state.pubs[track.speaker]?.tracks.find((published) => published.name === track.track)?.kind;
+		return kind !== 'video' && kind !== 'audio' ? true : isRoomTrackCompatible(state.roomCodec, kind);
+	});
 	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
-	if (noChanges(changes)) return;
+	if (noChanges(changes)) return false;
+	let closeFailed = false;
 	if (changes.close.length) {
-		const mids = changes.close.map((pull) => pull.mid);
-		await sfu.close(pub.sessionId, mids);
-		state.pulls[speaker] = have.filter((pull) => !mids.includes(pull.mid));
-		toSpeaker(ctx, speaker, { type: 'voice-closed', mids });
+		const requested = changes.close.map((pull) => pull.mid);
+		const { closed, failed } = await sfu.close(pub.sessionId, requested);
+		closeFailed = failed.length > 0;
+		if (closed.length) {
+			const confirmed = new Set(closed);
+			state.pulls[speaker] = have.filter((pull) => !confirmed.has(pull.mid));
+			toSpeaker(ctx, speaker, { type: 'voice-closed', mids: closed });
+		}
+		// Keep failed mids in durable state. A durable alarm retries even without another room event;
+		// never tell the client a track stopped until the SFU confirms it. Do not add replacement
+		// subscriptions until every revocation is confirmed, or a move can briefly hear both rooms.
+		if (closeFailed) return true;
 	}
 	if (changes.relayer.length) {
 		await sfu.setLayers(
@@ -293,6 +340,7 @@ async function syncOne(
 			toSpeaker(ctx, speaker, { type: 'voice-offer', sdp: result.offer, tracks: offered });
 		}
 	}
+	return closeFailed;
 }
 
 /**
@@ -314,20 +362,68 @@ function affordable<T extends { speaker: string; track: string }>(
 
 /** Tells every device in the call that the data limit changed what it receives. */
 function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel): void {
-	if (level === 'ok') return;
 	const message: VoiceServerMessage =
 		level === 'stop'
 			? { type: 'voice-unavailable', reason: 'budget' }
-			: { type: 'voice-cameras-off' };
+			: level === 'ok'
+				? { type: 'voice-cameras-on' }
+				: { type: 'voice-cameras-off' };
 	for (const speaker of Object.keys(state.pubs)) toSpeaker(ctx, speaker, message);
 }
 
 const LEVEL_KEY = 'voice-level';
 
+/** Retires every live session when voice is switched fully off. */
+async function retireAll(host: VoiceHost, sfu: Sfu): Promise<boolean> {
+	const state = await loadSfu(host.ctx);
+	for (const [speaker, publication] of Object.entries(state.pubs)) {
+		const mids = [
+			...publication.tracks.flatMap((track) => (track.mid ? [track.mid] : [])),
+			...(state.pulls[speaker] ?? []).map((pull) => pull.mid),
+			...(state.pending[speaker] ?? []).map((pull) => pull.mid)
+		];
+		if (mids.length)
+			state.retiring = { ...state.retiring, [publication.sessionId]: [...new Set(mids)] };
+	}
+	state.pubs = {};
+	state.pulls = {};
+	state.pending = {};
+	state.dirty = {};
+	state.spotlight = {};
+	state.unseen = {};
+	state.mirrored = {};
+	const failed = await cleanupRetiring(host.ctx, sfu, state);
+	await notePullCleanupRetry(host.ctx, failed);
+	return failed;
+}
+
+/**
+ * Stops publications on sessions removed from discovery. Keep failed mids durably so an alarm
+ * can retry even when the participant never reconnects; already-closed mids are idempotent.
+ */
+async function cleanupRetiring(
+	ctx: DurableObjectState,
+	sfu: Sfu,
+	state: SfuState
+): Promise<boolean> {
+	const retiring = Object.entries(state.retiring ?? {});
+	if (!retiring.length) return false;
+	const result = await closeRetiredSessions(
+		state.retiring ?? {},
+		(sessionId, mids) => sfu.close(sessionId, mids),
+		(sessionId, error) =>
+			console.error('SFU retired publication cleanup failed', sessionId, String(error))
+	);
+	state.retiring = result.retiring;
+	await ctx.storage.put(SFU_KEY, state);
+	return result.failed;
+}
+
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
 	const mod = await loadModeration(host.ctx);
+	let cleanupFailed = await cleanupRetiring(host.ctx, sfu, state);
 	if (voice) {
 		const roster = rosterOf(room);
 		const { level } = await voiceBudget(host.env);
@@ -339,18 +435,23 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		// Every phone's session at once: the SFU lets different sessions change side by side, and
 		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
 		// held up every phone, and every message the room had queued, for the sum of them.
-		await Promise.all(
+		const closeResults = await Promise.all(
 			Object.keys(state.pubs).map(async (speaker) => {
 				try {
-					await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
+					return await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
 				} catch (error) {
 					// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
-					if (!(error instanceof SfuError && error.status === 425))
-						console.error('voice sync', speaker, String(error));
+					if (error instanceof SfuError && error.status === 425) return false;
+					console.error('voice sync', speaker, String(error));
+					// A failed close request may have reached Cloudflare despite a lost response.
+					// Retry reconciliation rather than assuming the old subscriptions are gone.
+					return true;
 				}
 			})
 		);
+		cleanupFailed ||= closeResults.some(Boolean);
 	}
+	await notePullCleanupRetry(host.ctx, cleanupFailed);
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
 	retryEmpty(host, sfu, room, nextEmptyRetry(state.pubs));
@@ -393,10 +494,47 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 			} catch (error) {
 				console.error('transcribe sync', String(error));
+				await noteCleanupRetry(host.ctx, true);
 			}
 		},
 		streamQueues
 	);
+}
+
+/** Retries stale transcription adapters after a Durable Object alarm, even if nobody returns. */
+export async function retryVoiceCleanup(
+	host: VoiceHost,
+	room: RoomState,
+	off = false
+): Promise<void> {
+	const sfu = sfuOf(host.env);
+	if (!sfu) {
+		const streams =
+			(await host.ctx.storage.get<Record<string, { adapterId: string }>>('voice-transcribe-streams')) ??
+			{};
+		await noteCleanupRetry(host.ctx, Object.keys(streams).length > 0);
+		const pullRetry = await host.ctx.storage.get<number>('voice-pull-retry-at');
+		if (pullRetry !== undefined) await notePullCleanupRetry(host.ctx, true);
+		return;
+	}
+	if (off) {
+		// Serialize shutdown with joins, moves, and moderation so no concurrent sync can
+		// recreate pulls after the full session-retirement snapshot has been taken.
+		await serial(host.ctx, async () => {
+			await retireAll(host, sfu);
+		});
+	} else {
+		await serial(host.ctx, async () => {
+			const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+			if (voice && hasMedia(voice)) await syncAll(host, sfu, room);
+			else {
+				const state = await loadSfu(host.ctx);
+				const failed = await cleanupRetiring(host.ctx, sfu, state);
+				await notePullCleanupRetry(host.ctx, failed);
+			}
+		});
+	}
+	await streamsFor(host, sfu, room, off);
 }
 
 /** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
@@ -428,10 +566,29 @@ async function drop(
 	host: VoiceHost,
 	sfu: Sfu | undefined,
 	room: RoomState,
-	speaker: string
+	speaker: string,
+	refreshCodec = false
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
-	if (!state.pubs[speaker]) return;
+	const publication = state.pubs[speaker];
+	// A normal voice-leave keeps the room socket and codec advertisement alive so the person
+	// can rejoin without reconnecting. Forget capabilities only after their last socket is gone.
+	if (refreshCodec && !voiceSockets(host.ctx).some((socket) => socket.speaker === speaker))
+		delete state.codecCapabilities?.[speaker];
+	if (!publication) {
+		if (refreshCodec) {
+			await host.ctx.storage.put(SFU_KEY, state);
+			await refreshRoomCodec(host.ctx);
+		}
+		return;
+	}
+	const mids = [
+		...publication.tracks.flatMap((track) => (track.mid ? [track.mid] : [])),
+		...(state.pulls[speaker] ?? []).map((pull) => pull.mid),
+		...(state.pending[speaker] ?? []).map((pull) => pull.mid)
+	];
+	if (mids.length)
+		state.retiring = { ...state.retiring, [publication.sessionId]: [...new Set(mids)] };
 	delete state.pubs[speaker];
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
@@ -443,6 +600,7 @@ async function drop(
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (wasMirrored) tellMirrors(host.ctx, state);
 	if (sfu) await syncAll(host, sfu, room);
+	if (refreshCodec) await refreshRoomCodec(host.ctx);
 }
 
 /** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
@@ -515,7 +673,7 @@ export function voiceMessage(
 				speaker,
 				moderation,
 				{
-					drop: (member) => drop(host, sfu, room, member),
+					drop: (member) => drop(host, sfu, room, member, true),
 					resync: async () => {
 						if (sfu) await syncAll(host, sfu, room);
 					}
@@ -582,6 +740,34 @@ async function voiceStep(
 		try {
 			if (message.type === 'voice-ready') {
 				ws.serializeAttachment({ ...who, voice: true } satisfies Attachment);
+				const codecState = await loadSfu(ctx);
+				const advertised = message.codecs ?? { send: ['vp8'], receive: ['vp8'] };
+				codecState.codecCapabilities = {
+					...codecState.codecCapabilities,
+					[speaker]: advertised
+				};
+				const participants: VideoCodecParticipant[] = voiceSockets(ctx).map(({ speaker: member }) => {
+					const capabilities = codecState.codecCapabilities?.[member] ?? {
+						send: ['vp8'] as VideoCodec[],
+						receive: ['vp8'] as VideoCodec[]
+					};
+					const sendsVideo = (codecState.pubs[member]?.tracks ?? []).some(
+						(track) => track.kind === 'video'
+					);
+					return {
+						send: capabilities.send,
+						receive: capabilities.receive,
+						sendsVideo
+					};
+				});
+				const selected = selectRoomVideoCodec(participants);
+				const codecChanged = codecState.roomCodec !== selected;
+				codecState.roomCodec = selected;
+				await ctx.storage.put(SFU_KEY, codecState);
+				if (codecChanged) {
+					for (const socket of voiceSockets(ctx))
+						send(socket.ws, { type: 'voice-codec', codec: selected ?? null });
+				} else send(ws, { type: 'voice-codec', codec: selected ?? null });
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
@@ -592,16 +778,44 @@ async function voiceStep(
 				tellMirrors(ctx, await loadSfu(ctx), ws);
 				return;
 			}
+			if (message.type === 'voice-codec-overloaded') {
+				const codecState = await loadSfu(ctx);
+				const current = codecState.codecCapabilities?.[speaker];
+				// Only accept a report about the codec currently selected for this room and this
+				// publisher. A stale sample must not remove a codec from a newer negotiation.
+				if (codecState.roomCodec === message.codec && current?.send.includes(message.codec)) {
+					codecState.codecCapabilities = {
+						...codecState.codecCapabilities,
+						[speaker]: {
+							...current,
+							send: current.send.filter((codec) => codec !== message.codec)
+						}
+					};
+					await ctx.storage.put(SFU_KEY, codecState);
+					await refreshRoomCodec(ctx);
+				}
+				return;
+			}
 			if (message.type === 'voice-on') {
 				const next = switchCall(voice, message.on, message.kind);
 				// No voice or video left: transcription's streams stop with the call.
 				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
 				if (next) await ctx.storage.put(VOICE_KEY, next);
 				else if (voice) {
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
+					const cleanupPending = sfu ? await retireAll(host, sfu) : false;
+					await ctx.storage.delete([
+						VOICE_KEY,
+						...(cleanupPending ? [] : [SFU_KEY]),
+						MOVES_KEY,
+						LEVEL_KEY,
+						MODERATION_KEY
+					]);
 				}
-				// Only chat left on: phones close their connections, and the room forgets them.
-				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
+				// Only chat left on: stop every publisher and subscription before forgetting sessions.
+				if (next && !hasMedia(next) && sfu) {
+					const cleanupPending = await retireAll(host, sfu);
+					if (!cleanupPending) await ctx.storage.delete(SFU_KEY);
+				}
 				tellViews(ctx, next, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
@@ -645,7 +859,7 @@ async function voiceStep(
 				const state = await loadSfu(ctx);
 				state.pubs[speaker] = {
 					sessionId,
-					tracks: tracks.map(({ name, kind }) => ({ name, kind }))
+					tracks: tracks.map(({ mid, name, kind }) => ({ mid, name, kind }))
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
@@ -653,7 +867,8 @@ async function voiceStep(
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
 				if (message.mirrored) tellMirrors(ctx, state);
 				// Someone joining after cameras went off is told too.
-				if (budget.level === 'audio-only') send(ws, { type: 'voice-cameras-off' });
+				if (budget.level === 'audio-only' || budget.level === 'unknown')
+					send(ws, { type: 'voice-cameras-off' });
 				await syncAll(host, sfu, room);
 				return;
 			}
@@ -730,7 +945,7 @@ async function voiceStep(
 				return;
 			}
 			if (message.type === 'voice-leave') {
-				await drop(host, sfu, room, speaker);
+				await drop(host, sfu, room, speaker, true);
 				return;
 			}
 			const next = changed(voice, rosterOf(room), speaker, message);
@@ -794,6 +1009,6 @@ export function voiceSocketGone(
 		const still = voiceSockets(host.ctx).some(
 			(s) => s.speaker === speaker && s.ws !== ws && s.ws.readyState === WebSocket.OPEN
 		);
-		if (!still) await drop(host, sfuOf(host.env), room, speaker);
+		if (!still) await drop(host, sfuOf(host.env), room, speaker, true);
 	});
 }

@@ -36,12 +36,12 @@ export const DEFAULT_VOICE_LIMITS: VoiceLimits = {
 };
 
 /** How the account's Realtime use stands against the limits. */
-export type BudgetLevel = 'ok' | 'audio-only' | 'stop';
+export type BudgetLevel = 'ok' | 'audio-only' | 'stop' | 'unknown';
 
 export function budgetLevel(usedGb: number | undefined, limits: VoiceLimits): BudgetLevel {
-	// Unknown use (no token, or Cloudflare didn't answer) doesn't stop calls: the room limit
-	// still holds, and the account's budget email still comes.
-	if (usedGb === undefined) return 'ok';
+	// Without a trustworthy reading, keep voice available but fail closed on video. A missing
+	// analytics token or API outage must never silently restore unrestricted egress.
+	if (usedGb === undefined) return 'unknown';
 	if (usedGb >= limits.stopGb) return 'stop';
 	if (usedGb >= limits.audioOnlyGb) return 'audio-only';
 	return 'ok';

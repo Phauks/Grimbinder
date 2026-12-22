@@ -42,6 +42,66 @@ const STATE_KEY = 'voice-transcribe';
 const STREAMS_KEY = 'voice-transcribe-streams';
 /** The room's public address, saved when a device connects: where the SFU streams to. */
 const ORIGIN_KEY = 'origin';
+const ROOM_IDLE_KEY = 'room-idle-at';
+const CLEANUP_RETRY_KEY = 'voice-transcribe-retry-at';
+const CLEANUP_ATTEMPTS_KEY = 'voice-transcribe-retry-attempts';
+const PULL_CLEANUP_RETRY_KEY = 'voice-pull-retry-at';
+const PULL_CLEANUP_ATTEMPTS_KEY = 'voice-pull-retry-attempts';
+
+/** Keeps the room-expiry alarm and SFU cleanup retry on one Durable Object alarm. */
+export async function scheduleRoomAlarm(
+	ctx: DurableObjectState,
+	retryAt?: number | null
+): Promise<void> {
+	if (retryAt === null) await ctx.storage.delete(CLEANUP_RETRY_KEY);
+	else if (retryAt !== undefined) await ctx.storage.put(CLEANUP_RETRY_KEY, retryAt);
+	let idleAt = await ctx.storage.get<number>(ROOM_IDLE_KEY);
+	// Migrate a pre-existing room-idle alarm before replacing it with the earlier retry.
+	if (idleAt === undefined) {
+		const legacyAlarm = await ctx.storage.getAlarm();
+		if (legacyAlarm !== null) {
+			idleAt = legacyAlarm;
+			await ctx.storage.put(ROOM_IDLE_KEY, idleAt);
+		}
+	}
+	const retry = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
+	const pullRetry = await ctx.storage.get<number>(PULL_CLEANUP_RETRY_KEY);
+	const deadlines = [idleAt, retry, pullRetry].filter((at): at is number => typeof at === 'number');
+	if (deadlines.length) await ctx.storage.setAlarm(Math.min(...deadlines));
+	else await ctx.storage.deleteAlarm();
+}
+
+/** Retries failed adapter closes with bounded exponential backoff, surviving room hibernation. */
+export async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
+	if (!failed) {
+		await ctx.storage.delete(CLEANUP_ATTEMPTS_KEY);
+		await scheduleRoomAlarm(ctx, null);
+		return;
+	}
+	const scheduled = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
+	if (scheduled !== undefined && scheduled > Date.now()) return;
+	const attempts = ((await ctx.storage.get<number>(CLEANUP_ATTEMPTS_KEY)) ?? 0) + 1;
+	await ctx.storage.put(CLEANUP_ATTEMPTS_KEY, attempts);
+	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
+	await scheduleRoomAlarm(ctx, Date.now() + delay);
+}
+
+/** Retries failed SFU subscription closes independently of transcription adapter cleanup. */
+export async function notePullCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
+	if (!failed) {
+		await ctx.storage.delete(PULL_CLEANUP_ATTEMPTS_KEY);
+		await ctx.storage.delete(PULL_CLEANUP_RETRY_KEY);
+		await scheduleRoomAlarm(ctx);
+		return;
+	}
+	const scheduled = await ctx.storage.get<number>(PULL_CLEANUP_RETRY_KEY);
+	if (scheduled !== undefined && scheduled > Date.now()) return;
+	const attempts = ((await ctx.storage.get<number>(PULL_CLEANUP_ATTEMPTS_KEY)) ?? 0) + 1;
+	await ctx.storage.put(PULL_CLEANUP_ATTEMPTS_KEY, attempts);
+	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
+	await ctx.storage.put(PULL_CLEANUP_RETRY_KEY, Date.now() + delay);
+	await scheduleRoomAlarm(ctx);
+}
 
 export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<void> {
 	const origin = new URL(url).origin;
@@ -200,14 +260,17 @@ export async function reconcileStreams(
 			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
 	);
 	if (stop.length) {
-		await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId)).catch((error) => {
-			console.error('transcribe close', String(error));
-		});
+		const { closed, failed } = await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId));
+		await noteCleanupRetry(ctx, failed.length > 0);
+		const stopped = new Set(closed);
 		for (const [speaker, stream] of stop) {
+			if (!stopped.has(stream.adapterId)) continue;
 			await transcriber?.forget(stream.key);
 			delete streams[speaker];
+			changed = true;
 		}
-		changed = true;
+		// Failed closes remain in durable state. The next room sync retries them; forgetting
+		// their keys here would leave an untracked PCM stream running and billing egress.
 	}
 	const origin = await ctx.storage.get<string>(ORIGIN_KEY);
 	if (transcriber && origin) {

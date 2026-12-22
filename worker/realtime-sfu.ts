@@ -143,11 +143,28 @@ export class Sfu {
 	 * Stops sending tracks to a device, without asking it (`force`): how the room makes sure a
 	 * phone stops hearing a place it left, whatever the phone does.
 	 */
-	async close(sessionId: string, mids: string[]): Promise<void> {
-		await this.#call('PUT', `/sessions/${sessionId}/tracks/close`, {
+	async close(
+		sessionId: string,
+		mids: string[]
+	): Promise<{ closed: string[]; failed: string[] }> {
+		const json = await this.#call<TracksResponse>('PUT', `/sessions/${sessionId}/tracks/close`, {
 			tracks: mids.map((mid) => ({ mid })),
 			force: true
 		});
+		const results = new Map((json.tracks ?? []).map((track) => [track.mid, track]));
+		const closed: string[] = [];
+		const failed: string[] = [];
+		for (const mid of mids) {
+			const result = results.get(mid);
+			// Cloudflare reports close_track_error when the track is absent or already closed.
+			// That is an idempotent success for cleanup; only unresolved failures need retrying.
+			if (result && (!result.errorCode || result.errorCode === 'close_track_error')) closed.push(mid);
+			else {
+				failed.push(mid);
+				console.error('SFU track close failed', sessionId, mid, result?.errorCode ?? 'missing result');
+			}
+		}
+		return { closed, failed };
 	}
 
 	/**
@@ -167,12 +184,37 @@ export class Sfu {
 		return track.adapterId;
 	}
 
-	/** Stops streaming to the adapters' endpoints; closing a closed one is fine. */
-	async closeAdapters(adapterIds: string[]): Promise<void> {
-		if (!adapterIds.length) return;
-		await this.#call('POST', '/adapters/websocket/close', {
-			tracks: adapterIds.map((adapterId) => ({ adapterId }))
-		});
+	/**
+	 * Stops streaming to the adapters' endpoints. Cloudflare accepts at most four adapter
+	 * entries per close request; keep each result so callers only forget streams that really
+	 * stopped. A missing per-adapter result is treated as a failure, not a successful close.
+	 */
+	async closeAdapters(adapterIds: string[]): Promise<{ closed: string[]; failed: string[] }> {
+		const closed: string[] = [];
+		const failed: string[] = [];
+		for (let i = 0; i < adapterIds.length; i += 4) {
+			const batch = adapterIds.slice(i, i + 4);
+			try {
+				const json = await this.#call<{
+					tracks?: { adapterId?: string; errorCode?: string }[];
+				}>('POST', '/adapters/websocket/close', {
+					tracks: batch.map((adapterId) => ({ adapterId }))
+				});
+				const results = new Map((json.tracks ?? []).map((track) => [track.adapterId, track]));
+				for (const adapterId of batch) {
+					const result = results.get(adapterId);
+					if (result && !result.errorCode) closed.push(adapterId);
+					else {
+						failed.push(adapterId);
+						console.error('SFU adapter close failed', adapterId, result?.errorCode ?? 'missing result');
+					}
+				}
+			} catch (error) {
+				failed.push(...batch);
+				console.error('SFU adapter close request failed', String(error));
+			}
+		}
+		return { closed, failed };
 	}
 }
 
