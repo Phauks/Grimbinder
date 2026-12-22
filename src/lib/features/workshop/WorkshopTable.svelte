@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
+	import { chartItems, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 	import {
 		DEFAULT_SORT,
 		filterItems,
@@ -12,12 +13,11 @@
 		type WorkshopSortColumn
 	} from '#lib/core/workshop/workshop-search.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-	import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { countText, gameName, kindIcon, playersText } from './workshop-text.ts';
+	import { countText, gameName, kindIcon, playersText, sinceText } from './workshop-text.ts';
 
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A): one lead column, the name over a
@@ -33,11 +33,18 @@
 		 * went; Search's own list when left out.
 		 */
 		source?: Pick<typeof workshopList, 'items' | 'status' | 'error'>;
+		/** Ranks the items as this chart does (Charts, Categories) until a header is tapped. */
+		chart?: WorkshopChart;
 	}
-	let { filter, source }: Props = $props();
+	let { filter, source, chart }: Props = $props();
 	const list = $derived(source ?? workshopList);
 
-	let sort = $state<WorkshopSort>(DEFAULT_SORT);
+	/** The header tapped, or undefined for the order the list starts in; another chart starts over. */
+	let picked = $derived.by<WorkshopSort | undefined>(() => {
+		void chart;
+		return undefined;
+	});
+	const sort = $derived(picked ?? (chart ? undefined : DEFAULT_SORT));
 
 	onMount(() => {
 		// The games' names come from Search's list, so it loads for other items too.
@@ -45,7 +52,9 @@
 	});
 
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
-	const rows = $derived(sortItems(filterItems(list.items, filter, name), sort));
+	const matches = $derived(filterItems(list.items, filter, name));
+	const ranked = $derived(chart ? chartItems(matches, chart, Date.now()) : matches);
+	const rows = $derived(sort ? sortItems(ranked, sort) : ranked);
 
 	/**
 	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
@@ -56,11 +65,6 @@
 		if (item.kind !== 'game') parts.push(name(itemGame(item)));
 		if (item.count !== undefined) parts.push(countText(item.kind, item.count));
 		return [...parts, item.author].join(' · ');
-	}
-
-	function updated(at: number): string {
-		const { value, unit } = sinceUnit(at, Date.now());
-		return intl.relative(value, unit);
 	}
 
 	const columns = $derived<DataColumn<WorkshopSortColumn, WorkshopItem>[]>([
@@ -112,10 +116,12 @@
 		}
 	]);
 
-	const tableSort = $derived<DataSort<WorkshopSortColumn>>({
-		column: sort.column,
-		direction: sort.descending ? 'descending' : 'ascending'
-	});
+	const tableSort = $derived<DataSort<WorkshopSortColumn> | undefined>(
+		sort && {
+			column: sort.column,
+			direction: sort.descending ? 'descending' : 'ascending'
+		}
+	);
 
 	const empty = $derived(
 		list.status === 'failed'
@@ -133,7 +139,7 @@
 		{rows}
 		key={(i) => i.id}
 		sort={tableSort}
-		onSort={(column) => (sort = nextWorkshopSort(sort, column))}
+		onSort={(column) => (picked = nextWorkshopSort(sort, column))}
 		narrow="hide"
 		fit="container"
 		hideKey="workshop"
@@ -163,7 +169,7 @@
 				{:else if column.id === 'favourites'}
 					<span class="num">{intl.number(item.favourites)}</span>
 				{:else}
-					{updated(item.updated)}
+					{sinceText(item.updated)}
 				{/if}
 			</a>
 		{/snippet}

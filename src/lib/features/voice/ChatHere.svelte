@@ -25,6 +25,7 @@
 	{#if gameCall?.call}<ChatPanel
 			call={gameCall.call}
 			{layout}
+			conduct={gameCall.conduct}
 			bind:open={playersDialog.chatWith}
 		/>{:else}<NoneState as="div" />{/if}
 </div>

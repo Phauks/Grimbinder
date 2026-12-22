@@ -1,5 +1,9 @@
+import type { SeatId } from '#lib/core/model/index.ts';
 import type { ProfileWords } from '#lib/core/profile/index.ts';
-import type { GameOver, SharedGrimoire } from '#lib/core/sync/room.ts';
+import { roomImagePath } from '#lib/core/sync/room-images.ts';
+import { wordsOf } from '#lib/core/sync/room-look.ts';
+import { roomHost } from '#lib/features/room/host.svelte.ts';
+import type { GameOver, NominationVoteView, SharedGrimoire } from '#lib/core/sync/room.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import type {
 	PublicCorner,
@@ -36,6 +40,8 @@ export interface PlayerGrimTown {
 	pictures?: Partial<Record<string, string>>;
 	/** Each seat's player's tag-line and details (2026-11-01); else, on the board, its room's. */
 	profiles?: Partial<Record<string, ProfileWords>>;
+	/** The vote on a nomination, as the whole table sees it. */
+	vote?: NominationVoteView;
 	/**
 	 * The finished grimoire the Storyteller shared (Share grim, R5), as the room sent it to
 	 * phones, how the game ended and the room holding its background; a phone reads its room's.
@@ -61,4 +67,35 @@ export function finalGrimoireOf(
 	if (sent) return { grimoire: sent.grimoire, ended: player?.view?.ended, room };
 	const live = player?.grimView;
 	return live && { grimoire: live, room, live: true };
+}
+
+/** Whose town a grim draws: the Storyteller's or Public Town's, or this phone's room. */
+interface GrimSource {
+	town: PlayerGrimTown | undefined;
+	player: RoomPlayer | undefined;
+	code: string | undefined;
+	display: boolean;
+}
+
+/** A seat's player's picture: the room's, or on the Storyteller's board this device's own room's. */
+export function seatPicture(
+	{ town, player, code, display }: GrimSource,
+	seatId: SeatId
+): string | undefined {
+	const hash = (town ? town.pictures : player?.view?.pictures)?.[seatId];
+	const room = town ? town.roomCode : code;
+	if (hash && room) return roomImagePath(room, hash);
+	return town && !town.roomCode && !display ? roomHost().pictureOf(seatId) : undefined;
+}
+
+/** A seat's player's tag-line and details, from wherever its picture comes (2026-11-01). */
+export function seatProfile(
+	{ town, player, display }: GrimSource,
+	seatId: SeatId
+): ProfileWords | undefined {
+	const words = (town ? town.profiles : player?.view?.profiles)?.[seatId];
+	if (words) return words;
+	if (!town || town.roomCode || display) return undefined;
+	const member = roomHost().members.find((m) => m.seatId === seatId);
+	return member ? wordsOf(member) : undefined;
 }
