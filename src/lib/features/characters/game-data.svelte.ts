@@ -1,9 +1,10 @@
-import { loadGameData, type GameData } from '#lib/core/data/index.ts';
+import type { GameData } from '#lib/core/data/index.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 /**
- * Official character data, fetched once from the synced files in `static/data/` (the
- * service worker precaches them, so this works offline).
+ * Official character data, fetched once from the synced files in `static/data/`, with our rules
+ * for each character (the service worker precaches them all, so this works offline). Both load
+ * only when a screen asks: together they are larger than the rest of Home.
  */
 let data = $state<GameData | undefined>(undefined);
 let loading: Promise<GameData> | undefined;
@@ -17,10 +18,14 @@ async function fetchJson(path: string): Promise<unknown> {
 
 export function loadOfficialData(): Promise<GameData> {
 	loading ??= Promise.all([
+		import('#lib/core/data/game-data.ts'),
 		fetchJson('/data/roles.json'),
 		fetchJson('/data/jinxes.json'),
 		fetchJson('/data/nightsheet.json')
-	]).then(([roles, jinxes, nightsheet]) => (data = loadGameData({ roles, jinxes, nightsheet })));
+	]).then(
+		([{ loadGameData }, roles, jinxes, nightsheet]) =>
+			(data = loadGameData({ roles, jinxes, nightsheet }))
+	);
 	return loading;
 }
 

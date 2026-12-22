@@ -34,6 +34,8 @@ export interface RecapSeat {
 	start?: RecapCharacter;
 	end?: RecapCharacter;
 	dead: boolean;
+	/** Whether this player won, when the winner was recorded (`playerWon`). */
+	won?: boolean;
 	/** How they died, worded ("Executed"). */
 	death?: string;
 	/** The account the Storyteller linked to this seat (not set yet). */

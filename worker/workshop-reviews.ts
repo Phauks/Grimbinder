@@ -120,3 +120,14 @@ export function deleteReview(
 		).rowsWritten > 0
 	);
 }
+
+/** Every review an account wrote, for its own copy of its data. */
+export function reviewsBy(sql: SqlStorage, account: string): (WorkshopReview & { item: string })[] {
+	return sql
+		.exec<ReviewRow & { item: string }>(
+			'SELECT * FROM review WHERE account = ? ORDER BY at',
+			account
+		)
+		.toArray()
+		.map((row) => ({ item: row.item, ...toReview(row) }));
+}

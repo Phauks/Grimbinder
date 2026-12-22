@@ -1,6 +1,6 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { countdownMoves } from '#lib/core/rules/reminders/countdown.ts';
 	import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';

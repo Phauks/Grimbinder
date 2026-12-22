@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { saveTheme } from './theme.ts';
 import { openModesAndRules } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
@@ -109,10 +110,10 @@ const stormFront = [
 
 async function addScript(page: Page, name = 'Storm Front') {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	const json = [{ ...(stormFront[0] as object), name }, ...stormFront.slice(1)];
-	await paste.getByLabel('Script JSON').fill(JSON.stringify(json));
+	await paste.getByLabel('Link or JSON').fill(JSON.stringify(json));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
 }
@@ -157,13 +158,13 @@ test('a script removed from the Library on one device leaves the other too', asy
 	await other.close();
 });
 
-/** Adds a game mode file on New game (Modes and rules, Add mode), as someone pasting one they wrote. */
+/** Adds a game mode file on New game (Modes and rules, Import), as someone pasting one they wrote. */
 async function addMode(page: Page, id: string, name: string) {
 	await page.goto('/new');
 	const picks = await openModesAndRules(page);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-	await dialog.getByTestId('mode-file').fill(
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByTestId('import-text').fill(
 		JSON.stringify({
 			format: 2,
 			id,
@@ -212,5 +213,31 @@ test('a game mode added on one device is offered on the other', async ({
 	// Added after signing in: it goes to the account at once.
 	await addMode(second, 'rain-buffet', 'Rain Buffet');
 	await modeOffered(page, 'Rain Buffet');
+	await other.close();
+});
+
+// A saved theme takes the person's own colours out of their settings, so it has to follow the
+// account as they did, or their other devices would show the app's own theme (2026-12-22).
+test('a theme saved on one device is the look of the other', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const email = `themes-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const other = await browser.newContext({ ...testInfo.project.use });
+	const second = await other.newPage();
+	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+	const accent = (on: Page) =>
+		on.evaluate(() => document.documentElement.style.getPropertyValue('--accent').trim());
+
+	await signIn(page, email, true);
+	await signIn(second, email, false);
+	await saveTheme(page, 'Harbour', { group: 'Accents and buttons', name: 'Accent', to: '#7fd1c4' });
+	await expect.poll(() => accent(page)).toBe('#7fd1c4');
+	await expect(async () => {
+		await second.goto('/');
+		await expect.poll(() => accent(second), { timeout: 4000 }).toBe('#7fd1c4');
+	}).toPass({ timeout: 30_000 });
+	await expect(second.locator('html')).toHaveAttribute('data-theme', /^library:theme-/);
 	await other.close();
 });

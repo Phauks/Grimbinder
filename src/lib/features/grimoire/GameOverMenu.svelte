@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import { DEFAULT_SHARE_CHOICES, type ShareChoices } from '#lib/core/engine/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -20,7 +21,7 @@
 	 */
 	interface Props {
 		winner?: Alignment;
-		/** "Good won", "Evil won" or "Winner not recorded". */
+		/** "Good won", "Vampires won" or "Winner not recorded". */
 		text: string;
 		/** A spectator's board or the final grimoire on a phone: the pill is only a label. */
 		watching: boolean;
@@ -37,6 +38,7 @@
 
 	let { winner, text, watching, onExport, onFeedback, shareGrim }: Props = $props();
 
+	const tone = $derived(gameTeamTone(winner));
 	let shareOpen = $state(false);
 	let liveOpen = $state(false);
 	/** The grimoire's characters and reminders always go; the rest is the Storyteller's call. */
@@ -82,14 +84,14 @@
 {/snippet}
 
 {#if watching}
-	<span class="game-over-pill" role="status" data-testid="game-over" data-team={winner}
+	<span class="game-over-pill" role="status" data-testid="game-over" data-team={tone}
 		>{@render face()}</span
 	>
 {:else}
 	<Menu
 		label={`${t('room.gameOver')}: ${text}`}
 		{items}
-		triggerAttrs={{ 'data-testid': 'game-over', 'data-team': winner, class: 'game-over-pill' }}
+		triggerAttrs={{ 'data-testid': 'game-over', 'data-team': tone, class: 'game-over-pill' }}
 	>
 		{#snippet trigger()}{@render face()}<Icon name="expand" />{/snippet}
 	</Menu>
@@ -155,6 +157,10 @@
 	:global(.game-over-pill.game-over-pill.game-over-pill[data-team='evil']) {
 		background: var(--evil);
 		color: var(--on-evil);
+	}
+	:global(.game-over-pill.game-over-pill.game-over-pill[data-team^='team-']) {
+		background: var(--team);
+		color: var(--on-team);
 	}
 	@media (max-width: 40rem) {
 		.prefix {

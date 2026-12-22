@@ -44,7 +44,11 @@ describe('parsePreferences', () => {
 		const valid = {
 			themeId: 'grimoire',
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
+			creatorFonts: false,
 			textScale: 1.25,
+			letterSpacing: 0.06,
+			lineSpacing: 1.3,
+			boldText: true,
 			iconScale: 1.5,
 			characterIconScale: 0.8,
 			textAlign: 'justify',
@@ -91,6 +95,7 @@ describe('parsePreferences', () => {
 			nightAmbience: 'night-loons',
 			dayAmbience: 'weather-rain-wood',
 			momentSounds: {
+				...DEFAULT_PREFERENCES.momentSounds,
 				dusk: 'none',
 				dawn: 'hand-bell',
 				execution: 'gallows',
@@ -102,6 +107,7 @@ describe('parsePreferences', () => {
 			speaker: 'abc123',
 			timerKeepAwake: false,
 			timerPerPlayer: 45,
+			timerMinutes: 5,
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,
@@ -207,6 +213,26 @@ describe('size sliders', () => {
 	});
 });
 
+describe('spacing and bolder text', () => {
+	it('keeps to the sliders, up to the WCAG 1.4.12 values', () => {
+		const read = (input: object) => {
+			const { letterSpacing, lineSpacing, boldText } = parsePreferences(input);
+			return { letterSpacing, lineSpacing, boldText };
+		};
+		expect(read({})).toEqual({ letterSpacing: 0, lineSpacing: 1, boldText: false });
+		expect(read({ letterSpacing: 0.12, lineSpacing: 1.5, boldText: true })).toEqual({
+			letterSpacing: 0.12,
+			lineSpacing: 1.5,
+			boldText: true
+		});
+		expect(read({ letterSpacing: 3, lineSpacing: 0.2, boldText: 'yes' })).toEqual({
+			letterSpacing: 0.12,
+			lineSpacing: 1,
+			boldText: false
+		});
+	});
+});
+
 describe('font roles in saved preferences', () => {
 	it('reads only the per-role fonts', () => {
 		expect(
@@ -223,6 +249,11 @@ describe('font roles in saved preferences', () => {
 		).toEqual({ player: 'cinzel' });
 	});
 
+	it("keeps a pick of the theme's own font, so nothing else replaces it", () => {
+		const { body } = grimoire.fonts;
+		expect(parsePreferences({ fonts: { body } }).fonts).toEqual({ body });
+	});
+
 	it('survives a save and reload', () => {
 		const saved = parsePreferences({ fonts: { body: 'lexend' } });
 		expect(parsePreferences(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
@@ -235,6 +266,17 @@ describe('resolution order: user override, then theme, then catalogue', () => {
 		const fonts = resolveFonts(prefs({ fonts: { ability: 'lexend' } }), grimoire);
 		expect(fonts.ability).toBe('lexend');
 		expect(fonts.heading).toBe(grimoire.fonts.heading);
+	});
+
+	it("puts a creator's fonts between the user's pick and the theme, while the user lets them", () => {
+		const made = { heading: 'creepster', ability: 'andika' } as const;
+		const { fonts } = grimoire;
+		expect(resolveFonts(prefs(), grimoire, made)).toEqual({ ...fonts, ...made });
+		// Even the theme's own font, picked on purpose, wins over the creator's.
+		const picked = prefs({ fonts: { heading: fonts.heading } });
+		expect(resolveFonts(picked, grimoire, made).heading).toBe(fonts.heading);
+		expect(resolveFonts(picked, grimoire, made).ability).toBe('andika');
+		expect(resolveFonts(prefs({ creatorFonts: false }), grimoire, made)).toEqual(fonts);
 	});
 
 	it('applies the icon weight after the slot override', () => {

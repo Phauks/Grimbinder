@@ -88,7 +88,7 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 	// Trevor (2026-10-17): "hold scripts like files in a file manager".
 	await page.goto('/library');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Library');
-	await expect(page.getByRole('button', { name: 'Add script' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toBeVisible();
 	// The folder actions are there but unusable at the top level, so nothing moves on opening one.
@@ -525,6 +525,7 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Achievements',
 		'Laurels',
 		'Info token sets',
+		'Themes',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
@@ -1058,9 +1059,14 @@ test('game mode and special rule files are Library items, added and opened like 
 	await showKind(page, 'Special rules');
 	await expect(row(page, 'Quiet Rule')).toBeVisible();
 
-	// A file with problems says so and adds nothing.
+	// A file with problems adds nothing: it opens in the Import box with every problem listed.
 	await addFile('broken.json', { format: 2, id: 'Bad Id', setup: {} });
-	await expect(page.getByText(/This mode file has \d+ problems/).first()).toBeVisible();
+	const box = page.getByRole('dialog', { name: 'Import', exact: true });
+	await expect(box.getByLabel('Link or JSON')).toHaveValue(/"Bad Id"/);
+	await expect(box.getByRole('status')).toContainText('id: must be lower-case');
+	await expect(box.getByRole('status')).toContainText('sources: must be a list of links');
+	await box.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(box).toBeHidden();
 
 	// Edit opens it in the Mode builder.
 	await showKind(page, 'Everything');

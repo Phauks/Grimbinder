@@ -2,8 +2,6 @@
 
 A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
 
-Private project: not for public distribution until The Pandemonium Institute has granted permission.
-
 ## Stack
 
 - SvelteKit 3 + Svelte 5 (runes) + TypeScript 6, built with `@sveltejs/adapter-static` as a client-rendered SPA.
@@ -29,35 +27,39 @@ static/data/       synced TPI data and icons (generated; see Data)
 
 ## Commands
 
-| Command                                          | What it does                                                                                                               |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                    | Vite dev server (no Worker)                                                                                                |
-| `npm run preview`                                | Build, then run the app and shared data Workers locally with `wrangler dev` on port 8787                                   |
-| `npm run check`                                  | svelte-check for the app, tsc for the Worker                                                                               |
-| `npm run lint`                                   | Prettier + ESLint (including module-boundary rules) + hex-colour check + rules coverage                                    |
-| `npm run icons`                                  | Regenerate the bundled icon modules after editing the icon catalogue                                                       |
-| `npm run test:unit -- --run`                     | Vitest (node + browser projects)                                                                                           |
-| `npm run test:e2e`                               | Playwright touch tests (phone + tablet)                                                                                    |
-| `npm run test:e2e:area -- <area>`                | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, scripts); CI runs each area as its own check   |
-| `npm run verify`                                 | check + lint + unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)                      |
-| `npm run sync:data`                              | Refresh TPI's data and icons in `static/data/` (see [Data](#data))                                                         |
-| `npm run bots -- <room code> [--players 15]`     | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                         |
-| `npm run scaffold:rules-tests`                   | Add missing character and jinx tests (see [Rules tests](#rules-tests))                                                     |
-| `npm run check:rules-coverage`                   | Fail if a character or jinx has no test file; count scenario todos                                                         |
-| `npm run export:setup-prep -- <file>`            | Write every character's setup preparation as JSON for review (from each rules file's `setupPrep`)                          |
-| `npm run export:reminder-placeholders -- <file>` | Write what every `:reminder:` in TPI's night text means as JSON for review (from each rules file's `reminderPlaceholders`) |
+| Command                                          | What it does                                                                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | Vite dev server (no Worker)                                                                                                        |
+| `npm run preview`                                | Build, then run the app and shared data Workers locally with `wrangler dev` on port 8787                                           |
+| `npm run check`                                  | svelte-check for the app, tsc for the Worker                                                                                       |
+| `npm run lint`                                   | Prettier + ESLint (including module-boundary rules) + hex-colour check + rules coverage                                            |
+| `npm run icons`                                  | Regenerate the bundled icon modules after editing the icon catalogue                                                               |
+| `npm run test:unit -- --run`                     | Vitest (node, browser and server projects)                                                                                         |
+| `npm run test:e2e`                               | Playwright touch tests (phone + tablet)                                                                                            |
+| `npm run test:e2e:area -- <area>`                | One area of the touch tests (`e2e/areas.ts`: board, rules, rooms, day, app, deployed, scripts); CI runs each area as its own check |
+| `npm run verify`                                 | check and lint side by side, then unit tests; the pre-push hook in `.githooks` runs it (`npm install` turns the hook on)           |
+| `npm run sync:data`                              | Refresh TPI's data and icons in `static/data/` (see [Data](#data))                                                                 |
+| `npm run bots -- <room code> [--players 15]`     | Fake players' phones join a live room and play along (see [Room bots](#room-bots))                                                 |
+| `npm run scaffold:rules-tests`                   | Add missing character and jinx tests (see [Rules tests](#rules-tests))                                                             |
+| `npm run check:rules-coverage`                   | Fail if a character or jinx has no test file; count scenario todos                                                                 |
+| `npm run export:setup-prep -- <file>`            | Write every character's setup preparation as JSON for review (from each rules file's `setupPrep`)                                  |
+| `npm run export:reminder-placeholders -- <file>` | Write what every `:reminder:` in TPI's night text means as JSON for review (from each rules file's `reminderPlaceholders`)         |
 
 If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRIGHT_CHROMIUM_PATH` to its executable instead of running `npx playwright install`.
 
 ## Rules tests
 
-A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf and Mafia keep theirs beside the game's file (`<game>.tests.json`).
+A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf, Mafia, Secret Hitler and Avalon keep theirs beside the game's file (`<game>.tests.json`).
 
-A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A test still to be written carries `waits` with the reason.
+A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A game of elections has steps and probes of its own, in `src/lib/core/item-tests/elections.ts`. A test still to be written carries `waits` with the reason.
 
 `src/lib/core/testing/item-tests/bundled.test.ts` runs every tests file in the `rules` Vitest project, and the parity run (`npm run check:parity`) runs them again with every official character loaded as custom character data. What each character's committed data says is pinned once in `src/lib/core/data/official-pin.test.ts`.
 
 `npm run check:rules-coverage` (part of `npm run lint`, so CI runs it) fails when a character or jinx in `static/data/` has no test, when a tests file doesn't cite its character's wiki page, or when a tests file is left for a character that no longer exists. When a data sync adds one, run `npm run scaffold:rules-tests`: it only adds missing tests, each waiting to be written, and never touches existing ones. `-- --fetch-examples` makes one waiting test per wiki example (it counts them through the wiki's API and writes no wiki text).
+
+## Server tests
+
+The server has its own tests, `worker/**/*.test.ts`: the `worker` Vitest project runs them inside workerd, Cloudflare's runtime, with [`@cloudflare/vitest-plugin`](https://developers.cloudflare.com/workers/testing/vitest-integration/), against the real routes and Durable Objects of both Workers. They use local, empty storage and never reach Cloudflare. `worker/testing/client.ts` has a signed-in device and a room's phones to write one with; `npx vitest --run --project worker` runs them alone. What the server refuses, stores or sends to whom is tested there rather than through a screen.
 
 ## Room bots
 
@@ -103,10 +105,10 @@ Every page footer shows the version, commit, branch, channel (`production`, `pre
 
 `npm run sync:data` refreshes it from a shallow git checkout of botc-release `main` (`-- --ref <sha>` pins a commit, `-- --source <dir>` uses a local checkout). It validates everything with the parsers in `src/lib/core/data` first and fails without writing if TPI's format has changed. With no upstream change it leaves no diff. The `Data sync` workflow runs it every Monday and opens or updates a pull request when something changed; `src/lib/core/data/tpi-data.test.ts` pins the expected counts, so update it after reviewing the change.
 
-In code, load the files with `loadGameData` from `#lib/core/data/index.ts`; it maps TPI's `team` field to our character `type`.
+In code, load the files with `loadGameData` from `#lib/core/data/game-data.ts`; it maps TPI's `team` field to our character `type`.
 
 ## Data and acknowledgements
 
-Character data, icons and edition logos come from The Pandemonium Institute's [botc-release](https://github.com/ThePandemoniumInstitute/botc-release) under its Community Created Content policy. Rules references link to the [official wiki](https://wiki.bloodontheclocktower.com), which is fetched live and never bundled.
+Character data, icons and edition logos come from The Pandemonium Institute's [botc-release](https://github.com/ThePandemoniumInstitute/botc-release) under its Community Created Content policy. The app never fetches, shows or links the BotC wiki: its rules terms are its own bundled rulebook (the `rulebook` part of `src/lib/core/data/ruleset/botc.json`), in our own words. The wiki is only the rules authority the tests cite.
 
 The Midnight Saloon is not affiliated with The Pandemonium Institute. Blood on the Clocktower is a trademark of Steven Medway and The Pandemonium Institute.

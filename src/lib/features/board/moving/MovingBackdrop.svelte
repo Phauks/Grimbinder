@@ -65,6 +65,7 @@
 
 <div
 	class="moving"
+	data-board-picture
 	class:contained
 	data-testid={contained ? 'preview-background' : 'board-background'}
 	data-moving={choice.id}

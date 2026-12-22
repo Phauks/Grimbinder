@@ -1,27 +1,14 @@
-import { readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { expectWayBack } from './shell.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { chooseScript } from './new-game.ts';
+import { NOT_SCREENS, plainRoutes, routes } from './routes.ts';
 
 // Every screen has a way back to where it came from (Trevor, 2026-10-26): the hamburger on the
 // app's screens, a game screen's own Back or the start flow's Back bar. Checked on the phone
 // and tablet, where no sidebar shows. A new route fails the first test until it is listed here.
 // Each screen is also checked for anything covered at rest (e2e/occlusion.ts, Trevor,
 // 2026-11-06: "stuff being covered up"), so a new screen is checked for that too.
-
-/** A route under src/routes with a page, as SvelteKit writes it, e.g. `/towns/[groupId]/draw`. */
-function routes(dir = 'src/routes'): string[] {
-	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-		const path = join(dir, entry.name);
-		if (entry.isDirectory()) return routes(path);
-		if (entry.name !== '+page.svelte') return [];
-		return ['/' + relative('src/routes', dir).split(sep).join('/')].map((r) =>
-			r === '/' ? r : r.replace(/\/$/, '')
-		);
-	});
-}
 
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
@@ -30,6 +17,7 @@ const ANY_ID: Record<string, string> = {
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',
 	'/public-games/[code]': '/public-games/000000',
+	'/elections/[game]': '/elections/my-quests',
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
 	'/recap/[id]': '/recap/none',
 	'/room-map/[id]': '/room-map/none',
@@ -45,14 +33,6 @@ const ANY_ID: Record<string, string> = {
 
 /** A game's screens, opened on a real game (the start flow's own Back needs one). */
 const GAME = ['', '/deal', '/draw', '/extras', '/players', '/room', '/setup'];
-
-/** Pages that are not screens: each opens another and is gone. */
-const NOT_SCREENS: Record<string, string> = {
-	'/character-lab': 'opens the Character Analyzer, where the Character Lab is now',
-	'/reference': 'opens the Character Analyzer, its new name',
-	'/diagnostics': 'opens About with Advanced open',
-	'/settings': 'opens the Settings dialog over Home, which ✕ closes'
-};
 
 test('every route is checked for a way back', () => {
 	const listed = new Set([
@@ -76,10 +56,7 @@ const KNOWN_COVERED: Record<string, Record<string, string[]>> = {
 };
 const known = (route: string) => KNOWN_COVERED[route]?.[test.info().project.name] ?? [];
 
-/** Routes with no parameters, each opened as it is. */
-const plain = routes().filter((r) => !r.includes('[') && !NOT_SCREENS[r]);
-
-for (const path of plain) {
+for (const path of plainRoutes()) {
 	test(`${path} has a way back`, async ({ page }) => {
 		await page.goto(path);
 		await expectWayBack(page);

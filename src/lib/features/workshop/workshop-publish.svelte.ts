@@ -23,19 +23,8 @@ import {
 } from '#lib/core/workshop/workshop.ts';
 import type { WorkshopInvitation } from '#lib/core/workshop/workshop-people.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { published } from './workshop-downloads.svelte.ts';
 
-/** Library item key to the Workshop item id it was published as. */
-const KEY = 'grim-games:workshop:published:v1';
-
-function read(): Record<string, string> {
-	const stored = readStored(KEY);
-	return typeof stored === 'object' && stored !== null && !Array.isArray(stored)
-		? (stored as Record<string, string>)
-		: {};
-}
-
-let fromItems = $state.raw<Record<string, string>>(read());
 let mine = $state.raw<WorkshopMine | undefined>();
 
 /** How the last `loadMine` went, for My items. */
@@ -88,7 +77,7 @@ export function myPublished(): readonly WorkshopItem[] | undefined {
 export function publishedItem(itemKey: string, from?: string): WorkshopItem | undefined {
 	const find = (id: string | undefined) =>
 		id === undefined ? undefined : myItems.items.find((item) => item.id === id);
-	return find(fromItems[itemKey]) ?? find(from);
+	return find(published.get(itemKey)) ?? find(from);
 }
 
 /**
@@ -131,9 +120,7 @@ export async function publishItem(
 		...(as ? { as } : {})
 	} satisfies WorkshopPublishRequest);
 	if (!result.ok) throw new Error(t(`workshop.publish.refused.${result.reason}`));
-	fromItems = { ...fromItems, [itemKey]: result.id };
-	// Storage blocked: it is published; the next Publish here starts a new item.
-	writeStored(KEY, fromItems);
+	published.set(itemKey, result.id);
 	await loadMine();
 	return { id: result.id, version: result.version };
 }

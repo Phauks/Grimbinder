@@ -69,6 +69,8 @@ export const ICON_SLOTS = {
 	timer: { label: 'Timer', choices: ['ph:timer', 'ph:hourglass'] },
 	loading: { label: 'Loading', choices: ['ph:circle-notch', 'ph:spinner'] },
 	sound: { label: 'Sound', choices: ['ph:speaker-high', 'ph:bell'] },
+	/** Someone in the call muted on this device alone (Trevor, 2026-12-22). */
+	soundOff: { label: 'Muted for me', choices: ['ph:speaker-slash'] },
 	/** Call moderation (online play, Trevor 2026-12-17): the Storyteller's switches and a camera report. */
 	micOff: { label: 'Muted', choices: ['ph:microphone-slash'] },
 	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },
@@ -260,6 +262,8 @@ export const ICON_SLOTS = {
 	feedback: { label: 'Player feedback', choices: ['ph:star-half', 'ph:chat-centered-text'] },
 	/** Players' messages to the Storyteller, and the Storyteller's Messages (Trevor, 2026-10-27). */
 	messages: { label: 'Messages', choices: ['ph:chat-text', 'ph:envelope-simple'] },
+	/** The rules of conduct accepted for a room, under its chats (Trevor, 2026-12-22). */
+	conduct: { label: 'Rules of conduct', choices: ['ph:shield-check', 'ph:list-checks'] },
 	/** Answer one chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines"). */
 	reply: { label: 'Reply', choices: ['ph:arrow-bend-up-left'] },
 	/** React to one chat line. */
@@ -286,6 +290,8 @@ export const ICON_SLOTS = {
 	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
 	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
 	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
+	/** The room before a game, where people gather (Trevor, 2026-12-22). */
+	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

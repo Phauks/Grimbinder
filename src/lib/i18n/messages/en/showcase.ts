@@ -12,12 +12,24 @@ export const showcase = {
 	'showcase.groupYou': 'You',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
+	'showcase.stepTalk': 'Talk with who wakes',
+	'showcase.stepTalkLine':
+		'Each night step can message its player, or start a private talk in an online game.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
-	'showcase.nightLine': 'Each night step in order, with what to show each player.',
+	'showcase.nightLine':
+		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
-	'showcase.bluffs': 'Demon bluffs',
-	'showcase.bluffsLine': 'The characters shown to the Demon.',
+	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotesLine':
+		'Players raise a hand on their own phone, and the count goes round the table.',
+	'showcase.bluffs': '{demon_one} bluffs',
+	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
+	'showcase.script': 'Script',
+	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
@@ -34,9 +46,15 @@ export const showcase = {
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
-	'showcase.themeLine': 'Backgrounds, token frames and sizes for the board.',
+	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
+	'showcase.reading': 'Fonts and spacing',
+	'showcase.readingLine':
+		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why, once the game ends.',
+	'showcase.room': 'Room',
+	'showcase.roomLine':
+		'Gather with voice and video before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
@@ -76,11 +94,17 @@ export const showcase = {
 	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
 	'showcase.fakeArtistLine':
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
+	'showcase.headsUp': 'Heads Up!',
+	'showcase.headsUpLine':
+		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own.',
+	'showcase.soundsFishy': 'Sounds Fishy',
+	'showcase.soundsFishyLine':
+		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
-		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
@@ -89,6 +113,12 @@ export const showcase = {
 		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
+	'showcase.import': 'Import',
+	'showcase.importLine':
+		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.scriptRules': 'Rules in a script',
+	'showcase.scriptRulesLine':
+		'Put rules on a script in Script builder. A game with that script has them on.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.categories': 'Categories',
@@ -109,12 +139,15 @@ export const showcase = {
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
-		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
+		'Recordings for every moment of a game and the app, from Search or your own files. Settings > Sound edits and plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
+	'showcase.scriptFonts': 'Fonts for a script',
+	'showcase.scriptFontsLine':
+		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
 	'showcase.cardSets': 'Card sets',
@@ -122,11 +155,14 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameContents': 'A game’s own characters',
+	'showcase.gameContentsLine':
+		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
-	'showcase.infoTokensLine': 'Cards to show players at night.',
+	'showcase.infoTokensLine': 'Cards to show players at night, and your own in a font you choose.',
 	'showcase.analyzer': 'Character Analyzer',
 	'showcase.analyzerLine': 'Every character, and a game to try it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',
@@ -138,10 +174,13 @@ export const showcase = {
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.sharedThemes': 'Themes to share',
+	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
-	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
+	'showcase.accountLine':
+		'Your saved games, history, scripts and settings, in step on every device.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine':
 		'Let apps, scripts and AI agents work with your Workshop items and Library.'

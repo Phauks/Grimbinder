@@ -5,7 +5,7 @@
 	 * while a dropped call joins again, and a tap to start the others' sound when the browser
 	 * waits for one. Every line has its place from the start, so nothing moves when it fills.
 	 */
-	import { onDestroy } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 	import type { MediaInput } from '#lib/core/sync/call-devices.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -17,8 +17,16 @@
 
 	interface Props {
 		keeper: CallKeeper;
+		/** Why the call itself couldn't start here, or has no microphone. */
+		callProblem?: string;
+		/** What turns each on and off, at the end of its row. */
+		onOff?: Snippet<[MediaKind]>;
+		/** When the microphone is heard, under it (CallSetup's Talk). */
+		talk?: Snippet;
+		/** The person's own choices about their camera, under Mirror my camera (CallSetup's I sign). */
+		camera?: Snippet;
 	}
-	let { keeper }: Props = $props();
+	let { keeper, callProblem, onOff, talk, camera }: Props = $props();
 
 	/** The system's default device, as the drop-downs' first choice. */
 	const DEFAULT = '';
@@ -91,50 +99,65 @@
 
 	onDestroy(() => stopCheck?.());
 
-	const problem = $derived(keeper.problem ?? checkProblem ?? blocked);
+	const problem = $derived(keeper.problem ?? checkProblem ?? callProblem ?? blocked);
 </script>
 
 <div class="health">
 	<div class="row">
-		<Select
-			label={t('voice.health.mic')}
-			value={keeper.picked.audio ?? DEFAULT}
-			options={choices(keeper.mics, 'audio')}
-			onChange={(id) => keeper.pick('audio', id || undefined)}
-			testid="call-mic"
-		/>
-		<Select
-			label={t('voice.health.camera')}
-			value={keeper.picked.video ?? DEFAULT}
-			options={choices(keeper.cameras, 'video')}
-			onChange={(id) => keeper.pick('video', id || undefined)}
-			testid="call-camera"
-		/>
-		<Toggle
-			label={t('voice.health.mirror')}
-			checked={keeper.picked.mirror === true}
-			onChange={(mirrored) => keeper.setMirror(mirrored)}
-		/>
+		<span class="field"
+			><Select
+				label={t('voice.health.mic')}
+				value={keeper.picked.audio ?? DEFAULT}
+				options={choices(keeper.mics, 'audio')}
+				onChange={(id) => keeper.pick('audio', id || undefined)}
+				testid="call-mic-device"
+			/></span
+		>
+		{@render onOff?.('audio')}
+	</div>
+	<div class="row">
+		<div
+			class="level"
+			role="meter"
+			aria-label={t('voice.health.level')}
+			aria-valuemin="0"
+			aria-valuemax="100"
+			aria-valuenow={Math.round(level * 100)}
+			data-testid="call-level"
+			data-checking={checking}
+		>
+			<span style:inline-size="{level * 100}%"></span>
+		</div>
 		<Button onclick={check} disabled={checking} data-testid="call-check"
 			>{t('voice.health.check')}</Button
 		>
 	</div>
-	<div
-		class="level"
-		role="meter"
-		aria-label={t('voice.health.level')}
-		aria-valuemin="0"
-		aria-valuemax="100"
-		aria-valuenow={Math.round(level * 100)}
-		data-testid="call-level"
-		data-checking={checking}
-	>
-		<span style:inline-size="{level * 100}%"></span>
+	{@render talk?.()}
+	<div class="row">
+		<span class="field"
+			><Select
+				label={t('voice.health.camera')}
+				value={keeper.picked.video ?? DEFAULT}
+				options={choices(keeper.cameras, 'video')}
+				onChange={(id) => keeper.pick('video', id || undefined)}
+				testid="call-camera-device"
+			/></span
+		>
+		{@render onOff?.('video')}
 	</div>
-	<p class="line" aria-live="polite" data-testid="call-reconnecting">
-		{keeper.reconnecting ? t('voice.health.reconnecting') : ''}
-	</p>
-	<p class="line problem" aria-live="polite" data-testid="call-problem">{problem ?? ''}</p>
+	<Toggle
+		label={t('voice.health.mirror')}
+		checked={keeper.picked.mirror === true}
+		onChange={(mirrored) => keeper.setMirror(mirrored)}
+	/>
+	{@render camera?.()}
+	<!-- One place for both, kept free: a problem, or that a dropped call is joining again. -->
+	<div class="lines">
+		<p aria-live="polite" data-testid="call-reconnecting">
+			{keeper.reconnecting && !problem ? t('voice.health.reconnecting') : ''}
+		</p>
+		<p aria-live="polite" data-testid="call-problem">{problem ?? ''}</p>
+	</div>
 	<Button onclick={() => keeper.hear()} disabled={keeper.silent === 0} data-testid="call-hear"
 		>{t('voice.health.hear')}</Button
 	>
@@ -143,18 +166,26 @@
 <style>
 	.health {
 		display: grid;
-		gap: var(--u);
-		justify-items: start;
+		gap: var(--space-3);
+		inline-size: 100%;
 	}
 	.row {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--u);
 		align-items: end;
+		gap: var(--space-2);
+	}
+	.field,
+	.level {
+		flex: 1;
+		min-inline-size: 0;
+	}
+	/* The drop-down fills its row, so a long device name has the most room. */
+	.field :global([data-part='control']),
+	.field :global([data-part='trigger']) {
+		inline-size: 100%;
 	}
 	.level {
-		inline-size: 100%;
-		max-inline-size: 20rem;
+		align-self: center;
 		block-size: var(--u);
 		border-radius: var(--radius-sm);
 		background: var(--surface-hover);
@@ -165,11 +196,13 @@
 		block-size: 100%;
 		background: var(--accent);
 	}
-	.line {
-		margin: 0;
-		min-block-size: 1.5em;
-	}
-	.problem {
+	.lines {
+		display: grid;
+		min-block-size: 2lh;
 		color: var(--on-surface-muted);
+	}
+	.lines p {
+		grid-area: 1 / 1;
+		margin: 0;
 	}
 </style>

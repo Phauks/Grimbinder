@@ -1,6 +1,6 @@
 import type { CharacterId, CharacterType } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { isRuleType, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
@@ -15,7 +15,7 @@ export interface RuleStack {
 }
 
 /** The game's rule types in its order: Clocktower's Fabled, then Loric. */
-export const ruleKinds = (ruleset: Ruleset = BOTC): RuleKind[] =>
+export const ruleKinds = (ruleset: Ruleset = MAIN_GAME): RuleKind[] =>
 	typeOrder(ruleset).filter((type) => isRuleType(ruleset, type));
 
 /**
@@ -26,7 +26,7 @@ export const ruleKinds = (ruleset: Ruleset = BOTC): RuleKind[] =>
 export function ruleStacks(
 	ids: readonly CharacterId[],
 	characters: CharacterLookup,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): RuleStack[] {
 	return ruleKinds(ruleset)
 		.map((kind) => ({
@@ -41,7 +41,7 @@ export function ruleStacks(
 export function kindOf(
 	id: CharacterId,
 	characters: CharacterLookup,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): RuleKind {
 	const kinds = ruleKinds(ruleset);
 	const type = characters.get(id)?.type;

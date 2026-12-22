@@ -11,6 +11,7 @@ import {
 	toBoard
 } from './new-game.ts';
 import { chooseExecution, startExecution } from './execution.ts';
+import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
 import { BOTC_VERSION } from './shell.ts';
 
@@ -51,9 +52,9 @@ test(
 	async ({ page }) => {
 		await page.goto('/new');
 		const picks = await openModesAndRules(page);
-		await picks.getByRole('button', { name: 'Add mode' }).tap();
-		const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-		await dialog.getByTestId('mode-file').fill(
+		await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+		await dialog.getByTestId('import-text').fill(
 			JSON.stringify({
 				format: 2,
 				id: 'later-buffet',
@@ -90,9 +91,9 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	const picks = await openModesAndRules(page);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-	await dialog.getByTestId('mode-file').fill(
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByTestId('import-text').fill(
 		JSON.stringify({
 			format: 2,
 			id: 'werewolf-on-the-block',
@@ -133,6 +134,8 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		name: 'No Minions',
 		version: 1,
 		categories: ['Execution games', 'Homebrew games'],
+		about: 'Five players and no Minion.',
+		authors: [{ title: 'Ann', url: 'https://example.com/ann' }],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -147,7 +150,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	const listed = async (category: string) => {
 		await chooseGameCategory(page, category);
 		return (
-			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
+			await page.getByTestId('new-game-games').locator('[data-game-name]').allTextContents()
 		).map((o) => o.trim());
 	};
 	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
@@ -155,7 +158,13 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	expect(await listed('Execution games')).toContain('Werewolf');
 	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
-	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
+	// The Game card says what its file does; the mode's card is still the mode's.
+	const about = page.getByTestId('game-about');
+	await expect(about.getByTestId('inspect-about')).toHaveText('Five players and no Minion.');
+	await expect(about.getByTestId('inspect-authors')).toHaveText('Ann · example.com');
+	await expect(panel(page).getByTestId('mode-about').getByTestId('inspect-about')).toHaveText(
+		'Normal rules for No Minions'
+	);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
@@ -168,6 +177,10 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
+	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
+	await expect(
+		page.getByRole('radio', { name: 'Werewolf No Storyteller needed', exact: true })
+	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
 	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
@@ -176,7 +189,7 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	);
 	const favourites = async () => {
 		await chooseGameCategory(page, 'Favourites');
-		await expect(page.getByTestId('new-game-games').locator('[data-part="item"]')).toHaveText([
+		await expect(page.getByTestId('new-game-games').locator('[data-game-name]')).toHaveText([
 			'Werewolf'
 		]);
 	};
@@ -185,34 +198,24 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	await favourites();
 });
 
-// A game whose rounds open with a day (Trevor, 2026-12-18: "although this game uses a day night
-// cycle, not all games may"): Start game begins Day 1, and the night after it is Night 1.
-test('a game whose rounds open with a day starts on Day 1, then plays Night 1', async ({
-	page
-}) => {
-	const rounds = {
-		phases: [
-			{ runs: 'day', name: 'Day {number}' },
-			{ runs: 'night', name: 'Night {number}' }
-		],
-		nightOrder: { first: 'First night', other: 'Other nights' }
-	};
+/** Starts a five-player game of one's own, made of Blood on the Clocktower's parts and `parts`. */
+async function startOwnGame(page: Page, name: string, parts: Record<string, unknown>) {
 	const game = {
 		kind: 'game',
 		format: 2,
-		id: 'day-break',
-		name: 'Day Break',
+		id: name.toLowerCase().replaceAll(' ', '-'),
+		name,
 		version: 1,
 		sources: [],
 		setup: {},
-		game: { ...botcParts, rounds }
+		game: { ...botcParts, ...parts }
 	};
 	await page.addInitScript(
 		(g) => localStorage.setItem('grim-games:custom-games:v1', JSON.stringify([g])),
 		game
 	);
 	await page.goto('/new');
-	await chooseGame(page, 'Day Break (Custom)');
+	await chooseGame(page, `${name} (Custom)`);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await pickNumber(page, 'Players', 5);
 	await toBoard(page);
@@ -232,7 +235,23 @@ test('a game whose rounds open with a day starts on Day 1, then plays Night 1', 
 		await expect(seatSheet).toBeHidden();
 	}
 	await tapStartGame(page, start);
-	const phase = page.getByTestId('board-phase');
+	return { bank, phase: page.getByTestId('board-phase') };
+}
+
+// A game whose rounds open with a day (Trevor, 2026-12-18: "although this game uses a day night
+// cycle, not all games may"): Start game begins Day 1, and the night after it is Night 1.
+test('a game whose rounds open with a day starts on Day 1, then plays Night 1', async ({
+	page
+}) => {
+	const { bank, phase } = await startOwnGame(page, 'Day Break', {
+		rounds: {
+			phases: [
+				{ runs: 'day', name: 'Day {number}' },
+				{ runs: 'night', name: 'Night {number}' }
+			],
+			nightOrder: { first: 'First night', other: 'Other nights' }
+		}
+	});
 	// No night before it: the game opens on Day 1, with the day's Execution on the bank.
 	await expect(phase).toHaveText('Day 1');
 	await expect(bank.getByRole('button', { name: 'End night', exact: true })).toHaveCount(0);
@@ -240,4 +259,76 @@ test('a game whose rounds open with a day starts on Day 1, then plays Night 1', 
 	await chooseExecution(page);
 	// The night after Day 1 is the game's first: Night 1.
 	await expect(phase).toHaveText('Night 1');
+});
+
+/** Rounds with no night, in a game's own word for them. */
+const roundsOnly = {
+	phases: [{ runs: 'day', name: 'Round {number}' }],
+	nightOrder: { first: 'First night', other: 'Other nights' }
+};
+
+// Trevor, 2026-12-22, "Only the tabs the game has": Round and History in the Game pane, and the
+// bank's button ends the round and starts the next.
+test('a game with no nights shows Round and History, and End Round starts the next', async ({
+	page
+}) => {
+	const { bank, phase } = await startOwnGame(page, 'Round Table', {
+		rounds: roundsOnly,
+		day: { kind: 'none' },
+		night: { kind: 'host' }
+	});
+	await expect(phase).toHaveText('Round 1');
+	const pane = page.getByTestId('storyteller-pane');
+	await expect(pane.getByTestId('pane-day')).toBeVisible();
+	// A phone's bar picks Game itself; beside the board Game is one of the pane's own tabs.
+	for (const name of ['Round', 'History'])
+		await expect(pane.getByRole('tab', { name, exact: true })).toBeVisible();
+	await expect(pane.getByRole('tab', { name: /^(Day|Night|Bluffs)$/ })).toHaveCount(0);
+	const endRound = async (round: string) => {
+		await closePane(page);
+		await bank.getByRole('button', { name: `End ${round}`, exact: true }).tap();
+		await page
+			.getByRole('alertdialog', { name: `End ${round}?` })
+			.getByRole('button', { name: 'Confirm', exact: true })
+			.tap();
+	};
+	await endRound('Round 1');
+	await expect(phase).toHaveText('Round 2');
+	// With no night, nobody can have died in one.
+	await openPane(page);
+	await expect(pane.getByTestId('announcements')).toBeAttached();
+	await expect(pane).not.toContainText('in the night');
+	await endRound('Round 2');
+	await expect(phase).toHaveText('Round 3');
+	// The way to another round lists rounds alone, never a night.
+	await openPane(page);
+	await pane.getByTestId('phase-select').filter({ visible: true }).tap();
+	await expect(page.getByRole('option')).toHaveText([
+		'Round 6',
+		'Round 5',
+		'Round 4',
+		'Round 3',
+		'Round 2',
+		'Round 1'
+	]);
+	await page.keyboard.press('Escape');
+	// Kept as it was after a reload.
+	await page.reload();
+	await expect(phase).toHaveText('Round 3');
+});
+
+test('a game with no nights whose rounds vote asks who was executed first @rule-check', async ({
+	page
+}) => {
+	const { bank, phase } = await startOwnGame(page, 'Round Vote', { rounds: roundsOnly });
+	await expect(phase).toHaveText('Round 1');
+	await closePane(page);
+	await bank.getByRole('button', { name: 'End Round 1', exact: true }).tap();
+	await chooseExecution(page, 'Seat 1');
+	await expect(phase).toHaveText('Round 2');
+	await closePane(page);
+	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1:"]')).toHaveAttribute(
+		'aria-label',
+		/dead/i
+	);
 });

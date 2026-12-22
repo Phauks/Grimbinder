@@ -48,6 +48,7 @@ import {
 	nominationsPerDay,
 	storytellerNominates
 } from '#lib/core/rules/day/nominations.ts';
+import { keptFrom } from '#lib/core/rules/day/kept-from.ts';
 import { remindersEndingOnDeath } from '#lib/core/rules/reminders/reminder-ends.ts';
 import {
 	type DayReminderOverride,
@@ -340,7 +341,10 @@ export function ruleHolderOf(
 ): CharacterId {
 	const character = characterOf(ctx, characterId);
 	if (!ruleCharacterIds(game).includes(character.id)) {
-		refuse('rule-character-not-in-play', `${character.name} is not in play as a Fabled or Loric`);
+		refuse(
+			'rule-character-not-in-play',
+			`${character.name} is not in play as {fabled_a} or {loric_one}`
+		);
 	}
 	return character.id;
 }
@@ -589,6 +593,14 @@ export function checkNomination(
 	if (game.seats[nominator]?.notInPlay) warn('not-in-play', 'the nominator is not in play yet');
 	if (nominee !== STORYTELLER && game.seats[nominee]?.notInPlay)
 		warn('not-in-play', 'the nominee is not in play yet');
+	// A player a reminder keeps out of the day (Ultimate Werewolf's Old Hag's).
+	const away = keptFrom(game, nominator, 'nominating', characters);
+	if (away)
+		warn('kept-from-nominating', 'the nominator may not nominate today', [away.characterId]);
+	const safe =
+		nominee === STORYTELLER ? undefined : keptFrom(game, nominee, 'nominated', characters);
+	if (safe)
+		warn('kept-from-nominated', 'the nominee may not be nominated today', [safe.characterId]);
 	const allowed = nominationsPerDay(game, nominator, characters);
 	if (allowed === 0) warn('dead-nominator', 'dead players may not nominate');
 	// The Bishop: only the Storyteller nominates; their nomination is logged as usual.

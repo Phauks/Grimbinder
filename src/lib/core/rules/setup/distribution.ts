@@ -10,8 +10,10 @@
  * the Blood on the Clocktower ruleset's setup port (`data/ruleset/botc.json`).
  */
 
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { dealtRange, freeSetup, setupCounts } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
@@ -21,7 +23,7 @@ import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
  */
 export type TypeCounts = Record<SeatedType, number>;
 
-export const { min: MIN_PLAYERS, max: MAX_DEALT_PLAYERS } = dealtRange(BOTC);
+export const { min: MIN_PLAYERS, max: MAX_DEALT_PLAYERS } = dealtRange(MAIN_GAME);
 
 type Distribution = Readonly<Record<number, Readonly<TypeCounts>>>;
 
@@ -52,11 +54,11 @@ function table(ruleset: Ruleset): Distribution {
 }
 
 /** Indexed by player count, 5 to 15: the ruleset's setup table (`data/ruleset/botc.json`). */
-export const BASE_DISTRIBUTION = table(BOTC);
+export const BASE_DISTRIBUTION = table(MAIN_GAME);
 
 /** A game's setup table, indexed by player count (BotC's is `BASE_DISTRIBUTION`). */
 export function distribution(ruleset: Ruleset): Distribution {
-	return ruleset === BOTC ? BASE_DISTRIBUTION : table(ruleset);
+	return ruleset === MAIN_GAME ? BASE_DISTRIBUTION : table(ruleset);
 }
 
 /**
@@ -87,7 +89,7 @@ export interface PlayerSplit {
 export function splitPlayers(
 	players: number,
 	travellers?: number,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): PlayerSplit {
 	const { min, max } = dealtRange(ruleset);
 	const warnings: string[] = [];
@@ -97,12 +99,18 @@ export function splitPlayers(
 	const dealt = total - extra;
 	if (dealt > max) {
 		warnings.push(
-			`${dealt} players are taking characters from the bag; the setup sheet stops at ${max}, so the extra players are usually Travellers.`
+			inTypeWords(
+				`${dealt} players are taking characters from the bag; the setup sheet stops at ${max}, so the extra players are usually {traveller_many}.`,
+				ruleset
+			)
 		);
 	}
 	if (dealt < min) {
 		warnings.push(
-			`${ruleset.name} needs at least ${min} players who are not Travellers; ${dealt} ${dealt === 1 ? 'is' : 'are'} not enough for a standard game.`
+			inTypeWords(
+				`${ruleset.name} needs at least ${min} players who are not {traveller_many}; ${dealt} ${dealt === 1 ? 'is' : 'are'} not enough for a standard game.`,
+				ruleset
+			)
 		);
 	}
 	return { dealt, travellers: extra, counts: { ...baseCounts(dealt, ruleset) }, warnings };
@@ -112,7 +120,7 @@ export function splitPlayers(
  * Standard counts for `dealt` players; outside the ruleset's table, the nearest sensible counts:
  * past it, the extra players take the game's first dealt type (Townsfolk).
  */
-export function baseCounts(dealt: number, ruleset: Ruleset = BOTC): TypeCounts {
+export function baseCounts(dealt: number, ruleset: Ruleset = MAIN_GAME): TypeCounts {
 	const { min, max } = dealtRange(ruleset);
 	const rows = distribution(ruleset);
 	const [first = 'townsfolk'] = gameDealtTypes(ruleset);

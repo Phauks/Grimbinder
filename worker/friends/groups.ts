@@ -34,6 +34,7 @@ import { parseJoinRulesText, stampJoinRules } from '../../src/lib/core/join-rule
 import { readBody } from '../account/routes.ts';
 import { remote } from '../shared-data.ts';
 import type { FriendGroup } from './group.ts';
+import { unlistFromGroup } from '../schedule-routes.ts';
 import { pushGroupGame } from './invite-push.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
@@ -198,12 +199,14 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	const group = friendGroup(env, code);
 	const info = await group.info();
 	if (info?.owner === accountId) {
+		await unlistFromGroup(env, code);
 		const members = await group.erase();
 		await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 		return;
 	}
 	// Leaving, or cancelling a request to join.
 	await group.leave(accountId);
+	await unlistFromGroup(env, code, accountId);
 	await group.answer(accountId, false, Date.now());
 	await friendBook(env, accountId).dropGroup(code);
 }
@@ -329,6 +332,7 @@ export async function handleGroups(
 			const other = typeof body?.id === 'string' && body.id !== accountId ? body.id : undefined;
 			if (path === GROUP_REMOVE_API && other) {
 				await group.leave(other);
+				await unlistFromGroup(env, code, other);
 				await friendBook(env, other).dropGroup(code);
 			}
 			// The asker's own list moves the group over when it next loads (accountGroups).

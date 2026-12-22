@@ -51,6 +51,7 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 	},
 	laurel: { icon: 'laurel' },
 	'info-tokens': { icon: 'info', ...CARDS },
+	theme: { icon: 'appearance' },
 	connector: { icon: 'connector' }
 };
 

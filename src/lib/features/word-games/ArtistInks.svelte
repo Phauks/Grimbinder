@@ -3,9 +3,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
-	 * Who draws, in what order and in which ink, the one drawing now marked. In a narrow place
-	 * the names run on in lines; in a wide one (`.side` beside a computer's drawing) they are a
-	 * list that says who has drawn this lap.
+	 * Who draws, in what order and in which ink, the one drawing now marked. Under a phone's
+	 * drawing the names run on in lines; beside a computer's (`list`) each has a line of its own
+	 * that says who has drawn this lap.
 	 */
 	interface Props {
 		players: readonly string[];
@@ -15,14 +15,15 @@
 		drawn: number;
 		/** The drawing goes on: someone is next. */
 		drawing?: boolean;
+		list?: boolean;
 	}
 
-	let { players, artists, drawn, drawing = true }: Props = $props();
+	let { players, artists, drawn, drawing = true, list = false }: Props = $props();
 	const ink = (seat: number) => `var(--scratch-player-${(seat % PLAYER_INKS.length) + 1})`;
 	const now = $derived(drawing ? drawn % artists.length : -1);
 </script>
 
-<ol class="inks" aria-label={t('word-games.players')}>
+<ol class="inks" class:list aria-label={t('word-games.players')}>
 	{#each artists as seat, i (seat)}
 		<li aria-current={i === now ? 'step' : undefined}>
 			<span class="ink" style:background={ink(seat)}></span>
@@ -63,18 +64,16 @@
 	.state {
 		display: none;
 	}
-	@container drawing-table (min-width: 48rem) {
-		.inks {
-			flex-direction: column;
-			flex-wrap: nowrap;
-		}
-		.name {
-			flex: 1;
-		}
-		.state {
-			display: inline;
-			font-size: 0.9em;
-			color: var(--on-surface-muted);
-		}
+	.list {
+		flex-direction: column;
+		flex-wrap: nowrap;
+	}
+	.list .name {
+		flex: 1;
+	}
+	.list .state {
+		display: inline;
+		font-size: 0.9em;
+		color: var(--on-surface-muted);
 	}
 </style>

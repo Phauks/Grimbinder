@@ -1,8 +1,20 @@
-import { B, NUM, obj, oneOf, opt, optObj, TOKEN, typeOf, typesOf } from '../field-spec.ts';
+import {
+	B,
+	CHARACTERS,
+	NUM,
+	obj,
+	oneOf,
+	opt,
+	optObj,
+	TOKEN,
+	typeOf,
+	typesOf
+} from '../field-spec.ts';
 import {
 	ALIGNMENTS,
 	CHARACTER_TYPES,
 	type Alignment,
+	type CharacterId,
 	type CharacterType,
 	type ReminderLabel
 } from '../types.ts';
@@ -154,6 +166,10 @@ export interface Learns {
 	alive?: true;
 	/** For a block: who matches. */
 	types?: readonly CharacterType[];
+	/** For a block: never a player who is one of these characters (the Medium's plain Villagers). */
+	notCharacters?: readonly CharacterId[];
+	/** For `any-of`: a living neighbour of a chosen player counts too (the Psychic Detective). */
+	neighbours?: true;
 	alignment?: Alignment;
 	reminders?: { target?: ReminderLabel; other?: ReminderLabel; each?: ReminderLabel };
 }
@@ -181,7 +197,9 @@ export const learns = partWords(
 			to: opt(typesOf(CHARACTER_TYPES)),
 			atLeast: opt(B),
 			killer: opt(B),
-			differsFromToken: opt(TOKEN)
+			differsFromToken: opt(TOKEN),
+			notCharacters: opt(CHARACTERS),
+			neighbours: opt(B)
 		}),
 		(value, path, issues): Learns | undefined => {
 			const before = issues.list.length;
@@ -209,6 +227,11 @@ export const learns = partWords(
 			if (value.self) out.self = true;
 			if (value.alive) out.alive = true;
 			if (types) out.types = types;
+			if (value.notCharacters) out.notCharacters = value.notCharacters;
+			if (value.neighbours) {
+				if (block !== 'any-of') issues.add(`${path}.neighbours`, 'only `any-of` takes it');
+				else out.neighbours = true;
+			}
 			if (alignment) out.alignment = alignment;
 			if (to) {
 				if (block !== 'distance') issues.add(`${path}.to`, 'only `distance` takes it');
@@ -239,16 +262,16 @@ export const learns = partWords(
 				'pair-of-type': 'Two players, one of a type',
 				'evil-pairs': 'Pairs of evil neighbours',
 				'evil-alive-neighbours': 'Evil living neighbours',
-				'demon-minion-steps': 'Steps from the Demon to a Minion',
-				'demon-or-token': 'Whether either is the Demon',
+				'demon-minion-steps': 'Steps from the {demon_one} to {minion_a}',
+				'demon-or-token': 'Whether either is the {demon_one}',
 				'good-player': 'A good player',
 				'one-evil-of-three': 'Three players, one evil',
 				'same-alignment': 'Whether two players share an alignment',
-				'demon-in-pair': 'Two players, one the Demon',
+				'demon-in-pair': 'Two players, one the {demon_one}',
 				'character-of': 'A chosen player’s character',
-				'not-demon-pair': 'Two players, neither the Demon',
+				'not-demon-pair': 'Two players, neither the {demon_one}',
 				'evil-player': 'An evil player',
-				'demon-player': 'The Demon’s player',
+				'demon-player': 'The {demon_one}’s player',
 				'closest-evil-direction': 'Which way the closest evil player sits',
 				'chosen-alignment': 'A chosen player’s alignment',
 				'type-differs-from-token': 'A player of another type than the last',
@@ -274,6 +297,12 @@ export const learns = partWords(
 		},
 		types: {
 			label: 'Matching types'
+		},
+		notCharacters: {
+			label: 'Never these characters'
+		},
+		neighbours: {
+			label: 'Or a living neighbour of theirs'
 		},
 		alignment: {
 			label: 'Matching alignment'

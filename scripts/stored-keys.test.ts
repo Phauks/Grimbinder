@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STORED_KEYS, SYNC_TODO } from './lib/stored-keys.ts';
+import { KEPT_BESIDE } from '../src/lib/features/game/sync/game-docs.ts';
+import { STORED_KEYS } from './lib/stored-keys.ts';
 
 /** Every source file under `src`, tests left out. */
 function sourceFiles(dir: string): string[] {
@@ -38,19 +39,21 @@ describe('every stored key says whether it follows the account', () => {
 
 	it('names every key the code stores', () => {
 		const missing = [...inCode]
-			.filter(([key]) => !(key in STORED_KEYS) && !(key in SYNC_TODO))
+			.filter(([key]) => !(key in STORED_KEYS))
 			.map(([key, file]) => `${key} (${file})`);
 		expect(missing, 'add each to STORED_KEYS in stored-keys.ts').toEqual([]);
 	});
 
 	it('names nothing the code no longer stores', () => {
-		const stale = [...Object.keys(STORED_KEYS), ...Object.keys(SYNC_TODO)].filter(
-			(key) => !inCode.has(key)
-		);
+		const stale = Object.keys(STORED_KEYS).filter((key) => !inCode.has(key));
 		expect(stale, 'take these out of stored-keys.ts').toEqual([]);
 	});
 
-	it('lists each key once', () => {
-		expect(Object.keys(SYNC_TODO).filter((key) => key in STORED_KEYS)).toEqual([]);
+	it('sends everything a Storyteller keeps beside a game with the game', () => {
+		// The player's own things in a game (`play:`) and what older builds left are not in it.
+		const beside = Object.keys(STORED_KEYS).filter(
+			(key) => STORED_KEYS[key].home === 'game' && !/^grim-games:(play:|upside-down:|\*)/.test(key)
+		);
+		expect(beside.toSorted()).toEqual(KEPT_BESIDE.map((part) => `grim-games:${part}*`).toSorted());
 	});
 });

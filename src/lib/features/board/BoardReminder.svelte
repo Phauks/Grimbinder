@@ -14,7 +14,11 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { resolveIconSet } from '#lib/ui/preferences.ts';
 	import { shownReminderSize } from '#lib/ui/seating/last-board.svelte.ts';
-	import { gameRuleType, gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		gameRuleType,
+		gameTeamTone,
+		gameTypeTone
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 
 	/**
@@ -271,7 +275,7 @@
 	class="reminder"
 	data-type={character?.type}
 	data-tone={character ? gameTypeTone(character.type) : undefined}
-	data-alignment={team}
+	data-alignment={gameTeamTone(team) ?? team}
 	data-testid="board-reminder"
 	data-fixed={fixed ? '' : undefined}
 	data-generic={infinite || undefined}
@@ -338,12 +342,12 @@
 				{@attach iconFallback(character && FALLBACK_ICON_URL)}
 			/>{/if}
 		<!-- eslint-disable-next-line grim/names-as-badges -- this is the reminder token on the board -->
-		{#if label}<span class="label" {@attach fitWords}>{label}</span
+		{#if label}<span class="label" data-tight {@attach fitWords}>{label}</span
 			>{/if}{#if holder && holderSrc}<span
 				class="holder"
 				data-testid="reminder-holder"
 				data-holder={holder.id}
-				data-alignment={alignment}
+				data-alignment={gameTeamTone(alignment) ?? alignment}
 				><img
 					src={holderSrc}
 					alt=""
@@ -416,6 +420,9 @@
 	.reminder[data-tone='evil'] {
 		--rim: var(--evil);
 	}
+	.reminder[data-tone^='team-'] {
+		--rim: var(--team);
+	}
 	/* A Traveller's reminder: half good blue, half evil red, like its token (Trevor, 2026-10-18). */
 	.reminder[data-type='traveller']:not([data-alignment]) {
 		border-color: transparent;
@@ -435,6 +442,9 @@
 	}
 	.reminder[data-alignment='evil'] {
 		--rim: var(--evil);
+	}
+	.reminder[data-alignment^='team-'] {
+		--rim: var(--team);
 	}
 	/* Look C (Trevor, 2026-10-19): a dashed ring inside the rim marks the generic reminder,
 	   only while it is empty; once it carries a symbol the rim's colour says enough. */
@@ -544,6 +554,9 @@
 	}
 	.holder[data-alignment='evil'] {
 		border-color: var(--evil);
+	}
+	.holder[data-alignment^='team-'] {
+		border-color: var(--team);
 	}
 	.holder img {
 		width: 100%;

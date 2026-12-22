@@ -3,11 +3,11 @@
  * line under each one's name. Join game, the leave dialog and the menu's last game share
  * them, so all three say the same.
  */
-import type { SavedGameSummary, UnreadableGame } from '#lib/core/engine/index.ts';
+import type { SavedGameSummary, UnreadableGame } from '#lib/core/engine/persistence.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import { gamePhase } from '#lib/core/rules/game-phase.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
-import { gameStore } from '#lib/features/game/session.svelte.ts';
+import { gameStore } from '#lib/features/game/game-store.ts';
 import {
 	endedGames,
 	gameStarts,

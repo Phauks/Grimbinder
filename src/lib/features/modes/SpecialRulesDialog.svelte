@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import {
@@ -48,6 +49,7 @@
 	 * Below them, the optional rules of the characters on the script (Trevor, 2026-10-30: an
 	 * official character's optional rule is its own functionality, not a special rule), each
 	 * a switch beside the character's badge, whose page has the rule's wiki text.
+	 * The rules inside the script come first, on until switched off (Trevor, 2026-12-22).
 	 * The app's own rules have no Delete; the rules added on this device sit in a Custom section
 	 * beneath them, each with Share and Delete (Trevor, 2026-10-31).
 	 */
@@ -64,13 +66,23 @@
 		modePicks?: { ids: readonly string[]; onChange: (ids: string[]) => void };
 		/** The game being set up: only rules written for it are listed (game-fit.ts). */
 		ruleset: Ruleset;
+		/**
+		 * The rules the script brings, on with it (Trevor picked "On with the script",
+		 * 2026-12-22): their own section, first, and in no other.
+		 */
+		fromScript?: readonly SpecialRule[];
+		/**
+		 * The Script builder's: the script's own rules to write, at the top of From this script.
+		 * The rules on are then the script's to bring, and there is no game with optional rules.
+		 */
+		scriptText?: Snippet;
 		/** The chosen rules' ids, in the order chosen. */
 		ruleIds: readonly string[];
 		onChange: (ids: string[]) => void;
 		/** The Storyteller's choices for rules' own switches (rule-switches.ts). */
 		choices: SwitchChoices;
 		onSwitch: (choices: SwitchChoices) => void;
-		/** Add mode, which also takes a rule file. */
+		/** Import, which takes a mode or rule by link, file or JSON. */
 		onadd: () => void;
 		/** The characters with an optional rule, each on or off for this game. */
 		optionalRules?: readonly {
@@ -88,6 +100,8 @@
 		modes = [],
 		modePicks,
 		ruleset,
+		fromScript = [],
+		scriptText,
 		ruleIds,
 		onChange,
 		choices,
@@ -97,7 +111,8 @@
 		onOptionalRule
 	}: Props = $props();
 
-	const chosen = $derived(ruleIds.flatMap((id) => findRule(id) ?? []));
+	const ruleOf = (id: string) => fromScript.find((r) => r.id === id) ?? findRule(id);
+	const chosen = $derived(ruleIds.flatMap((id) => ruleOf(id) ?? []));
 	const conflicts = $derived(combineRules(mode, [...modes, ...chosen]).conflicts);
 	let inspecting = $state<GameMode | SpecialRule | undefined>();
 	let inspectOpen = $state(false);
@@ -107,8 +122,12 @@
 	let shareOpen = $state(false);
 
 	let term = $state('');
-	const shown = $derived(matchingRules(forGame(SPECIAL_RULES, ruleset), term));
-	const shownCustom = $derived(matchingRules(forGame(customRules.list, ruleset), term));
+	/** The app's own or this device's rules, less those listed as the script's. */
+	const listed = (rules: readonly SpecialRule[]) =>
+		forGame(rules, ruleset).filter((r) => !fromScript.some((s) => s.id === r.id));
+	const shownFromScript = $derived(matchingRules(fromScript, term));
+	const shown = $derived(matchingRules(listed(SPECIAL_RULES), term));
+	const shownCustom = $derived(matchingRules(listed(customRules.list), term));
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
 	 * marked, when the game changes under it (as the drop-down kept it).
@@ -129,9 +148,7 @@
 
 	/** A conflict's side: a game mode, or a rule (switchable here). */
 	const sideOf = (id: string): GameMode | SpecialRule =>
-		id === mode.id
-			? mode
-			: (modes.find((m) => m.id === id) ?? findRule(id) ?? findMode(id) ?? mode);
+		id === mode.id ? mode : (modes.find((m) => m.id === id) ?? ruleOf(id) ?? findMode(id) ?? mode);
 	const conflictWords = (c: RuleConflict) => conflictText(c, (id) => sideOf(id).name);
 	const description = (m: GameMode | SpecialRule) =>
 		shownAbout(m) ?? m.setup.text?.join(' ') ?? t('common.none');
@@ -210,51 +227,69 @@
 	size="full"
 >
 	{#snippet headActions()}
-		<IconButton icon="add" label={t('modes.add.button')} onclick={onadd} />
+		<IconButton icon="add" label={t('scripts.import.title')} onclick={onadd} />
 	{/snippet}
 	<div class="rules">
 		<SearchField
 			bind:value={term}
 			label={modePicks ? t('modes.searchModesAndRules') : t('modes.searchRules')}
 		/>
-		<section aria-labelledby="optional-rules-title">
-			<h3 id="optional-rules-title">
-				{t('modes.optionalRules')}
-				<CountBadge count={optionalRules.filter((r) => r.on).length} />
+		<section aria-labelledby="script-rules-title">
+			<h3 id="script-rules-title">
+				{t('modes.fromScript')}
+				{#if !scriptText}
+					<CountBadge count={fromScript.filter((r) => ruleIds.includes(r.id)).length} />
+				{/if}
 			</h3>
-			<ul role="list" class="in-game" data-testid="optional-rules">
-				{#each optionalRules as rule (rule.characterId)}
-					{@const name = rule.character?.name ?? rule.characterId}
-					<li class="optional">
-						{#if rule.character}
-							{@const character = rule.character}
-							<CharacterPiece template="row" {character} info
-								>{#snippet abilityText()}<AbilityText
-										text={character.ability}
-										names={[character.name]}
-									/>{/snippet}</CharacterPiece
-							>
-						{:else}
-							<CharacterPiece template="badge" characterId={rule.characterId} />
-						{/if}
-						<div class="row own">
-							<p class="rule">
-								{rule.text ?? t('modes.optionalRule')}
-							</p>
-							<Toggle
-								label={t('modes.optionalRuleOf', { name })}
-								hideLabel
-								checked={rule.on}
-								disabled={!onOptionalRule}
-								onChange={(on) => onOptionalRule?.(rule.characterId, on)}
-							/>
-						</div>
-					</li>
+			{@render scriptText?.()}
+			<ul role="list" class="rule-list" data-testid="script-rules">
+				{#each shownFromScript as rule (rule.id)}
+					<li>{@render ruleRow(rule, false, true)}</li>
 				{:else}
-					<NoneState as="li" />
+					{#if !scriptText}<NoneState as="li" />{/if}
 				{/each}
 			</ul>
 		</section>
+		{#if !scriptText}
+			<section aria-labelledby="optional-rules-title">
+				<h3 id="optional-rules-title">
+					{t('modes.optionalRules')}
+					<CountBadge count={optionalRules.filter((r) => r.on).length} />
+				</h3>
+				<ul role="list" class="in-game" data-testid="optional-rules">
+					{#each optionalRules as rule (rule.characterId)}
+						{@const name = rule.character?.name ?? rule.characterId}
+						<li class="optional">
+							{#if rule.character}
+								{@const character = rule.character}
+								<CharacterPiece template="row" {character} info
+									>{#snippet abilityText()}<AbilityText
+											text={character.ability}
+											names={[character.name]}
+										/>{/snippet}</CharacterPiece
+								>
+							{:else}
+								<CharacterPiece template="badge" characterId={rule.characterId} />
+							{/if}
+							<div class="row own">
+								<p class="rule">
+									{rule.text ?? t('modes.optionalRule')}
+								</p>
+								<Toggle
+									label={t('modes.optionalRuleOf', { name })}
+									hideLabel
+									checked={rule.on}
+									disabled={!onOptionalRule}
+									onChange={(on) => onOptionalRule?.(rule.characterId, on)}
+								/>
+							</div>
+						</li>
+					{:else}
+						<NoneState as="li" />
+					{/each}
+				</ul>
+			</section>
+		{/if}
 		<!-- Conflicts first (Trevor, 2026-10-22: "move conflicts to the top"), each with both
 		sides' descriptions, Inspect and switch, so it can be settled here. -->
 		<section aria-labelledby="rule-conflicts-title">
@@ -323,7 +358,7 @@
 		<section aria-labelledby="custom-rules-title">
 			<h3 id="custom-rules-title">
 				{t('modes.customRules')}
-				<CountBadge count={forGame(customRules.list, ruleset).length} />
+				<CountBadge count={listed(customRules.list).length} />
 			</h3>
 			<ul role="list" class="rule-list" data-testid="custom-rules">
 				{#each shownCustom as rule (rule.id)}

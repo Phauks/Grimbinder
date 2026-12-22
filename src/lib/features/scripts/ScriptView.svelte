@@ -18,6 +18,9 @@
 		type SourcePrint
 	} from '#lib/features/player/PrintScriptButton.svelte';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
+	import { STANDARD } from '#lib/core/modes/index.ts';
+	import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
+	import { sheetRules } from '#lib/features/modes/sheet-rules.ts';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -232,7 +235,7 @@
 		// already shows it is saved); a Library row shows where its script came from.
 		const fromLibrary = !row || row.source === 'recent' || row.source === 'profile';
 		const source = fromLibrary ? (shownSaved?.source ?? rowSource) : rowSource;
-		const page = (source && sourcePage(source, shownSaved?.edition)) ?? row?.page;
+		const page = (source && sourcePage(source)) ?? row?.page;
 		const label = source
 			? describeSource(source)
 			: row
@@ -321,7 +324,11 @@
 {#snippet playerSheet()}
 	{#if preview && data}
 		<!-- Author and version are already in the details above. -->
-		<ScriptCopy script={preview} byline={false} />
+		<ScriptCopy
+			script={preview}
+			byline={false}
+			rules={sheetRules(STANDARD, scriptSpecialRules(preview.meta))}
+		/>
 	{:else}
 		<!-- Never blank while a script or version loads (Trevor, 2026-10-17); it holds the
 		     sheet's place, which only grows downward when the abilities arrive. -->

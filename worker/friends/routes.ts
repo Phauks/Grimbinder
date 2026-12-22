@@ -80,8 +80,9 @@ export async function describe(env: FriendsEnv, entries: BookEntry[]): Promise<F
 	return found.filter((account) => account !== undefined);
 }
 
-async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
-	const book = await friendBook(env, accountId).contents(Date.now());
+export async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
+	const mine = friendBook(env, accountId);
+	const book = await mine.contents(Date.now());
 	const [friends, incoming, outgoing, blocked, recent, invites, presence, showPresence] =
 		await Promise.all([
 			describe(env, book.friends),
@@ -93,6 +94,10 @@ async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResp
 			friendsPresence(env, book.friends),
 			showsPresence(env, accountId)
 		]);
+	// Rows for accounts deleted since go, so nothing is kept about them.
+	const shown = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(({ id }) => id));
+	const listed = [...book.friends, ...book.incoming, ...book.outgoing, ...book.blocked];
+	await Promise.all(listed.filter(({ id }) => !shown.has(id)).map(({ id }) => mine.forget(id)));
 	return {
 		friends,
 		incoming,
@@ -260,16 +265,18 @@ async function act(env: FriendsEnv, accountId: string, action: string, other: st
 			}
 			return;
 		case 'decline':
-			return mine.decline(other);
+			return mine.decline(other, now);
 		case 'cancel':
 		case 'remove':
 			await (action === 'cancel' ? mine.cancel(other) : mine.unfriend(other));
 			return theirs().drop(accountId);
 		case 'block':
 			await mine.block(other, now);
-			return theirs().drop(accountId);
+			await theirs().drop(accountId);
+			return theirs().blockedBy(accountId, true);
 		case 'unblock':
-			return mine.unblock(other);
+			await mine.unblock(other);
+			return theirs().blockedBy(accountId, false);
 	}
 }
 

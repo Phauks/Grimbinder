@@ -15,7 +15,7 @@ import {
 	type SavedGame,
 	type SavedGameSummary,
 	type UnreadableGame
-} from '#lib/core/engine/index.ts';
+} from '#lib/core/engine/persistence.ts';
 import { DB_NAME } from './db-name.ts';
 
 const DB_VERSION = 1;
@@ -88,6 +88,11 @@ export class IdbGameStore implements GameStore {
 	async list(): Promise<{ games: SavedGameSummary[]; unreadable: UnreadableGame[] }> {
 		const tx = (await this.#open()).transaction(GAMES, 'readonly');
 		return listSavedGames(await done(tx.objectStore(GAMES).getAll()));
+	}
+
+	async ids(): Promise<string[]> {
+		const tx = (await this.#open()).transaction(GAMES, 'readonly');
+		return (await done(tx.objectStore(GAMES).getAllKeys())) as string[];
 	}
 
 	async delete(gameId: string): Promise<void> {

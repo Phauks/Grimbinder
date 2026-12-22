@@ -14,6 +14,7 @@ export const workshop = {
 	'workshop.kind.info-tokens': 'Info token set',
 	'workshop.kind.achievements': 'Achievements',
 	'workshop.kind.laurel': 'Laurel',
+	'workshop.kind.theme': 'Theme',
 	'workshop.kind.background': 'Background',
 	'workshop.kind.sound-pack': 'Sound pack',
 	'workshop.fact.sounds': 'Sounds',
@@ -37,6 +38,7 @@ export const workshop = {
 	'workshop.kinds.info-tokens': 'Info token sets',
 	'workshop.kinds.achievements': 'Achievements',
 	'workshop.kinds.laurel': 'Laurels',
+	'workshop.kinds.theme': 'Themes',
 	'workshop.kinds.background': 'Backgrounds',
 	'workshop.kinds.connector': 'Connectors',
 	'workshop.publish.artLinks':
@@ -211,6 +213,8 @@ export const workshop = {
 	'workshop.useOnBoard': 'Use on the board',
 	'workshop.useAsLaurel': 'Use as your laurel',
 	'workshop.usedAsLaurel': 'Now your laurel',
+	'workshop.useAsTheme': 'Use as your theme',
+	'workshop.usedAsTheme': 'Now your theme',
 	'workshop.usedOnBoard': 'Now the background of every game without its own',
 	'workshop.checksumFailed':
 		'The download did not match its checksum, so nothing was added. Try again.',

@@ -25,7 +25,7 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import TakePhotoButton from '#lib/features/scripts/TakePhotoButton.svelte';
-	import ScriptChooser from '#lib/features/modes/ScriptChooser.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
 		loadScriptChoice,
 		scriptChoiceSource,
@@ -74,6 +74,8 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { sheetTheme } from '#lib/ui/themes/sheet-backgrounds.ts';
+	import { roomHref } from '#lib/features/room/party-route.ts';
+	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
@@ -84,9 +86,11 @@
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import NeedsAsk from '#lib/features/room/NeedsAsk.svelte';
+	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
 	// A reading page for players, not a grimoire (Trevor, 2026-10-16): no seats or controls.
 
@@ -297,7 +301,11 @@
 				player: callRoom,
 				desk: new PlayerDesk(callRoom)
 			},
-		'player'
+		'player',
+		() => {
+			const kept = callRoom && acceptedRoomRules(callRoom.code);
+			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+		}
 	);
 	watchModeration(() => gameCall.call);
 
@@ -330,6 +338,12 @@
 			if (startedLocal && !keptLocalTown(visit.key)) saveLocalTown(visit.key, startingTown());
 		});
 	});
+
+	/** The Room everyone gathers in again once the game is over. */
+	function toRoom() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomHref resolves it
+		if (callRoom) void goto(roomHref(callRoom.code));
+	}
 
 	/**
 	 * Leaving a game, not just a script: a room's, or a players-only town with seats, as Join
@@ -395,6 +409,11 @@
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	// A vote on a nomination turns the phone to the grim, where the hand to raise is, once.
+	const voteId = $derived(held.player?.view?.nominationVote?.voteId);
+	$effect(() => {
+		if (voteId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).
@@ -512,7 +531,11 @@
 				</ul>
 			</PageSection>
 			<!-- Only while choosing: it goes once a script plays. -->
-			<ScriptChooser bind:open={sheetOpen} onpick={chooseFromSheet} />
+			<LazyDialog
+				load={() => import('#lib/features/modes/ScriptChooser.svelte')}
+				bind:open={sheetOpen}
+				onpick={chooseFromSheet}
+			/>
 		{:else if !script}
 			<p class="muted">{t('player.loading')}</p>
 		{:else}
@@ -594,6 +617,10 @@
 				data-testid="local-new-game"
 				onclick={() => (newGameOpen = true)}>{t('player.local.newGame')}</Button
 			>{/if}
+		<!-- The game is over and people gather in the Room for the next one. -->
+		{#if callRoom?.view?.lobby?.open}<Button icon="room" onclick={() => leaveWithoutAsking(toRoom)}
+				>{t('room.lobby.title')}</Button
+			>{/if}
 		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
 			>{t('player.leaveGame')}</Button
 		>
@@ -614,6 +641,7 @@
 		art={callRoom?.view?.art}
 	/>{/if}
 {#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
+<CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->
 <!-- Leaving the script asks first (Trevor, 2026-10-19), but a room's link, a typed code and a
@@ -663,6 +691,10 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.choose li {
+		display: grid;
+		gap: var(--space-2);
 	}
 	.choose :global(a),
 	.choose :global(button) {

@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
-import { ambienceMix } from '#lib/core/sound/ambience.ts';
+import { isAmbienceId } from '#lib/core/sound/ambience.ts';
 import {
 	hearsAmbience,
 	hearsSound,
@@ -14,11 +14,14 @@ import {
 	type PublicSound,
 	type TownSoundCommand
 } from '#lib/core/sync/room-sound.ts';
+import type { RoomSoundPack } from '#lib/core/sync/room-sound-packs.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { ambience } from './ambience.ts';
 import { hearGameSound, soundboard } from './soundboard.svelte.ts';
+import { roomPacks } from './room-packs.svelte.ts';
+import { soundPacks } from './sound-packs.svelte.ts';
 import { storytellerSounds } from './storyteller-sounds.svelte.ts';
 import { audio, unlockOnFirstTap } from './sound.ts';
 
@@ -29,6 +32,9 @@ import { audio, unlockOnFirstTap } from './sound.ts';
  * players' phones play them, as Play on chooses (`SoundOutput`).
  */
 
+const chosen = (part: 'timerSound' | 'chatEnter' | 'chatLeave', sound: string) =>
+	sound === 'none' ? {} : { [part]: sound };
+
 /**
  * What the room's devices play for the board's game now: the day or night recording, unless
  * the soundboard is paused, and the sound the day timer ends with. Read in an effect, so the
@@ -37,21 +43,24 @@ import { audio, unlockOnFirstTap } from './sound.ts';
 export function gameSound(phase: PlayersPhase | undefined): PublicSound {
 	const prefs = preferences.current;
 	const scene =
-		phase?.kind === 'night'
-			? 'night'
-			: phase?.kind === 'day' || phase?.kind === 'town'
-				? 'day'
-				: undefined;
-	const mix =
-		scene && prefs.ambienceOn && !soundboard.paused
-			? ambienceMix(scene === 'night' ? prefs.nightAmbience : prefs.dayAmbience)
+		!phase || phase.kind === 'setup' ? undefined : phase.kind === 'night' ? 'night' : 'day';
+	const chosenAmbience =
+		scene && phase && phase.kind !== 'setup' && prefs.ambienceOn && !soundboard.paused
+			? soundPacks.music(prefs[`${scene}Ambience`], scene, phase.number)
 			: undefined;
 	return {
 		on: prefs.soundOutput,
-		...(mix ? { ambience: { id: mix.id, level: prefs.ambienceLevel } } : {}),
-		...(prefs.momentSounds.timeUp !== 'none' ? { timerSound: prefs.momentSounds.timeUp } : {})
+		...(isAmbienceId(chosenAmbience)
+			? { ambience: { id: chosenAmbience, level: prefs.ambienceLevel } }
+			: {}),
+		...chosen('timerSound', prefs.momentSounds.timeUp),
+		...chosen('chatEnter', prefs.momentSounds.chatEnter),
+		...chosen('chatLeave', prefs.momentSounds.chatLeave)
 	};
 }
+
+/** A number from 0 to 1 that every device with this timer works out the same. */
+const rollOf = (timer: dayTimers.PublicDayTimer): number => ((timer.startedAt ?? 0) % 997) / 997;
 
 /**
  * A Public Town tablet's or a player's phone's side: plays the soundboard commands the room
@@ -65,19 +74,33 @@ export class RoomSounds {
 	/** The running timer the bell is set for, so a copy of the same one doesn't move it. */
 	#bellFor: string | undefined;
 	#bell: ReturnType<typeof setTimeout> | undefined;
-	readonly #stopFollowingVolume: () => void;
+	readonly #stopFollowing: () => void;
 
-	constructor(listener: SoundListener) {
+	/** The packs the room keeps, as this device was last told. */
+	#offered = $state.raw<{ code: string; packs: readonly RoomSoundPack[] }>();
+
+	/** `trusts` says whether this device may load a pack; every one when left out. */
+	constructor(listener: SoundListener, trusts: (pack: RoomSoundPack) => boolean = () => true) {
 		this.#listener = listener;
 		unlockOnFirstTap();
-		// This device's Volume changes what plays now, not at the next copy.
-		this.#stopFollowingVolume = $effect.root(() => {
+		// This device's Volume, and a pack arriving, change what plays now, not at the next copy.
+		this.#stopFollowing = $effect.root(() => {
 			$effect(() => {
 				void preferences.current.soundVolume;
+				// Music starts once its pack is here from the room.
+				void soundPacks.room;
+				void soundPacks.packs;
 				untrack(() => {
 					ambience.refresh();
 					soundboard.applyVolume();
 				});
+			});
+			// The packs load once the player says yes to the sounds, and trusts them.
+			$effect(() => {
+				const offered = this.#offered;
+				if (!offered) return;
+				const wanted = this.#allowed() ? offered.packs.filter(trusts) : [];
+				untrack(() => void roomPacks.take(offered.code, offered.packs, wanted));
 			});
 		});
 	}
@@ -91,6 +114,12 @@ export class RoomSounds {
 	 */
 	#allowed(): boolean {
 		return this.#listener !== 'phones' || storytellerSounds.on;
+	}
+
+	/** The packs the Storyteller's sounds come from, as the room names them now. */
+	offer(code: string, packs: readonly RoomSoundPack[]): void {
+		if (JSON.stringify(packs) !== JSON.stringify(this.#offered?.packs ?? []))
+			this.#offered = { code, packs };
 	}
 
 	/** A sound the Storyteller played or stopped. */
@@ -114,12 +143,24 @@ export class RoomSounds {
 				: undefined;
 		if (cue) this.#askForTap();
 		ambience.follow(cue);
+		this.#chat = heard ? { chatEnter: sound.chatEnter, chatLeave: sound.chatLeave } : {};
 		this.#setBell(heard ? dayTimers.parsePublicTimer(table?.timer) : undefined, sound?.timerSound);
+	}
+
+	/** What entering and leaving a private chat play now, as the table says. */
+	#chat: Pick<PublicSound, 'chatEnter' | 'chatLeave'> = {};
+
+	/** This player went into a private chat, or out of one, in the game's call. */
+	privateChat(entered: boolean): void {
+		const moment = entered ? 'chatEnter' : 'chatLeave';
+		const sound = this.#chat[moment];
+		if (sound) hearGameSound(soundPacks.variation(sound, moment), moment);
 	}
 
 	/** Leaving the room: everything it started stops. */
 	stop(): void {
-		this.#stopFollowingVolume();
+		this.#stopFollowing();
+		roomPacks.clear();
 		if (this.#listener === 'phones') storytellerSounds.forget();
 		this.#table = undefined;
 		ambience.follow(undefined);
@@ -138,7 +179,12 @@ export class RoomSounds {
 		this.#bellFor = key;
 		if (!key || !timer || !known) return;
 		const left = dayTimers.remaining(timer, Date.now());
-		if (left > 0) this.#bell = setTimeout(() => hearGameSound(known, 'timeUp'), left);
+		if (left > 0)
+			this.#bell = setTimeout(
+				// Every phone picks from the same number, so they ring the same one of a pack's several.
+				() => hearGameSound(soundPacks.variation(known, 'timeUp', rollOf(timer)), 'timeUp'),
+				left
+			);
 	}
 
 	#askForTap(): void {

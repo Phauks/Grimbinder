@@ -66,7 +66,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
-	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
+	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
+	| { type: 'voice-captions'; on: boolean }
+	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
 	| { type: 'voice-record-me'; on: boolean }
@@ -92,12 +94,17 @@ export type VoiceClientMessage =
 	| { type: 'voice-spectators'; on: boolean }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
-	 * death part's `speak`; left out, they may).
+	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
 	 */
-	| { type: 'voice-communication'; rules: Communication; deadSpeak?: boolean }
-	/** Transcription for the game, with names a model should spell right (spike). */
-	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
+	| {
+			type: 'voice-communication';
+			rules: Communication;
+			deadSpeak?: boolean;
+			silentSeats?: string[];
+	  }
+	/** The game's names captions should spell right, such as its script's characters. */
+	| { type: 'voice-caption-words'; words: string[] }
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
@@ -176,13 +183,14 @@ export type VoiceServerMessage =
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Transcription (spike): whether this server can (`available`), whether the Storyteller
-	 * turned it on, whether this device opted in, and whose voices are transcribed now.
+	 * Captions: whether this server can (`available`), whether this device reads them and has
+	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
+	 * choice and nothing of the game, so it never tells who talks to whom.
 	 */
 	| {
 			type: 'voice-transcribing';
 			available: boolean;
-			on: boolean;
+			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -223,14 +231,27 @@ const CLIENT_TYPES = new Set([
 	'voice-listen',
 	'voice-spectators',
 	'voice-communication',
-	'voice-transcribe',
+	'voice-captions',
+	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
 	'voice-record-me'
 ]);
 
+/** The largest offer a device joins with: its own microphone and camera, on a new connection. */
 const MAX_SDP = 64 * 1024;
+/** More seats than a game has. */
+const MAX_SILENT_SEATS = 64;
+/** The largest answer a device gives: its offer stops growing at `FULL_OFFER`. */
+const MAX_ANSWER = 224 * 1024;
+/**
+ * An offer this long makes a device join again on a new connection. The call server never uses
+ * a stopped track's place again, so every camera that comes back adds about 1,100 characters to
+ * the offer and 800 to the answer (measured on Cloudflare, Dec 22): a call with a dozen cameras
+ * gets here after some fourteen trips to another app. A new connection starts small.
+ */
+export const FULL_OFFER = 160 * 1024;
 const isMid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-z]{1,8}$/i.test(v);
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v);
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -289,19 +310,20 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const m = raw as Record<string, unknown>;
 	if (typeof m.type !== 'string' || !CLIENT_TYPES.has(m.type)) return null;
-	const sdpOk = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= MAX_SDP;
+	const sdpOk = (v: unknown, max: number) =>
+		typeof v === 'string' && v.length > 0 && v.length <= max;
 	switch (m.type) {
 		case 'voice-join': {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
 			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
-			if (!sdpOk(m.sdp)) return null;
+			if (!sdpOk(m.sdp, MAX_SDP)) return null;
 			return m.mirrored === true
 				? { type: 'voice-join', sdp: m.sdp as string, tracks, mirrored: true }
 				: { type: 'voice-join', sdp: m.sdp as string, tracks };
 		}
 		case 'voice-answer':
-			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
+			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
 		case 'voice-connected':
 		case 'voice-leave':
@@ -340,9 +362,15 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
-			return m.deadSpeak === false
-				? { type: 'voice-communication', rules, deadSpeak: false }
-				: { type: 'voice-communication', rules };
+			const silentSeats = Array.isArray(m.silentSeats)
+				? m.silentSeats.filter(isId).slice(0, MAX_SILENT_SEATS)
+				: [];
+			return {
+				type: 'voice-communication',
+				rules,
+				...(m.deadSpeak === false && { deadSpeak: false }),
+				...(silentSeats.length > 0 && { silentSeats })
+			};
 		}
 		case 'voice-spotlight':
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };
@@ -397,11 +425,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: null;
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
-		case 'voice-transcribe':
-			if (typeof m.on !== 'boolean') return null;
-			return m.words === undefined
-				? { type: 'voice-transcribe', on: m.on }
-				: { type: 'voice-transcribe', on: m.on, words: cleanVocabulary(m.words) };
+		case 'voice-caption-words':
+			return Array.isArray(m.words)
+				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
+				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -427,6 +454,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-unseen',
 		'voice-camera',
 		'voice-mic',
+		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

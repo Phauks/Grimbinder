@@ -2,9 +2,11 @@
 	import { AMBIENCE_MIXES } from '#lib/core/sound/ambience.ts';
 	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
 	import SoundCredits from '#lib/features/sound/SoundCredits.svelte';
+	import FontCredits from './FontCredits.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
+	import { FONT_IDS } from '#lib/core/data/fonts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 </script>
 
@@ -23,6 +25,14 @@
 			count={AMBIENCE_MIXES.length + BOARD_SOUNDS.length}
 		>
 			<SoundCredits />
+		</PageSection>
+		<PageSection
+			title={t('shell.fontCredits')}
+			collapsible
+			storageKey="credits-fonts"
+			count={FONT_IDS.length}
+		>
+			<FontCredits />
 		</PageSection>
 	</SectionStack>
 </Page>

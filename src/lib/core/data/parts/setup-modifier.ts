@@ -108,7 +108,10 @@ export const setupModifier = specPart(
 	'How its bracketed text changes which characters are dealt.',
 	obj({
 		summary: worded(
-			{ label: 'Short summary', about: 'Shown beside its name in setup, such as +2 Outsiders.' },
+			{
+				label: 'Short summary',
+				about: 'Shown beside its name in setup, such as +2 {outsider_many}.'
+			},
 			STR
 		),
 		ops: worded(

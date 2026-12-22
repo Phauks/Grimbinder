@@ -12,7 +12,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { Character, CharacterId, PlayerName } from '#lib/core/data/index.ts';
-	import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+	import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 	import type { Command, TileSpec } from '#lib/core/engine/index.ts';
 	import type { Game, SeatId } from '#lib/core/model/index.ts';
 	import { analyseSelection } from '#lib/core/rules/setup/bag-plan.ts';

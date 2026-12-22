@@ -75,10 +75,8 @@
 	import SeatChooser from '#lib/features/grimoire/seats/SeatChooser.svelte';
 	import ReminderMoveConfirm from '#lib/features/grimoire/reminders/ReminderMoveConfirm.svelte';
 	import { shownCommands } from './record-shown.ts';
-	import JinxNote from '#lib/features/characters/JinxNote.svelte';
-	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
-	import { gameJinxes } from '#lib/features/game/game-jinxes.ts';
-	import { jinxesOnStep } from '#lib/core/rules/jinxes/jinxes.ts';
+	import StepJinxes from './StepJinxes.svelte';
+	import StepTalk from './StepTalk.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
@@ -124,8 +122,8 @@
 		onEndNight?: () => void;
 		/** What special rules say about tonight's step, beside the board (no strip there). */
 		walkNotes?: ComponentProps<typeof StepWalkNotes>;
-		/** Stops the walk-through, as the strip's ✕. */
-		onStop?: () => void;
+		/** The head's drop-down to another night, and its way to tonight's checklist (StepHead). */
+		head?: Pick<ComponentProps<typeof StepHead>, 'phase' | 'onList'>;
 	}
 
 	let {
@@ -144,7 +142,7 @@
 		onNext,
 		onEndNight,
 		walkNotes,
-		onStop
+		head
 	}: Props = $props();
 
 	// Previous and Next inside the step, by icon or a sideways swipe (Trevor, 2026-10-17).
@@ -159,16 +157,6 @@
 	const characters = $derived(grimoire.open.characters);
 	const holders = $derived(step ? stepHolders(game, step, characters) : []);
 	const believers = $derived(holders.filter((s) => believesDemon(game, s, characters)));
-	/**
-	 * The step's character's jinxes with characters in play, word for word, where the
-	 * Storyteller runs it (L107; https://wiki.bloodontheclocktower.com/Djinn).
-	 */
-	const stepJinxes = $derived.by(() => {
-		const id = step?.character?.id;
-		if (!id) return [];
-		const { jinxes, inPlay } = gameJinxes(game, officialData.current);
-		return jinxesOnStep(jinxes, id, inPlay);
-	});
 	/**
 	 * The character's own reminder tokens, one row per copy the game has (the Mathematician's
 	 * five "Abnormal", Trevor 2026-10-17), each placed or moved on its own.
@@ -409,7 +397,8 @@
 	<StepHead
 		{night}
 		noShow={!step?.character}
-		{onStop}
+		tonight={!!onNext}
+		{...head}
 		onShow={() => {
 			shownCard = undefined;
 			shownId = undefined;
@@ -459,6 +448,11 @@
 							>{/if}{/snippet}
 				</StepPiece>
 			</div>
+			<!-- Tonight's only, and not for an ability the Storyteller holds, which wakes nobody. -->
+			{#if onNext && !step.storytellerAbility}<StepTalk
+					{holders}
+					together={step.id === 'minioninfo'}
+				/>{/if}
 			<!-- What to do comes before any information (Trevor, 2026-10-20). Every step's text
 			     is its Steps, Dusk, Dawn and the info steps too (Trevor, 2026-11-06: "treated
 			     like character with the night order steps and eyes"); Minion info's and Demon
@@ -571,14 +565,7 @@
 			<JinxChoiceStep {grimoire} {step} />
 			<NightAlerts {grimoire} {step} withoutImpaired />
 			<StepIfChosen {grimoire} {step} />
-			{#if stepJinxes.length > 0}
-				<h3>{t('characters.jinxes')}</h3>
-				<ul class="jinxes" data-testid="step-jinxes">
-					{#each stepJinxes as jinx (jinx.characters.join('+'))}
-						<li><JinxNote {jinx} {characters} /></li>
-					{/each}
-				</ul>
-			{/if}
+			<StepJinxes {grimoire} {step} />
 			{#if step.id === TRAVELLER_JOINS_STEP}
 				<TravellerJoins {grimoire} travellers={step.travellers ?? []} />
 			{/if}
@@ -765,13 +752,6 @@
 	h3 {
 		margin: var(--space-2) 0 var(--space-1);
 		font-size: 1rem;
-	}
-	.jinxes {
-		display: grid;
-		gap: var(--space-2);
-		margin: 0 0 var(--space-2);
-		padding: 0;
-		list-style: none;
 	}
 	/* Room under each token for its words' band, and beside it for words wider than it. */
 	.reminders {

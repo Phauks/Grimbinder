@@ -7,11 +7,11 @@
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
-import type {
-	IncomingTrack,
-	LocalTrack,
-	VoiceClientMessage,
-	VoiceServerMessage
+import {
+	FULL_OFFER,
+	type IncomingTrack,
+	type VoiceClientMessage,
+	type VoiceServerMessage
 } from '#lib/core/sync/room-voice-protocol.ts';
 import { CALL } from '#lib/core/sync/room-chat.ts';
 import { CallChat } from './chat/call-chat.svelte.ts';
@@ -21,67 +21,48 @@ import type {
 	ModerationServerMessage,
 	ModerationView
 } from '#lib/core/sync/room-voice-moderation.ts';
+import {
+	arrived,
+	closedTracks,
+	NO_TRACKS,
+	playing,
+	type RemoteTrack,
+	type RemoteTracks
+} from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
-import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
-import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
-import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
-import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
+import {
+	CAMERAS_OFF,
+	gathered,
+	MediaOpenError,
+	NO_CAMERAS,
+	openMedia,
+	openTrack,
+	problemText,
+	thisPlatform,
+	UNAVAILABLE
+} from './call-media.ts';
+import { fitPictures } from './call-pictures.ts';
+import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
-
-/** The most transcript lines a device keeps while open (spike). */
-const TRANSCRIPT_KEPT = 500;
+import { camerasHere, sendFrom, sendMedia, type Senders } from './send-media.ts';
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
 
-/** Why voice can't be used, in words. */
-const UNAVAILABLE: Record<
-	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
-	string
-> = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
-	budget: 'Voice and video are off for now: this month’s allowance is used up.'
-};
-
-const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
-
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
 /** Another person's audio or video arriving here. */
-export interface RemoteMedia {
-	mid: string;
-	speaker: string;
-	kind: MediaKind;
+export interface RemoteMedia extends RemoteTrack {
 	stream: MediaStream;
 }
 
-/** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
-const VOICE_BITRATE = 24_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How long to wait for ICE candidates before sending an offer or answer anyway. */
-const GATHER_MS = 1500;
-
-function gathered(pc: RTCPeerConnection): Promise<void> {
-	if (pc.iceGatheringState === 'complete') return Promise.resolve();
-	return new Promise((resolve) => {
-		const done = () => {
-			pc.removeEventListener('icegatheringstatechange', check);
-			resolve();
-		};
-		const check = () => pc.iceGatheringState === 'complete' && done();
-		pc.addEventListener('icegatheringstatechange', check);
-		setTimeout(done, GATHER_MS);
-	});
-}
 
 export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
@@ -109,9 +90,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	you = $state<string>();
 	/** This device sends in the call (it has a microphone), so its camera can be turned on and off. */
 	camera = $state(false);
+	/** This browser can send and show cameras (send-media.ts); one that can't has voice only. */
+	readonly cameras = camerasHere();
 	/** Who is talking now, by speaker id (CallAudio measures it): their face lights up. */
 	speaking = $state<readonly string[]>([]);
-	remote = $state<RemoteMedia[]>([]);
+	#tracks = $state.raw<RemoteTracks<RemoteMedia>>(NO_TRACKS);
 	local = $state<MediaStream>();
 	muted = $state<Record<MediaKind, boolean>>({ audio: false, video: false });
 	/** Who went where by day (the Storyteller's only), oldest first. */
@@ -135,6 +118,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	order = $state<string[]>([]);
 
+	/** The others' voices and cameras this device has now. */
+	get remote(): readonly RemoteMedia[] {
+		return this.#tracks.shown;
+	}
+
 	/** Pins `speaker`'s face first, after any pinned before, or unpins it. */
 	pin(speaker: string, on: boolean): void {
 		const others = this.pinned.filter((id) => id !== speaker);
@@ -157,22 +145,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
-	/**
-	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
-	 * whether this device's own voice is transcribed, and whose voices are now.
-	 */
-	transcription = $state({
-		available: false,
-		on: false,
-		kept: false,
-		me: false,
-		speakers: [] as string[]
-	});
-	/**
-	 * The lines this device heard live, oldest first; on this device only, while it's open, and
-	 * after the game when the Storyteller keeps transcripts (kept-transcripts.ts).
-	 */
-	transcript = $state<TranscriptLine[]>([]);
+	/** Captions of what this device hears (call-captions.svelte.ts). */
+	readonly captions: CallCaptions;
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
@@ -184,6 +158,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly keeper: CallKeeper;
 	/** How this device joined, while it means to be in the call: rejoins join the same way. */
 	#want: { listenOnly: boolean } | undefined;
+	#hushed = false;
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
@@ -191,27 +166,41 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#own: RoomSocket | undefined;
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
-	#senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
+	#senders: Senders = { audio: [], video: [] };
 	#ice: RTCIceServer[] = [];
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
 	#chain: Promise<void> = Promise.resolve();
 	readonly #role: 'host' | 'player';
+	readonly #switches: VoiceSocket;
 	/** The room's code, for where its pictures load from. */
-	readonly #code: string | undefined;
+	readonly code: string | undefined;
 	/** Where this device's words go now (room-chat.ts chatScope). */
 	#scope: string | undefined;
 
 	/**
 	 * The call of the room `socket` is open to, as the Storyteller (`host`) or a player: it rides
-	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts).
+	 * that socket, so the device stays one member with one socket (room-socket.svelte.ts). A
+	 * device that opened its room and plays in it too (a party game) has two: it talks as the
+	 * player, and turns the call on and off as the room's host, over `switches`.
 	 */
-	constructor(socket: VoiceSocket, role: 'host' | 'player', code?: string) {
+	constructor(
+		socket: VoiceSocket,
+		role: 'host' | 'player',
+		code?: string,
+		switches: VoiceSocket = socket
+	) {
 		super();
+		this.#switches = switches;
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
-		this.#code = code;
+		this.code = code;
+		this.captions = new CallCaptions(
+			(message) => this.#send(message),
+			code,
+			() => this.names
+		);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
@@ -236,6 +225,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
+	get cameraSender(): RTCRtpSender | undefined {
+		return this.status === 'in' && !this.muted.video ? this.#senders.video[0] : undefined;
 	}
 
 	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room
@@ -264,9 +258,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 		clearTimeout(this.#unseenTimer);
 		this.#unseenTimer = setTimeout(() => {
 			if (this.status !== 'in') return;
-			const message: VoiceClientMessage = this.#away
-				? { type: 'voice-unseen', all: true }
-				: { type: 'voice-unseen', speakers: [...this.#offScreen].sort() };
+			const message: VoiceClientMessage =
+				this.#away || !this.cameras
+					? { type: 'voice-unseen', all: true }
+					: { type: 'voice-unseen', speakers: [...this.#offScreen].sort() };
 			const said = JSON.stringify(message);
 			if (said === this.#unseenSent) return;
 			this.#unseenSent = said;
@@ -276,12 +271,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** Storyteller and player controls that change the voice room, sent as they are. */
 	control(message: VoiceClientMessage): void {
-		this.#send(message);
+		this.#switches.send(message as unknown as ClientMessage);
 	}
 
 	/** The Storyteller mutes, turns off the camera of, or takes out of the call `member` (or undoes it). */
 	moderate(member: string, action: ModerationAction, on: boolean): void {
-		this.#send({ type: 'voice-moderate', member, action, on });
+		this.#switches.send({ type: 'voice-moderate', member, action, on } as unknown as ClientMessage);
 	}
 
 	/** Reports `member`'s camera to the Storyteller: once per phone, which the room enforces too. */
@@ -310,21 +305,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#send(speaker ? { type: 'voice-spotlight', speaker } : { type: 'voice-spotlight' });
 	}
 
-	/** The Storyteller's switch for the game, with names the models should spell right. */
-	transcribe(on: boolean, words?: string[]): void {
-		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
-	}
-
-	/** The Storyteller's choice: each device keeps the lines it heard after the game, or not. */
-	keepTranscripts(on: boolean): void {
-		this.#send({ type: 'voice-transcribe-keep', on });
-	}
-
-	/** Opts this device's own voice in or out. */
-	transcribeMe(on: boolean): void {
-		this.#send({ type: 'voice-transcribe-me', on });
-	}
-
 	setPhase(phase: VoicePhase): void {
 		this.#send({ type: 'voice-phase', phase });
 	}
@@ -346,6 +326,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		mic &&= this.voiceOn;
 		camera &&= this.canShow;
 		this.muted = { audio: !mic, video: !camera };
+		if (!this.cameras && this.videoOn) this.problem = NO_CAMERAS;
 		try {
 			const pc = this.#connection();
 			let stream: MediaStream | undefined;
@@ -438,8 +419,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 			track.stop();
 			return;
 		}
-		track.enabled = !off;
-		await this.#senders[kind]?.replaceTrack(off ? null : track);
+		track.enabled = !off && !(kind === 'audio' && this.#hushed);
+		await sendFrom(this.#senders[kind], off ? null : track);
 		if (kind === 'video') void fitPictures(this.#senders.video, track);
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
 		for (const t of old) t.stop();
@@ -462,50 +443,25 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
 		const sentVideo = video && !this.muted.video ? video : undefined;
-		if (audio) audio.enabled = !this.muted.audio;
-		const sent = [
-			{
-				kind: 'audio' as const,
-				t: pc.addTransceiver(audio ?? 'audio', {
-					direction: 'sendonly',
-					sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
-				})
-			},
-			{
-				kind: 'video' as const,
-				t: pc.addTransceiver(sentVideo ?? 'video', {
-					direction: 'sendonly',
-					sendEncodings: PICTURES.map((picture) => ({
-						rid: picture.rid,
-						maxBitrate: picture.maxBitrate,
-						maxFramerate: picture.fps,
-						scaleResolutionDownBy: scaleTo(sentVideo?.getSettings(), picture)
-					}))
-				})
-			}
-		];
-		this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
-		if (this.muted.audio) await sent[0].t.sender.replaceTrack(null);
+		this.hush();
+		const sending = sendMedia(pc, audio, sentVideo);
+		this.#senders = sending.senders;
+		if (this.muted.audio) await sendFrom(this.#senders.audio, null);
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
-		const tracks: LocalTrack[] = sent.map(({ kind, t }) => ({
-			mid: t.mid ?? '',
-			name: kind === 'audio' ? 'mic' : 'cam',
-			kind
-		}));
 		this.#send({
 			type: 'voice-join',
 			sdp: pc.localDescription?.sdp ?? '',
-			tracks,
+			tracks: sending.tracks(),
 			...(this.keeper.picked.mirror && { mirrored: true as const })
 		});
 		if (!sentVideo) this.#send({ type: 'voice-camera', on: false });
 		if (this.muted.audio) this.#send({ type: 'voice-mic', on: false });
 	}
 
-	/** The call carries cameras now: the Storyteller's switch is on, and there is data for them. */
+	/** Cameras can be on here: the Storyteller's switch is, there is data, and this browser can. */
 	get canShow(): boolean {
-		return this.videoOn && !this.camerasOff;
+		return this.videoOn && !this.camerasOff && this.cameras;
 	}
 
 	/** The room changed whether the call carries `kind`: off here too, and back on after. */
@@ -545,19 +501,19 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 * others see the picture. On asks for the camera again.
 	 */
 	async #switch(kind: MediaKind, off: boolean): Promise<void> {
-		const sender = this.#senders[kind];
+		const senders = this.#senders[kind];
 		const local = this.local;
 		if (!local) return;
 		if (kind === 'audio') {
-			for (const track of local.getAudioTracks()) track.enabled = !off;
-			await sender?.replaceTrack(off ? null : (local.getAudioTracks()[0] ?? null));
+			this.hush();
+			await sendFrom(senders, off ? null : (local.getAudioTracks()[0] ?? null));
 			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
 			this.#send({ type: 'voice-mic', on: !off });
 			return;
 		}
-		if (!this.camera || !sender) return;
+		if (!this.camera || !senders.length) return;
 		if (off) {
-			await sender.replaceTrack(null);
+			await sendFrom(senders, null);
 			for (const track of local.getVideoTracks()) track.stop();
 			this.local = new MediaStream(local.getAudioTracks());
 		} else if (!local.getVideoTracks().length) {
@@ -565,11 +521,18 @@ export class VoiceCall extends CallChat implements KeptCall {
 			if (!track) return;
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
-			await sender.replaceTrack(track);
-			void fitPictures(sender, track);
+			await sendFrom(senders, track);
+			void fitPictures(senders, track);
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
+	}
+
+	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
+	hush(hushed = this.#hushed): void {
+		this.#hushed = hushed;
+		const open = !this.muted.audio && !hushed;
+		for (const track of this.local?.getAudioTracks() ?? []) track.enabled = open;
 	}
 
 	/** Follows what the Storyteller did to this device. */
@@ -616,9 +579,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = undefined;
 			this.camera = false;
 		}
-		this.#senders = {};
+		this.#senders = { audio: [], video: [] };
 		this.spotlit = undefined;
-		this.remote = [];
+		this.#tracks = NO_TRACKS;
 		this.#incoming = {};
 	}
 
@@ -636,7 +599,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 				kind: event.track.kind as MediaKind,
 				stream: new MediaStream([event.track])
 			};
-			this.remote = [...this.remote.filter((r) => r.mid !== mid), media];
+			this.#tracks = arrived(this.#tracks, media, !event.track.muted);
+			event.track.addEventListener('unmute', () => {
+				if (pc === this.#pc) this.#tracks = playing(this.#tracks, mid);
+			});
 		});
 		pc.addEventListener('connectionstatechange', () => {
 			if (pc !== this.#pc) return;
@@ -719,7 +685,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.pictures = Object.fromEntries(
 					Object.entries(message.pictures ?? {}).map(([speaker, hash]) => [
 						speaker,
-						this.#code ? roomImagePath(this.#code, hash) : ''
+						this.code ? roomImagePath(this.code, hash) : ''
 					])
 				);
 				this.seats = message.seats ?? {};
@@ -745,6 +711,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				});
 				return;
 			case 'voice-offer':
+				if (message.sdp.length > FULL_OFFER) return this.keeper.signal({ type: 'connection-full' });
 				this.#queue(async () => {
 					const pc = this.#pc;
 					if (!pc) return;
@@ -759,35 +726,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
-				// Keeps this game's lines on this device after the game, or forgets them.
-				if (this.#code && !(message.kept && this.transcription.kept))
-					this.transcript = keepingTranscript(
-						this.#code,
-						message.kept,
-						this.transcript,
-						this.names
-					);
-				this.transcription = {
-					available: message.available,
-					on: message.on,
-					kept: message.kept,
-					me: message.me,
-					speakers: message.speakers
-				};
+			case 'voice-transcript':
+				this.captions.receive(message);
 				return;
 			case 'voice-recording':
 				this.recording = heardRecording(message);
-				return;
-			case 'voice-transcript':
-				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
-				if (this.transcription.kept && this.#code)
-					keepTranscript(this.#code, [message.line], this.names);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;
 				return;
 			case 'voice-closed':
-				this.remote = this.remote.filter((r) => !message.mids.includes(r.mid));
+				this.#tracks = closedTracks(this.#tracks, message.mids);
 				for (const mid of message.mids) delete this.#incoming[mid];
 				return;
 			case 'voice-error':

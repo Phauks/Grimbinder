@@ -28,7 +28,7 @@
 		display: grid;
 		gap: var(--space-2);
 		max-inline-size: 65ch;
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 		overflow-wrap: anywhere;
 	}
 	p,

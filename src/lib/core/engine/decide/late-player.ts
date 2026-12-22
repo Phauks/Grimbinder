@@ -25,7 +25,7 @@ export const LATE_PLAYER_DECIDERS: Deciders<'AddLatePlayer'> = {
 		if (game.pastDays.length > 0) {
 			warn(
 				'late-player-in-play',
-				'the game is under way: a late player usually joins as a Traveller'
+				'the game is under way: a late player usually joins as {traveller_a}'
 			);
 		}
 		if (command.players.length === 0) refuse('invalid-player-count', 'no late player to add');

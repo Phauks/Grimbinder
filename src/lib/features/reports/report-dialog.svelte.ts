@@ -3,6 +3,8 @@ import type { ReportKind } from './reports-protocol.ts';
 export interface ReportStart {
 	kind?: ReportKind;
 	title?: string;
+	/** What the description starts with, such as the chat message being reported. */
+	body?: string;
 	/** Problem details or diagnostics, shown in the form and sent only if the person keeps them. */
 	details?: string;
 }

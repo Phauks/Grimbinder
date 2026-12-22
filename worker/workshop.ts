@@ -39,18 +39,29 @@ import {
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
-import type { WorkshopApi } from './workshop-api.ts';
+import {
+	dropOldFiles,
+	putBackItems,
+	RETIRED_TABLE,
+	retireFiles,
+	saveWorkshop,
+	type ItemSummary,
+	type RetiredFile
+} from './copies/workshop.ts';
+import type { WorkshopApi, WorkshopWritten } from './workshop-api.ts';
 import {
 	deleteFromIssue,
 	dropIssues,
 	forgetIssues,
 	ISSUE_TABLES,
 	issueOpener,
+	issuesBy,
 	issuesOf,
 	issueThread,
 	openIssue,
 	replyTo,
-	setIssueOpen
+	setIssueOpen,
+	type WrittenIssue
 } from './workshop-issues.ts';
 import { type ItemRow, newId, toItem } from './workshop-item.ts';
 import {
@@ -70,11 +81,19 @@ import {
 	teamsOf,
 	worksAt
 } from './workshop-people.ts';
-import { deleteReview, REVIEW_TABLE, reviewsOf, writeReview } from './workshop-reviews.ts';
+import {
+	deleteReview,
+	REVIEW_TABLE,
+	reviewsBy,
+	reviewsOf,
+	writeReview
+} from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
 interface FilesEnv {
 	WORKSHOP_FILES: R2Bucket;
+	/** Where the rows are copied every night (worker/copies/). */
+	COPIES: R2Bucket;
 }
 
 /** Where one version's file and tests are kept: `{ file, tests? }` as JSON. */
@@ -94,11 +113,14 @@ const LIST_LIMIT = 1000;
 export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;
 	private readonly files: R2Bucket;
+	private readonly copies: R2Bucket;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env & FilesEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
 		this.files = env.WORKSHOP_FILES;
+		this.copies = env.COPIES;
+		this.sql.exec(RETIRED_TABLE);
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS item (
 				id TEXT PRIMARY KEY,
@@ -419,15 +441,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			authorName
 		);
 		// Older versions keep their notes; only the newest few keep their files and tests.
-		const old = this.sql
-			.exec<{ version: number }>(
-				'SELECT version FROM version WHERE item = ? AND version <= ? AND kept = 1',
-				id,
-				version - KEPT_FILES
-			)
-			.toArray();
+		const old = this.keptFiles(id, version - KEPT_FILES);
 		if (old.length) {
-			await this.files.delete(old.map((v) => fileKey(id, v.version)));
+			await retireFiles(this.ctx.storage, this.files, author, old, now);
 			this.sql.exec(
 				`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
 					WHERE item = ? AND version <= ?`,
@@ -594,6 +610,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		};
 	}
 
+	async written(account: string): Promise<WorkshopWritten> {
+		return { reviews: reviewsBy(this.sql, account), issues: issuesBy(this.sql, account) };
+	}
+
 	/** What an account is asked to join and hasn't answered: teams, then items not hidden. */
 	private invitations(account: string): WorkshopInvitation[] {
 		const items = this.sql
@@ -730,11 +750,44 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		forgetPerson(this.sql, account);
 	}
 
+	/** The kept files of an item's versions, up to version `last`. */
+	private keptFiles(id: string, last = Number.MAX_SAFE_INTEGER): RetiredFile[] {
+		return this.sql
+			.exec<{ version: number; bytes: number }>(
+				'SELECT version, bytes FROM version WHERE item = ? AND version <= ? AND kept = 1',
+				id,
+				last
+			)
+			.toArray()
+			.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));
+	}
+
+	/** Files no item has used for 30 days go (worker/copies/workshop.ts). */
+	async alarm(): Promise<void> {
+		await dropOldFiles(this.ctx.storage, this.files, Date.now());
+	}
+
+	async itemIds(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM item')
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** Writes the Workshop's part of a nightly copy, and says what is in it. */
+	async saveCopy(path: string): Promise<ItemSummary[]> {
+		return saveWorkshop(this.copies, path, this.sql);
+	}
+
+	/** Puts back these items from a copy, where they are gone; the ones put back. */
+	async putBack(path: string, ids: string[], accounts: string[]): Promise<string[]> {
+		return putBackItems(this.copies, path, this.sql, this.files, fileKey, ids, accounts);
+	}
+
 	private async drop(id: string): Promise<void> {
-		const kept = this.sql
-			.exec<{ version: number }>('SELECT version FROM version WHERE item = ? AND kept = 1', id)
-			.toArray();
-		if (kept.length) await this.files.delete(kept.map((v) => fileKey(id, v.version)));
+		const { ctx, files } = this;
+		const author = this.row(id)?.author ?? '';
+		await retireFiles(ctx.storage, files, author, this.keptFiles(id), Date.now());
 		this.sql.exec('DELETE FROM item WHERE id = ?', id);
 		this.sql.exec('DELETE FROM version WHERE item = ?', id);
 		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import type { Component } from 'svelte';
+	import { untrack, type Component, type Snippet } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -12,7 +12,8 @@
 		updateOnNavigate,
 		watchAway
 	} from '#lib/features/about/auto-update.svelte.ts';
-	import GlossaryPopover from '#lib/features/glossary/GlossaryPopover.svelte';
+	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
+	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -25,6 +26,7 @@
 	} from '#lib/features/offline/stale-build.svelte.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
+	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import InstallDialog from '#lib/features/settings/InstallDialog.svelte';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
@@ -36,16 +38,18 @@
 	} from '#lib/features/shell/shell.ts';
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
+	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.ts';
+	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -57,7 +61,8 @@
 		const screen = screenTheme.current;
 		applyAppearance(
 			screen ?? preferences.theme,
-			screen ? { ...preferences.current, colors: {} } : preferences.current
+			screen ? { ...preferences.current, colors: {} } : preferences.current,
+			madeFonts.current
 		);
 	});
 
@@ -84,6 +89,25 @@
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
+
+	// The app's own sounds, fetched only once one is chosen (Settings > Sound).
+	const appSounds = $derived(hasAppSounds(preferences.current.momentSounds));
+	$effect(() => {
+		if (!appSounds) return;
+		let stop: (() => void) | undefined;
+		let gone = false;
+		import('#lib/features/sound/app-sounds.svelte.ts').then(
+			({ startAppSounds }) => {
+				if (!gone) stop = startAppSounds();
+			},
+			// Offline before it was stored: the app is silent this visit.
+			() => {}
+		);
+		return () => {
+			gone = true;
+			stop?.();
+		};
+	});
 
 	// Settings is the largest part of the app most visits never open, so it isn't loaded
 	// before the first paint: the browser fetches it when idle, or when Settings first opens
@@ -121,9 +145,10 @@
 	});
 
 	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it.
+	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
+	// at the start: an item set to Latest on Updates waits for its Update button.
 	$effect(() => {
-		if (!hasWorkshopDownloads()) return;
+		if (!untrack(hasWorkshopDownloads)) return;
 		const run = () =>
 			void import('#lib/features/workshop/workshop-updates.svelte.ts')
 				.then(async ({ updateLatest }) => {
@@ -230,12 +255,20 @@
 <SettingsModal />
 <ProfileDialog />
 <NavDrawer />
-<GlossaryPopover />
+<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
+{#if glossaryPopover.term || glossaryDialog.used}
+	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+		/>{/await}
+{/if}
 <!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
 {#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
-{#snippet toastText(text: string)}<Sentence {text} fill={characterBadge} />{/snippet}
+{#snippet toastText(text: string, badge?: Snippet<[string]>)}<Sentence
+		{text}
+		fill={badge ?? characterBadge}
+	/>{/snippet}
 <Toaster describe={toastText} />
 <InstallDialog />
+<AdultDialog />
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
 
 <style>

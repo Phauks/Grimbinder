@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { pickScript, toBoard } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
+import { dealToEveryone } from './deal.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Deal (Trevor, 2026-10-26: "auto select characters and send to players"): the bag goes to the
 // seats at random, every seat whether or not its player has a phone, and a seated phone holds
@@ -50,11 +51,11 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 
 	// A phone joins, and the Storyteller seats it in seat 2.
@@ -78,16 +79,31 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	const statusRow = phone.getByTestId('player-status-row');
 	const rowBefore = await statusRow.boundingBox();
 
-	// Deal, with the players' switch left on.
+	// Deal to everyone opens the board with the deal to check (Trevor, 2026-12-22): nobody sees
+	// theirs, and two players tapped swap.
 	await page.goto(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	const deal = page.getByRole('alertdialog', { name: 'Deal at random?' });
-	await expect(deal).toContainText('The 5 tiles left in the bag go to the empty seats at random');
-	await expect(
-		deal.getByRole('checkbox', { name: 'Players can see their character' })
-	).toBeChecked();
-	await deal.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
+	const check = page.getByTestId('deal-check');
+	await expect(check).toBeVisible();
+	await expect(phone.getByTestId('your-character')).toHaveCount(0);
+	const seat = (n: number) => page.getByRole('button', { name: new RegExp(`^Seat ${n}:`) });
+	const CHARACTER = /Washerwoman|Empath|Monk|Poisoner|Imp/;
+	const has = async (n: number) =>
+		CHARACTER.exec((await seat(n).getAttribute('aria-label')) ?? '')?.[0];
+	const [one, two] = [await has(1), await has(2)];
+	const swap = check.getByRole('button', { name: 'Swap' });
+	await expect(swap).toBeDisabled();
+	await seat(1).tap();
+	await seat(2).tap();
+	await swap.tap();
+	await expect.poll(() => has(1)).toBe(two);
+	expect(await has(2)).toBe(one);
+	await expect(swap).toBeDisabled();
+	await check.getByRole('button', { name: 'Deal again' }).tap();
+	await expect(phone.getByTestId('your-character')).toHaveCount(0);
+	const dealt = await has(2);
+	await page.getByRole('button', { name: 'Show characters', exact: true }).tap();
+	await expect(check).toBeHidden();
 	// Deal shows them as Show characters does (Trevor, 2026-11-06: "it does not open the board
 	// to showcase the tokens to non-phone players"): the draw holds a tile with each name of a
 	// player with no phone, by name, and Alex's phone sees theirs on the phone.
@@ -124,6 +140,8 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await expect(card.getByTestId('role-name')).toBeVisible();
 	await expect(card.getByTestId('role-name')).toHaveText(/Washerwoman|Empath|Monk|Poisoner|Imp/);
 	const phoneSees = (await card.getByTestId('role-name').textContent())!.trim();
+	// What the check ended with, not the tile first dealt.
+	expect(phoneSees).toBe(dealt);
 	await expect(fairPlay).toBeVisible();
 	expect(await card.boundingBox()).toEqual(before);
 	await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
@@ -235,7 +253,7 @@ test('characters set on the board give players with no phone a name tile to see 
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -298,11 +316,11 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 
 	await page.goto(`${board}/room`);
@@ -318,11 +336,7 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	await expectSettingsNamed(phone, 'Phone');
 
 	// No seat named by hand: Deal puts the phone's name on seat 1, and the phone sits there.
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await dealToEveryone(page, { show: true });
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');
 	await expect(phone.getByTestId('your-character')).toBeVisible();
 	await page.goto(board);

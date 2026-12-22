@@ -65,7 +65,8 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'Support',
 		'Changelog',
 		'Roadmap',
-		'Privacy'
+		'Privacy',
+		'Terms'
 	]);
 	const build = menu.getByTestId('build-info');
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
@@ -136,6 +137,27 @@ test('the menu links the privacy policy page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Privacy policy', level: 1 })).toBeVisible();
 });
 
+test('the menu links the Terms, whose button opens a report to ask for a removal', async ({
+	page
+}) => {
+	await page.goto('/');
+	await (await theMenu(page)).getByRole('link', { name: 'Terms' }).tap();
+	await expect(page).toHaveURL(/\/terms$/);
+	await expect(page.getByRole('heading', { name: 'Terms', level: 1 })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('within 48 hours');
+	await page.getByRole('button', { name: 'Report something' }).tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(
+		/Harmful or private content/
+	);
+	// Signed out, it needs a way to answer.
+	await form.getByRole('textbox', { name: 'Title' }).fill('A picture of me');
+	await form.getByRole('textbox', { name: 'Description' }).fill('In the public game Moon.');
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
+});
+
 // Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
 test('Credits and the privacy policy carry no affiliation notice', async ({ page }) => {
 	for (const route of ['/privacy', '/credits']) {
@@ -191,7 +213,7 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 
 	// Character setup is part of the game too (Trevor, 2026-10-23): no sidebar or menu there.
 	await page.goto(`${new URL(page.url()).pathname}/setup`);
-	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 });
@@ -330,4 +352,23 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(image.match(/linear-gradient/g)).toHaveLength(2);
 	expect(image).toContain(await surface());
 	expect(image).toMatch(/radial-gradient/);
+});
+
+test('only the fonts in use are fetched', { tag: '@data-check' }, async ({ page }) => {
+	await page.goto('/');
+	const dialog = await openSettingsDialog(page);
+	await dialog
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Text', exact: true })
+		.tap();
+	await dialog.getByRole('combobox', { name: 'Ability and rules text' }).tap();
+	await page.getByRole('option', { name: /^Lexend/ }).tap();
+	await expect(page.getByRole('listbox')).toBeHidden();
+
+	// Settings itself fetches every font, to draw its lists. After a reload only the chosen ones
+	// are there. The app built as one file has them all, so this belongs to the deployed build.
+	await page.reload();
+	const families = () => page.evaluate(() => [...document.fonts].map((face) => face.family).join());
+	await expect.poll(families).toContain('Lexend');
+	expect(await families()).not.toContain('IM Fell');
 });

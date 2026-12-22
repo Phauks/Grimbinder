@@ -6,7 +6,9 @@
 	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -20,7 +22,7 @@
 	import SignInDialog from './SignInDialog.svelte';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
+	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
 	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
@@ -28,6 +30,7 @@
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
 	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
+	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 
 	/**
@@ -81,9 +84,10 @@
 	let accepting = $state(false);
 	const rules = $derived(game?.listing.rules);
 
-	function join() {
+	async function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else if (rules && acceptedRoomRules(code) !== rules.at) accepting = true;
+		else if (!(await ensureAdult())) return;
+		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
 		else accepted();
 	}
 
@@ -92,8 +96,8 @@
 		else enter();
 	}
 
-	function accept(at: number) {
-		acceptRoomRules(code, at);
+	function accept(rules: JoinRules) {
+		acceptRoomRules(code, rules);
 		accepting = false;
 		accepted();
 	}
@@ -112,6 +116,19 @@
 			label={t('public-games.share')}
 			disabled={!game}
 			onclick={() => (sharing = true)}
+		/>
+		<!-- A listing that breaks the Terms (Trevor, 2026-12-22). -->
+		<IconButton
+			icon="report"
+			label={t('reports.content')}
+			disabled={!game}
+			onclick={() =>
+				reportDialog.show({
+					kind: 'removal',
+					title: t('reports.about.publicGame', {
+						name: game?.listing.name ?? formatRoomCode(code)
+					})
+				})}
 		/>
 	{/snippet}
 	{#snippet side()}
@@ -179,7 +196,7 @@
 	.about {
 		margin: 0 0 var(--space-2);
 		max-inline-size: 60ch;
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 		white-space: pre-line;
 	}
 </style>

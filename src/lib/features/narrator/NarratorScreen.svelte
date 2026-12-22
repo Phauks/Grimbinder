@@ -5,17 +5,22 @@
 	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 	import { narrateNight } from '#lib/core/rules/night/narration.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { seatName } from '#lib/features/game/seat-label.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Page from '#lib/ui/layout/Page.svelte';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import type { SeatId } from '#lib/core/model/types.ts';
+	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { Narrator } from './narrator.svelte.ts';
 
 	/**
 	 * The board of a game the app runs (Host: The app, Trevor 2026-12-17, mockup B): a screen
-	 * for a device in the middle of the table. It reads each night step aloud and counts down
+	 * for a device in the middle of the table, on the one game screen (TableGameScreen), the
+	 * players in a ring round the line being read. It reads each night step aloud and counts down
 	 * while that step's players act, and never shows a character, so nobody can see who is who.
-	 * Between nights, the day: Start the night reads the next one.
+	 * Between nights, the day: a tap on a seat marks who died, or takes it back, and Start the
+	 * night reads the next one.
 	 */
 	interface Props {
 		open: OpenGame;
@@ -54,72 +59,85 @@
 
 	onDestroy(() => narrator?.stop());
 
-	const remaining = $derived(
-		narrator?.step && narrator.part === 'act' ? narrator.left / narrator.step.seconds : 0
+	const phase = $derived(
+		daytime ? 'day' : !narrator ? 'ready' : narrator.part === 'done' ? 'done' : 'night'
 	);
+	const status = $derived(
+		phase === 'day'
+			? dayLabel(game.pastDays.length)
+			: phase === 'night'
+				? `${nightLabel(nightNumber)} · ${t('narrator.step', {
+						number: Math.min((narrator?.index ?? 0) + 1, steps.length),
+						count: steps.length
+					})}`
+				: nightLabel(nightNumber)
+	);
+	/** Who is called after this step, as many as fit a line; none before the morning. */
+	const next = $derived(
+		(narrator?.steps ?? [])
+			.slice((narrator?.index ?? 0) + 1)
+			.flatMap((step) => step.name ?? [])
+			.slice(0, 2)
+			.join(', ')
+	);
+
+	function toggleDead(seatId: SeatId) {
+		open.run({ type: 'SetDead', seatId, dead: !game.seats[seatId].dead });
+	}
 </script>
 
-<Page title={t('narrator.title')} hideTitle>
-	<section
-		class="narrator"
-		data-testid="narrator"
-		data-part={daytime ? 'day' : (narrator?.part ?? 'ready')}
-		aria-live="polite"
-	>
-		<header>
-			<h2>
-				{daytime ? dayLabel(game.pastDays.length) : nightLabel(nightNumber)}
-			</h2>
-			<span class="count" class:hidden={!narrator || narrator.part === 'done'}>
-				{t('narrator.step', {
-					number: Math.min((narrator?.index ?? 0) + 1, steps.length),
-					count: steps.length
-				})}
-			</span>
-		</header>
-
-		<p class="line" data-testid="narrator-line">
+<TableGameScreen
+	testid="narrator"
+	name={rulesetOf(game.script).name}
+	{status}
+	{phase}
+	seats={game.seating.map((seatId) => ({
+		name: seatName(game, seatId),
+		dead: game.seats[seatId].dead,
+		...(daytime ? { picked: game.seats[seatId].dead } : {})
+	}))}
+	onseat={daytime ? (at) => toggleDead(game.seating[at]) : undefined}
+>
+	{#snippet centre()}
+		<p class="who line" data-testid="narrator-line" aria-live="polite">
 			{#if daytime}{t('narrator.dayLine')}
-			{:else if !narrator}{t('narrator.ready')}
-			{:else if narrator.part === 'done'}{t('narrator.nightOver')}
-			{:else}{narrator.line}{/if}
+			{:else if phase === 'done'}{t('narrator.nightOver')}
+			{:else if narrator}{narrator.line}{/if}
 		</p>
-
 		<!-- Always in place, so nothing moves when the countdown starts (no reflow). -->
-		<div
-			class="ring"
+		<p
+			class="seconds"
 			class:hidden={narrator?.part !== 'act'}
 			role="timer"
 			aria-label={t('narrator.left', { seconds: narrator?.left ?? 0 })}
 			data-testid="narrator-timer"
 		>
-			<svg viewBox="0 0 100 100" aria-hidden="true">
-				<circle cx="50" cy="50" r="44" class="track" />
-				<circle
-					cx="50"
-					cy="50"
-					r="44"
-					class="fill"
-					pathLength="100"
-					stroke-dasharray="100"
-					stroke-dashoffset={100 - remaining * 100}
-				/>
-			</svg>
-			<span class="seconds">0:{String(narrator?.left ?? 0).padStart(2, '0')}</span>
-		</div>
+			0:{String(narrator?.left ?? 0).padStart(2, '0')}
+		</p>
+	{/snippet}
 
-		<footer>
-			{#if daytime}
+	{#snippet turn()}
+		{#if phase === 'day'}
+			<p class="lead">{t('narrator.whoDied')}</p>
+			<div class="actions">
 				<Button variant="accent" icon="night" onclick={startNight}
 					>{t('narrator.startNight')}</Button
 				>
-			{:else if !narrator}
+			</div>
+		{:else if !narrator}
+			<p class="lead">{t('narrator.ready')}</p>
+			<div class="actions">
 				<Button variant="accent" icon="soundPlay" disabled={steps.length === 0} onclick={startNight}
 					>{t('narrator.start')}</Button
 				>
-			{:else if narrator.part === 'done'}
+			</div>
+		{:else if phase === 'done'}
+			<div class="actions">
 				<Button variant="accent" icon="day" onclick={startDay}>{t('narrator.startDay')}</Button>
-			{:else}
+			</div>
+		{:else}
+			<p class="lead next">{next && t('narrator.next', { names: next })}</p>
+			<div class="actions two">
 				{#if narrator.paused}
 					<Button icon="soundResume" onclick={() => narrator?.resume()}
 						>{t('narrator.resume')}</Button
@@ -128,80 +146,26 @@
 					<Button icon="soundPause" onclick={() => narrator?.pause()}>{t('narrator.pause')}</Button>
 				{/if}
 				<Button icon="forward" onclick={() => narrator?.skip()}>{t('narrator.skip')}</Button>
-			{/if}
-		</footer>
-	</section>
-</Page>
+			</div>
+		{/if}
+	{/snippet}
+</TableGameScreen>
 
 <style>
-	.narrator {
-		display: grid;
-		grid-template-rows: auto 1fr auto auto;
-		justify-items: center;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: 75dvh;
+	.line {
 		text-align: center;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: baseline;
-		width: 100%;
-	}
-	h2 {
+	.seconds {
 		margin: 0;
 		color: var(--heading);
-		font-family: var(--font-heading);
-		font-size: 1.6rem;
-	}
-	.count {
-		color: var(--muted);
+		font-size: 3rem;
+		font-variant-numeric: tabular-nums;
 	}
 	.hidden {
 		visibility: hidden;
 	}
-	.line {
-		max-width: 30em;
-		margin: 0;
-		font-family: var(--font-heading);
-		font-size: clamp(1.4rem, 4vw, 2.2rem);
-		line-height: 1.3;
-	}
-	.ring {
-		position: relative;
-		width: min(35vmin, 40%);
-		aspect-ratio: 1;
-	}
-	.ring svg {
-		width: 100%;
-		height: 100%;
-		transform: rotate(-90deg);
-	}
-	circle {
-		fill: none;
-		stroke-width: 6;
-	}
-	.track {
-		stroke: var(--border);
-	}
-	.fill {
-		stroke: var(--accent);
-		transition: stroke-dashoffset 1s linear;
-	}
-	.seconds {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		font-family: var(--font-heading);
-		font-size: 2.5rem;
-		font-variant-numeric: tabular-nums;
-	}
-	footer {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: var(--space-3);
+	.next {
+		min-height: 1lh;
 	}
 </style>

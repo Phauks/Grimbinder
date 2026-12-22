@@ -12,6 +12,7 @@ import {
 	oneOf,
 	opt,
 	optionLabel,
+	saidSpec,
 	startFor,
 	startVariant,
 	summaryOf,
@@ -47,8 +48,9 @@ describe('labels', () => {
 			),
 			kinds: anyOf(['townsfolk', 'not-demon'])
 		});
-		expect(summaryOf({ who: 'marked', kinds: ['townsfolk', 'not-demon'] }, spec)).toBe(
-			'Protects The marked player · Kinds Townsfolk, not demon'
+		const said = saidSpec(spec, (text) => text.replace('{townsfolk_one}', 'Villager'));
+		expect(summaryOf({ who: 'marked', kinds: ['townsfolk', 'not-demon'] }, said)).toBe(
+			'Protects The marked player · Kinds Villager, not demon'
 		);
 		expect(optionLabel('evil')).toBe('Evil');
 	});

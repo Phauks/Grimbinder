@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ThemeSheet from '#lib/features/settings/ThemeSheet.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fromScript, type LoadedScript } from '#lib/core/data/index.ts';
@@ -191,7 +191,7 @@
 {#if !(showBoard && boardReady)}
 	<!-- The player screen's title line: the script's logo and name, its byline, Print and Share,
 	     with the title under the app's buttons as on /play, so a phone has room for the name. -->
-	<Page title={script?.name ?? t('room.town.title')} titleBelow>
+	<Page title={script?.name ?? t('room.town.title')} titleBelow gameMenu>
 		{#snippet lead()}
 			<ScriptName name={script?.name} {logo} size="lead" />
 		{/snippet}
@@ -241,7 +241,8 @@
 							look: table.look,
 							roomCode: room,
 							pictures: town?.view?.pictures,
-							profiles: town?.view?.profiles
+							profiles: town?.view?.profiles,
+							vote: town?.view?.nominationVote
 						}}
 					/>{/if}
 			{:else}
@@ -258,7 +259,7 @@
 	</Page>
 {/if}
 
-<ThemeSheet bind:open={themeOpen} />
+<LazyDialog load={() => import('#lib/features/settings/ThemeSheet.svelte')} bind:open={themeOpen} />
 
 <style>
 	.status-line {

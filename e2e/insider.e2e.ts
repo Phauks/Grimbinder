@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addPlayers, createGame, pickOption } from './new-game.ts';
+import { addPlayers, createGame } from './new-game.ts';
+import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * Insider (Trevor, 2026-12-17, the fourth of the secret word family), on one phone passed round
@@ -8,6 +9,8 @@ import { addPlayers, createGame, pickOption } from './new-game.ts';
  * word the phone records the vote on them, then who the table points at.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
+
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
 	round: { master: number; insider: number; word: string };
@@ -51,13 +54,15 @@ test('a Common finds the word, is cleared, and the table points at the Insider',
 	await expect(page.getByTestId('insider-clock')).toHaveText('5:00');
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
 	const finder = PLAYERS.find((_, seat) => seat !== round.master && seat !== round.insider)!;
-	await pickOption(page, page.getByTestId('insider-finder'), finder);
+	await expect(seat(page, round.master)).toBeDisabled();
+	await seat(page, PLAYERS.indexOf(finder)).tap();
 	await page.getByRole('button', { name: 'Found it' }).tap();
 	await expect(page.getByText(`${finder} found the word.`, { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'No', exact: true }).tap();
 	await expect(page.getByText(`On a tie, ${finder} decides.`)).toBeVisible();
 	const insider = PLAYERS[round.insider];
-	await page.getByRole('radiogroup').getByText(insider, { exact: true }).tap();
+	await expect(seat(page, PLAYERS.indexOf(finder))).toBeDisabled();
+	await seat(page, round.insider).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('insider-outcome')).toHaveText(
 		`${insider} was the Insider, and was caught.`
@@ -79,4 +84,46 @@ test('when time runs out before anyone finds the word, everyone loses', async ({
 	await expect(page.getByTestId('insider-outcome')).toHaveText(
 		`Time ran out before anyone found ${round.word}. Everyone loses.`
 	);
+});
+
+test('on their own devices the Master says who found the word, and both votes come in', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
+	const code = await hostRoom(page, 'Insider (Beta)', 'insider');
+	const phones = [page];
+	for (const name of names.slice(1))
+		phones.push(await phoneJoins(browser, testInfo, 'insider', code, name));
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	const cards = await lookAtCards(phones);
+	const master = cards.findIndex((card) => card.includes('Master'));
+	const insider = cards.findIndex((card) => card.includes('Insider'));
+	// Only the Master and the Insider have the word.
+	expect(cards.filter((card) => card.includes('The word'))).toHaveLength(2);
+	const [finder, other] = [0, 1, 2, 3].filter((i) => i !== master && i !== insider);
+
+	// The clock runs by itself once everyone has looked; only the Master says who found it.
+	await expect(phones[other].getByTestId('insider-clock')).toHaveText(/^4:\d\d$/);
+	await expect(phones[finder].getByRole('button', { name: 'Found it' })).toHaveCount(0);
+	await expect(phones[master].getByTestId(`table-seat-${master}`)).toBeDisabled();
+	await phones[master].getByTestId(`table-seat-${finder}`).tap();
+	await phones[master].getByRole('button', { name: 'Found it' }).tap();
+
+	await expect(phones[finder].getByText(`${names[finder]} found the word.`)).toBeVisible();
+	await expect(phones[finder].getByRole('button', { name: 'No', exact: true })).toHaveCount(0);
+	for (const seat of [master, insider, other])
+		await phones[seat].getByRole('button', { name: 'No', exact: true }).tap();
+
+	for (const [seat, phone] of phones.entries()) {
+		await expect(phone.getByTestId('insider')).toHaveAttribute('data-phase', 'point');
+		await phone.getByTestId(`table-seat-${seat === insider ? other : insider}`).tap();
+	}
+	// The seat each has tapped stays picked while the others' votes come in.
+	for (const phone of phones) await phone.getByTestId('vote').tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('insider-outcome')).toHaveText(
+			`${names[insider]} was the Insider, and was caught.`
+		);
 });

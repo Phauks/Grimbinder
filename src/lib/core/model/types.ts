@@ -363,6 +363,7 @@ export interface Bag {
 	/**
 	 * "Is The …" reminders for characters in play with no tile (the Drunk, the Marionette):
 	 * the Storyteller puts them on a player once the tokens come back (Trevor, 2026-10-16).
+	 * Also the setup tokens of a character picked but never dealt (Ultimate Werewolf's Charm).
 	 * Absent in games saved before this existed, which is the same as none.
 	 */
 	unseated?: Reminder[];

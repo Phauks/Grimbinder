@@ -21,6 +21,10 @@ describe('recover', () => {
 		expect(recover({ type: 'socket-back' }, inCall)).toBe('rejoin');
 	});
 
+	it('joins again when its connection is full, though it works', () => {
+		expect(recover({ type: 'connection-full' }, inCall)).toBe('rejoin');
+	});
+
 	it('gives a disconnected connection time, then joins again if it is still down', () => {
 		expect(recover({ type: 'connection', state: 'disconnected' }, inCall)).toBe('wait');
 		const down: CallCondition = { ...inCall, connection: 'disconnected' };

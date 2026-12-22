@@ -1,11 +1,12 @@
 <script lang="ts">
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { untrack } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, ReminderLabel } from '#lib/core/data/index.ts';
 	import {
-		BUILDER_RULES,
 		builderRule,
+		builderRules,
 		findRules,
 		fitsFields,
 		readRuleText,
@@ -37,12 +38,14 @@
 		fields: CharacterFields;
 		/** Characters a rule can name (a jinx's partner). */
 		characters: readonly Character[];
+		/** The character's game, whose words name its types. */
+		ruleset: Ruleset;
 		/** The rule being changed; absent: a new rule. */
 		editing?: { key: string; value: unknown };
 		onSave: (key: string, value: unknown) => void;
 	}
 
-	let { open = $bindable(), fields, characters, editing, onSave }: Props = $props();
+	let { open = $bindable(), fields, characters, ruleset, editing, onSave }: Props = $props();
 
 	const reminders = $derived(
 		fields.reminders.map((r) => r.trim()).filter(Boolean) as ReminderLabel[]
@@ -51,8 +54,8 @@
 	/** Rules it can add: those it doesn't have yet, or the one being changed. */
 	const available = $derived(
 		editing
-			? [builderRule(editing.key)]
-			: BUILDER_RULES.filter((rule) => fields.rules?.[rule.key] === undefined)
+			? [builderRule(editing.key, ruleset)]
+			: builderRules(ruleset).filter((rule) => fields.rules?.[rule.key] === undefined)
 	);
 
 	let key = $state('');
@@ -64,7 +67,7 @@
 	let asText = $state(false);
 	let rulesText = $state('');
 
-	const rule = $derived<BuilderRule | undefined>(key ? builderRule(key) : undefined);
+	const rule = $derived<BuilderRule | undefined>(key ? builderRule(key, ruleset) : undefined);
 
 	/** A new rule's starting value: the first choice of a drop-down, else empty. */
 	function initial(picked: BuilderRule): unknown {
@@ -78,7 +81,7 @@
 
 	function load(next: string, current: unknown) {
 		key = next;
-		const picked = builderRule(next);
+		const picked = builderRule(next, ruleset);
 		value = current === undefined ? initial(picked) : current;
 		// A local, not `asText`: reading state here would make the opening effect depend on it.
 		const text = !fitsFields(picked, current);

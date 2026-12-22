@@ -22,7 +22,9 @@ import type {
 	WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { remote, type DataBinding } from './shared-data.ts';
+import type { WrittenIssue } from './workshop-issues.ts';
 import type { Named } from './workshop-people.ts';
+import type { reviewsBy } from './workshop-reviews.ts';
 
 export interface WorkshopEnv {
 	DATA?: DataBinding;
@@ -31,6 +33,12 @@ export interface WorkshopEnv {
 /** The one Workshop, in the shared data Worker; undefined where that Worker isn't bound. */
 export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
 	return env.DATA ? remote<WorkshopApi>(env.DATA, 'workshop', 'all') : undefined;
+}
+
+/** What an account wrote on items, for its own copy of its data (account/export.ts). */
+export interface WorkshopWritten {
+	reviews: ReturnType<typeof reviewsBy>;
+	issues: WrittenIssue[];
 }
 
 /** What the app Worker calls; each call goes over the service binding as plain data. */
@@ -92,6 +100,7 @@ export interface WorkshopApi {
 	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
 	hide(id: string, hidden: boolean): Promise<boolean>;
 	mine(account: string, name: string | null): Promise<WorkshopMine>;
+	written(account: string): Promise<WorkshopWritten>;
 	/** `invitee` is who an invitation names, looked up; undefined when there is nobody to ask. */
 	changePeople(
 		by: Named,

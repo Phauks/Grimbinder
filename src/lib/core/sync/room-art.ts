@@ -19,6 +19,8 @@ export interface OwnFileFacts {
 	bytes: number;
 	/** How many pictures the file holds itself. */
 	pictures: number;
+	/** How many recordings a sound pack's file holds (room-sound-packs.ts); left out for others. */
+	sounds?: number;
 	/** The sites its linked pictures come from, loaded only once the player adds it. */
 	sites: string[];
 }

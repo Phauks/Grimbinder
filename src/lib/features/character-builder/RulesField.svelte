@@ -3,6 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character } from '#lib/core/data/index.ts';
 	import { ruleRows, withRule, type RuleRow } from '#lib/core/rules/character-builder-rules.ts';
+	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { summaryOf } from '#lib/core/data/field-spec.ts';
 	import { type CharacterFields } from '#lib/core/rules/character-builder.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -19,12 +20,14 @@
 		fields: CharacterFields;
 		/** Characters a rule can name (a jinx's partner). */
 		characters: readonly Character[];
+		/** The character's game, whose words name its types. */
+		ruleset: Ruleset;
 		onchange: (rules: Record<string, unknown> | undefined) => void;
 	}
 
-	let { fields, characters, onchange }: Props = $props();
+	let { fields, characters, ruleset, onchange }: Props = $props();
 
-	const rows = $derived(ruleRows(fields));
+	const rows = $derived(ruleRows(fields, ruleset));
 
 	let open = $state(false);
 	let editing = $state<{ key: string; value: unknown }>();
@@ -74,6 +77,7 @@
 </PageSection>
 
 <RuleDialog
+	{ruleset}
 	bind:open
 	{fields}
 	{characters}

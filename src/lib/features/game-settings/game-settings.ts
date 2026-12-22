@@ -13,7 +13,8 @@
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
 import {
 	DAY_SECONDS_PER_ALIVE_MAX,
-	DAY_SECONDS_PER_ALIVE_MIN
+	DAY_SECONDS_PER_ALIVE_MIN,
+	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import type { Preferences } from '#lib/ui/preferences.ts';
 
@@ -24,8 +25,15 @@ export interface GameSettings {
 	setupForPlayers: SetupLook;
 	/** Players' Day shows today's nominations and executions; off, phones are sent neither. */
 	dayForPlayers: boolean;
+	/**
+	 * A nomination opens a vote on players' phones (features/nomination-vote). Not set, it
+	 * follows the game's call, so it has no default in Settings.
+	 */
+	phoneVotes?: boolean;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
+	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
+	timerMinutes: number;
 	/** The bag draw's choices. */
 	requireName: boolean;
 	holdToReveal: boolean;
@@ -50,6 +58,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		setupForPlayers: prefs.setupForPlayers,
 		dayForPlayers: prefs.dayForPlayers,
 		timerPerPlayer: prefs.timerPerPlayer,
+		timerMinutes: prefs.timerMinutes,
 		requireName: prefs.requireName,
 		holdToReveal: prefs.holdToReveal,
 		tileOrderRandom: prefs.tileOrderRandom,
@@ -63,8 +72,8 @@ export function asPreferences(
 	change: Partial<GameSettings>,
 	prefs: Preferences
 ): Partial<Preferences> {
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- New game's own, never Settings'
-	const { trackNominations, narrated, ...rest } = change;
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
+	const { trackNominations, narrated, phoneVotes, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -85,12 +94,15 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 			? (r.setupForPlayers as SetupLook)
 			: fallback.setupForPlayers,
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
+		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
 			(seconds as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (seconds as number)
 				: fallback.timerPerPlayer,
+		timerMinutes:
+			r.timerMinutes === undefined ? fallback.timerMinutes : timerMinutesOf(r.timerMinutes),
 		requireName: bool(r.requireName, fallback.requireName),
 		holdToReveal: bool(r.holdToReveal, fallback.holdToReveal),
 		tileOrderRandom: bool(r.tileOrderRandom, fallback.tileOrderRandom),

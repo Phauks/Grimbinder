@@ -589,9 +589,9 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 // 2026-10-17: Fall of Rome's Spartacus read as "spartacusfallofrome").
 test('the day view names a homebrew character by its script name', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
 			{ id: '_meta', name: 'Homebrew Day' },
 			{
@@ -694,12 +694,16 @@ test('the time per living player is set on the timer and starts it at that much'
 	await expect(timer.getByRole('timer')).toHaveText('4:00');
 	// Trevor (2026-10-19): a setting, 30 seconds by default, on the timer and in Settings.
 	const sheet = page.getByTestId('timer-sheet');
-	const seconds = sheet.getByTestId('timer-per-player');
-	await expect(seconds).toHaveText('30 seconds');
-	await pickNumber(sheet, 'Seconds per living player', '45 seconds');
-	await expect(seconds).toHaveText('45 seconds');
+	const length = sheet.getByRole('combobox', { name: 'Day timer length' });
+	await expect(length).toHaveText('30 s a player');
+	await length.tap();
+	await page.getByRole('option', { name: '45 s a player', exact: true }).tap();
 	// 8 living players at 45 seconds each.
 	await expect(timer.getByRole('timer')).toHaveText('6:00');
+	// Or the same length however many live (Trevor, 2026-12-22).
+	await length.tap();
+	await page.getByRole('option', { name: '5 minutes', exact: true }).tap();
+	await expect(timer.getByRole('timer')).toHaveText('5:00');
 });
 
 test('Execution ends the day and walks through tonight from Dusk', async ({ page }) => {
@@ -1432,10 +1436,10 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
 					{ id: '_meta', name: 'Ferry Crossing' },

@@ -2,14 +2,16 @@
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import PhotoScriptDialog from './PhotoScriptDialog.svelte';
-	import LiveScan, { type Scanned } from './live-scan/LiveScan.svelte';
+	import { tick } from 'svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import type PhotoScriptDialog from './PhotoScriptDialog.svelte';
+	import type { Scanned } from './live-scan/LiveScan.svelte';
 	import { PHOTO_ACCEPT } from './photo-accept.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 
 	/**
 	 * Take a Photo and Choose a Photo (plan M54): the camera, or a photo already on the device,
-	 * read on the device and reviewed. Both wherever a script is chosen, Add script and /play's
+	 * read on the device and reviewed. Both wherever a script is chosen, Import and /play's
 	 * Choose a script included (Trevor, 2026-11-05: easier to find where a players-only game
 	 * starts from a picture). Separate buttons, because a phone's photo input without `capture`
 	 * opens its photo picker, not the camera (Trevor, 2026-11-06: "take a photo means take a
@@ -23,7 +25,7 @@
 		disabled?: boolean;
 		variant?: 'solid' | 'quiet';
 		/**
-		 * False inside a dialog that closes as the photo opens (Add script): the caller shows the
+		 * False inside a dialog that closes as the photo opens (Import): the caller shows the
 		 * buttons there and calls `take()` or `choose()`, and the inputs and review stay mounted here.
 		 */
 		button?: boolean;
@@ -35,6 +37,13 @@
 	let library: HTMLInputElement | undefined = $state();
 	let open = $state(false);
 	let dialog: PhotoScriptDialog | undefined = $state();
+	let Review = $state.raw<typeof PhotoScriptDialog>();
+	/** The photo's review, downloaded with its reader the first time a photo is read. */
+	async function review(): Promise<PhotoScriptDialog | undefined> {
+		Review ??= (await import('./PhotoScriptDialog.svelte')).default;
+		await tick();
+		return dialog;
+	}
 	let scanning = $state(false);
 	/** What looked wrong with the last scan's picture, each a reason to scan again. */
 	let issues = $state.raw<string[]>([]);
@@ -50,12 +59,13 @@
 	}
 
 	/** The scan's picture read: reviewed like a photo, with what looked wrong above it. */
-	function scanned(scan: Scanned): void {
+	async function scanned(scan: Scanned): Promise<void> {
+		const dialog = await review();
 		if (!dialog) return;
 		dialog.reset();
 		issues = scan.issues;
 		open = true;
-		void dialog.addLines(scan.lines, scan.picture, scan.notes);
+		await dialog.addLines(scan.lines, scan.picture, scan.notes);
 	}
 
 	function rescan(): void {
@@ -69,20 +79,21 @@
 	}
 
 	/** Reads a photo or PDF that arrived another way (Upload File, a dropped file). */
-	export function read(file: Blob): void {
-		if (!dialog) return;
+	export async function read(file: Blob): Promise<void> {
 		onopen?.();
+		const dialog = await review();
+		if (!dialog) return;
 		issues = [];
 		dialog.reset();
 		open = true;
-		void dialog.addPhoto(file);
+		await dialog.addPhoto(file);
 	}
 
 	function onPhoto(event: Event) {
 		const target = event.currentTarget as HTMLInputElement;
 		const file = target.files?.[0];
 		target.value = '';
-		if (file) read(file);
+		if (file) void read(file);
 	}
 </script>
 
@@ -115,27 +126,28 @@
 	data-testid="photo-library-input"
 	onchange={onPhoto}
 />
-<LiveScan
+<LazyDialog
+	load={() => import('./live-scan/LiveScan.svelte')}
 	bind:open={scanning}
-	onscanned={scanned}
+	onscanned={(scan: Scanned) => void scanned(scan)}
 	onfallback={() => {
 		scanning = false;
 		camera?.click();
 	}}
 />
-<PhotoScriptDialog
-	bind:this={dialog}
-	bind:open
-	{issues}
-	onrescan={rescan}
-	onconfirm={(script) => onconfirm(script, { kind: 'photo' })}
-/>
+{#if Review}<Review
+		bind:this={dialog}
+		bind:open
+		{issues}
+		onrescan={rescan}
+		onconfirm={(script) => onconfirm(script, { kind: 'photo' })}
+	/>{/if}
 
 <style>
 	.file {
 		position: absolute;
-		width: 1px; /* px-ok: an offscreen file input, as Add script's */
-		height: 1px; /* px-ok: an offscreen file input, as Add script's */
+		width: 1px; /* px-ok: an offscreen file input, as Import's */
+		height: 1px; /* px-ok: an offscreen file input, as Import's */
 		opacity: 0;
 		pointer-events: none;
 	}

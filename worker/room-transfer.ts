@@ -15,6 +15,7 @@ import {
 	liveTransfer,
 	offeredTransfer,
 	offerTransfer,
+	offerTransferToMember,
 	openTransfer,
 	transferDetails,
 	TRANSFER_CODE_LENGTH,
@@ -52,13 +53,37 @@ export async function hostTransfer(
 ): Promise<void> {
 	if (message.type === 'answer-transfer') return answerTransfer(host, room, message.allow);
 	if (message.type === 'offer-transfer') return offerToFriend(host, ws, room, message.to);
-	const next =
-		message.type === 'open-transfer'
-			? openTransfer(room, message.codeHash, message.bringGame, Date.now())
-			: closeTransfer(room);
-	await closeTransferGame(next, host.ctx.storage);
+	if (message.type === 'close-transfer') {
+		const next = closeTransfer(room);
+		await closeTransferGame(next, host.ctx.storage);
+		return host.save(next);
+	}
+	const now = Date.now();
+	const open = openTransfer(room, message.codeHash, message.bringGame, now);
+	const next = message.to === undefined ? open : offerTransferToMember(open, message.to, now);
+	const phones = message.to === undefined ? [] : memberPhones(host.ctx, message.to);
+	// Handed to someone who has left, or has no name: nothing opens, and this device hears so.
+	if (message.to !== undefined && (next === open || !phones.length))
+		return send(ws, { type: 'transfer-offer-refused' });
+	// Handed to a member with the game: their phone is asked once the game is here to give
+	// (keepsTransferGame), so a quick yes never takes the room without it.
+	const waits = message.to !== undefined && next.transfer?.bringGame;
+	if (waits) await host.ctx.storage.delete(TRANSFER_GAME);
+	else await closeTransferGame(next, host.ctx.storage);
 	await host.save(next);
+	if (!waits) for (const phone of phones) send(phone, { type: 'transfer-offer' });
 }
+
+/** The phones connected now as this member of the room. */
+function memberPhones(ctx: DurableObjectState, memberId: string): WebSocket[] {
+	return ctx.getWebSockets().filter((socket) => {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		return who?.role === 'player' && who.memberId === memberId;
+	});
+}
+
+/** A device taking the room over, as its socket says. */
+type Claimant = Extract<Attachment, { role: 'claim' }>;
 
 /** Whether the two accounts are friends, each in the other's book. */
 async function mutualFriends(host: TransferRoom, a: string, b: string): Promise<boolean> {
@@ -100,18 +125,19 @@ async function offerToFriend(
 }
 
 /**
- * A device the room was handed to (plan F14), with no code: only one signed in as that
- * account. The Storyteller already chose them, so `take-room` hands it over at once, through
+ * A device the room was handed to, with no code: one signed in as that account (plan F14), or
+ * the phone of the member it was handed to. The Storyteller already chose them, so `take-room` hands it over at once, through
  * the same steps as an allowed ask; the old device is let go as it is then.
  */
 async function offeredClaim(
 	host: TransferRoom,
 	ws: WebSocket,
-	keyHash: string,
+	{ keyHash, memberId }: Claimant,
 	message: Extract<ClientMessage, { type: 'check-transfer' | 'take-room' }>,
 	room: RoomState
 ): Promise<void> {
-	if (!offeredTransfer(room, socketAccount(host.ctx, ws), Date.now())) {
+	const accountId = socketAccount(host.ctx, ws);
+	if (!offeredTransfer(room, { accountId, memberId }, Date.now())) {
 		send(ws, { type: 'transfer-refused', triesLeft: 0 });
 		return;
 	}
@@ -123,13 +149,20 @@ async function offeredClaim(
 	await answerTransfer(host, askTransfer(room, keyHash, name), true);
 }
 
-/** Keeps the Storyteller's latest grimoire while an open transfer brings the game. */
+/**
+ * Keeps the Storyteller's latest grimoire while an open transfer brings the game. The first one
+ * asks the member the room is being handed to.
+ */
 export async function keepsTransferGame(
+	ctx: DurableObjectState,
 	room: RoomState,
-	storage: DurableObjectStorage,
 	view: GrimoireView
 ): Promise<void> {
-	if (room.transfer?.bringGame) await storage.put(TRANSFER_GAME, view);
+	if (!room.transfer?.bringGame) return;
+	const to = room.transfer.offeredMember;
+	const first = !!to && !(await ctx.storage.get(TRANSFER_GAME));
+	await ctx.storage.put(TRANSFER_GAME, view);
+	if (first) for (const phone of memberPhones(ctx, to)) send(phone, { type: 'transfer-offer' });
 }
 
 /** The transfer ended or stopped bringing the game: its grimoire goes. */
@@ -148,12 +181,12 @@ export async function closeTransferGame(
 export async function claimMessage(
 	host: TransferRoom,
 	ws: WebSocket,
-	keyHash: string,
+	who: Claimant,
 	message: ClientMessage,
 	room: RoomState
 ): Promise<void> {
 	if (message.type !== 'check-transfer' && message.type !== 'take-room') return;
-	if (message.offer === true) return offeredClaim(host, ws, keyHash, message, room);
+	if (message.offer === true) return offeredClaim(host, ws, who, message, room);
 	if (typeof message.code !== 'string' || !CODE.test(message.code)) return;
 	const check = checkTransfer(room, await sha256(message.code), Date.now());
 	if (!check.ok) {
@@ -168,7 +201,7 @@ export async function claimMessage(
 		send(ws, { type: 'transfer', details: transferDetails(room) });
 		return;
 	}
-	await host.save(askTransfer(room, keyHash, message.name));
+	await host.save(askTransfer(room, who.keyHash, message.name));
 }
 
 /** The asking device's socket, while it is still connected. */

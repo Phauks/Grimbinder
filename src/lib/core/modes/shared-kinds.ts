@@ -13,6 +13,7 @@ export const SHARED_KINDS = [
 	'achievements',
 	'laurel',
 	'info-tokens',
+	'theme',
 	'connector'
 ] as const;
 export type SharedKind = (typeof SHARED_KINDS)[number];

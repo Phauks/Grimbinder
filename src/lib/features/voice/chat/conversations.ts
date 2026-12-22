@@ -4,6 +4,7 @@
  * the Storyteller's call), the spectators' chat, and one private chat per person this device may
  * message or has messages with. Built from what the call holds; nothing is stored.
  */
+import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -12,6 +13,16 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 export const ROOM_CHAT = 'room';
 /** The spectators' chat's id in the list. */
 export const SPECTATOR_CHAT = 'spectators';
+
+/** The room's rules of conduct in the list, under every chat: read, never written in. */
+export const CONDUCT = 'conduct';
+
+/** The rules this device goes by in the room: a player's as they accepted them, or the host's own. */
+export interface RoomConduct {
+	rules: JoinRules;
+	/** When this device accepted them, in ms since the epoch; none on the host's. */
+	acceptedAt?: number;
+}
 
 export type ConversationKind = 'room' | 'spectators' | 'private';
 

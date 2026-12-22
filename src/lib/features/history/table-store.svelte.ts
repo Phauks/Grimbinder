@@ -8,6 +8,7 @@
  */
 import type { TableResult } from '#lib/core/stats/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
 import { stampTablePlay } from './table-plays.ts';
 import { keepOnEnd } from './table-records.ts';
 
@@ -26,7 +27,7 @@ export interface TableRules<G, S> {
 
 type Players = { players?: readonly string[]; names?: readonly string[] };
 
-export class TableStore<G extends Players, S> {
+export class TableStore<G extends Players, S extends { players: readonly string[] }> {
 	readonly #rules: TableRules<G, S>;
 	readonly #gameKey: string;
 	readonly #setupKey: string;
@@ -48,9 +49,20 @@ export class TableStore<G extends Players, S> {
 		return this.#rules.readSetup(readStored(this.#setupKey));
 	}
 
+	/** The names New game last started with, for its Keep seats. */
+	lastPlayers(): readonly string[] {
+		return this.lastSetup().players.filter((name) => name.trim());
+	}
+
+	/** Keep seats off: the next setup starts with no players, the rest of it as it was. */
+	forgetPlayers(): void {
+		writeStored(this.#setupKey, { ...this.lastSetup(), players: [] });
+	}
+
 	start(setup: S): void {
 		writeStored(this.#setupKey, setup);
 		this.set(this.#rules.start(setup));
+		countGame('game-started');
 	}
 
 	/** The same players, dealt again. */

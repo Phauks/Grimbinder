@@ -4,6 +4,7 @@
  * their role, and who holds the device now. Kept in localStorage so a reload carries on; a
  * record in another format reads as none (never migrated, Trevor 2026-11-10).
  */
+import { countGame } from '#lib/features/errors/counts.ts';
 import {
 	act,
 	readElectionGame,
@@ -12,8 +13,8 @@ import {
 	type ElectionGame,
 	type Random
 } from '#lib/core/elections/game.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
 import { electionResult } from '#lib/features/history/table-games.ts';
+import { electionGame } from '#lib/features/modes/table-games.ts';
 import { stampTablePlay } from '#lib/features/history/table-plays.ts';
 import { keepOnEnd } from '#lib/features/history/table-records.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -61,11 +62,17 @@ export class SharedElectionStore {
 			: [];
 	}
 
+	/** New game's Keep seats off: the next game starts with no players. */
+	forgetPlayers(): void {
+		writeStored(setupKey(this.id), []);
+	}
+
 	start(names: string[]): void {
-		const rules = electionRules(this.id);
+		const rules = electionGame(this.id);
 		if (!rules) return;
 		writeStored(setupKey(this.id), names);
 		this.#set({ game: startGame(rules, names, random), seen: 0 });
+		countGame('game-started');
 	}
 
 	/** Ends the game on this device, so its screen offers a new one. */

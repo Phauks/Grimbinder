@@ -8,6 +8,8 @@
  * Traveller with no alignment (the Storyteller must choose it; the UI asks), records a
  * death cause for a living player, or gives a malformed Storyteller override.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { Game } from '#lib/core/model/index.ts';
 import { ruleOfCharacter } from '#lib/core/model/game-rule.ts';
@@ -70,6 +72,7 @@ export type ErrorCode =
 	| 'unknown-tile'
 	| 'tile-not-in-bag'
 	| 'tile-not-drawn'
+	| 'tile-not-dealt'
 	| 'tile-confirmed'
 	| 'not-dead'
 	| 'invalid-override'
@@ -83,6 +86,7 @@ export type ErrorCode =
 	| 'invalid-look'
 	| 'invalid-counts-up'
 	| 'invalid-day-tally'
+	| 'invalid-day'
 	| 'invalid-effect'
 	| 'invalid-wish'
 	| 'invalid-spoke'
@@ -124,6 +128,8 @@ export type WarningCode =
 	| 'already-nominee'
 	| 'storyteller-nominates'
 	| 'nominated-this-game'
+	| 'kept-from-nominating'
+	| 'kept-from-nominated'
 	| 'already-executed'
 	| 'traveller-executed'
 	| 'not-traveller'
@@ -181,8 +187,13 @@ export type Decision =
 /** Checks `command` against `game` and returns the events it produces, or why it cannot. */
 export function decide(game: Game | undefined, command: Command, ctx: EngineContext): Decision {
 	const warnings: EngineWarning[] = [];
+	const script = command.type === 'CreateGame' ? command.script : game?.script;
+	/** A message in the game's own type names (`type-text.ts`). */
+	const said = (message: string) => inTypeWords(message, rulesetOf(script));
 	const warn: Warn = (code, message, characters) =>
-		warnings.push(characters ? { code, message, characters } : { code, message });
+		warnings.push(
+			characters ? { code, message: said(message), characters } : { code, message: said(message) }
+		);
 	try {
 		if (command.type === 'CreateGame') {
 			if (game) refuse('game-exists', 'this log already has a game');
@@ -194,7 +205,8 @@ export function decide(game: Game | undefined, command: Command, ctx: EngineCont
 		const day = command.type === 'SetDead' && command.day === true;
 		return { ok: true, events: [...events, ...afterExecution(game, events, ctx, day)], warnings };
 	} catch (e) {
-		if (e instanceof Refusal) return { ok: false, error: e.error };
+		if (e instanceof Refusal)
+			return { ok: false, error: { ...e.error, message: said(e.error.message) } };
 		throw e;
 	}
 }
@@ -207,7 +219,7 @@ function createGame(command: CommandOf<'CreateGame'>, ctx: EngineContext, warn: 
 	if (playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS) {
 		warn(
 			'unusual-player-count',
-			`setup covers ${MIN_PLAYERS} to ${MAX_PLAYERS} players; more join as Travellers`
+			`setup covers ${MIN_PLAYERS} to ${MAX_PLAYERS} players; more join as {traveller_many}`
 		);
 	}
 	const seatIds = Array.from({ length: playerCount }, () => ctx.newId());

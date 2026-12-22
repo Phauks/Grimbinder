@@ -7,8 +7,8 @@
 	import { roleCharacter } from './roles.ts';
 
 	/**
-	 * The end of a Cheese Thief game, for everyone: who got the most votes, who wins, and every
-	 * role and die, the Followers marked. On each player's own device, whom each voted for too.
+	 * The end of a Cheese Thief game, for everyone: every role and die, the Followers marked (who
+	 * wins: CheeseResult). On each player's own device, whom each voted for too.
 	 */
 	interface Props {
 		end: NonNullable<CheeseTableView['end']>;
@@ -16,11 +16,8 @@
 	}
 
 	let { end, players }: Props = $props();
-	const names = (seats: readonly number[]) => seats.map((s) => players[s] ?? '').join(', ');
 </script>
 
-<p class="lead" data-testid="most-voted">{t('one-night.mostVoted', { names: names(end.most) })}</p>
-<p class="who" data-testid="sides">{t(`one-night.cheese.${end.result.side}`)}</p>
 <table class="cards" data-testid="every-card">
 	<caption class="visually-hidden">{t('one-night.everyCard')}</caption>
 	<thead>
@@ -74,13 +71,13 @@
 	}
 	.cards th,
 	.cards td {
-		padding: var(--space-1) var(--space-2);
+		padding: var(--space-1);
 		border-bottom: 1px solid var(--border); /* px-ok: hairline rule */
 		text-align: start;
 	}
 	.cards thead th {
 		color: var(--on-surface-muted);
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		font-size: 0.9rem;
 	}
 </style>
