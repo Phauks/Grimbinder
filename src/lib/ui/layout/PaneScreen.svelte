@@ -53,7 +53,7 @@
 		 * host's own switch puts it back beside.
 		 */
 		wide?: boolean;
-		/** On a phone, something to use in the middle of the bar, on every tab (the call's Talk). */
+		/** On a phone, two buttons in the middle of the bar, on every tab (the call's own). */
 		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
@@ -130,6 +130,7 @@
 				{label}
 				placement="bottom"
 				middle={barMiddle}
+				dense={!!barMiddle}
 			/>
 		</div>
 	{/if}

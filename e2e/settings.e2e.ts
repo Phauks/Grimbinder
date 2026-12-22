@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton, openMenu, openSettingsDialog } from './shell.ts';
-import { pickNumber } from './number-select.ts';
 import { openTheme } from './theme.ts';
 
 /** Opens settings from the menu and goes to a section (drill-in on phones). */
@@ -268,10 +267,11 @@ test('the day timer sound is in Sound settings and its mode in Hosting', async (
 		again.getByRole('checkbox', { name: 'Stopwatch', includeHidden: true })
 	).toBeChecked();
 	// The time per living player too (Trevor, 2026-10-19), from a drop-down (2026-10-30).
-	const seconds = again.getByTestId('timer-per-player');
-	await expect(seconds).toHaveText('30 seconds');
-	await pickNumber(again, 'Seconds per living player', '45 seconds');
-	await expect(seconds).toHaveText('45 seconds');
+	const length = again.getByRole('combobox', { name: 'Day timer length' });
+	await expect(length).toHaveText('30 s a player');
+	await length.tap();
+	await page.getByRole('option', { name: '45 s a player', exact: true }).tap();
+	await expect(length).toHaveText('45 s a player');
 	// A stopwatch has no sound (Trevor, 2026-10-23), so its choice shows disabled.
 	await page.reload();
 	const soundAgain = await openSettings(page, 'Sound');
@@ -364,6 +364,8 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Setup',
 		'Bag draw',
 		'Day',
+		// What only changes players' screens (Trevor, 2026-12-22).
+		'Players’ phones',
 		'Reminders'
 	]);
 	const back = dialog.getByRole('button', { name: 'All settings' });
@@ -549,6 +551,24 @@ test('the font list scrolls with the Text section, under its sticky name row', a
 		await expect(back).toHaveText('');
 		expect(Math.abs((await back.boundingBox())!.y - row.y)).toBeLessThan(2);
 	}
+});
+
+// Trevor (2026-12-22) picked "Themes first, styles later": more built-in themes. A light one
+// colours the whole app, and is kept on this device.
+test('a theme colours the whole app at once and is still there after a reload', async ({
+	page
+}) => {
+	await page.goto('/');
+	const html = page.locator('html');
+	const dialog = await openSettings(page, 'Theme');
+	await dialog.getByText('Daylight', { exact: true }).tap();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	expect(await html.evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light');
+	await page.reload();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	const again = await openSettings(page, 'Theme');
+	await (await resetButton(again, 'Theme')).tap();
+	await expect(html).toHaveAttribute('data-theme', 'grimoire');
 });
 
 test('every theme colour is its own setting, warns on low contrast, and Reset Theme puts them back', async ({

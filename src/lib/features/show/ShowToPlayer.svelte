@@ -172,6 +172,7 @@
 								characters={card.characters}
 								detail={card.detail}
 								nowrap={card.nowrap}
+								font={card.font}
 								compact
 							/>
 						</section>
@@ -191,6 +192,7 @@
 								characters={card.characters}
 								detail={card.detail}
 								nowrap={card.nowrap}
+								font={card.font}
 							/>
 						</section>
 					{/each}
@@ -222,6 +224,7 @@
 					characters={shownCards[0]?.characters}
 					detail={shownCards[0]?.detail}
 					nowrap={shownCards[0]?.nowrap}
+					font={shownCards[0]?.font}
 				/>
 			{/if}
 			{#snippet fallback()}

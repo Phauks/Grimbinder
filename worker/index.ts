@@ -1,5 +1,7 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
+import { handleAdminCopies } from './admin-copies.ts';
+import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
@@ -58,6 +60,7 @@ export interface Env
 		RoomEnv,
 		LiveGamesEnv,
 		ReportsEnv,
+		CountsEnv,
 		MirrorEnv,
 		TranscribeRoutesEnv,
 		RecordEnv {
@@ -102,6 +105,10 @@ export default {
 		if (publicGames) return publicGames;
 		const adminAccounts = await handleAdminAccounts(request, env, url);
 		if (adminAccounts) return adminAccounts;
+		const adminCopies = await handleAdminCopies(request, env, url);
+		if (adminCopies) return adminCopies;
+		const counts = await handleCounts(request, env, url);
+		if (counts) return counts;
 		const pushKey = await handlePushKey(request, env, url);
 		if (pushKey) return pushKey;
 		// Tests fake these answers; the sites themselves refuse CI machines (BotC Scripts: 403).

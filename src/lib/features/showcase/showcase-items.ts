@@ -367,6 +367,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-script' }
 			},
 			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
+				target: { page: '/build-script' }
+			},
+			{
 				id: 'build-character',
 				icon: 'buildCharacter',
 				title: 'showcase.buildCharacter',

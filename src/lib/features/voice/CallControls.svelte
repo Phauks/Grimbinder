@@ -2,28 +2,35 @@
 	import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { holding } from '#lib/ui/primitives/holding.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { YOU } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
+	import { callWaiting } from './call-state.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
-	 * This device's microphone and camera, on its own face (Trevor, 2026-12-17: "audio and video
-	 * controls for yourself should be on your video, not separate places"; no Join or Leave: in
-	 * the room is in the call while the game has it on). Before this device is in the call they
-	 * set how it joins; in it they turn each on and off, and either way are remembered for the
-	 * next game. Each stays in place, off, while the Storyteller has the call's voice or video
-	 * off (CallSwitch), or in a browser that can't send cameras in calls (send-media.ts).
+	 * This device's microphone and camera (no Join or Leave: in the room is in the call while the
+	 * game has it on). In the middle of a phone's bottom bar on every tab (Trevor, 2026-12-22,
+	 * picked "A: Middle of the bottom bar"), and in the top bar where the pane is beside the
+	 * board. Before this device is in the call they set how it joins; in it they turn each on and
+	 * off, and either way are remembered for the next game. Each stays in place, disabled, while
+	 * the Storyteller has the call's voice or video off (CallSwitch) or in a browser that can't send
+	 * cameras in calls (send-media.ts), and says Joining until this device is in. One that is off is filled, so a glance tells; the microphone has a green ring
+	 * while this device is heard, as a talking face.
 	 *
-	 * With push to talk on, the microphone is held to talk instead, so a tablet with no bottom
-	 * bar and no keyboard has a button too.
+	 * With push to talk on, the microphone is held to talk instead.
 	 */
 	interface Props {
 		call: VoiceCall;
 		/** Just the one, beside its drop-down in the set-up (CallSetup). */
 		only?: MediaKind;
+		/** In a phone's bottom bar: each drawn as the tabs beside it, its state in a word. */
+		bar?: boolean;
 	}
-	let { call, only }: Props = $props();
+	let { call, only, bar = false }: Props = $props();
 	const talk = gameCallOf()?.talk;
 
 	const inCall = $derived(call.status === 'in');
@@ -42,37 +49,92 @@
 		callSettings.update(kind === 'audio' ? { mic: on } : { camera: on });
 		if (inCall) call.mute(kind, !on);
 	}
+
+	const waiting = $derived(callWaiting(call));
+	interface Control {
+		/** Turned off by this person. */
+		off: boolean;
+		/** Heard now. */
+		live: boolean;
+		icon: IconSlot;
+		label: string;
+		word: string;
+		'aria-pressed': boolean;
+		disabled: boolean;
+	}
+	const mic = $derived<Control>(
+		talk?.on
+			? {
+					off: false,
+					live: talk.talking,
+					icon: talk.talking ? 'mic' : 'micOff',
+					label: t('voice.talk.hold'),
+					word: t('voice.talk.button'),
+					'aria-pressed': talk.talking,
+					disabled: !talk.ready
+				}
+			: {
+					off: !micOn,
+					live: micOn && call.speaking.includes(YOU),
+					icon: micOn ? 'mic' : 'micOff',
+					label: micOn ? t('voice.call.micOff') : t('voice.call.micOn'),
+					word: micOn ? t('voice.bar.mic') : t('voice.bar.micOff'),
+					'aria-pressed': !micOn,
+					disabled: !usable || !call.voiceOn
+				}
+	);
+	const camera = $derived<Control>({
+		off: !cameraOn,
+		live: false,
+		icon: cameraOn ? 'camera' : 'cameraOff',
+		label: cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn'),
+		word: cameraOn ? t('voice.bar.camera') : t('voice.bar.cameraOff'),
+		'aria-pressed': !cameraOn,
+		disabled: !usable || !call.canShow
+	});
 </script>
 
-<span class="controls" data-testid="call-controls">
-	{#if only !== 'video'}
-		{#if talk?.on}<IconButton
+{#snippet control(kind: MediaKind, { off, live, icon, label, word, ...state }: Control)}
+	<!-- Joining again after a drop, they still work, so each is still called what it does. -->
+	{@const name = state.disabled ? (waiting ?? label) : label}
+	{@const press = kind === 'audio' && talk?.on ? undefined : () => toggle(kind)}
+	{@const hold = kind === 'audio' && talk?.on ? holding((on) => talk.hold(on)) : undefined}
+	{@const testid = kind === 'audio' ? 'call-mic' : 'call-camera'}
+	{#if bar}
+		<button
+			type="button"
+			class="in-bar"
+			aria-label={name}
+			title={waiting ?? name}
+			data-off={off || undefined}
+			data-live={live || undefined}
+			data-testid={testid}
+			onclick={press}
+			{...state}
+			{@attach hold}
+		>
+			<span class="disc"><Icon name={icon} /></span>
+			<span>{waiting ? t('voice.bar.joining') : word}</span>
+		</button>
+	{:else}
+		<span class="one" data-off={off || undefined} data-live={live || undefined}
+			><IconButton
 				outlined
-				icon={talk.talking ? 'mic' : 'micOff'}
-				label={t('voice.talk.hold')}
-				aria-pressed={talk.talking}
-				disabled={!talk.ready}
-				data-testid="call-mic"
-				{@attach holding((on) => talk.hold(on))}
-			/>{:else}<IconButton
-				outlined
-				icon={micOn ? 'mic' : 'micOff'}
-				label={micOn ? t('voice.call.micOff') : t('voice.call.micOn')}
-				aria-pressed={!micOn}
-				disabled={!usable || !call.voiceOn}
-				data-testid="call-mic"
-				onclick={() => toggle('audio')}
-			/>{/if}
+				{icon}
+				label={name}
+				title={waiting ?? name}
+				data-testid={testid}
+				onclick={press}
+				{...state}
+				{@attach hold}
+			/></span
+		>
 	{/if}
-	{#if only !== 'audio'}<IconButton
-			outlined
-			icon={cameraOn ? 'camera' : 'cameraOff'}
-			label={cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn')}
-			aria-pressed={!cameraOn}
-			disabled={!usable || !call.canShow}
-			data-testid="call-camera"
-			onclick={() => toggle('video')}
-		/>{/if}
+{/snippet}
+
+<span class="controls" class:bar data-testid="call-controls">
+	{#if only !== 'video'}{@render control('audio', mic)}{/if}
+	{#if only !== 'audio'}{@render control('video', camera)}{/if}
 </span>
 
 <style>
@@ -80,5 +142,66 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
+	}
+	.controls.bar {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0;
+		inline-size: 100%;
+		block-size: 100%;
+	}
+	.one {
+		display: inline-flex;
+		border-radius: var(--button-radius);
+	}
+	/* Its own look for off, not a switch's ring: red would read as something wrong. */
+	.one :global(.icon-button.icon-button) {
+		box-shadow: var(--button-ring);
+	}
+	.one[data-off] :global(.icon-button:not(:disabled)) {
+		background: var(--on-surface);
+		color: var(--surface);
+	}
+	.one[data-live] {
+		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
+	}
+	.in-bar {
+		display: grid;
+		place-items: center;
+		align-content: center;
+		min-inline-size: var(--tap-target);
+		min-block-size: var(--tap-target);
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--on-surface);
+		font-family: var(--font-control);
+		font-weight: var(--font-control-weight);
+		font-size: 0.85rem;
+		cursor: pointer;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.in-bar:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+	.disc {
+		display: grid;
+		place-items: center;
+		inline-size: 1.9rem;
+		block-size: 1.9rem;
+		border-radius: 50%;
+		background: var(--surface-raised);
+		box-shadow: var(--button-ring);
+		font-size: 1.25rem;
+	}
+	.in-bar[data-off]:not(:disabled) .disc {
+		background: var(--on-surface);
+		color: var(--surface);
+	}
+	.in-bar[data-live] .disc {
+		box-shadow: 0 0 0 calc(0.25 * var(--u)) var(--call-speaking);
 	}
 </style>

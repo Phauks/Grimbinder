@@ -26,11 +26,6 @@ export class GameCall {
 	 * (A Storyteller's switches are in More's Session.)
 	 */
 	holdsSwitches = $state(false);
-	/**
-	 * Your own face goes on your seat with everyone else's: a game with no Storyteller, whose
-	 * table's middle is the game's own. Its microphone and camera are in the top bar then.
-	 */
-	ownOnSeat = false;
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
 	/** How loud each person is on this device; none without a call. */
@@ -39,10 +34,10 @@ export class GameCall {
 	readonly talk = new PushToTalk(() => this.call);
 	/** The rules of conduct this device goes by in the room, when it has any (its chats show them). */
 	readonly conduct: RoomConduct | undefined;
-	/** Everyone else's face by their seat (yours too, `ownOnSeat`), while the call is on and shown On the seats. */
+	/** Each seated face, yours too, by its seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
-			? seatFaces(callFaces(facesOf(this.call), this.ownOnSeat), this.ownOnSeat)
+			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
 
@@ -69,11 +64,9 @@ export function followGameCall(
 		  }
 		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined,
-	ownOnSeat = false
+	conduct: () => RoomConduct | undefined
 ): GameCall {
 	const held = new GameCall(conduct);
-	held.ownOnSeat = ownOnSeat;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();

@@ -41,6 +41,7 @@
 	} from './campaigns.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import { gameRuleOf } from '#lib/core/modes/kept-files.ts';
+	import { scriptCharacters } from './script-characters.ts';
 	import { specialRulesOf } from './game-mode.ts';
 	import { readGameMode, writeGameMode } from './game-mode-store.ts';
 
@@ -87,14 +88,9 @@
 	const ended = $derived(current ? endedGames.read()[current.game.gameId] : undefined);
 	const eliminated = $derived(record ? eliminatedSoFar(record) : []);
 
-	function scriptCharacters(open: OpenGame): Character[] {
-		return open.game.script.entries.flatMap((e): Character[] => {
-			const c = e.kind === 'custom' ? e.character : open.characters.get(e.id);
-			return c ? [c] : [];
-		});
-	}
-
-	const currentScript = $derived(current ? scriptCharacters(current) : []);
+	const currentScript = $derived(
+		current ? scriptCharacters(current.game.script, current.characters) : []
+	);
 	const over = $derived(current !== undefined && campaignOver(mode, currentScript));
 
 	function openHref(open: OpenGame) {
