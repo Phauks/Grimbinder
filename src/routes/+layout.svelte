@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import type { Component } from 'svelte';
+	import { untrack, type Component } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -142,9 +142,10 @@
 	});
 
 	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it.
+	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
+	// at the start: an item set to Latest on Updates waits for its Update button.
 	$effect(() => {
-		if (!hasWorkshopDownloads()) return;
+		if (!untrack(hasWorkshopDownloads)) return;
 		const run = () =>
 			void import('#lib/features/workshop/workshop-updates.svelte.ts')
 				.then(async ({ updateLatest }) => {
