@@ -102,6 +102,8 @@ export const modes = {
 		'Every setup section may also have "cite": a link to the page it comes from, when that isn’t the mode’s first source. A section the app doesn’t run (Inspect shows it as run by the {Host}) must have "instructions": what the {Host} does for it, so the file alone says what the game needs. Rule text and setup count changes need none.',
 	'modes.guide.list': 'A list of these.',
 	'modes.guide.object': 'One object.',
+	'modes.guide.lists': 'A list of lists of these.',
+	'modes.guide.byKey': 'An object holding one of these by key.',
 	'modes.guide.required': 'required',
 	'modes.guide.optional': 'optional',
 	'modes.guide.values': 'One of:',
@@ -109,6 +111,8 @@ export const modes = {
 	'modes.guide.ruleToken': 'A Fabled: the Angel',
 	'modes.guide.election': 'A game of elections',
 	'modes.guide.electionExample': 'A whole game: Avalon',
+	'modes.guide.oneNight': 'A one night game',
+	'modes.guide.oneNightExample': 'A whole game: One Night',
 	'modes.guide.ruleTokenAbout':
 		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
 	'modes.guide.colField': 'Field',

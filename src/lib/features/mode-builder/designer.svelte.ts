@@ -6,16 +6,17 @@ import {
 	fileKind,
 	freeId,
 	gameCards,
-	electionFileRules,
 	heldAlone,
 	heldGameNames,
 	heldIn,
 	isElectionFile,
+	isTableFile,
 	knownIn,
-	parseElection,
 	parseModeOrRule,
+	parseTableGame,
 	scriptsWithout,
 	STANDARD,
+	tableFileRules,
 	type AnyGameFile,
 	type ContentField,
 	type GameMode,
@@ -86,7 +87,7 @@ export interface HeldPick {
 	pick?: StackedPick;
 }
 
-type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseElection>;
+type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseTableGame>;
 const fileOf = (parsed: ReadFile): GameMode | SpecialRule | AnyGameFile | undefined =>
 	parsed.ok
 		? 'mode' in parsed
@@ -129,7 +130,9 @@ export class Designer {
 	/** Whether it is a game of elections, which the app runs, rather than one on the board. */
 	readonly election = $derived(this.wholeKind === 'game' && isElectionFile(this.whole));
 	private readonly wholeParsed = $derived<ReadFile>(
-		this.election ? parseElection(this.whole) : parseModeOrRule(this.whole, this.known)
+		this.wholeKind === 'game' && isTableFile(this.whole)
+			? parseTableGame(this.whole)
+			: parseModeOrRule(this.whole, this.known)
 	);
 	readonly wholeBuilt = $derived(fileOf(this.wholeParsed));
 	readonly wholeName = $derived(textOf(this.whole.name));
@@ -444,7 +447,7 @@ export class Designer {
 	readonly tested = $derived<TestedFile>({
 		name: this.name,
 		...(this.baseGame ? { game: this.baseGame.id } : {}),
-		...(this.built && !isElectionFile(this.built) ? { built: this.built } : {})
+		...(this.built && !isTableFile(this.built) ? { built: this.built } : {})
 	});
 
 	/** The flowchart's parts a test plays through, or the one its entry at `step` is in. */
@@ -462,7 +465,7 @@ export class Designer {
 			const { file } = parseItemTests(testsJson, ELECTION_KIT);
 			// A game of elections is played only by a file that reads: there is none to lay it over.
 			if (!file || !built || !isElectionFile(built)) return undefined;
-			return () => runElectionTests(electionFileRules(built), file);
+			return () => runElectionTests(tableFileRules(built), file);
 		}
 		const { file } = parseItemTests(testsJson);
 		return file && data && (() => runFileTests(this.tested, file, data));

@@ -1,19 +1,18 @@
 <script lang="ts">
 	import { cardCount, mostOf, setupProblem, type CardSetup } from '#lib/core/one-night/cards.ts';
 	import { cardsOf, type NightRules } from '#lib/core/one-night/rules.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { CardTableSetup } from '#lib/core/one-night/cards-party.ts';
 	import CharacterChoice from '#lib/features/setup/CharacterChoice.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ClockField from './ClockField.svelte';
-	import { oneNight } from './one-night-game.svelte.ts';
 	import PlayedOn from './PlayedOn.svelte';
 	import { roleCharacter } from './roles.ts';
 
 	/**
-	 * One Night's own first screen, after New game picked the game (Trevor, 2026-12-18: New game
+	 * The first screen of a one night game of cards, as One Night is, after New game picked the game (Trevor, 2026-12-18: New game
 	 * only chooses the game): how the table plays, the players (`seats`: names typed on one
 	 * phone, or who joined the room), the cards (one per player and three for the centre) and
 	 * the day clock, then the deal.
@@ -24,13 +23,14 @@
 		seats: Snippet;
 		/** Why the game can't start beyond its setup, such as a room that didn't open. */
 		problem?: string;
+		/** What the last game was started with. */
+		last: CardSetup;
 		onstart: (setup: CardTableSetup) => void;
 	}
 
-	let { rules, players, seats, problem: roomProblem, onstart }: Props = $props();
-	const last = oneNight.lastSetup();
-	let cards = $state<Record<string, number>>({ ...last.cards });
-	let clockSeconds = $state(last.clockSeconds ?? 0);
+	let { rules, players, seats, problem: roomProblem, last, onstart }: Props = $props();
+	let cards = $state<Record<string, number>>(untrack(() => ({ ...last.cards })));
+	let clockSeconds = $state(untrack(() => last.clockSeconds ?? 0));
 
 	const setup = $derived<CardSetup>({ players, cards, clockSeconds });
 	const problem = $derived(roomProblem ? undefined : setupProblem(rules, setup));
@@ -59,7 +59,7 @@
 	);
 </script>
 
-<PlayedOn game="one-night" />
+<PlayedOn game={rules.id} />
 {@render seats()}
 <PageSection title={t('one-night.cards')}>
 	{#snippet aside()}<span class="count" data-testid="card-count"

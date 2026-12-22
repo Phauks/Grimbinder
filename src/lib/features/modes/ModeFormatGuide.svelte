@@ -1,14 +1,12 @@
 <script lang="ts">
 	import {
-		ELECTION_EXAMPLE,
-		ELECTION_GUIDE,
-		ELECTION_GUIDE_INTRO,
 		GUIDE_INTRO,
 		GUIDE_SECTIONS,
 		GUIDE_TOP,
 		MINIMAL_EXAMPLE,
 		RULE_GUIDE_SECTIONS,
-		type GuideField
+		type GuideField,
+		type GuideKind
 	} from '#lib/core/modes/format-guide.ts';
 	import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
 	import { officialRuleFiles } from '#lib/core/modes/official-rule-files.ts';
@@ -24,6 +22,7 @@
 	import FileView from '#lib/ui/primitives/FileView.svelte';
 	import { guideText, type GuideFormat } from './guide-export.ts';
 	import { modeLabel } from './labels.ts';
+	import { TABLE_GUIDES } from './table-guides.ts';
 
 	/**
 	 * How to write a mode file, drawn from the format's own guide (core/modes/format-guide.ts),
@@ -54,7 +53,7 @@
 		})),
 		{ id: 'full', label: t('modes.guide.full') },
 		{ id: 'rule-token', label: t('modes.guide.ruleToken') },
-		{ id: 'election', label: t('modes.guide.election') }
+		...TABLE_GUIDES.map((g) => ({ id: g.id, label: t(g.title) }))
 	];
 	// Opens on the overview; on a phone, Back shows the list of sections.
 	let current = $state<string | undefined>('overview');
@@ -89,7 +88,7 @@
 		);
 	}
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
-	const election = JSON.stringify(ELECTION_EXAMPLE, null, 2);
+	const table = $derived(TABLE_GUIDES.find((g) => g.id === current));
 	// A Fabled as a rule file (M103): the Angel, built from the official character data.
 	let angel = $state<string>();
 	$effect(() => {
@@ -131,6 +130,14 @@
 			</tbody>
 		</table>
 	{/if}
+{/snippet}
+
+{#snippet kinds(list: readonly GuideKind[])}
+	{#each list as k (k.kind)}
+		<h4><code>"kind": "{k.kind}"</code></h4>
+		<p>{k.about}</p>
+		{@render fields(k.fields)}
+	{/each}
 {/snippet}
 
 <Dialog bind:open title={t('modes.guide.title')} size="full">
@@ -193,23 +200,24 @@
 						downloadLabel={t('modes.downloadFile')}
 					/>
 				{/if}
-			{:else if current === 'election'}
-				<h3>{t('modes.guide.election')}</h3>
-				{#each ELECTION_GUIDE_INTRO as line (line)}<p>{line}</p>{/each}
-				{#each ELECTION_GUIDE as o (o.path)}
+			{:else if table}
+				<h3>{t(table.title)}</h3>
+				{#each table.intro as line (line)}<p>{line}</p>{/each}
+				{#each table.objects as o (o.path)}
 					<section class="part" data-part={o.path}>
 						<h4><code>{o.path}</code></h4>
 						<p>
 							{o.about}
-							<span class="muted">{o.list ? t('modes.guide.list') : t('modes.guide.object')}</span>
+							<span class="muted">{t(`modes.guide.${o.holds}`)}</span>
 						</p>
-						{@render fields(o.fields, o.path)}
+						{#if o.fields.length}{@render fields(o.fields, o.path)}{/if}
+						{@render kinds(o.kinds)}
 					</section>
 				{/each}
 				<FileView
-					title={t('modes.guide.electionExample')}
-					text={election}
-					fileName="{ELECTION_EXAMPLE.id}.json"
+					title={t(table.exampleTitle)}
+					text={JSON.stringify(table.example, null, 2)}
+					fileName="{table.example.id}.json"
 					copyLabel={t('modes.copyFile')}
 					downloadLabel={t('modes.downloadFile')}
 				/>
@@ -222,11 +230,7 @@
 					</p>
 					<p class="muted">{t('modes.guide.cite')}</p>
 					{@render fields(part.fields)}
-					{#each part.kinds as k (k.kind)}
-						<h4><code>"kind": "{k.kind}"</code></h4>
-						<p>{k.about}</p>
-						{@render fields(k.fields)}
-					{/each}
+					{@render kinds(part.kinds)}
 				</section>
 			{/if}
 		</div>

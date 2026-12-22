@@ -9,10 +9,10 @@
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
-import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
+import type { GameHeader } from '#lib/core/data/ruleset/read.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
-import type { AnyGameFile, ElectionFile, GameFile } from './types.ts';
+import type { AnyGameFile, GameFile, TableFile } from './types.ts';
 
 /** One game a file is written for: a ruleset's id and the version it was checked against. */
 export interface GameVersion {
@@ -100,8 +100,8 @@ export function gameFileRuleset(file: GameFile): Ruleset {
 	};
 }
 
-/** A game of elections of one's own (`ElectionFile`) as the rules play and a room read. */
-export function electionFileRules(file: ElectionFile): ElectionRules {
+/** A game of one's own that the app runs itself, as its rules play and a room reads it. */
+export function tableFileRules<F extends TableFile>(file: F): GameHeader & F['game'] {
 	return { ...headerOf(file), ...file.game };
 }
 
