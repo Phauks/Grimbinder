@@ -72,6 +72,7 @@ export type ErrorCode =
 	| 'unknown-tile'
 	| 'tile-not-in-bag'
 	| 'tile-not-drawn'
+	| 'tile-not-dealt'
 	| 'tile-confirmed'
 	| 'not-dead'
 	| 'invalid-override'

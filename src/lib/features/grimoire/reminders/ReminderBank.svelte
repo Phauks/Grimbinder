@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { BankRun } from './bank-run.ts';
 	import type { Snippet } from 'svelte';
 	import type { Reminder, SeatId } from '#lib/core/model/index.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -62,15 +63,7 @@
 		 * End night, End day, or Run night to pick a stopped walk-through up). Always there, so the
 		 * bank never moves. `hint`: a count; each rise lights it up for a moment.
 		 */
-		run?: {
-			/** Its accessible name, and the shorter words shown. */
-			label: string;
-			text: string;
-			icon: 'bag' | 'day' | 'night' | 'check' | 'forward';
-			disabled: boolean;
-			onclick: () => void;
-			hint?: number;
-		};
+		run?: BankRun;
 		/** Over the bank where the token in hand shows: the board's Execution bar. */
 		children?: Snippet;
 	}
