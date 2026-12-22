@@ -4,7 +4,7 @@ import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { gameDealtTypes, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { isRuleType, joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
@@ -38,7 +38,7 @@ export function playersLine(game: Game, characters: CharacterLookup | undefined)
 export function standardPlayersLine(
 	players: number,
 	travellers?: number,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): string {
 	const joins = joinsTypes(ruleset);
 	const split = splitPlayers(players, joins.length > 0 ? travellers : 0, ruleset);

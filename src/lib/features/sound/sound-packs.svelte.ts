@@ -5,16 +5,24 @@
  */
 import {
 	packMoments,
+	packSoundId,
 	parsePackSoundId,
+	soundVariations,
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
+import { SOUND_MOMENTS, type SoundMoment } from '#lib/core/sound/soundboard.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { deleteSoundPack, readSoundPacks, writeSoundPack } from './sound-pack-store.ts';
 
 class SoundPacks {
 	/** Every pack added on this device, by name; empty until first read. */
 	packs = $state.raw<SoundPack[]>([]);
+	/**
+	 * The pack being tried in the demo game, from its editor: until that board closes, the
+	 * moments play its sounds, and on this device, as no one else is at that table.
+	 */
+	trial = $state<string>();
 	#loading: Promise<void> | undefined;
 
 	/** Reads the packs on this device, once; later calls wait for the same read. */
@@ -37,6 +45,25 @@ class SoundPacks {
 		this.packs = [...this.packs.filter((p) => p.id !== pack.id), pack].sort((a, b) =>
 			a.name.localeCompare(b.name)
 		);
+		this.#keepMoments(pack);
+	}
+
+	/** A moment that played a recording no longer in the pack plays the pack's other for it. */
+	#keepMoments(pack: SoundPack): void {
+		const { momentSounds } = preferences.current;
+		const gone = SOUND_MOMENTS.filter(
+			(moment) =>
+				parsePackSoundId(momentSounds[moment])?.pack === pack.id &&
+				!this.sound(momentSounds[moment])
+		);
+		if (!gone.length) return;
+		const named = packMoments(pack);
+		preferences.update({
+			momentSounds: {
+				...momentSounds,
+				...Object.fromEntries(gone.map((moment) => [moment, named[moment] ?? 'none']))
+			}
+		});
 	}
 
 	async remove(id: string): Promise<void> {
@@ -54,6 +81,18 @@ class SoundPacks {
 		const pack = named && this.pack(named.pack);
 		const sound = pack?.sounds.find((s) => s.id === named?.sound);
 		return pack && sound ? { pack, sound } : undefined;
+	}
+
+	/**
+	 * One of the pack's recordings of `moment`, when `id` is one of them; any other sound is
+	 * itself. `roll` (0 to 1) picks which, so devices given the same one play the same.
+	 */
+	variation(id: string, moment: SoundMoment, roll = Math.random()): string {
+		const found = this.sound(id);
+		if (!found) return id;
+		const all = soundVariations(found.pack, found.sound.id, moment);
+		const picked = all[Math.min(all.length - 1, Math.floor(roll * all.length))];
+		return packSoundId(found.pack.id, picked.id);
 	}
 
 	/** Puts each of the pack's sounds on the moment it names; other moments keep theirs. */

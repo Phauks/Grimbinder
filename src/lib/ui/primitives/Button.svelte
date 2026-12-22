@@ -12,7 +12,10 @@
 		 * https address, which opens in a new tab.
 		 */
 		href?: ResolvedPathname | `https://${string}`;
-		/** `accent` is the one main action in a group (e.g. Refresh). */
+		/**
+		 * `solid`, `accent` and `danger` are raised keys; `quiet` is an outline (Trevor, 2026-12-22).
+		 * `accent` is the one main action in a group (e.g. Refresh).
+		 */
 		/**
 		 * `danger` marks a destructive action: a red fill, with the text colour of every other
 		 * button (Trevor, 2026-10-16; 2026-10-22: red text on a dark menu was hard to read).
@@ -78,7 +81,6 @@
 		/* An edge on every surface, so no button blends into what's behind it. */
 		box-shadow: var(--button-ring);
 		font: var(--button-font);
-		letter-spacing: 0.04em;
 		text-decoration: none;
 		cursor: pointer;
 	}
@@ -103,22 +105,29 @@
 		font-family: var(--font-control);
 		text-align: left;
 	}
-	.button[data-variant='danger'] {
-		background: var(--danger);
-		box-shadow: inset 0 0 0 1px var(--danger-edge);
+	.button:is([data-variant='solid'], [data-variant='accent'], [data-variant='danger']) {
+		--button-key: var(--button);
+		--button-key-edge: var(--button-edge);
+		--button-key-shade: var(--button-shade);
+		background: var(--button-key);
+		box-shadow:
+			var(--button-shine),
+			inset 0 0 0 1px var(--button-key-edge),
+			0 var(--button-lip) 0 var(--button-key-shade);
 	}
-	.button:hover {
-		filter: brightness(1.15);
+	.button[data-variant='danger'] {
+		--button-key: var(--danger);
+		--button-key-edge: var(--danger-edge);
+		--button-key-shade: var(--danger-shade);
 	}
 	.button[data-variant='accent'] {
-		background: var(--accent);
+		--button-key: var(--accent);
+		--button-key-edge: var(--accent-edge);
+		--button-key-shade: var(--accent-shade);
 		color: var(--on-accent);
-		box-shadow: inset 0 0 0 1px var(--accent-edge);
 	}
-	/* A switch (aria-pressed), when on: as the icon button's (IconButton.svelte). */
-	.button[aria-pressed='true'] {
-		background: var(--surface-selected);
-		box-shadow: inset 0 0 0 2px var(--accent);
+	.button:hover {
+		filter: brightness(1.1);
 	}
 	.button[data-variant='quiet']:hover {
 		filter: none;
@@ -126,12 +135,28 @@
 		   theme (Trevor, 2026-10-18: a hovered Cancel was hard to read on a sheet). */
 		background: var(--surface-hover);
 	}
-	.button:disabled {
-		cursor: default;
-		opacity: 0.5;
-		filter: none;
-	}
+	/* Down by its lip while pressed. */
 	.button:active {
-		transform: translateY(1px);
+		transform: translateY(var(--button-lip));
+	}
+	.button:is([data-variant='solid'], [data-variant='accent'], [data-variant='danger']):active {
+		box-shadow:
+			var(--button-sunk),
+			inset 0 0 0 1px var(--button-key-edge);
+	}
+	/* A switch (aria-pressed), when on: it stays down, as the icon button's (IconButton.svelte). */
+	.button.button[aria-pressed='true'] {
+		background: var(--surface-selected);
+		color: var(--heading);
+		box-shadow: var(--button-sunk), var(--button-ring);
+	}
+	/* Nothing to press: the outline alone, flat, so it never reads as the main action. */
+	.button.button:disabled {
+		background: none;
+		color: var(--on-surface-muted);
+		box-shadow: inset 0 0 0 1px var(--border);
+		cursor: default;
+		filter: none;
+		transform: none;
 	}
 </style>

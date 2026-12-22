@@ -1,0 +1,62 @@
+/**
+ * The nightly job that ends what is kept with a name or a person behind it (Trevor,
+ * 2026-12-22, from the GDPR review; the privacy page says the same times): closed reports a
+ * year after they closed, the admins' game history after two years, and accounts nobody used
+ * for two years, after an email. An account with items in the Workshop stays, because other
+ * people use them, and so does one that is paid for.
+ */
+import { SITE_URL } from '../src/lib/core/brand.ts';
+import { sweptTonight, unusedStep } from '../src/lib/features/account/unused-accounts.ts';
+import { unusedAccountEmail, emailSender } from './account/email.ts';
+import { directoryStub, userStub } from './account/objects.ts';
+import { deleteAccount, type Env } from './account/routes.ts';
+import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
+import { gameLedger } from './game-ledger.ts';
+import { paymentProviders } from './payments/providers.ts';
+import { reportBox } from './report-box.ts';
+import { workshop } from './workshop.ts';
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+
+export async function endOldData(env: Env, now: number): Promise<void> {
+	const jobs: [string, Promise<unknown> | undefined][] = [
+		['reports', reportBox(env).dropClosed(now - YEAR_MS)],
+		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
+		['accounts', endUnusedAccounts(env, now)]
+	];
+	const done = await Promise.allSettled(jobs.map(([, job]) => job));
+	done.forEach((job, i) => {
+		if (job.status === 'rejected') console.error(`Time limit: ${jobs[i][0]}`, job.reason);
+	});
+}
+
+async function endUnusedAccounts(env: Env, now: number): Promise<void> {
+	const ids = (await directoryStub(env)?.ids()) ?? [];
+	for (const id of ids.filter((each) => sweptTonight(each, now))) {
+		try {
+			await endUnusedAccount(env, id, now);
+		} catch (e) {
+			// The next round tries again; one account's trouble doesn't stop the others.
+			console.error('Time limit: an account', e);
+		}
+	}
+}
+
+async function endUnusedAccount(env: Env, id: string, now: number): Promise<void> {
+	const user = userStub(env, id);
+	const profile = await user.profile();
+	if (!profile) return;
+	const step = unusedStep(await user.use(now), now);
+	if (step === 'keep' || (await workshop(env)?.mine(id))?.published.length) return;
+	const site = new URL(SITE_URL);
+	const paid = await currentSubscriptions(paymentProviders(env, site), user, now);
+	if (paid.some((each) => pays(each, now))) return;
+	if (step === 'delete') {
+		// Left as it is when its subscription can't be ended: the next round tries again.
+		await deleteAccount(env, site, id);
+		return;
+	}
+	// Marked only once the email went out: an account is never deleted without it.
+	await emailSender(env, site).send(unusedAccountEmail(profile.email));
+	await user.warned(now);
+}

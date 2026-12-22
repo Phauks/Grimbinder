@@ -1,9 +1,10 @@
 /**
  * Every ruleset the app plays, and which one a script plays. A script names its game in its
- * `_meta` (`ruleset`, an app extension); one that names none is Blood on the Clocktower.
+ * `_meta` (`ruleset`, an app extension); one that names none plays the main game (`main-game.ts`).
  */
 import { BOTC } from './botc.ts';
 import { MAFIA } from './mafia.ts';
+import { MAIN_GAME } from './main-game.ts';
 import { readGame } from './read.ts';
 import type { Ruleset } from './types.ts';
 import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
@@ -26,7 +27,7 @@ export function rulesetById(id: string): Ruleset | undefined {
 
 /**
  * The game a script's `_meta.ruleset` names, when the app plays it; anything else is ignored
- * with a warning, and the script plays Blood on the Clocktower.
+ * with a warning, and the script plays the main game.
  */
 export function readRuleset(raw: unknown, warn: (message: string) => void): string | undefined {
 	if (raw === undefined) return undefined;
@@ -54,13 +55,13 @@ export function readScriptGame(
 
 /**
  * The ruleset a script plays: the whole game it carries (`meta.game`, a game changed by a mode
- * or one of one's own), else the bundled game its `meta.ruleset` names, else Blood on the
- * Clocktower.
+ * or one of one's own), else the bundled game its `meta.ruleset` names, else the app's
+ * main game.
  */
 export function rulesetOf(
 	script: { meta?: { ruleset?: string; game?: Ruleset } } | undefined
 ): Ruleset {
 	if (script?.meta?.game) return script.meta.game;
 	const id = script?.meta?.ruleset;
-	return (id && RULESETS[id]) || BOTC;
+	return (id && RULESETS[id]) || MAIN_GAME;
 }

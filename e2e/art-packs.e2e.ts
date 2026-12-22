@@ -2,7 +2,7 @@ import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
-import { liveRoom, signedIn } from './friends.ts';
+import { adult, liveRoom, signedIn } from './friends.ts';
 import { openPane } from './players.ts';
 
 // Trevor (2026-12-17): "allow loading art packs separate from games, so that players can use
@@ -148,6 +148,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 }) => {
 	test.slow();
 	const host = await signedIn(browser, 'inker');
+	await adult(host.page);
 	await host.page.goto('/');
 	await addPack(host.page, 'Inked Own');
 	await host.page.keyboard.press('Escape');
@@ -164,6 +165,7 @@ test("a game with the Storyteller's own pack is marked, inspected and trusted be
 
 	// Marked in the lobby, and listed under Needs as not on the Workshop.
 	const visitor = await signedIn(browser, 'looker');
+	await adult(visitor.page);
 	const page = visitor.page;
 	await page.goto('/join#public');
 	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
