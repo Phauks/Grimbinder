@@ -700,6 +700,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 							scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, 1.5)
 						}));
 						await sender.setParameters(parameters);
+						if (pc !== this.#pc) return;
 						this.#encoderProfileReduced = true;
 						return;
 					}
