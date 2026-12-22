@@ -568,9 +568,16 @@ async function drop(
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
 	const publication = state.pubs[speaker];
+	if (refreshCodec) {
+		for (const socket of voiceSockets(host.ctx)) {
+			if (socket.speaker !== speaker) continue;
+			const attachment = socket.ws.deserializeAttachment() as Attachment | null;
+			if (attachment) socket.ws.serializeAttachment({ ...attachment, voice: false } satisfies Attachment);
+		}
+		delete state.codecCapabilities?.[speaker];
+	}
 	if (!publication) {
 		if (refreshCodec) {
-			delete state.codecCapabilities?.[speaker];
 			await host.ctx.storage.put(SFU_KEY, state);
 			await refreshRoomCodec(host.ctx);
 		}
@@ -587,7 +594,6 @@ async function drop(
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
-	if (refreshCodec) delete state.codecCapabilities?.[speaker];
 	delete state.spotlight?.[speaker];
 	delete state.unseen?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
@@ -741,14 +747,20 @@ async function voiceStep(
 					...codecState.codecCapabilities,
 					[speaker]: advertised
 				};
-				const participants: VideoCodecParticipant[] = Object.keys(codecState.pubs).map((member) => {
+				const participants: VideoCodecParticipant[] = voiceSockets(ctx).map(({ speaker: member }) => {
 					const capabilities = codecState.codecCapabilities?.[member] ?? {
 						send: ['vp8'] as VideoCodec[],
 						receive: ['vp8'] as VideoCodec[]
 					};
-					return { send: capabilities.send, receive: capabilities.receive };
+					const sendsVideo = (codecState.pubs[member]?.tracks ?? []).some(
+						(track) => track.kind === 'video'
+					);
+					return {
+						send: capabilities.send,
+						receive: capabilities.receive,
+						sendsVideo
+					};
 				});
-				participants.push({ send: advertised.send, receive: advertised.receive });
 				const selected = selectRoomVideoCodec(participants) ?? 'vp8';
 				const codecChanged = codecState.roomCodec !== selected;
 				codecState.roomCodec = selected;
