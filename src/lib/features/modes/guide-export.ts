@@ -1,4 +1,7 @@
 import {
+	ELECTION_EXAMPLE,
+	ELECTION_GUIDE,
+	ELECTION_GUIDE_INTRO,
 	GAME_MODE_FORMAT,
 	GAME_MODE_REVISION,
 	GUIDE_INTRO,
@@ -78,5 +81,14 @@ export function guideText(format: GuideFormat): string {
 	}
 	heading(2, t('modes.guide.full'));
 	block(gameModeById('whale-buffet'));
+	heading(2, t('modes.guide.election'));
+	for (const line of ELECTION_GUIDE_INTRO) out.push(line, '');
+	for (const o of ELECTION_GUIDE) {
+		heading(3, code(o.path));
+		out.push(`${o.about} ${o.list ? t('modes.guide.list') : t('modes.guide.object')}`, '');
+		fields(o.fields);
+	}
+	heading(3, t('modes.guide.electionExample'));
+	block(ELECTION_EXAMPLE);
 	return out.join('\n').trimEnd() + '\n';
 }

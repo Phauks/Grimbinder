@@ -178,6 +178,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
+	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:*-game:v1': {
 		home: 'device',

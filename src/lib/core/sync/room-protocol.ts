@@ -36,6 +36,7 @@ import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type { NominationVote, NominationVoteView, VoteCounting } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
+import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -131,6 +132,9 @@ export type ClientMessage =
 	| { type: 'raise-hand'; voteId: string; up: boolean }
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
+	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
+	| LobbyHostMessage
+	| LobbyPlayerMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -330,6 +334,7 @@ export interface HostView {
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
 	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
+	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
@@ -408,6 +413,7 @@ export interface PlayerView {
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
+	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
@@ -492,8 +498,13 @@ export type ServerMessage =
 	| { type: 'transfer-denied' }
 	/** To the device that took over: the room is its now, with the game when it came along. */
 	| { type: 'transferred'; grimoire?: SharedGrimoire }
-	/** To the Storyteller's old device: another device took the room over. */
-	| { type: 'handed-over' }
+	/**
+	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
+	 * room became its Storyteller, so this device stays in it as one of its people.
+	 */
+	| { type: 'handed-over'; lobby?: true }
+	/** To the phone that asked to become the Storyteller: the room is its now, or it is not. */
+	| { type: 'lobby-yours'; yours: boolean }
 	/**
 	 * To a friend's phone in the room: the Storyteller handed it the room (plan F14), so it
 	 * opens Room transfer with no code to type. Older apps ignore it.
