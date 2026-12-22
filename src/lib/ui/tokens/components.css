@@ -32,6 +32,17 @@
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
 	--button-ring: inset 0 0 0 1px var(--button-edge);
+	/*
+	 * A filled button is a key that stands up from the table (Trevor, 2026-12-22): light along its
+	 * top, its edge, and a lip of its own colour in shadow.
+	 * Pressed, or a switch that is on, it sinks by the lip's height.
+	 */
+	--button-lip: calc(0.1875 * var(--u));
+	--button-shade: color-mix(in srgb, var(--button) 50%, black);
+	--accent-shade: color-mix(in srgb, var(--accent) 50%, black);
+	--danger-shade: color-mix(in srgb, var(--danger) 50%, black);
+	--button-shine: inset 0 calc(0.0625 * var(--u)) 0 rgb(255 255 255 / 0.22);
+	--button-sunk: inset 0 calc(0.125 * var(--u)) calc(0.25 * var(--u)) rgb(0 0 0 / 0.4);
 	/* The same edge as a border, for drop-downs and pickers that look like fields. */
 	--control-border: 1px solid var(--button-edge);
 	--button-font: var(--font-control-weight) 0.95rem / 1.1 var(--font-control);
@@ -140,6 +151,7 @@
 	--print-ink: black;
 	--print-muted: dimgray;
 	--print-rule: silver;
+	--print-accent: rgb(107 74 16);
 
 	/* The chosen player count's column in the setup sheet table: the page colour on a heading
 	   fill, a pair every theme and paper keeps at 4.5:1 (TEXT_PAIRS). --on-sheet was dark ink on

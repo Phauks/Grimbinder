@@ -106,7 +106,10 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 		}
 	});
 	game.alignments.forEach((alignment, i) => {
-		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
+		if (alignment.win.length === 0 && !alignment.winsAlone)
+			add(`alignments[${i}].win`, 'no way to win');
+		if (alignment.win.length > 0 && alignment.winsAlone)
+			add(`alignments[${i}].winsAlone`, 'its players win on their own, so `win` stays empty');
 	});
 	// The engine plays one night and one day each round, either first (Trevor, 2026-12-18: a
 	// list of named phases), or one day alone (Trevor, 2026-12-22: rounds with no night).

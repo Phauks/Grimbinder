@@ -16,6 +16,8 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
+		| '/workshop/categories'
+		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
 		| '/build-script'
@@ -85,6 +87,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
+			{
+				id: 'categories',
+				path: '/workshop/categories',
+				label: 'shell.navCategories',
+				icon: 'categories'
+			},
+			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
