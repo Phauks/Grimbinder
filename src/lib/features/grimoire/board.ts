@@ -255,6 +255,11 @@ export function warningText(warning: EngineWarning): string | undefined {
 				? `That player (${slot(id)}) may not nominate again this game.`
 				: 'That player may not nominate again this game.';
 		}
+		// A reminder keeps them out of the day (`keepsFrom`).
+		case 'kept-from-nominating':
+			return 'That player may not nominate today.';
+		case 'kept-from-nominated':
+			return 'That player may not be nominated today.';
 		case 'dead-nominator':
 			return 'Dead players may not nominate.';
 		case 'not-in-play':

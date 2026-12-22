@@ -75,6 +75,11 @@ export interface NightOrderInput {
 	/** The official characters by id, to place a homebrew one beside those most like it. */
 	official?: ReadonlyMap<CharacterId, Character>;
 	/**
+	 * The game's own characters, in play or not: a step placed after one that isn't in play goes
+	 * where that one's would be.
+	 */
+	gameCharacters?: readonly Character[];
+	/**
 	 * Every character on the sheet at once (the Reference), not a game: no character's rules
 	 * leave a step out (Tor's missing evil info).
 	 */
@@ -401,7 +406,7 @@ function placeByAbility(
 function standardOrder(input: NightOrderInput, wanted: readonly Character[], markers: string[]) {
 	const { night, sheet } = input;
 	const list = night === 'first' ? sheet.firstNight : sheet.otherNight;
-	const known = [...(input.official?.values() ?? []), ...wanted];
+	const known = [...(input.official?.values() ?? []), ...wanted, ...(input.gameCharacters ?? [])];
 	const positions = sheetPositions(sheetWithOwnPlaces(list, night, known));
 	const dawnPos = positions.get('dawn') ?? Infinity;
 	// A game's own team info step, which TPI's sheet doesn't list, goes where Minion info does.
