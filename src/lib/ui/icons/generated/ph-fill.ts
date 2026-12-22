@@ -118,6 +118,7 @@ import ph_gear_six_fill from '~icons/ph/gear-six-fill';
 import ph_ghost_fill from '~icons/ph/ghost-fill';
 import ph_git_diff_fill from '~icons/ph/git-diff-fill';
 import ph_globe_fill from '~icons/ph/globe-fill';
+import ph_grid_four_fill from '~icons/ph/grid-four-fill';
 import ph_hammer_fill from '~icons/ph/hammer-fill';
 import ph_hand_arrow_up_fill from '~icons/ph/hand-arrow-up-fill';
 import ph_hand_coins_fill from '~icons/ph/hand-coins-fill';
@@ -238,6 +239,7 @@ import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
 import ph_squares_four_fill from '~icons/ph/squares-four-fill';
+import ph_stack_fill from '~icons/ph/stack-fill';
 import ph_stamp_fill from '~icons/ph/stamp-fill';
 import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
@@ -406,6 +408,7 @@ const icons: IconMap = {
 	'ph:ghost-fill': ph_ghost_fill,
 	'ph:git-diff-fill': ph_git_diff_fill,
 	'ph:globe-fill': ph_globe_fill,
+	'ph:grid-four-fill': ph_grid_four_fill,
 	'ph:hammer-fill': ph_hammer_fill,
 	'ph:hand-arrow-up-fill': ph_hand_arrow_up_fill,
 	'ph:hand-coins-fill': ph_hand_coins_fill,
@@ -526,6 +529,7 @@ const icons: IconMap = {
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
 	'ph:squares-four-fill': ph_squares_four_fill,
+	'ph:stack-fill': ph_stack_fill,
 	'ph:stamp-fill': ph_stamp_fill,
 	'ph:star-fill': ph_star_fill,
 	'ph:star-half-fill': ph_star_half_fill,

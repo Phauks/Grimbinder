@@ -16,8 +16,16 @@ import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
+import { isItemId } from './item-id.ts';
 import { plainText } from './plain-text.ts';
 import type { WorkshopIssues } from './workshop-issues.ts';
+import {
+	readName,
+	type WorkshopInvitation,
+	type WorkshopPerson,
+	type WorkshopRole
+} from './workshop-people.ts';
 import type { WorkshopReviews } from './workshop-reviews.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
@@ -55,6 +63,7 @@ export const WORKSHOP_TAGS = {
 	],
 	character: ['Beginner friendly', 'Chaotic', 'Information heavy'],
 	collection: [],
+	bundle: ['Beginner friendly', 'Big groups', 'Small groups', 'Short games'],
 	'art-pack': ['Pixel art', 'Painted', 'Simple'],
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
@@ -76,6 +85,8 @@ export const MAX_ABOUT = 2000;
 export const MAX_NOTES = 500;
 export const MAX_TAGS = 4;
 export const MAX_NEEDS = 20;
+/** The most items a `kind` item may need: a collection needs everything it holds. */
+export const maxNeeds = (kind: WorkshopKind): number => KIND_RULES[kind].maxNeeds ?? MAX_NEEDS;
 /** The largest file one version may hold, in characters of JSON. */
 export const MAX_FILE = 512_000;
 /**
@@ -95,14 +106,10 @@ export const MAX_ITEMS_PER_AUTHOR = 100;
 /** Versions whose files are kept; older ones keep their notes only. */
 export const KEPT_FILES = 10;
 
-/** An item id: lower-case letters and digits, made by the Workshop. */
-const ITEM_ID = /^[a-z0-9]{10}$/;
 /** A game's id, as rulesets and game files write it, or a Workshop game's item id. */
 const GAME_ID = /^[a-z0-9-]{1,60}$/;
 
-export function isItemId(value: unknown): value is string {
-	return typeof value === 'string' && ITEM_ID.test(value);
-}
+export { isItemId };
 
 /** Players an item suits, when it says. */
 export interface WorkshopPlayers {
@@ -139,6 +146,8 @@ export interface WorkshopPublish {
 /** What Publish sends: the item and the checksum of what it carries (`workshopChecksum`). */
 export interface WorkshopPublishRequest extends WorkshopPublish {
 	checksum: string;
+	/** A new item goes up as this team, which the account is on; as the account when left out. */
+	as?: string;
 }
 
 /** One item, as Search lists it. */
@@ -164,7 +173,7 @@ export interface WorkshopItem {
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
-	 * How many characters a collection holds, an art pack pictures, a set achievements or cards, or
+	 * How many characters a Character Collection holds, a collection items, an art pack pictures, a set achievements or cards, or
 	 * a sound pack sounds.
 	 */
 	count?: number;
@@ -180,6 +189,8 @@ export interface WorkshopVersion {
 	notes: string;
 	/** Its file is still kept, so it can be downloaded. */
 	kept: boolean;
+	/** Who published it: the owner or someone who works on the item. Unset on older versions. */
+	by?: string;
 	/** The checksum of its file and tests (`workshopChecksum`), while they are kept. */
 	checksum?: string;
 }
@@ -193,11 +204,13 @@ export interface WorkshopPage {
 	needs: WorkshopItem[];
 	/** The signed-in account has it among their favourites. */
 	favourite: boolean;
-	/** The signed-in account published it. */
-	mine: boolean;
+	/** What the signed-in account is to it; left out for anyone who doesn't work on it. */
+	role?: WorkshopRole;
+	/** Its collaborators; those who haven't accepted yet only for whoever may invite. */
+	people: WorkshopPerson[];
 	reviews: WorkshopReviews;
 	issues: WorkshopIssues;
-	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
+	/** An admin hid it after a report: only who works on it and admins see its page, and nobody can download it. */
 	hidden: boolean;
 }
 
@@ -223,10 +236,17 @@ export interface WorkshopDownload {
 	checksum: string;
 }
 
-/** `GET /api/workshop/mine`: what the signed-in account published and favourited. */
+/** `GET /api/workshop/mine`: what the signed-in account published, works on and favourited. */
 export interface WorkshopMine {
 	published: WorkshopItem[];
+	/** Other accounts' items it works on, as a collaborator or on their team. */
+	shared: WorkshopItem[];
 	favourites: string[];
+	/** The teams it is on, by username, which it may publish as. */
+	teams: string[];
+	invitations: WorkshopInvitation[];
+	/** Who accepted working on each published item, by item id: whom it can be handed over to. */
+	collaborators: Record<string, string[]>;
 }
 
 export type WorkshopPublishResult =
@@ -240,7 +260,15 @@ export function workshopItemHref(id: string): string {
 
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
 export type WorkshopAction =
-	'download' | 'file' | 'connector' | 'favourite' | 'review' | 'remove-review' | 'remove' | 'hide';
+	| 'download'
+	| 'file'
+	| 'connector'
+	| 'favourite'
+	| 'review'
+	| 'remove-review'
+	| 'people'
+	| 'remove'
+	| 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
 const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
@@ -262,7 +290,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|people|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -295,6 +323,10 @@ interface KindRules {
 	anyGame?: true;
 	/** The largest file a version may hold, when not `MAX_FILE`. */
 	maxChars?: number;
+	/** The most items one may need, when not `MAX_NEEDS`. */
+	maxNeeds?: number;
+	/** Whether the items a version needs suit its file; any do when left out. */
+	needsFit?(needs: readonly string[], file: unknown): boolean;
 }
 
 /** An object with a string `id`: what a game, mode, rule or character file is at least. */
@@ -334,6 +366,17 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
 			),
 		facets: (file) => listed(file.characters)
+	},
+	bundle: {
+		// One published holds something; an empty one stays in the Library.
+		fits: (file) => {
+			const read = readBundleFile(file);
+			return read.ok && read.file.items.length > 0;
+		},
+		facets: (file) => listed(file.items),
+		anyGame: true,
+		maxNeeds: MAX_BUNDLE_ITEMS,
+		needsFit: needsMatchBundle
 	},
 	'art-pack': {
 		// A Workshop pack holds its pictures, so its checksum covers them (security review W2).
@@ -418,7 +461,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	}
 
 	const needs = body.needs;
-	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {
+	if (!Array.isArray(needs) || needs.length > maxNeeds(kind) || !needs.every(isItemId)) {
 		return undefined;
 	}
 	if (new Set(needs).size !== needs.length || (body.id !== undefined && needs.includes(body.id))) {
@@ -428,8 +471,12 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > maxFile(kind)) {
 		return undefined;
 	}
+	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
+	const as = readName(body.as);
+	// Only a new item chooses whose it is; a new version stays its owner's.
+	if (body.as !== undefined && (!as || body.id !== undefined)) return undefined;
 
 	return {
 		...(body.id === undefined ? {} : { id: body.id as string }),
@@ -444,7 +491,8 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		needs: needs as string[],
 		file: body.file,
 		...(body.tests === undefined ? {} : { tests: body.tests }),
-		checksum: body.checksum
+		checksum: body.checksum,
+		...(as ? { as } : {})
 	};
 }
 

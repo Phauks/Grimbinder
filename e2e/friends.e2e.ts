@@ -4,7 +4,18 @@ import { renderSVG } from 'uqr';
 import { aimCamera, qrSrc } from './camera.ts';
 import { toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { befriend, liveRoom, sendRequest, signedIn, unique } from './friends.ts';
+import {
+	befriend,
+	cancelRequest,
+	closeFriendSettings,
+	expectSent,
+	friendSettings,
+	liveRoom,
+	sendRequest,
+	signedIn,
+	unique,
+	waiting
+} from './friends.ts';
 import { theMenu } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
@@ -35,7 +46,10 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 	const bob = await signedIn(browser, 'bob');
 
 	await openFriends(ann.page);
-	await expect(ann.page.getByTestId('friends-username')).toHaveText(ann.username);
+	await expect((await friendSettings(ann.page)).getByTestId('friends-username')).toHaveText(
+		ann.username
+	);
+	await closeFriendSettings(ann.page);
 	await expect(ann.page.getByTestId('friend-list-none')).toHaveText('None');
 
 	// A name nobody holds, and Ann's own, are refused in the dialog.
@@ -49,21 +63,21 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 	// Usernames ignore case.
 	dialog = await sendRequest(ann.page, bob.username.toUpperCase());
 	await expect(dialog).toBeHidden();
-	await expect(ann.page.getByTestId('friend-outgoing')).toContainText(bob.username);
+	await expectSent(ann.page, bob.username);
 
 	// Bob sees the request, counted beside Friends in the menu, and accepts it.
 	await bob.page.goto('/');
 	await expect((await theMenu(bob.page)).getByTestId('friend-requests-count')).toHaveText('1');
 	await bob.page.goto('/friends');
-	const incoming = bob.page.getByTestId('friend-incoming');
+	const incoming = waiting(bob.page);
 	await expect(incoming).toContainText(ann.username);
 	await incoming.getByRole('button', { name: 'Accept' }).tap();
 	await expect(bob.page.getByTestId('friend-list')).toContainText(ann.username);
-	await expect(bob.page.getByTestId('friend-incoming-none')).toBeVisible();
+	await expect(bob.page.getByTestId('friend-waiting-none')).toBeVisible();
 
 	await ann.page.reload();
 	await expect(ann.page.getByTestId('friend-list')).toContainText(bob.username);
-	await expect(ann.page.getByTestId('friend-outgoing-none')).toBeVisible();
+	await expectSent(ann.page);
 
 	// Removing ends it on both sides.
 	await ann.page
@@ -80,24 +94,24 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 	await expect(bob.page.getByTestId('friend-list-none')).toBeVisible();
 });
 
-// The scripts sent to someone load after the page shows; the line that said so was shorter than
-// "None", so Add friend moved as it was tapped and the tap did nothing.
-test('Add friend stays where it is while the lists above it load', async ({ browser }) => {
+// The lists fill in one step, so a row never moves from under a finger as a later answer
+// arrives above it; a failed answer for sent scripts doesn't keep friends from showing.
+test('Friends shows its lists together, whether or not sent scripts load', async ({ browser }) => {
 	const { page } = await signedIn(browser, 'ann');
 	let answer = () => {};
 	const held = new Promise<void>((resolve) => (answer = resolve));
 	await page.route(`**${FRIEND_SCRIPTS_API}`, async (route) => {
 		await held;
-		await route.continue();
+		await route.abort();
 	});
+	const loaded = page.waitForResponse((response) => response.url().endsWith('/api/friends'));
 	await page.goto('/friends');
-	await expect(page.getByTestId('friend-list-none')).toBeVisible();
-	await expect(page.getByTestId('friend-scripts-none')).toHaveCount(0);
-	const add = page.getByRole('button', { name: 'Add friend' });
-	const top = (await add.boundingBox())!.y;
+	await loaded;
+	await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('Loading');
+	await expect(page.getByTestId('friend-list-none')).toHaveCount(0);
 	answer();
-	await expect(page.getByTestId('friend-scripts-none')).toBeVisible();
-	expect((await add.boundingBox())!.y).toBe(top);
+	await expect(page.getByTestId('friend-waiting-none')).toBeVisible();
+	await expect(page.getByTestId('friend-list-none')).toBeVisible();
 	await page.context().close();
 });
 
@@ -108,30 +122,32 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	// Bob asks; Ann blocks him from the request.
 	await bob.page.goto('/friends');
 	await sendRequest(bob.page, ann.username);
-	await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(bob.page, ann.username);
 	await ann.page.goto('/friends');
-	const incoming = ann.page.getByTestId('friend-incoming');
-	await incoming.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
+	// Bob's name opens his profile, whose ⋯ has Block.
+	await waiting(ann.page).getByRole('link', { name: bob.username }).tap();
+	await expect(ann.page).toHaveURL(new RegExp(`/u/${bob.username}$`));
+	await ann.page.getByRole('button', { name: 'More actions' }).tap();
 	await ann.page.getByRole('menuitem', { name: 'Block' }).tap();
 	await ann.page
 		.getByRole('alertdialog', { name: `Block ${bob.username}?` })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
-	await expect(ann.page.getByTestId('friend-blocked')).toContainText(bob.username);
-	await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+	await ann.page.goto('/friends');
+	await expect(ann.page.getByTestId('friend-waiting-none')).toBeVisible();
+	const blocked = (await friendSettings(ann.page)).getByTestId('friend-blocked');
+	await expect(blocked).toContainText(bob.username);
 
 	// Bob is not told: asking again still reads as sent, and never reaches Ann.
-	await bob.page
-		.getByTestId('friend-outgoing')
-		.getByRole('button', { name: 'Cancel request' })
-		.tap();
+	await cancelRequest(bob.page);
 	await sendRequest(bob.page, ann.username);
-	await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(bob.page, ann.username);
 	await ann.page.reload();
-	await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+	await expect(ann.page.getByTestId('friend-waiting-none')).toBeVisible();
 
 	// Unblocked, then hidden from search: Bob can't find her by name.
-	await ann.page.getByTestId('friend-blocked').getByRole('button', { name: 'Unblock' }).tap();
+	await friendSettings(ann.page);
+	await blocked.getByRole('button', { name: 'Unblock' }).tap();
 	await expect(ann.page.getByTestId('friend-blocked-none')).toBeVisible();
 	const findable = ann.page.getByRole('checkbox', {
 		name: 'Let people find me by username',
@@ -140,10 +156,7 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	await expect(findable).toBeChecked();
 	await ann.page.getByText('Let people find me by username', { exact: true }).tap();
 	await expect(findable).not.toBeChecked();
-	await bob.page
-		.getByTestId('friend-outgoing')
-		.getByRole('button', { name: 'Cancel request' })
-		.tap();
+	await cancelRequest(bob.page);
 	const dialog = await sendRequest(bob.page, ann.username);
 	await expect(dialog.getByRole('status')).toHaveText('No one can be found with that username.');
 });
@@ -158,21 +171,19 @@ test(
 		const bob = await signedIn(browser, 'bob');
 		await bob.page.goto('/friends');
 		await sendRequest(bob.page, ann.username);
-		await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+		await expectSent(bob.page, ann.username);
 		await ann.page.goto('/friends');
-		const incoming = ann.page.getByTestId('friend-incoming');
+		const incoming = waiting(ann.page);
 		await incoming.getByRole('button', { name: 'Decline' }).tap();
-		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+		await expect(ann.page.getByTestId('friend-waiting-none')).toBeVisible();
 
 		// Bob isn't told, and asking again, or cancelling and asking, never reaches Ann.
 		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
-		const sent = bob.page.getByTestId('friend-outgoing');
-		await sent.getByRole('button', { name: 'Cancel request' }).tap();
-		await expect(bob.page.getByTestId('friend-outgoing-none')).toBeVisible();
+		await cancelRequest(bob.page);
 		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
-		await expect(sent).toContainText(ann.username);
+		await expectSent(bob.page, ann.username);
 		await ann.page.reload();
-		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+		await expect(ann.page.getByTestId('friend-waiting-none')).toBeVisible();
 		// Ann's download says whom she declined; Bob's doesn't say that he was.
 		const declinedBy = (page: Page) =>
 			page.evaluate(async () =>
@@ -222,6 +233,8 @@ test('a friend code, scanned or opened, fills in Add friend', async ({ browser }
 
 	// Ann's own code: a link with her username in the hash, her Profile avatar in the middle.
 	await ann.page.goto('/friends');
+	await ann.page.getByRole('button', { name: 'Your friend code' }).tap();
+	const code = ann.page.getByRole('dialog', { name: 'Your friend code' });
 	const link = ann.page.getByRole('textbox', { name: 'Link' });
 	await expect(link).toHaveValue(new RegExp(`/friends#friend=${ann.username}$`));
 	await expect(ann.page.getByRole('img', { name: 'QR code to add you as a friend' })).toBeVisible();
@@ -236,7 +249,7 @@ test('a friend code, scanned or opened, fills in Add friend', async ({ browser }
 	await dialog.getByRole('button', { name: 'Scan a code' }).tap();
 	await expect(dialog.getByLabel('Username', { exact: true })).toHaveValue(ann.username);
 	await dialog.getByRole('button', { name: 'Send request' }).tap();
-	await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(bob.page, ann.username);
 
 	// Opened as a link (the phone's own camera app), it opens Add friend the same way.
 	await bob.page.goto(`/friends#friend=${ann.username}`);
@@ -245,7 +258,14 @@ test('a friend code, scanned or opened, fills in Add friend', async ({ browser }
 	).toHaveValue(ann.username);
 
 	// Hidden from search, Ann has no code to show.
+	await code.getByRole('button', { name: 'Close' }).tap();
+	await friendSettings(ann.page);
 	await ann.page.getByText('Let people find me by username', { exact: true }).tap();
+	await expect(
+		ann.page.getByRole('checkbox', { name: 'Let people find me by username' })
+	).not.toBeChecked();
+	await closeFriendSettings(ann.page);
+	await ann.page.getByRole('button', { name: 'Your friend code' }).tap();
 	await expect(ann.page.getByText('Finding you by username is off.')).toBeVisible();
 });
 
@@ -274,11 +294,11 @@ test('a friend code opened with no account signs in on Friends, then fills in Ad
 	const dialog = page.getByRole('dialog', { name: 'Add friend' });
 	await expect(dialog.getByLabel('Username', { exact: true })).toHaveValue(ann.username);
 	await dialog.getByRole('button', { name: 'Send request' }).tap();
-	await expect(page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(page, ann.username);
 
 	// Sent, it no longer waits: Friends opens plainly next time.
 	await page.reload();
-	await expect(page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(page, ann.username);
 	await expect(page.getByRole('dialog', { name: 'Add friend' })).toHaveCount(0);
 });
 
@@ -335,7 +355,7 @@ test('a player in a live game is added from their profile', async ({ browser }) 
 	await expect(own).toHaveAttribute('data-state', 'self');
 	await expect(own).toHaveAccessibleName('You');
 	await bob.page.goto('/friends');
-	await expect(bob.page.getByTestId('friend-incoming')).toContainText(ann.username);
+	await expect(waiting(bob.page)).toContainText(ann.username);
 });
 
 test('a player adds the Storyteller from Game info', async ({ browser }) => {
@@ -373,7 +393,7 @@ test('a player adds the Storyteller from Game info', async ({ browser }) => {
 	await expect(add).toHaveAttribute('data-state', 'requested');
 
 	await ann.page.goto('/friends');
-	await expect(ann.page.getByTestId('friend-incoming')).toContainText(bob.username);
+	await expect(waiting(ann.page)).toContainText(bob.username);
 });
 
 test('people from a finished game are on Recent players, with Add friend', async ({ browser }) => {
@@ -418,7 +438,7 @@ test('people from a finished game are on Recent players, with Add friend', async
 
 	// Ann has Bob on hers, and his request waiting.
 	await ann.page.goto('/friends');
-	await expect(ann.page.getByTestId('friend-incoming')).toContainText(bob.username);
+	await expect(waiting(ann.page)).toContainText(bob.username);
 	await expect(ann.page.getByTestId('friend-recent')).toContainText(bob.username);
 	await expect(ann.page.getByTestId('friend-recent').getByTestId('player-badge')).toHaveText('Bob');
 
@@ -426,7 +446,8 @@ test('people from a finished game are on Recent players, with Add friend', async
 	await ann.page.goto(`/u/${bob.username}`);
 	await expect(ann.page.getByTestId('profile-games')).toHaveText('Games played: 1');
 	// Its Report goes to the site's admins (Trevor, 2026-12-22).
-	await ann.page.getByRole('button', { name: 'Report', exact: true }).tap();
+	await ann.page.getByRole('button', { name: 'More actions' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
 	await expect(
 		ann.page
 			.getByRole('dialog', { name: 'Report', exact: true })
@@ -491,10 +512,10 @@ test('Recent players counts every game together, with Add friend', async ({ brow
 	await expect(add).toHaveAttribute('data-state', 'add');
 	await add.tap();
 	await expect(add).toHaveAttribute('data-state', 'requested');
-	await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+	await expectSent(bob.page, ann.username);
 
 	await ann.page.goto('/friends');
-	await expect(ann.page.getByTestId('friend-incoming')).toContainText(bob.username);
+	await expect(waiting(ann.page)).toContainText(bob.username);
 	await expect(ann.page.getByTestId('friend-recent')).toContainText('Games together: 2');
 });
 
@@ -520,9 +541,10 @@ test('the Storyteller invites a friend, who joins from Friends', async ({ browse
 	await bob.page.goto('/');
 	await expect((await theMenu(bob.page)).getByTestId('friend-requests-count')).toHaveText('1');
 	await bob.page.goto('/friends');
-	const invite = bob.page.getByTestId('friend-invites').getByRole('listitem');
-	await expect(invite).toContainText('Trouble Brewing');
-	await expect(invite).toContainText(`From ${ann.username}`);
+	const invite = waiting(bob.page);
+	await expect(invite).toContainText(ann.username);
+	await expect(invite).toContainText('Invites you to Trouble Brewing');
+	await expect(bob.page.getByTestId('friend-waiting-count')).toHaveText('1');
 	await invite.getByRole('link', { name: 'Join' }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
 	await expect(bob.page.getByTestId('room-preview')).toContainText('Trouble Brewing');
@@ -539,8 +561,8 @@ test('the Storyteller invites a friend, who joins from Friends', async ({ browse
 
 	// Declined, it goes.
 	await bob.page.goto('/friends');
-	await bob.page.getByTestId('friend-invites').getByRole('button', { name: 'Decline' }).tap();
-	await expect(bob.page.getByTestId('friend-invites-none')).toBeVisible();
+	await invite.getByRole('button', { name: 'Decline' }).tap();
+	await expect(bob.page.getByTestId('friend-waiting-none')).toBeVisible();
 });
 
 test("friends see each other's presence, and join a game its Storyteller opened to friends", async ({
@@ -588,6 +610,7 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 
 	// Ann hides her presence: Bob sees none of it.
 	await ann.page.goto('/friends');
+	await friendSettings(ann.page);
 	await ann.page.getByText('Let friends see when I’m on', { exact: true }).tap();
 	await bob.page.goto('/friends');
 	await expect(annRow).toContainText(ann.username);
@@ -624,11 +647,11 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await share.getByText('Show on my profile', { exact: true }).tap();
 	await expect(publish).toBeChecked();
 
-	// Bob finds it under Scripts from friends; Open loads it into his Library.
+	// Bob finds it under Waiting for you; Open loads it into his Library.
 	await bob.page.reload();
-	const inbox = bob.page.getByTestId('friend-scripts');
-	await expect(inbox).toContainText('Friend Night');
-	await expect(inbox).toContainText(`From ${ann.username}`);
+	const inbox = waiting(bob.page);
+	await expect(inbox).toContainText(ann.username);
+	await expect(inbox).toContainText('Sent you Friend Night');
 	await inbox.getByRole('link', { name: 'Open' }).tap();
 	await expect(bob.page).toHaveURL(/\/scripts$/);
 	// Search shows it once saved; leaving sooner would drop the save.
@@ -636,8 +659,8 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await bob.page.goto('/library');
 	await expect(bob.page.getByText('Friend Night').first()).toBeVisible();
 	await bob.page.goto('/friends');
-	await bob.page.getByTestId('friend-scripts').getByRole('button', { name: 'Dismiss' }).tap();
-	await expect(bob.page.getByTestId('friend-scripts-none')).toBeVisible();
+	await inbox.getByRole('button', { name: 'Dismiss' }).tap();
+	await expect(bob.page.getByTestId('friend-waiting-none')).toBeVisible();
 
 	// Tapping a friend opens their profile, with the scripts they show there.
 	await bob.page.getByTestId('friend-list').getByRole('link', { name: ann.username }).tap();
@@ -657,6 +680,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 
 	// Published means public (Trevor, 2026-10-30): hiding from search leaves the profile open.
 	await ann.page.goto('/friends');
+	await friendSettings(ann.page);
 	await ann.page.getByText('Let people find me by username', { exact: true }).tap();
 	await expect(
 		ann.page.getByRole('checkbox', { name: 'Let people find me by username', includeHidden: true })
@@ -664,7 +688,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await stranger.goto(`/u/${ann.username}`);
 	await expect(stranger.getByTestId('profile-page-scripts')).toContainText('Friend Night');
 
-	// Ann takes it off her profile on the Friends page.
+	// Ann takes it off her profile in Friend settings.
 	await ann.page
 		.getByTestId('profile-scripts')
 		.getByRole('button', { name: 'Remove Friend Night from your profile' })

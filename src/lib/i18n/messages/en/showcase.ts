@@ -130,6 +130,12 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.collaborators': 'Collaborators and teams',
+	'showcase.collaboratorsLine':
+		'Invite people to work on a Workshop item, or to publish as a shared account',
+	'showcase.collections': 'Collections',
+	'showcase.collectionsLine':
+		'Workshop items kept together. Subscribe to one to get everything in it.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',
@@ -172,7 +178,8 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
 	'showcase.sharedThemes': 'Themes to share',
-	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
+	'showcase.sharedThemesLine':
+		'Save your colors and styles as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

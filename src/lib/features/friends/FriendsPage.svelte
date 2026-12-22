@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import ProfileAvatar from '#lib/features/player/ProfileAvatar.svelte';
-	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import PrivacyConsent from '#lib/features/account/PrivacyConsent.svelte';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -11,46 +9,41 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
-	import SeatFriendButton from './SeatFriendButton.svelte';
+	import FriendCodeDialog from './FriendCodeDialog.svelte';
+	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
+	import FriendName from './FriendName.svelte';
 	import FriendRows from './FriendRows.svelte';
-	import InvitePushToggle from './InvitePushToggle.svelte';
+	import FriendSettingsDialog from './FriendSettingsDialog.svelte';
+	import SeatFriendButton from './SeatFriendButton.svelte';
+	import WaitingForYou from './WaitingForYou.svelte';
 	import { roomJoinPath } from '#lib/features/room/join-link.ts';
-	import { profileHref, scriptOpenHref } from './friend-links.ts';
 	import { friendScripts } from './friend-scripts.svelte.ts';
-	import { type InboxScript, type PublishedScript } from './friend-scripts-protocol.ts';
 	import { byGamesTogether, sinceUnit } from './friend-rules.ts';
 	import { friends } from './friends.svelte.ts';
 	import { clearPendingFriend, keepPendingFriend, pendingFriend } from './pending-friend.ts';
-	import {
-		friendLink,
-		readFriendLink,
-		type FriendAccount,
-		type FriendAction,
-		type FriendInvite,
-		type RecentPlayer
-	} from './friends-protocol.ts';
+	import { readFriendLink, type FriendAccount, type RecentPlayer } from './friends-protocol.ts';
 
 	/**
-	 * Friends (plan F1): requests to answer, friends, requests sent and blocked accounts, each
-	 * a list of rows. Another account is shown by its username and profile icon, never its email.
+	 * Friends (plan F1; Trevor, 2026-12-22: layout A, everything on one page): what waits for an
+	 * answer, friends, then recent players, side by side on a computer. Add friend, your friend
+	 * code and the settings are the header's icons. Another account is shown by its username and
+	 * profile icon, never its email.
 	 */
 
 	let adding = $state(false);
-	let editUsername = $state(false);
+	let sharing = $state(false);
+	let settings = $state(false);
 	let busy = $state(false);
 	/** A Block or Remove waiting for its confirmation. */
-	let confirming = $state<{ action: 'block' | 'remove'; other: FriendAccount } | undefined>();
-	let confirmOpen = $state(false);
+	let asked = $state<Asked | undefined>();
+	let asking = $state(false);
 
 	/** A username from a scanned friend code's link, filled into Add friend. */
 	let linked = $state('');
@@ -87,38 +80,22 @@
 		return () => window.removeEventListener('hashchange', openFriendLink);
 	});
 
-	/**
-	 * This account's own friend code (Trevor, 2026-10-29): a link others scan to add it, with
-	 * its profile icon in the middle. None without a username, or while it can't be found.
-	 */
-	const ownLink = $derived(
-		account.user?.username && friends.data?.findable
-			? friendLink(location.origin, account.user.username)
-			: undefined
-	);
 	// Signing in on this page loads the list too (friends.svelte.ts listens for it).
 
-	const recent = $derived(byGamesTogether(friends.data?.recent));
+	const signedIn = $derived(account.status === 'signed-in' && !!account.user);
+	/** Both answers are in, so the lists fill together and nothing moves under a finger. */
+	const ready = $derived(!!friends.data && friendScripts.settled);
+	const list = $derived(ready ? friends.data?.friends : undefined);
+	const recent = $derived(ready ? byGamesTogether(friends.data?.recent) : undefined);
 
 	const nameOf = (other: FriendAccount) => other.username ?? t('friends.noUsername');
 
-	async function act(action: FriendAction, other: FriendAccount): Promise<void> {
-		busy = true;
-		try {
-			await friends.act(action, other.id);
-		} catch (e) {
-			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
-		} finally {
-			busy = false;
-		}
+	function ask(action: Asked['action'], other: FriendAccount): void {
+		asked = { action, other };
+		asking = true;
 	}
 
-	function ask(action: 'block' | 'remove', other: FriendAccount): void {
-		confirming = { action, other };
-		confirmOpen = true;
-	}
-
-	/** A received or published script's change (plan F9, F10); a failure shows in a toast. */
+	/** Runs a change; a failure shows in a toast. */
 	async function change(task: () => Promise<void>): Promise<void> {
 		busy = true;
 		try {
@@ -138,128 +115,14 @@
 		const { value, unit } = sinceUnit(presence.lastSeen, Date.now());
 		return t('friends.presence.lastSeen', { when: intl.relative(value, unit) });
 	}
-
-	async function setShowPresence(show: boolean): Promise<void> {
-		busy = true;
-		try {
-			await friends.setShowPresence(show);
-		} catch (e) {
-			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
-		} finally {
-			busy = false;
-		}
-	}
-
-	async function setFindable(findable: boolean): Promise<void> {
-		busy = true;
-		try {
-			await friends.setFindable(findable);
-		} catch (e) {
-			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
-		} finally {
-			busy = false;
-		}
-	}
 </script>
 
-{#snippet who(other: FriendAccount)}
-	{#if other.username}
-		<a class="name" href={profileHref(other.username)}>{other.username}</a>
-	{:else}
-		{nameOf(other)}
-	{/if}
-{/snippet}
-
-{#snippet accounts(
-	list: FriendAccount[] | undefined,
-	testid: string,
-	actions: Snippet<[FriendAccount]>
-)}
-	<FriendRows
-		items={list}
-		problem={friends.error}
-		key={(other) => other.id}
-		{testid}
-		icon={(other) => other.icon}
-		label={who}
-		{actions}
-	/>
-{/snippet}
-
-<!-- Recent players (plan F3): who they are, what they were called in your last game together
-     and how many you've played. -->
-{#snippet recentLabel(other: RecentPlayer)}
-	{@render who(other)}
-	<span class="from recent-line">
-		{#if other.name}<PlayerBadge name={other.name as PlayerName} />{/if}
-		<span>{t('friends.recent.games', { games: other.games })}</span>
-	</span>
-{/snippet}
-
-{#snippet recentActions(other: RecentPlayer)}
-	<SeatFriendButton open target={{ recent: other.id }} known={other.state} />
-{/snippet}
-
-{#snippet inviteLabel(invite: FriendInvite)}
-	<span class="script">{invite.title || t('friends.invites')}</span>
-	<span class="from">{t('friends.invites.from', { name: nameOf(invite.from) })}</span>
-{/snippet}
-
-{#snippet inviteActions(invite: FriendInvite)}
-	<Button variant="accent" href={roomJoinPath(invite.code)}>{t('friends.invites.join')}</Button>
-	<Button
-		variant="quiet"
-		disabled={busy}
-		onclick={() => change(() => friends.dismissInvite(invite.id))}
-		>{t('friends.invites.decline')}</Button
-	>
-{/snippet}
-
-{#snippet inboxLabel(script: InboxScript)}
-	<span class="script">{script.name}</span>
-	<span class="from">{t('friends.scripts.from', { name: nameOf(script.from) })}</span>
-{/snippet}
-
-{#snippet inboxActions(script: InboxScript)}
-	<Button variant="accent" href={scriptOpenHref(script.hash)}>{t('friends.scripts.open')}</Button>
-	<Button
-		variant="quiet"
-		disabled={busy}
-		onclick={() => change(() => friendScripts.dismiss(script.id))}
-		>{t('friends.scripts.dismiss')}</Button
-	>
-{/snippet}
-
-{#snippet publishedLabel(script: PublishedScript)}
-	<span class="script">{script.name}</span>
-{/snippet}
-
-{#snippet publishedActions(script: PublishedScript)}
-	<Button variant="quiet" href={scriptOpenHref(script.hash)}>{t('friends.scripts.open')}</Button>
-	<DeleteButton
-		label={t('friends.scripts.unpublish', { name: script.name })}
-		disabled={busy}
-		onclick={() => change(() => friendScripts.setPublished(script, false))}
-	/>
-{/snippet}
-
-{#snippet incomingActions(other: FriendAccount)}
-	<Button variant="accent" disabled={busy} onclick={() => act('accept', other)}
-		>{t('friends.accept')}</Button
-	>
-	<Button variant="quiet" disabled={busy} onclick={() => act('decline', other)}
-		>{t('friends.decline')}</Button
-	>
-	<Menu
-		label={t('friends.actionsFor', { name: nameOf(other) })}
-		items={[{ value: 'block', label: t('friends.block'), onSelect: () => ask('block', other) }]}
-	/>
-{/snippet}
-
 {#snippet friendLabel(other: FriendAccount)}
-	{@render who(other)}
 	{@const presence = presenceText(other)}
-	{#if presence}<span class="from" data-testid="friend-presence">{presence}</span>{/if}
+	<FriendName {other}
+		>{#snippet line()}{#if presence}<span data-testid="friend-presence">{presence}</span
+				>{/if}{/snippet}</FriendName
+	>
 {/snippet}
 
 {#snippet friendActions(other: FriendAccount)}
@@ -275,149 +138,78 @@
 	/>
 {/snippet}
 
-{#snippet outgoingActions(other: FriendAccount)}
-	<Button variant="quiet" disabled={busy} onclick={() => act('cancel', other)}
-		>{t('friends.cancel')}</Button
+<!-- Recent players (plan F3): who they are, what they were called in your last game together
+     and how many you've played. -->
+{#snippet recentLabel(other: RecentPlayer)}
+	<FriendName {other}
+		>{#snippet line()}{#if other.name}<PlayerBadge name={other.name as PlayerName} />{/if}<span
+				>{t('friends.recent.games', { games: other.games })}</span
+			>{/snippet}</FriendName
 	>
 {/snippet}
 
-{#snippet blockedActions(other: FriendAccount)}
-	<Button variant="quiet" disabled={busy} onclick={() => act('unblock', other)}
-		>{t('friends.unblock')}</Button
-	>
+{#snippet recentActions(other: RecentPlayer)}
+	<SeatFriendButton open target={{ recent: other.id }} known={other.state} iconOnly icon="add" />
 {/snippet}
 
-<Page title={t('friends.title')} columns>
+<Page title={t('friends.title')}>
+	{#snippet actions()}
+		<IconButton
+			icon="add"
+			label={t('friends.add')}
+			disabled={!signedIn}
+			onclick={() => {
+				linked = '';
+				adding = true;
+			}}
+		/>
+		<IconButton
+			icon="share"
+			label={t('friends.code')}
+			disabled={!signedIn}
+			onclick={() => (sharing = true)}
+		/>
+		<IconButton
+			icon="settings"
+			label={t('friends.settings')}
+			disabled={!signedIn}
+			onclick={() => (settings = true)}
+		/>
+	{/snippet}
 	<ErrorBoundary area="friends">
-		{#if account.status === 'signed-in' && account.user}
-			{@const data = friends.data}
-			<PageSection title={t('friends.invites')}>
-				<FriendRows
-					items={data && (data.invites ?? [])}
-					problem={friends.error}
-					key={(invite) => invite.id}
-					testid="friend-invites"
-					icon={(invite) => invite.from.icon}
-					label={inviteLabel}
-					actions={inviteActions}
-				/>
-			</PageSection>
-
-			<PageSection title={t('friends.requests')}>
-				{@render accounts(data?.incoming, 'friend-incoming', incomingActions)}
-			</PageSection>
-
-			<PageSection title={t('friends.scripts.inbox')}>
-				<FriendRows
-					items={friendScripts.data?.inbox}
-					key={(script) => script.id}
-					testid="friend-scripts"
-					icon={(script) => script.from.icon}
-					label={inboxLabel}
-					actions={inboxActions}
-				/>
-			</PageSection>
-
-			<PageSection title={t('friends.list')}>
-				{#snippet aside()}
-					<Button
-						icon="add"
-						variant="quiet"
-						onclick={() => {
-							linked = '';
-							adding = true;
-						}}>{t('friends.add')}</Button
-					>
-				{/snippet}
-				<FriendRows
-					items={data?.friends}
-					problem={friends.error}
-					key={(other) => other.id}
-					testid="friend-list"
-					icon={(other) => other.icon}
-					label={friendLabel}
-					actions={friendActions}
-				/>
-			</PageSection>
-
-			<PageSection title={t('friends.recent')}>
-				<FriendRows
-					items={data && recent}
-					problem={friends.error}
-					key={(other) => other.id}
-					testid="friend-recent"
-					icon={(other) => other.icon}
-					label={recentLabel}
-					actions={recentActions}
-				/>
-			</PageSection>
-
-			<PageSection title={t('friends.code')}>
-				<SharePanel
-					url={ownLink}
-					title={t('friends.code.share')}
-					qrLabel={t('friends.code.qr')}
-					pending={!account.user.username
-						? t('friends.code.noUsername')
-						: data && !data.findable
-							? t('friends.code.hidden')
-							: t('friends.loading')}
-					qrCenterShape="square"
-				>
-					<!-- The Profile's own avatar, as Settings' Profile button shows it (Trevor, 2026-10-30). -->
-					{#snippet qrCenter()}<span class="qr-icon"><ProfileAvatar /></span>{/snippet}
-				</SharePanel>
-			</PageSection>
-
-			<PageSection title={t('friends.profile')}>
-				{#snippet aside()}
-					<Button
-						variant="quiet"
-						href={account.user?.username ? profileHref(account.user.username) : undefined}
-						disabled={!account.user?.username}>{t('friends.profile.open')}</Button
-					>
-				{/snippet}
-				<FriendRows
-					items={friendScripts.data?.published}
-					key={(script) => script.hash}
-					testid="profile-scripts"
-					label={publishedLabel}
-					actions={publishedActions}
-				/>
-			</PageSection>
-
-			<PageSection title={t('friends.sent')}>
-				{@render accounts(data?.outgoing, 'friend-outgoing', outgoingActions)}
-			</PageSection>
-
-			<PageSection title={t('friends.privacy')}>
-				<dl class="you">
-					<dt>{t('friends.yourUsername')}</dt>
-					<dd data-testid="friends-username">{account.user.username ?? t('common.none')}</dd>
-					<IconButton
-						icon="edit"
-						label={t('account.username.title')}
-						onclick={() => (editUsername = true)}
-					/>
-				</dl>
-				<SettingToggle
-					label={t('friends.findable')}
-					checked={data?.findable ?? true}
-					disabled={!data || busy}
-					onChange={(findable) => void setFindable(findable)}
-				/>
-				<SettingToggle
-					label={t('friends.presence.show')}
-					checked={data?.showPresence ?? true}
-					disabled={!data || busy}
-					onChange={(show) => void setShowPresence(show)}
-				/>
-				<InvitePushToggle />
-			</PageSection>
-
-			<PageSection title={t('friends.blocked')}>
-				{@render accounts(data?.blocked, 'friend-blocked', blockedActions)}
-			</PageSection>
+		{#if signedIn}
+			<div class="columns">
+				<div class="waiting"><WaitingForYou {ready} {busy} {change} /></div>
+				<div class="list">
+					<PageSection title={t('friends.list')}>
+						{#snippet aside()}
+							{#if list}<CountBadge count={list.length} testid="friend-count" />{/if}
+						{/snippet}
+						<FriendRows
+							items={list}
+							problem={friends.error}
+							key={(other) => other.id}
+							testid="friend-list"
+							icon={(other) => other.icon}
+							label={friendLabel}
+							actions={friendActions}
+						/>
+					</PageSection>
+				</div>
+				<div class="recent">
+					<PageSection title={t('friends.recent')}>
+						<FriendRows
+							items={recent}
+							problem={friends.error}
+							key={(other) => other.id}
+							testid="friend-recent"
+							icon={(other) => other.icon}
+							label={recentLabel}
+							actions={recentActions}
+						/>
+					</PageSection>
+				</div>
+			</div>
 		{:else}
 			<section class="card" aria-labelledby="friends-sign-in">
 				<h2 id="friends-sign-in">{t('friends.signIn')}</h2>
@@ -434,63 +226,37 @@
 </Page>
 
 <AddFriendDialog bind:open={adding} initial={linked} />
-<UsernameDialog bind:open={editUsername} />
+<FriendCodeDialog bind:open={sharing} />
+<FriendSettingsDialog bind:open={settings} {busy} {change} />
+<FriendConfirm {asked} bind:open={asking} />
 <PrivacyConsent />
 
-{#if confirming}
-	{@const { action, other } = confirming}
-	<ConfirmDialog
-		bind:open={confirmOpen}
-		danger
-		title={t(action === 'block' ? 'friends.confirmBlock.title' : 'friends.confirmRemove.title', {
-			name: nameOf(other)
-		})}
-		description={t(action === 'block' ? 'friends.confirmBlock.text' : 'friends.confirmRemove.text')}
-		disabled={busy}
-		onConfirm={() => void act(action, other)}
-	/>
-{/if}
-
 <style>
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+	}
+	/* Beside each other once the window has room for both next to an open sidebar. */
+	@media (min-width: 75rem) {
+		.columns {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			grid-template-rows: auto 1fr;
+			column-gap: var(--space-6);
+			align-items: start;
+		}
+		.list {
+			grid-row: 1 / span 2;
+			grid-column: 1;
+		}
+		.waiting,
+		.recent {
+			grid-column: 2;
+		}
+	}
 	.muted {
 		margin: 0;
 		color: var(--on-surface-muted);
-	}
-	.name {
-		color: inherit;
-	}
-	.script {
-		display: block;
-	}
-	.from {
-		display: block;
-		color: var(--on-surface-muted);
-		font-weight: var(--text-weight);
-		font-size: 0.85rem;
-	}
-	.recent-line {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-	}
-	.you {
-		display: grid;
-		grid-template-columns: auto 1fr auto;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-		margin: 0;
-	}
-	.you dt {
-		color: var(--on-surface-muted);
-	}
-	.you dd {
-		margin: 0;
-	}
-	.qr-icon {
-		display: grid;
-		width: 100%;
-		height: 100%;
 	}
 	.card {
 		display: grid;

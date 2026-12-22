@@ -147,6 +147,26 @@ export function themeTokens(colors: ThemeColors): Record<SemanticToken, string> 
 	};
 }
 
+/** The Pill button's fill (tokens/components.css): this much of the text colour in the panel's. */
+const PILL_WASH = 0.13;
+
+/**
+ * The colours two styles (styles.ts) add, where theirs would be hard to read in this theme: a
+ * heading on its band takes the text colour, and a pill's fill comes nearer to the panel.
+ */
+export function styleTokens(colors: ThemeColors): Record<`--${string}`, string> {
+	const washes = STEPS.filter((step) => step <= PILL_WASH)
+		.reverse()
+		.map((step) => mix(colors.panel, colors.text, step));
+	const pill = firstReadable(washes, [colors.text], TEXT_RATIO);
+	return {
+		...(contrastRatio(colors.heading, colors.selected) < TEXT_RATIO && {
+			'--heading-on-band': colors.text
+		}),
+		...(pill !== washes[0] && { '--button-pill': pill })
+	};
+}
+
 /** Text of a theme that is too close to what it sits on to read. */
 export interface ThemeClash {
 	text: SemanticToken;

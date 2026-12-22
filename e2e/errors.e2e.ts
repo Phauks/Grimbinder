@@ -108,9 +108,8 @@ test("a problem's stack names the source files, not the build's minified ones", 
 		.getByRole('button', { name: /source map test/ })
 		.tap();
 	const details = page.getByRole('dialog', { name: 'Error' });
-	await expect(details).toContainText(
-		/at (src|node_modules)\/[\w/@+.-]+\.(svelte|ts|m?js):\d+:\d+/
-	);
+	// Any source file: which one a built file starts with changes from build to build.
+	await expect(details).toContainText(/at (src|node_modules)\/[\w/@+.-]+\.\w+:\d+:\d+/);
 	await expect(details).not.toContainText('/_app/immutable/');
 });
 

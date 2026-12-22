@@ -1,0 +1,55 @@
+/** One item's row in the Workshop (worker/workshop.ts), and the item the app sees. */
+import type { WorkshopItem } from '../src/lib/core/workshop/workshop.ts';
+
+export interface ItemRow extends Record<string, SqlStorageValue> {
+	id: string;
+	kind: string;
+	name: string;
+	about: string;
+	game: string | null;
+	players: string | null;
+	tags: string;
+	author: string;
+	author_name: string;
+	version: number;
+	published: number;
+	updated: number;
+	downloads: number;
+	favourites: number;
+	listed: number;
+	needs: string;
+	/** `WorkshopFacets` as JSON, from the newest file. */
+	facets: string;
+	/** 1 when an admin hid it after a report. */
+	hidden: number;
+}
+
+export function toItem(row: ItemRow): WorkshopItem {
+	return {
+		id: row.id,
+		kind: row.kind as WorkshopItem['kind'],
+		name: row.name,
+		about: row.about,
+		...(row.game === null ? {} : { game: row.game }),
+		...(row.players === null ? {} : { players: JSON.parse(row.players) }),
+		tags: JSON.parse(row.tags),
+		author: row.author_name,
+		version: row.version,
+		published: row.published,
+		updated: row.updated,
+		downloads: row.downloads,
+		favourites: row.favourites,
+		listed: row.listed === 1,
+		needs: JSON.parse(row.needs),
+		...JSON.parse(row.facets)
+	};
+}
+
+/**
+ * A new item id: ten lower-case letters and digits, from 32 of them (no l, o, 0 or 1, which
+ * read alike): the low five bits of each random byte pick one evenly.
+ */
+export function newId(): string {
+	const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
+	return [...crypto.getRandomValues(new Uint8Array(10))].map((byte) => letters[byte & 31]).join('');
+}

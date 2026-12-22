@@ -3,7 +3,7 @@ import { forgetFriends } from '../friends/routes.ts';
 import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
-import { workshop } from '../workshop.ts';
+import { workshop } from '../workshop-api.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 

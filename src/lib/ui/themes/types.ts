@@ -1,4 +1,5 @@
 import type { FontId } from '#lib/core/data/fonts.ts';
+import type { ThemeStyles } from '#lib/core/themes/styles.ts';
 import type { SemanticToken } from '#lib/core/themes/tokens.ts';
 import type { FontRole } from '#lib/ui/fonts/catalogue.ts';
 import type { IconSetId, IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -20,4 +21,6 @@ export interface Theme {
 	/** Slot -> Iconify id; ids must be one of the slot's catalogue choices. */
 	icons: Partial<Record<IconSlot, string>>;
 	iconSet: IconSetId;
+	/** Its button, tab and heading styles; the default for a part it leaves out. */
+	styles?: Partial<ThemeStyles>;
 }

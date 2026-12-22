@@ -33,7 +33,7 @@ export interface WorkshopIssue {
 export interface WorkshopReply {
 	id: string;
 	author: string;
-	/** Written by the item's own author. */
+	/** Written by someone who works on the item: its author, their team or a collaborator. */
 	byAuthor: boolean;
 	text: string;
 	at: number;

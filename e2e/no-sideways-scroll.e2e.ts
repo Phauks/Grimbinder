@@ -17,6 +17,7 @@ const STATIC_ROUTES = [
 	'/roadmap',
 	'/privacy',
 	'/terms',
+	'/faq',
 	'/support',
 	'/credits',
 	'/character-analyzer',

@@ -37,6 +37,13 @@ export const BRAND_COPIES: Record<string, Copy[]> = {
 		{
 			place: /rel="apple-touch-icon" href="%sveltekit\.assets%(?<value>[^"]*)"/,
 			value: BRAND.icons.appleTouch
+		},
+		{ place: /property="og:site_name" content="(?<value>[^"]*)"/, value: BRAND.name },
+		{ place: /property="og:title" content="(?<value>[^"]*)"/, value: BRAND.name },
+		{ place: /property="og:description"\s+content="(?<value>[^"]*)"/, value: BRAND.tagline },
+		{
+			place: /property="og:image" content="(?<value>[^"]*)"/,
+			value: `${SITE_URL}${BRAND.icons.small}`
 		}
 	],
 	'wrangler.jsonc': [

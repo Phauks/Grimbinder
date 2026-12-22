@@ -54,8 +54,43 @@ export async function adult(page: Page) {
 	expect(answer.ok()).toBe(true);
 }
 
+/** The rows waiting for an answer on Friends (invites, requests and scripts). */
+export const waiting = (page: Page) => page.getByTestId('friend-waiting').getByRole('listitem');
+
+/** Opens Friend settings from the gear on Friends, if it isn't open. */
+export async function friendSettings(page: Page) {
+	const dialog = page.getByRole('dialog', { name: 'Friend settings' });
+	if (!(await dialog.isVisible())) {
+		await page.getByRole('button', { name: 'Friend settings' }).tap();
+		await expect(dialog).toBeVisible();
+	}
+	return dialog;
+}
+
+/** Closes Friend settings, so the page under it can be tapped. */
+export async function closeFriendSettings(page: Page) {
+	const dialog = page.getByRole('dialog', { name: 'Friend settings' });
+	await dialog.getByRole('button', { name: 'Close' }).tap();
+	await expect(dialog).toBeHidden();
+}
+
+/** Requests sent, in Friend settings, names `username`, or nobody. */
+export async function expectSent(page: Page, username?: string) {
+	const settings = await friendSettings(page);
+	if (username) await expect(settings.getByTestId('friend-outgoing')).toContainText(username);
+	else await expect(settings.getByTestId('friend-outgoing-none')).toBeVisible();
+	await closeFriendSettings(page);
+}
+
+/** Takes back the one request sent. */
+export async function cancelRequest(page: Page) {
+	await (await friendSettings(page)).getByRole('button', { name: 'Cancel request' }).tap();
+	await expectSent(page);
+}
+
 export async function sendRequest(page: Page, username: string) {
-	await page.getByRole('button', { name: 'Add friend' }).tap();
+	// The header's button; a recent player's row has its own.
+	await page.getByRole('button', { name: 'Add friend' }).first().tap();
 	const dialog = page.getByRole('dialog', { name: 'Add friend' });
 	await dialog.getByLabel('Username', { exact: true }).fill(username);
 	await dialog.getByRole('button', { name: 'Send request' }).tap();
@@ -68,11 +103,12 @@ export async function liveRoom(
 	storyteller?: string
 ): Promise<{ board: string; code: string }> {
 	await page.goto('/new');
+	// Named first: the game is created with the name, so leaving the board can't outrun its save.
+	if (storyteller) await nameStoryteller(page, storyteller);
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await toBoard(page);
-	if (storyteller) await nameStoryteller(page, storyteller);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -86,6 +122,6 @@ export async function befriend(ann: { page: Page }, bob: { page: Page; username:
 	await expect(ann.page.getByTestId('friend-list-none')).toBeVisible();
 	await expect(await sendRequest(ann.page, bob.username)).toBeHidden();
 	await bob.page.goto('/friends');
-	await bob.page.getByTestId('friend-incoming').getByRole('button', { name: 'Accept' }).tap();
+	await waiting(bob.page).getByRole('button', { name: 'Accept' }).tap();
 	await expect(bob.page.getByTestId('friend-list')).toBeVisible();
 }
