@@ -161,6 +161,9 @@ export const showcase = {
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
+	'showcase.electionDesigner': 'Make an election game',
+	'showcase.electionDesignerLine':
+		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

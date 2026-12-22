@@ -11,8 +11,8 @@
 	 */
 	interface Props {
 		label: string;
-		/** The file's key, shown in the coding font. */
-		name: string;
+		/** The file's key, shown in the coding font; none for a setting that isn't one of its own. */
+		name?: string;
 		/** Where it is in the file, as a problem names it (`setup.pool.count`). */
 		path?: string;
 		/** The label's id, for a control labelled by it. */
@@ -45,7 +45,7 @@
 	<div class="top">
 		<span class="name">
 			<span class="label" id={labelId}>{label}</span>
-			<code>{name}</code>
+			{#if name}<code>{name}</code>{/if}
 		</span>
 		{#if inline}<span class="inline">{@render children()}</span>{/if}
 		{#if onGuide}
@@ -75,6 +75,8 @@
 		justify-content: space-between;
 		gap: var(--space-1);
 		min-width: 0;
+		/* As tall with no guide link, so the controls side by side line up. */
+		min-height: var(--tap-target);
 	}
 	.inline {
 		margin-inline-start: auto;
