@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	assessOutboundVideoHealth,
+	reduceVideoEncodingProfile,
 	summarizeVideoCodecStats,
 	updateEncoderOverloadState
 } from './room-voice-codec-metrics.ts';
