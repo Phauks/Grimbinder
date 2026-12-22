@@ -2,8 +2,7 @@
  * The Profile and the other choices that are about the person rather than the screen follow the
  * signed-in account (Trevor, 2026-12-18: "account sync should sync everything"): tag-line,
  * details, character token, laurel and shown achievements, the sheets' look and print settings,
- * language, starred games, whether the Storyteller's sounds play, and the room map a new game
- * starts in. The first device to sign in fills the account; later ones take what it holds. Loaded
+ * language, starred games and whether the Storyteller's sounds play. The first device to sign in fills the account; later ones take what it holds. Loaded
  * once someone is signed in (account/start.ts).
  */
 import {
@@ -17,7 +16,6 @@ import {
 	SHOWN_KEY,
 	type ShownId
 } from '#lib/features/achievements/achievement-sets.svelte.ts';
-import { ROOM_MAP_KEY, roomMaps } from '#lib/features/board/device-notes.ts';
 import {
 	FAVOURITE_GAMES_KEY,
 	favouriteGames,
@@ -29,7 +27,6 @@ import {
 } from '#lib/features/sound/storyteller-sounds.svelte.ts';
 import { LOCALE_KEY, locale } from '#lib/i18n/locale.svelte.ts';
 import { isLocaleId, type LocaleId } from '#lib/i18n/locales.ts';
-import { isEmptyMap, parseRoomMap, type RoomMap } from '#lib/ui/seating/room-map.ts';
 import {
 	parsePlayerSettings,
 	PLAYER_SETTINGS_KEY,
@@ -81,15 +78,6 @@ export const profileSync = syncedStores({
 			read: () => some(storytellerSounds.answer),
 			fromBody: (raw) => (typeof raw === 'string' ? parseStorytellerSounds(raw) : undefined),
 			show: ([answer]) => storytellerSounds.show(answer)
-		}),
-		room: store<RoomMap>({
-			key: ROOM_MAP_KEY,
-			read: () => some(roomMaps.read()),
-			fromBody(raw) {
-				const map = parseRoomMap(raw);
-				return isEmptyMap(map) ? undefined : map;
-			},
-			show: ([map]) => roomMaps.show(map)
 		})
 	}
 });

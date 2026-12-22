@@ -1,6 +1,6 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
- * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens,
+ * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
  * achievements sets, backgrounds, laurels and connectors, with the tests kept beside a game and which items
  * came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
  * Data. Loaded once someone is signed in (account/start.ts).
@@ -12,6 +12,7 @@ import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-s
 import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import { ROOMS_KEY, rooms } from '#lib/features/board/device-notes.ts';
 import {
 	BACKGROUNDS_KEY,
 	libraryBackgrounds
@@ -49,6 +50,7 @@ import {
 	PUBLISHED_KEY,
 	type Downloaded
 } from '#lib/features/workshop/workshop-downloads.svelte.ts';
+import { parseRooms, type Room } from '#lib/ui/seating/rooms.ts';
 
 type Entry<T> = readonly [id: string, value: T];
 
@@ -139,6 +141,14 @@ export const libraryItemsSync = syncedStores({
 			read: () => libraryConnectors.list,
 			fromBody: parseConnector,
 			show: (list) => libraryConnectors.show(list)
+		}),
+		room: store<Room>({
+			key: ROOMS_KEY,
+			asked: true,
+			id: (room) => room.id,
+			read: () => rooms.read().rooms,
+			fromBody: (raw) => parseRooms({ rooms: [raw] }).rooms[0],
+			show: (list) => rooms.show(list)
 		}),
 		tests: store<Entry<unknown>>({
 			key: ITEM_TESTS_KEY,

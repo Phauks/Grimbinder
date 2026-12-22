@@ -23,6 +23,7 @@ export const KEPT_BESIDE = [
 	'bank-copies:v1:',
 	'game-end-dismissed:v1:',
 	'game-mode:v4:',
+	'game-room:v1:',
 	'game-settings:v1:',
 	'game-start:v1:',
 	'mode-deal:v1:',

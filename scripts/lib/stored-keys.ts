@@ -65,6 +65,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'the whole picture it was cut from (kind media)'
 	},
+	'grim-games:rooms:v1': { home: 'synced', why: 'rooms built, for the room map (library-item)' },
 	'grim-games:qr-picture:v1': { home: 'synced', why: 'the picture in QR codes (kind media)' },
 	'grim-games:connectors:library:v1': {
 		home: 'synced',
@@ -96,10 +97,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	},
 	'grim-games:locale:v1': { home: 'synced', why: 'the language (kind profile)' },
 	'grim-games:favourite-games:v1': { home: 'synced', why: 'starred games (kind profile)' },
-	'grim-games:room-map:v2': {
-		home: 'synced',
-		why: 'the room map a new game starts in (kind profile)'
-	},
 	'grim-games-player': { home: 'synced', why: "a player's notes (kind notes)" },
 
 	// ---- One saved game's own state ----
@@ -123,6 +120,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:reminder-copies:v1:*': { home: 'game', why: "a game's reminder copies" },
 	'grim-games:reminder-spots:v1:*': { home: 'game', why: "a game's reminder places" },
 	'grim-games:seat-layout:v1:*': { home: 'game', why: "a game's seat layout" },
+	'grim-games:game-room:v1:*': { home: 'game', why: 'the room a game started in' },
 	'grim-games:specters-ability:v1:*': { home: 'game', why: "a game's Specters state" },
 	'grim-games:upside-down:v1:': { home: 'game', why: "a game's upside-down tokens" },
 	'grim-games:play:counted:*': { home: 'game', why: "a player's counted reminders in a game" },

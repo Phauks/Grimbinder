@@ -33,7 +33,7 @@ import {
 	type GameId
 } from '#lib/core/model/index.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
-import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
+import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
 import { IdbGameStore } from './idb-store.ts';
@@ -100,8 +100,8 @@ export class OpenGame {
 
 	/**
 	 * Starts and saves a new game with `playerCount` empty seats, run by `storytellerName`
-	 * when given, in this device's remembered room map (`room.map`, on by default): each seat
-	 * with a spot there sits on it.
+	 * when given, in one of this device's rooms (`room.room`: a room's id, false for none, or
+	 * left out for the one New game offers first): each seat with a spot there sits on it.
 	 */
 	static async create(
 		data: Pick<GameData, 'characters'>,
@@ -110,7 +110,7 @@ export class OpenGame {
 		store: GameStore = gameStore(),
 		ctx?: EngineContext,
 		storytellerName?: string,
-		room: { map?: boolean } = {}
+		room: { room?: string | false } = {}
 	): Promise<OpenGame> {
 		const characters = characterLookup(data, script);
 		const context = ctx ?? systemContext(characters);
@@ -122,7 +122,8 @@ export class OpenGame {
 		const game = new OpenGame(created.session, characters, store, context);
 		await game.save();
 		await game.#takePlayers(store);
-		if (room.map ?? true) roomMaps.startIn(game.game.gameId);
+		const roomId = room.room ?? rooms.chosen()?.id;
+		if (roomId) rooms.startIn(game.game.gameId, roomId);
 		return game;
 	}
 

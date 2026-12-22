@@ -322,10 +322,12 @@ select:focus-visible {
 }
 
 [data-marked-row] {
-	padding-inline-start: var(--space-3);
 	border-radius: var(--radius-sm);
 	background: var(--surface-selected);
-	box-shadow: inset 0.35rem 0 0 var(--heading);
+	/* Drawn outside the row, so marking it never moves its words (tester report, 2026-12-20). */
+	box-shadow:
+		calc(-1 * var(--space-1)) 0 0 var(--surface-selected),
+		calc(-1 * var(--space-1) - 0.35rem) 0 0 var(--heading);
 }
 
 /* An item being dragged to another place in its list (ui/drag-reorder.ts): no text selection on the way. */

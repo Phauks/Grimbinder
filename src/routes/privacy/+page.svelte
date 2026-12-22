@@ -350,9 +350,9 @@
 				game removes it from your account; you can stop a device syncing them in Settings, Data.
 			</li>
 			<li>
-				The rest of your Library: the characters and info tokens you make, the info token sets,
-				achievements, backgrounds, laurels and connectors you add, the tests kept with a game, and
-				which of these came from the Workshop.
+				The rest of your Library: the characters, info tokens and rooms you make, the info token
+				sets, achievements, backgrounds, laurels and connectors you add, the tests kept with a game,
+				and which of these came from the Workshop.
 			</li>
 			<li>
 				Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the
@@ -366,8 +366,8 @@
 			</li>
 			<li>
 				Your Profile and choices about you: your tag-line, details, character token, laurel and the
-				achievements you show, your print and sheet settings, language, starred games, whether the
-				Storyteller's sounds play on your devices, and the room map your next game starts in.
+				achievements you show, your print and sheet settings, language, starred games, and whether
+				the Storyteller's sounds play on your devices.
 			</li>
 			<li>
 				You can stop a device syncing any of these in Settings, Data, and deleting one on a device
