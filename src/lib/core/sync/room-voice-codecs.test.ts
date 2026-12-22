@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+	detectLocalVideoCodecCapabilities,
 	intersectVideoCodecCapabilities,
+	setVideoCodecPreference,
 	selectRoomVideoCodec,
 	supportedVideoCodecs,
 	type VideoCodecParticipant
@@ -90,5 +92,38 @@ describe('room voice video codecs', () => {
 
 	it('uses VP8 for a room with no video participants', () => {
 		expect(selectRoomVideoCodec([])).toBe('vp8');
+	});
+});
+
+describe('browser codec preference application', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('advertises separate send and receive capabilities with VP8 as API fallback', () => {
+		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP9' }, { mimeType: 'video/VP8' }] }) });
+		vi.stubGlobal('RTCRtpReceiver', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] }) });
+		expect(detectLocalVideoCodecCapabilities()).toEqual({ send: ['vp9', 'vp8'], receive: ['vp8'] });
+	});
+
+	it('sets only the selected codec and its matching RTX repair codec', () => {
+		const codecs = [
+			{ mimeType: 'video/VP8', payloadType: 96 },
+			{ mimeType: 'video/rtx', payloadType: 97, sdpFmtpLine: 'apt=96' },
+			{ mimeType: 'video/VP9', payloadType: 98 },
+			{ mimeType: 'video/rtx', payloadType: 99, sdpFmtpLine: 'apt=98' },
+			{ mimeType: 'video/ulpfec', payloadType: 100 }
+		];
+		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs }) });
+		const setCodecPreferences = vi.fn();
+		const transceiver = { setCodecPreferences } as unknown as RTCRtpTransceiver;
+		expect(setVideoCodecPreference(transceiver, 'vp9', 'send')).toBe(true);
+		expect(setCodecPreferences).toHaveBeenCalledWith([codecs[2], codecs[3], codecs[4]]);
+	});
+
+	it('does not silently claim a codec was applied when it is unavailable', () => {
+		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] }) });
+		const setCodecPreferences = vi.fn();
+		const transceiver = { setCodecPreferences } as unknown as RTCRtpTransceiver;
+		expect(setVideoCodecPreference(transceiver, 'av1', 'send')).toBe(false);
+		expect(setCodecPreferences).not.toHaveBeenCalled();
 	});
 });
