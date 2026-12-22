@@ -362,10 +362,7 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				}
 			})
 		);
-		await notePullCleanupRetry(
-			host.ctx,
-			closeResults.some(Boolean) || Object.keys(state.pending).length > 0
-		);
+		await notePullCleanupRetry(host.ctx, closeResults.some(Boolean) || Object.keys(state.pending).length > 0);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
