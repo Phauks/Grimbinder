@@ -8,6 +8,7 @@
  */
 import type { TableResult } from '#lib/core/stats/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
 import { stampTablePlay } from './table-plays.ts';
 import { keepOnEnd } from './table-records.ts';
 
@@ -61,6 +62,7 @@ export class TableStore<G extends Players, S extends { players: readonly string[
 	start(setup: S): void {
 		writeStored(this.#setupKey, setup);
 		this.set(this.#rules.start(setup));
+		countGame('game-started');
 	}
 
 	/** The same players, dealt again. */

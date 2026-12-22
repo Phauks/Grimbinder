@@ -234,6 +234,14 @@ export class AccountEmail extends DurableObject<AccountEnv> {
 		return { ok: true, userId, created: true };
 	}
 
+	/** A deleted account is put back from a copy (worker/copies/); false when another has the address. */
+	async putBack(userId: string): Promise<boolean> {
+		const owner = this.owner();
+		if (owner && owner !== userId) return false;
+		this.sql.exec('INSERT OR REPLACE INTO owner (id, user_id) VALUES (1, ?)', userId);
+		return true;
+	}
+
 	/** The user this address belongs to, if anyone has signed in with it. */
 	async ownerId(): Promise<string | undefined> {
 		return this.owner();

@@ -323,6 +323,8 @@ export const settings = {
 	'settings.sync.settings': 'Sync settings with your account',
 	'settings.sync.feedback': 'Sync player feedback with your account',
 	'settings.sync.game-file': 'Sync your games, game modes and special rules with your account',
+	'settings.counts': 'Count games and errors',
+	'settings.countsHelp': 'Helps find what breaks. Says nothing about you or this device.',
 	'settings.sync.game': 'Sync saved games and game history with your account',
 	'settings.sync.record': 'Sync campaigns and games without a board with your account',
 	'settings.sync.library-item':

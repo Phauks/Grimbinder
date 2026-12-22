@@ -32,6 +32,14 @@ import { addressAllowed } from '../../../src/lib/features/account/key-addresses.
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
+import {
+	putBackDocs,
+	putBackProfile,
+	readAccount,
+	readDocs,
+	saveAccount,
+	type AccountSummary
+} from '../../copies/account.ts';
 import { AccountFiles } from './files.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { USER_TABLES } from './user-tables.ts';
@@ -728,6 +736,29 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const after = mergeFeedback(before, incoming);
 		if (JSON.stringify(after) === JSON.stringify(before)) return;
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
+	}
+
+	/** Writes this account's part of a nightly copy (worker/copies/); undefined once deleted. */
+	async saveCopy(folder: string): Promise<AccountSummary | undefined> {
+		const user = this.user();
+		return user && saveAccount(this.env.COPIES!, folder, this.sql, user, this.privacy());
+	}
+
+	/** Puts back documents from a copy, and the account itself if it is gone; how many documents. */
+	async putBack(folder: string, replace: boolean): Promise<number | undefined> {
+		const copies = this.env.COPIES!;
+		const copy = await readAccount(copies, folder);
+		if (!copy) return undefined;
+		if (!this.user()) putBackProfile(this.sql, copy);
+		await this.directory()?.add(this.accountId());
+		this.sql.exec('INSERT OR IGNORE INTO listed (id) VALUES (1)');
+		let count = 0;
+		// Broken off halfway, it is safe to run again: what is back already is left alone.
+		for (let part = 0; part < copy.parts; part++) {
+			const docs = await readDocs(copies, folder, part);
+			count += putBackDocs(this.sql, copy, docs, replace, Date.now());
+		}
+		return count;
 	}
 
 	/** Deletes the user and everything stored for them. Returns the email and name to release. */
