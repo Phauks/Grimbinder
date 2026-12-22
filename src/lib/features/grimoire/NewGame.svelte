@@ -14,7 +14,8 @@
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
-	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore } from '#lib/features/game/game-store.ts';
+	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -481,7 +482,9 @@
 					     2026-12-18, option A). -->
 					{#if chosenRuleset}<AboutRows
 							description={chosenRuleset.about}
-							sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
+							sources={chosenRuleset.source
+								? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+								: []}
 							compact
 							testid="game-about"
 						/>{/if}

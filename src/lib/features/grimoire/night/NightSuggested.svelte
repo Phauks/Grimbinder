@@ -14,8 +14,8 @@
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import type { ValidInfo } from '#lib/core/rules/night/info/valid-info.ts';
 	import { answerOptions } from '#lib/core/rules/night/info/answers.ts';
-	import { chosenPlayers } from '#lib/core/rules/night/info/chosen-players.ts';
-	import { learnedRoles } from '#lib/core/rules/night/info/learned-roles.ts';
+	import { chosenPlayers, chosenPlayersKey } from '#lib/core/rules/night/info/chosen-players.ts';
+	import { learnedRoleKey, learnedRoles } from '#lib/core/rules/night/info/learned-roles.ts';
 	import { validInformation } from '#lib/core/rules/night/info/valid-info.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -151,8 +151,6 @@
 	/** A marked choice that isn't valid keeps the valid ones open beneath it. */
 	const markedValid = (rows: readonly { reason: string }[]) =>
 		rows.some((r) => r.reason !== 'invalid');
-	const rowKey = (p: InfoPicker, row: LearnedRole) =>
-		JSON.stringify([p.seatId, row.target, row.reason, row.marked ?? false]);
 	/** The character picked for a row that offers several (a Recluse shown as a Minion). */
 	let shownAs = $state<Record<string, CharacterId>>({});
 	/** `record` without `key`: a drop-down's "None" puts it back to nothing chosen. */
@@ -185,7 +183,7 @@
 			? scriptCharacterIds(game.script).filter((id) => characters.get(id)?.type === v.type).length
 			: 1;
 	const shownRole = (p: InfoPicker, row: LearnedRole): CharacterId | undefined =>
-		row.characterIds.length === 1 ? row.characterIds[0] : shownAs[rowKey(p, row)];
+		row.characterIds.length === 1 ? row.characterIds[0] : shownAs[learnedRoleKey(p, row)];
 	/**
 	 * One badge per character the strip's line names, in row order, the ones the board's
 	 * reminders mark emphasised (Trevor, 2026-10-26).
@@ -215,8 +213,6 @@
 				})
 			: []
 	);
-	const playerRowKey = (p: InfoPicker, row: ChosenPlayersRow) =>
-		JSON.stringify([p.seatId, row.target, row.seats, row.reason, row.exact ?? false]);
 	/** The players the strip's line names: the marked rows' players, else each row's player. */
 	const playerSeats = (all: readonly { players: ChosenPlayers }[]) => {
 		const out: { seatId: SeatId; marked: boolean }[] = [];
@@ -517,7 +513,7 @@
 						{#if rolePickers.length > 1}<span class="whose">{@render player(p.seatId)}:</span>{/if}
 						<div class="options" data-testid="learned-roles">
 							<ul class="valid" data-eye-rows aria-label="Valid information">
-								{#each marked.length > 0 ? marked : rest as row (rowKey(p, row))}
+								{#each marked.length > 0 ? marked : rest as row (learnedRoleKey(p, row))}
 									{@render roleRow(p, row)}
 								{/each}
 								{#if marked.length === 0}{@render roleExtras(roles)}{/if}
@@ -530,7 +526,7 @@
 									count={others}
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
-										{#each rest as row (rowKey(p, row))}{@render roleRow(p, row)}{/each}
+										{#each rest as row (learnedRoleKey(p, row))}{@render roleRow(p, row)}{/each}
 										{@render roleExtras(roles)}
 									</ul>
 								</Collapsible>
@@ -546,7 +542,7 @@
 							>{/if}
 						<div class="options" data-testid="chosen-players">
 							<ul class="valid" data-eye-rows aria-label="Valid information">
-								{#each marked.length > 0 ? marked : rest as row (playerRowKey(p, row))}
+								{#each marked.length > 0 ? marked : rest as row (chosenPlayersKey(p, row))}
 									{@render playerRow(row)}
 								{/each}
 								{#if marked.length === 0}{@render playerExtras(choices)}{/if}
@@ -559,7 +555,7 @@
 									count={others}
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
-										{#each rest as row (playerRowKey(p, row))}{@render playerRow(row)}{/each}
+										{#each rest as row (chosenPlayersKey(p, row))}{@render playerRow(row)}{/each}
 										{@render playerExtras(choices)}
 									</ul>
 								</Collapsible>
@@ -641,7 +637,7 @@
 	it and the second player, and Show to player for the character's token.
 -->
 {#snippet roleRow(p: InfoPicker, row: LearnedRole)}
-	{@const key = rowKey(p, row)}
+	{@const key = learnedRoleKey(p, row)}
 	{@const id = shownRole(p, row)}
 	<li
 		data-reason={row.reason}

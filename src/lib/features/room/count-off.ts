@@ -4,7 +4,7 @@
  * dialog and the Seating mode's Done (Trevor, 2026-10-31) both end it here.
  */
 import type { Command } from '#lib/core/engine/index.ts';
-import { countOffSeats } from '#lib/core/sync/room.ts';
+import { countOffSeats } from '#lib/core/sync/room-count-off.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 

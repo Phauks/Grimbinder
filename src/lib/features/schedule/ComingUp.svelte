@@ -13,7 +13,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import ScheduleDialog from './ScheduleDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { groupScheduled, myScheduled, publicScheduled, scheduleApi } from './schedule-api.ts';
 	import { refusedText, rowText, whenText } from './schedule-text.ts';
 
@@ -134,7 +134,12 @@
 	{/if}
 </PageSection>
 
-<ScheduleDialog bind:open={scheduling} {shownIn} onSaved={(id) => void goto(page(id))} />
+<LazyDialog
+	load={() => import('./ScheduleDialog.svelte')}
+	bind:open={scheduling}
+	{shownIn}
+	onSaved={(id) => void goto(page(id))}
+/>
 <SignInDialog bind:open={signIn} body={t('schedule.signInBody')} />
 
 <style>

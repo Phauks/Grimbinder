@@ -2,7 +2,7 @@
  * One connection per room on this phone, shared by everything that shows it: /play's Room
  * and Grim tabs, and the Join game page. The socket closes when the last of them lets go.
  */
-import { ROOM_PROTOCOL } from '#lib/core/sync/room.ts';
+import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { deviceKey, forgetRoom, RoomPlayer } from './player.svelte.ts';
 import { RoomSocket } from './room-socket.svelte.ts';
 

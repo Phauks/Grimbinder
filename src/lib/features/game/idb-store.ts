@@ -15,7 +15,7 @@ import {
 	type SavedGame,
 	type SavedGameSummary,
 	type UnreadableGame
-} from '#lib/core/engine/index.ts';
+} from '#lib/core/engine/persistence.ts';
 import { DB_NAME } from './db-name.ts';
 
 const DB_VERSION = 1;

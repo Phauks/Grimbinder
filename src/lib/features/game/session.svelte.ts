@@ -36,16 +36,8 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
-import { IdbGameStore } from './idb-store.ts';
+import { gameStore } from './game-store.ts';
 import { markReplaced, takeNextGame } from './next-game.ts';
-
-let defaultStore: GameStore | undefined;
-
-/** Saved games on this device: IndexedDB, or memory when the browser has none. */
-export function gameStore(): GameStore {
-	defaultStore ??= globalThis.indexedDB ? new IdbGameStore() : new MemoryGameStore();
-	return defaultStore;
-}
 
 export type RunResult = { ok: true; warnings: EngineWarning[] } | { ok: false; error: EngineError };
 

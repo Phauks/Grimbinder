@@ -29,9 +29,7 @@ import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import {
-	isNewerBuild,
 	MAX_GRIMOIRE_BYTES,
-	ROOM_PROTOCOL,
 	type ClientMessage,
 	type CountOffView,
 	type RemovedMember,
@@ -45,6 +43,7 @@ import {
 	type TravellerPickHostView,
 	type VoteTally
 } from '#lib/core/sync/room.ts';
+import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import type {
 	ScriptVoteKind,

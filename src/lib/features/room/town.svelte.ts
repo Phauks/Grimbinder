@@ -10,13 +10,9 @@
  */
 import type { Script } from '#lib/core/data/index.ts';
 import { liveGamePath } from '#lib/core/sync/live-games.ts';
-import {
-	parseTownSound,
-	ROOM_PROTOCOL,
-	type ClientMessage,
-	type SharedGrimoire,
-	type TownView
-} from '#lib/core/sync/room.ts';
+import type { ClientMessage, SharedGrimoire, TownView } from '#lib/core/sync/room.ts';
+import { parseTownSound } from '#lib/core/sync/room-sound.ts';
+import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
