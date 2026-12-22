@@ -122,6 +122,11 @@ describe('telling a mode file from a script', () => {
 		expect(modeFileKind({ id: 'x', name: 'X', ability: 'Each night...' })).toBeUndefined();
 		expect(modeFileKind({ format: 1, setup: [] })).toBeUndefined();
 		expect(modeFileKind(null)).toBeUndefined();
+		// One with parts missing still reads as one, so its problems are listed.
+		expect(modeFileKind({ format: 2, id: 'Bad Id' })).toBe('special-rule');
+		expect(modeFileKind({ format: 2, id: 'g', game: { types: [] } })).toBe('game');
+		// Another kind of file says so.
+		expect(modeFileKind({ kind: 'sound-pack', format: 1, id: 'harbour' })).toBeUndefined();
 	});
 });
 

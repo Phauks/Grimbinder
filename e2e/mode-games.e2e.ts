@@ -52,9 +52,9 @@ test(
 	async ({ page }) => {
 		await page.goto('/new');
 		const picks = await openModesAndRules(page);
-		await picks.getByRole('button', { name: 'Add mode' }).tap();
-		const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-		await dialog.getByTestId('mode-file').fill(
+		await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+		const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+		await dialog.getByTestId('import-text').fill(
 			JSON.stringify({
 				format: 2,
 				id: 'later-buffet',
@@ -91,9 +91,9 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	const picks = await openModesAndRules(page);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
-	await dialog.getByTestId('mode-file').fill(
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByTestId('import-text').fill(
 		JSON.stringify({
 			format: 2,
 			id: 'werewolf-on-the-block',

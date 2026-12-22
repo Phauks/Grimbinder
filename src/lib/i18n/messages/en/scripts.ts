@@ -13,7 +13,7 @@ export const scripts = {
 	'scripts.current.defaultName': 'Script',
 	'scripts.logoAlt': '{name} logo',
 	'scripts.dropHint': 'Drop the script file to save it',
-	'scripts.add.failed': 'Could not add the script',
+	'scripts.add.failed': 'Could not import it',
 	'scripts.openSharedFailed': 'Could not open the shared script',
 
 	// Where a script came from
@@ -91,7 +91,8 @@ export const scripts = {
 	'scripts.column.characters': 'Chars',
 	'scripts.column.likes': 'Likes',
 	'scripts.column.number': 'No.',
-	'scripts.picker.add': 'Add script',
+	'scripts.import.title': 'Import',
+	'scripts.import.label': 'Link or JSON',
 	'scripts.picker.file': 'Upload File',
 	'scripts.picker.photo': 'Take a Photo',
 	'scripts.picker.choosePhoto': 'Choose a Photo',
@@ -168,11 +169,9 @@ export const scripts = {
 	'scripts.checks.needs': 'needs',
 	'scripts.checks.notOnScript': 'not on the script',
 
-	'scripts.paste.label': 'Script JSON',
-	'scripts.paste.fromClipboard': 'Paste from clipboard',
+	'scripts.paste.fromClipboard': 'Paste',
 	'scripts.paste.clipboardFailed':
 		'The clipboard could not be read. Long-press in the box and choose Paste.',
-	'scripts.link.label': 'Link to the JSON',
 	'scripts.link.open': 'Open link',
 
 	// Script check

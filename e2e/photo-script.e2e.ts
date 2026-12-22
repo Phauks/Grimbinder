@@ -43,13 +43,13 @@ async function photo(
 
 async function takePhoto(page: Page, buffer: Buffer) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Take a Photo' })).toBeVisible();
 	return readPhoto(page, buffer);
 }
 
 async function readPhoto(page: Page, buffer: Buffer) {
-	// The first: the screen's own Take a Photo (the script sheet's Add script holds another).
+	// The first: the screen's own Take a Photo (the script sheet's Import holds another).
 	await page.getByTestId('photo-input').first().setInputFiles({
 		name: 'script.jpg',
 		mimeType: 'image/jpeg',
@@ -84,7 +84,7 @@ test('a photo of Trouble Brewing is read on the device and added as the script i
 	await expect(dialog.getByText('None', { exact: true })).toBeVisible();
 	// Never swapped for the known edition (Trevor, 2026-11-10): the characters read, named from
 	// the sheet's title, become the script in use.
-	await dialog.getByRole('button', { name: 'Add script' }).tap();
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
 	await expect(dialog).toHaveCount(0);
 	await page.goto('/play');
 	await expect(page.getByRole('heading', { name: 'Trouble Brewing' }).first()).toBeVisible();
@@ -114,7 +114,7 @@ test('a custom sheet keeps only what is ticked and names it from its title', asy
 	await expect(dialog.getByText('Read: "Lamplighter"')).toBeVisible();
 	// Untick the Monk: it stays in the list, ticked off, and is left out of the script.
 	await dialog.locator('[data-character="monk"]').getByRole('button').first().tap();
-	await dialog.getByRole('button', { name: 'Add script' }).tap();
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
 	const opened = page
 		.getByRole('dialog', { name: 'Storm Front Remix' })
 		.or(page.getByRole('region', { name: 'Storm Front Remix' }));
@@ -155,7 +155,7 @@ test('a player with no script yet starts from a photo on the play screen', async
 	await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Trouble Brewing', {
 		timeout: 90_000
 	});
-	await dialog.getByRole('button', { name: 'Add script' }).tap();
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Trouble Brewing' }).first()).toBeVisible();
 	await expect(page.getByRole('tab', { name: 'Grim' })).toBeVisible();
@@ -173,7 +173,7 @@ test("a script sheet's PDF is read from its own text, through Upload File", asyn
 	const pdf = await maker.pdf({ format: 'A4' });
 	await context.close();
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 	await page
 		.getByLabel('Script file', { exact: true })
 		.setInputFiles({ name: 'script.pdf', mimeType: 'application/pdf', buffer: pdf });
@@ -206,8 +206,8 @@ test('Choose a Photo reads a saved picture, and Read Log tells each step', async
 		if (m.text().startsWith('[script-import]')) printed.push(m.text());
 	});
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const add = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
 	for (const name of ['Upload File', 'Take a Photo', 'Choose a Photo']) {
 		await expect(add.getByRole('button', { name, exact: true })).toBeVisible();
 	}
@@ -254,7 +254,7 @@ test('a picture of a sheet given to Upload File is read like a photo', async ({
 		tb.map((r) => ({ name: r.name, ability: r.ability ?? '' }))
 	);
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 	await page
 		.getByLabel('Script file', { exact: true })
 		.setInputFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: sheet });
