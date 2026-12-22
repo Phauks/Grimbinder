@@ -1,6 +1,6 @@
 import { pageAction } from './page-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { signedIn, unique } from './friends.ts';
+import { adult, sayAdult, signedIn, unique } from './friends.ts';
 
 // Games scheduled ahead (plan M117; Trevor, 2026-12-18, option B): anyone signed in schedules a
 // game from Join game's Coming up, people say they're going on its page, someone else can host
@@ -44,6 +44,7 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 }) => {
 	test.slow();
 	const host = await signedIn(browser, 'sched');
+	await adult(host.page);
 	const name = unique('Thursday town ');
 	const path = await schedule(host.page, name, { visibility: ['Public'] });
 	const facts = host.page.locator('dl');
@@ -62,6 +63,8 @@ test('a public scheduled game: someone finds it, goes, and joins once its host o
 	const going = player.page.getByTestId('scheduled-going').getByRole('checkbox');
 	await expect(going).not.toBeChecked();
 	await player.page.getByTestId('scheduled-going').getByText("I'm going").tap();
+	// A public game is for people 18 or over: asked once, then the change goes ahead.
+	await sayAdult(player.page);
 	await expect(going).toBeChecked();
 	await expect(player.page.getByTestId('scheduled-count')).toHaveText('2 of 12');
 	await expect(player.page.getByTestId('scheduled-people')).toContainText(player.username);

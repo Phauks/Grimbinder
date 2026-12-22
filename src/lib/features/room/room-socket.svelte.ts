@@ -6,6 +6,7 @@
 import { toHex } from '#lib/core/codes/hash.ts';
 import type { ClientMessage, RefusedReason, ServerMessage } from '#lib/core/sync/room.ts';
 import { setDiagnostic } from '#lib/features/errors/diagnostics.ts';
+import { setAdminWatching } from './admin-watching.svelte.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 
 export type RoomStatus = 'connecting' | 'open' | 'offline' | 'refused' | 'closed';
@@ -25,6 +26,7 @@ export class RoomSocket {
 	status = $state<RoomStatus>('connecting');
 	/** Why the room turned this device away, when `status` is `refused`. */
 	refusedReason = $state<RefusedReason>();
+	readonly #code: string;
 	readonly #url: string;
 	readonly #hello: ClientMessage;
 	readonly #onMessage: (message: ServerMessage) => void;
@@ -48,6 +50,7 @@ export class RoomSocket {
 		path = `/api/room/${code}`
 	) {
 		this.#url = `${location.origin.replace(/^http/, 'ws')}${path}`;
+		this.#code = code;
 		this.#hello = hello;
 		this.#onMessage = onMessage;
 		this.#onOpen = onOpen;
@@ -81,6 +84,7 @@ export class RoomSocket {
 
 	stop(): void {
 		this.#stopped = true;
+		setAdminWatching(this, this.#code, false);
 		this.#unregister();
 		clearTimeout(this.#retry);
 		removeEventListener('online', this.#reconnectNow);
@@ -118,6 +122,7 @@ export class RoomSocket {
 			} else {
 				this.status = 'open';
 			}
+			if (message.type === 'admin-watching') setAdminWatching(this, this.#code, message.on);
 			// The room's own protocol doesn't list the call's messages.
 			if ((message.type as string).startsWith('voice-')) this.#voice?.receive(message);
 			else this.#onMessage(message);
@@ -125,6 +130,8 @@ export class RoomSocket {
 		ws.onclose = () => {
 			if (this.#ws !== ws || this.#stopped) return;
 			this.status = 'offline';
+			// Said again on the next hello, if it is still so.
+			setAdminWatching(this, this.#code, false);
 			const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** this.#attempt++);
 			this.#retry = setTimeout(() => this.#connect(), delay);
 		};

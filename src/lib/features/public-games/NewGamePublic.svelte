@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -39,11 +40,13 @@
 		}
 	});
 
-	function turn(value: boolean) {
+	async function turn(value: boolean) {
 		if (!value) {
 			on = false;
 		} else if (account.status !== 'signed-in') {
 			signIn = true;
+		} else if (!(await ensureAdult())) {
+			on = false;
 		} else if (!readListingDraft().listing.name) {
 			turningOn = true;
 			editing = true;
@@ -63,6 +66,10 @@
 		}
 		if (account.status !== 'signed-in') {
 			signIn = true;
+			return false;
+		}
+		if (!account.user?.adult) {
+			void ensureAdult();
 			return false;
 		}
 		const draft = readListingDraft();
