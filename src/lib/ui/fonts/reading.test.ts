@@ -24,7 +24,7 @@ const FIXED_ROOM = [
 	'SettingFrame.svelte'
 ];
 
-/** Written in pull requests open beside this one (#1920, #1928); the next font change moves them. */
+/** Written in pull requests open beside this one (PR 1920 and PR 1928); the next font change moves them. */
 const OPEN_ELSEWHERE_TODO = ['RailTabs.svelte', 'TalkMark.svelte', 'TalksSection.svelte'];
 const LEFT_OUT = [...FIXED_ROOM, ...OPEN_ELSEWHERE_TODO];
 
