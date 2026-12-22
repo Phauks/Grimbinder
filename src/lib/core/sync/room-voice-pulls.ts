@@ -7,13 +7,21 @@
 import { heardBy, type MediaKind, type VoiceMember, type VoiceState } from './room-voice.ts';
 
 /**
- * Each camera sends two pictures (simulcast, developers.cloudflare.com/realtime/sfu/features/
- * simulcast/): `small` for every tile, and `large` only for the one face a phone spotlights
- * (Trevor, 2026-12-17: "I would like spotlight face available"). The names are the RIDs the
- * phone gives its encodings; `f` sorts before `q`, so the SFU's fallback order prefers large.
+ * Each camera sends two pictures, as two tracks by these names: `small` for every tile, and
+ * `large` only for the one face a phone spotlights (Trevor, 2026-12-17: "I would like spotlight
+ * face available"). Two tracks rather than one simulcast track, because VP9 simulcast isn't
+ * there in Firefox (bugzilla.mozilla.org/show_bug.cgi?id=1633876) nor yet in released Safari.
  */
-export const LAYERS = { large: 'f', small: 'q' } as const;
-export type Layer = (typeof LAYERS)[keyof typeof LAYERS];
+export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
+
+const isCamera = (track: string) => track === CAMERA.small || track === CAMERA.large;
+
+/** The one picture of a camera to send: the large one when `big`, or whichever there is. */
+function onePicture(tracks: PublishedTrack[], big: boolean): PublishedTrack[] {
+	const name = big ? CAMERA.large : CAMERA.small;
+	const picture = tracks.find((track) => track.name === name) ?? tracks[0];
+	return picture ? [picture] : [];
+}
 
 /** Faces a phone can't see now, so gets no camera of: `all` while the app is in the background. */
 export interface Unseen {
@@ -107,7 +115,7 @@ export function nextEmptyRetry(
 
 /**
  * `changes` without new requests for tracks that send nothing: the SFU would hold each for
- * seconds and then refuse it. Tracks already received stay, and closes and picture swaps go on.
+ * seconds and then refuse it. Tracks already received stay, and closes go on.
  */
 export function onlySending(
 	changes: PullChanges,
@@ -125,8 +133,6 @@ export interface Pull {
 	speaker: string;
 	track: string;
 	mid: string;
-	/** Which picture of a camera arrives; absent for audio. */
-	layer?: Layer;
 }
 
 /** A track a phone should receive and doesn't yet. */
@@ -134,8 +140,6 @@ export interface WantedTrack {
 	speaker: string;
 	track: string;
 	sessionId: string;
-	/** Which picture of a camera to send; absent for audio. */
-	layer?: Layer;
 }
 
 /**
@@ -160,14 +164,13 @@ export function wantedTracks(
 		for (const speaker of speakers) {
 			const publication = publications[speaker];
 			if (!heard.has(speaker) || !publication.connected) continue;
-			for (const track of publication.tracks) {
-				if (track.kind !== kind) continue;
-				if (kind === 'video' && (publication.cameraOff || hidden(unseen, speaker, spotlight)))
-					continue;
-				const want: WantedTrack = { speaker, track: track.name, sessionId: publication.sessionId };
-				if (kind === 'video') want.layer = speaker === spotlight ? LAYERS.large : LAYERS.small;
-				wanted.push(want);
+			let tracks = publication.tracks.filter((track) => track.kind === kind);
+			if (kind === 'video') {
+				if (publication.cameraOff || hidden(unseen, speaker, spotlight)) continue;
+				tracks = onePicture(tracks, speaker === spotlight);
 			}
+			for (const track of tracks)
+				wanted.push({ speaker, track: track.name, sessionId: publication.sessionId });
 		}
 	}
 	return wanted;
@@ -181,33 +184,38 @@ export function canReceive(publication: Publication, pulls: readonly Pull[]): bo
 	return publication.connected === true || (!publication.tracks.length && !pulls.length);
 }
 
-/** What to change on a phone's session: tracks to add, pulls to close, pictures to swap. */
+/** What to change on a phone's session: tracks to add and pulls to close. */
 export interface PullChanges {
 	add: WantedTrack[];
 	close: Pull[];
-	/** Pulls kept, but now wanted in another picture size. */
-	relayer: { pull: Pull; layer: Layer }[];
+	/**
+	 * Pictures of a camera that `add` has in the other size: closed only by the next sync, once
+	 * the new one is there, so the face never goes black in between.
+	 */
+	replaced: Pull[];
 }
 
 const keyOf = (pull: { speaker: string; track: string }) => `${pull.speaker}\u0000${pull.track}`;
 
 /** The changes that take `have` to `want`. */
 export function pullChanges(have: readonly Pull[], want: readonly WantedTrack[]): PullChanges {
-	const wanted = new Map(want.map((track) => [keyOf(track), track]));
+	const wanted = new Set(want.map(keyOf));
 	const had = new Set(have.map(keyOf));
-	const relayer: PullChanges['relayer'] = [];
-	for (const pull of have) {
-		const layer = wanted.get(keyOf(pull))?.layer;
-		if (layer && pull.layer && layer !== pull.layer) relayer.push({ pull, layer });
-	}
-	return {
-		add: want.filter((track) => !had.has(keyOf(track))),
-		close: have.filter((pull) => !wanted.has(keyOf(pull))),
-		relayer
-	};
+	const add = want.filter((track) => !had.has(keyOf(track)));
+	const gone = have.filter((pull) => !wanted.has(keyOf(pull)));
+	const replaced = gone.filter((pull) => replacedBy(pull, add));
+	return { add, close: gone.filter((pull) => !replaced.includes(pull)), replaced };
 }
 
-/** Nothing to change. */
+/** Whether `tracks` has the same camera as `pull`, in its other size. */
+export function replacedBy(pull: Pull, tracks: readonly { speaker: string; track: string }[]) {
+	return (
+		isCamera(pull.track) &&
+		tracks.some((track) => track.speaker === pull.speaker && isCamera(track.track))
+	);
+}
+
+/** Nothing to change now. */
 export function noChanges(changes: PullChanges): boolean {
-	return changes.add.length === 0 && changes.close.length === 0 && changes.relayer.length === 0;
+	return changes.add.length === 0 && changes.close.length === 0;
 }

@@ -9,7 +9,7 @@ import { chromiumPath } from '../scripts/lib/chromium-path.ts';
  * microphone: a beeping "Fake Default Audio Input" and two more. No Realtime app runs in tests,
  * so the call itself says voice is not set up; joining, rejoining, headsets and a mirrored camera
  * are tested against Cloudflare (/mnt/project-files/online-play/cf-reconnect.js) and in
- * core/sync/call-*.test.ts.
+ * core/sync/call-*.test.ts. What a phone offers to send is read from its join, to a pretend room.
  */
 
 // Fake devices, but no fake prompt: a test allows the microphone by granting it, and one that
@@ -100,4 +100,76 @@ test.describe('with the microphone blocked', () => {
 		);
 		await expect(page.getByTestId('call-level')).toHaveAttribute('data-checking', 'false');
 	});
+});
+
+interface Join {
+	sdp: string;
+	tracks: { mid: string; name: string; kind: string }[];
+}
+
+/** Joins the call of a pretend room with the camera on; what the phone sent to join. */
+async function joinWithCamera(page: Page): Promise<Join> {
+	const joined = new Promise<Join>((resolve) => {
+		void page.routeWebSocket(/\/api\/room\//, (ws) => {
+			ws.onMessage((raw) => {
+				const message = JSON.parse(String(raw)) as { type: string } & Join;
+				if (message.type === 'voice-ready') {
+					ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
+					ws.send(JSON.stringify({ type: 'voice-view', on: true, names: {}, you: 'me' }));
+				}
+				if (message.type === 'voice-join') resolve(message);
+			});
+		});
+	});
+	await page.goto('/spikes/voice');
+	await page.getByRole('textbox', { name: 'Room code' }).fill('123456');
+	await page.getByRole('button', { name: 'Connect' }).tap();
+	await page.getByRole('button', { name: 'Join with camera' }).tap();
+	return joined;
+}
+
+/** The video formats each camera stream of `sdp` offers. */
+const videoFormats = (sdp: string) =>
+	sdp
+		.split(/^m=/m)
+		.filter((section) => section.startsWith('video'))
+		.map((section) => [
+			...new Set([...section.matchAll(/^a=rtpmap:\d+ ([^/\r\n]+)/gm)].map((m) => m[1]))
+		]);
+
+test('a camera goes out as VP9 only, its small and large pictures apart @data-check', async ({
+	page,
+	context
+}) => {
+	await context.grantPermissions(['microphone', 'camera']);
+	const { sdp, tracks } = await joinWithCamera(page);
+	expect(tracks.map((t) => `${t.kind} ${t.name}`)).toEqual([
+		'audio mic',
+		'video cam',
+		'video cam-large'
+	]);
+	const formats = videoFormats(sdp);
+	expect(formats).toHaveLength(2);
+	for (const offered of formats) {
+		expect(offered[0]).toBe('VP9');
+		expect(offered.filter((name) => /^(vp8|av1|h26\d)$/i.test(name))).toEqual([]);
+	}
+});
+
+test('a browser without VP9 joins with its voice, and says why it has no cameras @data-check', async ({
+	page,
+	context
+}) => {
+	await context.grantPermissions(['microphone', 'camera']);
+	await page.addInitScript(() => {
+		const all = RTCRtpSender.getCapabilities.bind(RTCRtpSender);
+		RTCRtpSender.getCapabilities = (kind) => {
+			const found = all(kind);
+			return found && { ...found, codecs: found.codecs.filter((c) => !/vp9/i.test(c.mimeType)) };
+		};
+	});
+	const { sdp, tracks } = await joinWithCamera(page);
+	expect(tracks.map((t) => t.name)).toEqual(['mic']);
+	expect(videoFormats(sdp)).toEqual([]);
+	await expect(page.getByTestId('voice-status')).toContainText('can only use voice in calls');
 });

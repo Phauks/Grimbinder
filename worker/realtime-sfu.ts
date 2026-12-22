@@ -108,28 +108,12 @@ export class Sfu {
 	 */
 	async pull(
 		sessionId: string,
-		tracks: { sessionId: string; trackName: string; rid?: string }[]
+		tracks: { sessionId: string; trackName: string }[]
 	): Promise<{ offer?: string; tracks: SfuTrackResult[] }> {
 		const json = await this.#call<TracksResponse>('POST', `/sessions/${sessionId}/tracks/new`, {
-			tracks: tracks.map(({ rid, ...t }) =>
-				rid
-					? { location: 'remote', ...t, simulcast: simulcastOf(rid) }
-					: { location: 'remote', ...t }
-			)
+			tracks: tracks.map((t) => ({ location: 'remote', ...t }))
 		});
 		return { offer: json.sessionDescription?.sdp, tracks: json.tracks ?? [] };
-	}
-
-	/**
-	 * Swaps which picture of a camera the device receives, by its `mid` there
-	 * (developers.cloudflare.com/realtime/sfu/features/simulcast/#change-the-received-layer).
-	 */
-	async setLayers(sessionId: string, layers: { mid: string; rid: string }[]): Promise<void> {
-		const json = await this.#call<TracksResponse>('PUT', `/sessions/${sessionId}/tracks/update`, {
-			tracks: layers.map(({ mid, rid }) => ({ mid, simulcast: simulcastOf(rid) }))
-		});
-		const failed = (json.tracks ?? []).find((t) => t.errorCode);
-		if (failed) throw new SfuError(`SFU tracks/update: ${failed.errorCode}`);
 	}
 
 	/** The device's answer to the SFU's last offer. */
@@ -174,14 +158,6 @@ export class Sfu {
 			tracks: adapterIds.map((adapterId) => ({ adapterId }))
 		});
 	}
-}
-
-/**
- * Keep sending the chosen picture even when bandwidth is short (`none`), and fall back to the
- * other one when the camera stops sending it (`asciibetical`: large before small).
- */
-function simulcastOf(rid: string) {
-	return { preferredRid: rid, priorityOrdering: 'none', ridNotAvailable: 'asciibetical' };
 }
 
 /** The SFU, when this Worker has a Realtime app. */
