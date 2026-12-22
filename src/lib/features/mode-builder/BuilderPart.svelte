@@ -14,7 +14,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
@@ -22,6 +21,7 @@
 	import BuilderField from './BuilderField.svelte';
 	import BuilderRow from './BuilderRow.svelte';
 	import BuilderTable from './BuilderTable.svelte';
+	import EntryHead from './EntryHead.svelte';
 	import PartNoteDialog from './PartNoteDialog.svelte';
 	import type { GuideAt } from './guide-at.ts';
 
@@ -212,19 +212,17 @@
 		{#each items as item, i (i)}
 			{@const at = `${path}[${i}]`}
 			{@const change = (next: unknown) => onChange(items.map((x, n) => (n === i ? next : x)))}
-			<div class="span item head" data-path={at}>
-				<span class="name">{t('modes.builder.item', { part: name, number: i + 1 })}</span>
-				<span class="end">
-					{#if notesShown}{@render notes(item, i)}{/if}
-					<DeleteButton
-						label={t('modes.builder.removeItem', { part: name, number: i + 1 })}
-						onclick={() => {
-							const next = items.filter((_, n) => n !== i);
-							onChange(next.length ? next : undefined);
-						}}
-					/>
-				</span>
-			</div>
+			<EntryHead
+				path={at}
+				name={t('modes.builder.item', { part: name, number: i + 1 })}
+				removeLabel={t('modes.builder.removeItem', { part: name, number: i + 1 })}
+				onRemove={() => {
+					const next = items.filter((_, n) => n !== i);
+					onChange(next.length ? next : undefined);
+				}}
+			>
+				{#if notesShown}{@render notes(item, i)}{/if}
+			</EntryHead>
 			{@render kindRow(item, at, change)}
 			{@render fieldRows(item, at, (field, next) => change(setAt(item, [field], next)))}
 		{/each}
@@ -282,14 +280,8 @@
 		gap: var(--space-1);
 		margin-inline-start: auto;
 	}
-	/* A list's lines, an entry's header band and Add take the card's whole width. */
+	/* A list's lines and Add take the card's whole width. */
 	.span {
 		grid-column: 1 / -1;
-	}
-	.item {
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-sm);
-		background: var(--surface-hover);
-		font-weight: 600;
 	}
 </style>
