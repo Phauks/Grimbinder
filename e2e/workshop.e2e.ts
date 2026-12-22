@@ -1359,8 +1359,9 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await post(author.page, '/api/workshop/publish', rule);
 
 	await page.goto('/workshop/categories');
-	await page.getByRole('link', { name: /^Werewolf/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Werewolf', exact: true })).toBeVisible();
+	// No test publishes a rule for Mafia, so this server has none.
+	await page.getByRole('link', { name: /^Mafia/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
