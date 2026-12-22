@@ -15,6 +15,8 @@ import { isObject } from '#lib/core/data/validate.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
+import { anyGames, type GameNames } from './games.ts';
+import { heldAlone, heldIn } from './held-files.ts';
 import {
 	isElectionFile,
 	parseElection,
@@ -181,9 +183,21 @@ export function upgradeFile(
 	for (let r = from; r < to; r++) {
 		const step = upgrades[r];
 		if (!step) return { ok: false, issues: [`revision: no upgrade from revision ${r}`] };
-		next = step(next);
+		next = stepHeld(step(next), step);
 	}
 	return { ok: true, file: { ...next, revision: to } };
+}
+
+/** A game's own modes and rules, each taken through the same step as a file of its own. */
+function stepHeld(file: Record<string, unknown>, step: UpgradeStep): Record<string, unknown> {
+	if (!Array.isArray(file.modesAndRules)) return file;
+	const holder = { id: String(file.id), version: Number(file.version) };
+	return {
+		...file,
+		modesAndRules: file.modesAndRules.map((held: unknown) =>
+			isObject(held) ? heldIn(step(heldAlone(held, holder))) : held
+		)
+	};
 }
 
 /** The file with the current revision written in, for saving or sharing. */
@@ -203,15 +217,23 @@ function unstamped(file: unknown): unknown {
 }
 
 /** `parseGameMode` of the file upgraded to the current revision. */
-export function readGameModeFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedMode {
+export function readGameModeFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named?: GameNames
+): ParsedMode {
 	const up = upgradeFile(value);
-	return up.ok ? parseGameMode(unstamped(up.file), known) : up;
+	return up.ok ? parseGameMode(unstamped(up.file), known, named) : up;
 }
 
 /** `parseSpecialRule` of the file upgraded to the current revision. */
-export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedRule {
+export function readSpecialRuleFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>,
+	named?: GameNames
+): ParsedRule {
 	const up = upgradeFile(value);
-	return up.ok ? parseSpecialRule(unstamped(up.file), known) : up;
+	return up.ok ? parseSpecialRule(unstamped(up.file), known, named) : up;
 }
 
 /** `parseGame` of the file upgraded to the current revision. */
@@ -238,7 +260,7 @@ export function readAnyGameFile(
 export function keptSpecialRules(rules: readonly GameRule[] | undefined): SpecialRule[] {
 	return (rules ?? []).flatMap((rule) => {
 		if (rule.group !== undefined) return [];
-		const read = readSpecialRuleFile(rule);
+		const read = readSpecialRuleFile(rule, undefined, anyGames);
 		return read.ok ? [read.rule] : [];
 	});
 }
