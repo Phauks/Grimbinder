@@ -1,0 +1,153 @@
+/**
+ * The stores that hold pictures and sounds, each read and written as whole files, so one list
+ * can follow the account for all of them (`media-sync.svelte.ts`).
+ */
+import { readArtPack } from '#lib/core/art/art-pack.ts';
+import { readSoundPack } from '#lib/core/sound/sound-pack.ts';
+import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { artPackFiles } from '#lib/features/art/art-store.ts';
+import { boardBackground } from '#lib/features/board/board-background.svelte.ts';
+import {
+	backgroundScopes,
+	clearBackground,
+	parseBackground,
+	readBackground,
+	saveBackground,
+	scopeOf,
+	type BackgroundChoice,
+	type BackgroundScope
+} from '#lib/features/board/backgrounds.ts';
+import { defaultBackground } from '#lib/features/board/default-background.svelte.ts';
+import { isSideGame } from '#lib/features/game/side-games.ts';
+import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
+import { soundPackFiles } from '#lib/features/sound/sound-pack-store.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import { keepQrPicture, qrPicture } from '#lib/ui/share/qr-picture.svelte.ts';
+
+export interface MediaPart {
+	/** What it holds now. */
+	ids(): Promise<string[]>;
+	/** One of them as a file; undefined when it holds none, or one the account doesn't follow. */
+	read(id: string): Promise<Blob | undefined>;
+	/** Keeps and shows the account's; false when this build can't read it or storage is full. */
+	write(id: string, file: Blob): Promise<boolean>;
+	remove(id: string): Promise<void>;
+}
+
+const JSON_TYPE = 'application/json';
+const jsonFile = (value: unknown) => new Blob([JSON.stringify(value)], { type: JSON_TYPE });
+
+function parsed(text: string): unknown {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+}
+
+/** Art packs or sound packs: their stored text is the file. */
+function packs<P extends { id: string }>(
+	files: { ids(): Promise<string[]>; text(id: string): Promise<string | undefined> },
+	shown: { add(pack: P): Promise<void>; remove(id: string): Promise<void> },
+	read: (text: string) => P | undefined
+): MediaPart {
+	return {
+		ids: () => files.ids(),
+		async read(id) {
+			const text = await files.text(id);
+			return text === undefined ? undefined : new Blob([text], { type: JSON_TYPE });
+		},
+		async write(id, file) {
+			const pack = read(await file.text());
+			if (pack?.id !== id) return false;
+			await shown.add(pack);
+			return true;
+		},
+		remove: (id) => shown.remove(id)
+	};
+}
+
+/** One value kept under the one id `id`. */
+function single(
+	id: string,
+	read: () => Blob | undefined,
+	write: (file: Blob) => Promise<boolean>,
+	remove: () => void
+): MediaPart {
+	return {
+		ids: async () => (read() ? [id] : []),
+		read: async () => read(),
+		write: (_id, file) => write(file),
+		remove: async () => remove()
+	};
+}
+
+/**
+ * The choice for every game follows the account as a setting, but for its picture
+ * (settings/synced), which is the only one kept here; a game's own choice is kept whole.
+ */
+const follows = (scope: BackgroundScope, choice: BackgroundChoice | undefined) =>
+	scope === 'default' ? choice?.kind === 'image' : !isSideGame(scope.gameId);
+
+async function showBackground(scope: BackgroundScope, choice?: BackgroundChoice): Promise<void> {
+	if (choice) await saveBackground(scope, choice);
+	else await clearBackground(scope);
+	if (scope === 'default') defaultBackground.set(choice);
+	boardBackground.context?.onChange();
+}
+
+const idOf = (scope: BackgroundScope) => (scope === 'default' ? 'default' : `game:${scope.gameId}`);
+
+const backgrounds: MediaPart = {
+	async ids() {
+		const scopes = await backgroundScopes();
+		const kept = await Promise.all(
+			scopes.map(async (scope) => follows(scope, await readBackground(scope)))
+		);
+		return scopes.filter((_, i) => kept[i]).map(idOf);
+	},
+	async read(id) {
+		const scope = scopeOf(id);
+		const choice = await readBackground(scope);
+		if (!choice || !follows(scope, choice)) return undefined;
+		return choice.kind === 'image' ? choice.image : jsonFile(choice);
+	},
+	async write(id, file) {
+		const choice: BackgroundChoice | undefined = file.type.startsWith('image/')
+			? { kind: 'image', image: file }
+			: parseBackground(parsed(await file.text()));
+		if (!choice) return false;
+		await showBackground(scopeOf(id), choice);
+		return true;
+	},
+	async remove(id) {
+		const scope = scopeOf(id);
+		// The setting may already show another choice in the picture's place.
+		if (follows(scope, await readBackground(scope))) await showBackground(scope);
+	}
+};
+
+/** By the name each ref starts with (`ui/media-index.ts`). */
+export const MEDIA_PARTS: Readonly<Record<string, MediaPart>> = {
+	art: packs(artPackFiles, characterArt, (text) => {
+		const read = readArtPack(parsed(text), text.length);
+		return read.ok ? read.pack : undefined;
+	}),
+	sound: packs(soundPackFiles, soundPacks, (text) => {
+		const read = readSoundPack(parsed(text), text.length);
+		return read.ok ? read.pack : undefined;
+	}),
+	background: backgrounds,
+	picture: single(
+		'player',
+		() => avatarPicture.kept && jsonFile(avatarPicture.kept),
+		async (file) => avatarPicture.keep(parsed(await file.text())),
+		() => avatarPicture.clear()
+	),
+	qr: single(
+		'picture',
+		() => (qrPicture.current ? new Blob([qrPicture.current], { type: 'text/plain' }) : undefined),
+		async (file) => keepQrPicture(await file.text()),
+		() => void keepQrPicture(undefined)
+	)
+};

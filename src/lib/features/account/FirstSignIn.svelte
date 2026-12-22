@@ -15,7 +15,8 @@
 			{ count }
 		);
 
-	// Every kind starts on (the plan: all on except player notes, which register switched off).
+	// Every kind starts on, player notes too (Trevor, 2026-12-18: "account sync should sync
+	// everything").
 	const chosen = new SvelteSet<DocKind>();
 	let working = $state(false);
 	$effect(() => {

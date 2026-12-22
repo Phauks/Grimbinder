@@ -136,6 +136,7 @@
 		{status}
 		phase={table.phase}
 		seats={members.map((seat) => ({
+			seat,
 			name: table.names[seat],
 			acting: table.phase === 'pick' && !mine?.picks && table.leaders.includes(seat),
 			marks: marksOf(seat),

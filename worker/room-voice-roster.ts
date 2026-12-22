@@ -1,8 +1,20 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
 import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { partySeats } from '../src/lib/core/sync/room-party.ts';
 
+/**
+ * Everyone in the room, as its call sees them. In a party game (no Storyteller) its players are
+ * the ones seated, by their place at the table; otherwise those with a seat on the board.
+ */
 export function rosterOf(room: RoomState): VoiceMember[] {
+	const party = partySeats(room);
+	if (party) {
+		return room.members.map(({ memberId }) => {
+			const player = party.get(memberId);
+			return { memberId, seated: player !== undefined, ...player };
+		});
+	}
 	const seats = room.public?.seats ?? [];
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
@@ -23,9 +35,18 @@ export function namesOf(room: RoomState): Record<string, string> {
 	return names;
 }
 
-/** Where each seated speaker sits, so a device can put their face on their seat. */
+/**
+ * Where each seated speaker sits, so a device can put their face on their seat: the board's seat
+ * id, or in a party game the seat's number.
+ */
 export function seatsOf(room: RoomState): Record<string, string> {
 	const seats: Record<string, string> = {};
+	const party = partySeats(room);
+	if (party) {
+		for (const [memberId, { seat }] of party)
+			if (seat !== undefined) seats[memberId] = String(seat);
+		return seats;
+	}
 	for (const member of room.members) if (member.seatId) seats[member.memberId] = member.seatId;
 	return seats;
 }

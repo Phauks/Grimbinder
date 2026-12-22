@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -11,6 +13,8 @@
 	 * the buttons never move: Add friend's username (plan F1) and a group's name or code (F6).
 	 * With `read`, a camera in the field reads a QR code into it (Trevor, 2026-10-30); `read`
 	 * gives the field's text from a scan, or undefined with `notCode` shown for anything else.
+	 * An account with no username picks one first, since the people it reaches see it by that
+	 * name; saving it goes on to the field, and Cancel closes both.
 	 */
 	interface Props {
 		open?: boolean;
@@ -42,6 +46,7 @@
 		notCode = ''
 	}: Props = $props();
 
+	const named = $derived(!!account.user?.username);
 	let scanning = $state(false);
 	let scanProblem = $state('');
 
@@ -57,7 +62,16 @@
 	}
 </script>
 
-<Dialog bind:open {title}>
+<UsernameDialog
+	bind:open={
+		() => open && !named,
+		(next) => {
+			if (!next && !named) open = false;
+		}
+	}
+/>
+
+<Dialog bind:open={() => open && named, (next) => (open = next)} {title}>
 	<TextField
 		plain
 		{label}

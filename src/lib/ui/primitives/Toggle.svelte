@@ -13,9 +13,23 @@
 		 * a switch has no text beneath it). The switch stays on the label's line.
 		 */
 		description?: string;
+		/**
+		 * Why a switch that can't be used is off, on its own line beside the switch (Trevor,
+		 * 2026-12-22, option B). It takes no height, so nothing moves as it comes and goes.
+		 */
+		note?: string;
 	}
 
-	let { label, checked, onChange, disabled, hideLabel = false, description }: Props = $props();
+	let {
+		label,
+		checked,
+		onChange,
+		disabled,
+		hideLabel = false,
+		description,
+		note
+	}: Props = $props();
+	const noteId = $props.id();
 </script>
 
 <!-- An on/off switch; the whole row is the tap target. -->
@@ -28,8 +42,9 @@
 	{:else}
 		<Switch.Label class={hideLabel ? 'visually-hidden' : undefined}>{label}</Switch.Label>
 	{/if}
+	{#if note}<span class="toggle-note" id={noteId}>{note}</span>{/if}
 	<Switch.Control><Switch.Thumb /></Switch.Control>
-	<Switch.HiddenInput />
+	<Switch.HiddenInput aria-describedby={note ? noteId : undefined} />
 </Switch.Root>
 
 <style>
@@ -57,12 +72,19 @@
 		font-size: 0.9rem;
 		color: var(--on-surface-muted);
 	}
+	.toggle-note {
+		margin-inline-start: auto;
+		text-align: end;
+		font-size: 0.9rem;
+		color: var(--on-surface-muted);
+	}
 	/* With a description the switch keeps to the label's line. */
 	:global([data-scope='switch'][data-part='root']:has(.toggle-text)) {
 		align-items: flex-start;
 		padding-block: var(--space-2);
 	}
-	:global([data-scope='switch'][data-part='root'][data-disabled]) {
+	/* All of it but the note, which says why it is off and so stays readable. */
+	:global([data-scope='switch'][data-part='root'][data-disabled] > :not(.toggle-note)) {
 		opacity: 0.5;
 	}
 	:global([data-scope='switch'][data-part='control']) {
