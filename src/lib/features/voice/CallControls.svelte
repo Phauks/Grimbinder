@@ -53,7 +53,7 @@
 			icon={cameraOn ? 'camera' : 'cameraOff'}
 			label={cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn')}
 			aria-pressed={!cameraOn}
-			disabled={!usable || !call.videoOn}
+			disabled={!usable || !call.canShow}
 			data-testid="call-camera"
 			onclick={() => toggle('video')}
 		/>{/if}
