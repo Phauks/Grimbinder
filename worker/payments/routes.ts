@@ -1,0 +1,157 @@
+/**
+ * `/api/payments`: a signed-in account's subscription, and the providers' notices. Off (404)
+ * until a provider is set up (providers.ts). Card details never come here: people pay on the
+ * provider's page.
+ */
+import {
+	PAYMENTS_API,
+	CANCEL_API,
+	CHECKOUT_API,
+	MANAGE_API,
+	NOTICES_API
+} from '../../src/lib/core/payments/payments-api.ts';
+import type { PaymentsPage, PaymentsStatus } from '../../src/lib/core/payments/payments-api.ts';
+import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
+import {
+	currentSubscriptions,
+	pays,
+	refresh,
+	stopRenewing,
+	type KeptSubscription
+} from '../../src/lib/core/payments/subscriptions.ts';
+import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
+import { userStub, type AccountEnv } from '../account/objects.ts';
+import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
+import { noStore, text } from '../http.ts';
+import { onSale, paymentProviders, type PaymentEnv } from './providers.ts';
+
+export type PaymentRoutesEnv = AccountEnv & PaymentEnv & { PAYMENT_STARTS?: RateLimit };
+
+/** More than any provider's notice; Stripe's are a few KB. */
+const MAX_NOTICE_BYTES = 256_000;
+
+const answer = (body: PaymentsStatus | PaymentsPage) => Response.json(body, { headers: noStore });
+
+/** Undefined for any other path. */
+export async function handlePayments(
+	request: Request,
+	env: PaymentRoutesEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const path = url.pathname;
+	if (path !== PAYMENTS_API && !path.startsWith(`${PAYMENTS_API}/`)) return undefined;
+	const providers = paymentProviders(env, url);
+	if (!providers.length) return text('Not found', 404);
+	try {
+		if (path.startsWith(NOTICES_API)) {
+			const provider = providers.find(({ id }) => id === path.slice(NOTICES_API.length));
+			if (!provider) return text('Not found', 404);
+			return await takeNotice(request, env, provider);
+		}
+		return await handleAccountPayments(request, env, url, providers);
+	} catch (error) {
+		// A provider that gets an error sends its notice again later.
+		console.error('payments:', error);
+		return text('Payments are not answering. Try again in a minute.', 502);
+	}
+}
+
+/** A provider says a subscription changed. Only its signature says who sent it. */
+async function takeNotice(
+	request: Request,
+	env: PaymentRoutesEnv,
+	provider: PaymentProvider
+): Promise<Response> {
+	if (request.method !== 'POST') return text('Method not allowed', 405);
+	const now = Date.now();
+	const body = await readCappedText(request, MAX_NOTICE_BYTES);
+	if (body === undefined) return text('Too large', 413);
+	const notice = await provider.readNotice(request.headers, body, now);
+	if (!notice.genuine) return text('Not signed', 400);
+	if (notice.subscriptionId) {
+		await refresh(provider, notice.subscriptionId, (id) => userStub(env, id));
+	}
+	return new Response(null, { status: 204, headers: noStore });
+}
+
+async function handleAccountPayments(
+	request: Request,
+	env: PaymentRoutesEnv,
+	url: URL,
+	providers: readonly PaymentProvider[]
+): Promise<Response> {
+	// An API key never buys or cancels anything.
+	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
+	if (!auth) return text('Sign in first.', 401);
+	const user = userStub(env, auth.userId);
+	const now = Date.now();
+	const path = url.pathname;
+	const selling = onSale(env, providers);
+	// Fixed, so a link can't send anyone who has just paid to another site.
+	const returnTo = `${url.origin}/account`;
+	const status = async () =>
+		answer(statusOf(await currentSubscriptions(providers, user, now), providers, selling, now));
+
+	if (request.method === 'GET') return path === PAYMENTS_API ? status() : text('Not found', 404);
+	if (request.method !== 'POST') return text('Method not allowed', 405);
+	if (!sameOriginJson(request, url)) return text('This request must come from the app.', 403);
+
+	if (path === CHECKOUT_API) {
+		const plan = (await readBody(request))?.plan;
+		if (typeof plan !== 'string' || !selling?.plans.includes(plan)) {
+			return text('This plan is not on sale.', 400);
+		}
+		if (env.PAYMENT_STARTS && !(await env.PAYMENT_STARTS.limit({ key: auth.userId })).success) {
+			return text('Too many tries. Wait a minute and try again.', 429);
+		}
+		const mine = await currentSubscriptions(providers, user, now);
+		if (mine.some((each) => pays(each, now))) {
+			return text('This account already has a subscription.', 409);
+		}
+		return answer({ url: await selling.checkout({ accountId: auth.userId, plan, returnTo }) });
+	}
+	if (path === CANCEL_API) {
+		await stopRenewing(providers, user);
+		return status();
+	}
+	if (path === MANAGE_API) {
+		const newest = newestOf(await currentSubscriptions(providers, user, now), now);
+		const provider = providers.find(({ id }) => id === newest?.provider);
+		if (!newest?.customerId || !provider?.managePage) return text('Nothing to manage.', 404);
+		return answer({ url: await provider.managePage(newest.customerId, returnTo) });
+	}
+	return text('Not found', 404);
+}
+
+/** The one the account's page is about: one that pays now before any other, then the latest. */
+function newestOf(
+	subscriptions: readonly KeptSubscription[],
+	now: number
+): KeptSubscription | undefined {
+	return [...subscriptions].sort(
+		(a, b) => Number(pays(b, now)) - Number(pays(a, now)) || b.paidUntil - a.paidUntil
+	)[0];
+}
+
+function statusOf(
+	subscriptions: readonly KeptSubscription[],
+	providers: readonly PaymentProvider[],
+	selling: PaymentProvider | undefined,
+	now: number
+): PaymentsStatus {
+	const newest = newestOf(subscriptions, now);
+	const provider = providers.find(({ id }) => id === newest?.provider);
+	return {
+		subscribed: subscriptions.some((each) => pays(each, now)),
+		plans: selling?.plans ?? [],
+		subscription: newest
+			? {
+					plan: newest.plan,
+					state: newest.state,
+					paidUntil: newest.paidUntil,
+					cancels: newest.cancels,
+					manageable: Boolean(newest.customerId && provider?.managePage)
+				}
+			: null
+	};
+}

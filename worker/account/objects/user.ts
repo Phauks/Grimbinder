@@ -29,6 +29,7 @@ import {
 	type KeyScope
 } from '../../../src/lib/features/account/account-keys.ts';
 import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
+import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
@@ -43,6 +44,7 @@ import {
 import { toDoc, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
+import { readKeys, type KeyRow } from './keys.ts';
 import {
 	lookToClear,
 	readLook,
@@ -51,25 +53,13 @@ import {
 	type LookPicture
 } from './look.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
+import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
 import { USER_TABLES } from './user-tables.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
 
 /** Names one document. */
 type DocKey = { kind: string; id: string };
-
-/** A row of `api_keys`, as listed. */
-type KeyRow = {
-	id: string;
-	name: string;
-	scopes: string;
-	items: string | null;
-	addresses: string | null;
-	created_at: number;
-	starts_at: number | null;
-	expires_at: number | null;
-	last_used_at: number | null;
-};
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
@@ -95,6 +85,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	private createTables(): void {
 		this.sql.exec(USER_TABLES);
+		this.sql.exec(SUBSCRIPTION_TABLE);
 		this.files.createTable();
 		this.sql.exec(USE_TABLE);
 		this.sql.exec(OLD_NAMES_TABLE);
@@ -451,24 +442,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	async listKeys(now: number): Promise<AccountKey[]> {
 		this.dropExpiredKeys(now);
-		return this.sql
-			.exec<KeyRow>(
-				`SELECT id, name, scopes, items, addresses, created_at, starts_at, expires_at,
-				   last_used_at
-				 FROM api_keys ORDER BY created_at`
-			)
-			.toArray()
-			.map((row) => ({
-				id: row.id,
-				name: row.name,
-				scopes: storedScopes(row.scopes),
-				items: row.items === null ? null : (JSON.parse(row.items) as string[]),
-				addresses: row.addresses === null ? null : (JSON.parse(row.addresses) as string[]),
-				createdAt: row.created_at,
-				startsAt: row.starts_at,
-				expiresAt: row.expires_at,
-				lastUsedAt: row.last_used_at
-			}));
+		return readKeys(this.sql);
 	}
 
 	/** Whether there was such a key. It stops working at once. */
@@ -692,6 +666,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
+		subscriptions: KeptSubscription[];
 		adultConfirmedAt: number | undefined;
 		apiKeys: AccountKey[];
 		oldUsernames: OldName[];
@@ -704,12 +679,24 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				void current;
 				return stored;
 			}),
+			subscriptions: await this.subscriptions(),
 			adultConfirmedAt: this.sql
 				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
 				.toArray()[0]?.at,
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now())
 		};
+	}
+
+	/** The account's paid subscriptions (core/payments/subscriptions.ts `SubscriptionStore`). */
+	async subscriptions(): Promise<KeptSubscription[]> {
+		return readSubscriptions(this.sql);
+	}
+
+	async keepSubscription(subscription: KeptSubscription, askedAt: number): Promise<boolean> {
+		if (!this.user()) return false;
+		writeSubscription(this.sql, subscription, askedAt);
+		return true;
 	}
 
 	/**

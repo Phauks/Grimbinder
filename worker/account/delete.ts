@@ -1,0 +1,39 @@
+import { usernameKey } from '../../src/lib/features/account/account-protocol.ts';
+import { forgetFriends } from '../friends/routes.ts';
+import { endSubscriptions } from '../payments/providers.ts';
+import { reportBox } from '../report-box.ts';
+import { forgetSchedule } from '../schedule-routes.ts';
+import { workshop } from '../workshop-api.ts';
+import { emailStub, nameStub, userStub } from './objects.ts';
+import type { Env } from './routes.ts';
+
+/** Why an account with a paid subscription wasn't deleted. */
+export const SUBSCRIPTION_KEPT =
+	'Your subscription could not be cancelled, so your account is still here. Try again in a minute.';
+
+/**
+ * Deletes an account and everything stored for it, and frees its email and username: from
+ * Account settings, or by an admin (plan S27). False, with nothing deleted, when a paid
+ * subscription couldn't be ended first.
+ */
+export async function deleteAccount(env: Env, url: URL, userId: string): Promise<boolean> {
+	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
+	// The reports it sent.
+	await reportBox(env).forget(userId);
+	// What it wrote to others, before its friend book, which knows where, is gone.
+	await env.DATA?.forgetMessages(userId);
+	// Everyone this account was friends with, asked or blocked forgets it first.
+	await forgetFriends(env, userId);
+	// It leaves every scheduled game, and the games it posted are cancelled.
+	await forgetSchedule(env, userId);
+	// What it published in the Workshop goes too, and its favourites stop counting.
+	await workshop(env)?.forget(userId);
+	const { email, usernames } = await userStub(env, userId).deleteAccount();
+	if (email) {
+		await emailStub(env, email).forget(userId);
+	}
+	for (const username of usernames) {
+		await nameStub(env, usernameKey(username)).release(userId);
+	}
+	return true;
+}
