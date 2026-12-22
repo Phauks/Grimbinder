@@ -9,6 +9,9 @@
 	var errors = [];
 	/** The first error's kind, for the count. */
 	var firstName = '';
+	/** The app's code files that failed to load, by address; '' when the browser names none. */
+	var missing = [];
+	var BUILD_FILE = /\/_app\/immutable\/[^\s)'"?#]+/;
 	var BUILD = (document.currentScript && document.currentScript.dataset.build) || '';
 	// Games and settings live on the device, so the app can't run where the browser
 	// refuses this site storage (Brave Shields or a browser set to block all cookies):
@@ -34,7 +37,14 @@
 			return true;
 		}
 	}
+	function noteMissing(text) {
+		var file = BUILD_FILE.exec(text);
+		if (file) missing.push(file[0]);
+		// Safari names no file (stale-build.svelte.ts has what each browser says).
+		else if (/Importing a module script failed/.test(text)) missing.push('');
+	}
 	function remember(error, fallback) {
+		noteMissing(error instanceof Error ? error.message : String(error || fallback || ''));
 		if (errors.length >= 5) return;
 		if (!errors.length) firstName = error instanceof Error ? error.name : 'FileNotLoaded';
 		if (error instanceof Error) {
@@ -77,7 +87,33 @@
 	}
 	var BUTTON =
 		'display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:0 8px 8px 0;border:1px solid #6b5a48;border-radius:8px;background:#2b1d16;color:#efe2c4;font:inherit;text-decoration:none;cursor:pointer;';
+	/**
+	 * Asks again, past the browser's own cache, for each of this page's build files that is the
+	 * app's page instead. Until 2026-12-22 the server answered a build file it didn't have with
+	 * that page, and the browser keeps build files for a year (static/_headers), so one asked for
+	 * while a deploy was still arriving broke every start ("couldn't start", a script served as
+	 * text/html).
+	 */
+	async function freshenFiles() {
+		var files = performance.getEntriesByType('resource').map(function (entry) {
+			return new URL(entry.name).pathname;
+		});
+		files = new Set(files.concat(missing).filter((path) => BUILD_FILE.test(path)));
+		await Promise.all(
+			[...files].map(async (file) => {
+				try {
+					var kept = await fetch(file, { cache: 'force-cache' });
+					if (kept.ok && !/^text\/html/i.test(kept.headers.get('Content-Type') || '')) return;
+					// Read to its end, or the browser doesn't keep it.
+					await (await fetch(file, { cache: 'reload' })).arrayBuffer();
+				} catch {
+					// Not reachable now: the next load asks again.
+				}
+			})
+		);
+	}
 	async function reloadLatest() {
+		forgetTries();
 		// Drops the offline copy of the app only; saved games and settings live elsewhere.
 		try {
 			var registrations = await navigator.serviceWorker.getRegistrations();
@@ -87,20 +123,48 @@
 		} catch {
 			// Reloading anyway is the best left to try.
 		}
-		// The browser keeps build files for a year (static/_headers), and one asked for while a
-		// deploy was still arriving may be the app's page instead (2026-12-17: "Grimbinder
-		// couldn't start", a script served as text/html). Asking again past its cache replaces
-		// every build file this page loaded.
-		try {
-			var files = performance
-				.getEntriesByType('resource')
-				.map((entry) => entry.name)
-				.filter((name) => new URL(name).pathname.startsWith('/_app/immutable/'));
-			await Promise.all(files.map((file) => fetch(file, { cache: 'reload' }).catch(() => {})));
-		} catch {
-			// As above.
-		}
+		await freshenFiles();
 		location.reload();
+	}
+
+	// A deploy takes a while to reach every Cloudflare location, so a page can come from one
+	// build and ask for a file from a place that holds the other. Nothing is wrong with either:
+	// the page tries again by itself, a little later each time, under the loading sign.
+	var TRIES_KEY = 'grim-games:boot-tries';
+	/** Seconds to wait before each try. */
+	var WAITS = [1, 4, 10];
+	/** Tries older than this belong to an earlier trouble. */
+	var TRIES_LAST_MS = 60000;
+	var trying = false;
+	function forgetTries() {
+		try {
+			sessionStorage.removeItem(TRIES_KEY);
+		} catch {
+			// Storage blocked: none were kept.
+		}
+	}
+	/** Loads the page again, if a file was missing or never came; false once that hasn't helped. */
+	function tryAgain() {
+		if (trying) return true;
+		// Another error would only come again, and offline there is nothing to ask.
+		if (navigator.onLine === false || (errors.length && !missing.length)) return false;
+		var tries = 0;
+		try {
+			var kept = JSON.parse(sessionStorage.getItem(TRIES_KEY) || 'null');
+			if (kept && Date.now() - kept.at < TRIES_LAST_MS) tries = kept.tries;
+			// A file that never came, without an error, is asked for once more.
+			if (tries >= (missing.length ? WAITS.length : 1)) return false;
+			sessionStorage.setItem(TRIES_KEY, JSON.stringify({ tries: tries + 1, at: Date.now() }));
+		} catch {
+			return false;
+		}
+		trying = true;
+		setTimeout(async function () {
+			// A file that never arrives now is no reason to wait longer.
+			await Promise.race([freshenFiles(), new Promise((done) => setTimeout(done, 10000))]);
+			if (!booted()) location.reload();
+		}, WAITS[tries] * 1000);
+		return true;
 	}
 	// Adds one to the server's anonymous count of errors (src/lib/features/errors/counts-protocol.ts):
 	// the version and the error's kind, never its message.
@@ -123,7 +187,7 @@
 	function show() {
 		if (document.getElementById('boot-failure')) return;
 		// With storage blocked the app may draw a page and then fail, so don't wait for that.
-		if (!storageBlocked && booted()) return;
+		if (!storageBlocked && (booted() || tryAgain())) return;
 		var details = storageBlocked
 			? STORAGE_HELP
 			: errors.length
@@ -152,6 +216,7 @@
 		var reload = el('button', 'Reload', BUTTON);
 		reload.type = 'button';
 		reload.onclick = function () {
+			forgetTries();
 			location.reload();
 		};
 		var latest = el('button', 'Load the latest version', BUTTON);
@@ -202,8 +267,12 @@
 		else setTimeout(showOnceQuiet, 1000);
 	}
 	if (storageBlocked) addEventListener('DOMContentLoaded', show);
-	// Give the app time to load its chunks on a slow connection; sooner once it has failed.
+	// Give the app time to load its chunks on a slow connection; sooner once it has failed, and
+	// soonest without one of its own files, which it can't start without.
 	addEventListener('load', function () {
+		setTimeout(function () {
+			if (missing.length) show();
+		}, 1000);
 		setTimeout(function () {
 			if (errors.length) show();
 		}, 3000);
