@@ -27,7 +27,6 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
-import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
 import {
 	gathered,
 	MediaOpenError,
@@ -36,6 +35,7 @@ import {
 	problemText,
 	thisPlatform
 } from './call-media.ts';
+import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -236,6 +236,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
+	get cameraSender(): RTCRtpSender | undefined {
+		return this.status === 'in' && !this.muted.video ? this.#senders.video : undefined;
 	}
 
 	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room

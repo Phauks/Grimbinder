@@ -197,7 +197,7 @@ export async function micPermission(
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
 
-/** Resolves once `pc` has its ICE candidates, or has had long enough to find them. */
+/** Once `pc` knows its network addresses, or has looked for long enough. */
 export function gathered(pc: RTCPeerConnection): Promise<void> {
 	if (pc.iceGatheringState === 'complete') return Promise.resolve();
 	return new Promise((resolve) => {
