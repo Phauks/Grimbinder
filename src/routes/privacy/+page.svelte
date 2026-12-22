@@ -351,8 +351,8 @@
 			</li>
 			<li>
 				The rest of your Library: the characters, info tokens and rooms you make, the info token
-				sets, achievements, backgrounds, laurels and connectors you add, the tests kept with a game,
-				and which of these came from the Workshop.
+				sets, achievements, backgrounds, laurels and connectors you add, and which of these came
+				from the Workshop.
 			</li>
 			<li>
 				Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the

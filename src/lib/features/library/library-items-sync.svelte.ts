@@ -1,8 +1,7 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels and connectors, with the tests kept beside a game and which items
- * came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
+ * achievements sets, backgrounds, laurels and connectors, and which items came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
  * Data. Loaded once someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
@@ -36,7 +35,6 @@ import {
 } from '#lib/features/info-tokens/custom-tokens.ts';
 import { CARD_SETS_KEY, infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { LAURELS_KEY, libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
-import { ITEM_TESTS_KEY, itemTests } from '#lib/features/mode-builder/item-tests.svelte.ts';
 import {
 	CONNECTORS_KEY,
 	libraryConnectors,
@@ -149,13 +147,6 @@ export const libraryItemsSync = syncedStores({
 			read: () => rooms.read().rooms,
 			fromBody: (raw) => parseRooms({ rooms: [raw] }).rooms[0],
 			show: (list) => rooms.show(list)
-		}),
-		tests: store<Entry<unknown>>({
-			key: ITEM_TESTS_KEY,
-			id: ([id]) => id,
-			read: () => Object.entries(itemTests.all),
-			fromBody: (raw) => entry(raw, (tests) => tests ?? undefined),
-			show: (list) => itemTests.show(Object.fromEntries(list))
 		}),
 		download: store<Entry<Downloaded>>({
 			key: DOWNLOADS_KEY,
