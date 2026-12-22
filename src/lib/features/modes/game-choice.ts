@@ -39,7 +39,7 @@ function listedGames(): ListedGame[] {
 			categories: [t(FAMILY_CATEGORY[game.family])]
 		})),
 		...customGames.list.map((g) => ({
-			value: `${OWN}${g.id}`,
+			value: ownGameValue(g.id),
 			label: t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
@@ -116,6 +116,9 @@ export function gameVersions(game: string): { value: string; label: string }[] {
 		? [{ value: 'latest', label: t('modes.game.latest') }]
 		: [{ value: String(version), label: t('modes.game.version', { version }) }];
 }
+
+/** The Game drop-down value of a game of one's own. */
+export const ownGameValue = (id: string): string => `${OWN}${id}`;
 
 /** The id of the game of one's own a Game drop-down value names; undefined for any other. */
 export function ownGameIdOf(choice: string): string | undefined {

@@ -125,7 +125,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1) var(--space-2);
-		line-height: 1.5;
+		line-height: calc(1.5 * var(--line-spacing));
 	}
 	li {
 		padding: var(--space-2) 0;
@@ -142,6 +142,6 @@
 		gap: var(--space-1);
 		margin: 0 0 var(--space-2);
 		font-size: 0.85rem;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 	}
 </style>

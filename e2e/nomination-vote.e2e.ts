@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { openSoundSettings } from './board-menu.ts';
 import { closePane, openPane, paneButton } from './players.ts';
 
 // Votes on nominations from players' phones (plan M133; Trevor's pick for players, 2026-12-17:
@@ -51,9 +52,29 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await settings.getByRole('button', { name: 'Close' }).tap();
 	await closePane(page);
 
+	// Votes have sounds of their own (a sound designer's list, 2026-12-22).
+	const sound = await openSoundSettings(page);
+	for (const [moment, name] of [
+		['A vote is counted', 'Hand bell'],
+		['You raise your hand to vote', 'Train bell']
+	]) {
+		await sound.getByRole('combobox', { name: moment, exact: true }).tap();
+		await page.getByRole('option', { name, exact: true }).tap();
+	}
+	await sound.getByRole('button', { name: 'Close' }).first().tap();
+	await expect(sound).toBeHidden();
+
 	const [cat, eve] = await Promise.all(
 		['Cat', 'Eve'].map((name) => join(browser, info.project.use, code, name))
 	);
+	const [catHeard, eveHeard] = [cat, eve].map((phone) => {
+		const heard: string[] = [];
+		phone.on('request', (request) => {
+			const file = /^\/sounds\/board\/(.*)\.mp3$/.exec(new URL(request.url()).pathname);
+			if (file) heard.push(file[1]);
+		});
+		return heard;
+	});
 	await expect(cat.getByTestId('raise-hand')).toHaveCount(0);
 
 	// Eve, in seat 5, nominates Gus.
@@ -72,6 +93,9 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await cat.getByRole('button', { name: 'Raise hand' }).tap();
 	await expect(cat.getByRole('button', { name: 'Lower hand' })).toBeVisible();
 	await expect(eve.getByTestId('vote-hand')).toHaveCount(1);
+	// Their own hand is heard on their phone alone.
+	await expect.poll(() => catHeard).toEqual(['train-bell']);
+	expect(eveHeard).toEqual([]);
 	await expect(page.getByTestId('vote-hand')).toHaveCount(1);
 	await seat(page, 8).tap();
 	await expect(cat.getByTestId('vote-hand')).toHaveCount(2);
@@ -79,6 +103,8 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	// The count goes round by itself, and waits when it is paused; a counted hand stays.
 	await clock.getByRole('button', { name: 'Start the count' }).tap();
 	await expect(vote).toContainText('2 of 3', { timeout: 15_000 });
+	await expect.poll(() => eveHeard).toEqual(['hand-bell']);
+	expect(catHeard).toContain('hand-bell');
 	await clock.getByRole('button', { name: 'Pause the count' }).tap();
 	await expect(cat.getByTestId('raise-hand')).toBeDisabled();
 	await clock.getByRole('button', { name: 'Start the count' }).tap();

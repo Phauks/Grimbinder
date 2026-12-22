@@ -31,6 +31,7 @@ import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomSoundPack } from './room-sound-packs.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type {
@@ -273,6 +274,8 @@ export type ClientMessage =
 	| { type: 'spectator-messages'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
+	// The sound packs the game's moments play (room-sound-packs.ts), uploaded; empty for none.
+	| { type: 'sound-packs'; packs: RoomSoundPack[] }
 	// The Workshop items the game uses (room-needs.ts); empty for none.
 	| { type: 'needs'; needs: RoomNeed[] }
 	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
@@ -415,6 +418,7 @@ export interface PlayerView {
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
+	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
 	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
 }
 
@@ -433,6 +437,7 @@ export interface TownView {
 	profiles?: Partial<Record<SeatId, ProfileWords>>;
 	/** The vote on a nomination, as the whole table sees it. */
 	nominationVote?: NominationVoteView;
+	soundPacks?: RoomSoundPack[];
 }
 
 /** The game's script, sent to a phone when it joins and whenever the Storyteller changes it. */
