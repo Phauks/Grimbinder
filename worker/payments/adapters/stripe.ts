@@ -7,11 +7,14 @@
  * (docs.stripe.com/payments/managed-payments/how-it-works). A subscription can't be moved to
  * that later, only bought that way (docs.stripe.com/payments/managed-payments/update-checkout).
  */
+import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
+	LastPayment,
 	Notice,
 	PaymentProvider,
+	PlanOffer,
 	SubscriptionState
 } from '../../../src/lib/core/payments/payment-provider.ts';
 
@@ -35,13 +38,22 @@ const STATES: Record<string, SubscriptionState> = {
 	incomplete_expired: 'ended'
 };
 
+/** Stripe's price ids for one plan. */
+export interface StripePrices {
+	plain: string;
+	/** The same plan at the price that covers the payment fees. */
+	covering?: string;
+}
+
 export interface StripeSettings {
 	/** The secret or restricted API key. */
 	key: string;
 	/** The webhook endpoint's signing secret (`whsec_...`). */
 	noticeSecret: string;
-	/** Stripe's price id for each plan, by our name. */
-	prices: ReadonlyMap<string, string>;
+	/** Each plan's prices, by our name for it. */
+	prices: ReadonlyMap<string, StripePrices>;
+	/** What Stripe takes, for the sum behind the covering prices; without it none are offered. */
+	fees?: PaymentFees;
 	/** Sell through Managed Payments. */
 	managed: boolean;
 	/** Stands in for the network in tests. */
@@ -49,6 +61,11 @@ export interface StripeSettings {
 }
 
 /** The parts of Stripe's answers read here. */
+interface StripePrice {
+	unit_amount: number;
+	currency: string;
+	recurring: { interval: string; interval_count: number };
+}
 interface StripeSubscription {
 	id: string;
 	status: string;
@@ -56,13 +73,25 @@ interface StripeSubscription {
 	cancel_at: number | null;
 	cancel_at_period_end: boolean;
 	metadata: Record<string, string>;
-	items: { data: { current_period_end: number; price: { id: string } }[] };
+	items: { data: { id: string; current_period_end: number; price: { id: string } }[] };
+}
+interface StripeInvoice {
+	amount_paid: number;
+	currency: string;
+	status_transitions: { paid_at: number | null };
+	lines: { data: { period: { start: number; end: number } }[] };
+	payments?: { data: { status: string; payment: { payment_intent?: string } }[] };
+}
+interface StripeIntent {
+	latest_charge: { amount_refunded: number; disputed: boolean } | null;
 }
 
 export class StripePayments implements PaymentProvider {
 	readonly id: string;
 	readonly plans: readonly string[];
 	readonly #settings: StripeSettings;
+	/** Kept once read: a price's amount never changes at Stripe, only which price is used. */
+	readonly #priceRead = new Map<string, StripePrice>();
 
 	constructor(settings: StripeSettings) {
 		this.#settings = settings;
@@ -72,8 +101,36 @@ export class StripePayments implements PaymentProvider {
 		this.plans = [...settings.prices.keys()];
 	}
 
-	async checkout({ accountId, plan, returnTo }: CheckoutOrder): Promise<string> {
-		const price = this.#settings.prices.get(plan);
+	async offers(): Promise<PlanOffer[]> {
+		return Promise.all(
+			[...this.#settings.prices].map(async ([plan, prices]): Promise<PlanOffer> => {
+				const [price, covering] = await Promise.all([
+					this.#price(prices.plain),
+					prices.covering && this.#settings.fees ? this.#price(prices.covering) : undefined
+				]);
+				const offer: PlanOffer = {
+					plan,
+					amount: price.unit_amount,
+					currency: price.currency.toUpperCase(),
+					every: price.recurring.interval === 'year' ? 'year' : 'month'
+				};
+				if (!covering) return offer;
+				const sum = coverFees(price.unit_amount, this.#settings.fees!);
+				// People see the sum and pay Stripe's price, so one that differs is never offered.
+				const same =
+					covering.unit_amount === sum.total &&
+					covering.currency === price.currency &&
+					covering.recurring.interval === price.recurring.interval &&
+					covering.recurring.interval_count === price.recurring.interval_count;
+				if (same) return { ...offer, covering: sum };
+				console.error(`stripe: the ${plan} price that covers the fees should be ${sum.total}`);
+				return offer;
+			})
+		);
+	}
+
+	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
+		const price = this.#settings.prices.get(plan)?.[coversFees ? 'covering' : 'plain'];
 		if (!price) throw new Error(`stripe: no price for ${plan}`);
 		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
 			mode: 'subscription',
@@ -109,12 +166,29 @@ export class StripePayments implements PaymentProvider {
 			id: found.id,
 			accountId: found.metadata.account,
 			// The price first: someone may have switched plans on Stripe's own page.
-			plan: this.#planOf(item?.price.id) ?? found.metadata.plan ?? '',
+			plan: this.#sold(item?.price.id)?.plan ?? found.metadata.plan ?? '',
 			state: STATES[found.status] ?? 'waiting',
 			paidUntil: (item?.current_period_end ?? 0) * 1000,
 			cancels: found.cancel_at_period_end || found.cancel_at !== null,
+			coversFees: this.#sold(item?.price.id)?.coversFees ?? false,
 			customerId: found.customer ?? undefined
 		};
+	}
+
+	async coverFees(subscriptionId: string, covers: boolean): Promise<void> {
+		const path = subscriptionPath(subscriptionId);
+		const found = await this.#ask<StripeSubscription>('GET', path);
+		const item = found?.items.data[0];
+		const sold = this.#sold(item?.price.id);
+		if (!item || sold?.coversFees === covers) return;
+		const price = sold && this.#settings.prices.get(sold.plan)?.[covers ? 'covering' : 'plain'];
+		if (!price) throw new Error('stripe: no such price for this subscription');
+		await this.#ask('POST', path, {
+			'items[0][id]': item.id,
+			'items[0][price]': price,
+			// Same renewal date, and no part charge for the days left.
+			proration_behavior: 'none'
+		});
 	}
 
 	async cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void> {
@@ -123,6 +197,46 @@ export class StripePayments implements PaymentProvider {
 		else {
 			await this.#ask('POST', subscriptionPath(subscriptionId), { cancel_at_period_end: 'true' });
 		}
+	}
+
+	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
+		const query = new URLSearchParams({
+			subscription: subscriptionId,
+			status: 'paid',
+			'expand[]': 'data.payments'
+		});
+		// Newest first (docs.stripe.com/api/invoices/list).
+		const invoices = await this.#ask<{ data: StripeInvoice[] }>('GET', `/invoices?${query}`);
+		const invoice = invoices?.data.find(({ amount_paid }) => amount_paid > 0);
+		const id = invoice?.payments?.data.find(({ status }) => status === 'paid')?.payment
+			.payment_intent;
+		if (!invoice || !id) return undefined;
+		const intent = await this.#ask<StripeIntent>(
+			'GET',
+			`/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge`
+		);
+		const charge = intent?.latest_charge;
+		const periods = invoice.lines.data.map(({ period }) => period);
+		return {
+			id,
+			paidAt: (invoice.status_transitions.paid_at ?? 0) * 1000,
+			paid: invoice.amount_paid,
+			currency: invoice.currency.toUpperCase(),
+			refunded: charge?.disputed ? invoice.amount_paid : (charge?.amount_refunded ?? 0),
+			from: Math.min(...periods.map(({ start }) => start)) * 1000,
+			until: Math.max(...periods.map(({ end }) => end)) * 1000
+		};
+	}
+
+	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
+		await this.#ask(
+			'POST',
+			'/refunds',
+			{ payment_intent: id, amount: String(amount), reason: 'requested_by_customer' },
+			// Two taps at once carry the same key, and Stripe acts on it once
+			// (docs.stripe.com/api/idempotent_requests).
+			`refund-${id}-${refunded}`
+		);
 	}
 
 	async managePage(customerId: string, returnTo: string): Promise<string> {
@@ -134,15 +248,30 @@ export class StripePayments implements PaymentProvider {
 		return session.url;
 	}
 
-	#planOf(price: string | undefined): string | undefined {
-		return this.plans.find((plan) => this.#settings.prices.get(plan) === price);
+	/** What a price id sells; undefined for one no longer in the settings. */
+	#sold(price: string | undefined): { plan: string; coversFees: boolean } | undefined {
+		if (!price) return undefined;
+		for (const [plan, { plain, covering }] of this.#settings.prices) {
+			if (price === plain || price === covering) return { plan, coversFees: price === covering };
+		}
+		return undefined;
+	}
+
+	async #price(id: string): Promise<StripePrice> {
+		const price =
+			this.#priceRead.get(id) ??
+			(await this.#ask<StripePrice>('GET', `/prices/${encodeURIComponent(id)}`));
+		if (!price) throw new Error('stripe: a price in the settings does not exist');
+		this.#priceRead.set(id, price);
+		return price;
 	}
 
 	/** One call to Stripe; undefined when it has no such thing. */
 	async #ask<T>(
 		method: 'GET' | 'POST' | 'DELETE',
 		path: string,
-		fields?: Record<string, string>
+		fields?: Record<string, string>,
+		idempotencyKey?: string
 	): Promise<T | undefined> {
 		const send = this.#settings.send ?? ((url, init) => fetch(url, init));
 		const response = await send(`${API}${path}`, {
@@ -150,7 +279,8 @@ export class StripePayments implements PaymentProvider {
 			headers: {
 				Authorization: `Bearer ${this.#settings.key}`,
 				'Stripe-Version': API_VERSION,
-				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' })
+				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' }),
+				...(idempotencyKey && { 'Idempotency-Key': idempotencyKey })
 			},
 			body: fields && new URLSearchParams(fields).toString(),
 			signal: AbortSignal.timeout(TIMEOUT_MS)
@@ -162,7 +292,7 @@ export class StripePayments implements PaymentProvider {
 				error?: { type?: string; code?: string; param?: string };
 			};
 			const why = [error?.type, error?.code, error?.param].filter(Boolean).join(' ');
-			throw new Error(`stripe: ${method} ${path.split('/')[1]} ${response.status} ${why}`);
+			throw new Error(`stripe: ${method} ${path.split(/[/?]/)[1]} ${response.status} ${why}`);
 		}
 		return (await response.json()) as T;
 	}

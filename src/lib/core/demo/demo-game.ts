@@ -123,8 +123,10 @@ export function demoGameSteps(seats: readonly SeatId[], upTo: 'day2' | 'over'): 
 		},
 		{ type: 'SetDead', seatId: at('empath'), dead: true, cause: 'demon' },
 		{ type: 'AddReminder', seatId: at('empath'), reminder: reminder('imp', 'Dead') },
-		// Day 2, under way: Ana has nominated Fay.
+		// Day 2, under way: Eve had too few votes, Ana has nominated Fay.
 		{ type: 'NewDay' },
+		{ type: 'Nominate', nominator: at('drunk'), nominee: at('slayer') },
+		votes([at('drunk'), at('imp')]),
 		{ type: 'Nominate', nominator: at('washerwoman'), nominee: at('poisoner') }
 	);
 	if (upTo === 'day2') return steps;

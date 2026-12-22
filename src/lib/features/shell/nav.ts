@@ -249,8 +249,19 @@ export const ACCOUNTS_ITEM: NavItem = {
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface SpikeItem extends Omit<NavItem, 'path'> {
-	path: '/spikes/voice' | '/server';
+	path: '/spikes/voice' | '/server' | '/plans';
 }
+
+/**
+ * Free Forever beside Pro (Trevor, 2026-12-22): in the Admin group until everyone may see it
+ * (core/payments/plans.ts `PLANS_OPEN`), then in the App group.
+ */
+export const PLANS_ITEM: SpikeItem = {
+	id: 'plans',
+	path: '/plans',
+	label: 'plans.title',
+	icon: 'support'
+};
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
 export const SERVER_ITEM: SpikeItem = {

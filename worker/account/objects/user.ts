@@ -53,7 +53,7 @@ import {
 	type LookPicture
 } from './look.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
-import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
+import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
 import { USER_TABLES } from './user-tables.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
 import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
@@ -85,7 +85,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	private createTables(): void {
 		this.sql.exec(USER_TABLES);
-		this.sql.exec(SUBSCRIPTION_TABLE);
+		createSubscriptions(this.sql);
 		this.files.createTable();
 		this.sql.exec(USE_TABLE);
 		this.sql.exec(OLD_NAMES_TABLE);
@@ -645,8 +645,13 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
-	async putFile(hash: string, data: ArrayBuffer, now: number): Promise<FileRefusal | undefined> {
-		return this.files.put(hash, data, now);
+	async putFile(
+		hash: string,
+		data: ArrayBuffer,
+		now: number,
+		room: number
+	): Promise<FileRefusal | undefined> {
+		return this.files.put(hash, data, now, room);
 	}
 
 	async getFile(hash: string): Promise<ArrayBuffer | undefined> {
