@@ -3,10 +3,11 @@
  * site until Trevor sets them, there are no payments at all: worker/payments/routes.ts answers
  * 404 and nobody can buy anything.
  */
+import { readFees } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider } from '../../src/lib/core/payments/payment-provider.ts';
 import { endAll, type SubscriptionStore } from '../../src/lib/core/payments/subscriptions.ts';
 import { PracticePayments } from './adapters/practice.ts';
-import { StripePayments } from './adapters/stripe.ts';
+import { StripePayments, type StripePrices } from './adapters/stripe.ts';
 
 export interface PaymentEnv {
 	/**
@@ -17,8 +18,14 @@ export interface PaymentEnv {
 	/** Secrets: Stripe's API key and its webhook endpoint's signing secret. */
 	STRIPE_KEY?: string;
 	STRIPE_NOTICE_SECRET?: string;
-	/** Stripe's price for each plan we name, such as `monthly=price_123,yearly=price_456`. */
+	/**
+	 * Stripe's price for each plan we name, such as `monthly=price_123,yearly=price_456`. A
+	 * second one after a slash, `monthly=price_123/price_789`, is the same plan at the price that
+	 * covers the payment fees.
+	 */
 	STRIPE_PRICES?: string;
+	/** What Stripe takes from a payment, as `7.1%+30`: a share, and cents. */
+	STRIPE_FEES?: string;
 	/** `on` sells through Managed Payments, where Stripe is the seller and handles sales tax. */
 	STRIPE_MANAGED?: string;
 }
@@ -26,13 +33,13 @@ export interface PaymentEnv {
 /** One for as long as the local server runs, which is how long it remembers. */
 let practice: PracticePayments | undefined;
 
-function pricesOf(setting = ''): Map<string, string> {
-	return new Map(
-		setting
-			.split(',')
-			.map((pair) => pair.split('=').map((part) => part.trim()))
-			.filter((pair): pair is [string, string] => Boolean(pair[0] && pair[1]))
-	);
+function pricesOf(setting = ''): Map<string, StripePrices> {
+	const prices = new Map<string, StripePrices>();
+	for (const pair of setting.split(',')) {
+		const [plan, plain, covering] = pair.split(/[=/]/).map((part) => part.trim());
+		if (plan && plain) prices.set(plan, { plain, covering: covering || undefined });
+	}
+	return prices;
 }
 
 /** Every provider this Worker can talk to, on sale or not. */
@@ -44,6 +51,7 @@ export function paymentProviders(env: PaymentEnv, url: URL): PaymentProvider[] {
 				key: env.STRIPE_KEY,
 				noticeSecret: env.STRIPE_NOTICE_SECRET,
 				prices: pricesOf(env.STRIPE_PRICES),
+				fees: readFees(env.STRIPE_FEES ?? ''),
 				managed: env.STRIPE_MANAGED === 'on'
 			})
 		);

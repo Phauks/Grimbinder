@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isTestProvider } from '../../../src/lib/core/payments/payment-provider.ts';
 import type { PaymentProvider } from '../../../src/lib/core/payments/payment-provider.ts';
 import { toHex } from '../../../src/lib/core/codes/hash.ts';
@@ -8,6 +8,15 @@ import { StripePayments } from './stripe.ts';
 
 const SECRET = 'whsec_test';
 const END = 1_900_000_000;
+/** Cents and how often; the covering ones are the plain ones worked out with `FEES`. */
+const PRICES: Record<string, [number, 'month' | 'year']> = {
+	price_m: [500, 'month'],
+	price_m_covers: [570, 'month'],
+	price_y: [5000, 'year'],
+	price_y_covers: [5414, 'year'],
+	price_wrong: [599, 'month']
+};
+const FEES = { rate: 0.071, fixed: 30 };
 
 /** Enough of Stripe's API, in the shapes its reference gives, to buy, read and cancel. */
 function fakeStripe() {
@@ -30,17 +39,39 @@ function fakeStripe() {
 					plan: fields.get('subscription_data[metadata][plan]')
 				},
 				items: {
-					data: [{ current_period_end: END, price: { id: fields.get('line_items[0][price]') } }]
+					data: [
+						{
+							id: 'si_1',
+							current_period_end: END,
+							price: { id: fields.get('line_items[0][price]') }
+						}
+					]
 				}
 			});
 			return Response.json({ url: `https://checkout.stripe.com/c/pay/${id}` });
 		}
 		if (path === '/billing_portal/sessions')
 			return Response.json({ url: 'https://billing.stripe.com/p/session' });
+		if (path.startsWith('/prices/')) {
+			const price = PRICES[path.replace('/prices/', '')];
+			if (!price) return Response.json({}, { status: 404 });
+			const [unit_amount, interval] = price;
+			return Response.json({
+				unit_amount,
+				currency: 'usd',
+				recurring: { interval, interval_count: 1 }
+			});
+		}
 		const subscription = sold.get(path.replace('/subscriptions/', ''));
 		if (!subscription || (init.method === 'DELETE' && subscription.status === 'canceled'))
 			return Response.json({ error: { code: 'resource_missing' } }, { status: 404 });
 		if (init.method === 'DELETE') subscription.status = 'canceled';
+		const price = fields.get('items[0][price]');
+		if (price && fields.get('items[0][id]') === 'si_1') {
+			subscription.items = {
+				data: [{ id: 'si_1', current_period_end: END, price: { id: price } }]
+			};
+		}
 		if (fields.get('cancel_at_period_end') === 'true') subscription.cancel_at_period_end = true;
 		return Response.json(subscription);
 	};
@@ -52,9 +83,10 @@ function stripe(send?: ReturnType<typeof fakeStripe>['send'], managed = false, k
 		key,
 		noticeSecret: SECRET,
 		prices: new Map([
-			['monthly', 'price_m'],
-			['yearly', 'price_y']
+			['monthly', { plain: 'price_m', covering: 'price_m_covers' }],
+			['yearly', { plain: 'price_y', covering: 'price_y_covers' }]
 		]),
+		fees: FEES,
 		managed,
 		send: send ?? (() => Promise.reject(new Error('no network')))
 	});
@@ -83,7 +115,12 @@ const adapters: [string, () => { provider: PaymentProvider; idFrom: (page: strin
 	];
 
 describe.each(adapters)('the payment port: %s', (_name, make) => {
-	const order = { accountId: 'brave-otter', plan: 'yearly', returnTo: 'https://app.test/account' };
+	const order = {
+		accountId: 'brave-otter',
+		plan: 'yearly',
+		coversFees: false,
+		returnTo: 'https://app.test/account'
+	};
 
 	it('sells a plan, and says whose the subscription is', async () => {
 		const { provider, idFrom } = make();
@@ -94,9 +131,34 @@ describe.each(adapters)('the payment port: %s', (_name, make) => {
 			accountId: 'brave-otter',
 			plan: 'yearly',
 			state: 'active',
-			cancels: false
+			cancels: false,
+			coversFees: false
 		});
 		expect((await provider.find(id))!.paidUntil).toBeGreaterThan(Date.now());
+	});
+
+	it('gives each plan its price, and the sum behind covering the fees', async () => {
+		const { provider } = make();
+		const offers = await provider.offers();
+		expect(offers.map(({ plan }) => plan)).toEqual(provider.plans);
+		expect(offers[0]).toEqual({
+			plan: 'monthly',
+			amount: 500,
+			currency: 'USD',
+			every: 'month',
+			covering: { ...FEES, fee: 70, total: 570 }
+		});
+	});
+
+	it('covers the fees when asked to, and can stop and start again', async () => {
+		const { provider, idFrom } = make();
+		const id = idFrom(await provider.checkout({ ...order, coversFees: true }));
+		expect(await provider.find(id)).toMatchObject({ plan: 'yearly', coversFees: true });
+		for (const covers of [false, false, true]) {
+			await provider.coverFees(id, covers);
+			expect(await provider.find(id)).toMatchObject({ plan: 'yearly', coversFees: covers });
+		}
+		await provider.coverFees('nobody', true);
 	});
 
 	it('stops renewing but keeps the time paid for, or ends at once, and twice is fine', async () => {
@@ -122,7 +184,12 @@ describe('Stripe', () => {
 	it('sends the plan and the account id, and nothing else about the person', async () => {
 		const { calls, send } = fakeStripe();
 		const returnTo = 'https://app.test/account';
-		await stripe(send).checkout({ accountId: 'brave-otter', plan: 'monthly', returnTo });
+		await stripe(send).checkout({
+			accountId: 'brave-otter',
+			plan: 'monthly',
+			coversFees: false,
+			returnTo
+		});
 		expect(Object.fromEntries(calls[0].fields)).toEqual({
 			mode: 'subscription',
 			'line_items[0][price]': 'price_m',
@@ -136,9 +203,45 @@ describe('Stripe', () => {
 		expect(calls[0].headers.get('Stripe-Version')).toBe('2026-12-16.endive');
 	});
 
+	it('charges the covering price, and changes it without a charge now', async () => {
+		const { calls, send } = fakeStripe();
+		const provider = stripe(send);
+		await provider.checkout({ accountId: 'a', plan: 'monthly', coversFees: true, returnTo: 'x' });
+		expect(calls[0].fields.get('line_items[0][price]')).toBe('price_m_covers');
+		await provider.coverFees('sub_1', false);
+		expect(Object.fromEntries(calls.at(-1)!.fields)).toEqual({
+			'items[0][id]': 'si_1',
+			'items[0][price]': 'price_m',
+			proration_behavior: 'none'
+		});
+	});
+
+	it('never offers a covering price that is not the sum people would see', async () => {
+		const wrong = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const settings = { key: 'sk_test_1', noticeSecret: SECRET, managed: false };
+		const { send } = fakeStripe();
+		const offered = async (covering: string | undefined, fees?: typeof FEES) => {
+			const prices = new Map([['monthly', { plain: 'price_m', covering }]]);
+			const [offer] = await new StripePayments({ ...settings, prices, fees, send }).offers();
+			return offer.covering !== undefined;
+		};
+		expect(await offered('price_m_covers', FEES)).toBe(true);
+		expect(wrong).not.toHaveBeenCalled();
+		expect(await offered('price_wrong', FEES)).toBe(false);
+		expect(wrong).toHaveBeenCalledWith(expect.stringContaining('570'));
+		expect(await offered('price_m_covers')).toBe(false);
+		expect(await offered(undefined, FEES)).toBe(false);
+		wrong.mockRestore();
+	});
+
 	it('sells through Managed Payments only when asked to', async () => {
 		const { calls, send } = fakeStripe();
-		await stripe(send, true).checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		await stripe(send, true).checkout({
+			accountId: 'a',
+			plan: 'monthly',
+			coversFees: false,
+			returnTo: 'x'
+		});
 		expect(calls[0].fields.get('managed_payments[enabled]')).toBe('true');
 	});
 
@@ -152,7 +255,7 @@ describe('Stripe', () => {
 	])('reads the status %s as %s', async (status, state) => {
 		const { sold, send } = fakeStripe();
 		const provider = stripe(send);
-		await provider.checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		await provider.checkout({ accountId: 'a', plan: 'monthly', coversFees: false, returnTo: 'x' });
 		sold.get('sub_1')!.status = status;
 		expect(await provider.find('sub_1')).toMatchObject({ state, paidUntil: END * 1000 });
 	});
@@ -160,7 +263,7 @@ describe('Stripe', () => {
 	it('names the plan by its price, so a switch on Stripe’s own page counts', async () => {
 		const { sold, send } = fakeStripe();
 		const provider = stripe(send);
-		await provider.checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		await provider.checkout({ accountId: 'a', plan: 'monthly', coversFees: false, returnTo: 'x' });
 		sold.get('sub_1')!.items = {
 			data: [{ current_period_end: END, price: { id: 'price_y' } }]
 		};
@@ -231,6 +334,17 @@ describe('which providers run', () => {
 		expect(provider.plans).toEqual(['monthly', 'yearly']);
 		expect(onSale(env, [provider])).toBeUndefined();
 		expect(onSale({ ...env, PAYMENT_PROVIDER: 'stripe' }, [provider])).toBe(provider);
+	});
+
+	it('reads the second price of a plan as the one that covers the fees', async () => {
+		const STRIPE_PRICES = 'monthly=price_m/price_m_covers, yearly=price_y';
+		const env = { ...keys, STRIPE_KEY: 'sk_test_1', STRIPE_PRICES, STRIPE_FEES: '7.1%+30' };
+		vi.stubGlobal('fetch', fakeStripe().send);
+		const [monthly, yearly] = await paymentProviders(env, live)[0].offers();
+		vi.unstubAllGlobals();
+		expect(monthly.covering?.total).toBe(570);
+		expect(yearly).toMatchObject({ amount: 5000 });
+		expect(yearly.covering).toBeUndefined();
 	});
 
 	it('tells a sandbox’s keys from real ones', () => {

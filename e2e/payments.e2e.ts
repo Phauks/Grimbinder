@@ -3,6 +3,7 @@ import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts
 import {
 	CANCEL_API,
 	CHECKOUT_API,
+	COVER_FEES_API,
 	MANAGE_API,
 	NOTICES_API,
 	PAYMENTS_API,
@@ -43,9 +44,12 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 
 	expect((await session.get(PAYMENTS_API)).status()).toBe(401);
 	await newAccount(session, json);
-	expect(await status()).toEqual({
+	expect(await status()).toMatchObject({
 		subscribed: false,
-		plans: ['monthly', 'yearly'],
+		plans: [
+			{ plan: 'monthly', amount: 500, covering: { fee: 70, total: 570 } },
+			{ plan: 'yearly', amount: 5000, covering: { fee: 414, total: 5414 } }
+		],
 		subscription: null
 	});
 
@@ -66,10 +70,19 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 	const paid = await status();
 	expect(paid).toMatchObject({
 		subscribed: true,
-		subscription: { plan: 'monthly', state: 'active', cancels: false, manageable: false }
+		subscription: { plan: 'monthly', state: 'active', cancels: false, coversFees: false }
 	});
 	expect((await buy('yearly')).status()).toBe(409);
 	expect((await session.post(MANAGE_API, { headers: json })).status()).toBe(404);
+
+	// Covering the fees is theirs to start and stop, and nobody else's.
+	const cover = (coversFees: unknown, headers = json) =>
+		session.post(COVER_FEES_API, { headers, data: { coversFees } });
+	expect((await cover(true, { ...json, Origin: 'https://example.com' })).status()).toBe(403);
+	expect((await cover('yes')).status()).toBe(400);
+	for (const coversFees of [true, false]) {
+		expect(await (await cover(coversFees)).json()).toMatchObject({ subscription: { coversFees } });
+	}
 
 	// A failed renewal keeps the paid tier while the card is tried again.
 	await provider.post(NOTICES, { data: { id, state: 'late' } });

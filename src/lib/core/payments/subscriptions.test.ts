@@ -23,6 +23,7 @@ function kept(over: Partial<KeptSubscription> = {}): KeptSubscription {
 		state: 'active',
 		paidUntil: NOW + DAY,
 		cancels: false,
+		coversFees: false,
 		customerId: undefined,
 		...over
 	};
@@ -34,7 +35,9 @@ function provider(found: Partial<FoundSubscription> | undefined, id = 'one') {
 	return {
 		id,
 		plans: [],
+		offers: vi.fn(),
 		checkout: vi.fn(),
+		coverFees: vi.fn(),
 		readNotice: vi.fn(),
 		find: vi.fn(async () => now && { ...now }),
 		cancel: vi.fn(async (_id: string, when: string) => {

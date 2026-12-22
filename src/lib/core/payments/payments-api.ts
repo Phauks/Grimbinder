@@ -1,10 +1,15 @@
 /** The payments API shared by the app and the Worker (worker/payments/routes.ts). */
-import type { SubscriptionState } from './payment-provider.ts';
+import type { PlanOffer, SubscriptionState } from './payment-provider.ts';
 
 /** `GET`: the signed-in account's `PaymentsStatus`. The whole API is 404 while payments are off. */
 export const PAYMENTS_API = '/api/payments';
-/** `POST` `{ plan }`: starts a purchase; answers `PaymentsPage`. */
+/** `POST` `{ plan, coversFees? }`: starts a purchase; answers `PaymentsPage`. */
 export const CHECKOUT_API = `${PAYMENTS_API}/checkout`;
+/**
+ * `POST` `{ coversFees }`: starts or stops covering the payment fees from the next renewal;
+ * answers `PaymentsStatus`.
+ */
+export const COVER_FEES_API = `${PAYMENTS_API}/cover-fees`;
 /** `POST`: stops renewing at the end of the time paid for; answers `PaymentsStatus`. */
 export const CANCEL_API = `${PAYMENTS_API}/cancel`;
 /** `POST`: the provider's page for the card and receipts; answers `PaymentsPage`. */
@@ -15,14 +20,19 @@ export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 export interface PaymentsStatus {
 	/** The account has the paid tier now. */
 	subscribed: boolean;
-	/** The plans on sale now; none while new purchases are off. */
-	plans: readonly string[];
+	/**
+	 * The plans on sale now, with the sum behind covering the fees where that is offered; none
+	 * while new purchases are off.
+	 */
+	plans: readonly PlanOffer[];
 	/** The newest subscription, for the account's page. */
 	subscription: {
 		plan: string;
 		state: SubscriptionState;
 		paidUntil: number;
 		cancels: boolean;
+		/** It covers the payment fees too. */
+		coversFees: boolean;
 		/** Its provider has a page for the card and receipts. */
 		manageable: boolean;
 	} | null;

@@ -33,7 +33,7 @@ import type { KeptSubscription } from '../../../src/lib/core/payments/subscripti
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
-import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
+import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
 
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
@@ -89,7 +89,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	private createTables(): void {
-		this.sql.exec(SUBSCRIPTION_TABLE);
+		createSubscriptions(this.sql);
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS profile (
 				id INTEGER PRIMARY KEY CHECK (id = 1),

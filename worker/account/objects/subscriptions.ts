@@ -5,7 +5,7 @@
 import type { SubscriptionState } from '../../../src/lib/core/payments/payment-provider.ts';
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 
-export const SUBSCRIPTION_TABLE = `
+const TABLE = `
 	CREATE TABLE IF NOT EXISTS subscription (
 		provider TEXT NOT NULL,
 		id TEXT NOT NULL,
@@ -13,11 +13,21 @@ export const SUBSCRIPTION_TABLE = `
 		state TEXT NOT NULL,
 		paid_until INTEGER NOT NULL,
 		cancels INTEGER NOT NULL,
+		covers_fees INTEGER NOT NULL DEFAULT 0,
 		customer_id TEXT,
 		asked_at INTEGER NOT NULL,
 		PRIMARY KEY (provider, id)
 	);
 `;
+
+export function createSubscriptions(sql: SqlStorage): void {
+	sql.exec(TABLE);
+	// Newer than the table itself.
+	const columns = sql.exec<{ name: string }>('PRAGMA table_info(subscription)').toArray();
+	if (!columns.some(({ name }) => name === 'covers_fees')) {
+		sql.exec('ALTER TABLE subscription ADD COLUMN covers_fees INTEGER NOT NULL DEFAULT 0');
+	}
+}
 
 export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 	return sql
@@ -28,9 +38,10 @@ export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 			state: string;
 			paid_until: number;
 			cancels: number;
+			covers_fees: number;
 			customer_id: string | null;
 		}>(
-			'SELECT provider, id, plan, state, paid_until, cancels, customer_id FROM subscription ORDER BY paid_until DESC'
+			'SELECT provider, id, plan, state, paid_until, cancels, covers_fees, customer_id FROM subscription ORDER BY paid_until DESC'
 		)
 		.toArray()
 		.map((row) => ({
@@ -40,6 +51,7 @@ export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 			state: row.state as SubscriptionState,
 			paidUntil: row.paid_until,
 			cancels: row.cancels === 1,
+			coversFees: row.covers_fees === 1,
 			customerId: row.customer_id ?? undefined
 		}));
 }
@@ -47,10 +59,11 @@ export function readSubscriptions(sql: SqlStorage): KeptSubscription[] {
 /** Keeps the subscription unless an answer asked for later is already kept. */
 export function writeSubscription(sql: SqlStorage, kept: KeptSubscription, askedAt: number): void {
 	sql.exec(
-		`INSERT INTO subscription (provider, id, plan, state, paid_until, cancels, customer_id, asked_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO subscription (provider, id, plan, state, paid_until, cancels, covers_fees, customer_id, asked_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (provider, id) DO UPDATE SET plan = excluded.plan, state = excluded.state,
 		   paid_until = excluded.paid_until, cancels = excluded.cancels,
+		   covers_fees = excluded.covers_fees,
 		   customer_id = excluded.customer_id, asked_at = excluded.asked_at
 		 WHERE excluded.asked_at >= subscription.asked_at`,
 		kept.provider,
@@ -59,6 +72,7 @@ export function writeSubscription(sql: SqlStorage, kept: KeptSubscription, asked
 		kept.state,
 		kept.paidUntil,
 		kept.cancels ? 1 : 0,
+		kept.coversFees ? 1 : 0,
 		kept.customerId ?? null,
 		askedAt
 	);
