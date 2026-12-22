@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { openStep } from './bag-steps.ts';
 import { chooseGame, toBoard } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 
@@ -96,6 +97,7 @@ test('a game made with its own characters, script and info token plays with them
 	await expect(page.getByTestId('script-choice')).toHaveText('First night out');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	await openStep(page, 'Characters');
 	const main = page.getByRole('main');
 	await expect(main.getByText('Villager', { exact: true }).first()).toBeVisible();
 	await expect(main.getByText('Seer', { exact: true })).toHaveCount(0);
