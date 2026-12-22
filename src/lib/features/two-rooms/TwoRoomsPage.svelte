@@ -9,6 +9,7 @@
 	} from '#lib/core/two-rooms/two-rooms.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import WordGameScreen from '#lib/features/word-games/WordGameScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -41,6 +42,7 @@
 	const act = (action: TwoRoomsAction) => room.act(action);
 </script>
 
+<GameCallSound />
 {#if room.table}
 	<TwoRoomsPlay
 		table={room.table}

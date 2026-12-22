@@ -259,6 +259,7 @@
 	<p
 		class="corner-title"
 		data-tight
+		data-on-board
 		style:max-width={width > 0 ? `${(cornerFit.room / width) * 100}%` : undefined}
 		class:no-room={width > 0 && cornerFit.room < 2 * rootFont}
 		data-testid="script-title"

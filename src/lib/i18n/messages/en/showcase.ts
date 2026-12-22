@@ -43,7 +43,7 @@ export const showcase = {
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
-	'showcase.themeLine': 'Backgrounds, token frames and sizes for the board.',
+	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
 	'showcase.reading': 'Fonts and spacing',
 	'showcase.readingLine':
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
@@ -104,6 +104,9 @@ export const showcase = {
 	'showcase.import': 'Import',
 	'showcase.importLine':
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
+	'showcase.scriptRules': 'Rules in a script',
+	'showcase.scriptRulesLine':
+		'Put rules on a script in Script builder. A game with that script has them on.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.categories': 'Categories',
@@ -148,7 +151,8 @@ export const showcase = {
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',
-	'showcase.accountLine': 'Your name and picture, kept in step on every device.',
+	'showcase.accountLine':
+		'Your saved games, history, scripts and settings, in step on every device.',
 	'showcase.apiKeys': 'API keys',
 	'showcase.apiKeysLine':
 		'Let apps, scripts and AI agents work with your Workshop items and Library.'
