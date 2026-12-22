@@ -11,7 +11,7 @@ export interface ReportStart {
 	message?: MessageRef;
 }
 
-/** Opens the one Report form (ReportDialog, mounted by errors/install.ts) from anywhere. */
+/** Opens the one Report form (ReportDialog, in errors/ErrorNotice) from anywhere. */
 class ReportDialogState {
 	open = $state(false);
 	start = $state<ReportStart>({});
