@@ -7,19 +7,19 @@
 	/**
 	 * The table's vote, recorded on the phone: everyone points at once, then whoever holds it
 	 * taps the seats that got the most votes, everyone tied. With `noOne`, a chip says no one got
-	 * two (One Night: then no one dies).
+	 * that many (One Night: with two votes on no one, no one dies).
 	 */
 	interface Props {
 		picks: SeatPicks;
 		/** How many players there are: any of them may be tapped. */
 		count: number;
 		question: string;
-		noOne?: boolean;
+		noOne?: number;
 		submitLabel: string;
 		onvote: (seats: number[]) => void;
 	}
 
-	let { picks, count, question, noOne = false, submitLabel, onvote }: Props = $props();
+	let { picks, count, question, noOne, submitLabel, onvote }: Props = $props();
 	let none = $state(false);
 	// The clock starting or pausing changes the game, not this, so the seats tapped stay.
 	const players = $derived(count);
@@ -44,7 +44,7 @@
 			onclick={() => {
 				none = !none;
 				picks.chosen = [];
-			}}>{t('one-night.noOneTwo')}</Chip
+			}}>{t('one-night.noOneGot', { least: noOne })}</Chip
 		>
 	</div>
 {/if}

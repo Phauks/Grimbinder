@@ -3,32 +3,29 @@
  * so a reload carries on where it was and its setup screen offers the same players and cards again. A
  * record in another format reads as none (never migrated, Trevor 2026-11-10).
  */
-import {
-	ONE_NIGHT_ROLES,
-	readOneNight,
-	startOneNight,
-	type OneNightRole,
-	type OneNightSetup
-} from '#lib/core/one-night/one-night.ts';
-import { oneNightResult } from '#lib/features/history/table-games.ts';
+import { readCards, startCards, type CardSetup } from '#lib/core/one-night/cards.ts';
+import { cardsOf, nightRules } from '#lib/core/one-night/rules.ts';
+import { cardNightResult } from '#lib/features/history/table-games.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 
-/** The rulebook's first game for 3 players, and five minutes of talk (our default). */
-const DEFAULT_SETUP: OneNightSetup = {
+const RULES = nightRules('one-night');
+
+/** The cards of a first game, as the game's file has them, and five minutes of talk (our default). */
+const DEFAULT_SETUP: CardSetup = {
 	players: [],
-	cards: { werewolf: 2, seer: 1, robber: 1, troublemaker: 1, villager: 1 },
+	cards: cardsOf(RULES).first ?? {},
 	clockSeconds: 300
 };
 
-function readSetup(raw: unknown): OneNightSetup {
+function readSetup(raw: unknown): CardSetup {
 	if (typeof raw !== 'object' || raw === null) return DEFAULT_SETUP;
-	const s = raw as Partial<OneNightSetup>;
+	const s = raw as Partial<CardSetup>;
 	const players =
 		Array.isArray(s.players) && s.players.every((x) => typeof x === 'string')
 			? s.players
 			: DEFAULT_SETUP.players;
-	const cards: Partial<Record<OneNightRole, number>> = {};
-	for (const role of ONE_NIGHT_ROLES) {
+	const cards: Record<string, number> = {};
+	for (const { id: role } of RULES.types) {
 		const n = (s.cards as Record<string, unknown> | undefined)?.[role];
 		if (typeof n === 'number') cards[role] = n;
 	}
@@ -41,8 +38,8 @@ function readSetup(raw: unknown): OneNightSetup {
 
 export const oneNight = new TableStore({
 	id: 'one-night',
-	read: readOneNight,
+	read: readCards,
 	readSetup,
-	start: startOneNight,
-	result: oneNightResult
+	start: (setup) => startCards(RULES, setup),
+	result: cardNightResult
 });

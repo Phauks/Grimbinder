@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
-		closestPath,
 		gamePartsOf,
 		GAME_MODES,
 		clashes,

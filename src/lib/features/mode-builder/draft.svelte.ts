@@ -6,7 +6,7 @@
  * that is open on the builder, by its place in the game's file. The key carries a version; a stored
  * draft that no longer reads starts again empty.
  */
-import { emptyFile } from '#lib/core/modes/index.ts';
+import { emptyFile } from '#lib/core/modes/builder.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:mode-builder:v1';

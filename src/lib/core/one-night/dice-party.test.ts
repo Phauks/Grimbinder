@@ -6,23 +6,26 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
+import { DICE_FORMAT, type DiceGame } from './dice.ts';
 import {
-	cheeseAct,
-	cheeseSeatView,
-	cheeseTableView,
-	cheeseWaitingOn,
-	parseCheeseAction,
-	parseCheeseSetup,
-	type CheeseAction
-} from './cheese-party.ts';
-import type { CheeseGame, CheeseRole } from './cheese-thief.ts';
+	diceAct,
+	diceSeatView,
+	diceTableView,
+	parseDiceAction,
+	parseDiceSetup,
+	type DiceAction
+} from './dice-party.ts';
+import { nightRules } from './rules.ts';
+import { nightWaitingOn } from './table-day.ts';
 
+const RULES = nightRules('cheese-thief');
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 const NOW = 1_000_000;
 
-function table(roles: CheeseRole[], dice: (number | number[])[]): CheeseGame {
+function table(roles: string[], dice: (number | number[])[]): DiceGame {
 	return {
-		format: 1,
+		format: DICE_FORMAT,
+		game: 'cheese-thief',
 		players: NAMES.slice(0, roles.length),
 		roles,
 		dice: dice.map((d) => (Array.isArray(d) ? d : [d])),
@@ -33,23 +36,23 @@ function table(roles: CheeseRole[], dice: (number | number[])[]): CheeseGame {
 	};
 }
 
-function play(game: CheeseGame, moves: [Actor, CheeseAction][]): CheeseGame {
+function play(game: DiceGame, moves: [Actor, DiceAction][]): DiceGame {
 	return moves.reduce((g, [by, action]) => {
-		const next = cheeseAct(g, by, action, NOW);
+		const next = diceAct(g, by, action, NOW);
 		if (typeof next === 'string') throw new Error(`${JSON.stringify(action)} by ${by}: ${next}`);
 		return next;
 	}, game);
 }
 
-const night = (game: CheeseGame, extra: Partial<Record<number, CheeseAction>> = {}) =>
+const night = (game: DiceGame, extra: Partial<Record<number, DiceAction>> = {}) =>
 	play(
 		game,
-		game.players.map((_, s): [Actor, CheeseAction] => [s, extra[s] ?? { type: 'night' }])
+		game.players.map((_, s): [Actor, DiceAction] => [s, extra[s] ?? { type: 'night' }])
 	);
-const learn = (game: CheeseGame) =>
+const learn = (game: DiceGame) =>
 	play(
 		game,
-		game.players.map((_, s): [Actor, CheeseAction] => [s, { type: 'done' }])
+		game.players.map((_, s): [Actor, DiceAction] => [s, { type: 'done' }])
 	);
 
 describe('the night, each on their own device', () => {
@@ -60,7 +63,7 @@ describe('the night, each on their own device', () => {
 	);
 
 	it('a phone sees its own role and die, and its own choices only', () => {
-		expect(cheeseSeatView(six, 3)).toEqual({
+		expect(diceSeatView(six, 3)).toEqual({
 			seat: 3,
 			role: 'sleepyhead',
 			dice: [5],
@@ -68,18 +71,22 @@ describe('the night, each on their own device', () => {
 			hours: [5],
 			peek: [0, 1, 2, 4, 5]
 		});
-		expect(cheeseSeatView(six, 0).followers).toEqual({ seats: [1, 2, 3, 4, 5], count: 1 });
-		expect(JSON.stringify(cheeseSeatView(six, 1))).not.toContain('thief');
-		expect(cheeseTableView(six, NOW).end).toBeUndefined();
+		expect(diceSeatView(six, 0).followers).toEqual({
+			seats: [1, 2, 3, 4, 5],
+			count: 1,
+			watchers: false
+		});
+		expect(JSON.stringify(diceSeatView(six, 1))).not.toContain('thief');
+		expect(diceTableView(six, NOW).end).toBeUndefined();
 	});
 
 	it('refuses choices the role does not have', () => {
-		expect(cheeseAct(six, 1, { type: 'night', peek: 0 }, NOW)).toBe('peek');
-		expect(cheeseAct(six, 0, { type: 'night' }, NOW)).toBe('followers');
-		expect(cheeseAct(six, 0, { type: 'night', followers: [0] }, NOW)).toBe('followers');
-		expect(cheeseAct(six, 1, { type: 'night', followers: [2] }, NOW)).toBe('followers');
-		expect(cheeseAct(six, 1, { type: 'night', hour: 1 }, NOW)).toBe('hour');
-		expect(cheeseAct(six, 1, { type: 'done' }, NOW)).toBe('phase');
+		expect(diceAct(six, 1, { type: 'night', peek: 0 }, NOW)).toBe('peek');
+		expect(diceAct(six, 0, { type: 'night' }, NOW)).toBe('followers');
+		expect(diceAct(six, 0, { type: 'night', followers: [0] }, NOW)).toBe('followers');
+		expect(diceAct(six, 1, { type: 'night', followers: [2] }, NOW)).toBe('followers');
+		expect(diceAct(six, 1, { type: 'night', hour: 1 }, NOW)).toBe('hour');
+		expect(diceAct(six, 1, { type: 'done' }, NOW)).toBe('phase');
 	});
 
 	it('everyone chooses at once, then each sees what they saw', () => {
@@ -88,14 +95,14 @@ describe('the night, each on their own device', () => {
 			3: { type: 'night', peek: 0 }
 		});
 		expect(seen.phase).toBe('learn');
-		expect(cheeseSeatView(seen, 2).learned).toEqual([
-			{ kind: 'awake', hour: 3, with: [0], thief: 0 }
+		expect(diceSeatView(seen, 2).learned).toEqual([
+			{ kind: 'awake', hour: 3, with: [0], taker: 0 }
 		]);
-		expect(cheeseSeatView(seen, 3).learned).toEqual([
+		expect(diceSeatView(seen, 3).learned).toEqual([
 			{ kind: 'awake', hour: 5, with: [] },
 			{ kind: 'peeked', seat: 0, dice: [3] }
 		]);
-		expect(cheeseSeatView(seen, 4).learned).toContainEqual({ kind: 'follower', knows: [0] });
+		expect(diceSeatView(seen, 4).learned).toContainEqual({ kind: 'follower', knows: [0] });
 	});
 
 	it('at 4 players a Sleepyhead chooses which die’s hour to wake at', () => {
@@ -108,11 +115,11 @@ describe('the night, each on their own device', () => {
 				[2, 6]
 			]
 		);
-		expect(cheeseSeatView(four, 1).chooseHour).toEqual([3, 4]);
-		expect(cheeseAct(four, 1, { type: 'night' }, NOW)).toBe('hour');
-		expect(cheeseAct(four, 1, { type: 'night', hour: 2 }, NOW)).toBe('hour');
+		expect(diceSeatView(four, 1).chooseHour).toEqual([3, 4]);
+		expect(diceAct(four, 1, { type: 'night' }, NOW)).toBe('hour');
+		expect(diceAct(four, 1, { type: 'night', hour: 2 }, NOW)).toBe('hour');
 		const chose = play(four, [[1, { type: 'night', hour: 4 }]]);
-		expect(cheeseSeatView(chose, 1).hours).toEqual([4]);
+		expect(diceSeatView(chose, 1).hours).toEqual([4]);
 	});
 });
 
@@ -125,11 +132,11 @@ describe('the day', () => {
 
 	it('starts the clock, and each votes for another player', () => {
 		expect(day.phase).toBe('day');
-		expect(cheeseTableView(day, NOW).clock).toEqual({ left: 60_000, running: true });
-		expect(cheeseAct(day, 2, { type: 'vote', seat: 2 }, NOW)).toBe('target');
+		expect(diceTableView(day, NOW).clock).toEqual({ left: 60_000, running: true });
+		expect(diceAct(day, 2, { type: 'vote', seat: 2 }, NOW)).toBe('target');
 		const one = play(day, [[2, { type: 'vote', seat: 0 }]]);
-		expect(cheeseTableView(one, NOW).voted).toEqual([false, false, true, false, false]);
-		expect(cheeseWaitingOn(one)).toEqual([0, 1, 3, 4]);
+		expect(diceTableView(one, NOW).voted).toEqual([false, false, true, false, false]);
+		expect(nightWaitingOn(one)).toEqual([0, 1, 3, 4]);
 	});
 
 	it('every card tied for the most is shown, one vote each too', () => {
@@ -140,9 +147,9 @@ describe('the day', () => {
 			[3, { type: 'vote', seat: 4 }],
 			[4, { type: 'vote', seat: 0 }]
 		]);
-		const view = cheeseTableView(end, NOW);
+		const view = diceTableView(end, NOW);
 		expect(view.end?.most).toEqual([0, 1, 2, 3, 4]);
-		expect(view.end?.result.side).toBe('sleepyheads');
+		expect(view.end?.result.sides).toEqual(['sleepyheads']);
 	});
 
 	it('the Thief and the Follower win when the Thief is not among the most votes', () => {
@@ -153,23 +160,25 @@ describe('the day', () => {
 			[3, { type: 'vote', seat: 2 }],
 			[4, { type: 'vote', seat: 1 }]
 		]);
-		const view = cheeseTableView(end, NOW);
+		const view = diceTableView(end, NOW);
 		expect(view.end?.most).toEqual([2]);
 		expect(view.end?.followers).toEqual([1]);
-		expect(view.end?.result).toEqual({ side: 'thief', winners: [0, 1] });
+		expect(view.end?.result).toEqual({ sides: ['thief'], roles: [], winners: [0, 1] });
 	});
 });
 
 describe('in the room', () => {
 	it('checks the setup and the moves as they arrive', () => {
-		expect(parseCheeseSetup({ fallMouse: false, clockSeconds: 120 }, 5)).toEqual({
-			fallMouse: false,
+		expect(parseDiceSetup(RULES, { optional: [], clockSeconds: 120 }, 5)).toEqual({
+			optional: [],
 			clockSeconds: 120
 		});
-		expect(parseCheeseSetup({ fallMouse: true }, 5)).toBeNull();
-		expect(parseCheeseSetup({ fallMouse: false }, 9)).toBeNull();
-		expect(parseCheeseAction({ type: 'night', followers: [1, 2, 3] })).toBeNull();
-		expect(parseCheeseAction({ type: 'night', hour: 'six' })).toBeNull();
-		expect(parseCheeseAction({ type: 'vote', seat: 2 })).toEqual({ type: 'vote', seat: 2 });
+		expect(parseDiceSetup(RULES, { optional: ['fallmouse'] }, 5)).toBeNull();
+		expect(parseDiceSetup(RULES, { optional: [] }, 9)).toBeNull();
+		expect(
+			parseDiceAction(RULES, { type: 'night', followers: [1, 2, 3, 4, 5, 6, 7, 0, 1] })
+		).toBeNull();
+		expect(parseDiceAction(RULES, { type: 'night', hour: 'six' })).toBeNull();
+		expect(parseDiceAction(RULES, { type: 'vote', seat: 2 })).toEqual({ type: 'vote', seat: 2 });
 	});
 });

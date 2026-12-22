@@ -3,8 +3,8 @@
  * for each message, so a game is added by adding its rules to this list.
  */
 import { AVALON, electionParty, SECRET_HITLER } from '#lib/core/elections/party.ts';
-import { CHEESE_PARTY } from '#lib/core/one-night/cheese-party.ts';
-import { ONE_NIGHT_PARTY } from '#lib/core/one-night/one-night-party.ts';
+import { CHEESE_PARTY } from '#lib/core/one-night/dice-party.ts';
+import { ONE_NIGHT_PARTY } from '#lib/core/one-night/cards-party.ts';
 import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
 import { FAKE_ARTIST_PARTY } from '#lib/core/word-games/fake-artist-party.ts';
 import { readElection, type ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
