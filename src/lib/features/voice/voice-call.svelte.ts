@@ -32,6 +32,7 @@ import {
 import {
 	assessOutboundVideoHealth,
 	reduceVideoEncodingProfile,
+	updateCodecRecoveryState,
 	updateEncoderOverloadState
 } from '#lib/core/sync/room-voice-codec-metrics.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
