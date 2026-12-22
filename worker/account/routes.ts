@@ -713,8 +713,9 @@ export async function handleAccount(
 		return json({ user: (await user.setIcon(icon))! } satisfies UserResponse);
 	}
 	if (path === '/api/account/adult' && method === 'PUT') {
-		if ((await readBody(request))?.adult !== true) return fail(400, 'Bad answer.');
-		return json({ user: (await user.confirmAdult(Date.now()))! } satisfies UserResponse);
+		const adult = (await readBody(request))?.adult;
+		if (typeof adult !== 'boolean') return fail(400, 'Bad answer.');
+		return json({ user: (await user.setAdult(adult, Date.now()))! } satisfies UserResponse);
 	}
 	if (path === '/api/account/sessions' && method === 'GET') {
 		return json({ sessions: await user.sessions(auth.sessionId) });

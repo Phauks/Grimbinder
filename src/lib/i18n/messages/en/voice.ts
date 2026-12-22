@@ -86,6 +86,7 @@ export const voice = {
 	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
+	'voice.setup.age': 'I am {age} or over',
 	// Each person's own choices for reading and being read (CallSetup), and the captions strip.
 	'voice.setup.signs': 'I sign',
 	'voice.setup.signsHint': 'Keeps your camera smooth',

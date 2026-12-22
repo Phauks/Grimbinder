@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { AGES } from '#lib/core/ages.ts';
+import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import CaptionsStripTest from './CaptionsStrip.test-support.svelte';
 import type { VoiceSocket } from './voice-call.svelte.ts';
@@ -50,6 +52,8 @@ describe('captions, each person for themselves', () => {
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
 		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
+		// Old enough for a call, as said on this device before.
+		deviceAge.say(AGES.call);
 	});
 
 	it('shows no strip, and tells the room nothing, until this device turns them on', async () => {

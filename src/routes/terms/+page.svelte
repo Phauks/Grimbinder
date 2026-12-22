@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { AGES } from '#lib/core/ages.ts';
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
@@ -32,10 +33,13 @@
 			terms, and the <a href={resolve('/privacy')}>privacy policy</a> says what we store and why.
 		</p>
 		<ul>
-			<li>You must be 13 or over to make an account.</li>
 			<li>
-				You must be 18 or over to list a public game or join one, because they put you in a room
-				with people you don't know.
+				You must be {AGES.account} or over to make an account, and {AGES.call} or over to join a call.
+			</li>
+			<li>
+				You must be {AGES['public-games']} or over to list a public game or join one, because they put
+				you in a room with people you don't know. <a href={resolve('/ages')}>Age requirements</a>
+				lists every age.
 			</li>
 			<li>
 				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used

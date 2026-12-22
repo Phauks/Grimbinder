@@ -6,6 +6,7 @@
 import { getContext, setContext, untrack } from 'svelte';
 import { TOWN } from '#lib/core/sync/room-voice.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
+import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
@@ -118,9 +119,10 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, and closing that joins. Not for a spectator who
-		// only listens, with nothing to set up.
-		if (!callSettings.current.ready && call.maySend) {
+		// This device's first call: its set-up first, which also asks someone with no account their
+		// age, and closing that joins. Not for a spectator who only listens, with nothing to set up.
+		if (call.maySend && callAge.checking) return;
+		if ((!callSettings.current.ready || callAge.needed) && call.maySend) {
 			held.setupOpen = true;
 			return;
 		}

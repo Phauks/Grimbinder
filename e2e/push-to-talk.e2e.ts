@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
-import { withCallService } from './call-service.ts';
+import { joinCall, withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { openPane } from './players.ts';
@@ -55,8 +55,7 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup).toBeVisible();
 	await setup.getByText('Push to talk', { exact: true }).tap();
-	await setup.getByRole('button', { name: 'Join the call' }).tap();
-	await expect(setup).toHaveCount(0);
+	await joinCall(phone);
 	await openTab(phone, 'Grim');
 	// The microphone itself is held: in a phone's bottom bar, in a tablet's top bar.
 	const button = phone.getByTestId('call-mic');

@@ -80,13 +80,23 @@ export const account = {
 	'account.privacy.signIn': 'Before you sign in, accept the Terms and Privacy policy.',
 	'account.privacy.read': 'Read the Privacy policy',
 	'account.privacy.readTerms': 'Read the Terms',
-	'account.privacy.accept': 'I am 13 or over and accept the Terms and Privacy policy',
+	'account.privacy.accept': 'I am {age} or over and accept the Terms and Privacy policy',
 	'account.privacy.declined': 'Signing in needs the Terms and Privacy policy accepted.',
-	// Asked once, before an account's first public game.
-	'account.adult.title': 'Are you 18 or over?',
-	'account.adult.body':
-		'Public games are played with people you don’t know, so they are for adults. Your account keeps your answer.',
-	'account.adult.confirm': 'I am 18 or over',
+	// Asked once, before the first thing for adults; the ages are core/ages.ts's.
+	'account.adult.title': 'Are you {age} or over?',
+	'account.adult.publicGames':
+		'Public games are played with people you don’t know, so they are for adults.',
+	'account.adult.recording':
+		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.pro': 'Paying is a contract, so it is for adults.',
+	'account.adult.accountKeeps': 'We ask once, and your account keeps your answer.',
+	'account.adult.deviceKeeps': 'We ask once, and this device keeps your answer.',
+	'account.adult.confirm': 'I am {age} or over',
+	'account.adult.row': '{age} or over',
+	'account.adult.said': 'You said so on {date}',
+	'account.adult.notSaid': 'Not said yet',
+	'account.adult.takeBackTitle': 'Take back your answer?',
+	'account.adult.takeBackText': 'Anything here for people {age} or over asks you again.',
 	'account.offline': 'You are offline.',
 	'account.firstSync.title': "Add this device's data to your account?",
 	'account.firstSync.text': 'Nothing is deleted from this device or your account.',

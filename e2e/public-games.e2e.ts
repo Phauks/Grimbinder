@@ -201,3 +201,36 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await keeper.page.goto(`/workshop/${id}`);
 	await expect(keeper.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 });
+
+// Every age rule in one place, with your own answer to give or take back (Trevor, 2026-12-22:
+// "a consolidated space to identify age requirements", its own page; asked once, kept as a yes
+// and its date).
+test('Age requirements lists every age, and your yes is given and taken back there and in Account', async ({
+	browser
+}) => {
+	const me = await signedIn(browser, 'aged');
+	const { page } = me;
+	await page.goto('/');
+	await (await openMenu(page)).getByRole('link', { name: 'Age requirements' }).tap();
+	await expect(page).toHaveURL(/\/ages$/);
+	const rules = page.getByRole('listitem');
+	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
+	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
+	await expect(rules.filter({ hasText: 'Public games' })).toContainText('18');
+	const answer = page.getByTestId('account-adult');
+	await expect(answer).toHaveText('Not said yet');
+	await page.getByRole('button', { name: 'I am 18 or over' }).tap();
+	await expect(answer).toContainText('You said so on');
+
+	await page.goto('/account');
+	await expect(answer).toContainText('You said so on');
+	await page.getByRole('button', { name: 'Take back your answer?' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Take back your answer?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(answer).toHaveText('Not said yet');
+	await page.reload();
+	await expect(answer).toHaveText('Not said yet');
+	await me.close();
+});

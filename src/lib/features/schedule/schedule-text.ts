@@ -1,3 +1,4 @@
+import { AGES } from '#lib/core/ages.ts';
 import type {
 	ScheduleAccount,
 	ScheduleChange,
@@ -61,4 +62,6 @@ export function visibilityText(view: ScheduleView): string {
 
 /** Why a change was turned down, for a toast. */
 export const refusedText = (change: Extract<ScheduleChange, { ok: false }>) =>
-	t(`schedule.refused.${change.reason}`);
+	change.reason === 'age'
+		? t('schedule.refused.age', { age: AGES['public-games'] })
+		: t(`schedule.refused.${change.reason}`);
