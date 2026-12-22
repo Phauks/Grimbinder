@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { scenario, type Scenario, type SeatRef } from '#lib/core/testing/scenario.ts';
+import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { loadScript, toScript } from '#lib/core/data/script.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import type { ReminderLabel } from '#lib/core/data/types.ts';
+import type { ReminderId } from '#lib/core/model/types.ts';
 import { phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 
@@ -69,5 +74,22 @@ describe('opening a vote on players’ phones', () => {
 			barred: seats(s, 'chef'),
 			needed: 3
 		});
+	});
+
+	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
+	// away can't vote that day.
+	it('bars a living player sent away for the day, as the Moderator told the town', () => {
+		const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
+		const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
+		const characters = new Map(script!.characters.map((c) => [c.id, c]));
+		const s = scenario(cast);
+		const game = structuredClone({ ...s.game, script: toScript(script!) });
+		game.seats[s.seat('empath')].reminders.push({
+			reminderId: 'r1' as ReminderId,
+			characterId: 'oldhag',
+			label: 'Banished' as ReminderLabel
+		});
+		const { seats: town } = publicProjection(game, () => false, undefined, undefined, characters);
+		expect(phoneVote(game, town, s.seat('imp'), characters)?.barred).toEqual(seats(s, 'empath'));
 	});
 });

@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat } from './seating.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 // Seats not in play yet (Trevor, 2026-10-31): a Traveller who arrives mid-game sits down at
 // the table before the night they join at. The seat is greyed with a "Not in play" pill and
@@ -61,6 +61,7 @@ async function aliveCount(page: Page) {
 async function walkTo(page: Page, title: string): Promise<Locator> {
 	const strip = walkThrough(page);
 	await expect(strip).toBeVisible();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && (await name.textContent()) !== title; i++) await next.tap();

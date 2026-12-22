@@ -124,8 +124,8 @@
 		onEndNight?: () => void;
 		/** What special rules say about tonight's step, beside the board (no strip there). */
 		walkNotes?: ComponentProps<typeof StepWalkNotes>;
-		/** Stops the walk-through, as the strip's ✕. */
-		onStop?: () => void;
+		/** Closes the step to tonight's checklist. */
+		onList?: () => void;
 	}
 
 	let {
@@ -144,7 +144,7 @@
 		onNext,
 		onEndNight,
 		walkNotes,
-		onStop
+		onList
 	}: Props = $props();
 
 	// Previous and Next inside the step, by icon or a sideways swipe (Trevor, 2026-10-17).
@@ -409,7 +409,8 @@
 	<StepHead
 		{night}
 		noShow={!step?.character}
-		{onStop}
+		tonight={!!onNext}
+		{onList}
 		onShow={() => {
 			shownCard = undefined;
 			shownId = undefined;
