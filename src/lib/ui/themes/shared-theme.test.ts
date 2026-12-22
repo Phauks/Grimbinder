@@ -35,7 +35,7 @@ describe('a shared theme', () => {
 		expect(theme.fonts.body).toBe('atkinson-hyperlegible-next');
 	});
 
-	// Save as a theme starts from any of the app's own.
+	// Save theme starts from any of the app's own.
 	it.each(THEMES.map((theme) => [theme.id, theme] as const))('can be saved from %s', (_, theme) => {
 		const colors = shownColors(theme, { '--focus': '#ffffff' });
 		expect(themeClashes(colors)).toEqual([]);

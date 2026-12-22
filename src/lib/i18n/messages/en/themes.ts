@@ -5,7 +5,7 @@
 export const themes = {
 	'themes.author': 'Author',
 	'themes.preview': 'Preview',
-	'themes.save': 'Save as a theme',
+	'themes.save': 'Save theme',
 	'themes.yours': 'Your colors',
 	'themes.saved': '{name} is in your Library',
 	'themes.unreadable': 'Too close to read. Change one of each pair to save.',

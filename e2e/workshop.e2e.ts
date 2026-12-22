@@ -632,7 +632,7 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	const settings = author.page.getByRole('dialog', { name: 'Settings' });
 	// It is the theme in use, and its colours are no longer changes of the person's own.
 	await expect(settings.getByRole('radio', { name })).toBeChecked();
-	await expect(settings.getByRole('button', { name: 'Save as a theme' })).toBeDisabled();
+	await expect(settings.getByRole('button', { name: 'Save theme' })).toBeDisabled();
 
 	await author.page.goto('/library');
 	// The first tap picks a row, the second opens it.

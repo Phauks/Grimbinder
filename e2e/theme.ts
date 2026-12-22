@@ -60,12 +60,12 @@ export async function saveTheme(
 		.getByRole('navigation', { name: 'Settings sections' })
 		.getByRole('button', { name: 'Theme', exact: true })
 		.tap();
-	const save = settings.getByRole('button', { name: 'Save as a theme' });
+	const save = settings.getByRole('button', { name: 'Save theme' });
 	await expect(save).toBeDisabled();
 	await settings.getByRole('button', { name: color.group }).tap();
 	await settings.getByLabel(color.name, { exact: true }).fill(color.to);
 	await save.tap();
-	const naming = page.getByRole('dialog', { name: 'Save as a theme' });
+	const naming = page.getByRole('dialog', { name: 'Save theme' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill(name);
 	await naming.getByRole('button', { name: /^(Save|Confirm)$/ }).tap();
 	await expect(naming).toBeHidden();
