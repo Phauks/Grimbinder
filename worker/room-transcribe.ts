@@ -42,6 +42,36 @@ const STATE_KEY = 'voice-transcribe';
 const STREAMS_KEY = 'voice-transcribe-streams';
 /** The room's public address, saved when a device connects: where the SFU streams to. */
 const ORIGIN_KEY = 'origin';
+const ROOM_IDLE_KEY = 'room-idle-at';
+const CLEANUP_RETRY_KEY = 'voice-transcribe-retry-at';
+const CLEANUP_ATTEMPTS_KEY = 'voice-transcribe-retry-attempts';
+
+/** Keeps the room-expiry alarm and SFU cleanup retry on one Durable Object alarm. */
+export async function scheduleRoomAlarm(
+	ctx: DurableObjectState,
+	retryAt?: number | null
+): Promise<void> {
+	if (retryAt === null) await ctx.storage.delete(CLEANUP_RETRY_KEY);
+	else if (retryAt !== undefined) await ctx.storage.put(CLEANUP_RETRY_KEY, retryAt);
+	const idleAt = await ctx.storage.get<number>(ROOM_IDLE_KEY);
+	const retry = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
+	const deadlines = [idleAt, retry].filter((at): at is number => typeof at === 'number');
+	if (deadlines.length) await ctx.storage.setAlarm(Math.min(...deadlines));
+	else await ctx.storage.deleteAlarm();
+}
+
+/** Retries failed adapter closes with bounded exponential backoff, surviving room hibernation. */
+async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
+	if (!failed) {
+		await ctx.storage.delete(CLEANUP_ATTEMPTS_KEY);
+		await scheduleRoomAlarm(ctx, null);
+		return;
+	}
+	const attempts = ((await ctx.storage.get<number>(CLEANUP_ATTEMPTS_KEY)) ?? 0) + 1;
+	await ctx.storage.put(CLEANUP_ATTEMPTS_KEY, attempts);
+	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
+	await scheduleRoomAlarm(ctx, Date.now() + delay);
+}
 
 export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<void> {
 	const origin = new URL(url).origin;
@@ -200,7 +230,8 @@ export async function reconcileStreams(
 			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
 	);
 	if (stop.length) {
-		const { closed } = await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId));
+		const { closed, failed } = await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId));
+		await noteCleanupRetry(ctx, failed.length > 0);
 		const stopped = new Set(closed);
 		for (const [speaker, stream] of stop) {
 			if (!stopped.has(stream.adapterId)) continue;
