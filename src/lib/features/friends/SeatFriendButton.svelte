@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import UsernameDialog from '#lib/features/account/UsernameDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -12,7 +13,8 @@
 	 * profile, and for someone on Recent players (F3). Asks the server each time the profile
 	 * opens, unless the state is already `known`; it only offers Add when both are signed in
 	 * and the player can be found (Trevor, 2026-10-29). Always the same button, so nothing
-	 * moves while it loads: disabled until it can send.
+	 * moves while it loads: disabled until it can send. An account with no username picks one
+	 * first, then the request goes.
 	 */
 	interface Props {
 		open: boolean;
@@ -30,6 +32,7 @@
 
 	let seat = $state<SeatFriendState>();
 	let busy = $state(false);
+	let naming = $state(false);
 	const signedIn = $derived(account.status === 'signed-in');
 
 	// Derived, so a list that arrives again saying the same leaves a request just sent alone.
@@ -59,6 +62,10 @@
 
 	async function add(): Promise<void> {
 		if (busy) return;
+		if (!account.user?.username) {
+			naming = true;
+			return;
+		}
 		busy = true;
 		try {
 			const answer = await friends.seat({ ...target, send: true });
@@ -101,3 +108,14 @@
 		onclick={() => void add()}>{label}</Button
 	>
 {/if}
+
+<UsernameDialog
+	bind:open={
+		() => naming,
+		(next) => {
+			naming = next;
+			// Closed by Save: there is a name now, so the request goes.
+			if (!next && account.user?.username) void add();
+		}
+	}
+/>

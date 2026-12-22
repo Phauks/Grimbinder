@@ -7,6 +7,7 @@
  */
 import { isAlignmentId, type Alignment } from '#lib/core/data/types.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
+import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { parseEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import {
 	DEFAULT_SEAT_LAYOUT,
@@ -30,6 +31,7 @@ import {
 	type Room,
 	type RoomList
 } from '#lib/ui/seating/rooms.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 /**
  * Earlier builds kept names used before on this device, offered when naming a seat. Only the
@@ -129,17 +131,12 @@ export const seatLayouts = {
 	}
 };
 
-const ROOMS_KEY = 'grim-games:rooms:v1';
+export const ROOMS_KEY = 'grim-games:rooms:v1';
 const GAME_ROOM_KEY = (gameId: GameId) => `grim-games:game-room:v1:${gameId}`;
 
 function writeRooms(list: RoomList): void {
-	try {
-		if (!list.rooms.length && list.chosen === undefined)
-			globalThis.localStorage?.removeItem(ROOMS_KEY);
-		else globalThis.localStorage?.setItem(ROOMS_KEY, JSON.stringify(list));
-	} catch {
-		// Storage full or blocked: the change lasts until the page is closed.
-	}
+	// Storage full or blocked: the change lasts until the page is closed.
+	writeStored(ROOMS_KEY, !list.rooms.length && list.chosen === undefined ? undefined : list);
 }
 
 /**
@@ -150,15 +147,19 @@ function writeRooms(list: RoomList): void {
 export const rooms = {
 	/** Read fresh each time: the Rooms page, a room's page and New game each read it. */
 	read(): RoomList {
-		try {
-			const raw = globalThis.localStorage?.getItem(ROOMS_KEY);
-			return raw ? parseRooms(JSON.parse(raw)) : NO_ROOMS;
-		} catch {
-			return NO_ROOMS;
-		}
+		const raw = readStored(ROOMS_KEY);
+		return raw ? parseRooms(raw) : NO_ROOMS;
 	},
 	get(id: string): Room | undefined {
 		return this.read().rooms.find((r) => r.id === id);
+	},
+	/**
+	 * The account's rooms (library/library-items-sync.svelte.ts). This device's pick stays;
+	 * before one was made, New game offers the first room, as it does the first one built.
+	 */
+	show(list: Room[]): void {
+		const { chosen = list[0]?.id } = this.read();
+		writeRooms(chosen === undefined ? { rooms: list } : { rooms: list, chosen });
 	},
 	/** Keeps `room`, a new one or one already in the list. */
 	save(room: Room): void {
@@ -512,22 +513,30 @@ export interface EndedGame {
 	alsoWon?: SeatId[];
 }
 
+/** An ended game as stored or synced, or undefined when it isn't one. */
+export function parseEndedGame(raw: unknown): EndedGame | undefined {
+	const e = raw as Record<string, unknown> | null | undefined;
+	if (!e || typeof e.endedAt !== 'number') return undefined;
+	const ended: EndedGame = { endedAt: e.endedAt };
+	if (!isAlignmentId(e.winner)) return ended;
+	ended.winner = e.winner;
+	const reason = parseEndReason(e.reason);
+	if (reason) ended.reason = reason;
+	const also = Array.isArray(e.alsoWon)
+		? e.alsoWon.filter((x): x is SeatId => typeof x === 'string')
+		: [];
+	if (also.length > 0) ended.alsoWon = also;
+	return ended;
+}
+
 function readEnded(): Record<string, EndedGame> {
 	try {
 		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(ENDED_KEY) ?? '{}');
 		if (typeof raw !== 'object' || raw === null) return {};
 		const out: Record<string, EndedGame> = {};
 		for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
-			const e = v as Record<string, unknown> | null;
-			if (!e || typeof e.endedAt !== 'number') continue;
-			out[id] = { endedAt: e.endedAt };
-			if (isAlignmentId(e.winner)) out[id].winner = e.winner;
-			const reason = out[id].winner ? parseEndReason(e.reason) : undefined;
-			if (reason) out[id].reason = reason;
-			const also = Array.isArray(e.alsoWon)
-				? e.alsoWon.filter((x): x is SeatId => typeof x === 'string')
-				: [];
-			if (out[id].winner && also.length > 0) out[id].alsoWon = also;
+			const ended = parseEndedGame(v);
+			if (ended) out[id] = ended;
 		}
 		return out;
 	} catch {
@@ -564,11 +573,20 @@ export const endedGames = {
 				...(winner && alsoWon.length > 0 ? { alsoWon: [...alsoWon] } : {})
 			}
 		});
+		savedGameChanges.changed(gameId);
 	},
 	reopen(gameId: GameId): void {
 		const all = readEnded();
+		if (!(gameId in all)) return;
 		delete all[gameId];
 		writeEnded(all);
+		savedGameChanges.changed(gameId);
+	},
+	/** Puts the game's ending here as the account has it, or none. */
+	set(gameId: GameId, ended: EndedGame | undefined): void {
+		const all = readEnded();
+		delete all[gameId];
+		writeEnded(ended ? { ...all, [gameId]: ended } : all);
 	}
 };
 

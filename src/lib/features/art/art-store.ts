@@ -11,6 +11,7 @@ export const ART_DB_NAME = 'grim-games-art';
 const packs = fileStore<ArtPack>({
 	dbName: ART_DB_NAME,
 	storeName: 'packs',
+	media: 'art',
 	read: (json, size) => {
 		const read = readArtPack(json, size);
 		return read.ok ? read.pack : undefined;
@@ -23,3 +24,5 @@ export const readPacks = packs.readAll;
 /** Saves a pack, replacing one with the same id. */
 export const writePack = packs.write;
 export const deletePack = packs.remove;
+/** The stored files themselves, for the account (features/library/media-parts.ts). */
+export const artPackFiles = packs;

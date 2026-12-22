@@ -68,6 +68,22 @@ describe('night placement from ability text', () => {
 			expect(result.within5).toBeGreaterThanOrEqual(EXPECT[night].within5);
 		});
 
+	// An author may write "Pick 1 player" where official text says "choose a player".
+	it.each([
+		['Each night*, choose a player: they die.', 'Nights 2+: Pick 1 player: they die.'],
+		[
+			'Each night, choose a player: they are poisoned.',
+			'Every night: Pick 1 player. They are poisoned.'
+		],
+		['Each night, choose 2 players.', 'Every night: Pick 2 other players.'],
+		['On your 1st night, choose a character.', 'Night 1: Pick a character.']
+	])('reads "%s" and "%s" alike', (official, own) => {
+		for (const night of ['firstNight', 'otherNight'] as const)
+			expect([...textSignature(own, 'minion', night)].sort()).toEqual(
+				[...textSignature(official, 'minion', night)].sort()
+			);
+	});
+
 	// A homebrew protector, worded as the Monk is (https://wiki.bloodontheclocktower.com/Monk).
 	it('places a homebrew protector beside the Monk, and says why', () => {
 		const order = data.nightSheet.otherNight;

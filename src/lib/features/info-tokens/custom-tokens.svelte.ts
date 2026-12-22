@@ -2,28 +2,18 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import { MAX_CARD_TEXT, parseAsks } from '#lib/core/data/info-token-cards.ts';
 import type { InfoTokenAsks, InfoTokenGroup } from '#lib/core/data/info-tokens.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import {
 	parseStoredInfoTokens,
 	type CustomInfoToken,
 	type StoredInfoTokens
 } from './custom-tokens.ts';
 
-const STORAGE_KEY = 'grim-games:info-tokens';
-
-function read(): StoredInfoTokens {
-	try {
-		const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-		return parseStoredInfoTokens(raw ? JSON.parse(raw) : null);
-	} catch (error) {
-		// Blocked storage or corrupt JSON: start empty. Logged only; the page still works.
-		reportError(error, { area: 'info-tokens', notify: false });
-		return parseStoredInfoTokens(null);
-	}
-}
+export const INFO_TOKENS_KEY = 'grim-games:info-tokens';
 
 /** Custom info tokens on this device, saved in localStorage on every change. */
 class CustomInfoTokens {
-	#stored = $state<StoredInfoTokens>(read());
+	#stored = $state<StoredInfoTokens>(readParsed(INFO_TOKENS_KEY, parseStoredInfoTokens));
 
 	get list(): readonly CustomInfoToken[] {
 		return this.#stored.custom;
@@ -36,12 +26,15 @@ class CustomInfoTokens {
 
 	#save(custom: CustomInfoToken[]): void {
 		this.#stored = { version: 3, custom };
-		try {
-			globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(this.#stored));
-		} catch (error) {
+		if (!writeStored(INFO_TOKENS_KEY, this.#stored)) {
 			// Storage full or blocked: the card works until the page reloads, so say it wasn't saved.
-			reportError(error, { area: 'info-tokens' });
+			reportError(new Error('Info tokens were not saved on this device'), { area: 'info-tokens' });
 		}
+	}
+
+	/** Shows the account's cards (library-items-sync.svelte.ts). */
+	show(custom: CustomInfoToken[]): void {
+		this.#save(custom);
 	}
 
 	/**
