@@ -692,19 +692,27 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.#cpuLimitedSamples = 0;
 					const sender = this.#senders.video;
 					if (!this.#encoderProfileReduced && sender) {
-						const parameters = sender.getParameters();
-						parameters.encodings = parameters.encodings.map((encoding) => ({
-							...encoding,
-							...(encoding.maxBitrate !== undefined && {
-								maxBitrate: Math.floor(encoding.maxBitrate * 0.75)
-							}),
-							maxFramerate: Math.min(encoding.maxFramerate ?? 15, 12),
-							scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, 1.5)
-						}));
-						await sender.setParameters(parameters);
-						if (pc !== this.#pc) return;
+						let profileReduced = false;
+						try {
+							const parameters = sender.getParameters();
+							if (parameters.encodings.length) {
+								parameters.encodings = parameters.encodings.map((encoding) => ({
+									...encoding,
+									...(encoding.maxBitrate !== undefined && {
+										maxBitrate: Math.floor(encoding.maxBitrate * 0.75)
+									}),
+									maxFramerate: Math.min(encoding.maxFramerate ?? 15, 12),
+									scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, 1.5)
+								}));
+								await sender.setParameters(parameters);
+								if (pc !== this.#pc) return;
+								profileReduced = true;
+							}
+						} catch {
+							// Some browsers reject runtime encoding changes; still allow codec fallback.
+						}
 						this.#encoderProfileReduced = true;
-						return;
+						if (profileReduced) return;
 					}
 					if (
 						this.#roomVideoCodec !== 'vp8' &&
