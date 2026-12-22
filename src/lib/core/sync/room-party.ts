@@ -21,6 +21,8 @@ export const PARTY_COMMUNICATION: Communication = {
 	night: { voice: 'open', video: 'open', chat: 'open', private: 'none' },
 	chatOnMove: 'forget',
 	spectatorChat: true,
+	spectatorVoice: false,
+	spectatorVideo: false,
 	storyteller: { inPerson: 'one-way', online: 'two-way' }
 };
 

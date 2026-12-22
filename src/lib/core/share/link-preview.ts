@@ -1,0 +1,60 @@
+/**
+ * What a chat app shows for a link pasted into it (Trevor, 2026-12-22, from Discord's): a title
+ * and a line or two, read from the page's `og:` tags (ogp.me). The app's page carries the app's
+ * own (src/app.html); a room's or a scheduled game's link gets these in their place. The app
+ * reads a page once and keeps what it said, so a preview never says what changes by the hour,
+ * such as how many are going.
+ */
+import type { ScheduleDraft } from '#lib/core/schedule/schedule.ts';
+import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+
+export interface LinkPreview {
+	title: string;
+	description: string;
+}
+
+/** An open room's link; `game` once one is chosen. */
+export function roomLinkPreview(code: string, game: string | undefined): LinkPreview {
+	return {
+		title: game ? `Join a game of ${game}` : 'Join a game',
+		description: `Room ${formatRoomCode(code)}`
+	};
+}
+
+/**
+ * A scheduled game's link. Its start is in the poster's time zone, named, since the app can't
+ * write it in each reader's own; UTC when the poster's isn't known. In person, the place stays
+ * on the page: a chat may have people in it who shouldn't get an address.
+ */
+export function scheduledLinkPreview(
+	draft: Pick<ScheduleDraft, 'name' | 'at' | 'zone' | 'location' | 'seats'>,
+	games: readonly string[]
+): LinkPreview {
+	const start = new Intl.DateTimeFormat('en-US', {
+		weekday: 'short',
+		month: 'short',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: '2-digit',
+		timeZone: draft.zone ?? 'UTC',
+		timeZoneName: draft.zone ? 'shortGeneric' : 'short'
+	}).format(draft.at);
+	const where = draft.location === 'online' ? 'online' : 'in person';
+	return {
+		title: draft.name,
+		description: `${start}\n${[...games, where, `${draft.seats} seats`].join(', ')}`
+	};
+}
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' };
+const escaped = (text: string) => text.replace(/[&"<>]/g, (c) => ESCAPES[c]);
+
+/** The app's page with this preview in place of its own. */
+export function withLinkPreview(html: string, preview: LinkPreview): string {
+	const set = (page: string, property: string, text: string) =>
+		page.replace(
+			new RegExp(`(<meta\\s+property="${property}"\\s+content=")[^"]*"`),
+			(_, start: string) => `${start}${escaped(text)}"`
+		);
+	return set(set(html, 'og:title', preview.title), 'og:description', preview.description);
+}

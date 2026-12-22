@@ -86,3 +86,19 @@ export async function expectSettingsNamed(phone: Page, name: string) {
 		await phone.getByRole('tab', { name: tab, exact: true }).first().tap();
 	for (const tab of views) await openTab(phone, tab);
 }
+
+/**
+ * Names this phone's player `name` and sits them in the first seat, with the Grim open. Until then
+ * they are a spectator, who only listens in a Clocktower call and has nothing to set up for it.
+ */
+export async function takeFirstSeat(phone: Page, name: string): Promise<void> {
+	await openProfile(phone);
+	await setPlayerName(phone, name);
+	await phone.keyboard.press('Escape');
+	await openTab(phone, 'Grim');
+	await phone.getByTestId('grim-seat').first().tap();
+	await phone
+		.getByRole('alertdialog', { name: 'Sit in Seat 1?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+}

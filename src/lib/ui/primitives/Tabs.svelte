@@ -11,6 +11,7 @@
 	import BesidePane from '#lib/ui/layout/BesidePane.svelte';
 	import CountBadge from './CountBadge.svelte';
 	import { fitTabs } from './tabs-fit.ts';
+	import { useLook } from '#lib/ui/themes/look.ts';
 
 	interface Props {
 		value?: T;
@@ -93,6 +94,7 @@
 	/** The bar's height, so `aside` ends above it. */
 	let barHeight = $state(0);
 	const bottom = $derived(placement === 'bottom');
+	const look = useLook();
 	/** What `middle` covers: the room left for it between two tabs. */
 	let middleAt = $state<{ left: number; width: number }>();
 	function followRoom(room: HTMLElement) {
@@ -191,6 +193,7 @@
 
 <Tabs.Root
 	class={[bottom && 'bottom', dense && 'dense', segmented && !bottom && 'segmented']}
+	data-style={bottom ? undefined : look.current.tabs}
 	value={selected}
 	onValueChange={(details) => (value = details.value as T)}
 	lazyMount={!steady}
@@ -430,6 +433,60 @@
 		height: var(--height);
 		border-radius: var(--radius-full);
 		background: var(--heading);
+	}
+	/* The theme's other tab styles (core/themes/styles.ts), on this row's own tabs alone and never
+	   the bottom bar. Folder: the chosen tab takes its page's colour, open towards it. */
+	:global([data-part='root'][data-style='folder']) > .bar {
+		border-bottom: 0;
+		border-radius: var(--radius-md) var(--radius-md) 0 0;
+		background: var(--surface);
+		box-shadow: inset 0 -1px 0 var(--button-edge);
+	}
+	:global([data-part='root'][data-style='folder']) > .bar > :global([data-part='list']) {
+		padding-block: var(--space-1) 0;
+	}
+	:global([data-part='root'][data-style='folder'])
+		> .bar
+		> :global([data-part='list'])
+		> :global([data-part='indicator']) {
+		top: var(--top);
+		height: var(--height);
+		border: 1px solid var(--button-edge);
+		border-bottom: 0;
+		border-radius: var(--radius-md) var(--radius-md) 0 0;
+		background: var(--surface-raised);
+	}
+	:global([data-part='root']:is([data-style='folder'], [data-style='filled']))
+		> .bar
+		> :global([data-part='list'])
+		> :global([data-part='trigger']) {
+		position: relative;
+		z-index: var(--z-above);
+	}
+	:global([data-part='root'][data-style='folder'])
+		> .bar
+		> :global([data-part='list'])
+		> :global([data-part='trigger'][data-selected]) {
+		color: var(--heading);
+	}
+	/* Filled: the chosen tab in the main colour, with no line under the row. */
+	:global([data-part='root'][data-style='filled']) > .bar {
+		border-bottom-color: transparent;
+	}
+	:global([data-part='root'][data-style='filled'])
+		> .bar
+		> :global([data-part='list'])
+		> :global([data-part='indicator']) {
+		top: var(--top);
+		height: var(--height);
+		border-radius: var(--radius-md);
+		background: var(--accent);
+	}
+	:global([data-part='root'][data-style='filled'])
+		> .bar
+		> :global([data-part='list'])
+		> :global([data-part='trigger'][data-selected]) {
+		color: var(--on-accent);
 	}
 	/* All panels in one cell: the hidden ones keep their room but can't be seen or reached. */
 	.steady {

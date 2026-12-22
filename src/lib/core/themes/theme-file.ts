@@ -1,11 +1,12 @@
 /**
  * A theme someone shares in the Workshop (Trevor, 2026-12-22, who picked "Themes first, styles
- * later"): its colours, and one of the app's own fonts and icon weights. Only data: colours are
- * six-digit hex and nothing else, so a theme can never carry CSS, a link or code to run.
+ * later"): its colours, and by name the app's own font, icon weight and button, tab and heading
+ * styles (styles.ts). Only data: colours are six-digit hex and nothing else, so a theme can never
+ * carry CSS, a link or code to run.
  *
  *     { "kind": "theme", "format": 1, "id": "harbour", "name": "Harbour",
  *       "colors": { "background": "#0c1a22", "text": "#e6eef0", … },
- *       "font": "andika", "icons": "ph-bold" }
+ *       "font": "andika", "icons": "ph-bold", "buttons": "pill" }
  *
  * Every colour in `THEME_COLORS` is named. A theme whose text can't be read is refused, before
  * it is published and when it is added.
@@ -18,6 +19,7 @@ import {
 	type ThemeColorName,
 	type ThemeColors
 } from './theme-colors.ts';
+import { STYLE_PARTS, type StylePart } from './styles.ts';
 
 export const THEME_KIND = 'theme';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
@@ -26,7 +28,7 @@ export const MAX_THEME_NAME = 60;
 export const MAX_THEME_AUTHOR = 60;
 export const MAX_THEME_ABOUT = 2000;
 
-export interface ThemeFile {
+export interface ThemeFile extends Partial<Record<StylePart, string>> {
 	kind: typeof THEME_KIND;
 	format: typeof THEME_FORMAT;
 	id: string;
@@ -34,6 +36,7 @@ export interface ThemeFile {
 	author?: string;
 	about?: string;
 	colors: ThemeColors;
+	// Its styles too are names from the app's own lists; a build without one uses its default.
 	/** One of the app's fonts, by its id; a build without it uses its own. */
 	font?: string;
 	/** One of the app's icon weights, by its id; a build without it uses its own. */
@@ -99,7 +102,7 @@ export function readThemeFile(raw: unknown): ThemeRead {
 		}
 		theme.colors[color] = value.toLowerCase();
 	}
-	for (const field of ['font', 'icons'] as const) {
+	for (const field of ['font', 'icons', ...STYLE_PARTS] as const) {
 		const value = raw[field];
 		if (value === undefined) continue;
 		if (typeof value !== 'string' || !ID.test(value)) {

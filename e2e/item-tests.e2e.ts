@@ -56,11 +56,7 @@ test('a game made here publishes with its tests, which follow the account and th
 	const email = `${unique('lantern')}@example.com`;
 	await author.goto('/account');
 	await signInWithCode(author, email);
-	await author.getByRole('button', { name: 'Change username' }).tap();
-	const naming = author.getByRole('dialog', { name: 'Change username' });
-	await naming.getByLabel('Username').fill(unique('lantern'));
-	await naming.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(naming).toBeHidden();
+	await expect(author.getByTestId('account-email')).toHaveText(email);
 
 	// A whole game is a Library item too, added from its file and edited in the Game designer.
 	await author.goto('/library');

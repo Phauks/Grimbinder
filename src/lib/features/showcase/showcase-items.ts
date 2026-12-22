@@ -101,6 +101,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'chat' }
 			},
 			{
+				id: 'private-talks',
+				icon: 'lock',
+				title: 'showcase.privateTalks',
+				line: 'showcase.privateTalksLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
 				id: 'notes',
 				icon: 'notes',
 				title: 'showcase.notes',
