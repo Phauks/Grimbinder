@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
+import { newUsername } from './sign-in.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { menuButton, theMenu } from './shell.ts';
@@ -124,8 +125,9 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 }) => {
 	// Sent while signed in: stored with the account (Trevor, 2026-10-19: filter by user).
 	const sender = `sender-${Date.now()}@example.com`;
+	const username = newUsername();
 	const title = `Signed in ${Date.now()}`;
-	await signIn(page, sender);
+	await signIn(page, sender, username);
 	await page.goto('/');
 	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
 	const form = page.getByRole('dialog', { name: 'Report' });
@@ -153,7 +155,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 
 	const table = reader.getByTestId('reports');
 	const row = table.locator('tr', { hasText: title });
-	await expect(row).toContainText('No username');
+	await expect(row).toContainText(username);
 	// Reports sent signed out are for admins only.
 	await expect(table).not.toContainText('Signed out');
 	// What it was sent with stays with its sender and the admins; triage is for admins.
