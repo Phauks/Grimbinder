@@ -25,7 +25,6 @@ import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import {
 	assessLocalVideoCodecCapabilities,
-	detectLocalVideoCodecCapabilities,
 	setVideoCodecPreference,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
