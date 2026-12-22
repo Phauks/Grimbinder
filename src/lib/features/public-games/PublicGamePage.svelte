@@ -6,7 +6,9 @@
 	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -82,8 +84,9 @@
 	let accepting = $state(false);
 	const rules = $derived(game?.listing.rules);
 
-	function join() {
+	async function join() {
 		if (account.status !== 'signed-in') signIn = true;
+		else if (!(await ensureAdult())) return;
 		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
 		else accepted();
 	}
@@ -113,6 +116,19 @@
 			label={t('public-games.share')}
 			disabled={!game}
 			onclick={() => (sharing = true)}
+		/>
+		<!-- A listing that breaks the Terms (Trevor, 2026-12-22). -->
+		<IconButton
+			icon="report"
+			label={t('reports.content')}
+			disabled={!game}
+			onclick={() =>
+				reportDialog.show({
+					kind: 'removal',
+					title: t('reports.about.publicGame', {
+						name: game?.listing.name ?? formatRoomCode(code)
+					})
+				})}
 		/>
 	{/snippet}
 	{#snippet side()}

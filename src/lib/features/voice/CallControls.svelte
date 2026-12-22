@@ -13,7 +13,7 @@
 	 * the room is in the call while the game has it on). Before this device is in the call they
 	 * set how it joins; in it they turn each on and off, and either way are remembered for the
 	 * next game. Each stays in place, off, while the Storyteller has the call's voice or video
-	 * off (CallSwitch).
+	 * off (CallSwitch), or in a browser that can't send cameras in calls (send-media.ts).
 	 *
 	 * With push to talk on, the microphone is held to talk instead, so a tablet with no bottom
 	 * bar and no keyboard has a button too.

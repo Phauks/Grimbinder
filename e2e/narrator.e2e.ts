@@ -67,12 +67,9 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 		await page.getByRole('button', { name, exact: true }).tap();
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	// No Storyteller to check the deal, so each player sees theirs on this device straight away.
+	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
+	await expect(page.getByRole('button', { name: /^Tile .+, held by/ })).toHaveCount(6);
 
 	// Its board is the narrator: no seat, no character.
 	await page.goto(board);

@@ -229,5 +229,10 @@
 	"ultimate-werewolf/lonewolf": "new-moon",
 	"ultimate-werewolf/tanner": "ox",
 	"ultimate-werewolf/bandit": "money-with-wings",
-	"ultimate-werewolf/uwcultleader": "candle"
+	"ultimate-werewolf/uwcultleader": "candle",
+	"ultimate-werewolf/uwsorcerer": "mage",
+	"ultimate-werewolf/psychicdetective": "detective",
+	"ultimate-werewolf/uwmedium": "teacup-without-handle",
+	"ultimate-werewolf/enchantress": "magic-wand",
+	"ultimate-werewolf/oldhag": "broom"
 }
