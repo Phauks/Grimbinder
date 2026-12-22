@@ -60,8 +60,7 @@ import {
 	issueThread,
 	openIssue,
 	replyTo,
-	setIssueOpen,
-	type WrittenIssue
+	setIssueOpen
 } from './workshop-issues.ts';
 import { type ItemRow, newId, toItem } from './workshop-item.ts';
 import {
