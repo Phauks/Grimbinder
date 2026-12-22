@@ -463,7 +463,8 @@
 					<!-- The chosen line names the chosen game, as the drop-down did. -->
 					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
 						>{option.label}</span
-					>{#if needsNoStoryteller(option.value)}{' '}<span class="no-storyteller"
+					>
+					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
 							>{t('modes.game.noStoryteller')}</span
 						>{/if}
 				{/snippet}
