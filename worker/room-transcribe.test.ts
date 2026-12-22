@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { noteCleanupRetry } from './room-transcribe.ts';
+import { noteCleanupRetry, notePullCleanupRetry } from './room-transcribe.ts';
 
 function fakeRoomStorage(legacyAlarm: number | null = null) {
 	const values = new Map<string, unknown>();
@@ -79,4 +79,16 @@ describe('durable transcription cleanup retries', () => {
 		expect(storage.values.get('voice-transcribe-retry-attempts')).toBe(2);
 		expect(storage.values.get('voice-transcribe-retry-at')).toBe(Date.now() + 60_000);
 	});
+	it('keeps the room alarm scheduled for pull cleanup independently of adapter cleanup', async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-22T00:00:00Z'));
+		const storage = fakeRoomStorage();
+		await notePullCleanupRetry(storage.ctx, true);
+		expect(storage.values.get('voice-pull-retry-at')).toBe(Date.now() + 30_000);
+		expect(storage.alarm()).toBe(Date.now() + 30_000);
+		await noteCleanupRetry(storage.ctx, true);
+		expect(storage.values.get('voice-pull-retry-at')).toBe(Date.now() + 30_000);
+		expect(storage.values.get('voice-transcribe-retry-at')).toBe(Date.now() + 30_000);
+	});
+
 });
