@@ -2,57 +2,65 @@
 	import type { Snippet } from 'svelte';
 	import type { TableView } from '#lib/core/elections/game.ts';
 	import { tracksOf, type ElectionRules } from '#lib/core/elections/rules.ts';
+	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
+	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import GameLead from '#lib/features/shell/GameLead.svelte';
-	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
-	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
-	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
-	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
-	import ElectionBoard from './ElectionBoard.svelte';
+	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import ElectionHistory from './ElectionHistory.svelte';
+	import ElectionTracks from './ElectionTracks.svelte';
 	import { cardName, roundName, sideOfCard } from './election-words.ts';
 
 	/**
-	 * An election game's one screen, the game screen every game has (PaneScreen): the board with
-	 * its tracks, and a pane of Your turn and History beside it, or along the bottom bar on a
-	 * phone. Whoever runs the game (the room, or this device passed round) gives it the table's
-	 * view and what goes in Your turn, so a player's phone, a shared device and an online player
-	 * see one screen.
+	 * An election game's screen, on the one game screen (TableGameScreen): the seats round the
+	 * ring, each marked with its office, its vote and its quest card played, with the tracks in
+	 * the middle (Trevor, 2026-12-18, picked "A: on the board"). A phone's ring has no room for
+	 * the tracks, so their counts are in its middle and the tracks under the turn. A tap on a
+	 * seat nominates it or is the answer the turn asks for. Whoever runs the game (the room, or
+	 * this device passed round) gives it the table's view and the turn, so a player's phone and a
+	 * shared device see one screen.
 	 */
 	interface Props {
 		rules: ElectionRules;
 		table: TableView;
-		/** What this device's player does now, or the shared device's gate. */
-		turn: Snippet;
-		testid?: string;
+		/** What this device's player does now, or the shared device's gate; it offers its seats. */
+		turn: Snippet<[SeatPicks]>;
+		/** This device's own seat, on each player's own device. */
+		own?: number;
 	}
 
-	let { rules, table, turn, testid = 'election' }: Props = $props();
+	let { rules, table, turn: yourTurn, own }: Props = $props();
 
-	const PANE = { game: ['turn', 'history'] } as const;
-	const choice = new PaneChoice<'game', 'turn' | 'history'>(PANE);
+	const picks = new SeatPicks();
 
-	let width = $state(0);
-	let height = $state(0);
-	const placement = $derived(besidePlacement(width, height, rootRem()));
-	$effect(() => {
-		choice.beside = !!placement;
-	});
+	function marksOf(seat: number): SeatMark[] {
+		const marks: SeatMark[] = [];
+		if (table.phase === 'over') return marks;
+		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'now' });
+		if (table.nominated.includes(seat))
+			marks.push({
+				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
+				kind: 'now'
+			});
+		if (table.termLimited.includes(seat))
+			marks.push({ text: t('elections.mark.lastTerm'), kind: 'off' });
+		if (table.phase === 'vote' && !table.dead[seat])
+			marks.push(
+				table.voted[seat]
+					? { text: t('elections.mark.voted'), kind: 'done' }
+					: { text: t('elections.mark.voting') }
+			);
+		if (table.phase === 'quest' && table.nominated.includes(seat))
+			marks.push(
+				table.played[seat]
+					? { text: t('elections.mark.played'), kind: 'done' }
+					: { text: t('elections.mark.playing') }
+			);
+		return marks;
+	}
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
-
-{#snippet toolbar()}
-	<GameLead />
-{/snippet}
-
-{#snippet corner()}
-	<span class="corner-name">{rules.name}</span>
-	<span data-testid="{testid}-round">{roundName(rules, table)}</span>
-{/snippet}
-
 {#snippet counts()}
-	<div class="counts" data-testid="{testid}-counts">
+	<div class="counts" data-testid="election-counts">
 		{#each tracksOf(rules) as track (track.card)}
 			<span class="count" data-side={sideOfCard(rules, track.card)}
 				>{t('elections.count', {
@@ -72,89 +80,52 @@
 	</div>
 {/snippet}
 
-{#snippet pane()}
-	<div class="pane" data-phone={!placement || undefined}>
-		<SubjectPane
-			{choice}
-			label={t('elections.pane')}
-			subjects={[{ value: 'game', label: t('elections.game'), icon: 'script' }]}
-			views={() => [
-				{ value: 'turn', label: t('elections.turn') },
-				{ value: 'history', label: t('elections.history') }
-			]}
-			viewsLabel={(s) => s}
-			head={counts}
-			testid="{testid}-pane"
-		>
-			{#snippet panel(view)}
-				<div class="view">
-					{#if view === 'turn'}{@render turn()}{:else}<ElectionHistory {rules} {table} />{/if}
-				</div>
-			{/snippet}
-		</SubjectPane>
-	</div>
-{/snippet}
+{#snippet history()}<ElectionHistory {rules} {table} />{/snippet}
 
-<div class="screen" data-testid={testid}>
-	<PaneScreen
-		{placement}
-		label={t('elections.pane')}
-		room="100dvh"
-		tabs={[
-			{ value: 'board', label: t('elections.board'), icon: 'grimoire' },
-			{ value: 'game', label: t('elections.game'), icon: 'script' }
-		]}
-		value={choice.tab}
-		onChoose={(v) => choice.choose(v)}
-		scroll
-		{pane}
-		testid="{testid}-screen"
-	>
-		<ElectionBoard
-			{rules}
-			{table}
-			phone={!placement}
-			under={placement === 'under'}
-			{corner}
-			{toolbar}
-		/>
-	</PaneScreen>
-</div>
+<TableGameScreen
+	testid="election"
+	name={rules.name}
+	status={roundName(rules, table)}
+	phase={table.phase}
+	seats={table.names.map((name, seat) => ({
+		name,
+		dead: table.dead[seat],
+		marks: marksOf(seat),
+		acting: table.waitingOn.includes(seat),
+		own: seat === own,
+		...picks.seat(seat)
+	}))}
+	onseat={picks.offered.length ? (seat) => picks.toggle(seat) : undefined}
+	views={[{ value: 'history', label: t('elections.history'), icon: 'history', content: history }]}
+>
+	{#snippet centre(wide)}
+		{#if wide}
+			<div class="tracks"><ElectionTracks {rules} {table} /></div>
+		{:else}{@render counts()}{/if}
+	{/snippet}
+	{#snippet turn(wide)}
+		{@render yourTurn(picks)}
+		{#if !wide}<ElectionTracks {rules} {table} />{/if}
+	{/snippet}
+</TableGameScreen>
 
 <style>
-	.screen {
-		min-height: 100dvh;
+	.tracks {
+		width: 100%;
+		max-width: 34rem;
 	}
-	.pane {
-		box-sizing: border-box;
-		height: 100%;
-		padding: var(--menu-inset) var(--space-3) 0 0;
-	}
-	.pane[data-phone] {
-		padding-inline: var(--space-2);
-	}
-	.view {
-		padding: var(--space-3);
-	}
-	.corner-name {
-		color: var(--accent);
-		font-size: 0.95rem;
-	}
+	/* In a phone's ring: one under another, as small as the words. */
 	.counts {
-		display: flex;
+		display: grid;
 		gap: var(--space-1);
-		padding: 0 var(--space-2) var(--space-2);
 	}
 	.count {
-		flex: 1;
-		min-height: var(--tap-target);
-		display: flex;
-		align-items: center;
-		justify-content: center;
+		padding: var(--space-1) var(--space-2);
 		border-radius: var(--radius-full);
 		background: var(--surface-raised);
 		box-shadow: var(--button-ring);
 		font-size: 0.9rem;
+		text-align: center;
 		white-space: nowrap;
 	}
 	.count[data-side='good'] {

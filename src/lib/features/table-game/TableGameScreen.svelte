@@ -212,14 +212,8 @@
 	.ring {
 		position: relative;
 		flex: 1;
-		min-height: max(20rem, calc(var(--seats) * 1.4rem));
+		min-height: max(16rem, calc(var(--seats) * 1.4rem));
 		margin: var(--space-2) var(--space-2) var(--space-6);
-	}
-	/* A short phone: the turn under the ring fits too. */
-	@media (max-height: 40rem) {
-		.ring {
-			min-height: max(16rem, calc(var(--seats) * 1.4rem));
-		}
 	}
 	.middle,
 	.turn {

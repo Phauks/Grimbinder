@@ -21,36 +21,45 @@
 	let { rules, names, mine, label }: Props = $props();
 </script>
 
-<HoldToSee label={label ?? t('elections.holdRole')} testid="election-role">
-	<div class="role" data-side={sideOfRole(rules, mine.role)} data-testid="election-role-card">
-		<span class="kind">{t('elections.youAre')}</span>
-		<strong>{roleName(rules, mine.role)}</strong>
-		{#each mine.knows as known (known.seat)}
-			<span
-				><PlayerBadge name={names[known.seat] ?? ''} />
-				{'role' in known ? roleName(rules, known.role) : teamName(rules, known.team)}</span
-			>
-		{:else}
-			<span class="kind">{t('elections.knowsNone')}</span>
-		{/each}
-		{#each mine.learned as fact, i (i)}
-			{#if fact.kind === 'team'}
+<div class="hold">
+	<HoldToSee label={label ?? t('elections.holdRole')} testid="election-role">
+		<div class="role" data-side={sideOfRole(rules, mine.role)} data-testid="election-role-card">
+			<span class="kind">{t('elections.youAre')}</span>
+			<strong>{roleName(rules, mine.role)}</strong>
+			{#each mine.knows as known (known.seat)}
 				<span
-					><PlayerBadge name={names[fact.seat] ?? ''} />
-					{t('elections.learnedTeam', { team: teamName(rules, fact.team) })}</span
+					><PlayerBadge name={names[known.seat] ?? ''} />
+					{'role' in known ? roleName(rules, known.role) : teamName(rules, known.team)}</span
 				>
 			{:else}
-				<span
-					>{t('elections.learnedTop', {
-						cards: fact.cards.map((c) => cardName(rules, c)).join(', ')
-					})}</span
-				>
-			{/if}
-		{/each}
-	</div>
-</HoldToSee>
+				<span class="kind">{t('elections.knowsNone')}</span>
+			{/each}
+			{#each mine.learned as fact, i (i)}
+				{#if fact.kind === 'team'}
+					<span
+						><PlayerBadge name={names[fact.seat] ?? ''} />
+						{t('elections.learnedTeam', { team: teamName(rules, fact.team) })}</span
+					>
+				{:else}
+					<span
+						>{t('elections.learnedTop', {
+							cards: fact.cards.map((c) => cardName(rules, c)).join(', ')
+						})}</span
+					>
+				{/if}
+			{/each}
+		</div>
+	</HoldToSee>
+</div>
 
 <style>
+	/* Small enough that a phone shows it whole, between the ring and the buttons. */
+	.hold {
+		--hold-size: 7.5rem;
+
+		display: grid;
+		justify-items: center;
+	}
 	.role {
 		display: flex;
 		flex-direction: column;

@@ -4,10 +4,6 @@
  * (src/lib/core/elections/<game>.json), never from here; this is the app's text around them.
  */
 export const elections = {
-	'elections.game': 'Game',
-	'elections.board': 'Board',
-	'elections.pane': 'Game pane',
-	'elections.turn': 'Your turn',
 	'elections.round': 'Round',
 	'elections.history': 'History',
 	'elections.yourRole': 'Your role',
@@ -78,7 +74,6 @@ export const elections = {
 	'elections.holdTurn': '{name}, hold to see your turn',
 	'elections.ready': "I'm {name}",
 	'elections.passOn': 'Done, pass it on',
-	'elections.seeRoles': 'Each player sees their role',
 	'elections.holdOwnRole': '{name}, hold to see your role',
 	'elections.seenRole': 'Seen, pass it on',
 	'elections.seenLast': 'Seen, start the game',

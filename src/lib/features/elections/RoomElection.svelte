@@ -5,6 +5,7 @@
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -50,29 +51,32 @@
 	const act = (action: Action) => room.act(action);
 </script>
 
-{#snippet turn()}
+{#snippet turn(picks: SeatPicks)}
 	{#if rules && table}
 		<div class="turn" data-testid="election-your-turn">
 			{#if mine}
-				<ElectionTurn {rules} {table} {mine} onact={act} />
-				<ElectionRole {rules} names={table.names} {mine} />
+				<ElectionTurn {rules} {table} {mine} {picks} onact={act}>
+					<ElectionRole {rules} names={table.names} {mine} />
+				</ElectionTurn>
 			{:else}
 				<p class="lead">{t('elections.watching')}</p>
 			{/if}
 			{#if room.hosting && table.phase === 'over'}
-				<Button
-					variant="accent"
-					icon="add"
-					onclick={() => room.newGame()}
-					data-testid="election-again">{t('elections.newGame')}</Button
-				>
+				<div class="actions">
+					<Button
+						variant="accent"
+						icon="add"
+						onclick={() => room.newGame()}
+						data-testid="election-again">{t('elections.newGame')}</Button
+					>
+				</div>
 			{/if}
 		</div>
 	{/if}
 {/snippet}
 
 {#if rules && table}
-	<ElectionScreen {rules} {table} {turn} />
+	<ElectionScreen {rules} {table} {turn} own={mine?.seat} />
 {:else if rules}
 	<Page title={rules.name} gameMenu>
 		{#if room.hosting}{@render playOn?.()}{/if}
@@ -91,11 +95,8 @@
 		flex-direction: column;
 		gap: var(--space-3);
 	}
-	.lead,
 	.line {
 		margin: 0;
-	}
-	.line {
 		color: var(--on-surface-muted);
 	}
 </style>

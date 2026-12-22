@@ -104,8 +104,8 @@
 	.hold {
 		display: grid;
 		place-items: center;
-		min-width: calc(10 * var(--u));
-		min-height: calc(10 * var(--u));
+		min-width: var(--hold-size, calc(10 * var(--u)));
+		min-height: var(--hold-size, calc(10 * var(--u)));
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
@@ -129,8 +129,8 @@
 		display: grid;
 		place-items: center;
 		box-sizing: border-box;
-		width: calc(10 * var(--u));
-		height: calc(10 * var(--u));
+		width: var(--hold-size, calc(10 * var(--u)));
+		height: var(--hold-size, calc(10 * var(--u)));
 		padding: var(--space-3);
 		border-radius: 50%;
 		background: var(--token-face);
