@@ -24,8 +24,8 @@
 	import { seatLabel } from './seat-label.ts';
 	import { tileMarks, type TileMark } from './tile-face.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
-	import { noPhoneDraw } from '#lib/features/room/no-phone-draw.svelte.ts';
 	import { showCharacters } from '#lib/features/room/show-characters.ts';
+	import { noPhoneDraw } from '#lib/features/room/no-phone-draw.svelte.ts';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { slot as fillSlot } from '#lib/features/characters/slots.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -37,6 +37,7 @@
 	import { arrangeSeats } from './arrange-seats.ts';
 	import { openingSeating } from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { dealCheck } from './deal-check.svelte.ts';
 	import { remindersHref } from './setup-steps.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { setLeaveGuard } from '#lib/features/shell/shell.ts';
@@ -46,10 +47,9 @@
 	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { onMount, untrack } from 'svelte';
-	import { pushState } from '$app/navigation';
+	import { goto, pushState } from '$app/navigation';
 	import { page } from '$app/state';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import LatePlayerFlow from '#lib/features/late-player/LatePlayerFlow.svelte';
 
@@ -158,7 +158,9 @@
 			(['townsfolk', 'outsider', 'minion', 'demon'] as const).some((type) => type === c.type)
 		)
 	);
-	const title = $derived((locked && script?.meta.name) || t('setup.draw'));
+	const title = $derived(
+		(locked && script?.meta.name) || t(inBag > 0 ? 'setup.draw.pick' : 'setup.draw')
+	);
 	let pinOpen = $state(false);
 	let pinMode = $state<'set' | 'unlock'>('set');
 	/** The way out the PIN was asked for, taken once it's right. */
@@ -316,12 +318,14 @@
 	}
 
 	/*
-	 * Deal (Trevor, 2026-10-26: "auto select characters and send to players"): every tile left
-	 * goes to an empty seat at random, phone or not (some players use a physical token), and
-	 * the players in the room can see theirs on their phone straight away if the Storyteller
-	 * leaves the switch on.
+	 * Deal to everyone (Trevor, 2026-10-26: "auto select characters and send to players"): every
+	 * tile left goes to an empty seat at random, phone or not (some players use a physical
+	 * token). Nobody sees theirs yet: the board opens with the deal to check, and Show
+	 * characters there shows them (Trevor, 2026-12-22). It asks first only when players have
+	 * already drawn, so a stray tap can't end a draw that is under way.
 	 */
 	let dealOpen = $state(false);
+	const started = $derived(drawSlots.some((s) => s.state !== 'in-bag'));
 	let bagOpen = $state(false);
 	let late = $state<LatePlayerFlow>();
 	// Past three icons, the rest go in ⋯ (Trevor, 2026-12-18); locked, there is no ⋯.
@@ -353,9 +357,7 @@
 					}
 				]
 	);
-	let dealShow = $state(true);
-	const hasRoom = $derived(!!roomHost().code);
-	function deal() {
+	async function deal() {
 		if (!game) return;
 		// Seats choosing a Traveller on their phones take no tile (Trevor, 2026-10-31).
 		const choosing = new Set(roomHost().travellerPick?.seats.map((s) => s.seatId));
@@ -364,20 +366,30 @@
 		// Phones in the room that sit nowhere yet take the unnamed seats, so each gets its own.
 		const named = port.game;
 		if (!named) return;
-		const seats = named.seating.map((id) => named.seats[id]);
-		const phoneSeats: SeatId[] = [];
-		for (const { seatId, playerName } of seatsToName(roomHost().unseatedInGame, seats)) {
+		const namedSeats = named.seating.map((id) => named.seats[id]);
+		const phones: SeatId[] = [];
+		for (const { seatId, playerName } of seatsToName(roomHost().unseatedInGame, namedSeats)) {
 			send({ type: 'RenameSeat', seatId, playerName });
-			phoneSeats.push(seatId);
+			phones.push(seatId);
 		}
 		const current = port.game;
 		if (!current) return;
-		for (const { seatId, tileId } of dealPairs(current, Math.random, choosing).pairs) {
+		const { pairs } = dealPairs(current, Math.random, choosing);
+		for (const { seatId, tileId } of pairs) {
 			if (!send({ type: 'DrawTile', seatId, tileId })) return;
 			if (!send({ type: 'ConfirmDraw', tileId })) return;
 		}
-		// The same showing as Show characters, players with no phone and all (Trevor, 2026-11-06).
-		if (hasRoom && dealShow && port.game && lookup) showCharacters(port.game, lookup, phoneSeats);
+		// The app runs this game, so there is no Storyteller to check it: each player sees theirs.
+		if (gameSettings.of(current.gameId).narrated) {
+			if (port.game && lookup) showCharacters(port.game, lookup, phones);
+			return;
+		}
+		dealCheck.start(
+			current.gameId,
+			pairs.map((p) => p.seatId)
+		);
+		await port.flush();
+		await goto(remindersHref(current.gameId));
 	}
 
 	function confirm(details: { playerName: string; alignment?: Alignment }) {
@@ -416,13 +428,6 @@
 	{/snippet}
 	{#snippet actions()}
 		<!-- Locked: only the lock itself; nothing else can be used (Trevor, 2026-10-19). -->
-		<!-- Deal (Trevor, 2026-10-26): disabled once the bag is empty, so nothing moves. -->
-		{#if !locked && game}<IconButton
-				icon="deal"
-				label={t('setup.deal')}
-				disabled={inBag === 0}
-				onclick={() => (dealOpen = true)}
-			/>{/if}
 		{#if !locked && port.openGame}<JoinButton game={port.openGame} />{/if}
 		{#if game}
 			<IconButton
@@ -469,10 +474,29 @@
 				backLabel={t('setup.step.characters')}
 			>
 				{#snippet next()}
-					<!-- Done: the board, with its setup reminders tray open. -->
-					<Button variant="accent" icon="forward" href={remindersHref(game.gameId)}
-						>{t('setup.grimoire')}</Button
-					>
+					<!-- Deal to everyone while tiles are left, the board beside it; then the board,
+					     with its setup reminders tray open. -->
+					{#if inBag > 0}
+						<span class="deal">
+							<IconButton
+								icon="grimoire"
+								label={t('setup.grimoire')}
+								href={remindersHref(game.gameId)}
+								inApp
+							/>
+							<Button
+								variant="accent"
+								icon="deal"
+								disabled={bag?.order.length === 0}
+								onclick={() => (started ? (dealOpen = true) : void deal())}
+								>{t('setup.deal')}</Button
+							>
+						</span>
+					{:else}
+						<Button variant="accent" icon="forward" href={remindersHref(game.gameId)}
+							>{t('setup.grimoire')}</Button
+						>
+					{/if}
 				{/snippet}
 			</SetupNav>{/if}
 	{/if}
@@ -504,15 +528,8 @@
 	{/if}
 {/if}
 
-<ConfirmDialog bind:open={dealOpen} title={t('setup.deal.title')} onConfirm={deal}>
+<ConfirmDialog bind:open={dealOpen} title={t('setup.deal.title')} onConfirm={() => void deal()}>
 	<p class="deal-text">{t('setup.deal.body', { count: inBag })}</p>
-	<!-- Off and disabled without a room, so the dialog is the same size either way. -->
-	<SettingToggle
-		label={t('room.roles.toggle')}
-		checked={hasRoom && dealShow}
-		disabled={!hasRoom}
-		onChange={(on) => (dealShow = on)}
-	/>
 </ConfirmDialog>
 
 {#if game && whoSeat}
@@ -535,6 +552,19 @@
 {/if}
 
 <style>
+	/* On a phone its words take two lines, in the bar's own height, so nothing is cut off. */
+	.deal {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+		line-height: 1.15;
+	}
+	.deal :global(.button) {
+		min-width: 0;
+		line-height: inherit;
+		text-align: start;
+	}
 	.deal-text {
 		margin: 0;
 	}

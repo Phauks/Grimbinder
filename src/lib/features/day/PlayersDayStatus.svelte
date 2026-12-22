@@ -473,7 +473,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.title {
 		font-weight: 700;

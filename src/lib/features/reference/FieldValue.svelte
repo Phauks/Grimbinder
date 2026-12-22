@@ -319,7 +319,7 @@
 	}
 	.small {
 		font-size: 0.8rem;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 		color: var(--on-surface-muted);
 	}
 	.block {
@@ -367,7 +367,7 @@
 		background: var(--token-face);
 	}
 	.ability {
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 	}
 	code {
 		font-size: 0.8rem;

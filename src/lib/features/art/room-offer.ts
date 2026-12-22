@@ -6,7 +6,7 @@ import {
 	roomArtPath,
 	type RoomArt
 } from '#lib/core/sync/room-art.ts';
-import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { uploadRoomFile } from '#lib/features/room/room-file.ts';
 
 /**
  * Offers the character art this Storyteller's device shows to its open room (Trevor,
@@ -37,16 +37,9 @@ export async function offerArt(
 	const art: RoomArt = { hash: await sha256Hex(bytes), name: pack.name };
 	if (!listed) art.own = ownArtFacts(pack, bytes.length);
 	if (offered?.code === code && JSON.stringify(offered.art) === JSON.stringify(art)) return;
-	const upload = fetchWithTimeout(roomArtPath(code, art.hash), {
-		method: 'PUT',
-		timeoutMs: SLOW_FETCH_TIMEOUT_MS,
-		headers: { 'Content-Type': 'application/json' },
-		// The key goes ahead of the file in the body, never in the address or a header.
-		body: new Blob([`${key}\n`, bytes])
-	});
-	uploading = upload.catch(() => undefined);
-	const response = await upload.catch(() => undefined);
+	const upload = uploadRoomFile(roomArtPath(code, art.hash), key, bytes);
+	uploading = upload;
 	// Not offered until the next try (another pack, or the room again).
-	if (!response?.ok) return;
+	if (!(await upload)) return;
 	if (send(art)) offered = { code, art };
 }

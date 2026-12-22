@@ -12,7 +12,9 @@ import { placeableSetupReminders, setupReminders } from './setup-reminders.ts';
 import {
 	analyseSelection,
 	bagSlots,
+	dealAgain,
 	dealPairs,
+	dealtTiles,
 	nextDrawSeat,
 	openDrawSeats,
 	planBag,
@@ -20,6 +22,7 @@ import {
 	selectedIds,
 	selectionProblems,
 	standInKind,
+	swapDealt,
 	validRandomSelection,
 	listMoreTravellers,
 	moreTravellers,
@@ -442,6 +445,41 @@ describe('the draw', () => {
 		const { pairs, seatsShort } = dealPairs(session.game, () => 0.5, new Set([seats[0]]));
 		expect(pairs.map((p) => p.seatId)).not.toContain(seats[0]);
 		expect(seatsShort).toBe(1);
+	});
+
+	// Trevor, 2026-12-22: the deal is checked before anyone sees theirs.
+	it('swaps two dealt tiles, or deals them all again, among the seats that hold them', () => {
+		const { session, ctx, seats } = drawGame();
+		const { pairs } = dealPairs(session.game, () => 0.5);
+		const dealt = run(
+			session,
+			ctx,
+			...pairs.flatMap((p) => [
+				{ type: 'DrawTile' as const, seatId: p.seatId, tileId: p.tileId },
+				{ type: 'ConfirmDraw' as const, tileId: p.tileId }
+			])
+		);
+		const had = (id: string) => dealt.game.seats[id].characterId;
+		const [a, b] = dealtTiles(dealt.game).map((d) => d.seatId);
+		const swapped = run(dealt, ctx, { type: 'MoveDealtTiles', moves: swapDealt(dealt.game, a, b) });
+		expect(swapped.game.seats[a].characterId).toBe(had(b));
+		expect(swapped.game.seats[b].characterId).toBe(had(a));
+		// The tile goes too, so each player is shown the character they now have.
+		expect(dealtTiles(swapped.game)).toHaveLength(dealtTiles(dealt.game).length);
+
+		const again = run(dealt, ctx, {
+			type: 'MoveDealtTiles',
+			moves: dealAgain(dealt.game, () => 0)
+		});
+		expect(seats.map((id) => again.game.seats[id].characterId)).not.toEqual(seats.map(had));
+		expect(seats.map((id) => again.game.seats[id].characterId).sort()).toEqual(
+			seats.map(had).sort()
+		);
+
+		// A seat whose character came another way has no tile to swap.
+		const changed = run(dealt, ctx, { type: 'ClearCharacter', seatId: a });
+		expect(swapDealt(changed.game, a, b)).toEqual([]);
+		expect(swapDealt(dealt.game, a, a)).toEqual([]);
 	});
 
 	it('deals in an order set by the random numbers, not the bag order', () => {

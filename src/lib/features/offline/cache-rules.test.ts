@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { FONT_IDS } from '#lib/ui/fonts/catalogue.ts';
+import { THEMES } from '#lib/ui/themes/registry.ts';
 import {
+	FONTS_ON_USE,
 	otherBuild,
 	shellBuild,
 	cachedOnUse,
@@ -27,6 +30,15 @@ describe('precached', () => {
 		expect(precached('/_app/immutable/assets/inter-latin-400-normal.x1.woff')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-cyrillic-ext-400-normal.x1.woff2')).toBe(false);
 		expect(precached('/_app/immutable/assets/inter-vietnamese-400-normal.x1.woff2')).toBe(false);
+	});
+
+	it('leaves the fonts no theme uses until text is set in one', () => {
+		expect(precached('/_app/immutable/assets/andika-latin-400-normal.x1.woff2')).toBe(false);
+		expect(precached('/_app/immutable/assets/pirata-one-latin-400-normal.x1.woff2')).toBe(false);
+		expect(cachedOnUse('/_app/immutable/assets/andika-latin-400-normal.x1.woff2')).toBe(true);
+		for (const id of FONTS_ON_USE) expect(FONT_IDS).toContain(id);
+		const themed = new Set<string>(THEMES.flatMap((theme) => Object.values(theme.fonts)));
+		expect(FONTS_ON_USE.filter((id) => themed.has(id))).toEqual([]);
 	});
 
 	it('leaves sound recordings for the devices that play them', () => {

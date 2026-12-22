@@ -15,7 +15,7 @@
  * nothing. It is data only: nothing in a pack is run (Trevor, 2026-12-17).
  */
 import { isObject } from '#lib/core/data/validate.ts';
-import { MAX_ART_PACK_CHARS } from '#lib/core/art/art-pack.ts';
+import type { AmbienceScene } from './ambience.ts';
 import { isSoundMoment, packSoundId, type SoundMoment } from './soundboard.ts';
 
 export { isPackSoundId, packSoundId, parsePackSoundId } from './soundboard.ts';
@@ -24,10 +24,10 @@ export const SOUND_PACK_KIND = 'sound-pack';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
 export const SOUND_PACK_FORMAT = 1;
 /**
- * The largest pack file, in characters of JSON: the same as an art pack's, as one stored value
- * in the Workshop must stay under Cloudflare's 2 MB.
+ * The largest pack file, in characters of JSON: about six minutes of MP3 at 128 kbps, for
+ * music (Trevor, 2026-12-22), and still quick for a phone to load from its room.
  */
-export const MAX_SOUND_PACK_CHARS = MAX_ART_PACK_CHARS;
+export const MAX_SOUND_PACK_CHARS = 8_000_000;
 export const MAX_PACK_SOUNDS = 50;
 export const MAX_SOUND_PACK_NAME = 60;
 export const MAX_SOUND_PACK_AUTHOR = 60;
@@ -41,6 +41,10 @@ const ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const DATA_AUDIO =
 	/^data:audio\/(mpeg|mp3|ogg|opus|webm|mp4|aac|wav|x-wav);base64,[A-Za-z0-9+/]+=*$/;
 
+/** What a pack's music plays under. */
+export const PACK_MUSIC = ['day', 'night', 'any'] as const;
+export type PackMusic = (typeof PACK_MUSIC)[number];
+
 /** One recording in a pack. */
 export interface PackSound {
 	id: string;
@@ -49,6 +53,11 @@ export interface PackSound {
 	audio: string;
 	/** The game moment it suits, which Use for game moments sets. */
 	moment?: SoundMoment;
+	/**
+	 * Music, looped under the day, the night or either in place of the day and night sound; a
+	 * sound is for a moment or music, not both.
+	 */
+	music?: PackMusic;
 	/** Plays until stopped, as a heartbeat does. */
 	loop?: true;
 	/** Its licence, as the recording's source gives it (CC0, CC BY 4.0, Public domain). */
@@ -112,6 +121,9 @@ function readSound(value: unknown): PackSound | undefined {
 	const name = optionalText(value.name, MAX_SOUND_NAME);
 	if (!name || !isRecording(value.audio)) return undefined;
 	if (value.moment !== undefined && !isSoundMoment(value.moment)) return undefined;
+	if (value.music !== undefined) {
+		if (!(PACK_MUSIC as readonly unknown[]).includes(value.music) || value.moment) return undefined;
+	}
 	if (value.loop !== undefined && value.loop !== true) return undefined;
 	const licence = optionalText(value.licence, MAX_SOUND_LICENCE);
 	const credit = optionalText(value.credit, MAX_SOUND_CREDIT);
@@ -121,6 +133,7 @@ function readSound(value: unknown): PackSound | undefined {
 		name,
 		audio: value.audio,
 		...(value.moment ? { moment: value.moment } : {}),
+		...(value.music ? { music: value.music as PackMusic } : {}),
 		...(value.loop ? { loop: true as const } : {}),
 		...(licence ? { licence } : {}),
 		...(credit ? { credit } : {})
@@ -196,6 +209,20 @@ export function soundVariations(
 	return sound.moment === moment ? pack.sounds.filter((s) => s.moment === moment) : [sound];
 }
 
+/** The pack's music for a scene: its own first, then what suits either. */
+export function musicFor(pack: SoundPack, scene: AmbienceScene): PackSound[] {
+	return [scene, 'any'].flatMap((music) => pack.sounds.filter((sound) => sound.music === music));
+}
+
+/** What Use for game moments puts under the day and the night: the pack's first music for each. */
+export function packMusic(pack: SoundPack): Partial<Record<AmbienceScene, string>> {
+	const first = (scene: AmbienceScene) => {
+		const music = musicFor(pack, scene).at(0);
+		return music ? { [scene]: packSoundId(pack.id, music.id) } : {};
+	};
+	return { ...first('day'), ...first('night') };
+}
+
 /**
  * The words in a file name that say which moment a recording suits, the most exact first. A
  * sound designer's names (2026-12-22) put who hears it first: `Player_Death` is heard by the
@@ -203,6 +230,7 @@ export function soundVariations(
  */
 const MOMENT_WORDS: readonly [RegExp, SoundMoment][] = [
 	[/\bplayer death\b|\byou(r)? (die|death)\b/, 'youDie'],
+	[/\bplayer votes?\b|\byou(r)? vote\b/, 'youVote'],
 	[/\bplayer (victory|win)\b|\byou win\b|\bvictory\b/, 'youWin'],
 	[/\bplayer (defeat|loss)\b|\byou lose\b|\bdefeat\b/, 'youLose'],
 	[/\benter( a)?( private)? chat\b/, 'chatEnter'],
@@ -220,13 +248,20 @@ const MOMENT_WORDS: readonly [RegExp, SoundMoment][] = [
 	[/\bexecution\b/, 'execution'],
 	[/\btown\b|\badmin ping\b/, 'townCall'],
 	[/\b(game ?)?end\b/, 'gameEnd'],
-	[/\b(player dies|death)\b/, 'playerDies']
+	[/\b(player dies|death)\b/, 'playerDies'],
+	[/\bvotes?\b/, 'playerVotes']
 ];
+
+/** What a file's words say its music plays under: `Music_Night`, `Music_Theme_2`. */
+function musicNamed(words: string): PackMusic | undefined {
+	if (!/\b(music|theme)\b/.test(words)) return undefined;
+	return (words.match(/\b(day|night)\b/)?.[1] as PackMusic | undefined) ?? 'any';
+}
 
 /** A sound's name and id from its file's name: `dusk-bell.ogg` is "Dusk bell", for Dusk. */
 export function soundFromFileName(
 	fileName: string
-): Pick<PackSound, 'id' | 'name'> & { moment?: SoundMoment } {
+): Pick<PackSound, 'id' | 'name' | 'moment' | 'music'> {
 	const words = fileName
 		.replace(/\.[a-z0-9]+$/i, '')
 		.replace(/[-_.]+/g, ' ')
@@ -242,6 +277,8 @@ export function soundFromFileName(
 			.replace(/^-+|-+$/g, '')
 			.slice(0, 40) || 'sound';
 	const lower = words.toLowerCase();
+	const music = musicNamed(lower);
+	if (music) return { id, name, music };
 	const moment = MOMENT_WORDS.find(([pattern]) => pattern.test(lower))?.[1];
 	return { id, name, ...(moment ? { moment } : {}) };
 }

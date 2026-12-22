@@ -88,7 +88,7 @@
 
 <style>
 	.entry {
-		line-height: 1.5;
+		line-height: calc(1.5 * var(--line-spacing));
 	}
 	.entry h3 {
 		margin: 0 0 var(--space-2);

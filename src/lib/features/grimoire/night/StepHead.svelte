@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -14,6 +15,8 @@
 	 */
 	interface Props {
 		night: Night;
+		/** In place of the night's name: which night it is, and the way to another (PhaseSelect). */
+		phase?: Snippet;
 		/** No character to show for this step. */
 		noShow?: boolean;
 		/** Show to player; the checklist has none. */
@@ -24,13 +27,13 @@
 		onList?: () => void;
 	}
 
-	let { night, noShow = false, onShow, tonight = false, onList }: Props = $props();
+	let { night, phase, noShow = false, onShow, tonight = false, onList }: Props = $props();
 	let focusOpen = $state(false);
 	let focusButton = $state<HTMLElement>();
 </script>
 
 <header class="head">
-	<h2>{nightOrderLabel(night)}</h2>
+	{#if phase}{@render phase()}{:else}<h2>{nightOrderLabel(night)}</h2>{/if}
 	<span class="end">
 		{#if onShow}<IconButton
 				icon="showToPlayer"

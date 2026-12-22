@@ -106,7 +106,7 @@
 <style>
 	.night-lines {
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 		border-top: 0.0625rem solid var(--border);
 	}
 	.branch {

@@ -4,7 +4,11 @@ import {
 	isFirstNight,
 	nightNumber,
 	parsePlayersPhase,
-	parseSetupLook
+	parseSetupLook,
+	phaseAfter,
+	phaseBefore,
+	phaseDays,
+	type PlayedPhase
 } from './game-phase.ts';
 
 describe('game phase', () => {
@@ -92,5 +96,34 @@ describe('parseSetupLook', () => {
 		expect(parseSetupLook('dusk')).toBe('dusk');
 		expect(parseSetupLook('sun')).toBeUndefined();
 		expect(parseSetupLook(undefined)).toBeUndefined();
+	});
+});
+
+describe('the night or day before and after another', () => {
+	const p = (kind: 'night' | 'day', number: number): PlayedPhase => ({ kind, number });
+
+	it('goes Night 1, Day 1, Night 2 where rounds open with a night', () => {
+		expect(phaseAfter(p('night', 1), false)).toEqual(p('day', 1));
+		expect(phaseAfter(p('day', 1), false)).toEqual(p('night', 2));
+		expect(phaseBefore(p('night', 2), false)).toEqual(p('day', 1));
+		expect(phaseBefore(p('night', 1), false)).toBeUndefined();
+	});
+
+	it('goes Day 1, Night 1, Day 2 where rounds open with a day', () => {
+		expect(phaseAfter(p('day', 1), true)).toEqual(p('night', 1));
+		expect(phaseAfter(p('night', 1), true)).toEqual(p('day', 2));
+		expect(phaseBefore(p('day', 1), true)).toBeUndefined();
+	});
+
+	it('counts the days begun, the other way round from gamePhase', () => {
+		for (const dayFirst of [false, true])
+			for (const phase of [p('night', 2), p('day', 2)])
+				expect(
+					gamePhase(phaseDays(phase, dayFirst), {
+						begun: true,
+						nightUnderway: phase.kind === 'night',
+						dayFirst
+					})
+				).toEqual(phase);
 	});
 });

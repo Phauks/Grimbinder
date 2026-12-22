@@ -471,3 +471,11 @@ export function reminderFitWarning(
 	const note = targetRule(game, reminder, characters)?.note;
 	return `Not a usual place for it: ${why}.${note ? ` ${note}` : ''}`;
 }
+
+/** The board asks for a seat (`BankAsk`): what is picked so far, and what a tap does. */
+export interface SeatPick {
+	picked: readonly SeatId[];
+	/** Seats that glow meanwhile (today's nominees, for an execution). */
+	glow?: readonly SeatId[];
+	onPick: (seatId: SeatId) => void;
+}
