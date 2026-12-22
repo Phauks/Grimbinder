@@ -47,13 +47,9 @@ import {
 	UNAVAILABLE
 } from './call-media.ts';
 import { fitPictures } from './call-pictures.ts';
-import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
-import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
+import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
 import { camerasHere, sendFrom, sendMedia, type Senders } from './send-media.ts';
-
-/** The most transcript lines a device keeps while open (spike). */
-const TRANSCRIPT_KEPT = 500;
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
@@ -149,22 +145,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	}
 	/** Cameras this phone reported this session (room-voice-moderation.ts counts each once). */
 	reported = $state<string[]>([]);
-	/**
-	 * Transcription (spike): whether this server can, whether the Storyteller turned it on,
-	 * whether this device's own voice is transcribed, and whose voices are now.
-	 */
-	transcription = $state({
-		available: false,
-		on: false,
-		kept: false,
-		me: false,
-		speakers: [] as string[]
-	});
-	/**
-	 * The lines this device heard live, oldest first; on this device only, while it's open, and
-	 * after the game when the Storyteller keeps transcripts (kept-transcripts.ts).
-	 */
-	transcript = $state<TranscriptLine[]>([]);
+	/** Captions of what this device hears (call-captions.svelte.ts). */
+	readonly captions: CallCaptions;
 	/** Recording (test builds, recordings.ts): like transcription, plus this device's listen key. */
 	recording = $state(noRecording());
 	/** People whose camera picture shows mirrored (Mirror my camera), by speaker id. */
@@ -214,6 +196,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#role = role;
 		this.keeper = new CallKeeper(this);
 		this.code = code;
+		this.captions = new CallCaptions(
+			(message) => this.#send(message),
+			code,
+			() => this.names
+		);
 		this.#socket = socket;
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
@@ -316,21 +303,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 	spotlight(speaker: string | undefined): void {
 		this.spotlit = speaker;
 		this.#send(speaker ? { type: 'voice-spotlight', speaker } : { type: 'voice-spotlight' });
-	}
-
-	/** The Storyteller's switch for the game, with names the models should spell right. */
-	transcribe(on: boolean, words?: string[]): void {
-		this.#send(words ? { type: 'voice-transcribe', on, words } : { type: 'voice-transcribe', on });
-	}
-
-	/** The Storyteller's choice: each device keeps the lines it heard after the game, or not. */
-	keepTranscripts(on: boolean): void {
-		this.#send({ type: 'voice-transcribe-keep', on });
-	}
-
-	/** Opts this device's own voice in or out. */
-	transcribeMe(on: boolean): void {
-		this.#send({ type: 'voice-transcribe-me', on });
 	}
 
 	setPhase(phase: VoicePhase): void {
@@ -754,24 +726,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.moves = message.moves;
 				return;
 			case 'voice-transcribing':
-				// Keeps this game's lines on this device after the game, or forgets them.
-				if (this.code && !(message.kept && this.transcription.kept))
-					this.transcript = keepingTranscript(this.code, message.kept, this.transcript, this.names);
-				this.transcription = {
-					available: message.available,
-					on: message.on,
-					kept: message.kept,
-					me: message.me,
-					speakers: message.speakers
-				};
+			case 'voice-transcript':
+				this.captions.receive(message);
 				return;
 			case 'voice-recording':
 				this.recording = heardRecording(message);
-				return;
-			case 'voice-transcript':
-				this.transcript = [...this.transcript, message.line].slice(-TRANSCRIPT_KEPT);
-				if (this.transcription.kept && this.code)
-					keepTranscript(this.code, [message.line], this.names);
 				return;
 			case 'voice-mirrors':
 				this.mirrored = message.speakers;

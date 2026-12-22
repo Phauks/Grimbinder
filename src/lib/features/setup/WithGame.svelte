@@ -36,7 +36,8 @@
 			return socket && host.code ? { socket, code: host.code } : undefined;
 		},
 		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		false
 	);
 	watchModeration(() => gameCall.call);
 

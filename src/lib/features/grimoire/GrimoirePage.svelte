@@ -95,6 +95,16 @@
 			})
 		);
 	});
+	// The captions' models spell the script's characters right (call-captions.svelte.ts).
+	const captionWords = $derived.by(() => {
+		const call = gameCall.call;
+		if (!call?.on || call.status !== 'in' || !call.captions.state.available) return '';
+		return JSON.stringify([...(grimoire?.open.characters.values() ?? [])].map((c) => c.name));
+	});
+	$effect(() => {
+		if (!captionWords) return;
+		untrack(() => gameCall.call?.captions.spell(JSON.parse(captionWords) as string[]));
+	});
 	watchModeration(() => gameCall.call);
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
 	keepRecordingTimeline(

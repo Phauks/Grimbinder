@@ -358,8 +358,8 @@
 		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
 	});
 	const publicOff = $derived.by(() => {
-		if (table?.room) return t('modes.newGame.notYet');
-		return table || host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+		if (table) return t('modes.newGame.notYet');
+		return host === 'local' ? t('modes.newGame.oneDevice') : undefined;
 	});
 
 	async function findLastSeats() {
@@ -572,9 +572,7 @@
 				     lines are kept, so nothing below moves when the choice changes. -->
 				<p class="host-hint" data-testid="host-hint">
 					{#if table}
-						{t(table.room ? 'modes.newGame.appRuns' : 'modes.newGame.appRunsHere', {
-							game: table.name
-						})}
+						{t('modes.newGame.appRuns', { game: table.name })}
 					{:else if appCannotRun && chosenGame}
 						{t('narrator.hostAppNeedsGame', { game: chosenGame.name })}
 					{:else}
