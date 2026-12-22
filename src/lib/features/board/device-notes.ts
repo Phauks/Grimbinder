@@ -16,7 +16,20 @@ import {
 	type SeatLayout,
 	type SeatPoint
 } from '#lib/ui/seating/seat-layout.ts';
-import { isEmptyMap, parseRoomMap, type RoomMap } from '#lib/ui/seating/room-map.ts';
+import { EMPTY_ROOM_MAP, isEmptyMap, type RoomMap } from '#lib/ui/seating/room-map.ts';
+import {
+	choose,
+	chosenRoom,
+	freshRoomId,
+	NEW_ROOM_SEATS,
+	NO_ROOMS,
+	parseRooms,
+	seatsFor,
+	withoutRoom,
+	withRoom,
+	type Room,
+	type RoomList
+} from '#lib/ui/seating/rooms.ts';
 
 /**
  * Earlier builds kept names used before on this device, offered when naming a seat. Only the
@@ -112,39 +125,113 @@ export const seatLayouts = {
 	},
 	forget(gameId: GameId): void {
 		this.write(gameId, DEFAULT_SEAT_LAYOUT);
+		rooms.forgetGame(gameId);
 	}
 };
 
-const ROOM_MAP_KEY = 'grim-games:room-map:v2';
+const ROOMS_KEY = 'grim-games:rooms:v1';
+const GAME_ROOM_KEY = (gameId: GameId) => `grim-games:game-room:v1:${gameId}`;
+
+function writeRooms(list: RoomList): void {
+	try {
+		if (!list.rooms.length && list.chosen === undefined)
+			globalThis.localStorage?.removeItem(ROOMS_KEY);
+		else globalThis.localStorage?.setItem(ROOMS_KEY, JSON.stringify(list));
+	} catch {
+		// Storage full or blocked: the change lasts until the page is closed.
+	}
+}
 
 /**
- * The room map last arranged on this device: a new game starts in it, so every seat with a
- * spot sits there again and the tables stay put from game to game.
+ * The rooms built on this device (Trevor, 2026-12-19: "building and configuring multiple
+ * rooms"), the one New game offers first, and which room each game started in, so a room
+ * arranged in a game's Seating is kept in that room.
  */
-export const roomMaps = {
-	/** Keeps `map` (an empty one forgets it) as the room the next game starts in. */
-	remember(map: RoomMap): void {
+export const rooms = {
+	/** Read fresh each time: the Rooms page, a room's page and New game each read it. */
+	read(): RoomList {
 		try {
-			if (isEmptyMap(map)) globalThis.localStorage?.removeItem(ROOM_MAP_KEY);
-			else globalThis.localStorage?.setItem(ROOM_MAP_KEY, JSON.stringify(map));
+			const raw = globalThis.localStorage?.getItem(ROOMS_KEY);
+			return raw ? parseRooms(JSON.parse(raw)) : NO_ROOMS;
 		} catch {
-			// Storage full or blocked: the next game starts without the map.
+			return NO_ROOMS;
 		}
 	},
-	/** The remembered room, read fresh: undefined when there is none (New game's Room map row). */
-	read(): RoomMap | undefined {
+	get(id: string): Room | undefined {
+		return this.read().rooms.find((r) => r.id === id);
+	},
+	/** Keeps `room`, a new one or one already in the list. */
+	save(room: Room): void {
+		writeRooms(withRoom(this.read(), room));
+	},
+	/** A new room named `name` with an empty map, kept and returned. */
+	add(name: string, map: RoomMap = EMPTY_ROOM_MAP, seats = NEW_ROOM_SEATS): Room {
+		const list = this.read();
+		const room = {
+			id: freshRoomId(list, () => globalThis.crypto.randomUUID()),
+			name,
+			seats: seatsFor(map, seats),
+			map
+		};
+		writeRooms(withRoom(list, room));
+		return room;
+	},
+	remove(id: string): void {
+		writeRooms(withoutRoom(this.read(), id));
+	},
+	/** New game's pick, offered first next time: a room's id, or null for None. */
+	choose(id: string | null): void {
+		writeRooms(choose(this.read(), id));
+	},
+	/** The room New game offers first, if any. */
+	chosen(): Room | undefined {
+		return chosenRoom(this.read());
+	},
+	/** The room the game `gameId` started in on this device, if it is still kept. */
+	ofGame(gameId: GameId): Room | undefined {
 		try {
-			const raw = globalThis.localStorage?.getItem(ROOM_MAP_KEY);
-			const map = raw ? parseRoomMap(JSON.parse(raw)) : undefined;
-			return map && !isEmptyMap(map) ? map : undefined;
+			const id = globalThis.localStorage?.getItem(GAME_ROOM_KEY(gameId));
+			return id ? this.get(id) : undefined;
 		} catch {
 			return undefined;
 		}
 	},
-	/** Starts the new game `gameId` in the remembered room, each seat with a spot on it. */
-	startIn(gameId: GameId): void {
-		const map = this.read();
-		if (map) seatLayouts.write(gameId, inRoom(map));
+	/** Starts the new game `gameId` in the room `id`, each seat with a spot on it. */
+	startIn(gameId: GameId, id: string): void {
+		const room = this.get(id);
+		if (!room) return;
+		seatLayouts.write(gameId, inRoom(room.map));
+		try {
+			globalThis.localStorage?.setItem(GAME_ROOM_KEY(gameId), room.id);
+		} catch {
+			// Storage blocked: changes made in the game stay with the game.
+		}
+	},
+	/**
+	 * Keeps a map arranged in the game `gameId` in the room it started in. A game with none
+	 * gets a new room, `name`, once its map has anything on it, and New game offers that room.
+	 */
+	keepFromGame(gameId: GameId, map: RoomMap, seats: number, name: () => string): void {
+		const room = this.ofGame(gameId);
+		if (room) {
+			this.save({ ...room, map, seats: seatsFor(map, room.seats) });
+			return;
+		}
+		if (isEmptyMap(map)) return;
+		const made = this.add(name(), map, seats);
+		this.choose(made.id);
+		try {
+			globalThis.localStorage?.setItem(GAME_ROOM_KEY(gameId), made.id);
+		} catch {
+			// Storage blocked: the next change makes another room.
+		}
+	},
+	forgetGame(gameId: GameId): void {
+		try {
+			globalThis.localStorage?.removeItem(GAME_ROOM_KEY(gameId));
+		} catch {
+			// Storage blocked: nothing was kept.
+		}
 	}
 };
 

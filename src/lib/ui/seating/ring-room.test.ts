@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { ringRoom } from './ring-room.ts';
+import { DEFAULT_SEAT_LAYOUT, seatPoints } from './seat-layout.ts';
+
+/** A ring of `count` players on a board this size. */
+function ring(count: number, width: number, height: number) {
+	const size = { width, height };
+	const points = seatPoints(
+		Array.from({ length: count }, (_, i) => `seat-${i}`),
+		DEFAULT_SEAT_LAYOUT,
+		size
+	);
+	const at = points.map((p) => ({ x: (p.x / 100) * width, y: (p.y / 100) * height }));
+	const gaps = at.map((a, i) => {
+		const b = at[(i + 1) % count];
+		return Math.hypot(a.x - b.x, a.y - b.y);
+	});
+	return { ...ringRoom(points, size), gap: Math.min(...gaps) };
+}
+
+describe('ringRoom', () => {
+	it('keeps marks under the names at a usual table on a phone', () => {
+		for (const count of [5, 8, 10]) expect(ring(count, 390, 400).crowded).toBe(false);
+	});
+
+	it('moves marks to the corners and shrinks the tokens for 20 on a phone', () => {
+		const { crowded, disc, gap, name } = ring(20, 390, 440);
+		expect(crowded).toBe(true);
+		// A token and its name fit before the next seat's token, and no name reaches the next.
+		expect(disc + 14).toBeLessThanOrEqual(gap);
+		expect(name).toBeLessThanOrEqual(gap);
+	});
+
+	it('uses the corners on the smallest phones, where a mark would reach the middle', () => {
+		expect(ring(8, 304, 320).crowded).toBe(true);
+	});
+
+	it('leaves the middle clear of the seats at its sides', () => {
+		const { centre } = ring(8, 520, 1000);
+		// Seats sit near 9% and 91% of the width, each taking about 72 px with its mark.
+		expect(centre).toBeGreaterThan(330);
+		expect(centre).toBeLessThan(520 * 0.82 - 72);
+	});
+
+	it('has room for 20 on a laptop, with a cap on the token size', () => {
+		expect(ring(20, 960, 840).crowded).toBe(false);
+		expect(ring(5, 2400, 1600).disc).toBe(96);
+	});
+
+	it('gives a size before the board is measured', () => {
+		expect(ringRoom([{ x: 50, y: 10 }], { width: 0, height: 0 }).disc).toBeGreaterThan(0);
+	});
+});

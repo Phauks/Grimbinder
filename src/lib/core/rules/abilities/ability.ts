@@ -111,10 +111,20 @@ export function seatOfCharacter(
 	return game.seating.find((s) => s !== not && trueCharacter(game, s, characters) === characterId);
 }
 
-/** Abilities that say they work "even if dead" (the Recluse, the Spy). */
-export function worksWhenDead(characterId: CharacterId | undefined, characters: CharacterLookup) {
-	const ability = characterId ? characters.get(characterId)?.ability : undefined;
-	return ability !== undefined && /\beven if dead\b/i.test(ability);
+/**
+ * Abilities that keep working once their player is dead (the Recluse, the Spy): the text says
+ * "even if dead", or the rules say it acts when dead and registers its player as something else
+ * all the time. The rules decide it alone, so rewording an ability never changes what it does.
+ */
+export function worksWhenDead(
+	game: Game,
+	characterId: CharacterId | undefined,
+	characters: CharacterLookup
+): boolean {
+	if (!characterId) return false;
+	const rules = rulesFor(game, characterId, characters);
+	if (rules?.actsWhenDead && rules.registersAs?.self) return true;
+	return /\beven if dead\b/i.test(characters.get(characterId)?.ability ?? '');
 }
 
 /**
@@ -397,7 +407,7 @@ function abilityWorks(
 	if (impairmentsOf(game, seatId, characters, next).length > 0) return false;
 	return (
 		!seat.dead ||
-		worksWhenDead(trueCharacter(game, seatId, characters), characters) ||
+		worksWhenDead(game, trueCharacter(game, seatId, characters), characters) ||
 		keepsAbility(game, seatId, characters, next)
 	);
 }
@@ -462,7 +472,7 @@ export function abilityState(
 	const impairments = seat ? impairmentsOf(game, seatId, characters, new Set([seatId])) : [];
 	const dead =
 		(seat?.dead ?? false) &&
-		!worksWhenDead(characterId, characters) &&
+		!worksWhenDead(game, characterId, characters) &&
 		!keepsAbility(game, seatId, characters, new Set([seatId]));
 	return {
 		seatId,

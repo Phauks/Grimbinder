@@ -84,6 +84,7 @@
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import NeedsAsk from '#lib/features/room/NeedsAsk.svelte';
+	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
@@ -297,7 +298,11 @@
 				player: callRoom,
 				desk: new PlayerDesk(callRoom)
 			},
-		'player'
+		'player',
+		() => {
+			const kept = callRoom && acceptedRoomRules(callRoom.code);
+			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+		}
 	);
 	watchModeration(() => gameCall.call);
 
@@ -663,6 +668,10 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.choose li {
+		display: grid;
+		gap: var(--space-2);
 	}
 	.choose :global(a),
 	.choose :global(button) {

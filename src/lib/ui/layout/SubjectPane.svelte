@@ -28,9 +28,21 @@
 		/** A view's contents. */
 		panel: Snippet<[V]>;
 		testid?: string;
+		/** A subject with one view shows it alone, with no rail to pick it from (TableGameScreen). */
+		hideLoneRail?: boolean;
 	}
 
-	let { choice, label, subjects, views, viewsLabel, head, panel, testid }: Props = $props();
+	let {
+		choice,
+		label,
+		subjects,
+		views,
+		viewsLabel,
+		head,
+		panel,
+		testid,
+		hideLoneRail = false
+	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
 	// keeping its choice.
@@ -61,15 +73,20 @@
 </div>
 
 {#snippet viewsOf(subject: S)}
+	{@const own = views(subject)}
 	<div class="subject">
-		<Tabs
-			bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
-			tabs={views(subject)}
-			label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
-			segmented="minor"
-		>
-			{#snippet panel(view)}{@render panelOf(view)}{/snippet}
-		</Tabs>
+		{#if hideLoneRail && own.length === 1}
+			{@render panelOf(own[0].value)}
+		{:else}
+			<Tabs
+				bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
+				tabs={own}
+				label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
+				segmented="minor"
+			>
+				{#snippet panel(view)}{@render panelOf(view)}{/snippet}
+			</Tabs>
+		{/if}
 	</div>
 {/snippet}
 
