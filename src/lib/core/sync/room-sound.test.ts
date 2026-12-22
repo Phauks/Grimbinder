@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { packSoundId } from '#lib/core/sound/soundboard.ts';
-import { isSoundId, parsePublicSound, parseTownSound } from './room-sound.ts';
+import { isSoundId, parsePublicSound, parseTownSound, soundReaches } from './room-sound.ts';
 
 describe('parseTownSound', () => {
 	it('keeps a play command for one sound', () => {
@@ -27,10 +27,41 @@ describe('parseTownSound', () => {
 		});
 	});
 
+	it('keeps that it waits for the sound before', () => {
+		const command = { command: 'play', id: 'bell', moment: 'playerDies', after: true };
+		expect(parseTownSound(command)).toEqual(command);
+		// Whom it is for stays with the room: no device is told whom else a sound went to.
+		expect(parseTownSound({ ...command, members: ['m1'], except: ['m2'] })).toEqual(command);
+	});
+
 	it('keeps stop, pause and resume', () => {
 		expect(parseTownSound({ command: 'stop' })).toEqual({ command: 'stop' });
 		expect(parseTownSound({ command: 'pause' })).toEqual({ command: 'pause' });
 		expect(parseTownSound({ command: 'resume' })).toEqual({ command: 'resume' });
+	});
+});
+
+describe('soundReaches', () => {
+	const phone = (memberId: string) => ({ role: 'player', memberId });
+	const town = { role: 'town' };
+
+	it('goes where Play on says, and never to the Storyteller’s device', () => {
+		expect(soundReaches({ to: 'all' }, phone('m1'))).toBe(true);
+		expect(soundReaches({ to: 'all' }, town)).toBe(true);
+		expect(soundReaches({ to: 'town' }, phone('m1'))).toBe(false);
+		expect(soundReaches({ to: 'all' }, { role: 'host' })).toBe(false);
+		expect(soundReaches({ to: 'all' }, null)).toBe(false);
+	});
+
+	it('sends a player’s own sound to them alone, and the room’s to everyone else', () => {
+		const own = { to: 'all', members: ['m1'] };
+		expect(soundReaches(own, phone('m1'))).toBe(true);
+		expect(soundReaches(own, phone('m2'))).toBe(false);
+		expect(soundReaches(own, town)).toBe(false);
+		const room = { to: 'all', except: ['m1'] };
+		expect(soundReaches(room, phone('m1'))).toBe(false);
+		expect(soundReaches(room, phone('m2'))).toBe(true);
+		expect(soundReaches(room, town)).toBe(true);
 	});
 });
 

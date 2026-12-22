@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseVoiceMessage, storytellerOnly } from './room-voice-protocol.ts';
+import { FULL_OFFER, parseVoiceMessage, storytellerOnly } from './room-voice-protocol.ts';
+import { messageFits } from './room.ts';
 import { DEFAULT_COMMUNICATION } from './room-voice.ts';
 
 describe('voice protocol: chat channels', () => {
@@ -160,5 +161,25 @@ describe('voice protocol: your own camera and microphone', () => {
 			expect(storytellerOnly(off!)).toBe(false);
 			expect(parseVoiceMessage({ type })).toBeNull();
 		}
+	});
+});
+
+describe('how long a call description may be', () => {
+	const sdp = (length: number) => 'v'.repeat(length);
+
+	it('takes the answer to the longest offer a device answers, but no such offer to join', () => {
+		expect(parseVoiceMessage({ type: 'voice-answer', sdp: sdp(FULL_OFFER) })).not.toBeNull();
+		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: sdp(FULL_OFFER), tracks })).toBeNull();
+	});
+
+	it('gets through the room from a phone, line endings and all', () => {
+		const answer = JSON.stringify({
+			type: 'voice-answer',
+			sdp: 'a=rtpmap:96 VP8/90000\r\n'.repeat(Math.ceil(FULL_OFFER / 23))
+		});
+		expect(messageFits(answer.length, 'voice-answer', false)).toBe(true);
+		expect(messageFits(answer.length, 'voice-answer', true)).toBe(true);
+		expect(messageFits(answer.length, 'message', false)).toBe(false);
 	});
 });
