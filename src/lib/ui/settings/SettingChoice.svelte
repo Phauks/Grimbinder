@@ -16,7 +16,7 @@
 		onChange: (value: T) => void;
 		/** The default; gives the label a reset icon. */
 		defaultValue?: T;
-		layout?: 'cards' | 'row';
+		layout?: 'cards' | 'row' | 'joined';
 		item?: Snippet<[Option]>;
 	}
 
