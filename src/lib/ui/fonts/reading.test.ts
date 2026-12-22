@@ -17,6 +17,7 @@ const FIXED_ROOM = [
 	'GenericGuessToken.svelte',
 	'InfoTokenTile.svelte',
 	'QrCode.svelte',
+	'RailTabs.svelte',
 	'ReminderToken.svelte',
 	'RoomMapLayer.svelte',
 	'ScriptPrintSheet.svelte',
@@ -24,8 +25,8 @@ const FIXED_ROOM = [
 	'SettingFrame.svelte'
 ];
 
-/** Written in pull requests open beside this one (PR 1920 and PR 1928); the next font change moves them. */
-const OPEN_ELSEWHERE_TODO = ['RailTabs.svelte', 'TalkMark.svelte', 'TalksSection.svelte'];
+/** Written in a pull request open beside this one (PR 1920); the next font change moves them. */
+const OPEN_ELSEWHERE_TODO = ['TalkMark.svelte', 'TalksSection.svelte'];
 const LEFT_OUT = [...FIXED_ROOM, ...OPEN_ELSEWHERE_TODO];
 
 const files = (readdirSync(SRC, { recursive: true }) as string[])
