@@ -8,6 +8,7 @@
  * that later, only bought that way (docs.stripe.com/payments/managed-payments/update-checkout).
  */
 import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/covered-fees.ts';
+import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
@@ -139,7 +140,7 @@ export class StripePayments implements PaymentProvider {
 			// Comes back on the subscription itself, so any later answer says whose it is.
 			'subscription_data[metadata][account]': accountId,
 			'subscription_data[metadata][plan]': plan,
-			success_url: returnTo,
+			success_url: `${returnTo}${PAID_HASH}`,
 			cancel_url: returnTo,
 			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
 		});

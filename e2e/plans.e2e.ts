@@ -28,8 +28,8 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		'5 GB'
 	]);
 	await expect(row('Voice, video and chat').getByRole('cell')).toHaveText(['Included', 'Included']);
-	// Nothing is on sale yet.
-	await expect(page.getByRole('button', { name: 'Get Pro' })).toBeDisabled();
+	// Buying is subscription.e2e.ts.
+	await expect(page.getByRole('button', { name: 'Get Pro' })).toBeVisible();
 	// The table fits the screen it is on.
 	const width = await page.evaluate(() => document.documentElement.clientWidth);
 	const box = (await table.boundingBox())!;
