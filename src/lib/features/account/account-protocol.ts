@@ -145,6 +145,11 @@ export interface SessionInfo {
 /** `POST /api/auth/start` body. */
 export interface StartRequest {
 	email: string;
+	/**
+	 * What the account this code makes is to be called (Trevor, 2026-12-22: "a username at
+	 * sign-up"); refused with a 409 when it is taken, before anything is sent.
+	 */
+	username?: string;
 }
 /** `POST /api/auth/start` answer. `preview` is only set when `delivery` is `preview`. */
 /**
