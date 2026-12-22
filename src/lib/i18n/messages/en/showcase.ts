@@ -45,6 +45,9 @@ export const showcase = {
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign in Voice and video, and your camera stays smooth while your microphone is quiet.',
+	'showcase.raiseHand': 'Raise hand',
+	'showcase.raiseHandLine':
+		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -161,7 +164,7 @@ export const showcase = {
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
-	'showcase.scriptFonts': 'Fonts for a script',
+	'showcase.scriptFonts': 'Fonts for a script or a game',
 	'showcase.scriptFontsLine':
 		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
@@ -189,7 +192,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
-	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
+	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

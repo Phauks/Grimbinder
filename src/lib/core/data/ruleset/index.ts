@@ -2,6 +2,7 @@
  * Every ruleset the app plays, and which one a script plays. A script names its game in its
  * `_meta` (`ruleset`, an app extension); one that names none plays the main game (`main-game.ts`).
  */
+import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import { BOTC } from './botc.ts';
 import { MAFIA } from './mafia.ts';
 import { MAIN_GAME } from './main-game.ts';
@@ -64,4 +65,11 @@ export function rulesetOf(
 	if (script?.meta?.game) return script.meta.game;
 	const id = script?.meta?.ruleset;
 	return (id && RULESETS[id]) || MAIN_GAME;
+}
+
+/** The fonts a script shows in: its own for each part it sets, else its game's. */
+export function madeFontsOf(
+	script: { meta?: { ruleset?: string; game?: Ruleset; fonts?: MadeFonts } } | undefined
+): MadeFonts {
+	return { ...rulesetOf(script).fonts, ...script?.meta?.fonts };
 }

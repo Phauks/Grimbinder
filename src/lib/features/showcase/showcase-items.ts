@@ -129,6 +129,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				id: 'raise-hand',
+				icon: 'callHand',
+				title: 'showcase.raiseHand',
+				line: 'showcase.raiseHandLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
 				id: 'notes',
 				icon: 'notes',
 				title: 'showcase.notes',

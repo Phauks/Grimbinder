@@ -20,6 +20,32 @@ export function camerasHere(): boolean {
 	return codecsHere().length > 0;
 }
 
+/**
+ * The copies of the camera that senders after the first send. A browser gives one track's senders
+ * one speed, the slowest any of them asked for, so with the small picture on the same track an
+ * enlarged face ran at the small one's 12 a second, and at 6 while its owner was quiet (measured in
+ * Chromium, 2026-12-22). A copy has a speed of its own. It also holds the camera, its light on,
+ * until it is stopped, so only this file makes and stops them.
+ */
+const copies = new WeakMap<RTCRtpSender, MediaStreamTrack>();
+
+/** `track` for the `i`th sender: itself for the first, a copy for each one after. */
+function trackFor(track: MediaStreamTrack | null | undefined, i: number): MediaStreamTrack | null {
+	return track ? (i ? track.clone() : track) : null;
+}
+
+/** Notes that `sender` now sends `track`, its `i`th, and stops the copy it sent before. */
+function keepCopy(sender: RTCRtpSender, track: MediaStreamTrack | null, i: number): void {
+	copies.get(sender)?.stop();
+	if (track && i) copies.set(sender, track);
+	else copies.delete(sender);
+}
+
+/** Stops the copies `senders` send, once their connection is closed. */
+export function stopCopies(senders: readonly RTCRtpSender[]): void {
+	senders.forEach((sender, i) => keepCopy(sender, null, i));
+}
+
 /** What sends this device's microphone and camera, a camera from one for each of PICTURES. */
 export type Senders = Record<MediaKind, RTCRtpSender[]>;
 
@@ -43,8 +69,9 @@ export function sendMedia(
 		sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
 	});
 	const codecs = codecsHere();
-	const pictures = (codecs.length ? PICTURES : []).map((picture) => {
-		const t = pc.addTransceiver(video ?? 'video', {
+	const pictures = (codecs.length ? PICTURES : []).map((picture, i) => {
+		const track = trackFor(video, i);
+		const t = pc.addTransceiver(track ?? 'video', {
 			direction: 'sendonly',
 			sendEncodings: [
 				{
@@ -54,6 +81,7 @@ export function sendMedia(
 				}
 			]
 		});
+		keepCopy(t.sender, track, i);
 		t.setCodecPreferences(codecs);
 		return { name: picture.name, t };
 	});
@@ -66,10 +94,21 @@ export function sendMedia(
 	};
 }
 
-/** Sends `track` from every sender, or nothing at all. */
+/** Sends `track` from every sender, a copy from each after the first, or nothing at all. */
 export async function sendFrom(
 	senders: readonly RTCRtpSender[],
 	track: MediaStreamTrack | null
 ): Promise<void> {
-	await Promise.all(senders.map((sender) => sender.replaceTrack(track)));
+	await Promise.all(
+		senders.map(async (sender, i) => {
+			const sent = trackFor(track, i);
+			try {
+				await sender.replaceTrack(sent);
+			} catch (error) {
+				if (i) sent?.stop();
+				throw error;
+			}
+			keepCopy(sender, sent, i);
+		})
+	);
 }

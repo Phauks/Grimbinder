@@ -8,7 +8,7 @@ import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { startingRuleCharacters } from '#lib/core/data/script-rules.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
-import { readScriptGame } from '#lib/core/data/ruleset/index.ts';
+import { madeFontsOf, readScriptGame } from '#lib/core/data/ruleset/index.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { freeId, gameScriptJson, gameScripts, scriptsWithout } from './game-contents.ts';
@@ -102,6 +102,35 @@ describe('a game file’s contents', () => {
 		expect(checkSharedFile('game', full, data).ok).toBe(true);
 		const bad = checkSharedFile('game', { ...full, characters: [{ id: 'x' }] }, data);
 		expect(bad.ok).toBe(false);
+	});
+});
+
+// Trevor (2026-12-22): creators choose fonts for what they make.
+describe('a game’s fonts', () => {
+	const fonted = { ...full, fonts: { heading: 'creepster', ability: 'lexend' } };
+
+	it('are kept with the game, and one this build doesn’t have is left out', () => {
+		expect(game(fonted).fonts).toEqual(fonted.fonts);
+		expect(game({ ...full, fonts: { heading: 'later-font' } })).not.toHaveProperty('fonts');
+		expect(issues({ ...full, fonts: 'creepster' })[0]).toMatch(/^fonts: /);
+	});
+
+	it('are only for a game of one’s own', () => {
+		const games = [{ id: 'werewolf', version: 1 }];
+		const { fonts } = fonted;
+		const read = parseModeOrRule({ ...header, kind: 'game-mode', games, fonts });
+		expect(read.ok ? [] : read.issues).toContain('fonts: only a game of its own has fonts');
+	});
+
+	it('come with its scripts, and a script’s own font wins for the part it sets', () => {
+		const file = game(fonted);
+		const [meta, ...rest] = gameScriptJson(file, gameScripts(file)[0]);
+		expect(madeFontsOf(loadScript([meta, ...rest], data).script)).toEqual(fonted.fonts);
+		const own = { ...(meta as object), fonts: { heading: 'caveat' } };
+		expect(madeFontsOf(loadScript([own, ...rest], data).script)).toEqual({
+			heading: 'caveat',
+			ability: 'lexend'
+		});
 	});
 });
 

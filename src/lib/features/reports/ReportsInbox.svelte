@@ -411,16 +411,16 @@
 				<dt>{t('reports.device')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.device ?? t('common.none'))}</dd>
 				<!-- The one message it is about: admins open no chat, and can delete what was reported. -->
-				<dt>{t('reports.message')}</dt>
+				<dt>{t(current.message?.channelName ? 'reports.channel' : 'reports.message')}</dt>
 				<dd>
 					{#if !allowed}
 						{t('reports.hidden')}
 					{:else if current.message}
-						{@const { text, deleted } = current.message}
+						{@const { text, deleted, channelName } = current.message}
 						<div class="message" data-testid="report-message">
 							<span class="words">{deleted ? t('reports.messageDeleted', { text }) : text}</span>
 							<DeleteButton
-								label={t('reports.messageDelete')}
+								label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
 								disabled={deleted}
 								onclick={() => (confirmMessage = true)}
 							/>
@@ -497,7 +497,9 @@
 
 <ConfirmDialog
 	bind:open={confirmMessage}
-	title={t('reports.messageDeleteTitle')}
+	title={t(
+		current?.message?.channelName ? 'reports.channelDeleteTitle' : 'reports.messageDeleteTitle'
+	)}
 	danger
 	onConfirm={() => current && removeMessage(current)}
 />
