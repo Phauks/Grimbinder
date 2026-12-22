@@ -167,6 +167,14 @@ export function closeLobby(room: RoomState): RoomState {
 	return room.lobby?.open ? withLobby(room, { open: undefined, offered: undefined }) : room;
 }
 
+/**
+ * Whether this member is the Storyteller's own place in the Room, now that a game with a board
+ * is on: they run it from its grimoire, so they are not listed among its players.
+ */
+export function isStorytellersOwn(room: RoomState, memberId: string): boolean {
+	return !!room.gameId && !room.lobby?.open && room.lobby?.storyteller === memberId;
+}
+
 /** Someone left or was removed: they are no longer the Storyteller, or asked to be. */
 export function withoutLobbyMember(room: RoomState): RoomState {
 	const here = (id?: string) => (room.members.some((m) => m.memberId === id) ? id : undefined);

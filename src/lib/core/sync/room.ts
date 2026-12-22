@@ -38,7 +38,7 @@ import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
-import { closeLobby, lobbyView, type RoomLobby } from './room-lobby.ts';
+import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	closeTravellerPick,
 	travellerPickHostView,
@@ -254,7 +254,10 @@ export function newRoom(hostKeyHash: string): RoomState {
  * now; counts leave out the others, unless they have already voted.
  */
 export function hostView(room: RoomState, present?: ReadonlySet<string>): HostView {
-	const members = withNumberedNames(room, present);
+	// The Storyteller's own place among the people of the Room is not a player of their game.
+	const members = withNumberedNames(room, present).filter(
+		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
+	);
 	const view: HostView = { type: 'host-view', members };
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {

@@ -1,0 +1,118 @@
+<script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import Select from '#lib/ui/primitives/Select.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import type { RoomBefore } from './room-before.svelte.ts';
+	import { LOCATIONS, roomSetup } from './room-setup.svelte.ts';
+
+	/**
+	 * What the Room is getting ready for (Trevor, 2026-12-22): its game, who the Storyteller is,
+	 * and on the device that runs it where its people are and whether they sit at random. Beside
+	 * the table on a wide screen, under it on a phone.
+	 */
+	interface Props {
+		room: RoomBefore;
+		/** The game being played in the room, by name; none while people wait. */
+		game: string | undefined;
+		onChoose: () => void;
+		onBecome: () => void;
+	}
+	let { room, game, onChoose, onBecome }: Props = $props();
+
+	let ending = $state(false);
+	const storyteller = $derived(room.people.find((p) => p.id === room.storyteller));
+	const mine = $derived(!!room.storyteller && room.storyteller === room.me);
+	const named = $derived(room.people.some((p) => p.id === room.me));
+	const online = $derived(room.place === 'online');
+	const places = $derived(
+		LOCATIONS.map((value) => ({ value, label: t(`room.lobby.place.${value}`) }))
+	);
+</script>
+
+<div class="rows">
+	<div class="row">
+		<span class="what">{t('room.lobby.game')}</span>
+		<span class="value" data-testid="room-game"
+			>{#if game}{game}{:else}<NoneState inline />{/if}</span
+		>
+		{#if game}<Button disabled={!room.runs} onclick={() => (ending = true)}
+				>{t('room.lobby.change')}</Button
+			>{:else}<Button
+				variant="accent"
+				icon="add"
+				disabled={!room.runs}
+				onclick={onChoose}
+				data-testid="room-choose-game">{t('room.lobby.choose')}</Button
+			>{/if}
+	</div>
+	<div class="row">
+		<span class="what">{t('room.lobby.storyteller')}</span>
+		<span class="value" data-testid="room-storyteller"
+			>{#if storyteller}<PlayerBadge name={storyteller.name} />{:else}<NoneState inline />{/if}</span
+		>
+		{#if mine}<Button disabled={room.playing} onclick={() => room.stepDown()}
+				>{t('room.lobby.stepDown')}</Button
+			>{:else}<Button
+				disabled={!named || room.playing || !!room.storyteller}
+				onclick={onBecome}
+				data-testid="room-become">{t('room.lobby.become')}</Button
+			>{/if}
+	</div>
+	{#if room.runs}
+		<Select
+			label={t('room.lobby.place')}
+			value={room.place}
+			options={places}
+			disabled={room.playing}
+			onChange={(place) => room.setPlace(place)}
+			testid="room-place"
+		/>
+		<Toggle
+			label={t('room.lobby.random')}
+			checked={online && roomSetup.current.random}
+			disabled={!online}
+			onChange={(random) => roomSetup.update({ random })}
+		/>
+	{/if}
+</div>
+
+<ConfirmDialog
+	bind:open={ending}
+	title={t('room.lobby.changeTitle')}
+	description={t('room.lobby.changeText')}
+	danger
+	onConfirm={() => room.putAway()}
+/>
+
+<style>
+	.rows {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--space-3);
+	}
+	/* The button beside both lines, every row's as wide, so they read as one column. */
+	.row > :global(:last-child) {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		min-inline-size: calc(13 * var(--u));
+	}
+	.what {
+		color: var(--on-surface-muted);
+		font-size: 0.9em;
+	}
+	.value {
+		display: flex;
+		align-items: center;
+		min-inline-size: 0;
+		min-block-size: calc(2 * var(--u));
+	}
+</style>

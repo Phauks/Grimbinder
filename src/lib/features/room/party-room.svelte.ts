@@ -6,12 +6,15 @@
  * it while a component starts, as it runs effects for as long as that component is shown.
  */
 import { untrack } from 'svelte';
-import { PARTY_COMMUNICATION, type PartyPlayerView } from '#lib/core/sync/room-party.ts';
-import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
-import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+import { goto } from '$app/navigation';
+import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
+import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
+import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { roomHost } from './host.svelte.ts';
-import { playerName, type RoomPlayer } from './player.svelte.ts';
-import { releaseRoom, useRoom } from './room-connection.ts';
+import { roomSetup } from './lobby/room-setup.svelte.ts';
+import { ownRoom } from './own-room.svelte.ts';
+import { roomHref } from './party-route.ts';
+import { playerName } from './player.svelte.ts';
 
 export interface PartyRoom<Table, Mine> {
 	/** This device opened the room, so it starts the game. */
@@ -64,38 +67,15 @@ export function partyRoom<Table, Mine>(
 		host.send({ type: 'party', kind });
 	});
 
-	let player = $state.raw<RoomPlayer>();
-	$effect(() => {
-		if (!code) return;
-		const p = untrack(() => useRoom(code));
-		player = p;
-		return () => releaseRoom(p);
-	});
+	const room = ownRoom(() => code);
+	const player = $derived(room.player);
 
-	// The room's call, over this phone's own place in the room; the device that opened the room
-	// also holds its Voice, Video and Chat switches, as a Storyteller does.
-	const gameCall = followGameCall(
-		() =>
-			player && {
-				socket: player.voiceSocket,
-				code: player.code,
-				player,
-				...(hosting && host.voiceSocket && { switches: host.voiceSocket })
-			},
-		'player',
-		true
-	);
-	watchModeration(() => gameCall.call);
-	// The call talks as a party game does, whatever a game in this room before it left behind
-	// (a night, a private word, rooms to go to).
-	const tuned = $derived(hosting && !!gameCall.call?.on && gameCall.call.status !== 'connecting');
+	// The party is over and its people are back in the Room before the next game: so is this phone.
 	$effect(() => {
-		if (!tuned) return;
-		const call = untrack(() => gameCall.call);
-		call?.control({ type: 'voice-communication', rules: PARTY_COMMUNICATION, deadSpeak: true });
-		call?.control({ type: 'voice-phase', phase: 'day' });
-		call?.control({ type: 'voice-call', members: [] });
-		call?.control({ type: 'voice-rooms', count: 0 });
+		const view = player?.view;
+		if (hosting || !code || !view || view.party || !view.lobby?.open) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomHref resolves it
+		void goto(roomHref(code), { replaceState: true });
 	});
 
 	const party = $derived<PartyPlayerView | undefined>(
@@ -109,7 +89,7 @@ export function partyRoom<Table, Mine>(
 	});
 
 	return {
-		gameCall,
+		gameCall: room.gameCall,
 		get hosting() {
 			return hosting;
 		},
@@ -147,7 +127,11 @@ export function partyRoom<Table, Mine>(
 			player.setName(trimmed);
 		},
 		start(setup) {
-			host.send({ type: 'party-start', setup, members: lobby.map((m) => m.memberId) });
+			const members = lobby.map((m) => m.memberId);
+			// Set up from the Room with Random seats on (room-setup.svelte.ts): nobody sits anywhere
+			// in particular online, so the seats are dealt too.
+			const random = host.lobby?.place === 'online' && roomSetup.current.random;
+			host.send({ type: 'party-start', setup, members: random ? shuffled(members) : members });
 		},
 		newGame() {
 			host.send({ type: 'party-close' });

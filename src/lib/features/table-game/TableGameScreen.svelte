@@ -15,6 +15,11 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -52,6 +57,14 @@
 		views?: readonly TableView[];
 		/** What goes over a seat's token: the player's face, in a room's call (SeatCamera). */
 		face?: Snippet<[seat: number, covers: boolean]>;
+		/** The people in its room; with it the pane gains Players: these, and the room's chat. */
+		people?: Snippet;
+		/** The game's own buttons at the top right (Share). */
+		tools?: Snippet;
+		/** More's Session, in place of New game. */
+		session?: Snippet;
+		/** What the pane calls the turn's view ("Turn" unless said). */
+		turnLabel?: string;
 		testid: string;
 	}
 
@@ -65,13 +78,23 @@
 		turn,
 		views = [],
 		face,
+		people,
+		tools,
+		session,
+		turnLabel,
 		testid
 	}: Props = $props();
 
-	type Subject = 'game' | 'more';
+	// The room's call (Trevor, 2026-12-22: video and audio for all games); none on one device
+	// passed round. Your face is on your seat, so your microphone and camera are in the top bar.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+
+	type Subject = 'game' | 'players' | 'more';
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
+		players: ['people', 'chat'],
 		more: ['theme', 'session']
 	});
 
@@ -94,17 +117,32 @@
 					{ value: 'theme', label: t('settings.theme.title') },
 					{ value: 'session', label: t('room.pane.session') }
 				]
-			: [
-					...(wide ? [{ value: 'turn', label: t('room.pane.turn') }] : []),
-					...views.map(({ value, label }) => ({ value, label }))
-				];
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
+			: subject === 'players'
+				? [
+						{ value: 'people', label: t('room.players.title') },
+						{ value: 'chat', label: t('voice.chat.title') }
+					]
+				: [
+						...(wide ? [{ value: 'turn', label: turnLabel ?? t('room.pane.turn') }] : []),
+						...views.map(({ value, label }) => ({ value, label }))
+					];
+	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
 		...(wide || views.length
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
 					!wide && views.length === 1
 						? { value: 'game' as const, label: views[0].label, icon: views[0].icon }
 						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
+				]
+			: []),
+		...(people
+			? [
+					{
+						value: 'players' as const,
+						label: t('room.players.title'),
+						icon: 'players' as const,
+						count: call ? unreadCount(call, call.chatRead) : 0
+					}
 				]
 			: []),
 		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
@@ -132,8 +170,14 @@
 						<ThemePanel bands={['icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
-							<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
+							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
+									>{t('word-games.newGame')}</Button
+								>{/if}
 						</div>
+					{:else if view === 'people'}
+						{@render people?.()}
+					{:else if view === 'chat'}
+						<ChatHere />
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}
@@ -163,6 +207,13 @@
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
+				{#if call}
+					<span class="tools">
+						<CallControls {call} />
+						<CameraViewMenu />
+					</span>
+				{/if}
+				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
@@ -190,6 +241,12 @@
 		position: sticky;
 		top: 0;
 		z-index: var(--z-raised);
+	}
+	.tools {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--menu-gap);
 	}
 	.title {
 		flex: 1;

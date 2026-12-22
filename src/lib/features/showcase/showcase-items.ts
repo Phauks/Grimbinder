@@ -121,6 +121,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupBefore',
 		items: [
 			{
+				id: 'room',
+				icon: 'room',
+				title: 'showcase.room',
+				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',

@@ -24,7 +24,7 @@
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
-	import { partyHref } from './party-route.ts';
+	import { roomPlace } from './party-route.ts';
 	import { followRoomScript, roomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
@@ -33,6 +33,7 @@
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
 	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
+	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import YourCharacter from './YourCharacter.svelte';
 	import PlayerCountOff from './PlayerCountOff.svelte';
 	import PlayerTravellerPick from './PlayerTravellerPick.svelte';
@@ -150,12 +151,12 @@
 	});
 
 	const view = $derived(player?.view);
-	// A party game's lobby or table (core/party) plays on its own screen.
+	// A party game (core/party), and the Room before a game, have screens of their own.
 	$effect(() => {
-		const kind = view?.party?.kind;
-		const href = kind && valid ? partyHref(kind, valid) : undefined;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- partyHref resolves it
-		if (href) void goto(href);
+		if (!view || !valid) return;
+		const to = roomPlace(view, valid);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+		if (to !== resolve('/join/[code]', { code: valid })) leaveWithoutAsking(() => void goto(to));
 	});
 	let yourCharacter = $state<ReturnType<typeof YourCharacter>>();
 	const status = $derived(player?.status);
