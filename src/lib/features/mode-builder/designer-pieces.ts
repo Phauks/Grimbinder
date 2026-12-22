@@ -208,29 +208,25 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: PartPiece
 	},
 	{
-		// The game's own tests (M100), each played on the file as it is now. A game of elections'
-		// tests have steps of their own, which have no forms here yet.
+		// The game's own tests (M100), each played on the file as it is now.
 		id: 'tests',
-		sections: (d) =>
-			d.election
-				? []
-				: [
-						{
-							id: 'tests',
-							label: t('modes.tests.title'),
-							icon: 'check',
-							code: true,
-							problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
-							...(d.results
-								? {
-										tally: {
-											count: d.results.filter((r) => r.outcome !== 'fail').length,
-											total: d.results.length
-										}
-									}
-								: {})
+		sections: (d) => [
+			{
+				id: 'tests',
+				label: t('modes.tests.title'),
+				icon: 'check',
+				code: !d.election,
+				problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
+				...(d.results
+					? {
+							tally: {
+								count: d.results.filter((r) => r.outcome !== 'fail').length,
+								total: d.results.length
+							}
 						}
-					],
+					: {})
+			}
+		],
 		component: TestsPiece
 	}
 ];

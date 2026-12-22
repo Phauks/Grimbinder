@@ -3,6 +3,7 @@ import {
 	contentCharacter,
 	fileKind,
 	gameCards,
+	electionFileRules,
 	isElectionFile,
 	parseElection,
 	parseModeOrRule,
@@ -23,16 +24,20 @@ import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
 import type { Json } from '#lib/core/data/validate.ts';
 import { fileContext, runFileTests, type TestedFile } from '#lib/core/item-tests/file-tests.ts';
+import { ELECTION_FORMS, electionPartOf } from '#lib/core/item-tests/election-forms.ts';
+import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import { flowPartOf } from '#lib/core/item-tests/flow-parts.ts';
 import {
+	BOARD_KIT,
 	parseItemTests,
+	type AnyItemTest,
 	type ItemTestsFile,
 	type TestScript
 } from '#lib/core/item-tests/format.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
-import { testTable, type TestTable } from './test-table.ts';
+import { NO_CHARACTERS, testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
 export interface BaseGame {
@@ -172,9 +177,9 @@ export class Designer {
 	/** The file's tests (M100), as written; none when it has no tests file. */
 	readonly testsJson = $derived(this.draft.tests);
 	readonly testsParsed = $derived(
-		this.testsJson === undefined ? undefined : parseItemTests(this.testsJson)
+		this.testsJson === undefined ? undefined : this.readTests(this.testsJson)
 	);
-	readonly tests = $derived<ItemTestsFile | undefined>(this.testsParsed?.file);
+	readonly tests = $derived<ItemTestsFile<string, string> | undefined>(this.testsParsed?.file);
 	/** The file and its tests as they are, to tell when the results are from before a change. */
 	readonly testedText = $derived(JSON.stringify([this.file, this.testsJson]));
 	/** The results, when they are from the file and tests as they are now. */
@@ -184,18 +189,15 @@ export class Designer {
 		Math.min(this.testAt, Math.max(0, (this.tests?.tests.length ?? 0) - 1))
 	);
 	/** The flowchart's parts the test in view plays through. */
-	readonly testedParts = $derived(
-		(this.tests?.tests[this.openAt]?.steps ?? []).flatMap((e) => flowPartOf(e) ?? [])
-	);
+	readonly testedParts = $derived(this.partsOf(this.tests?.tests[this.openAt]));
 	/** Where each failing test failed, by the flowchart's part, first failure first. */
 	readonly failures = $derived(
 		(this.results ?? []).flatMap((result, i) => {
 			if (result.outcome !== 'fail') return [];
-			const steps = this.tests?.tests[i]?.steps ?? [];
-			const parts = result.failures.flatMap((f) => {
-				const entry = f.step === undefined ? undefined : steps[f.step];
-				return (entry && flowPartOf(entry)) ?? [];
-			});
+			const test = this.tests?.tests[i];
+			const parts = result.failures.flatMap((f) =>
+				f.step === undefined ? [] : this.partsOf(test, f.step)
+			);
 			return [{ test: result.name, parts }];
 		})
 	);
@@ -259,14 +261,16 @@ export class Designer {
 		if (way === this.playedAs) return;
 		if (this.election) this.lastElection = this.playedAs;
 		const own = Object.entries(this.file);
-		modeDraft.park(
-			this.playedAs,
-			Object.fromEntries(own.filter(([key]) => PLAY_FIELDS.includes(key)))
-		);
+		modeDraft.park(this.playedAs, {
+			parts: Object.fromEntries(own.filter(([key]) => PLAY_FIELDS.includes(key))),
+			tests: this.testsJson
+		});
+		const back = modeDraft.parked(way);
+		// Another way of playing has steps of its own, so its tests go with it.
+		modeDraft.setTests(back?.tests);
 		modeDraft.setFile({
 			...Object.fromEntries(own.filter(([key]) => !PLAY_FIELDS.includes(key))),
-			...(modeDraft.parked(way) ??
-				(way === BOARD ? { game: {}, setup: {} } : { game: startingParts(way) }))
+			...(back?.parts ?? (way === BOARD ? { game: {}, setup: {} } : { game: startingParts(way) }))
 		});
 	}
 
@@ -305,13 +309,31 @@ export class Designer {
 		...(this.built && !isElectionFile(this.built) ? { built: this.built } : {})
 	});
 
+	/** The flowchart's parts a test plays through, or the one its entry at `step` is in. */
+	private partsOf(test: AnyItemTest | undefined, step?: number): string[] {
+		const steps = test?.steps ?? [];
+		const asked = step === undefined ? steps : steps.slice(step, step + 1);
+		return asked.flatMap((e) => (this.election ? electionPartOf(e) : flowPartOf(e)) ?? []);
+	}
+
+	/** Every test on the file as it is now; nothing while they can't run. */
+	private readonly runner = $derived.by((): (() => TestResult[]) | undefined => {
+		const { built, data, testsJson } = this;
+		if (testsJson === undefined) return undefined;
+		if (this.election) {
+			const { file } = parseItemTests(testsJson, ELECTION_KIT);
+			// A game of elections is played only by a file that reads: there is none to lay it over.
+			if (!file || !built || !isElectionFile(built)) return undefined;
+			return () => runElectionTests(electionFileRules(built), file);
+		}
+		const { file } = parseItemTests(testsJson);
+		return file && data && (() => runFileTests(this.tested, file, data));
+	});
+	readonly canRunTests = $derived(this.runner !== undefined);
+
 	/** Runs every test on the file as it is now: its game, or its game's parts over the script's. */
 	runTests() {
-		if (!this.tests || !this.data) return;
-		this.ran = {
-			on: this.testedText,
-			results: runFileTests(this.tested, this.tests, this.data)
-		};
+		if (this.runner) this.ran = { on: this.testedText, results: this.runner() };
 	}
 
 	/** What the test in view is written with; a script that doesn't load leaves its file's game. */
@@ -319,6 +341,16 @@ export class Designer {
 
 	/** What a test on `script` is written with, the tests file's own script when it names none. */
 	tableOf(script: TestScript | undefined): TestTable | undefined {
+		if (this.election) {
+			const { alignments, types } = this.electionParts;
+			return {
+				forms: ELECTION_FORMS,
+				ruleset: { id: OWN_RULESET, name: this.name, alignments, types },
+				election: this.electionParts,
+				characters: NO_CHARACTERS,
+				choices: []
+			};
+		}
 		if (!this.data) return undefined;
 		for (const named of [script ?? this.tests?.script, undefined]) {
 			try {
@@ -332,7 +364,10 @@ export class Designer {
 
 	/** Whether a tests file reads; one with no tests left is none at all. */
 	testsRead(next: unknown): boolean {
-		return next === undefined || parseItemTests(next).file !== undefined;
+		return next === undefined || this.readTests(next).file !== undefined;
+	}
+	private readTests(json: unknown) {
+		return parseItemTests<string, string>(json, this.election ? ELECTION_KIT : BOARD_KIT);
 	}
 
 	/** How many problems are in a part, `setup.<part>` or `game.<part>`. */

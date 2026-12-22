@@ -5,9 +5,7 @@
  * taken away moves the later ones up everywhere the test names them.
  */
 import { isObject } from '#lib/core/data/validate.ts';
-import { STEP_FORMS, type RawEntry } from './entry-forms.ts';
-import { PROBES } from './probes/index.ts';
-import type { StepId } from './steps.ts';
+import { BOARD_FORMS, type FormKit, type RawEntry } from './entry-forms.ts';
 
 export type RawTest = Record<string, unknown>;
 
@@ -53,19 +51,24 @@ export function withEntry(
 	return { ...test, steps };
 }
 
-export function withPlayer(test: RawTest, characterId: string): RawTest {
-	return { ...byPlace(test), cast: [...castOf(test), characterId] };
+export function withPlayer(test: RawTest, characterId: string, forms = BOARD_FORMS): RawTest {
+	return { ...byPlace(test, forms), cast: [...castOf(test), characterId] };
 }
 
 /** The test with one player's character changed. */
-export function withCharacter(test: RawTest, at: number, characterId: string): RawTest {
-	return { ...byPlace(test), cast: castOf(test).with(at, characterId) };
+export function withCharacter(
+	test: RawTest,
+	at: number,
+	characterId: string,
+	forms = BOARD_FORMS
+): RawTest {
+	return { ...byPlace(test, forms), cast: castOf(test).with(at, characterId) };
 }
 
 /** The test without one player, or nothing while a step or check names them. */
-export function withoutPlayer(test: RawTest, at: number): RawTest | undefined {
+export function withoutPlayer(test: RawTest, at: number, forms = BOARD_FORMS): RawTest | undefined {
 	let named = false;
-	const next = mapSeats(byPlace(test), (ref) => {
+	const next = mapSeats(byPlace(test, forms), forms, (ref) => {
 		if (ref === at) named = true;
 		return typeof ref === 'number' && ref > at ? ref - 1 : ref;
 	});
@@ -77,9 +80,9 @@ export function withoutPlayer(test: RawTest, at: number): RawTest | undefined {
 }
 
 /** The test with each seat named by its place, where it was named by the character cast there. */
-export function byPlace(test: RawTest): RawTest {
+export function byPlace(test: RawTest, forms = BOARD_FORMS): RawTest {
 	const cast = castOf(test);
-	return mapSeats(test, (ref) => {
+	return mapSeats(test, forms, (ref) => {
 		const place = typeof ref === 'string' ? cast.indexOf(ref) : -1;
 		return place < 0 ? ref : place;
 	});
@@ -87,13 +90,13 @@ export function byPlace(test: RawTest): RawTest {
 
 type SeatMap = (ref: number | string) => number | string;
 
-function mapSeats(test: RawTest, map: SeatMap): RawTest {
-	return { ...test, steps: stepsOf(test).map((e) => entrySeats(e, map)) };
+function mapSeats(test: RawTest, forms: FormKit, map: SeatMap): RawTest {
+	return { ...test, steps: stepsOf(test).map((e) => entrySeats(e, forms, map)) };
 }
 
-function entrySeats(entry: RawEntry, map: SeatMap): RawEntry {
+function entrySeats(entry: RawEntry, forms: FormKit, map: SeatMap): RawEntry {
 	if ('probe' in entry) {
-		const args = PROBES[String(entry.probe)]?.args ?? {};
+		const args = forms.kit.probes[String(entry.probe)]?.args ?? {};
 		return Object.fromEntries(
 			Object.entries(entry).map(([key, value]) => {
 				if (key === 'probe') return [key, value];
@@ -104,8 +107,7 @@ function entrySeats(entry: RawEntry, map: SeatMap): RawEntry {
 			})
 		);
 	}
-	const step = Object.keys(entry)[0] as StepId;
-	const form = STEP_FORMS[step];
+	const form = forms.steps[Object.keys(entry)[0]!]!;
 	const values = form.read(entry) ?? {};
 	for (const { key, kind } of form.fields) {
 		const value = values[key];

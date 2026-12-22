@@ -103,6 +103,10 @@
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
 	/** How the tests went, in one line over How it plays, while the file has tests. */
+	/** A part by its section's name, for a game of elections, whose parts have no other. */
+	const partName = (part: string) =>
+		groups.flatMap((g) => g.sections).find((s) => designer.election && s.id === `game.${part}`)
+			?.label ?? modeLabel('part', part);
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
 		if (!count) return undefined;
@@ -114,7 +118,7 @@
 		const part = first.parts[0];
 		return {
 			text: part
-				? t('modes.tests.failsAt', { part: modeLabel('part', part), test: first.test })
+				? t('modes.tests.failsAt', { part: partName(part), test: first.test })
 				: t('modes.tests.failsTest', { test: first.test }),
 			failing: true
 		};
@@ -450,6 +454,11 @@
 							game={designer.electionParts}
 							current={currentPart}
 							onPick={(part) => go(`game.${part}`)}
+							tested={testedParts}
+							failed={failedParts}
+							lines={testsLine && [
+								{ id: 'tests', icon: testsLine.failing ? 'warning' : 'check', ...testsLine }
+							]}
 						/>
 					{:else if sideTab === 'plays'}
 						<GameFlow
