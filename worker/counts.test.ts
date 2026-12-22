@@ -82,10 +82,11 @@ it('refuses anything that could say more than a count', async () => {
 
 it('limits how many counts one address sends', async () => {
 	const device = new Device();
-	const statuses = [];
-	for (let i = 0; i < 61; i++) {
+	const statuses: number[] = [];
+	// The limit counts by the clock's minute: when one turns part way, the 60 start again.
+	for (let i = 0; i < 121 && statuses.at(-1) !== 429; i++) {
 		statuses.push(await add({ kind: 'game-started', build: OLD }, device));
 	}
-	expect(statuses.filter((s) => s === 204)).toHaveLength(60);
+	expect(statuses.slice(0, 60)).toEqual(Array(60).fill(204));
 	expect(statuses.at(-1)).toBe(429);
 });
