@@ -34,9 +34,21 @@
 		/** A view's contents. */
 		panel: Snippet<[V]>;
 		testid?: string;
+		/** On a phone, a subject with one view shows it alone, with no row to pick it from (TableGameScreen). */
+		hideLoneRail?: boolean;
 	}
 
-	let { choice, label, subjects, views, viewsLabel, head, panel, testid }: Props = $props();
+	let {
+		choice,
+		label,
+		subjects,
+		views,
+		viewsLabel,
+		head,
+		panel,
+		testid,
+		hideLoneRail = false
+	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
 	// keeping its choice.
@@ -66,14 +78,19 @@
 </div>
 
 {#snippet viewsOf(subject: S)}
+	{@const own = views(subject)}
 	<div class="subject">
-		<Tabs
-			bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
-			tabs={views(subject).map(({ value, label }) => ({ value, label }))}
-			label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
-			dense
-			{panel}
-		/>
+		{#if hideLoneRail && own.length === 1}
+			{@render panel(own[0].value)}
+		{:else}
+			<Tabs
+				bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
+				tabs={own.map(({ value, label }) => ({ value, label }))}
+				label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
+				dense
+				{panel}
+			/>
+		{/if}
 	</div>
 {/snippet}
 
