@@ -1,0 +1,232 @@
+/**
+ * Voting on a nomination from players' phones (plan M133; Trevor, 2026-12-17: hands on the
+ * board, a clock hand and the count in the middle). The Storyteller opens a vote on a nomination
+ * they recorded; each seated player raises or lowers their own hand on their phone.
+ *
+ * How it is counted is the game's own (`day.votes` in its ruleset; Trevor, 2026-12-17: "In
+ * clocktower, votes are counted in sequence. In other games, it may be at a single instance of
+ * time"). In `sequence` the Storyteller's hand goes round the table clockwise, ending with the
+ * nominated player, and a hand counts if it is up when the clock hand reaches it. `together`,
+ * the hands stay hidden until the Storyteller counts them all at once.
+ *
+ * The room only keeps whose hands are up. The Storyteller's device records the voters in the
+ * game, and can raise or lower any hand (a player with no phone; warn, never lock). Nothing here
+ * says who a player is: it holds seats, and who can't raise a hand is what the town sees.
+ */
+import type { SeatId } from '#lib/core/model/index.ts';
+import type { ClientMessage } from './room-protocol.ts';
+import type { RoomState } from './room.ts';
+import { STORYTELLER } from './room-voice.ts';
+
+/** How the hands are counted: one at a time round the table, or all at once. */
+export type VoteCounting = 'sequence' | 'together';
+
+export interface NominationVote {
+	/** Changes with every vote, so a hand raised for the last one is ignored. */
+	voteId: string;
+	/** The game it belongs to; another game has no vote open. */
+	gameId: string;
+	nominator: SeatId;
+	nominee: SeatId;
+	counting: VoteCounting;
+	/** Every seat the count reaches, in its order, the nominated player last. */
+	order: SeatId[];
+	/** Seats with no vote to give as the town sees it: their phones can't raise a hand. */
+	barred?: SeatId[];
+	/** Votes needed, as the town works them out; absent in a game with no number to reach. */
+	needed?: number;
+	/** How many seats of `order` the count has reached: 0 before it starts. */
+	counted: number;
+	/** The seats whose hand is up. */
+	hands: SeatId[];
+	/** Everyone votes with eyes closed and no tally is told (the ruling of a `secret` rule). */
+	secret?: true;
+}
+
+/** The vote as a phone or Public Town may see it. */
+export interface NominationVoteView extends Omit<NominationVote, 'gameId' | 'secret'> {
+	/** Others' hands are not told, so `hands` holds this phone's own at most. */
+	hidden?: true;
+}
+
+const MAX_SEATS = 40;
+const MAX_ID = 100;
+
+/** The vote open in the game on the table. */
+function current(room: RoomState): NominationVote | undefined {
+	const vote = room.nominationVote;
+	return vote?.gameId === room.gameId ? vote : undefined;
+}
+
+/** The count has reached everyone. */
+export function voteCounted(vote: Pick<NominationVote, 'order' | 'counted'>): boolean {
+	return vote.counted >= vote.order.length;
+}
+
+/** The count has reached this seat, so its phone can't change its hand. */
+export function handCounted(
+	vote: Pick<NominationVote, 'order' | 'counted'>,
+	seatId: SeatId
+): boolean {
+	const at = vote.order.indexOf(seatId);
+	return at >= 0 && at < vote.counted;
+}
+
+/** The hands that were up when the count reached them. */
+export function countedHands(vote: Pick<NominationVote, 'order' | 'counted' | 'hands'>): SeatId[] {
+	return vote.hands.filter((s) => handCounted(vote, s));
+}
+
+/**
+ * The order the count goes round the table: clockwise from the player after the nominated one,
+ * who is last (https://wiki.bloodontheclocktower.com/Glossary, "Vote").
+ */
+export function voteOrder(seating: readonly SeatId[], nominee: SeatId): SeatId[] {
+	const at = seating.indexOf(nominee);
+	return [...seating.slice(at + 1), ...seating.slice(0, at + 1)];
+}
+
+function seatIds(room: RoomState, raw: unknown): SeatId[] {
+	if (!Array.isArray(raw)) return [];
+	const known = new Set<unknown>(room.public?.seats.map((s) => s.seatId));
+	return [...new Set(raw.filter((s): s is SeatId => known.has(s)))].slice(0, MAX_SEATS);
+}
+
+/** Opens a vote in place of any open one; one on seats that aren't at the table is ignored. */
+export function openNominationVote(
+	room: RoomState,
+	raw: Extract<ClientMessage, { type: 'open-nomination-vote' }>
+): RoomState {
+	const { voteId } = raw;
+	if (!room.gameId || typeof voteId !== 'string' || !voteId || voteId.length > MAX_ID) return room;
+	const order = seatIds(room, raw.order);
+	const [nominator] = seatIds(room, [raw.nominator]);
+	const [nominee] = seatIds(room, [raw.nominee]);
+	if (!order.length || !nominator || !nominee) return room;
+	const barred = seatIds(room, raw.barred);
+	const { needed } = raw;
+	const reach = typeof needed === 'number' && Number.isInteger(needed) && needed > 0;
+	return {
+		...room,
+		nominationVote: {
+			voteId,
+			gameId: room.gameId,
+			nominator,
+			nominee,
+			counting: raw.counting === 'together' ? 'together' : 'sequence',
+			order,
+			...(barred.length ? { barred } : {}),
+			...(reach ? { needed } : {}),
+			counted: 0,
+			hands: [],
+			...(raw.secret === true ? { secret: true as const } : {})
+		}
+	};
+}
+
+export function closeNominationVote(room: RoomState): RoomState {
+	if (!room.nominationVote) return room;
+	const { nominationVote: _closed, ...rest } = room;
+	void _closed;
+	return rest;
+}
+
+function setHand(room: RoomState, vote: NominationVote, seatId: SeatId, up: unknown): RoomState {
+	const raised = vote.hands.includes(seatId);
+	if (typeof up !== 'boolean' || up === raised || !vote.order.includes(seatId)) return room;
+	const hands = up ? [...vote.hands, seatId] : vote.hands.filter((s) => s !== seatId);
+	return { ...room, nominationVote: { ...vote, hands } };
+}
+
+/** A player's own hand: only in the open vote, with a vote to give, before the count reaches it. */
+export function raiseHand(
+	room: RoomState,
+	memberId: string,
+	voteId: unknown,
+	up: unknown
+): RoomState {
+	const vote = current(room);
+	const seatId = room.members.find((m) => m.memberId === memberId)?.seatId;
+	if (!vote || !seatId || vote.voteId !== voteId) return room;
+	if (vote.barred?.includes(seatId) || handCounted(vote, seatId)) return room;
+	return setHand(room, vote, seatId, up);
+}
+
+/** The Storyteller moves the count to its `counted`th seat; back is allowed, to count again. */
+function moveCount(room: RoomState, vote: NominationVote, counted: unknown): RoomState {
+	if (typeof counted !== 'number' || !Number.isInteger(counted)) return room;
+	if (counted < 0 || counted > vote.order.length || counted === vote.counted) return room;
+	// All at once: nobody is counted before the rest.
+	if (vote.counting === 'together' && counted !== 0 && counted !== vote.order.length) return room;
+	return { ...room, nominationVote: { ...vote, counted } };
+}
+
+/** The next room for a vote message from `by`, or undefined when it is about something else. */
+export function nominationVoteMessage(
+	room: RoomState,
+	by: string,
+	message: ClientMessage
+): RoomState | undefined {
+	if (by !== STORYTELLER) {
+		return message.type === 'raise-hand'
+			? raiseHand(room, by, message.voteId, message.up)
+			: undefined;
+	}
+	switch (message.type) {
+		case 'open-nomination-vote':
+			return openNominationVote(room, message);
+		case 'close-nomination-vote':
+			return closeNominationVote(room);
+	}
+	if (message.type !== 'move-nomination-vote' && message.type !== 'nomination-hand')
+		return undefined;
+	const vote = current(room);
+	if (!vote || vote.voteId !== message.voteId) return room;
+	return message.type === 'move-nomination-vote'
+		? moveCount(room, vote, message.counted)
+		: setHand(room, vote, message.seatId, message.up);
+}
+
+/** The vote as the Storyteller's device sees it: every hand. */
+export function nominationVoteHostView(room: RoomState): NominationVote | undefined {
+	return current(room);
+}
+
+/**
+ * The vote as the phone in `seatId`, or a Public Town (no seat), sees it. Hands counted one at a
+ * time are up in front of everyone. Hands counted together show once they are, and a secret
+ * vote's never do: until then a phone is told its own alone.
+ */
+export function nominationVoteView(
+	room: RoomState,
+	seatId?: SeatId
+): NominationVoteView | undefined {
+	const vote = current(room);
+	if (!vote) return undefined;
+	const { gameId: _game, secret, hands, ...shown } = vote;
+	void _game;
+	const hidden = secret || (vote.counting === 'together' && !voteCounted(vote));
+	return hidden
+		? { ...shown, hands: hands.filter((s) => s === seatId), hidden: true }
+		: { ...shown, hands };
+}
+
+/** After the table changed: a vote on, or by, a player who left it is over. */
+export function keepNominationVote(room: RoomState): RoomState {
+	const vote = room.nominationVote;
+	if (!vote) return room;
+	const seats = new Set(room.public?.seats.map((s) => s.seatId));
+	if (!current(room) || !seats.has(vote.nominator) || !seats.has(vote.nominee))
+		return closeNominationVote(room);
+	if (vote.order.every((s) => seats.has(s))) return room;
+	const order = vote.order.filter((s) => seats.has(s));
+	return {
+		...room,
+		nominationVote: {
+			...vote,
+			order,
+			counted: vote.order.slice(0, vote.counted).filter((s) => seats.has(s)).length,
+			hands: vote.hands.filter((s) => seats.has(s))
+		}
+	};
+}

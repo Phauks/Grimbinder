@@ -111,5 +111,5 @@
 	rules={rulesOf?.rules}
 	ask
 	{busy}
-	onAccept={(at) => void accept(at)}
+	onAccept={({ at }) => void accept(at)}
 />

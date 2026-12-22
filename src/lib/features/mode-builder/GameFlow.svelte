@@ -345,8 +345,8 @@
 		border-color: var(--accent-edge);
 	}
 	.node[data-failed] {
-		border-color: var(--accent);
-		box-shadow: inset 0 0 0 0.15rem var(--accent);
+		border-color: var(--danger-edge);
+		box-shadow: inset 0 0 0 0.15rem var(--danger-edge);
 	}
 	.tests-line {
 		display: flex;
@@ -359,8 +359,8 @@
 		overflow-wrap: anywhere;
 	}
 	.tests-line[data-failing] {
-		border-color: var(--accent-edge);
-		color: var(--accent);
+		border-color: var(--danger-edge);
+		color: var(--danger-edge);
 	}
 	.node[aria-current],
 	.team[aria-current],

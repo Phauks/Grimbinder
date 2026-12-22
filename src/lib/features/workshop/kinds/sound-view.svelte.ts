@@ -1,19 +1,15 @@
 /** A sound pack's page: its recordings, each played here before downloading. */
 import { readSoundPack, type SoundPack } from '#lib/core/sound/sound-pack.ts';
+import { PackPlayer } from '#lib/features/sound/pack-player.svelte.ts';
 import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { fetchItemFile } from '../workshop-api.ts';
 import type { KindView } from './kind-view.ts';
 
 export class SoundView implements KindView {
 	sounds = $state.raw<SoundPack | undefined>();
-	/** The recording playing here, by its sound's id. */
-	hearing = $state<string>();
-	/** Each recording's length, once its player has read it. */
-	lengths = $state<Record<string, string>>({});
-	#player: HTMLAudioElement | undefined;
+	readonly player = new PackPlayer();
 	readonly icon = 'sound';
 
 	label = () => t('workshop.useForMoments');
@@ -24,43 +20,11 @@ export class SoundView implements KindView {
 		const read = readSoundPack((await fetchItemFile(id)).file);
 		if (!read.ok) return;
 		this.sounds = read.pack;
-		this.#measure(read.pack);
-	}
-
-	/** Reads each recording's length, as "0:07". */
-	#measure(pack: SoundPack) {
-		for (const sound of pack.sounds) {
-			const probe = new Audio();
-			probe.preload = 'metadata';
-			probe.onloadedmetadata = () => {
-				if (!Number.isFinite(probe.duration)) return;
-				const seconds = Math.round(probe.duration);
-				this.lengths = {
-					...this.lengths,
-					[sound.id]: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-				};
-			};
-			probe.src = sound.audio;
-		}
-	}
-
-	/** Plays a recording on this device alone, at its volume, or stops the one playing. */
-	hear(soundId: string, audio: string) {
-		this.#player?.pause();
-		if (this.hearing === soundId) {
-			this.hearing = undefined;
-			return;
-		}
-		const player = new Audio(audio);
-		this.#player = player;
-		player.volume = preferences.current.soundVolume;
-		player.onended = () => (this.hearing = undefined);
-		this.hearing = soundId;
-		void player.play().catch(() => (this.hearing = undefined));
+		this.player.measure(read.pack.sounds);
 	}
 
 	close() {
-		this.#player?.pause();
+		this.player.stop();
 	}
 
 	/**

@@ -261,6 +261,7 @@ export const day = {
 	'day.announce.other': 'something else',
 	'day.announce.killedBy': 'killed by {killer}',
 	'day.logNomination': '{nominator} nominated {nominee}',
+	'day.logNominationVoted': '{nominator} nominated {nominee}, {count} voted',
 	'day.logExecuted': '{name} {eliminated}',
 	'day.logExecutedDead': '{name} {eliminated} (already dead)',
 	// Trevor's wording (2026-10-23), named by the ability that saved them when there is one.

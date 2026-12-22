@@ -51,7 +51,8 @@ const DATA_CHECK_FILES = [
 	'invite-push.e2e.ts',
 	'report-offline.e2e.ts',
 	'game-result.e2e.ts',
-	'room-names.e2e.ts'
+	'room-names.e2e.ts',
+	'no-official-data.e2e.ts'
 ];
 export default defineConfig({
 	testDir: 'e2e',

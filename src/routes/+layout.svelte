@@ -36,6 +36,7 @@
 	} from '#lib/features/shell/shell.ts';
 	import { drawLock } from '#lib/features/setup/draw-lock.svelte.ts';
 	import { followLabFrame } from '#lib/features/shell/app-frame.ts';
+	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -84,6 +85,25 @@
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());
+
+	// The app's own sounds, fetched only once one is chosen (Settings > Sound).
+	const appSounds = $derived(hasAppSounds(preferences.current.momentSounds));
+	$effect(() => {
+		if (!appSounds) return;
+		let stop: (() => void) | undefined;
+		let gone = false;
+		import('#lib/features/sound/app-sounds.svelte.ts').then(
+			({ startAppSounds }) => {
+				if (!gone) stop = startAppSounds();
+			},
+			// Offline before it was stored: the app is silent this visit.
+			() => {}
+		);
+		return () => {
+			gone = true;
+			stop?.();
+		};
+	});
 
 	// Settings is the largest part of the app most visits never open, so it isn't loaded
 	// before the first paint: the browser fetches it when idle, or when Settings first opens
