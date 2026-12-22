@@ -240,7 +240,7 @@
 	<Portal container={portalTarget()}
 		><Select.Positioner>
 			<Select.Content>
-				{#each groups as group, i (group.title ?? i)}
+				{#each groups as group, i (i)}
 					{#if group.title}
 						<Select.ItemGroup>
 							<Select.ItemGroupLabel>{group.title}</Select.ItemGroupLabel>
