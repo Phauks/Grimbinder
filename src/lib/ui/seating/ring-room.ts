@@ -14,6 +14,8 @@ export interface RingRoom {
 	crowded: boolean;
 	/** How wide the middle may be between the seats at its sides, in px. */
 	centre: number;
+	/** How tall the middle may be between the seats over and under it, in px. */
+	centreHeight: number;
 }
 
 /** The largest token, as a share of the board's shorter side. */
@@ -70,5 +72,25 @@ export function ringRoom(
 		0,
 		beside ? inner - Math.max(disc, SIDE_SEAT) - SIDE_GAP : width - 2 * SIDE_GAP
 	);
-	return { disc, crowded, centre, name: Math.max(disc, Math.min(NAME_MAX, gap, edge)) };
+	// The middle sits on the board's own middle, so its nearer side sets how tall it may be.
+	const over = at.filter((p) => Math.abs(p.x - width / 2) < (centre + disc) / 2);
+	const mid = height / 2;
+	const centreHeight =
+		2 *
+		Math.max(
+			0,
+			Math.min(
+				mid,
+				...over.map((p) =>
+					p.y < mid ? mid - p.y - disc / 2 - NAME - (crowded ? 0 : MARK) : p.y - disc / 2 - mid
+				)
+			)
+		);
+	return {
+		disc,
+		crowded,
+		centre,
+		centreHeight,
+		name: Math.max(disc, Math.min(NAME_MAX, gap, edge))
+	};
 }

@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { untrack, type Snippet } from 'svelte';
 	import type { Action, SeatView, TableView } from '#lib/core/elections/game.ts';
 	import type { ElectionRules } from '#lib/core/elections/rules.ts';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -16,67 +18,56 @@
 	/**
 	 * What one seat does now in an election game: the leader's nomination, everyone's vote, the
 	 * government's cards, a veto and a power, a quest card and the last chance; otherwise whom
-	 * the table waits for. The same on a
-	 * player's own phone and on a shared device once its holder is through the gate.
+	 * the table waits for. A step that asks for players offers their seats (`picks`), tapped round
+	 * the ring. The same on a player's own phone and on a shared device once its holder is through
+	 * the gate.
 	 */
 	interface Props {
 		rules: ElectionRules;
 		table: TableView;
 		mine: SeatView;
+		picks: SeatPicks;
 		onact: (action: Action) => void;
+		/** Under what the step says and over its buttons: the player's role to hold. */
+		children?: Snippet;
 	}
 
-	let { rules, table, mine, onact }: Props = $props();
+	let { rules, table, mine, picks, onact, children }: Props = $props();
 
 	const words = $derived(rules.election.words);
 	const name = (seat: number | undefined) => (seat === undefined ? '' : (table.names[seat] ?? ''));
 	const living = $derived(table.names.filter((_, seat) => !table.dead[seat]).length);
 	const votedCount = $derived(table.voted.filter(Boolean).length);
 
-	// What this seat has picked, before it confirms: seats (one, or a quest's team), or a card.
-	let picked = $state<number[]>([]);
+	/** The hand's card picked, before it is confirmed. */
 	let card = $state<number | undefined>();
-	const seat = $derived(picked.length === 1 ? picked[0] : undefined);
-	/** How many seats this step picks: the team for a nomination, else one. */
-	const most = $derived(table.phase === 'nominate' ? table.teamSize : 1);
-	// Derived, so the table arriving again in the same step, as it does whenever anyone acts,
-	// leaves the picks alone.
-	const step = $derived(`${table.phase} ${table.round}`);
-	$effect(() => {
-		// A new step starts with nothing picked.
+	const seat = $derived(picks.chosen.length === 1 ? picks.chosen[0] : undefined);
+	/** The seats this step may pick, and how many: a nomination's team, else one. */
+	const offers = $derived.by((): { seats: number[]; most: number } | undefined => {
+		if (!mine.acting) return undefined;
+		if (table.phase === 'nominate') return { seats: table.nominees, most: table.teamSize };
+		if (table.phase === 'last-chance') return { seats: table.targets, most: 1 };
+		if (table.phase === 'power' && table.power !== 'peek') return { seats: table.targets, most: 1 };
+		return undefined;
+	});
+	// A new step starts with nothing picked. The room sends a new table each time anyone acts, so
+	// it is told by what it is, not by the table: a pick outlasts another player's vote.
+	const step = $derived([table.phase, table.round, table.power, mine.seat, !!offers].join(':'));
+	$effect.pre(() => {
 		void step;
-		picked = [];
-		card = undefined;
+		return untrack(() => {
+			card = undefined;
+			return offers && picks.offer(offers.seats, offers.most);
+		});
 	});
 
-	function pick(choice: number) {
-		if (picked.includes(choice)) picked = picked.filter((p) => p !== choice);
-		else if (most === 1) picked = [choice];
-		else if (picked.length < most) picked = [...picked, choice];
-	}
-
 	function send(action: Action) {
-		picked = [];
 		card = undefined;
 		onact(action);
 	}
 
 	const chance = $derived(rules.election.quests?.lastChance);
 </script>
-
-{#snippet seats(choices: number[], testid: string)}
-	<div class="seats" data-testid={testid}>
-		{#each choices as choice (choice)}
-			<button
-				class="pick"
-				type="button"
-				aria-pressed={picked.includes(choice)}
-				onclick={() => pick(choice)}
-				data-testid="{testid}-{choice}"><PlayerBadge name={name(choice)} /></button
-			>
-		{/each}
-	</div>
-{/snippet}
 
 {#snippet ballot()}
 	<p class="ask">
@@ -155,22 +146,26 @@
 				{#each table.waitingOn as waiting (waiting)}<PlayerBadge name={name(waiting)} />{/each}
 			</span>
 		</p>
+		{@render children?.()}
 	{:else if table.phase === 'nominate'}
 		<p class="ask">
 			{rules.election.quests
-				? t('elections.pickTeam', { count: table.teamSize, picked: picked.length })
+				? t('elections.pickTeam', { count: table.teamSize, picked: picks.chosen.length })
 				: t('elections.nominate', { partner: words.partner })}
 		</p>
-		{@render seats(table.nominees, 'election-nominee')}
-		<Button
-			variant="accent"
-			disabled={picked.length !== table.teamSize}
-			onclick={() => send({ kind: 'nominate', seats: picked })}
-			data-testid="election-nominate">{t('elections.nominateButton')}</Button
-		>
+		{@render children?.()}
+		<div class="actions">
+			<Button
+				variant="accent"
+				disabled={picks.chosen.length !== table.teamSize}
+				onclick={() => send({ kind: 'nominate', seats: [...picks.chosen] })}
+				data-testid="election-nominate">{t('elections.nominateButton')}</Button
+			>
+		</div>
 	{:else if table.phase === 'vote'}
 		{@render ballot()}
-		<div class="pair big">
+		{@render children?.()}
+		<div class="actions two big">
 			<Button
 				variant="accent"
 				icon="check"
@@ -187,12 +182,15 @@
 	{:else if table.phase === 'leader-cards'}
 		<p class="ask">{t('elections.discard', { partner: words.partner })}</p>
 		{@render hand(mine.hand)}
-		<Button
-			variant="danger"
-			disabled={card === undefined}
-			onclick={() => card !== undefined && send({ kind: 'discard', index: card })}
-			data-testid="election-discard">{t('elections.discardButton')}</Button
-		>
+		{@render children?.()}
+		<div class="actions">
+			<Button
+				variant="danger"
+				disabled={card === undefined}
+				onclick={() => card !== undefined && send({ kind: 'discard', index: card })}
+				data-testid="election-discard">{t('elections.discardButton')}</Button
+			>
+		</div>
 	{:else if table.phase === 'partner-cards'}
 		<p class="ask">
 			{table.veto === 'refused'
@@ -200,7 +198,8 @@
 				: t('elections.enact')}
 		</p>
 		{@render hand(mine.hand)}
-		<div class="pair">
+		{@render children?.()}
+		<div class="actions two">
 			<Button
 				variant="accent"
 				disabled={card === undefined}
@@ -216,7 +215,8 @@
 		</div>
 	{:else if table.phase === 'veto'}
 		<p class="ask">{t('elections.vetoAsked', { partner: words.partner })}</p>
-		<div class="pair">
+		{@render children?.()}
+		<div class="actions two">
 			<Button
 				variant="danger"
 				onclick={() => send({ kind: 'veto-answer', agree: true })}
@@ -230,23 +230,28 @@
 	{:else if table.phase === 'quest'}
 		<p class="ask">{t('elections.playCard')}</p>
 		{@render hand(mine.hand)}
-		<Button
-			variant="accent"
-			disabled={card === undefined}
-			onclick={() => card !== undefined && send({ kind: 'play', card: mine.hand[card] ?? '' })}
-			data-testid="election-play">{t('elections.playButton')}</Button
-		>
+		{@render children?.()}
+		<div class="actions">
+			<Button
+				variant="accent"
+				disabled={card === undefined}
+				onclick={() => card !== undefined && send({ kind: 'play', card: mine.hand[card] ?? '' })}
+				data-testid="election-play">{t('elections.playButton')}</Button
+			>
+		</div>
 	{:else if table.phase === 'last-chance' && chance}
 		<p class="ask">
 			{t('elections.lastChance', { role: roleName(rules, chance.target) })}
 		</p>
-		{@render seats(table.targets, 'election-target')}
-		<Button
-			variant="danger"
-			disabled={seat === undefined}
-			onclick={() => seat !== undefined && send({ kind: 'name', seat })}
-			data-testid="election-name">{t('elections.nameButton')}</Button
-		>
+		{@render children?.()}
+		<div class="actions">
+			<Button
+				variant="danger"
+				disabled={seat === undefined}
+				onclick={() => seat !== undefined && send({ kind: 'name', seat })}
+				data-testid="election-name">{t('elections.nameButton')}</Button
+			>
+		</div>
 	{:else if table.phase === 'power' && table.power}
 		{@const power = table.power}
 		<p class="ask">
@@ -263,17 +268,24 @@
 					>
 				{/each}
 			</div>
-			<Button variant="accent" onclick={() => send({ kind: 'power' })} data-testid="election-power"
-				>{t('elections.powerButton.peek')}</Button
-			>
+			{@render children?.()}
+			<div class="actions">
+				<Button
+					variant="accent"
+					onclick={() => send({ kind: 'power' })}
+					data-testid="election-power">{t('elections.powerButton.peek')}</Button
+				>
+			</div>
 		{:else}
-			{@render seats(table.targets, 'election-target')}
-			<Button
-				variant={power === 'execute' ? 'danger' : 'accent'}
-				disabled={seat === undefined}
-				onclick={() => seat !== undefined && send({ kind: 'power', seat })}
-				data-testid="election-power">{t(`elections.powerButton.${power}`)}</Button
-			>
+			{@render children?.()}
+			<div class="actions">
+				<Button
+					variant={power === 'execute' ? 'danger' : 'accent'}
+					disabled={seat === undefined}
+					onclick={() => seat !== undefined && send({ kind: 'power', seat })}
+					data-testid="election-power">{t(`elections.powerButton.${power}`)}</Button
+				>
+			</div>
 		{/if}
 	{/if}
 </div>
@@ -283,7 +295,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
-		padding: var(--space-2) 0 var(--space-3);
 	}
 	.ask {
 		margin: 0;
@@ -298,11 +309,6 @@
 		margin: 0;
 		color: var(--on-surface-muted);
 	}
-	.pair {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-2);
-	}
 	.big :global(button) {
 		min-height: 3.5rem;
 		font-size: 1.15rem;
@@ -313,7 +319,7 @@
 		justify-content: center;
 	}
 	.card {
-		flex: 0 1 7rem;
+		flex: 0 1 6rem;
 		aspect-ratio: 3 / 4;
 		display: flex;
 		align-items: center;
@@ -339,28 +345,6 @@
 	.card[aria-pressed='true'] {
 		outline: 0.2rem solid var(--accent);
 		outline-offset: 0.15rem;
-	}
-	.seats {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-		gap: var(--space-2);
-	}
-	.pick {
-		min-height: var(--tap-target);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: var(--radius-md);
-		background: var(--surface-raised);
-		border: none;
-		box-shadow: var(--button-ring);
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
-	.pick[aria-pressed='true'] {
-		box-shadow: inset 0 0 0 0.15rem var(--accent);
-		background: var(--surface-selected);
 	}
 	.names {
 		display: inline-flex;
