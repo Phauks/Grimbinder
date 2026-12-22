@@ -64,7 +64,7 @@ import {
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat, distributeButton, seatingTools } from './seating.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
@@ -237,6 +237,8 @@ async function walkTo(page: Page, title: string) {
 		if (await ask.isVisible())
 			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	}
+	// Nobody wakes: the night has started, on an empty checklist.
+	if (!(await leaveChecklist(page)) && title === 'Dusk') return strip;
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	for (const way of ['Next step', 'Previous step']) {
@@ -1883,6 +1885,7 @@ test("a Traveller's alignment can wait for the night order", async ({ page }) =>
 	// The night starts by asking for it, after Dusk (core withTravellerAlignmentStep).
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dusk');
 	await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Traveller alignment');
@@ -2879,9 +2882,12 @@ test('a night step is filled in with help, and the night can be walked through',
 	await expect(
 		page.locator('.chip-slot.now').getByRole('button', { name: 'Poisoned reminder' })
 	).toBeVisible();
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await expect(strip).toHaveCount(0);
-	await expect(page.locator('.chip-slot.now')).toHaveCount(0);
+	// A phone's strip closes; beside the board the pane keeps the night (Trevor, 2026-12-22).
+	if (await paneIsSheet(page)) {
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await expect(strip).toHaveCount(0);
+		await expect(page.locator('.chip-slot.now')).toHaveCount(0);
+	}
 
 	// A step shows the game state that matters: the Empath is poisoned (core nightStepAlerts).
 	// In its own Status section, above the Steps (Trevor, 2026-11-17).
@@ -4864,6 +4870,7 @@ test("the walk-through points out the step's reminders: ringed, alone or first",
 	}
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	for (let i = 0; i < 6 && !(await strip.textContent())?.includes('Poisoner'); i++)
 		await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip).toContainText('Poisoner');
@@ -4992,6 +4999,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	}
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	for (let i = 0; i < 8 && !(await strip.textContent())?.includes('Merch'); i++)
 		await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip).toContainText('Merch');
@@ -6217,14 +6225,17 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	// While a night runs it is End night, in the same place (Trevor, 2026-10-18).
 	await expect(start).toHaveCount(0);
 	await expect(end).toBeEnabled();
-	// Stopped before anything is done, it is Start game again.
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await begin();
-	// Stopped mid-night, Run night picks the walk-through up again, past the steps done.
-	await strip.getByRole('button', { name: 'Next step' }).tap();
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await run.tap();
-	await expect(strip).toHaveAttribute('data-step', '2');
+	// Only a phone's strip can be closed: beside the board the pane keeps the night.
+	if (await paneIsSheet(page)) {
+		// Stopped before anything is done, it is Start game again.
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await begin();
+		// Stopped mid-night, Run night picks the walk-through up again, past the steps done.
+		await strip.getByRole('button', { name: 'Next step' }).tap();
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await run.tap();
+		await expect(strip).toHaveAttribute('data-step', '2');
+	}
 	await end.tap();
 	await page
 		.getByRole('alertdialog', { name: 'End the night?' })
@@ -6238,6 +6249,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await endDay.tap();
 	await chooseExecution(page);
 	await expect(strip).toBeVisible();
+	await leaveChecklist(page);
 	// The night starts on Dusk, though End day has ticked it (Trevor, 2026-10-20).
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dusk');
 	await expect(strip).toHaveAttribute('data-step', '1');
@@ -7028,6 +7040,7 @@ test('Dawn is the last night step, and ends the night only by asking', async ({ 
 	await closeSheet(page);
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && !(await lastStep(strip)); i++) await next.tap();
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dawn');
