@@ -9,6 +9,7 @@
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
+	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -31,6 +32,7 @@
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
+	import ItemPeople from './ItemPeople.svelte';
 	import ItemReviews from './ItemReviews.svelte';
 	import NewIssueDialog from './NewIssueDialog.svelte';
 	import ReviewDialog from './ReviewDialog.svelte';
@@ -74,7 +76,9 @@
 	let withNeeds = $state(true);
 	let busy = $state(false);
 	let sharing = $state(false);
-	/** Its author or an admin takes it down, after typing its name. */
+	/** Who works on it, for those who do. */
+	let showPeople = $state(false);
+	/** Whoever manages it or an admin takes it down, after typing its name. */
 	let takingDown = $state(false);
 	/** What a download would replace in the Library, until the person says it may. */
 	let replacing = $state<string | undefined>();
@@ -139,6 +143,8 @@
 	}
 
 	const item = $derived(page?.item);
+	/** Who accepted working on it; those still invited show only in the dialog. */
+	const collaborators = $derived((page?.people ?? []).filter((person) => person.accepted));
 
 	const have = $derived(item ? libraryVersion(item.id) : undefined);
 	const current = $derived(item !== undefined && have === item.version);
@@ -242,6 +248,14 @@
 	<dl class="facts">
 		<dt>{t('workshop.fact.author')}</dt>
 		<dd><AuthorLink name={i.author} /></dd>
+		{#if collaborators.length}
+			<dt>{t('workshop.people.title')}</dt>
+			<dd data-testid="workshop-collaborators">
+				{#each collaborators as { name }, index (name)}{index ? ', ' : ''}<AuthorLink
+						{name}
+					/>{/each}
+			</dd>
+		{/if}
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
 			<!-- A laurel or background fits any game. -->
@@ -293,7 +307,7 @@
 			<ItemReviews
 				item={shown.item}
 				reviews={shown.reviews}
-				mine={shown.mine}
+				mine={shown.role !== undefined}
 				onWrite={writeReview}
 				onChanged={(reviews) => (page = page && { ...page, reviews })}
 			/>
@@ -301,7 +315,7 @@
 			<ItemIssues
 				item={shown.item}
 				issues={shown.issues}
-				mine={shown.mine}
+				mine={shown.role !== undefined}
 				onNew={() => (newIssue = true)}
 				onChanged={(issues) => (page = page && { ...page, issues })}
 			/>
@@ -423,13 +437,20 @@
 					onIssue={() => (newIssue = true)}
 				/>
 			{/if}
-			{#if page && (page.mine || account.admin)}
+			{#if page && (page.role || account.admin)}
 				<div class="manage" data-testid="workshop-manage">
-					<DeleteButton
-						label={t('workshop.takeDownLabel', { name: page.item.name })}
-						disabled={busy}
-						onclick={() => (takingDown = true)}
-					/>
+					{#if page.role}
+						<Button icon="accounts" onclick={() => (showPeople = true)}
+							>{t('workshop.people.title')}</Button
+						>
+					{/if}
+					{#if managesItem(page.role) || account.admin}
+						<DeleteButton
+							label={t('workshop.takeDownLabel', { name: page.item.name })}
+							disabled={busy}
+							onclick={() => (takingDown = true)}
+						/>
+					{/if}
 					{#if account.admin}
 						<Button
 							icon={page.hidden ? 'show' : 'hide'}
@@ -491,6 +512,10 @@
 			tab = 'issues';
 		}}
 	/>
+{/if}
+
+{#if page}
+	<ItemPeople bind:open={showPeople} {page} onChanged={(changed) => (page = changed)} />
 {/if}
 
 {#if item && collecting}

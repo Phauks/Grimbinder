@@ -11,6 +11,7 @@ export const reports = {
 	'reports.kind.question': 'Question',
 	'reports.kind.workshop': 'Workshop item',
 	'reports.kind.removal': 'Harmful or private content',
+	'reports.kind.security': 'Security problem',
 	'reports.summary': 'Title',
 	'reports.body': 'Description',
 	'reports.contact': 'Contact (optional)',

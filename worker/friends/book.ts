@@ -238,6 +238,12 @@ export class FriendBook extends DurableObject {
 		return row ? row.findable === 1 : true;
 	}
 
+	/** Whether `id` may ask this account something by username: a friend, or anyone it lets find it. */
+	async mayBeAskedBy(id: string): Promise<boolean> {
+		const { friend, blocked } = this.relation(id);
+		return !blocked && (friend || (await this.isFindable()));
+	}
+
 	async setFindable(findable: boolean): Promise<void> {
 		this.sql.exec('INSERT OR REPLACE INTO settings (id, findable) VALUES (1, ?)', findable ? 1 : 0);
 	}

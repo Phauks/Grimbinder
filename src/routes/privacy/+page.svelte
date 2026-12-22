@@ -505,10 +505,10 @@
 			Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer
 			to read. If you send one while signed in, other signed-in people can see its title and
 			description with your username on the Reports page, so leave out anything private. Reports of
-			harmful or private content and of Workshop items are the exception: only the admins and you
-			can read them. Your IP address is used to limit how many reports can be sent each minute and
-			is not stored with the report. A report is deleted a year after we close it, or sooner when
-			storage fills.
+			harmful or private content, of security problems and of Workshop items are the exception: only
+			the admins and you can read them. Your IP address is used to limit how many reports can be
+			sent each minute and is not stored with the report. A report is deleted a year after we close
+			it, or sooner when storage fills.
 		</p>
 	</PageSection>
 	<PageSection title="Counts of games and errors">
