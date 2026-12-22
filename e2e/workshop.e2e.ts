@@ -31,6 +31,19 @@ async function get(page: Page, path: string) {
 	return { status: response.status(), body: await response.json() };
 }
 
+/**
+ * Keeps every downloaded item at its version, so none updates on its own when the app next
+ * starts (Latest does, 2026-12-19) before a test taps Update itself.
+ */
+async function keepDownloads(page: Page) {
+	await page.evaluate(() => {
+		const key = 'grim-games:workshop:downloads:v1';
+		const downloads = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, object>;
+		for (const id of Object.keys(downloads)) downloads[id] = { ...downloads[id], kept: true };
+		localStorage.setItem(key, JSON.stringify(downloads));
+	});
+}
+
 const game = {
 	kind: 'game',
 	name: 'Hidden Wolves',
@@ -620,6 +633,7 @@ test('Update shows what is new, then replaces the copy in the Library', async ({
 	await page.goto(`/workshop/${first.body.id}`);
 	await page.getByRole('button', { name: 'Download' }).tap();
 	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await keepDownloads(page);
 
 	await post(author.page, '/api/workshop/publish', {
 		...quietRule('steady-rule', 'Steady Rule', []),
@@ -991,6 +1005,8 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 		await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	}
 
+	// Both kept for now, so they don't update on their own when the app starts.
+	await keepDownloads(page);
 	await page.goto('/workshop/updates');
 	await expect(page.getByRole('heading', { name: 'Updates' })).toBeVisible();
 	await expect(page.getByText('None', { exact: true })).toBeVisible();
@@ -1012,8 +1028,8 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await expect(latest).toContainText('Version 1 to 2 · Latest Rule two.');
 	await expect(kept).toContainText('Version 1 to 2');
 
-	await pickOption(page, kept.getByRole('combobox', { name: 'Version' }), 'Keep version 1');
 	await expect(kept.getByRole('button', { name: 'Update' })).toBeDisabled();
+	await pickOption(page, latest.getByRole('combobox', { name: 'Version' }), 'Latest');
 	await page.getByRole('button', { name: 'Update all' }).tap();
 	await expect(latest).toHaveCount(0);
 	await expect(kept).toBeVisible();
@@ -1183,4 +1199,45 @@ test('My items lists what you published, unlisted items too', async ({ browser, 
 	await expect(table.getByRole('link', { name: /^Unlisted Rule/ })).toBeVisible();
 	await table.getByRole('link', { name: /^Unlisted Rule/ }).tap();
 	await expect(author.page.getByRole('heading', { name: 'Unlisted Rule' })).toBeVisible();
+});
+
+// Items on Latest update on their own when the app starts (Trevor, 2026-12-19); a kept one stays.
+test('when the app starts, items on Latest update and kept ones stay', async ({ browser }) => {
+	const author = await signedIn(browser, 'autoauthor');
+	const names = [
+		['auto-rule', 'Auto Rule'],
+		['held-rule', 'Held Rule']
+	];
+	const ids: string[] = [];
+	for (const [id, name] of names) {
+		ids.push((await post(author.page, '/api/workshop/publish', quietRule(id, name, []))).body.id);
+	}
+	const { page } = await signedIn(browser, 'autofan');
+	for (const id of ids) {
+		await page.goto(`/workshop/${id}`);
+		await page.getByRole('button', { name: 'Download' }).tap();
+		await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	}
+	for (const [index, [id, name]] of names.entries()) {
+		await post(author.page, '/api/workshop/publish', {
+			...quietRule(id, name, []),
+			id: ids[index],
+			notes: 'Second.'
+		});
+	}
+	// Every page load is an app start, so Held Rule is kept in storage before the next one;
+	// the Updates test picks Keep version on screen.
+	await page.evaluate((id) => {
+		const key = 'grim-games:workshop:downloads:v1';
+		const downloads = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, object>;
+		downloads[id] = { ...downloads[id], kept: true };
+		localStorage.setItem(key, JSON.stringify(downloads));
+	}, ids[1]);
+
+	await page.goto('/');
+	await expect(page.getByText('Updated a Workshop item')).toBeVisible();
+	await page.goto(`/workshop/${ids[0]}`);
+	await expect(page.getByRole('button', { name: 'In your Library' })).toBeVisible();
+	await page.goto(`/workshop/${ids[1]}`);
+	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
