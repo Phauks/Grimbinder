@@ -16,14 +16,16 @@ async function fetchJson(path: string): Promise<unknown> {
 	return response.json();
 }
 
-async function read(): Promise<GameData> {
-	const [{ loadGameData }, roles, jinxes, nightsheet] = await Promise.all([
+function read(): Promise<GameData> {
+	return Promise.all([
 		import('#lib/core/data/game-data.ts'),
 		fetchJson('/data/roles.json'),
 		fetchJson('/data/jinxes.json'),
 		fetchJson('/data/nightsheet.json')
-	]);
-	return (data = loadGameData({ roles, jinxes, nightsheet }));
+	]).then(
+		([{ loadGameData }, roles, jinxes, nightsheet]) =>
+			(data = loadGameData({ roles, jinxes, nightsheet }))
+	);
 }
 
 /** The service worker answering for this page, which has the files stored; none on a first visit. */
