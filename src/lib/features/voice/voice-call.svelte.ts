@@ -485,7 +485,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			) {
 				// A previous no-common-codec session deliberately released the camera. Reacquire
 				// it only after this room has a usable codec again, without reopening the mic.
-				openedVideo = (await openTrack('video', this.keeper.deviceFor('video'))) ?? undefined;
+				openedVideo = await openTrack('video', this.keeper.deviceFor('video'));
 				if (openedVideo) stream = new MediaStream([...stream.getTracks(), openedVideo]);
 			}
 			if (pc === this.#pc) await this.#publish(pc, stream);
@@ -532,7 +532,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 			video.stop();
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
-		const sentVideo = video && !this.muted.video && this.#roomVideoCodec !== undefined ? video : undefined;
+		const sentVideo =
+			video && !this.muted.video && this.#roomVideoCodec !== undefined ? video : undefined;
 		if (audio) audio.enabled = !this.muted.audio;
 		const width = sentVideo?.getSettings().width;
 		const sent = [
