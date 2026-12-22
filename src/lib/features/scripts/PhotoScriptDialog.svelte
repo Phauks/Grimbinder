@@ -458,7 +458,7 @@
 			onCancel={() => (open = false)}
 			onConfirm={confirm}
 			disabled={reading || chosen.length === 0}
-			confirmLabel={t('scripts.picker.add')}
+			confirmLabel={t('scripts.import.title')}
 		>
 			{#snippet start()}
 				<Button variant="quiet" icon="photo" disabled={reading} onclick={() => fileInput?.click()}
@@ -475,8 +475,8 @@
 <style>
 	.file {
 		position: absolute;
-		width: 1px; /* px-ok: an offscreen file input, as Add script's */
-		height: 1px; /* px-ok: an offscreen file input, as Add script's */
+		width: 1px; /* px-ok: an offscreen file input, as Import's */
+		height: 1px; /* px-ok: an offscreen file input, as Import's */
 		opacity: 0;
 		pointer-events: none;
 	}

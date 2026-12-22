@@ -309,7 +309,7 @@
 		}
 	}
 
-	/** After Add script saves a script: the details show it (Trevor: saved scripts are shown). */
+	/** After Import saves a script: the details show it (Trevor: saved scripts are shown). */
 	export function showSaved() {
 		selected = undefined;
 		paneOpen = true;

@@ -299,7 +299,7 @@
 	.text {
 		font-family: var(--font-ability);
 		font-size: 0.9rem;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	/*
 	 * The character's row across the top, clear of ⋯ and X, its ring where the step's icon

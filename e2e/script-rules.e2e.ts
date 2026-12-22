@@ -11,10 +11,10 @@ test("a script's rules show on the Bootlegger, and its Fabled and Loric start in
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(
 			JSON.stringify([
 				{ id: '_meta', name: 'Empty Chair', bootlegger: [RULE] },
