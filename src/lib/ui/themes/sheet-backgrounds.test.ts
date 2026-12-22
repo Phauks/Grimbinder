@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, resolveToken } from './contrast.ts';
+import { contrastRatio, resolveToken } from '#lib/core/themes/contrast.ts';
 import { THEMES } from './registry.ts';
 import { SHEET_BACKGROUNDS, SHEET_TOKENS, sheetStyle, sheetTheme } from './sheet-backgrounds.ts';
-import { FIXED_COLORS } from './team-colors.ts';
-import { SEMANTIC_TOKENS, TEXT_PAIRS } from './types.ts';
-import { EDGE_PAIRS } from './types.test-support.ts';
+import { FIXED_COLORS } from '#lib/core/themes/team-colors.ts';
+import { EDGE_PAIRS } from '#lib/core/themes/tokens.test-support.ts';
+import { SEMANTIC_TOKENS, TEXT_PAIRS } from '#lib/core/themes/tokens.ts';
 
 // Every sheet background keeps its text readable (WCAG AA, 4.5:1 for body text).
 describe('sheet backgrounds', () => {

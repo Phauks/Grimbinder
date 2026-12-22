@@ -1,5 +1,6 @@
-import { contrastRatio, resolveToken } from './contrast.ts';
-import { TEXT_PAIRS, type SemanticToken, type Theme } from './types.ts';
+import { contrastRatio, resolveToken } from '#lib/core/themes/contrast.ts';
+import { TEXT_PAIRS, type SemanticToken } from '#lib/core/themes/tokens.ts';
+import type { Theme } from './types.ts';
 
 /**
  * The theme colours a person can change one by one in Settings › Theme (Trevor, 2026-10-18).

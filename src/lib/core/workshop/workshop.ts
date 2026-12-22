@@ -13,6 +13,7 @@ import { readAchievementSet } from '#lib/core/achievements/achievement-set.ts';
 import { holdsItsPictures, MAX_ART_PACK_CHARS, readArtPack } from '#lib/core/art/art-pack.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
+import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
@@ -57,6 +58,7 @@ export const WORKSHOP_TAGS = {
 	achievements: [],
 	laurel: [],
 	'info-tokens': [],
+	theme: ['Dark', 'Light', 'Colourful', 'Calm'],
 	connector: []
 } as const satisfies Record<WorkshopKind, readonly string[]>;
 export type WorkshopTag = (typeof WORKSHOP_TAGS)[WorkshopKind][number];
@@ -296,7 +298,7 @@ interface KindRules {
 	facets?(file: Record<string, unknown>): WorkshopFacets;
 	/**
 	 * It fits any game, so it may name a game or none: a background fits any board, a sound pack
-	 * any game's moments, and a laurel any seat.
+	 * any game's moments, a laurel any seat and a theme the whole app.
 	 */
 	anyGame?: true;
 	/** The largest file a version may hold, when not `MAX_FILE`. */
@@ -366,6 +368,7 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 		fits: (file) => readInfoTokenSet(file).ok,
 		facets: (file) => listed(file.cards)
 	},
+	theme: { fits: (file) => readThemeFile(file).ok, anyGame: true },
 	connector: { fits: (file) => readConnectorFile(file).ok }
 };
 

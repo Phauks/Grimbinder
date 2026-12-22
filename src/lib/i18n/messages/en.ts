@@ -44,6 +44,7 @@ import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
@@ -106,6 +107,7 @@ export const en = {
 	...art,
 	...achievements,
 	...laurels,
+	...themes,
 	...apiKeys,
 	...twoRooms
 } as const satisfies Catalog;

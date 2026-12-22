@@ -13,6 +13,14 @@ export function getTheme(id: string | null | undefined): Theme {
 	return THEMES.find((theme) => theme.id === id) ?? grimoire;
 }
 
+/** The id a Library theme is chosen by, so it never meets one of the app's own. */
+export const libraryThemeId = (fileId: string) => `library:${fileId}`;
+const LIBRARY_THEME = /^library:[a-z0-9-]{1,60}$/;
+
+/** One of the app's themes, or one from a Library, which this device may not have (any more). */
 export function isThemeId(value: unknown): value is string {
-	return THEMES.some((theme) => theme.id === value);
+	return (
+		THEMES.some((theme) => theme.id === value) ||
+		(typeof value === 'string' && LIBRARY_THEME.test(value))
+	);
 }
