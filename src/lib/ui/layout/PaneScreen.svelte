@@ -53,6 +53,8 @@
 		 * host's own switch puts it back beside.
 		 */
 		wide?: boolean;
+		/** On a phone, something to use in the middle of the bar, on every tab (the call's Talk). */
+		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
 		pane: Snippet;
@@ -71,6 +73,7 @@
 		scroll = false,
 		overTop,
 		wide = false,
+		barMiddle,
 		testid = 'pane',
 		pane,
 		children
@@ -126,6 +129,7 @@
 				{tabs}
 				{label}
 				placement="bottom"
+				middle={barMiddle}
 			/>
 		</div>
 	{/if}

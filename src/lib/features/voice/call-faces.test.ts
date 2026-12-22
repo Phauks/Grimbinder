@@ -3,6 +3,7 @@ import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import {
 	arrangeFaces,
 	callFaces,
+	everyoneElse,
 	ownFace,
 	seatFaces,
 	YOU,
@@ -21,6 +22,13 @@ const call = (remote: RemoteMedia[], more: Partial<FacesOf> = {}): FacesOf => ({
 	names: { [STORYTELLER]: 'Storyteller', a: 'Bea', b: 'Alex', c: 'Cy' },
 	pictures: { c: '/api/room/ABC/image/c' },
 	...more
+});
+
+describe('everyoneElse', () => {
+	it('has the Storyteller first, then everyone by name, without this device', () => {
+		const names = { a: 'Bea', you: 'Dee', b: 'Alex', [STORYTELLER]: 'Storyteller' };
+		expect(everyoneElse(names, 'you').map(({ id }) => id)).toEqual([STORYTELLER, 'b', 'a']);
+	});
 });
 
 describe('callFaces', () => {
