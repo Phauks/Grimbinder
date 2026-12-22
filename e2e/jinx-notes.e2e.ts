@@ -39,9 +39,9 @@ async function setCharacter(page: Page, seat: number, name: string) {
  */
 async function startGame(page: Page, name: string, ids: string[], seats: string[]) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
 

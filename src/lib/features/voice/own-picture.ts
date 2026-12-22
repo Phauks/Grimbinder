@@ -1,7 +1,7 @@
 /**
  * Sends this device's small picture slower while its owner isn't talking, and at full the moment
  * they are (core/sync/quiet-picture.ts). It only changes the limits of a picture already being
- * sent, so nothing is renegotiated. The large picture, for whoever shows this face big, stays full.
+ * sent, so nothing is renegotiated. The large picture is a stream of its own, and stays full.
  */
 import {
 	isQuiet,
@@ -9,12 +9,11 @@ import {
 	type OwnVoice,
 	type PictureLimits
 } from '#lib/core/sync/quiet-picture.ts';
-import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 
 type CameraSender = Pick<RTCRtpSender, 'getParameters' | 'setParameters'>;
 
 export class OwnPicture {
-	/** The camera's sender now, with the full limits it started with; a rejoin brings a new one. */
+	/** The small picture's sender now, with the full limits it started with; a rejoin brings a new one. */
 	#sent: { sender: CameraSender; full: PictureLimits; quiet: boolean } | undefined;
 	#busy = false;
 	#talkedAt: number | undefined;
@@ -36,8 +35,8 @@ export class OwnPicture {
 		const sent = this.#sent?.sender === sender ? this.#sent : undefined;
 		if ((sent?.quiet ?? false) === quiet) return;
 		const parameters = sender.getParameters();
-		const small = parameters.encodings?.find((encoding) => encoding.rid === LAYERS.small);
-		// Not agreed with the SFU yet, or a browser that sends one picture: left as it is.
+		const small = parameters.encodings?.[0];
+		// Not agreed with the SFU yet: left as it is.
 		if (!small) return;
 		const full = sent?.full ?? {
 			maxBitrate: small.maxBitrate,

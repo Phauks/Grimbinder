@@ -77,7 +77,7 @@ export function countOff(): void {
  * A phone, or a pane turned to another view, keeps them in the bar.
  */
 export function seatingInPane(): boolean {
-	return sidePane.beside && sidePane.view === 'seats';
+	return !!sidePane.beside && sidePane.view === 'seats';
 }
 
 /** Enters Seating; with a room open, phones may move their seats straight away. */

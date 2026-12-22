@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { BankRun } from './bank-run.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 
 	/**
@@ -8,15 +9,7 @@
 	 * lights it up for a moment.
 	 */
 	interface Props {
-		run: {
-			/** Its accessible name, and the shorter words shown. */
-			label: string;
-			text: string;
-			icon: 'bag' | 'day' | 'night' | 'check';
-			disabled: boolean;
-			onclick: () => void;
-			hint?: number;
-		};
+		run: BankRun;
 	}
 
 	let { run }: Props = $props();
@@ -49,7 +42,7 @@
 	onclick={run.onclick}
 >
 	<Icon name={run.icon} />
-	<span>{run.text}</span>
+	<span data-tight>{run.text}</span>
 </button>
 
 <style>

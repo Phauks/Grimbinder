@@ -30,7 +30,6 @@
 <Collapsible
 	title={t('room.feedback.view')}
 	storageKey="players-feedback"
-	band="fill"
 	pinned={false}
 	disabled={!ended}
 	count={feedback.length}
