@@ -9,10 +9,11 @@
 		COLOR_GROUPS,
 		colorFor,
 		contrastWarnings,
+		themeColor,
 		type ColorGroup,
 		type ColorToken
 	} from '#lib/ui/themes/colors.ts';
-	import { THEMES } from '#lib/ui/themes/registry.ts';
+	import { getTheme, THEMES } from '#lib/ui/themes/registry.ts';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import AnimationsSetting from '../AnimationsSetting.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
@@ -58,7 +59,21 @@
 	defaultValue={DEFAULT_PREFERENCES.themeId}
 	options={THEMES.map((option) => ({ value: option.id, label: option.name }))}
 	onChange={(themeId) => preferences.update({ themeId })}
-/>
+>
+	{#snippet item(option)}
+		{@const look = getTheme(option.value)}
+		<span class="theme">
+			<span
+				class="swatch"
+				aria-hidden="true"
+				style:--swatch-surface={themeColor(look, '--surface')}
+				style:--swatch-glow={themeColor(look, '--surface-glow')}
+				style:--swatch-accent={themeColor(look, '--accent')}
+			></span>
+			{option.label}
+		</span>
+	{/snippet}
+</SettingChoice>
 <AnimationsSetting />
 {#each groups as [group, tokens] (group)}
 	{#if flat}
@@ -85,3 +100,25 @@
 		onReset={() => setColor(token, undefined)}
 	/>
 {/snippet}
+
+<style>
+	.theme {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	/* The theme's table with its main colour on it, so it is known before it is picked. */
+	.swatch {
+		flex: none;
+		width: 1.5em;
+		height: 1.5em;
+		border: var(--card-border);
+		border-radius: 50%;
+		background: radial-gradient(
+			circle,
+			var(--swatch-accent) 32%,
+			var(--swatch-glow) 34%,
+			var(--swatch-surface) 100%
+		);
+	}
+</style>
