@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
@@ -322,6 +323,17 @@
 		return () => abort.abort();
 	});
 
+	// A listed game is for people 18 or over: the room asks, and joins once they say so.
+	const turnedForAge = $derived(status === 'refused' && player?.refusedReason === 'age');
+	$effect(() => {
+		if (!turnedForAge) return;
+		void ensureAdult().then((adult) => {
+			if (!adult) return;
+			if (player) dropRoom(player);
+			attempt++;
+		});
+	});
+
 	/*
 	 * Share grim (Trevor, 2026-10-20, plan R5): when the finished grimoire the Storyteller
 	 * shared arrives, /play turns to its Grim tab, where it shows (Trevor, 2026-10-24). So does
@@ -425,11 +437,13 @@
 						? t('room.removedYou')
 						: player?.refusedReason === 'sign-in'
 							? t('room.signInPublic')
-							: player?.refusedReason === 'rules'
-								? t('room.rulesToAccept')
-								: status === 'closed'
-									? t('room.closedByStoryteller')
-									: t('room.closedOrWrong')}
+							: player?.refusedReason === 'age'
+								? t('room.adultPublic')
+								: player?.refusedReason === 'rules'
+									? t('room.rulesToAccept')
+									: status === 'closed'
+										? t('room.closedByStoryteller')
+										: t('room.closedOrWrong')}
 		</p>
 	{/if}
 	<!-- Join game: once there is room, the code on the left and the games to resume on the

@@ -14,7 +14,8 @@ test('Support sits beneath About and holds the Ko-fi button', async ({ page }) =
 		'Support',
 		'Changelog',
 		'Roadmap',
-		'Privacy'
+		'Privacy',
+		'Terms'
 	]);
 	await app.filter({ hasText: 'Support' }).click();
 	await expect(page).toHaveURL(/\/support$/);

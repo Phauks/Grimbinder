@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
@@ -99,7 +100,7 @@
 		file={modeJson(mode)}
 		name={mode.name}
 		about={mode.about}
-		game={addOn && (addOn.games[0]?.id ?? 'botc')}
+		game={addOn && (addOn.games[0]?.id ?? MAIN_GAME.id)}
 		tests={itemTests.of(mode.id)}
 	/>
 {/if}

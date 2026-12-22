@@ -1,5 +1,5 @@
 import { isGoodOrEvil, type Alignment, type Character, type CharacterType } from './types.ts';
-import { BOTC } from './ruleset/botc.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import type { Ruleset } from './ruleset/types.ts';
 import { startingAlignment, typeRole } from './ruleset/ports.ts';
 
@@ -7,7 +7,7 @@ import { startingAlignment, typeRole } from './ruleset/ports.ts';
  * Whether a type's characters take a seat: every type but the game's rules (`role: 'rule'`),
  * which are held on the game and never seated, as Clocktower's Fabled and Loric are.
  */
-export function isSeatable(type: CharacterType, ruleset: Ruleset = BOTC): boolean {
+export function isSeatable(type: CharacterType, ruleset: Ruleset = MAIN_GAME): boolean {
 	return typeRole(ruleset, type) !== 'rule';
 }
 
@@ -18,7 +18,7 @@ export function isSeatable(type: CharacterType, ruleset: Ruleset = BOTC): boolea
  */
 export type TypeTone = 'good' | 'evil' | 'traveller' | 'fabled' | 'loric';
 
-export function typeTone(type: CharacterType, ruleset: Ruleset = BOTC): TypeTone | undefined {
+export function typeTone(type: CharacterType, ruleset: Ruleset = MAIN_GAME): TypeTone | undefined {
 	switch (type) {
 		case 'traveller':
 		case 'fabled':
@@ -40,7 +40,7 @@ export function typeTone(type: CharacterType, ruleset: Ruleset = BOTC): TypeTone
  */
 export function defaultAlignment(
 	type: CharacterType,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): Alignment | undefined {
 	return startingAlignment(ruleset, type);
 }

@@ -10,6 +10,7 @@
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ElectionBoard from './ElectionBoard.svelte';
@@ -57,6 +58,7 @@
 	{#if call}
 		<span class="call">
 			<CallControls {call} />
+			<CallSetupButton />
 			<CameraViewMenu />
 		</span>
 	{/if}
