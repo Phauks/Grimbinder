@@ -74,8 +74,12 @@ function guideField(field: ObjectField): GuideField {
 	};
 }
 
+/** Every field of an object, as the guide lists them. */
+export const specFields = (spec: Extract<FieldSpec, { kind: 'object' }>): GuideField[] =>
+	spec.fields.map(guideField);
+
 const ownFields = (spec: FieldSpec): GuideField[] =>
-	spec.kind === 'object' ? spec.fields.filter((f) => !SHARED.has(f.key)).map(guideField) : [];
+	spec.kind === 'object' ? specFields(spec).filter((f) => !SHARED.has(f.name)) : [];
 
 /** One section of the guide, from its spec. */
 export function guideSection(section: FileSection): GuideSection {

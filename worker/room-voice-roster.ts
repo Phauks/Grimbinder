@@ -1,11 +1,13 @@
 /** Who is in a room's call, read from the room: order, names, seats and pictures. */
 import { STORYTELLER, type VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { partySeats } from '../src/lib/core/sync/room-party.ts';
 
 /**
  * Everyone in the room, as its call sees them. In a party game (no Storyteller) its players are
- * the ones seated, by their place at the table; otherwise those with a seat on the board.
+ * the ones seated, by their place at the table; before any game (room-lobby.ts) everyone with a
+ * name is, together at one table; otherwise those with a seat on the board.
  */
 export function rosterOf(room: RoomState): VoiceMember[] {
 	const party = partySeats(room);
@@ -15,6 +17,8 @@ export function rosterOf(room: RoomState): VoiceMember[] {
 			return { memberId, seated: player !== undefined, ...player };
 		});
 	}
+	if (room.lobby?.open)
+		return room.members.map(({ memberId, name }) => ({ memberId, seated: !!name }));
 	const seats = room.public?.seats ?? [];
 	const order = new Map(seats.map((seat, i) => [seat.seatId, i]));
 	return room.members.map((m) => {
@@ -37,7 +41,7 @@ export function namesOf(room: RoomState): Record<string, string> {
 
 /**
  * Where each seated speaker sits, so a device can put their face on their seat: the board's seat
- * id, or in a party game the seat's number.
+ * id, or in a party game the seat's number. Before any game each person is their own seat.
  */
 export function seatsOf(room: RoomState): Record<string, string> {
 	const seats: Record<string, string> = {};
@@ -47,7 +51,10 @@ export function seatsOf(room: RoomState): Record<string, string> {
 			if (seat !== undefined) seats[memberId] = String(seat);
 		return seats;
 	}
-	for (const member of room.members) if (member.seatId) seats[member.memberId] = member.seatId;
+	for (const { memberId, seatId, name } of room.members) {
+		if (seatId) seats[memberId] = seatId;
+		else if (room.lobby?.open && name) seats[memberId] = memberId;
+	}
 	return seats;
 }
 
@@ -61,10 +68,18 @@ export function picturesOf(room: RoomState): Record<string, string> {
 }
 
 /**
- * What of the room decides who hears whom: its members, their seats and their names. A seat
+ * What of the room decides who hears whom: its members, their seats and names, and whose
+ * nomination is open (the Storyteller may mute the rest for it, room-voice-moderation.ts). A seat
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
  * only their own camera, a player saw both).
  */
 export function voiceRosterKey(room: RoomState): string {
-	return JSON.stringify([rosterOf(room), namesOf(room), picturesOf(room), seatsOf(room)]);
+	const vote = nominationVoteHostView(room);
+	return JSON.stringify([
+		rosterOf(room),
+		namesOf(room),
+		picturesOf(room),
+		seatsOf(room),
+		vote && [vote.nominator, vote.nominee]
+	]);
 }

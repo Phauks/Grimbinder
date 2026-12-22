@@ -8,15 +8,15 @@ import { describe, expect, it } from 'vitest';
 import {
 	collectionScriptKey,
 	collectionScripts,
-	loadGameData,
 	loadScript,
 	SCRIPT_COLLECTIONS
 } from '#lib/core/data/index.ts';
+import { loadGameData } from '#lib/core/data/game-data.ts';
 import { NIGHT_MARKERS } from '#lib/core/data/types.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BUNDLED_TESTS } from './item-tests/bundled.ts';
+import { BOARD_TESTS } from './item-tests/bundled.ts';
 
 const nothing = loadGameData({
 	roles: [],
@@ -63,7 +63,7 @@ describe('with no official characters', () => {
 		}
 	);
 
-	for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
+	for (const [path, json] of Object.entries(BOARD_TESTS)) {
 		if (!path.includes('/data/ruleset/')) continue;
 		const { file } = parseItemTests(json);
 		it.each(file!.tests.filter((t) => !t.waits).map((t) => [t.name, t] as const))(

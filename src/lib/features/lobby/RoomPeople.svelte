@@ -1,0 +1,64 @@
+<script lang="ts">
+	import { roomImagePath } from '#lib/core/sync/room-images.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import PeopleList, { type Person } from '#lib/features/room/PeopleList.svelte';
+	import type { RoomBefore } from './room-before.svelte.ts';
+
+	/**
+	 * The people in the Room, in the pane's Players view: your own name with a pencil, and on
+	 * the device that runs the room a ⋯ beside everyone else, with Make Storyteller first.
+	 */
+	interface Props {
+		room: RoomBefore;
+		/** Opens this phone's name. */
+		onRename: () => void;
+	}
+	let { room, onRename }: Props = $props();
+
+	let chosen = $state.raw<Person>();
+	let making = $state(false);
+
+	const people = $derived(
+		room.people.map(({ id, name, avatar, picture }): Person => ({
+			id,
+			name,
+			phone: 'here',
+			avatar,
+			picture: picture && room.code ? roomImagePath(room.code, picture) : undefined,
+			role:
+				id === room.storyteller
+					? t('room.lobby.storyteller')
+					: id === room.offered
+						? t('room.lobby.asked')
+						: undefined
+		}))
+	);
+</script>
+
+<PeopleList
+	{people}
+	me={room.me}
+	hosting={room.hosting}
+	{onRename}
+	more={(person) => [
+		{
+			value: 'storyteller',
+			icon: 'transfer',
+			label: t('room.lobby.make'),
+			disabled: room.playing || person.id === room.storyteller,
+			onSelect: () => {
+				chosen = person;
+				making = true;
+			}
+		}
+	]}
+	testid="room"
+/>
+
+<ConfirmDialog
+	bind:open={making}
+	title={t('room.lobby.makeTitle', { name: chosen?.name ?? '' })}
+	description={t('room.lobby.makeText', { name: chosen?.name ?? '' })}
+	onConfirm={() => chosen && room.offer(chosen.id)}
+/>

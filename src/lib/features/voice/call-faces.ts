@@ -68,6 +68,13 @@ export function everyoneElse(
 		.sort(storytellerThenName);
 }
 
+/** The room's names without the Storyteller's, for a room that has none (a party game, the Room). */
+export function withoutStoryteller(
+	names: Readonly<Record<string, string>>
+): Record<string, string> {
+	return Object.fromEntries(Object.entries(names).filter(([id]) => id !== STORYTELLER));
+}
+
 function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
 	return (
 		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
@@ -83,6 +90,15 @@ function faceOf(call: FacesOf, id: string): CallFace {
 		...(picture ? { picture } : {}),
 		...(seatId ? { seatId } : {})
 	};
+}
+
+/**
+ * The faces of `ids`, in their order, each there even with nothing arriving from it: the people in
+ * a private talk, who may have both microphone and camera off.
+ */
+export function facesFor(call: FacesOf, ids: readonly string[]): CallFace[] {
+	const arriving = new Map(callFaces(call, false).map((face) => [face.id, face]));
+	return ids.map((id) => arriving.get(id) ?? faceOf(call, id));
 }
 
 /**

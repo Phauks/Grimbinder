@@ -13,6 +13,7 @@ import {
 	newRoom,
 	offeredTransfer,
 	offerTransfer,
+	offerTransferToMember,
 	openTransfer,
 	publish,
 	seat,
@@ -178,23 +179,44 @@ describe('room transfer', () => {
 		const offered = offerTransfer(opened, 'acct-bob', 10);
 		expect(offered.transfer?.offeredTo).toBe('acct-bob');
 		expect(hostView(offered).transfer?.offered).toBe('acct-bob');
-		expect(offeredTransfer(offered, 'acct-bob', 10)).toBe(true);
-		expect(offeredTransfer(offered, 'acct-eve', 10)).toBe(false);
+		expect(offeredTransfer(offered, { accountId: 'acct-bob' }, 10)).toBe(true);
+		expect(offeredTransfer(offered, { accountId: 'acct-eve' }, 10)).toBe(false);
 		// A device signed out is never the friend.
-		expect(offeredTransfer(offered, undefined, 10)).toBe(false);
+		expect(offeredTransfer(offered, {}, 10)).toBe(false);
 		// A later offer replaces the earlier one.
 		const other = offerTransfer(offered, 'acct-cat', 20);
-		expect(offeredTransfer(other, 'acct-bob', 20)).toBe(false);
-		expect(offeredTransfer(other, 'acct-cat', 20)).toBe(true);
+		expect(offeredTransfer(other, { accountId: 'acct-bob' }, 20)).toBe(false);
+		expect(offeredTransfer(other, { accountId: 'acct-cat' }, 20)).toBe(true);
+	});
+
+	// Make Storyteller during a game: someone in the room, signed in or not.
+	it('hands a live transfer to one person in the room, whose place says they are the Storyteller', () => {
+		const lobby = { place: 'online' as const, storyteller: 'm-old' };
+		const opened = openTransfer({ ...room(), lobby }, CODE_HASH, true, 0);
+		const [{ memberId }] = opened.members;
+		const offered = offerTransferToMember(opened, memberId, 10);
+		expect(offeredTransfer(offered, { memberId }, 10)).toBe(true);
+		expect(offeredTransfer(offered, { memberId: 'someone-else' }, 10)).toBe(false);
+		expect(offeredTransfer(offered, {}, 10)).toBe(false);
+		expect(offeredTransfer(offered, { memberId }, TRANSFER_MS)).toBe(false);
+		expect(completeTransfer(offered, OTHER_HASH)).toMatchObject({
+			hostKeyHash: OTHER_HASH,
+			lobby: { place: 'online', storyteller: memberId }
+		});
+		// Taken with a code instead, the room only knows it isn't the old one.
+		expect(completeTransfer(opened, OTHER_HASH).lobby).toEqual({ place: 'online' });
+		// Nobody by that id, or no transfer open: nothing is offered.
+		expect(offerTransferToMember(opened, 'nobody', 10)).toBe(opened);
+		expect(offerTransferToMember(room(), memberId, 10).transfer).toBeUndefined();
 	});
 
 	it('keeps the offer through a switch change, and drops it with a new code or the end', () => {
 		const offered = offerTransfer(openTransfer(room(), CODE_HASH, false, 0), 'acct-bob', 10);
 		expect(openTransfer(offered, CODE_HASH, true, 20).transfer?.offeredTo).toBe('acct-bob');
 		expect(openTransfer(offered, OTHER_HASH, true, 20).transfer?.offeredTo).toBeUndefined();
-		expect(offeredTransfer(closeTransfer(offered), 'acct-bob', 20)).toBe(false);
+		expect(offeredTransfer(closeTransfer(offered), { accountId: 'acct-bob' }, 20)).toBe(false);
 		// It runs out with the transfer, as the code does.
-		expect(offeredTransfer(offered, 'acct-bob', TRANSFER_MS)).toBe(false);
+		expect(offeredTransfer(offered, { accountId: 'acct-bob' }, TRANSFER_MS)).toBe(false);
 	});
 
 	it('offers nothing without a live transfer or an account', () => {

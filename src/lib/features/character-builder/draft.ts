@@ -2,7 +2,8 @@
  * The character on the Character builder, kept on this device so leaving the page loses
  * nothing. Versioned; another version is not read (no migrations, CLAUDE.md).
  */
-import type { CharacterType } from '#lib/core/data/index.ts';
+import type { Character, CharacterType } from '#lib/core/data/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
 import { emptyCharacterFields, type CharacterFields } from '#lib/core/rules/character-builder.ts';
 import { isGivenName, randomCharacterName } from '#lib/core/rules/new-character-name.ts';
@@ -105,3 +106,10 @@ export function isEmptyCharacterDraft(draft: CharacterDraft): boolean {
 
 /** The Character builder form's tabs (M82): the character, its night, its rules. */
 export type CharacterFormTab = 'character' | 'night' | 'rules';
+
+/** A game of one's own a character is being made for, which the app doesn't list as a game. */
+export interface OwnGame {
+	ruleset: Ruleset;
+	/** Its other characters, which this one's rules and setup changes can name. */
+	characters: readonly Character[];
+}

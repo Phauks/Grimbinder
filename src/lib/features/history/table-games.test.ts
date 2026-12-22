@@ -4,6 +4,8 @@ import { electionRules } from '#lib/core/elections/rules.ts';
 import { startCheese, type CheeseGame } from '#lib/core/one-night/cheese-thief.ts';
 import { startOneNight, type OneNightGame } from '#lib/core/one-night/one-night.ts';
 import { startFakeArtist } from '#lib/core/word-games/fake-artist.ts';
+import { nextTurn, startHeadsUp } from '#lib/core/word-games/heads-up.ts';
+import { startSoundsFishy } from '#lib/core/word-games/sounds-fishy.ts';
 import { lastGuess, startImposter, voted } from '#lib/core/word-games/imposter.ts';
 import { startInsider } from '#lib/core/word-games/insider.ts';
 import { startSpyfall } from '#lib/core/word-games/spyfall.ts';
@@ -14,6 +16,8 @@ import {
 	cheeseThiefResult,
 	electionResult,
 	fakeArtistResult,
+	headsUpResult,
+	soundsFishyResult,
 	imposterResult,
 	insiderResult,
 	oneNightResult,
@@ -109,6 +113,25 @@ describe('the games played without a board, as History counts them', () => {
 		});
 		expect(ended?.winner).toBe('fake');
 		expect(wonBy(ended?.seats ?? []).sort()).toEqual([fake, master].sort());
+	});
+
+	it('Heads Up!: whoever has the most points wins, on no side', () => {
+		const game = startHeadsUp({ players: ['Alex', 'Bea'], seconds: 60, list: 'movies' });
+		expect(headsUpResult(game)).toBeUndefined();
+		const alex = { ...game, turn: { ...game.turn, words: [{ word: 'Jaws', got: true }] } };
+		const ended = headsUpResult(nextTurn(nextTurn(alex)));
+		expect(ended?.winner).toBeUndefined();
+		expect(wonBy(ended?.seats ?? [])).toEqual([0]);
+	});
+
+	it('Sounds Fishy: the most points wins once everyone has guessed', () => {
+		const game = startSoundsFishy({ players, turns: 1, kind: 'all' }, first);
+		const last = { ...game, points: players.map((_, seat) => (seat === 2 ? 5 : 1)) };
+		const done = { ...last, turn: { ...last.turn, phase: 'done' as const } };
+		expect(soundsFishyResult(done)).toBeUndefined();
+		const ended = soundsFishyResult({ ...done, at: players.length });
+		expect(ended?.winner).toBeUndefined();
+		expect(wonBy(ended?.seats ?? [])).toEqual([2]);
 	});
 
 	it('One Night: several sides can win at once', () => {

@@ -168,6 +168,11 @@ export const ICON_SLOTS = {
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
 	connector: { label: 'Connector', choices: ['ph:plugs-connected'] },
+	/** Reporting a Workshop item, review or issue to the admins; `report` is a problem to fix. */
+	flag: { label: 'Report to the admins', choices: ['ph:flag', 'ph:warning'] },
+	/** A Workshop item's reviews: it is recommended, or not (Trevor, 2026-12-18). */
+	recommend: { label: 'Recommend', choices: ['ph:thumbs-up'] },
+	notRecommend: { label: 'Do not recommend', choices: ['ph:thumbs-down'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
 	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
@@ -280,6 +285,8 @@ export const ICON_SLOTS = {
 	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
 	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
 	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
+	/** The room before a game, where people gather (Trevor, 2026-12-22). */
+	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

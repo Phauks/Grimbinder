@@ -14,6 +14,8 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { roomHost } from './host.svelte.ts';
 	import { removeFromRoom } from './host-seating.ts';
+	import { roomTransfer } from './room-transfer.svelte.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { playersDialog } from './players-dialog.svelte.ts';
 	import PlayerDisc, { type Phone } from './PlayerDisc.svelte';
 	import RemovedPlayers from './RemovedPlayers.svelte';
@@ -26,6 +28,7 @@
 	import { tablePlayers, tableSpectators, type TableEntry } from './table-entries.ts';
 	import ShowRolesButton from './ShowRolesButton.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TalksSection from '#lib/features/voice/talks/TalksSection.svelte';
 	import CallModerationMenu from '#lib/features/voice/moderation/CallModerationMenu.svelte';
 	import CallOutList from '#lib/features/voice/moderation/CallOutList.svelte';
 	import CameraReports from '#lib/features/voice/moderation/CameraReports.svelte';
@@ -127,6 +130,15 @@
 		removeFromRoom(host, game, removing.memberId);
 	}
 
+	// ── Make Storyteller: the room and its game go to their phone once they accept there ──
+	let making = $state<{ memberId: string; name: PlayerName }>();
+	let confirmMake = $state(false);
+	async function make() {
+		if (!making) return;
+		const sent = await roomTransfer().handTo(making.memberId);
+		toast(sent ? t('room.lobby.askedThem') : t('room.transfer.failed'));
+	}
+
 	const viewOnly = $derived(game.viewOnly);
 </script>
 
@@ -204,6 +216,8 @@
 			</ul>
 		{/if}
 	</Collapsible>
+	<!-- Private talks (Trevor, 2026-12-22): kept in place, empty, while the call is on. -->
+	{#if call?.on}<TalksSection {call} />{/if}
 	<!-- Spectators (Trevor, 2026-11-03): phones with no seat. Whether they may message is in
 	     Game settings (Trevor, 2026-11-16). -->
 	<Collapsible
@@ -286,6 +300,21 @@
 				name={entry.name}
 				disabled={viewOnly}
 			/>{/if}
+		<!-- Hands them the game to run (Trevor, 2026-12-22: "someone can become" the Storyteller);
+		     their phone asks them first. -->
+		{#if entry.member && host.code && !viewOnly}
+			{@const memberId = entry.member.memberId}
+			{@const name = entry.name}
+			<Button
+				icon="transfer"
+				data-testid="make-storyteller"
+				disabled={!host.isHere(memberId)}
+				onclick={() => {
+					making = { memberId, name };
+					confirmMake = true;
+				}}>{t('room.lobby.make')}</Button
+			>
+		{/if}
 		<!-- Their messages and reported picture are in their chat with the Storyteller (Trevor,
 		     2026-12-17: chat takes over messaging, "Yes, as a two-way chat"). -->
 		{#if entry.inboxId && host.code}
@@ -318,6 +347,14 @@
 		{run}
 	/>{/if}
 
+<ConfirmDialog
+	bind:open={confirmMake}
+	title={t('room.lobby.make')}
+	description={t('room.lobby.makeInGame')}
+	onConfirm={() => void make()}
+>
+	{#if making}<PlayerBadge name={making.name} />{/if}
+</ConfirmDialog>
 <ConfirmDialog
 	bind:open={confirmRemove}
 	title={t('room.players.removeConfirm')}

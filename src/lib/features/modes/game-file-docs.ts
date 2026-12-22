@@ -4,20 +4,20 @@
  * downloaded (kept-files.ts), and beside it the item's own tests file (M100), as a Workshop
  * version keeps them.
  */
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import type { GameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 import { gameModeById, specialRuleById } from '#lib/core/modes/index.ts';
 import {
-	readGameFile,
+	readAnyGameFile,
 	readGameModeFile,
 	readSpecialRuleFile,
 	stampRevision
 } from '#lib/core/modes/kept-files.ts';
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
+import { isBuiltInGame } from './custom-games.svelte.ts';
 import type { TestsById } from './item-tests.svelte.ts';
 
 export type Item = (
-	| { type: 'game'; file: GameFile }
+	| { type: 'game'; file: AnyGameFile }
 	| { type: 'mode'; file: GameMode }
 	| { type: 'rule'; file: SpecialRule }
 ) & {
@@ -26,7 +26,7 @@ export type Item = (
 };
 
 export interface Lists {
-	games: readonly GameFile[];
+	games: readonly AnyGameFile[];
 	modes: readonly GameMode[];
 	rules: readonly SpecialRule[];
 	/** Their tests files, by item id. */
@@ -60,8 +60,8 @@ function fileIn(body: unknown): Item | undefined {
 	const { type, file } = body as { type?: unknown; file?: unknown };
 	switch (type) {
 		case 'game': {
-			const read = readGameFile(file);
-			return read.ok && !rulesetById(read.game.id) ? { type, file: read.game } : undefined;
+			const read = readAnyGameFile(file);
+			return read.ok && !isBuiltInGame(read.game.id) ? { type, file: read.game } : undefined;
 		}
 		case 'mode': {
 			const read = readGameModeFile(file);

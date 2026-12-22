@@ -7,7 +7,7 @@ import { endedGames, parseEndedGame } from '#lib/features/board/device-notes.ts'
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { lastGame } from '#lib/features/game/last-game.svelte.ts';
-import { deviceGameStore } from '#lib/features/game/session.svelte.ts';
+import { deviceGameStore } from '#lib/features/game/game-store.ts';
 import { isSideGame } from '#lib/features/game/side-games.ts';
 import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { recapShares } from '#lib/features/history/recap-share.ts';

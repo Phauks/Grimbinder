@@ -1,4 +1,4 @@
-import { TEAM_COLORS, TEAM_TEXT } from './team-colors.ts';
+import { TEAM_COLORS, TEAM_TEXT } from '#lib/core/themes/team-colors.ts';
 
 /**
  * Colours for files the app saves to read or print outside it (a game recap): dark ink on

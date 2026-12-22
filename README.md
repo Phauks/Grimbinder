@@ -2,8 +2,6 @@
 
 A touch-first Storyteller grimoire for Blood on the Clocktower, written in TypeScript and Svelte 5 and hosted on Cloudflare Workers. It is a clean-room rewrite inspired by Pocket Grimoire; no Pocket Grimoire code is used.
 
-Private project: not for public distribution until The Pandemonium Institute has granted permission.
-
 ## Stack
 
 - SvelteKit 3 + Svelte 5 (runes) + TypeScript 6, built with `@sveltejs/adapter-static` as a client-rendered SPA.
@@ -51,9 +49,9 @@ If Chromium is already installed somewhere (for example a sandbox), set `PLAYWRI
 
 ## Rules tests
 
-A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf and Mafia keep theirs beside the game's file (`<game>.tests.json`).
+A game's own tests are data beside it, so a Workshop item carries its tests with it (M100). Every official character has `src/lib/core/data/rules/<characterId>.tests.json` beside its rules block, based on the [BotC wiki](https://wiki.bloodontheclocktower.com) (the rules authority); a jinx's tests carry `"jinx": "<other id>"` in the file of the character whose rules hold the jinx. Werewolf, Mafia, Secret Hitler and Avalon keep theirs beside the game's file (`<game>.tests.json`).
 
-A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A test still to be written carries `waits` with the reason.
+A test names its `source` (the wiki page) and `quote` (the wiki text it encodes, word for word; tests never show in the app), sets a `cast`, runs `steps` (deaths, reminders, nominations, votes, or any engine command with `do`), then checks answers from the probes in `src/lib/core/item-tests/probes/` (one file per engine question, named after the engine function). The format is in `src/lib/core/item-tests/format.ts`. A question no probe asks yet is a new probe file. A game of elections has steps and probes of its own, in `src/lib/core/item-tests/elections.ts`. A test still to be written carries `waits` with the reason.
 
 `src/lib/core/testing/item-tests/bundled.test.ts` runs every tests file in the `rules` Vitest project, and the parity run (`npm run check:parity`) runs them again with every official character loaded as custom character data. What each character's committed data says is pinned once in `src/lib/core/data/official-pin.test.ts`.
 
@@ -78,6 +76,7 @@ Joins count against the room join limit (60 a minute per address, `wrangler.json
 Cloudflare [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) builds and deploys straight from this repository, so there is no deploy workflow or API token in GitHub:
 
 - `main` is the one branch (Trevor, 2026-12-18): every change lands on it through a pull request, and every push to it deploys production. The `grim-games` Worker's build command is `if [ "$WORKERS_CI_BRANCH" = main ]; then npm run build; else echo "Skipped: only main builds"; fi` and its deploy command `npx wrangler deploy`;
+- the end of each of those builds puts its app files in the `grim-games-build-files` bucket (`scripts/keep-build-files.ts`), so the old version and the new can hand out each other's while the deploy arrives (`worker/kept-build-files.ts`);
 - the shared data Worker `grim-games-data` deploys from `main` too, with `npx wrangler deploy -c wrangler.data.jsonc`;
 - other branches build and deploy nothing. The `previews` block in `wrangler.jsonc` is kept for a [Worker Preview](https://developers.cloudflare.com/workers/previews/) made by hand (`npx wrangler preview`), which gets its own URL and its own Durable Object storage on the same Worker.
 
@@ -123,10 +122,10 @@ Every page footer shows the version, commit, branch, channel (`production`, `pre
 
 `npm run sync:data` refreshes it from a shallow git checkout of botc-release `main` (`-- --ref <sha>` pins a commit, `-- --source <dir>` uses a local checkout). It validates everything with the parsers in `src/lib/core/data` first and fails without writing if TPI's format has changed. With no upstream change it leaves no diff. The `Data sync` workflow runs it every Monday and opens or updates a pull request when something changed; `src/lib/core/data/tpi-data.test.ts` pins the expected counts, so update it after reviewing the change.
 
-In code, load the files with `loadGameData` from `#lib/core/data/index.ts`; it maps TPI's `team` field to our character `type`.
+In code, load the files with `loadGameData` from `#lib/core/data/game-data.ts`; it maps TPI's `team` field to our character `type`.
 
 ## Data and acknowledgements
 
-Character data, icons and edition logos come from The Pandemonium Institute's [botc-release](https://github.com/ThePandemoniumInstitute/botc-release) under its Community Created Content policy. Rules references link to the [official wiki](https://wiki.bloodontheclocktower.com), which is fetched live and never bundled.
+Character data, icons and edition logos come from The Pandemonium Institute's [botc-release](https://github.com/ThePandemoniumInstitute/botc-release) under its Community Created Content policy. The app never fetches, shows or links the BotC wiki: its rules terms are its own bundled rulebook (the `rulebook` part of `src/lib/core/data/ruleset/botc.json`), in our own words. The wiki is only the rules authority the tests cite.
 
 The Midnight Saloon is not affiliated with The Pandemonium Institute. Blood on the Clocktower is a trademark of Steven Medway and The Pandemonium Institute.

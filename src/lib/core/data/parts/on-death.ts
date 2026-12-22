@@ -31,7 +31,7 @@ export const onDeath = partWords(
 		by: {
 			label: 'Set off by',
 			names: {
-				demon: 'The Demon’s kill',
+				demon: 'The {demon_one}’s kill',
 				other: 'Another ability’s kill',
 				any: 'Any kill'
 			}

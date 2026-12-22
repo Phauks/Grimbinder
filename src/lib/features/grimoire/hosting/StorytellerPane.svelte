@@ -20,6 +20,7 @@
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
+	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
@@ -40,7 +41,7 @@
 		run?: (command: Command) => boolean;
 		/** The Day's contents, from the board. */
 		day: Snippet;
-		/** The Night's contents, from the board; a spectator's pane has none. */
+		/** The Night's contents, from the board; none for a spectator, or a game with no nights. */
 		night?: Snippet;
 		/** The Demon's bluffs; none in a mode without them (Sushi Buffet, Whale Buffet). */
 		bluffs?: Snippet;
@@ -74,9 +75,9 @@
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
 
-	const faces: Record<PaneView, { label: string; icon: IconSlot }> = {
-		day: { label: t('room.pane.day'), icon: 'day' },
-		night: { label: t('room.pane.night'), icon: 'night' },
+	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
+		day: { label: phaseTab('day'), icon: 'day' },
+		night: { label: phaseTab('night'), icon: 'night' },
 		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
@@ -87,7 +88,7 @@
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		history: { label: t('room.pane.history'), icon: 'history' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
-	};
+	});
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
 	const subjects = $derived(paneSubjects(watching, waiting));

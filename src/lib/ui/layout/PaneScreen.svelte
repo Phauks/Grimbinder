@@ -57,6 +57,12 @@
 		barMiddle?: Snippet;
 		/** Names its parts for tests: `<testid>-bar` and `<testid>-over`. */
 		testid?: string;
+		/**
+		 * A strip across the whole screen's foot, whatever fills it above: on a phone over the
+		 * bar, so it stays on every tab (a call's captions). It gives its own height, which the
+		 * board and the pane give up; hidden, in place, while `locked`.
+		 */
+		foot?: Snippet;
 		pane: Snippet;
 		children: Snippet;
 	}
@@ -75,6 +81,7 @@
 		wide = false,
 		barMiddle,
 		testid = 'pane',
+		foot,
 		pane,
 		children
 	}: Props = $props();
@@ -82,6 +89,7 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	let barHeight = $state(0);
+	const low = $derived(!placement || foot ? `${barHeight}px` : undefined);
 	let screen = $state<HTMLElement>();
 
 	/**
@@ -106,15 +114,20 @@
 	class="pane-screen"
 	bind:this={screen}
 	data-phone={!placement || undefined}
+	data-foot={!!foot || undefined}
 	data-edge={edge || undefined}
 	style:--screen-room={room}
-	style:--bar-height={placement ? undefined : `${barHeight}px`}
-	style:--beside-bottom={placement ? undefined : `${barHeight}px`}
+	style:--bar-height={low}
+	style:--beside-bottom={low}
 	style:--over-top={overTop}
 >
 	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
-		<BesidePane {placement} {label} {room} solid pane={placement && !wide ? pane : undefined}
-			>{@render children()}</BesidePane
+		<BesidePane
+			{placement}
+			{label}
+			room={placement && foot ? 'var(--room-above)' : room}
+			solid
+			pane={placement && !wide ? pane : undefined}>{@render children()}</BesidePane
 		>
 	</div>
 	{#if over}
@@ -122,16 +135,23 @@
 			{@render pane()}
 		</section>
 	{/if}
-	{#if !placement}
-		<div class="bar" data-testid="{testid}-bar" bind:offsetHeight={barHeight} inert={locked}>
-			<Tabs
-				bind:value={() => value, (chosen) => onChoose(chosen)}
-				{tabs}
-				{label}
-				placement="bottom"
-				middle={barMiddle}
-				dense={!!barMiddle}
-			/>
+	{#if !placement || foot}
+		<div class="bar" bind:offsetHeight={barHeight}>
+			{#if foot}<div class="foot" inert={locked} data-locked={locked || undefined}>
+					{@render foot()}
+				</div>{/if}
+			{#if !placement}
+				<div data-testid="{testid}-bar" inert={locked}>
+					<Tabs
+						bind:value={() => value, (chosen) => onChoose(chosen)}
+						{tabs}
+						{label}
+						placement="bottom"
+						middle={barMiddle}
+						dense={!!barMiddle}
+					/>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -147,7 +167,8 @@
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))
 		);
 	}
-	.pane-screen[data-phone] > .content {
+	/* A strip at the foot takes its height from a board beside the pane too. */
+	:is(.pane-screen[data-phone], .pane-screen[data-foot]) > .content {
 		--panel-room: var(--room-above);
 	}
 	.content[data-scroll] {
@@ -175,8 +196,17 @@
 		z-index: var(--z-raised);
 		--page-gutter: 0rem;
 	}
+	/* Showing the board to someone: what was said isn't theirs to read. */
+	.foot[data-locked] {
+		visibility: hidden;
+	}
+	/* Beside, nothing is under the strip, so it keeps clear of the safe area itself. */
+	.pane-screen:not([data-phone]) > .bar {
+		background: var(--surface);
+		padding-bottom: var(--edge-inset, 0rem);
+	}
 	/* Held to the bottom of whatever scrolls, should what is above it run taller than the room. */
-	.pane-screen[data-phone] > .bar {
+	.pane-screen > .bar {
 		position: sticky;
 		bottom: 0;
 	}

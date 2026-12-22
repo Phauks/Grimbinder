@@ -2,6 +2,7 @@
  * The Storyteller's side of a vote on a nomination: opens it in the room, sends the count round
  * the table and records who voted in the game. The room holds the hands (`RoomHost.nominationVote`).
  */
+import { untrack } from 'svelte';
 import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
 import { phoneVote } from '#lib/core/sync/phone-vote.ts';
 import { countedHands, voteCounted, type ClientMessage } from '#lib/core/sync/room.ts';
@@ -15,6 +16,11 @@ import type { DialPress } from './vote-clock.ts';
 /** How long the clock hand rests on each player. */
 const STEP_MS = 1000;
 
+interface Pair {
+	nominator: SeatId;
+	nominee: SeatId;
+}
+
 interface Context {
 	grimoire: Grimoire;
 	characters: CharacterLookup;
@@ -24,13 +30,25 @@ export class NominationCount {
 	readonly #context: () => Context;
 	/** The count is going round by itself. */
 	running = $state(false);
+	/** The last vote a player's own nomination opened that was recorded here. */
+	#heard: string | undefined;
 	#timer: ReturnType<typeof setInterval> | undefined;
 
-	constructor(context: () => Context) {
+	/** `onNominated`: a player's own nomination was just recorded, for what it sets off. */
+	constructor(context: () => Context, onNominated: (pair: Pair) => void) {
 		this.#context = context;
-		// A nomination taken back, or a day that is over, takes its vote with it.
 		$effect(() => {
-			if (this.vote && !this.#entry) this.close();
+			const { vote } = this;
+			if (!vote || this.#entry) return;
+			// Heard once from a player's phone, so it goes in the day's log here. Otherwise a
+			// nomination taken back, or a day that is over, takes its vote with it.
+			if (!vote.byPlayer || this.#heard === vote.voteId) return this.close();
+			this.#heard = vote.voteId;
+			const pair = { nominator: vote.nominator, nominee: vote.nominee };
+			untrack(() => {
+				if (this.#context().grimoire.run({ type: 'Nominate', ...pair })) onNominated(pair);
+				else this.close();
+			});
 		});
 		$effect(() => () => this.pause());
 	}
@@ -69,7 +87,7 @@ export class NominationCount {
 	}
 
 	/** Opens the vote on a nomination just recorded. False when the room can't be reached. */
-	open(pair: { nominator: SeatId; nominee: SeatId }): boolean {
+	open(pair: Pair): boolean {
 		const { grimoire, characters } = this.#context();
 		const { seats } = tableState(roomHost(), grimoire.game, characters);
 		const vote = phoneVote(grimoire.game, seats, pair.nominee, characters);

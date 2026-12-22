@@ -1,0 +1,57 @@
+<script lang="ts">
+	import type { WorkshopPage } from '#lib/core/workshop/workshop.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import { reviewSummary } from './workshop-text.ts';
+
+	/**
+	 * What people think of an item, and saying so yourself, apart from Download and Play
+	 * (Trevor, 2026-12-18): its reviews and favourites, then Review, Favourite and New issue.
+	 */
+	interface Props {
+		page: WorkshopPage;
+		onReview: () => void;
+		onFavourite: () => void;
+		onIssue: () => void;
+	}
+	let { page, onReview, onFavourite, onIssue }: Props = $props();
+</script>
+
+<PageSection title={t('workshop.feedback')}>
+	<p class="line">
+		{reviewSummary(page.reviews)} ·
+		<span data-testid="workshop-favourites"
+			>{t('workshop.favouriteCount', { count: page.item.favourites })}</span
+		>
+	</p>
+	<div class="buttons">
+		<Button
+			icon={page.reviews.mine ? 'edit' : 'recommend'}
+			disabled={page.mine || page.hidden}
+			onclick={onReview}
+			>{page.reviews.mine ? t('workshop.review.yours') : t('workshop.review.button')}</Button
+		>
+		<Button
+			icon="favourite"
+			aria-pressed={page.favourite}
+			aria-label={page.favourite ? t('workshop.unfavourite') : t('workshop.favourite')}
+			onclick={onFavourite}>{t('workshop.favourite')}</Button
+		>
+		<Button icon="report" disabled={page.hidden} onclick={onIssue}>{t('workshop.issue.new')}</Button
+		>
+	</div>
+</PageSection>
+
+<style>
+	.line {
+		margin: 0 0 var(--space-2);
+		color: var(--on-surface-muted);
+		font-variant-numeric: tabular-nums;
+	}
+	.buttons {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+</style>

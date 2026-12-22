@@ -2,15 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { seatView, startGame, tableView, type ElectionGame } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/elections/rules.ts';
+import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 import ElectionTurn from './ElectionTurn.svelte';
 
 const rules = electionRules('avalon')!;
+const picks = new SeatPicks();
 
 /** What seat 0's phone shows of a game. */
 const shown = (game: ElectionGame) => ({
 	rules,
 	table: tableView(game),
 	mine: seatView(game, 0),
+	picks,
 	onact: () => {}
 });
 

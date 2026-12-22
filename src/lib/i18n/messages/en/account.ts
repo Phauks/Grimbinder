@@ -29,6 +29,8 @@ export const account = {
 	'account.signIn.welcomeBack': 'Welcome back',
 	'account.signIn.createTitle': 'Create your account',
 	'account.signIn.noAccount': 'No account uses this email yet.',
+	'account.signIn.usernameGone':
+		'Someone just took that username. Choose another in Account settings.',
 	'account.signIn.codeTitle': 'Check your email',
 	'account.signIn.passwordTitle': 'Enter your password',
 	'account.signIn.usePassword': 'Use my password',

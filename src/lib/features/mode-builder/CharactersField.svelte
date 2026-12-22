@@ -16,8 +16,8 @@
 
 	/**
 	 * A list of character ids in a mode file: the chosen characters as badges, and the shared
-	 * character picker over the characters of the file's game to change them (Blood on the
-	 * Clocktower's when the file is a game of its own).
+	 * character picker over the characters of the file's game to change them: a game of
+	 * its own has the ones it holds (Blood on the Clocktower's until it holds any).
 	 */
 	interface Props {
 		label: string;
@@ -29,8 +29,10 @@
 	let { label, ids, onChange, disabled = false }: Props = $props();
 
 	let data = $state.raw<GameData>();
-	const game = $derived(builderGame() ?? DEFAULT_GAME);
-	const characters = $derived<readonly Character[]>(data ? gameCharacters(game, data) : []);
+	const game = $derived(builderGame());
+	const characters = $derived<readonly Character[]>(
+		game.cast?.length ? game.cast : data ? gameCharacters(game.id ?? DEFAULT_GAME, data) : []
+	);
 	const byId = $derived(new Map(characters.map((c) => [c.id, c])));
 	let choosing = $state(false);
 	onMount(() => {

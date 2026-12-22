@@ -10,16 +10,22 @@ import {
 	type ProfileDoc,
 	type SyncChange
 } from '../account-protocol.ts';
+import { signature } from './list-book.ts';
 
 /**
  * A change waiting to reach the account. `baseRev` is the revision it was made on;
  * `queuedAt` orders the outbox, and `changedAt` tells a newer change to the same item apart.
+ * `sent` has the signature of each body already sent for it that the account hasn't answered.
  */
 export interface OutboxEntry extends SyncChange {
 	userId: string;
 	queuedAt: number;
 	changedAt: number;
+	sent?: string[];
 }
+
+/** Bodies remembered as sent: offline, every try adds the newest one. */
+const MAX_SENT = 100;
 
 /**
  * Adds a change for an item that may already be waiting: the newer body (or delete) replaces
@@ -34,7 +40,8 @@ export function collapse(waiting: OutboxEntry | undefined, next: OutboxEntry): O
 		id,
 		changedAt,
 		queuedAt: waiting.queuedAt,
-		baseRev: waiting.baseRev
+		baseRev: waiting.baseRev,
+		...(waiting.sent ? { sent: waiting.sent } : {})
 	};
 	return next.deleted ? { ...base, deleted: true } : { ...base, body: next.body };
 }
@@ -71,6 +78,14 @@ export function onOwnSaves(baseRev: number, own: OwnSaves | undefined): number {
 	return own && baseRev >= own.from && baseRev < own.to ? own.to : baseRev;
 }
 
+/** The entry as it is kept while its request is out, which may arrive though no answer does. */
+export function asSent(entry: OutboxEntry): OutboxEntry {
+	if (entry.deleted) return entry;
+	const sig = signature(entry.body);
+	const before = (entry.sent ?? []).filter((s) => s !== sig);
+	return { ...entry, sent: [...before, sig].slice(-MAX_SENT) };
+}
+
 /** The change as sent to the server. */
 export function toChange({ kind, id, baseRev, body, deleted }: OutboxEntry): SyncChange {
 	return deleted ? { kind, id, baseRev, deleted: true } : { kind, id, baseRev, body };
@@ -82,6 +97,19 @@ export interface Resolution {
 	keep: ProfileDoc;
 	/** A change to queue so this device's work isn't lost, if any. */
 	requeue?: { kind: DocKind; id: string; baseRev: number; body?: unknown; deleted?: boolean };
+}
+
+/**
+ * Settles a conflict with this device's own earlier save, whose answer never came: the page was
+ * left, or the connection dropped, after the account saved it. The newer change goes on top of
+ * it. Undefined when the account's copy isn't one this device sent.
+ */
+export function onOwnEarlierSave(entry: OutboxEntry, server: ProfileDoc): Resolution | undefined {
+	if (server.deleted || !entry.sent?.includes(signature(server.body))) return undefined;
+	const { kind, id, baseRev, ...change } = toChange(entry);
+	void baseRev;
+	if (!entry.deleted && signature(entry.body) === signature(server.body)) return { keep: server };
+	return { keep: server, requeue: { kind, id, baseRev: server.rev, ...change } };
 }
 
 /** How a kind settles both devices changing one item; see `resolveConflict`. */

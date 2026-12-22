@@ -10,7 +10,8 @@ import {
 	type AdminAccountResponse
 } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import { directoryStub, nameStub, userStub } from './account/objects.ts';
-import { deleteAccount, getUser, SUBSCRIPTION_KEPT, type Env } from './account/routes.ts';
+import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
+import { getUser, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 
 /**

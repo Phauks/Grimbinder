@@ -9,10 +9,12 @@
 		CAMERA_VIEWS,
 		FACE_SHAPES,
 		FACE_SIZES,
+		TALK_LOOKS,
 		callSettings,
 		type CameraView,
 		type FaceShape,
-		type FaceSize
+		type FaceSize,
+		type TalkLook
 	} from './call-settings.svelte.ts';
 	import { callTrouble } from './call-state.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -84,6 +86,13 @@
 				label: t(`voice.call.shape.${shape}`)
 			}))}
 			onChange={(shape: FaceShape) => callSettings.update({ shape })}
+		/>
+		<ChoiceGroup
+			label={t('voice.call.talkLook')}
+			layout="joined"
+			value={callSettings.current.talkLook}
+			options={TALK_LOOKS.map((look) => ({ value: look, label: t(`voice.call.talkLook.${look}`) }))}
+			onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
 		/>
 	</div>
 </Popover>

@@ -15,7 +15,7 @@
 		type ScriptLoadResult,
 		type GameData
 	} from '#lib/core/data/index.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import {
@@ -25,7 +25,7 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import TakePhotoButton from '#lib/features/scripts/TakePhotoButton.svelte';
-	import ScriptChooser from '#lib/features/modes/ScriptChooser.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
 		loadScriptChoice,
 		scriptChoiceSource,
@@ -74,6 +74,8 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { sheetTheme } from '#lib/ui/themes/sheet-backgrounds.ts';
+	import { roomHref } from '#lib/features/room/party-route.ts';
+	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
@@ -87,6 +89,7 @@
 	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
+	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
@@ -136,7 +139,10 @@
 		finalGrimoire.open = false;
 	});
 
-	onMount(async () => {
+	/** The character data couldn't be read: the page starts again by itself once it can be. */
+	let dataMissing = $state(false);
+	async function start() {
+		dataMissing = false;
 		try {
 			const [game] = await Promise.all([
 				loadOfficialData(),
@@ -144,13 +150,19 @@
 				restoreScripts()
 			]);
 			data = game;
+			error = undefined;
 			// Restored first, so the shared script ends up current rather than the last one used.
 			await openSharedLink();
 		} catch (e) {
 			// Shown inline below, so only logged.
 			reportError(e, { area: 'play', notify: false });
 			error = errorMessage(e);
+			dataMissing = !officialData.current;
 		}
+	}
+	onMount(() => void start());
+	$effect(() => {
+		if (dataMissing && officialData.current) void untrack(start);
 	});
 
 	// A shared link (/play#c=…, #e=, #bs= or #s=) loads its script through the same checks as
@@ -337,6 +349,12 @@
 		});
 	});
 
+	/** The Room everyone gathers in again once the game is over. */
+	function toRoom() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomHref resolves it
+		if (callRoom) void goto(roomHref(callRoom.code));
+	}
+
 	/**
 	 * Leaving a game, not just a script: a room's, or a players-only town with seats, as Join
 	 * game lists it (Trevor, 2026-11-06). A script only being read keeps the plain question.
@@ -483,6 +501,7 @@
 
 		{#if error}
 			<p role="alert">{t('player.loadFailed', { error })}</p>
+			<Button onclick={() => void start()}>{t('errors.tryAgain')}</Button>
 		{:else}
 			<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
 			{#if join && !joining}
@@ -523,7 +542,11 @@
 				</ul>
 			</PageSection>
 			<!-- Only while choosing: it goes once a script plays. -->
-			<ScriptChooser bind:open={sheetOpen} onpick={chooseFromSheet} />
+			<LazyDialog
+				load={() => import('#lib/features/modes/ScriptChooser.svelte')}
+				bind:open={sheetOpen}
+				onpick={chooseFromSheet}
+			/>
 		{:else if !script}
 			<p class="muted">{t('player.loading')}</p>
 		{:else}
@@ -605,6 +628,10 @@
 				data-testid="local-new-game"
 				onclick={() => (newGameOpen = true)}>{t('player.local.newGame')}</Button
 			>{/if}
+		<!-- The game is over and people gather in the Room for the next one. -->
+		{#if callRoom?.view?.lobby?.open}<Button icon="room" onclick={() => leaveWithoutAsking(toRoom)}
+				>{t('room.lobby.title')}</Button
+			>{/if}
 		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
 			>{t('player.leaveGame')}</Button
 		>
@@ -624,7 +651,7 @@
 		files={callRoom?.ownFiles}
 		art={callRoom?.view?.art}
 	/>{/if}
-{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
+{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} />{/if}
 <CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->

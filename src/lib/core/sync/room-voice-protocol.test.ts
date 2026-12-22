@@ -22,22 +22,23 @@ describe('voice protocol: chat channels', () => {
 });
 
 describe('voice protocol: transcription', () => {
-	it("reads the Storyteller's switch with cleaned names", () => {
-		expect(
-			parseVoiceMessage({ type: 'voice-transcribe', on: true, words: [' Imp ', 'Imp', 3, 'Chef'] })
-		).toEqual({ type: 'voice-transcribe', on: true, words: ['Imp', 'Chef'] });
-		expect(parseVoiceMessage({ type: 'voice-transcribe', on: false })).toEqual({
-			type: 'voice-transcribe',
-			on: false
+	it("reads the game's names cleaned, from the Storyteller alone", () => {
+		const words = parseVoiceMessage({
+			type: 'voice-caption-words',
+			words: [' Imp ', 'Imp', 3, 'Chef']
 		});
-		expect(parseVoiceMessage({ type: 'voice-transcribe', on: 'yes' })).toBeNull();
+		expect(words).toEqual({ type: 'voice-caption-words', words: ['Imp', 'Chef'] });
+		expect(storytellerOnly(words!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-caption-words' })).toBeNull();
 	});
 
-	it('lets anyone opt in for their own voice, but only the Storyteller turn it on', () => {
-		const me = parseVoiceMessage({ type: 'voice-transcribe-me', on: true });
-		expect(me).toEqual({ type: 'voice-transcribe-me', on: true });
-		expect(storytellerOnly(me!)).toBe(false);
-		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
+	it('lets anyone read captions, and caption their own voice', () => {
+		for (const type of ['voice-captions', 'voice-transcribe-me']) {
+			const message = parseVoiceMessage({ type, on: true });
+			expect(message).toEqual({ type, on: true });
+			expect(storytellerOnly(message!)).toBe(false);
+			expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
+		}
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
@@ -107,6 +108,8 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 			night: { ...DEFAULT_COMMUNICATION.night, video: 'all' }
 		};
 		expect(parseVoiceMessage({ type: 'voice-communication', rules: odd })).toBeNull();
+		const whisper = { ...DEFAULT_COMMUNICATION, talksNight: 'whisper' };
+		expect(parseVoiceMessage({ type: 'voice-communication', rules: whisper })).toBeNull();
 	});
 
 	it('carries a game whose dead may not speak, and only that', () => {

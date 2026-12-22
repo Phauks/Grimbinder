@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { clippedBands } from './type-bands.ts';
 import { toBoard, chooseScript } from './new-game.ts';
+import { openStep } from './bag-steps.ts';
 
 // A character type's heading is a band that reaches out into the gutter (Collapsible), so a
 // box that clips sideways with no room round it cut the band's ends off. Trevor (2026-11-01),
@@ -16,6 +17,7 @@ test("a character type's band is shown whole wherever characters are listed by t
 
 	// Character selection.
 	await expect(page).toHaveURL(/\/setup$/);
+	await openStep(page, 'Characters');
 	await page.getByRole('button', { name: 'Townsfolk', exact: true }).scrollIntoViewIfNeeded();
 	expect(await clippedBands(page)).toEqual([]);
 	await toBoard(page);

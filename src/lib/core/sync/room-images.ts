@@ -24,6 +24,16 @@ export function roomImagePath(code: string, hash: string): string {
 	return `/api/room/${code}/image/${hash}`;
 }
 
+/** Where each person's picture loads from, by who they are; none outside a room. */
+export function roomImagePaths(
+	code: string | undefined,
+	hashes: Readonly<Record<string, string>> = {}
+): Record<string, string> {
+	return Object.fromEntries(
+		Object.entries(hashes).map(([who, hash]) => [who, code ? roomImagePath(code, hash) : ''])
+	);
+}
+
 /** The room code and picture a path names, or undefined for any other path. */
 export function parseRoomImagePath(pathname: string): { code: string; hash: string } | undefined {
 	const match = pathname.match(/^\/api\/room\/([^/]+)\/image\/([0-9a-f]{64})$/);

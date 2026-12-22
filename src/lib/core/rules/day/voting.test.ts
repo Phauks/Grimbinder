@@ -181,8 +181,8 @@ describe('seatsBehind', () => {
 			{ type: 'SpendGhostVote', seatId: seats[2] }
 		).game;
 		expect(seatsBehind(g, 'alive', ctx.characters)).toEqual(seats);
-		expect(seatsBehind(g, 'good', ctx.characters)).toEqual([]);
-		expect(seatsBehind(g, 'evil', ctx.characters)).toEqual([seats[0], seats[3]]);
+		expect(seatsBehind(g, 'team:good', ctx.characters)).toEqual([]);
+		expect(seatsBehind(g, 'team:evil', ctx.characters)).toEqual([seats[0], seats[3]]);
 		expect(seatsBehind(g, 'ghostVotes', ctx.characters)).toEqual([seats[1], seats[2]]);
 		const total = (count: DayCount) =>
 			seatsBehind(g, count, ctx.characters).reduce(
@@ -191,8 +191,8 @@ describe('seatsBehind', () => {
 			);
 		const teams = livingByTeam(g);
 		expect(total('alive')).toBe(teams.alive);
-		expect(total('good')).toBe(teams.good);
-		expect(total('evil')).toBe(teams.evil);
+		expect(total('team:good')).toBe(teams.good);
+		expect(total('team:evil')).toBe(teams.evil);
 		expect(total('ghostVotes')).toBe(ghostVotesLeft(g, ctx.characters));
 	});
 });

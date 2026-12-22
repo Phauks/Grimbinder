@@ -7,7 +7,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { GAME_MODE_REVISION } from '#lib/core/modes/guide-fields.ts';
-import { readGameFile, readGameModeFile, readSpecialRuleFile } from '#lib/core/modes/kept-files.ts';
+import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
+import {
+	readAnyGameFile,
+	readGameFile,
+	readGameModeFile,
+	readSpecialRuleFile
+} from '#lib/core/modes/kept-files.ts';
 import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
 import { docIdFor } from '#lib/features/account/sync/doc-id.ts';
 import { docId, fromBody, items as listed, toBody, type Item } from './game-file-docs.ts';
@@ -51,6 +57,13 @@ describe('game files as account documents', () => {
 		const body = JSON.parse(JSON.stringify(toBody(item)));
 		expect(body.file.revision).toBe(GAME_MODE_REVISION);
 		expect(fromBody(body, {})).toEqual(item);
+	});
+
+	it('reads a game of elections back too, and never one that takes the app’s own id', () => {
+		const file = ok(readAnyGameFile(electionFileValue())).game;
+		const item: Item = { type: 'game', file };
+		expect(fromBody(JSON.parse(JSON.stringify(toBody(item))), {})).toEqual(item);
+		expect(fromBody({ type: 'game', file: electionFileValue('avalon') }, {})).toBeUndefined();
 	});
 
 	it('carries an item’s own tests, and says so when it has none', () => {

@@ -23,21 +23,13 @@
 </script>
 
 {#if shown}
-	<p class="who"><PlayerBadge {name} /></p>
 	{@render children()}
 {:else}
 	<p class="lead">{t('word-games.passTo')}</p>
 	<p class="who"><PlayerBadge {name} /></p>
-	<div class="cover"></div>
 	<div class="actions">
 		<Button variant="accent" onclick={() => (shownFor = turn)} data-testid="show-turn"
 			>{showLabel}</Button
 		>
 	</div>
 {/if}
-
-<style>
-	.cover {
-		flex: 1;
-	}
-</style>
