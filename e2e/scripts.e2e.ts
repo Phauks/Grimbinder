@@ -419,6 +419,8 @@ test('a link the browser may not read explains how to paste instead', async ({ p
 	const load = dialog.getByRole('button', { name: 'Confirm' });
 	await dialog.getByLabel('Link to the JSON').fill('https://scripts.example/blocked.json');
 	await expect(dialog.getByRole('button', { name: 'Open link' })).toBeDisabled();
+	// The app's own font is in, or the buttons change width as it arrives.
+	await page.evaluate(() => document.fonts.ready);
 	const before = await load.boundingBox();
 	await load.tap();
 	await expect(dialog).toContainText('use Paste');
