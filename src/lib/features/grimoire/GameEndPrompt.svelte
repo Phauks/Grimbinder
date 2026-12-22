@@ -1,6 +1,6 @@
 <script lang="ts">
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
-	import { teamWinsText } from '#lib/features/reference/game-words.svelte.ts';
+	import { teamWinsText, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import { untrack } from 'svelte';
@@ -199,7 +199,7 @@
 			{:else if h.rule === 'marked-alive'}
 				Good can't win while {@render seat(h.seats[0])} and {@render seat(h.seats[1])} live.
 			{:else if h.rule === 'becomes-demon'}
-				{@render seat(h.seats[0])} may become the Demon.
+				{@render seat(h.seats[0])} may become the {typeLabel('demon')}.
 			{:else if h.rule === 'extra-day'}
 				{@render seat(h.seats[0])}: play for 1 more day.
 			{:else if h.rule === 'jinx-night'}
@@ -207,7 +207,7 @@
 				If all 3 choose to live, evil wins; otherwise good wins.
 			{:else if h.rule === 'death-passes'}
 				{@render character(h.characterId)}: {#each h.seats as id (id)}{@render seat(id)}{/each} may become
-				the Demon.
+				the {typeLabel('demon')}.
 			{:else}
 				{@render seat(h.seats[0])} is drunk, poisoned or has no ability.
 			{/if}
@@ -253,9 +253,9 @@
 					{:else if end.rule === 'cult-joined'}
 						{@render seat(end.seats[0])}: every living good player joined.
 					{:else if end.rule === 'dead-without-demon' && end.day !== undefined && end.characterId}
-						{@render character(end.characterId)}: no Demon made by night {end.day}.
+						{@render character(end.characterId)}: no {typeLabel('demon')} made by night {end.day}.
 					{:else if end.rule === 'dead-without-demon'}
-						{#each end.seats as id (id)}{@render seat(id)}{/each} dead with no Demon.
+						{#each end.seats as id (id)}{@render seat(id)}{/each} dead with no {typeLabel('demon')}.
 					{:else if end.rule === 'used-on-loses'}
 						{@render seat(end.seats[1])} used it on {@render seat(end.seats[0])}.
 					{:else if end.rule === 'executed-with-token'}
@@ -263,7 +263,9 @@
 					{:else if end.rule === 'alignment-alive'}
 						Only {#each end.seats as id (id)}{@render seat(id)}{/each} left alive on their team.
 					{:else if end.rule === 'guesses-evil-team'}
-						{@render seat(end.seats[0])} guessed every Demon and Minion.
+						{@render seat(end.seats[0])} guessed every {typeLabel('demon')} and {typeLabel(
+							'minion'
+						)}.
 					{:else if end.characterId && end.seats.length > 0}
 						{@render character(end.characterId)}: {@render seat(end.seats[0])} executed on day {end.day}.
 					{:else if end.characterId}

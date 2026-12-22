@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
@@ -111,7 +112,7 @@
 
 <ConfirmDialog
 	bind:open={demonOpen}
-	title="Change into the Demon?"
+	title={typeText('Change into the {demon_one}?')}
 	onConfirm={becomeDemon}
 	onCancel={() => (grimoire.demonAsk = undefined)}
 >

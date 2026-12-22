@@ -17,12 +17,9 @@
  */
 import { isObject } from './validate.ts';
 import { cardFile, readCard, type MadeCard } from './info-token-cards.ts';
-import {
-	STANDARD_INFO_TOKENS,
-	type InfoTokenGroup,
-	type StandardInfoToken
-} from './info-tokens.ts';
+import { standardInfoTokens, type InfoTokenGroup, type StandardInfoToken } from './info-tokens.ts';
 import { BOTC } from './ruleset/botc.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
 
 export const INFO_TOKEN_SET_KIND = 'info-tokens';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
@@ -141,11 +138,12 @@ export function infoTokenSetFile(set: InfoTokenSet): Record<string, unknown> {
 }
 
 /**
- * The cards a game has built in: the app's own are Blood on the Clocktower's, as its rulebook
- * and night text name them (`info-tokens.ts`). Every other game's cards come from sets.
+ * The cards a game has built in: the app's own are Blood on the Clocktower's and the main
+ * game's, as their night text names them (`info-tokens.ts`). Every other game's cards come from sets.
  */
 export function builtInInfoTokens(game: string): readonly StandardInfoToken[] {
-	return game === BOTC.id ? STANDARD_INFO_TOKENS : [];
+	const ruleset = [BOTC, MAIN_GAME].find((r) => r.id === game);
+	return ruleset ? standardInfoTokens(ruleset) : [];
 }
 
 /**

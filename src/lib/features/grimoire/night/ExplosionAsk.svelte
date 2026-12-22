@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import { survivorsLackDemon } from '#lib/core/rules/day/explosion.ts';
@@ -94,7 +95,7 @@
 		</ul>
 		<!-- Always there, so a note never moves the buttons (no reflow). -->
 		<p class="note" data-testid="explosion-note">
-			{lives.length} of {ask.survivors} live{#if lacksDemon}; the Demon is not among them{/if}
+			{lives.length} of {ask.survivors} live{#if lacksDemon}; the {typeLabel('demon')} is not among them{/if}
 		</p>
 	{/if}
 </ConfirmDialog>

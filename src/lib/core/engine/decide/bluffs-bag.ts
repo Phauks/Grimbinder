@@ -102,7 +102,7 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 		const seatId = seatOf(game, command.seatId).seatId;
 		const id = trueCharacter(game, seatId, ctx.characters);
 		if (!id || rulesFor(game, id, ctx.characters)?.believesType !== 'demon') {
-			warn('not-a-believer', 'this player does not believe they are the Demon');
+			warn('not-a-believer', 'this player does not believe they are the {demon_one}');
 		}
 		const seats = (ids: readonly SeatId[]) => [
 			...new Set(ids.map((s) => seatOf(game, s).seatId).filter((s) => s !== seatId))
@@ -157,7 +157,10 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 			const shows = seatableCharacter(game, ctx, spec.shows);
 			const grimoire = seatableCharacter(game, ctx, spec.grimoire);
 			if (!command.includeTravellers && grimoire.type === 'traveller') {
-				warn('traveller-in-bag', `${grimoire.name} is a Traveller in a bag without Travellers`);
+				warn(
+					'traveller-in-bag',
+					`${grimoire.name} is {traveller_a} in a bag without {traveller_many}`
+				);
 			}
 			for (const character of [shows, grimoire]) {
 				if (character.type !== 'traveller' && !isOnScript(game.script, character.id)) {

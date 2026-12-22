@@ -22,21 +22,21 @@ export const show = {
 	'show.evil.inPlay': 'In play: replace',
 	// A player who believes they are the Demon (the Lunatic), from the mockup Trevor approved
 	// (2026-10-29).
-	'show.evil.believerTitle': 'Sell the Demon',
+	'show.evil.believerTitle': 'Sell the {demon_one}',
 	'show.evil.as': 'As the',
 	'show.evil.choose': 'Choose',
 	'show.evil.edit': 'Edit',
 	'show.evil.chose': 'chose',
 	'show.evil.decoyChose': 'The decoy chose',
 	'show.evil.add': 'Add {name}',
-	'show.evil.hidden': 'in play: the Demon and Minions don’t learn each other',
+	'show.evil.hidden': 'in play: the {demon_one} and {minion_many} don’t learn each other',
 	// A jinx has the Demon's players learn who is good (the Magician with Legion, L117).
 	'show.evil.good': 'These players are good',
 	'show.evil.groups':
-		'in play: wake the Demon players in separate groups, and leave this player out',
+		'in play: wake the {demon_one} players in separate groups, and leave this player out',
 	// A jinx keeps a Minion beside the Demon from it (the Magician with the Marionette, L119).
 	'show.evil.neighbourHidden':
-		'alive: the Demon doesn’t learn which neighbour is this Minion, so leave them out',
+		'alive: the {demon_one} doesn’t learn which neighbour is this {minion_one}, so leave them out',
 	// Fair-play warnings (FairPlayNotice), in Trevor's own words (2026-10-27).
 	'show.fairPlay.secret':
 		'This is for your eyes only. Please do not screenshot, photograph, or otherwise share this screen in any way that could compromise the integrity of this game.',

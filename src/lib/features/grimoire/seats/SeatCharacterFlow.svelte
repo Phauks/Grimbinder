@@ -10,7 +10,7 @@
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 	import { charactersInPlay, trueCharacter, type SeatId } from '#lib/core/model/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { alignmentLabel, typeText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { barredAbilities, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
@@ -278,7 +278,7 @@
 <Dialog
 	bind:open={alignmentOpen}
 	title="Alignment"
-	description={alignmentFor ? 'Travellers can be good or evil.' : undefined}
+	description={alignmentFor ? typeText('{traveller_many} can be good or evil.') : undefined}
 >
 	{#if alignmentFor}
 		<div class="choices">

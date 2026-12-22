@@ -23,6 +23,7 @@ import {
 import type { PhaseRuns } from '#lib/core/data/ruleset/parts/rounds.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Alignment, Character, CharacterType } from '#lib/core/data/types.ts';
 import {
@@ -116,6 +117,16 @@ export function nightKillerLabel(): string {
 /** One character type's name, in the game's words. */
 export function typeLabel(type: CharacterType): string {
 	return typeWord(active, type).one;
+}
+
+/** One of a character type with its article: "a Demon", "an Outsider". */
+export function typeWithArticle(type: CharacterType): string {
+	return inTypeWords(`{${type}_a}`, active);
+}
+
+/** Text that names character types as `{demon_one}` does, in the game's words (`type-text.ts`). */
+export function typeText(text: string): string {
+	return inTypeWords(text, active);
 }
 
 /** A group of a character type, in the game's words. */

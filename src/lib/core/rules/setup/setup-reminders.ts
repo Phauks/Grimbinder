@@ -12,6 +12,8 @@
  * Tokens already in the grimoire are not suggested again. Placed suggestions are normal
  * reminders (`ApplySetupReminders`), so the Storyteller can move or remove any of them.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import { rulesOf } from '#lib/core/data/rules/index.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
@@ -404,9 +406,12 @@ function unseatedReminders(
 			characterId: r.characterId,
 			label: r.label,
 			text: `Put [${r.label}] on the player who is secretly the ${name}`,
-			reason: byDemon
-				? `The ${name} had no token in the bag: it is a good player next to the Demon`
-				: `The ${name} had no token in the bag: it is one of the players holding a Townsfolk`,
+			reason: inTypeWords(
+				byDemon
+					? `The ${name} had no token in the bag: it is a good player next to the {demon_one}`
+					: `The ${name} had no token in the bag: it is one of the players holding {townsfolk_a}`,
+				rulesetOf(game.script)
+			),
 			choice: `Who is the ${name}`,
 			candidates,
 			timing: 'setup',

@@ -186,7 +186,7 @@ export const LOG_TEMPLATES: readonly Template[] = [
 				: [
 						{
 							blanks: '',
-							parts: [text('The Demon cannot pass to another player.')],
+							parts: [text('The {demon_one} cannot pass to another player.')],
 							holds: (w: RegistrationWorld) => demonCanPass(f, w) === false
 						}
 					]
@@ -246,7 +246,7 @@ export const LOG_TEMPLATES: readonly Template[] = [
 							parts: [
 								text('At least one '),
 								{ type: 'minion' },
-								text(' did not learn who the Demon was at the start.')
+								text(' did not learn who the {demon_one} was at the start.')
 							],
 							holds: () => f.n < 7 || demonHidden(f)
 						}
@@ -294,7 +294,7 @@ export const LOG_TEMPLATES: readonly Template[] = [
 					parts: [
 						text('The '),
 						{ character: id },
-						text(' and the Demon chose different players last night.')
+						text(' and the {demon_one} chose different players last night.')
 					],
 					holds: () => !victims.some((v) => chosen.includes(v))
 				};

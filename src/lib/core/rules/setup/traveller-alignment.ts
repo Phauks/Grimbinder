@@ -4,6 +4,8 @@
  * 2026-10-16). Until it is set, the rules treat it as unknown (`registrationWorlds`), and
  * the night order starts with a step to choose it.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { alignmentOf, isTraveller } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
@@ -33,7 +35,7 @@ export function withTravellerAlignmentStep<T extends NightStep>(
 	const step: NightStep = {
 		id: TRAVELLER_ALIGNMENT_STEP,
 		kind: 'custom',
-		title: 'Traveller alignment',
+		title: inTypeWords('{traveller_one} alignment', rulesetOf(game.script)),
 		afterDawn: false,
 		placement: 'marker',
 		notes: [],
@@ -66,7 +68,7 @@ export function withTravellerJoinsStep<T extends NightStep>(
 	const step: NightStep = {
 		id: TRAVELLER_JOINS_STEP,
 		kind: 'custom',
-		title: 'Travellers not in play',
+		title: inTypeWords('{traveller_many} not in play', rulesetOf(game.script)),
 		afterDawn: false,
 		placement: 'marker',
 		notes: [],

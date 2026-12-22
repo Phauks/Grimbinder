@@ -9,6 +9,10 @@
  * the Demon", "These characters are not in play" and "You are". The remaining entries are
  * the cards Storytellers commonly use; Trevor reviews the list.
  */
+import { MAIN_GAME } from './ruleset/main-game.ts';
+import { inTypeWords } from './ruleset/type-text.ts';
+import type { Ruleset } from './ruleset/types.ts';
+
 /**
  * What the Storyteller fills in each time a card is shown (Trevor, 2026-10-18): words, a
  * number, or one of a set list of answers.
@@ -93,11 +97,11 @@ export const NUMBER_INFO_TOKEN: StandardInfoToken = {
  * table's other cards (did you vote, select a player, are you sure) are an info token set
  * (Trevor, 2026-12-18: info tokens become Workshop items; Wildheart's "Clocktower table cards").
  */
-export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
-	{ id: 'this-is-the-demon', text: 'This is the Demon', source: 'standard', group: 'info' },
+const CARDS: readonly StandardInfoToken[] = [
+	{ id: 'this-is-the-demon', text: 'This is the {demon_one}', source: 'standard', group: 'info' },
 	{
 		id: 'these-are-your-minions',
-		text: 'These are your Minions',
+		text: 'These are your {minion_many}',
 		source: 'standard',
 		group: 'info'
 	},
@@ -199,6 +203,24 @@ export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = [
 	}
 ];
 
+const inWords = new WeakMap<Ruleset, readonly StandardInfoToken[]>();
+
+/** The built-in cards with the types named in the game's own words ("This is the Demon"). */
+export function standardInfoTokens(ruleset: Ruleset): readonly StandardInfoToken[] {
+	let cards = inWords.get(ruleset);
+	if (!cards) {
+		cards = CARDS.map((card) => {
+			const text = inTypeWords(card.text, ruleset);
+			return text === card.text ? card : { ...card, text };
+		});
+		inWords.set(ruleset, cards);
+	}
+	return cards;
+}
+
+/** The built-in cards in the main game's words. */
+export const STANDARD_INFO_TOKENS: readonly StandardInfoToken[] = standardInfoTokens(MAIN_GAME);
+
 /** A card's words for matching: case, spaces and a closing "?" or "." don't count. */
 export const cardWords = (text: string) =>
 	text
@@ -213,12 +235,15 @@ export const cardWords = (text: string) =>
  * them: the Snake Charmer's "Show the *YOU ARE* & Demon tokens". The night step offers
  * these ready to show (Trevor, 2026-10-19).
  */
-export function infoTokensNamedIn(text: string | undefined): InfoToken[] {
+export function infoTokensNamedIn(
+	text: string | undefined,
+	ruleset: Ruleset = MAIN_GAME
+): InfoToken[] {
 	if (!text) return [];
 	const found: InfoToken[] = [];
 	for (const match of text.matchAll(/\*([^*]+)\*/g)) {
 		const words = cardWords(match[1]);
-		const token = STANDARD_INFO_TOKENS.find((t) => cardWords(t.text) === words);
+		const token = standardInfoTokens(ruleset).find((t) => cardWords(t.text) === words);
 		if (token && !found.includes(token)) found.push(token);
 	}
 	return found;

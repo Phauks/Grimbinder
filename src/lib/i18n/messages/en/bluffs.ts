@@ -1,14 +1,14 @@
 /** Demon bluffs: the bluffs sheet and its sets. */
 export const bluffs = {
-	'bluffs.title': 'Demon bluffs',
+	'bluffs.title': '{demon_one} bluffs',
 	'bluffs.setTitle': '{set} bluffs',
 	'bluffs.pickTitle': '{set} · {count}/{max}',
-	'bluffs.set.demon': 'Demon',
+	'bluffs.set.demon': '{demon_one}',
 	'bluffs.set.lunatic': 'Lunatic',
 	'bluffs.set.numbered': 'Set {number}',
 	'bluffs.inPlayReplace': 'In play: replace',
 	'bluffs.alsoInPlay': 'Also in play',
-	'bluffs.inDemonSet': 'Demon bluff',
+	'bluffs.inDemonSet': '{demon_one} bluff',
 	'bluffs.choose': 'Choose',
 	'bluffs.change': 'Change',
 	'bluffs.clearNamed': 'Clear the {set} bluffs',
@@ -21,13 +21,13 @@ export const bluffs = {
 	'bluffs.addSet': 'Add a set',
 	'bluffs.characters': 'Bluff characters',
 	'bluffs.deleteConfirm': 'Delete bluff set?',
-	'bluffs.clearConfirm': 'Clear the Demon bluffs?',
+	'bluffs.clearConfirm': 'Clear the {demon_one} bluffs?',
 	'bluffs.clearSetConfirm': 'Clear the {set} bluffs?',
 	'bluffs.inPlayConfirm': 'Save bluffs that are in play?',
 	'bluffs.inPlaySummary': 'In play: {names}',
 	'bluffs.deleteSummary': '{set}: {names}',
 	'bluffs.notDone': 'Not done',
 	'bluffs.note': 'Note',
-	'bluffs.demo': 'Demon bluffs',
-	'bluffs.demoLunatic': 'Demon bluffs (Lunatic game)'
+	'bluffs.demo': '{demon_one} bluffs',
+	'bluffs.demoLunatic': '{demon_one} bluffs (Lunatic game)'
 } as const;

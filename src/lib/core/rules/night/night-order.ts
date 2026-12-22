@@ -54,7 +54,7 @@ import {
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom, teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
 import {
-	CLOCKTOWER_TEAM_INFO,
+	MAIN_TEAM_INFO,
 	teamInfoStep,
 	teamInfoSteps,
 	teamInfoWords,
@@ -218,7 +218,7 @@ export const MARKER_TEXT: Record<NightMarker, { name: string; first: string; oth
 };
 
 function ownTeamText(id: string): { name: string; first: string; other: string } {
-	const step = teamInfoStep(CLOCKTOWER_TEAM_INFO, id);
+	const step = teamInfoStep(MAIN_TEAM_INFO, id);
 	return { name: step?.name ?? id, first: step?.first ?? '', other: step?.other ?? '' };
 }
 
@@ -487,7 +487,7 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 	const custom = input.customOrder?.length ? input.customOrder : undefined;
 	const customIds = new Set(custom);
 
-	const team = input.teamInfo ?? CLOCKTOWER_TEAM_INFO;
+	const team = input.teamInfo ?? MAIN_TEAM_INFO;
 	const teamIds = team.map((s) => s.id);
 	const markers: string[] = ['dusk'];
 	if (night === 'first') {
@@ -559,11 +559,11 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 		if (!candidate.character) {
 			const marker = candidate.id;
 			const own = teamInfoStep(team, marker);
-			const text = isNightMarker(marker) ? MARKER_TEXT[marker] : own;
+			const text = own ?? (isNightMarker(marker) ? MARKER_TEXT[marker] : undefined);
 			return {
 				id: marker,
 				kind: 'marker',
-				...(own && !isNightMarker(marker) ? { title: own.name } : {}),
+				...(own ? { title: own.name } : {}),
 				...(own ? { team: own.alignment } : {}),
 				reminder: text?.[night],
 				afterDawn,
