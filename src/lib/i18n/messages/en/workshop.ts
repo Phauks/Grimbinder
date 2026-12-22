@@ -143,6 +143,8 @@ export const workshop = {
 	'workshop.mine.title': 'My items',
 	'workshop.mine.signedOut': 'Sign in to see what you published.',
 	'workshop.updates.title': 'Updates',
+	'workshop.updates.autoOne': 'Updated a Workshop item',
+	'workshop.updates.autoMany': 'Updated {count} Workshop items',
 	'workshop.updates.all': 'Update all',
 	'workshop.updates.check': 'Check again',
 	'workshop.updates.line': 'Version {have} to {newest}',

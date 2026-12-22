@@ -109,7 +109,7 @@
 	>
 		{#snippet centre(wide)}
 			{#if round.phase === 'deal' && seeing !== undefined && card}
-				<SecretCard name={name(seeing)}>
+				<SecretCard label={t('word-games.holdToSee', { name: name(seeing) })}>
 					{#if card.imposter}
 						<span class="kind">{t('word-games.youAre')}</span>
 						<strong>{t('word-games.imposter')}</strong>

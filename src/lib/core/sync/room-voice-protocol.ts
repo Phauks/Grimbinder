@@ -132,6 +132,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
+	/** Cameras may be on: on joining, and when a new month's data brings them back. */
+	| { type: 'voice-cameras-on' }
 	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
 	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */

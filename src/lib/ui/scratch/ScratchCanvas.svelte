@@ -20,9 +20,11 @@
 		size: number;
 		/** Shows the size ring in the middle of the pad, while its size slider moves. */
 		preview?: boolean;
+		/** Told of the stroke being drawn as it grows, for someone watching elsewhere. */
+		onlive?: (points: readonly number[]) => void;
 	}
 
-	let { pad, tool, colour, size, preview = false }: Props = $props();
+	let { pad, tool, colour, size, preview = false, onlive }: Props = $props();
 
 	let frame: HTMLDivElement;
 	let canvas: HTMLCanvasElement;
@@ -76,6 +78,9 @@
 		cssScale = scale / (window.devicePixelRatio || 1);
 		drawAll(ctx, pad.strokes, scale, colours);
 		drawn = pad.strokes;
+		// Strokes that change while one is being drawn (a table's shared drawing) don't wipe it.
+		for (let i = 0; live && i < live.stroke.points.length / 3; i++)
+			drawSegment(ctx, live.stroke, i, scale, colours);
 	}
 
 	// Size the backing store for sharp lines, then draw everything.
@@ -167,10 +172,13 @@
 		place(event);
 		const { stroke } = live;
 		// Coalesced events carry every sample since the last frame, for smoother lines.
-		for (const sample of event.getCoalescedEvents?.() ?? [event]) {
+		// A browser with none to give still sends the move itself.
+		const samples = event.getCoalescedEvents?.() ?? [];
+		for (const sample of samples.length ? samples : [event]) {
 			if (addPoint(stroke.points, ...point(sample)))
 				drawSegment(ctx, stroke, stroke.points.length / 3 - 1, scale, colours);
 		}
+		onlive?.(stroke.points);
 	}
 
 	function up(event: PointerEvent) {
