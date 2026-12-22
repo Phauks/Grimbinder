@@ -99,9 +99,11 @@
 				: undefined
 	);
 
-	// Another chat starts with an empty field.
+	// Another chat starts with an empty field. `chat` is a new object at every room update, so only
+	// its id counts: a line or a player coming in never clears what is being typed.
+	const chatId = $derived(chat.id);
 	$effect(() => {
-		void chat.id;
+		void chatId;
 		untrack(() => {
 			text = '';
 			replyTo = undefined;
