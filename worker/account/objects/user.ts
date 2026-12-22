@@ -41,6 +41,7 @@ import {
 	type AccountSummary
 } from '../../copies/account.ts';
 import { AccountFiles } from './files.ts';
+import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { USER_TABLES } from './user-tables.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
@@ -108,6 +109,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		this.sql.exec(USER_TABLES);
 		this.files.createTable();
 		this.sql.exec(USE_TABLE);
+		this.sql.exec(OLD_NAMES_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -166,7 +168,13 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	async setUsername(name: string): Promise<{ old: string | null; user: User | undefined }> {
 		const old = this.user()?.username ?? null;
 		this.sql.exec('INSERT OR REPLACE INTO username (id, name) VALUES (1, ?)', name);
+		dropOldName(this.sql, name);
 		return { old, user: this.user() };
+	}
+
+	/** A name it changed from, kept for it (objects/old-names.ts). Returns any to free instead. */
+	async keepOldName(name: string, now: number): Promise<string[]> {
+		return keepOldName(this.sql, name, now);
 	}
 
 	/** An admin took the name away (plan S27). Returns the old name, to release. */
@@ -678,6 +686,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		sessions: Omit<DeviceSession, 'current'>[];
 		adultConfirmedAt: number | undefined;
 		apiKeys: AccountKey[];
+		oldUsernames: OldName[];
 	}> {
 		return {
 			user: this.user(),
@@ -690,7 +699,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			adultConfirmedAt: this.sql
 				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
 				.toArray()[0]?.at,
-			apiKeys: await this.listKeys(Date.now())
+			apiKeys: await this.listKeys(Date.now()),
+			oldUsernames: oldNames(this.sql, Date.now())
 		};
 	}
 
@@ -762,13 +772,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	/** Deletes the user and everything stored for them. Returns the email and name to release. */
-	async deleteAccount(): Promise<{ email?: string; username?: string }> {
+	async deleteAccount(): Promise<{ email?: string; usernames: string[] }> {
 		// First, while the account is still there to try again.
 		await this.files.clear();
 		const user = this.user();
+		const old = oldNames(this.sql, Date.now()).map(({ name }) => name);
 		if (user) await this.directory()?.remove(user.id);
 		await this.ctx.storage.deleteAll();
 		this.createTables();
-		return { email: user?.email, username: user?.username ?? undefined };
+		return { email: user?.email, usernames: [...(user?.username ? [user.username] : []), ...old] };
 	}
 }

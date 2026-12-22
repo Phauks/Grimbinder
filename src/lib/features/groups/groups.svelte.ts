@@ -12,10 +12,12 @@ import {
 	GROUP_APPROVE_API,
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
+	GROUP_DELETE_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
 	GROUP_NOTIFY_API,
+	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
 	GROUP_SET_RULES_API,
@@ -80,9 +82,17 @@ export const groups = {
 	async setRules(code: string, rules: JoinRulesText | null): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_SET_RULES_API, 'POST', { code, rules }));
 	},
-	/** Leaves the group, or cancels a request to join it; its owner's leaving deletes it. */
+	/** Leaves the group, or cancels a request to join it; an owner's goes to someone else. */
 	async leave(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_LEAVE_API, 'POST', { code }));
+	},
+	/** Its owner deletes the group for everyone in it. */
+	async delete(code: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_DELETE_API, 'POST', { code }));
+	},
+	/** Its owner makes another member the owner, and stays in it. */
+	async handOver(code: string, id: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_OWNER_API, 'POST', { code, id }));
 	},
 	/** This account's notifications of the group's new games, on or off. */
 	async notify(code: string, notify: boolean): Promise<void> {
