@@ -13,8 +13,9 @@ import { ALL_RULESETS } from './index.ts';
 
 /**
  * Each game's file at each version. Changing a ruleset's file fails this test: raise its
- * `version`, then record the new hash here. The `about` line is left out: it summarises the
- * game for people choosing it, and a mode written for the game is unaffected when it changes.
+ * `version`, then record the new hash here. The `about` and `source` lines are left out: they
+ * describe the game to people choosing it, and a mode written for it is unaffected when they
+ * change (`source` since 2026-12-22, so hashes of versions before that day include it).
  */
 const FILE_HASH: Record<string, Record<number, string>> = {
 	botc: {
@@ -26,15 +27,15 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		6: 'd19ba2c4714f98ea',
 		7: '453209a2d9a1f1de',
 		8: '3bfbc14df525c4ff',
-		9: 'e3657577a482816c'
+		9: '9eb777356e6af725'
 	},
-	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64', 3: '501474b7ee695115' },
+	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64', 3: 'fb38667267e3a5c9' },
 	werewolf: {
 		1: '0321d63db9492992',
 		2: '33d35395a5b6cd04',
 		3: '886d3ad2f7b66076',
 		4: '407ac9f02b57a1e6',
-		5: '74234b2542862d83'
+		5: 'fbc5e8a58886ee2b'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -43,13 +44,13 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		4: 'babb9361875802a7',
 		5: '1477edbe0cdfc29a',
 		6: '08aa483959b19787',
-		7: 'c38abb121eb598b2'
+		7: 'e10df229fd94d6c1'
 	}
 };
 
 function fileHash(id: string): string {
 	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8').replace(
-		/^\t"(about|categories)": .*,\n/gm,
+		/^\t"(about|source|categories)": .*,\n/gm,
 		''
 	);
 	return createHash('sha256').update(text).digest('hex').slice(0, 16);

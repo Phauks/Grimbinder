@@ -482,7 +482,9 @@
 					     2026-12-18, option A). -->
 					{#if chosenRuleset}<AboutRows
 							description={chosenRuleset.about}
-							sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
+							sources={chosenRuleset.source
+								? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+								: []}
 							compact
 							testid="game-about"
 						/>{/if}
