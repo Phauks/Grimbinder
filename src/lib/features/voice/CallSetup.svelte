@@ -62,7 +62,7 @@
 					/>
 				{/snippet}
 			</CallHealth>
-			{#if call.captions.state.available}
+			{#if gameCall.captionable}
 				<div class="own">
 					<Toggle
 						label={t('voice.setup.captions')}

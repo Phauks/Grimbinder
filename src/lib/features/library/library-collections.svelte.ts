@@ -42,7 +42,11 @@ class CollectionStore {
 		setAsideKey: 'grim-games:library-collections-before-sync',
 		docId: (c) => c.id,
 		toBody: body,
-		fromBody: (raw) => parseCollections(raw)?.collections[0],
+		// A copy kept from a conflict still holds the first one's id in its body.
+		fromBody(raw, id) {
+			const read = parseCollections(raw)?.collections[0];
+			return read && { ...read, id };
+		},
 		conflict: {
 			copy: (raw) => {
 				const read = parseCollections(raw)?.collections[0];

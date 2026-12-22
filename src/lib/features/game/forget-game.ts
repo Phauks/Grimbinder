@@ -3,6 +3,7 @@ import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.t
 import { gameStore } from '#lib/features/game/session.svelte.ts';
 import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 import { forgetAccountFeedback } from '#lib/features/room/feedback-sync.svelte.ts';
+import { clearBackground } from '#lib/features/board/backgrounds.ts';
 import { endedGames, seatLayouts } from '#lib/features/board/device-notes.ts';
 
 /** Removes a saved game from this device, with the notes kept beside it. */
@@ -13,4 +14,6 @@ export async function forgetGame(gameId: GameId): Promise<void> {
 	gameFeedback.forget(gameId);
 	forgetAccountFeedback(gameId);
 	gameSettings.forget(gameId);
+	// Without IndexedDB there is none to remove.
+	await clearBackground({ gameId }).catch(() => {});
 }

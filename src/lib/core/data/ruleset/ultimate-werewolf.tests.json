@@ -1521,6 +1521,375 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "the day the Trouble Maker stirs up owes a second execution right after the first",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Trouble Maker",
+			"quote": "the Moderator announces the need for a second execution right after the first player is executed",
+			"cast": ["werewolf", "troublemaker", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"reminder": [1, "troublemaker", "Two Executions"]
+				},
+				{
+					"probe": "executionOwed",
+					"is": true
+				},
+				{
+					"execute": 3
+				},
+				{
+					"probe": "executionOwed",
+					"is": true
+				},
+				{
+					"execute": 4
+				},
+				{
+					"probe": "warnings",
+					"not": true,
+					"contains": "already-executed"
+				},
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"execute": 5
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				}
+			]
+		},
+		{
+			"name": "a second execution is a surprise on a day without trouble, and the trouble ends at dusk",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Trouble Maker",
+			"quote": "On one game night, the Trouble Maker signals the Moderator that there will be two executions the following day.",
+			"cast": ["werewolf", "troublemaker", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"execute": 3
+				},
+				{
+					"probe": "executionOwed",
+					"is": false
+				},
+				{
+					"execute": 4
+				},
+				{
+					"probe": "warnings",
+					"contains": "already-executed"
+				},
+				{
+					"reminder": [1, "troublemaker", "Two Executions"]
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dusk",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "the Martyr may take the place of any player sentenced, on any team",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Martyr",
+			"quote": "Immediately after sentencing (before execution), the Martyr may sacrifice themselves to save the condemned player from death.",
+			"cast": ["werewolf", "martyr", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "executedInstead",
+					"seat": 2,
+					"is": [
+						{
+							"seatId": "@1",
+							"characterId": "martyr"
+						}
+					]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 0,
+					"is": [
+						{
+							"seatId": "@1",
+							"characterId": "martyr"
+						}
+					]
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 1,
+					"is": []
+				},
+				{
+					"execute": 1
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@1.dead",
+					"is": true
+				},
+				{
+					"probe": "game.at",
+					"path": "seats.@2.dead",
+					"is": false
+				},
+				{
+					"probe": "executedInstead",
+					"seat": 0,
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Ghost is woken every night, and still is once dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Ghost",
+			"quote": "The Ghost dies on the first night. Every night (including the first), they may write a single letter on a piece of paper",
+			"cast": ["werewolf", "ghost", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "ghost", "seer", "dawn"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "boardNightSteps",
+					"night": "other",
+					"matches": [
+						{
+							"id": "dusk"
+						},
+						{
+							"id": "werewolf"
+						},
+						{
+							"id": "ghost"
+						},
+						{
+							"id": "seer"
+						},
+						{
+							"id": "dawn"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Doppelganger takes over the role and team of the player they chose once that player dies",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Doppelganger",
+			"quote": "On the first night, the Doppelganger chooses a player. If that player dies, their role passes to the Doppelganger.",
+			"cast": ["werewolf", "doppelganger", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [0, "doppelganger", "Double"]
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": null
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 2,
+					"is": null
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": {
+						"into": "character",
+						"seatId": "@1",
+						"characterId": "werewolf",
+						"alignment": "evil"
+					}
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "inheritedCharacterOffer",
+					"seat": 0,
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "the Doppelganger is told their new role the next night",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Doppelganger",
+			"quote": "As soon as the chosen player dies, the Moderator must, on the next night, discreetly tap the Doppelganger on the shoulder to let them know about their new role.",
+			"cast": ["werewolf", "doppelganger", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"newDay": true
+				},
+				{
+					"reminder": [2, "doppelganger", "Double"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"becomes": [1, "seer", "good"]
+				},
+				{
+					"probe": "characterChangeSteps",
+					"matches": [
+						{
+							"changed": {
+								"characterId": "seer"
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "the Seer sees the Doppelganger as a Villager until they take over a role",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Doppelganger",
+			"quote": "Until the Doppelganger receives their new role, the Seer/Seeress sees them as a Villager.",
+			"cast": ["werewolf", "doppelganger", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [0, "doppelganger", "Double"]
+				},
+				{
+					"probe": "validInformation",
+					"seat": 2,
+					"character": "seer",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "nothing kills the player who holds the Charm",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), The Charm",
+			"quote": "The holder of the Charm is protected from execution, from being eaten by the Werewolves, or from death caused by any other means.",
+			"cast": ["werewolf", "hunter", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "demon",
+					"is": null
+				},
+				{
+					"reminder": [2, "charm", "Charm"]
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "demon",
+					"matches": {
+						"characterId": "charm"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "execution",
+					"matches": {
+						"characterId": "charm"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "day",
+					"matches": {
+						"characterId": "charm"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 2,
+					"by": "other",
+					"matches": {
+						"characterId": "charm"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Charm is one card more than there are players, and is not dealt as a role",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), The Charm",
+			"quote": "If the Charm is in play, add it to the deck of roles as an extra card, so there is one more card than players.",
+			"steps": [
+				{
+					"probe": "analyseSelection",
+					"players": 6,
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"villager": 4,
+						"charm": 1
+					},
+					"matches": {
+						"expected": {
+							"villager": [5]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "planBag",
+					"selection": {
+						"werewolf": 1,
+						"seer": 1,
+						"villager": 4,
+						"charm": 1
+					},
+					"scriptCharacters": ["werewolf", "seer", "villager", "charm"],
+					"matches": {
+						"tiles": [
+							{
+								"shows": "werewolf"
+							},
+							{
+								"shows": "seer"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							},
+							{
+								"shows": "villager"
+							}
+						],
+						"unseated": [
+							{
+								"characterId": "charm",
+								"label": "Charm"
+							}
+						]
+					}
+				}
+			]
 		}
 	]
 }

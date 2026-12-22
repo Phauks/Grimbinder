@@ -10,7 +10,8 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		isScriptless
+		isScriptless,
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -52,7 +53,7 @@
 
 	let game = $state(MAIN_GAME.id);
 	let withScript = $state(true);
-	let script = $state<ScriptChoice>('tb');
+	let script = $state<ScriptChoice>(mainScript());
 	let mode = $state('');
 	let ruleIds = $state<string[]>([]);
 
@@ -76,7 +77,7 @@
 			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : MAIN_GAME.id);
 			game = start;
 			withScript = from ? !!from.script : true;
-			script = chosen ?? firstChoiceOf(start) ?? 'tb';
+			script = chosen ?? firstChoiceOf(start) ?? mainScript();
 			mode = from?.mode ?? '';
 			ruleIds = from ? [...from.rules] : [];
 		});
