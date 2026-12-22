@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	assessVideoEncoder,
+	assessLocalVideoCodecCapabilities,
 	detectLocalVideoCodecCapabilities,
 	selectPublisherVideoCodec,
 	intersectVideoCodecCapabilities,
@@ -14,17 +15,29 @@ import {
 describe('per-device video encoder suitability', () => {
 	const profile = { width: 640, height: 480, bitrate: 500_000, framerate: 15 };
 
-	it('marks a codec suitable only when supported, smooth, and power efficient', async () => {
+	it('marks a codec suitable when supported and smooth, regardless of power efficiency', async () => {
 		const assessment = await assessVideoEncoder('av1', profile, {
 			encodingInfo: async () => ({
 				supported: true,
 				smooth: true,
-				powerEfficient: true
+				powerEfficient: false
 			})
 		});
 		expect(assessment).toMatchObject({
 			codec: 'av1', suitable: true, reason: 'suitable'
 		});
+	});
+
+	it('keeps VP8 as baseline and excludes advanced codecs with unknown performance', async () => {
+		const capabilities = { send: ['av1', 'vp9', 'vp8'], receive: ['av1', 'vp9', 'vp8'] };
+		const result = await assessLocalVideoCodecCapabilities(profile, capabilities, {
+			encodingInfo: async (configuration) => ({
+				supported: (configuration as { video: { contentType: string } }).video.contentType !== 'video/AV1',
+				smooth: true,
+				powerEfficient: false
+			})
+		});
+		expect(result).toEqual({ send: ['vp9', 'vp8'], receive: ['av1', 'vp9', 'vp8'] });
 	});
 
 	it('rejects codecs that are supported but not smooth at the requested profile', async () => {
