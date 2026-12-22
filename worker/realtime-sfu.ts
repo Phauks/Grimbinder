@@ -143,11 +143,26 @@ export class Sfu {
 	 * Stops sending tracks to a device, without asking it (`force`): how the room makes sure a
 	 * phone stops hearing a place it left, whatever the phone does.
 	 */
-	async close(sessionId: string, mids: string[]): Promise<void> {
-		await this.#call('PUT', `/sessions/${sessionId}/tracks/close`, {
+	async close(
+		sessionId: string,
+		mids: string[]
+	): Promise<{ closed: string[]; failed: string[] }> {
+		const json = await this.#call<TracksResponse>('PUT', `/sessions/${sessionId}/tracks/close`, {
 			tracks: mids.map((mid) => ({ mid })),
 			force: true
 		});
+		const results = new Map((json.tracks ?? []).map((track) => [track.mid, track]));
+		const closed: string[] = [];
+		const failed: string[] = [];
+		for (const mid of mids) {
+			const result = results.get(mid);
+			if (result && !result.errorCode) closed.push(mid);
+			else {
+				failed.push(mid);
+				console.error('SFU track close failed', sessionId, mid, result?.errorCode ?? 'missing result');
+			}
+		}
+		return { closed, failed };
 	}
 
 	/**
