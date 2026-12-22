@@ -111,12 +111,28 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await ann.page.goto('/new');
 	await expect(showIn).toBeChecked();
 
-	// Ann removes Bob, whose Groups then has none.
+	// Ann makes Bob the owner (Trevor, 2026-12-22: "new group owners") and stays in it.
 	await ann.page.goto(groupPage);
-	await ann.page.getByRole('button', { name: `Remove ${bob.username} from the group` }).tap();
-	await expect(members).toHaveCount(1);
-	await bob.page.goto('/groups');
+	await ann.page.getByRole('button', { name: `Actions for ${bob.username}` }).tap();
+	await ann.page.getByRole('menuitem', { name: 'Make owner' }).tap();
+	await ann.page
+		.getByRole('alertdialog', { name: `Make ${bob.username} the owner?` })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(ann.page.getByTestId('group-members')).toHaveCount(0);
+
+	// Bob leaves: he is told Ann takes over, and the group carries on with her.
+	await bob.page.goto(groupPage);
+	await expect(bob.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
+	await bob.page.getByRole('button', { name: 'More actions' }).tap();
+	await bob.page.getByRole('menuitem', { name: 'Leave group' }).tap();
+	const leaving = bob.page.getByRole('alertdialog', { name: 'Leave Board Game Cafe?' });
+	await expect(leaving).toContainText(`${ann.username} has been in it longest`);
+	await leaving.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
+	await ann.page.reload();
+	await expect(members).toHaveCount(1);
+	await expect(members).toContainText(ann.username);
 });
 
 test('a group link asks an account without a username for one before it joins', async ({

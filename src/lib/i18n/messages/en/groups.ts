@@ -22,9 +22,16 @@ export const groups = {
 	'groups.storyteller': '{Host}: {name}',
 	'groups.leave': 'Leave group',
 	'groups.delete': 'Delete group',
-	'groups.remove': 'Remove {name} from the group',
+	'groups.remove': 'Remove from the group',
+	'groups.makeOwner': 'Make owner',
 	'groups.confirmLeave.title': 'Leave {name}?',
 	'groups.confirmLeave.text': 'You can ask to join again with its code.',
+	'groups.confirmLeave.owner':
+		'{name} has been in it longest, so it becomes theirs. To choose someone else, make them the owner first.',
+	'groups.confirmLeave.last': 'Nobody else is in it, so it is deleted.',
+	'groups.confirmOwner.title': 'Make {name} the owner?',
+	'groups.confirmOwner.text':
+		'They approve who joins, and can remove members or delete the group. You stay in it as a member.',
 	'groups.confirmDelete.title': 'Delete {name}?',
 	'groups.confirmDelete.text': 'Everyone in it loses the group, and its code stops working.',
 	'groups.show': 'Show in {name}',

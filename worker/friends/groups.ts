@@ -11,10 +11,12 @@ import {
 	GROUP_CODE_LENGTH,
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
+	GROUP_DELETE_API,
 	GROUP_NOTIFY_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
+	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
 	GROUP_SET_RULES_API,
@@ -201,16 +203,18 @@ async function join(
 	return changed(env, accountId, code);
 }
 
-/** Leaving: the owner's leaving deletes the group, and every member forgets it. */
+/** Deletes the group: every member and asker forgets it. */
+async function erase(env: FriendsEnv, code: string): Promise<void> {
+	await unlistFromGroup(env, code);
+	const members = await friendGroup(env, code).erase();
+	await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
+}
+
+/** Leaving: an owner's group goes to the member in it longest, or is deleted with nobody left. */
 async function leave(env: FriendsEnv, accountId: string, code: string): Promise<void> {
 	const group = friendGroup(env, code);
 	const info = await group.info();
-	if (info?.owner === accountId) {
-		await unlistFromGroup(env, code);
-		const members = await group.erase();
-		await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
-		return;
-	}
+	if (info?.owner === accountId && !(await group.handOver(accountId))) return erase(env, code);
 	// Leaving, or cancelling a request to join.
 	await group.leave(accountId);
 	await unlistFromGroup(env, code, accountId);
@@ -218,7 +222,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	await friendBook(env, accountId).dropGroup(code);
 }
 
-/** Called when an account is deleted: it leaves every group, and its own groups go. */
+/** Called when an account is deleted: it leaves every group, and its own go to someone else. */
 export async function leaveGroups(env: FriendsEnv, accountId: string): Promise<void> {
 	let codes: string[];
 	try {
@@ -325,6 +329,22 @@ export async function handleGroups(
 			const code = normaliseGroupCode(body?.code);
 			if (!code) return fail(404, 'Not found');
 			await leave(env, accountId, code);
+			return json({ groups: await accountGroups(env, accountId) });
+		}
+		case GROUP_DELETE_API: {
+			const code = normaliseGroupCode(body?.code);
+			if (!code || (await friendGroup(env, code).info())?.owner !== accountId) {
+				return fail(404, 'Not found');
+			}
+			await erase(env, code);
+			return json({ groups: await accountGroups(env, accountId) });
+		}
+		case GROUP_OWNER_API: {
+			const code = normaliseGroupCode(body?.code);
+			if (!code || typeof body?.id !== 'string') return fail(404, 'Not found');
+			if (!(await friendGroup(env, code).handOver(accountId, body.id))) {
+				return fail(404, 'Not found');
+			}
 			return json({ groups: await accountGroups(env, accountId) });
 		}
 		case GROUP_MEMBERS_API:

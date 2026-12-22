@@ -405,15 +405,16 @@
 				Turn off "Let friends see when I'm on" on Friends and they see none of this.
 			</li>
 			<li>
-				A group keeps its name, its join code, who started it, who is in it and who asked to join,
-				until its starter deletes it. Only the starter sees the members' and askers' usernames;
-				others see how many members there are. Asking to join waits for the starter, who approves or
-				declines it; cancelling or leaving removes it. When a Storyteller shows their live game in a
+				A group keeps its name, its join code, who owns it, who is in it and who asked to join, until
+				its owner deletes it or its last member leaves. An owner who leaves, or deletes their
+				account, hands it to a member they chose or the one in it longest. Only the owner sees the
+				members' and askers' usernames; others see how many members there are. Asking to join waits
+				for the owner, who approves or declines it; cancelling or leaving removes it. When a Storyteller shows their live game in a
 				group, the group keeps the room's code, the script's name and the Storyteller's username for
 				up to 12 hours, and its members can see them and join the game.
 			</li>
 			<li>
-				A group keeps the rules its starter writes, and a listed public game keeps its host's rules
+				A group keeps the rules its owner writes, and a listed public game keeps its host's rules
 				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
 				first; the server checks that what they accepted is the current version and keeps no record
 				of who accepted.

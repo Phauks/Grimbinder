@@ -170,7 +170,18 @@ export class FriendGroup extends DurableObject {
 		return true;
 	}
 
-	/** Takes a member out, with any room they showed. The owner can't leave: they delete it. */
+	/**
+	 * Makes another member the owner (Trevor, 2026-12-22: "new group owners"): `to`, or else the
+	 * one in it longest. False when `from` isn't the owner, or there is nobody to take over.
+	 */
+	async handOver(from: string, to?: string): Promise<boolean> {
+		const next = (await this.members()).find((id) => id !== from && (!to || id === to));
+		if (!next || (await this.info())?.owner !== from) return false;
+		this.sql.exec('UPDATE info SET owner = ? WHERE id = 1', next);
+		return true;
+	}
+
+	/** Takes a member out, with any room they showed. The owner hands it over first. */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ? AND id != (SELECT owner FROM info)', id);
 		this.sql.exec('DELETE FROM notify WHERE id NOT IN (SELECT id FROM member)');
