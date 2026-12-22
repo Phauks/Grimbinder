@@ -16,8 +16,8 @@
 	let { items, chosen = $bindable() }: Props = $props();
 
 	function choose(id: string, name: string) {
-		const { [id]: _, ...rest } = chosen;
-		chosen = name ? { ...rest, [id]: name } : rest;
+		const others = Object.entries(chosen).filter(([item]) => item !== id);
+		chosen = Object.fromEntries(name ? [...others, [id, name]] : others);
 	}
 </script>
 
