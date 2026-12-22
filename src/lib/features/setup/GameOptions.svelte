@@ -7,9 +7,14 @@
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
 	import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
-	import { applyGameRules } from '#lib/features/modes/game-rules.svelte.ts';
+	import {
+		applyGameRules,
+		gameRuleIds,
+		gameScriptRules
+	} from '#lib/features/modes/game-rules.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
 	import { choicesOf, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
+	import { scriptSwitches } from '#lib/features/modes/script-rules.ts';
 	import SpecialRulesDialog from '#lib/features/modes/SpecialRulesDialog.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -55,8 +60,8 @@
 	$effect(() => {
 		const rules = game ? specialRulesOf(game) : [];
 		untrack(() => {
-			ruleIds = rules.map((r) => r.id);
-			choices = choicesOf(rules, findRule);
+			ruleIds = game ? gameRuleIds(game) : [];
+			choices = { ...scriptSwitches([game?.script.meta]), ...choicesOf(rules, findRule) };
 		});
 	});
 
@@ -96,6 +101,7 @@
 		{mode}
 		modes={stackedModes}
 		ruleset={rulesetOf(game?.script)}
+		fromScript={game ? gameScriptRules(game) : []}
 		{ruleIds}
 		onChange={(ids) => (ruleIds = ids)}
 		{choices}

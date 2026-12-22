@@ -9,6 +9,7 @@
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { gameRuleOf } from '#lib/core/modes/kept-files.ts';
+	import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
@@ -45,7 +46,10 @@
 	// The rules for the game from this device, then any the game keeps that it hasn't (a room's).
 	const listed = $derived.by(() => {
 		const mine = [...forGame(SPECIAL_RULES, ruleset), ...forGame(customRules.list, ruleset)];
-		return [...mine, ...inPlay.filter((r) => !mine.some((m) => m.id === r.id))];
+		// The script's own that are off can go on too (Trevor, 2026-12-22).
+		for (const rule of [...inPlay, ...scriptSpecialRules(game.script.meta)])
+			if (!mine.some((m) => m.id === rule.id)) mine.push(rule);
+		return mine;
 	});
 	const shown = $derived(matchingRules(listed, query));
 

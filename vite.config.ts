@@ -16,6 +16,7 @@ import {
 import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
+import { workerTests } from './worker/testing/vitest-project.ts';
 
 // Lets sandboxes with a preinstalled Chromium skip `playwright install`.
 const executablePath = chromiumPath();
@@ -276,7 +277,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['{src,scripts,worker}/**/*.{test,spec}.{js,ts}'],
+					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests]
 				}
 			},
@@ -291,7 +292,10 @@ export default defineConfig({
 					include: rulesTests,
 					isolate: false
 				}
-			}
+			},
+
+			// The server's own tests, inside Cloudflare's runtime (worker/testing/).
+			workerTests
 		]
 	}
 });
