@@ -2,8 +2,8 @@
 	import type { Alignment } from '#lib/core/data/index.ts';
 	import {
 		alignmentWord,
-		gameRuleset,
-		gameTeamTone
+		gameTeamTone,
+		winningTeamIds
 	} from '#lib/features/reference/game-words.svelte.ts';
 	import {
 		blockThreshold,
@@ -46,7 +46,8 @@
 	 * The game's teams when it has more than good and evil's two halves (Trevor, 2026-12-22:
 	 * the alive counts include every team), as Ultimate Werewolf's Vampires.
 	 */
-	const many = $derived(gameRuleset().alignments.length > 2 ? gameRuleset().alignments : []);
+	const winners = $derived(winningTeamIds());
+	const many = $derived(winners.length > 2 ? winners : []);
 	const ghostLabel = $derived(t('day.ghostVotesLabel', { count: ghostVotes }));
 	/** Players to exile a Traveller, while a living one is in play (Trevor, 2026-10-28). */
 	const exile = $derived(exileThreshold(g, game.characters));
@@ -102,15 +103,14 @@
 				onclick={() => openCount('alive', aliveLabel)}
 				>{t('day.aliveBadge', { count: teams.alive, total: g.seating.length })}</CountBadge
 			>
-			{#each many as team (team.id)}
+			{#each many as team (team)}
 				<CountBadge
 					kind="team"
-					tone={gameTeamTone(team.id)}
-					pressed={marked(`team:${team.id}`)}
-					label={teamLabel(team.id)}
-					testid="alive-{team.id}"
-					onclick={() => openCount(`team:${team.id}`, teamLabel(team.id))}
-					>{teams[team.id] ?? 0}</CountBadge
+					tone={gameTeamTone(team)}
+					pressed={marked(`team:${team}`)}
+					label={teamLabel(team)}
+					testid="alive-{team}"
+					onclick={() => openCount(`team:${team}`, teamLabel(team))}>{teams[team] ?? 0}</CountBadge
 				>
 			{/each}
 		</span>
