@@ -100,6 +100,8 @@ import ph_eye_slash_duotone from '~icons/ph/eye-slash-duotone';
 import ph_feather_duotone from '~icons/ph/feather-duotone';
 import ph_file_arrow_down_duotone from '~icons/ph/file-arrow-down-duotone';
 import ph_file_arrow_up_duotone from '~icons/ph/file-arrow-up-duotone';
+import ph_file_code_duotone from '~icons/ph/file-code-duotone';
+import ph_file_text_duotone from '~icons/ph/file-text-duotone';
 import ph_fire_duotone from '~icons/ph/fire-duotone';
 import ph_fish_duotone from '~icons/ph/fish-duotone';
 import ph_flag_duotone from '~icons/ph/flag-duotone';
@@ -392,6 +394,8 @@ const icons: IconMap = {
 	'ph:feather-duotone': ph_feather_duotone,
 	'ph:file-arrow-down-duotone': ph_file_arrow_down_duotone,
 	'ph:file-arrow-up-duotone': ph_file_arrow_up_duotone,
+	'ph:file-code-duotone': ph_file_code_duotone,
+	'ph:file-text-duotone': ph_file_text_duotone,
 	'ph:fire-duotone': ph_fire_duotone,
 	'ph:fish-duotone': ph_fish_duotone,
 	'ph:flag-duotone': ph_flag_duotone,

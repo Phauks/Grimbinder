@@ -16,13 +16,11 @@
 	import { tick } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ContentsLayout, { type ContentsItem } from '#lib/ui/layout/ContentsLayout.svelte';
-	import { downloadFile } from '#lib/ui/download.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import FileView from '#lib/ui/primitives/FileView.svelte';
-	import { guideText, type GuideFormat } from './guide-export.ts';
+	import GuideDownload from './GuideDownload.svelte';
+	import { guideText } from './guide-export.ts';
+	import GuideFields from './GuideFields.svelte';
 	import { modeLabel } from './labels.ts';
 
 	/**
@@ -78,16 +76,6 @@
 		});
 	});
 
-	let choosing = $state(false);
-	let downloadAnchor = $state<HTMLElement>();
-	function save(format: GuideFormat) {
-		choosing = false;
-		downloadFile(
-			`writing-a-mode-file.${format}`,
-			guideText(format),
-			format === 'md' ? 'text/markdown' : 'text/plain'
-		);
-	}
 	const minimal = JSON.stringify(MINIMAL_EXAMPLE, null, 2);
 	const election = JSON.stringify(ELECTION_EXAMPLE, null, 2);
 	// A Fabled as a rule file (M103): the Angel, built from the official character data.
@@ -102,46 +90,12 @@
 </script>
 
 {#snippet fields(list: GuideField[], parent = '')}
-	{#if list.length > 0}
-		<!-- A table, field by field (Trevor, 2026-10-18: rows were hard to parse). -->
-		<table class="fields">
-			<tbody>
-				{#each list as f (f.name)}
-					{@const field = parent ? `${parent}.${f.name}` : f.name}
-					<tr data-guide-field={field} data-target={at?.field === field ? '' : undefined}>
-						<th scope="row">
-							<code>{f.name}</code>
-							<span class="muted">
-								{f.type} · {f.required ? t('modes.guide.required') : t('modes.guide.optional')}
-							</span>
-						</th>
-						<td>
-							{f.about}
-							{#if f.values}
-								<span class="values">
-									{t('modes.guide.values')}
-									{#each f.values as v, i (v)}<code>{v}</code>{i < f.values.length - 1
-											? ', '
-											: ''}{/each}
-								</span>
-							{/if}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	{/if}
+	<GuideFields fields={list} {parent} target={at?.field} />
 {/snippet}
 
 <Dialog bind:open title={t('modes.guide.title')} size="full">
 	{#snippet headActions()}
-		<span bind:this={downloadAnchor}>
-			<IconButton
-				icon="download"
-				label={t('modes.guide.download')}
-				onclick={() => (choosing = !choosing)}
-			/>
-		</span>
+		<GuideDownload name="writing-a-mode-file" text={guideText} />
 	{/snippet}
 	<!-- Sections listed on the left, the chosen one on the right (Trevor, 2026-10-18: "a two
 		section modal"); on a phone the list comes first and a section slides in over it. -->
@@ -232,22 +186,12 @@
 		</div>
 	</ContentsLayout>
 </Dialog>
-<Popover bind:open={choosing} title={t('modes.guide.download')} anchor={downloadAnchor}>
-	<div class="formats">
-		<Button icon="download" onclick={() => save('md')}>{t('modes.guide.downloadMd')}</Button>
-		<Button icon="download" onclick={() => save('txt')}>{t('modes.guide.downloadTxt')}</Button>
-	</div>
-</Popover>
 
 <style>
 	.guide {
 		display: grid;
 		align-content: start;
 		gap: var(--space-2);
-	}
-	.formats {
-		display: grid;
-		gap: var(--space-1);
 	}
 	p,
 	h3,
@@ -267,33 +211,6 @@
 		padding: var(--space-2) var(--space-3);
 		border: var(--card-border);
 		border-radius: var(--radius-sm);
-	}
-	.fields {
-		width: 100%;
-		border-collapse: collapse;
-		table-layout: fixed;
-	}
-	.fields th,
-	.fields td {
-		padding: var(--space-1) var(--space-2);
-		border: 1px solid var(--border);
-		text-align: start;
-		vertical-align: top;
-		overflow-wrap: anywhere;
-	}
-	.fields tr[data-target] > * {
-		background: var(--accent-wash);
-	}
-	.fields th {
-		width: 35%;
-		font-weight: var(--text-weight);
-	}
-	.fields th .muted {
-		display: block;
-		font-size: 0.9em;
-	}
-	.values {
-		display: block;
 	}
 	code {
 		overflow-wrap: anywhere;

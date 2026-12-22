@@ -100,6 +100,8 @@ import ph_eye_slash_fill from '~icons/ph/eye-slash-fill';
 import ph_feather_fill from '~icons/ph/feather-fill';
 import ph_file_arrow_down_fill from '~icons/ph/file-arrow-down-fill';
 import ph_file_arrow_up_fill from '~icons/ph/file-arrow-up-fill';
+import ph_file_code_fill from '~icons/ph/file-code-fill';
+import ph_file_text_fill from '~icons/ph/file-text-fill';
 import ph_fire_fill from '~icons/ph/fire-fill';
 import ph_fish_fill from '~icons/ph/fish-fill';
 import ph_flag_fill from '~icons/ph/flag-fill';
@@ -392,6 +394,8 @@ const icons: IconMap = {
 	'ph:feather-fill': ph_feather_fill,
 	'ph:file-arrow-down-fill': ph_file_arrow_down_fill,
 	'ph:file-arrow-up-fill': ph_file_arrow_up_fill,
+	'ph:file-code-fill': ph_file_code_fill,
+	'ph:file-text-fill': ph_file_text_fill,
 	'ph:fire-fill': ph_fire_fill,
 	'ph:fish-fill': ph_fish_fill,
 	'ph:flag-fill': ph_flag_fill,

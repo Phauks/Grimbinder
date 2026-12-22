@@ -100,6 +100,8 @@ import ph_eye_slash_thin from '~icons/ph/eye-slash-thin';
 import ph_feather_thin from '~icons/ph/feather-thin';
 import ph_file_arrow_down_thin from '~icons/ph/file-arrow-down-thin';
 import ph_file_arrow_up_thin from '~icons/ph/file-arrow-up-thin';
+import ph_file_code_thin from '~icons/ph/file-code-thin';
+import ph_file_text_thin from '~icons/ph/file-text-thin';
 import ph_fire_thin from '~icons/ph/fire-thin';
 import ph_fish_thin from '~icons/ph/fish-thin';
 import ph_flag_thin from '~icons/ph/flag-thin';
@@ -392,6 +394,8 @@ const icons: IconMap = {
 	'ph:feather-thin': ph_feather_thin,
 	'ph:file-arrow-down-thin': ph_file_arrow_down_thin,
 	'ph:file-arrow-up-thin': ph_file_arrow_up_thin,
+	'ph:file-code-thin': ph_file_code_thin,
+	'ph:file-text-thin': ph_file_text_thin,
 	'ph:fire-thin': ph_fire_thin,
 	'ph:fish-thin': ph_fish_thin,
 	'ph:flag-thin': ph_flag_thin,

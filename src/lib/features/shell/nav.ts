@@ -20,6 +20,7 @@ export interface NavItem {
 		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
+		| '/workshop/guide'
 		| '/build-script'
 		| '/build-character'
 		| '/build-mode'
@@ -109,6 +110,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },
+			// How to write each kind of file (Trevor, 2026-12-22, option A).
+			{ id: 'file-guide', path: '/workshop/guide', label: 'shell.navFileGuide', icon: 'fileGuide' },
 			// Everything the user has saved or made (Trevor, 2026-10-16).
 			{ id: 'library', path: '/library', label: 'shell.navLibrary', icon: 'library' }
 		]

@@ -17,6 +17,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
@@ -187,6 +188,14 @@
 		? t('workshop.publish.newVersion', { name })
 		: t('workshop.publish.title', { name })}
 >
+	{#snippet headActions()}
+		<IconButton
+			icon="fileGuide"
+			label={t('workshop.guide.title')}
+			href={resolve('/workshop/guide/[kind]', { kind })}
+			inApp
+		/>
+	{/snippet}
 	<div class="form">
 		<NeedsUsername
 			signedOut={t('workshop.publish.needsAccount')}

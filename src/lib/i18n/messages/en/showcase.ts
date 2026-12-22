@@ -141,6 +141,8 @@ export const showcase = {
 		'Workshop items kept together. Subscribe to one to get everything in it.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
+	'showcase.fileGuide': 'File guide',
+	'showcase.fileGuideLine': 'Every field of every file the Workshop takes, each with an example.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
