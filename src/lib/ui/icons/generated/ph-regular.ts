@@ -125,6 +125,7 @@ import ph_projector_screen from '~icons/ph/projector-screen';
 import ph_push_pin from '~icons/ph/push-pin';
 import ph_push_pin_slash from '~icons/ph/push-pin-slash';
 import ph_puzzle_piece from '~icons/ph/puzzle-piece';
+import ph_question from '~icons/ph/question';
 import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
@@ -294,6 +295,7 @@ const icons: IconMap = {
 	'ph:push-pin': ph_push_pin,
 	'ph:push-pin-slash': ph_push_pin_slash,
 	'ph:puzzle-piece': ph_puzzle_piece,
+	'ph:question': ph_question,
 	'ph:scroll': ph_scroll,
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,
