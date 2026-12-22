@@ -1,0 +1,94 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
+import {
+	CANCEL_API,
+	CHECKOUT_API,
+	MANAGE_API,
+	NOTICES_API,
+	PAYMENTS_API,
+	type PaymentsPage,
+	type PaymentsStatus
+} from '../src/lib/core/payments/payments-api.ts';
+
+// Paid subscriptions (worker/payments/), bought from the practice provider, which only a local
+// server runs (`PAYMENT_PROVIDER` in playwright.config.ts). Checked through the API: there is
+// no screen for them yet.
+
+const NOTICES = `${NOTICES_API}practice-test`;
+
+async function newAccount(request: APIRequestContext, headers: Record<string, string>) {
+	const email = `pays-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const start = await request.post('/api/auth/start', { headers, data: { email } });
+	const { preview } = (await start.json()) as { preview: { code: string } };
+	const verify = await request.post('/api/auth/verify', {
+		headers,
+		data: { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION }
+	});
+	expect(verify.ok()).toBe(true);
+}
+
+test('an account buys, keeps and cancels a subscription @data-check', async ({
+	playwright,
+	baseURL
+}) => {
+	const part = () => Math.floor(Math.random() * 254) + 1;
+	const extraHTTPHeaders = { 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` };
+	const json = { Origin: baseURL!, 'Content-Type': 'application/json' };
+	const session = await playwright.request.newContext({ baseURL, extraHTTPHeaders });
+	const provider = await playwright.request.newContext({
+		baseURL,
+		extraHTTPHeaders: { ...extraHTTPHeaders, 'Practice-Signature': 'practice' }
+	});
+	const status = async () => (await (await session.get(PAYMENTS_API)).json()) as PaymentsStatus;
+
+	expect((await session.get(PAYMENTS_API)).status()).toBe(401);
+	await newAccount(session, json);
+	expect(await status()).toEqual({
+		subscribed: false,
+		plans: ['monthly', 'yearly'],
+		subscription: null
+	});
+
+	// Only our own pages can buy, and only what is on sale.
+	const buy = (plan: string, headers = json) =>
+		session.post(CHECKOUT_API, { headers, data: { plan } });
+	expect((await buy('monthly', { ...json, Origin: 'https://example.com' })).status()).toBe(403);
+	expect((await buy('golden')).status()).toBe(400);
+	const bought = await buy('monthly');
+	const { url } = (await bought.json()) as PaymentsPage;
+	expect(url).toContain(`${baseURL}/account#`);
+	const id = url.split('#')[1];
+
+	// Paying counts once the provider says so, and only the provider can.
+	expect((await status()).subscribed).toBe(false);
+	expect((await session.post(NOTICES, { headers: json, data: { id } })).status()).toBe(400);
+	expect((await provider.post(NOTICES, { data: { id } })).status()).toBe(204);
+	const paid = await status();
+	expect(paid).toMatchObject({
+		subscribed: true,
+		subscription: { plan: 'monthly', state: 'active', cancels: false, manageable: false }
+	});
+	expect((await buy('yearly')).status()).toBe(409);
+	expect((await session.post(MANAGE_API, { headers: json })).status()).toBe(404);
+
+	// A failed renewal keeps the paid tier while the card is tried again.
+	await provider.post(NOTICES, { data: { id, state: 'late' } });
+	expect(await status()).toMatchObject({ subscribed: true, subscription: { state: 'late' } });
+
+	// Cancelling keeps the time paid for.
+	const cancelled = await session.post(CANCEL_API, { headers: json });
+	expect(await cancelled.json()).toMatchObject({
+		subscribed: true,
+		subscription: { cancels: true, paidUntil: paid.subscription!.paidUntil }
+	});
+
+	// Download my data has it, and deleting the account ends it at the provider.
+	const file = (await (await session.get('/api/account/export')).json()) as {
+		subscriptions: { id: string }[];
+	};
+	expect(file.subscriptions.map((each) => each.id)).toEqual([id]);
+	expect((await session.delete('/api/account', { headers: json })).ok()).toBe(true);
+	// Heard of again, it finds no account to go back to.
+	expect((await provider.post(NOTICES, { data: { id, state: 'active' } })).status()).toBe(204);
+	expect((await session.get(PAYMENTS_API)).status()).toBe(401);
+});

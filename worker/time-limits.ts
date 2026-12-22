@@ -3,14 +3,17 @@
  * 2026-12-22, from the GDPR review; the privacy page says the same times): closed reports a
  * year after they closed, the admins' game history after two years, and accounts nobody used
  * for two years, after an email. An account with items in the Workshop stays, because other
- * people use them.
+ * people use them, and so does one that is paid for.
  */
 import { SITE_URL } from '../src/lib/core/brand.ts';
 import { sweptTonight, unusedStep } from '../src/lib/features/account/unused-accounts.ts';
 import { unusedAccountEmail, emailSender } from './account/email.ts';
 import { directoryStub, userStub } from './account/objects.ts';
-import { deleteAccount, type Env } from './account/routes.ts';
+import { deleteAccount } from './account/delete.ts';
+import type { Env } from './account/routes.ts';
+import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
 import { gameLedger } from './game-ledger.ts';
+import { paymentProviders } from './payments/providers.ts';
 import { reportBox } from './report-box.ts';
 import { workshop } from './workshop-api.ts';
 
@@ -46,8 +49,15 @@ async function endUnusedAccount(env: Env, id: string, now: number): Promise<void
 	if (!profile) return;
 	const step = unusedStep(await user.use(now), now);
 	if (step === 'keep' || (await workshop(env)?.mine(id, null))?.published.length) return;
-	if (step === 'delete') return deleteAccount(env, id);
+	const site = new URL(SITE_URL);
+	const paid = await currentSubscriptions(paymentProviders(env, site), user, now);
+	if (paid.some((each) => pays(each, now))) return;
+	if (step === 'delete') {
+		// Left as it is when its subscription can't be ended: the next round tries again.
+		await deleteAccount(env, site, id);
+		return;
+	}
 	// Marked only once the email went out: an account is never deleted without it.
-	await emailSender(env, new URL(SITE_URL)).send(unusedAccountEmail(profile.email));
+	await emailSender(env, site).send(unusedAccountEmail(profile.email));
 	await user.warned(now);
 }

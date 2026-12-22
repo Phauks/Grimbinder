@@ -91,6 +91,20 @@ Undo a broken deploy with a new commit that reverts the change, merged like any 
 - Phones keep the build they have for hours, and saved games are never converted. An older build refuses a game a newer one saved, and its Refresh finds nothing newer, so `SAVED_GAME_VERSION` (`src/lib/core/engine/saved-game-version.ts`), `ROOM_PROTOCOL` and `MIN_ROOM_PROTOCOL` (`src/lib/core/sync/room-version.ts`) never go down. A revert keeps them as they are; CI fails a pull request that lowers one (`scripts/check-versions.ts`).
 - Cloudflare refuses a rollback to a version before a Durable Object migration ([Rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)), and `wrangler.jsonc` has several.
 
+## Payments
+
+Paid subscriptions sit behind one interface, `PaymentProvider` (`src/lib/core/payments/payment-provider.ts`), and each payment company is an adapter in `worker/payments/adapters/`. They are off, and `/api/payments` answers 404, until a provider's settings are on the `grim-games` Worker. No card number reaches the app: people pay on the provider's own page.
+
+To turn Stripe on, with a [sandbox](https://docs.stripe.com/sandboxes)'s keys first:
+
+1. In Stripe, make a product with a price per plan, and an event destination (webhook) at `https://<the app's address>/api/payments/notices/stripe-test` (`/stripe` with live keys) for the `customer.subscription.*` events.
+2. Set the secrets with `npx wrangler secret put`: `STRIPE_KEY` (Checkout Sessions, Customer portal and Subscriptions: write) and `STRIPE_NOTICE_SECRET` (the destination's signing secret).
+3. Set the vars in `wrangler.jsonc`: `STRIPE_PRICES` (`monthly=price_...,yearly=price_...`), `STRIPE_MANAGED` (`on` makes Stripe the seller, which handles sales tax) and, last, `PAYMENT_PROVIDER` (`stripe-test`, or `stripe` with live keys). Removing `PAYMENT_PROVIDER` stops new purchases and leaves the ones made running.
+
+A sandbox's subscriptions are kept under another provider id, so they never count on a site that runs the live keys. Locally, `--var PAYMENT_PROVIDER:practice-test` sells pretend subscriptions with no other company involved.
+
+A new provider is one adapter, one entry in `worker/payments/providers.ts` and one in the list in `adapters.test.ts`, which runs the interface's promises against every adapter. Subscriptions remember their provider, so after a switch the earlier one's go on renewing and cancelling there as long as its keys stay set.
+
 ## Build info and issue reports
 
 Every page footer shows the version, commit, branch, channel (`production`, `preview` or `local`) and build time, read at build time by `build-info.ts` from Workers Builds' `WORKERS_CI_*` variables (or git locally). **Submit feedback** opens the GitHub bug-report form with the build, page and device prefilled. Issue forms live in `.github/ISSUE_TEMPLATE/`.
