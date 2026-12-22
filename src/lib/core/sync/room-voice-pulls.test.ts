@@ -13,7 +13,7 @@ import {
 	type Publication,
 	type Pull
 } from './room-voice-pulls.ts';
-import { newVoiceState, STORYTELLER, TOWN, type VoiceMember } from './room-voice.ts';
+import { moveTo, newVoiceState, openRoom, STORYTELLER, TOWN, type VoiceMember } from './room-voice.ts';
 
 const members: VoiceMember[] = [
 	{ memberId: 'ann', seated: true },
