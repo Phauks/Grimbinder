@@ -8,6 +8,7 @@
  * BotC Scripts script, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
  * is deleted once nobody opens it for 30 days. Opening one is opening that share link.
  */
+import type { ProfileLook } from '#lib/core/profile/look.ts';
 import type { FriendAccount } from './friends-protocol.ts';
 
 /** The longest hash kept: a script with every character written out fits many times over. */
@@ -61,6 +62,8 @@ export interface ProfileResponse {
 	 * 2026-10-30: visible to anyone who taps in). Missing from older Workers.
 	 */
 	games?: number;
+	/** Their picture, laurel and words, once they open their profile page to everyone. */
+	look?: ProfileLook;
 }
 
 export const FRIEND_SCRIPTS_API = '/api/friends/scripts';
@@ -75,6 +78,19 @@ export const PROFILES_API = '/api/profiles';
 
 export function profileApi(username: string): string {
 	return `${PROFILES_API}/${encodeURIComponent(username)}`;
+}
+
+/** The picture on a profile page open to everyone, `GET`; `rev` changes with the picture. */
+export function profilePictureApi(username: string, rev: number): string {
+	return `${profileApi(username)}/picture/${rev}`;
+}
+
+/** A Worker path `/api/profiles/<username>/picture/<rev>`, split into its two parts. */
+export function parseProfilePicturePath(
+	pathname: string
+): { profile: string; rev: number } | undefined {
+	const match = /^(\/api\/profiles\/[^/]+)\/picture\/(\d{1,12})$/.exec(pathname);
+	return match ? { profile: match[1], rev: Number(match[2]) } : undefined;
 }
 
 /** The username in a Worker path `/api/profiles/<username>`, as typed; undefined for any other. */

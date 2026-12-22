@@ -41,9 +41,17 @@ import {
 	saveAccount,
 	type AccountSummary
 } from '../../copies/account.ts';
+import { toDoc, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
 import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
 import { readKeys, type KeyRow } from './keys.ts';
+import {
+	lookToClear,
+	readLook,
+	readLookPicture,
+	type AccountLook,
+	type LookPicture
+} from './look.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
 import { USER_TABLES } from './user-tables.ts';
@@ -55,26 +63,6 @@ type DocKey = { kind: string; id: string };
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
-
-interface DocRow extends Record<string, SqlStorageValue> {
-	kind: string;
-	id: string;
-	rev: number;
-	updated_at: number;
-	deleted: number;
-	body: string | null;
-}
-
-function toDoc(row: DocRow): ProfileDoc {
-	return {
-		id: row.id,
-		kind: row.kind as DocKind,
-		rev: row.rev,
-		updatedAt: row.updated_at,
-		deleted: row.deleted === 1,
-		...(row.body === null ? {} : { body: JSON.parse(row.body) as unknown })
-	};
-}
 
 export type PutResult =
 	| { ok: true; doc: ProfileDoc }
@@ -293,6 +281,26 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** The profile, or undefined once the account is deleted. */
 	async profile(): Promise<User | undefined> {
 		return this.user();
+	}
+
+	/** Its Profile look and who may see it (Trevor, 2026-12-22; worker/friends/looks.ts). */
+	async look(): Promise<AccountLook> {
+		return readLook(this.sql);
+	}
+
+	async lookPicture(rev: number): Promise<LookPicture | undefined> {
+		return readLookPicture(this.sql, this.files, rev);
+	}
+
+	/** Whether its Profile holds a picture or words, for the admins' list. */
+	async hasLook(): Promise<boolean> {
+		return lookToClear(this.sql).length > 0;
+	}
+
+	/** An admin took its picture and words away; its devices hear of it as of any other change. */
+	async clearLook(now: number): Promise<void> {
+		for (const { kind, id, rev, body } of lookToClear(this.sql))
+			await this.putDoc(kind, id, rev, body, body === undefined, now);
 	}
 
 	/** When any of this account's devices was last seen, to the hour (friends' presence, plan F5). */

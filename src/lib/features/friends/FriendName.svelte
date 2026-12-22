@@ -3,20 +3,25 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { profileHref } from './friend-links.ts';
 	import type { FriendAccount } from './friends-protocol.ts';
+	import { friends } from './friends.svelte.ts';
 
 	/**
 	 * Who a row is about, as FriendRows' label: their username, which opens their profile (the
-	 * whole label is the tap target), over one muted line, such as "Wants to be friends".
+	 * whole label is the tap target), a friend's pronouns beside it, over one muted line, such as "Wants to be friends".
 	 */
 	let { other, line }: { other: FriendAccount; line?: Snippet } = $props();
+	const pronouns = $derived(friends.look(other.id)?.pronouns);
 </script>
 
 <span class="who">
-	{#if other.username}
-		<a href={profileHref(other.username)}>{other.username}</a>
-	{:else}
-		<span>{t('friends.noUsername')}</span>
-	{/if}
+	<span class="name">
+		{#if other.username}
+			<a href={profileHref(other.username)}>{other.username}</a>
+		{:else}
+			<span>{t('friends.noUsername')}</span>
+		{/if}
+		{#if pronouns}<span class="muted" data-testid="friend-pronouns">{pronouns}</span>{/if}
+	</span>
 	{#if line}<span class="line">{@render line()}</span>{/if}
 </span>
 
@@ -39,11 +44,18 @@
 		inset: 0;
 		content: '';
 	}
+	.name,
 	.line {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: baseline;
 		gap: 0 var(--space-2);
+	}
+	.line {
+		align-items: center;
+	}
+	.muted,
+	.line {
 		color: var(--on-surface-muted);
 		font-weight: var(--text-weight);
 		font-size: 0.85rem;

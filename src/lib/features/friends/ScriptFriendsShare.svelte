@@ -95,7 +95,7 @@
 			items={friends.data.friends}
 			key={(friend) => friend.id}
 			testid="send-script-friends"
-			icon={(friend) => friend.icon}
+			person={(friend) => friend}
 			label={friendLabel}
 			actions={sendAction}
 		/>

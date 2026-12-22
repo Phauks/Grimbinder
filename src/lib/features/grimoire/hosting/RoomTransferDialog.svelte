@@ -121,7 +121,7 @@
 					items={here}
 					key={(friend) => friend.id}
 					testid="transfer-friends"
-					icon={(friend) => friend.icon}
+					person={(friend) => friend}
 					label={friendLabel}
 					actions={handOverAction}
 				/>

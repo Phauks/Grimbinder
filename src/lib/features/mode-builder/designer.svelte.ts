@@ -1,19 +1,27 @@
 import {
+	combineRules,
 	CONTENT_FIELDS,
 	contentCharacter,
 	fileKind,
+	freeId,
 	gameCards,
 	electionFileRules,
+	heldAlone,
+	heldGameNames,
+	heldIn,
 	isElectionFile,
+	knownIn,
 	parseElection,
 	parseModeOrRule,
 	scriptsWithout,
 	setAt,
 	splitIssue,
+	STANDARD,
 	type AnyGameFile,
 	type ContentField,
 	type GameMode,
-	type SpecialRule
+	type SpecialRule,
+	type StackedPick
 } from '#lib/core/modes/index.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
@@ -66,6 +74,30 @@ const PLAY_FIELDS = ['game', 'setup', 'rules', 'unconfirmed', ...CONTENT_FIELDS]
 /** The id the game being designed goes by while it is on the designer. */
 const OWN_RULESET = 'designed-game';
 
+/** A mode or rule a game of one's own holds, as the designer lists it. */
+export interface HeldPick {
+	/** Its place in the game's file. */
+	at: number;
+	id: string;
+	name: string;
+	about: string;
+	kind: 'game-mode' | 'special-rule';
+	problems: number;
+	/** The file as the app plays it, once it reads. */
+	pick?: StackedPick;
+}
+
+type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseElection>;
+const fileOf = (parsed: ReadFile): GameMode | SpecialRule | AnyGameFile | undefined =>
+	parsed.ok
+		? 'mode' in parsed
+			? parsed.mode
+			: 'rule' in parsed
+				? parsed.rule
+				: parsed.game
+		: undefined;
+
+const textOf = (v: unknown): string => (typeof v === 'string' ? v : '');
 const objectOf = (v: unknown): Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
@@ -88,31 +120,86 @@ export class Designer {
 	/** The app's game of elections last started from, which choosing Elections goes back to. */
 	lastElection = $state(ELECTION_GAMES[0]!.id);
 
+	/** The ids of a game's modes and rules being tried in How it plays, in the order tried. */
+	triedIds = $state.raw<readonly string[]>([]);
+
 	readonly draft = $derived(modeDraft.current);
-	readonly file = $derived(this.draft.file);
-	readonly kind = $derived(fileKind(this.file));
+	/** The file on the designer, which Save keeps: a game, mode or rule. */
+	readonly whole = $derived(this.draft.file);
+	private readonly wholeKind = $derived(fileKind(this.whole));
 	/** Whether it is a game of elections, which the app runs, rather than one on the board. */
-	readonly election = $derived(this.kind === 'game' && isElectionFile(this.file));
-	readonly parsed = $derived(
-		this.election ? parseElection(this.file) : parseModeOrRule(this.file, this.known)
+	readonly election = $derived(this.wholeKind === 'game' && isElectionFile(this.whole));
+	private readonly wholeParsed = $derived<ReadFile>(
+		this.election ? parseElection(this.whole) : parseModeOrRule(this.whole, this.known)
 	);
-	readonly built = $derived<GameMode | SpecialRule | AnyGameFile | undefined>(
-		this.parsed.ok
-			? 'mode' in this.parsed
-				? this.parsed.mode
-				: 'rule' in this.parsed
-					? this.parsed.rule
-					: this.parsed.game
+	readonly wholeBuilt = $derived(fileOf(this.wholeParsed));
+	readonly wholeName = $derived(textOf(this.whole.name));
+
+	/** A game of one's own as its modes and rules see it: the game they are written for. */
+	private readonly ownGame = $derived<BaseGame>({
+		id: textOf(this.whole.id),
+		name: this.wholeName,
+		version: typeof this.whole.version === 'number' ? this.whole.version : 1,
+		parts: objectOf(this.whole.game)
+	});
+	private readonly heldFiles = $derived(
+		this.wholeKind === 'game' && !this.election && Array.isArray(this.whole.modesAndRules)
+			? this.whole.modesAndRules.map(objectOf)
+			: []
+	);
+	/** The mode or rule of the game that is open, by its place; none while the game itself is. */
+	readonly inside = $derived(
+		this.draft.inside !== undefined && this.heldFiles[this.draft.inside]
+			? this.draft.inside
 			: undefined
 	);
+	/** The game holding the mode or rule that is open. */
+	readonly holder = $derived(this.inside === undefined ? undefined : this.ownGame);
+
+	/** The game's modes and rules. */
+	readonly held = $derived<HeldPick[]>(
+		this.heldFiles.map((file, at) => {
+			const parsed = this.readHeld(file);
+			const built = fileOf(parsed);
+			return {
+				at,
+				id: textOf(file.id),
+				name: textOf(file.name),
+				about: textOf(file.about),
+				kind:
+					fileKind(heldAlone(file, this.ownGame)) === 'special-rule' ? 'special-rule' : 'game-mode',
+				problems: parsed.ok ? 0 : parsed.issues.length,
+				...(built && built.kind !== 'game' ? { pick: built } : {})
+			};
+		})
+	);
+	/** Those being tried together, and what the game plays as with them. */
+	readonly tried = $derived(
+		this.triedIds.flatMap((id) => this.held.find((h) => h.id === id)?.pick ?? [])
+	);
+	readonly triedTogether = $derived(combineRules(STANDARD, this.tried));
+
+	/** What is open: the file itself, or a mode or rule of the game as a file of its own. */
+	readonly file = $derived(
+		this.inside === undefined ? this.whole : heldAlone(this.heldFiles[this.inside], this.ownGame)
+	);
+	readonly kind = $derived(fileKind(this.file));
+	readonly parsed = $derived(
+		this.inside === undefined ? this.wholeParsed : this.readHeld(this.heldFiles[this.inside])
+	);
+	readonly built = $derived(fileOf(this.parsed));
 	readonly issues = $derived(this.parsed.ok ? [] : this.parsed.issues);
+	/** The game's problems outside the mode or rule that is open. */
+	readonly issuesElsewhere = $derived(
+		this.inside === undefined || this.wholeParsed.ok
+			? 0
+			: this.wholeParsed.issues.filter((i) => !i.startsWith(`modesAndRules[${this.inside}]`)).length
+	);
 	readonly shownIssues = $derived([
 		...this.saveIssues,
 		...this.issues.filter((i) => !this.saveIssues.includes(i))
 	]);
-	readonly name = $derived(
-		typeof this.file.name === 'string' && this.file.name ? this.file.name : ''
-	);
+	readonly name = $derived(textOf(this.file.name));
 
 	/** The first game the file names, by id. */
 	readonly firstGame = $derived.by(() => {
@@ -121,7 +208,8 @@ export class Designer {
 	});
 	/** The game the file changes; none for a game of one's own. */
 	readonly baseGame = $derived(
-		this.kind === 'game' ? undefined : BASE_GAMES.find((g) => g.id === this.firstGame)
+		this.holder ??
+			(this.kind === 'game' ? undefined : BASE_GAMES.find((g) => g.id === this.firstGame))
 	);
 	/** The Game drop-down's value. */
 	readonly gameChoice = $derived(this.kind === 'game' ? NEW_GAME : this.baseGame?.id);
@@ -156,7 +244,7 @@ export class Designer {
 	readonly cast = $derived(this.characters.map(contentCharacter));
 	/** The game's character types, once the file has them; none in a mode or rule. */
 	private readonly partsText = $derived(
-		this.kind === 'game' ? JSON.stringify(this.gameParts) : undefined
+		this.wholeKind === 'game' ? JSON.stringify(objectOf(this.whole.game)) : undefined
 	);
 	/** The game of its own as a ruleset, for its words and types, while it has its main parts. */
 	readonly ownRuleset = $derived.by((): Ruleset | undefined => {
@@ -165,7 +253,7 @@ export class Designer {
 		if (!parts.terms || !parts.types || !parts.alignments) return undefined;
 		return {
 			id: OWN_RULESET,
-			name: this.name,
+			name: this.wholeName,
 			version: 1,
 			source: '',
 			categories: [],
@@ -174,8 +262,8 @@ export class Designer {
 	});
 	readonly types = $derived<readonly TypeRule[]>(this.ownRuleset?.types ?? []);
 
-	/** The file's tests (M100), as written; none when it has no tests file. */
-	readonly testsJson = $derived(this.draft.tests);
+	/** The file's tests (M100), as written; none when it has no tests file, or for a mode in a game. */
+	readonly testsJson = $derived(this.inside === undefined ? this.draft.tests : undefined);
 	readonly testsParsed = $derived(
 		this.testsJson === undefined ? undefined : this.readTests(this.testsJson)
 	);
@@ -204,13 +292,62 @@ export class Designer {
 
 	constructor(readonly guide: (at: GuideAt) => void) {}
 
-	set(path: readonly (string | number)[], value: unknown) {
-		modeDraft.setFile(setAt(this.file, path, value) as Record<string, unknown>);
+	/** Checks a mode or rule the game holds, against the game as it is now. */
+	private readHeld(file: Record<string, unknown>): ReadFile {
+		const { id, name, parts } = this.ownGame;
+		return parseModeOrRule(
+			heldAlone(file, this.ownGame),
+			knownIn(this.whole, this.known),
+			heldGameNames(id, { name, parts: parts as Partial<GameParts> })
+		);
 	}
 
-	/** The objects in one of the file's lists of contents. */
+	/** Keeps what is open: the file itself, or a mode or rule in its place in the game. */
+	private write(next: Record<string, unknown>) {
+		modeDraft.setFile(
+			this.inside === undefined
+				? next
+				: (setAt(this.whole, ['modesAndRules', this.inside], heldIn(next)) as Record<
+						string,
+						unknown
+					>)
+		);
+	}
+
+	set(path: readonly (string | number)[], value: unknown) {
+		this.write(setAt(this.file, path, value) as Record<string, unknown>);
+	}
+
+	/** Opens one of the game's modes or rules, or the game again. */
+	open(at: number | undefined) {
+		modeDraft.setInside(at);
+	}
+
+	/** Adds a mode or rule to the game, under an id none of its others has, and returns its place. */
+	addHeld(file: Record<string, unknown>): number {
+		const ids = this.held.map((h) => h.id);
+		const id = textOf(file.id);
+		const added = { ...heldIn(file), id: id && !ids.includes(id) ? id : freeId(id || 'mode', ids) };
+		this.setContents('modesAndRules', [...this.heldFiles, added]);
+		return this.heldFiles.length - 1;
+	}
+
+	removeHeld(at: number) {
+		this.setContents(
+			'modesAndRules',
+			this.heldFiles.filter((_, i) => i !== at)
+		);
+	}
+
+	/** Tries one of the game's modes or rules in How it plays, or stops trying it. */
+	tryHeld(id: string, on: boolean) {
+		const others = this.triedIds.filter((x) => x !== id);
+		this.triedIds = on ? [...others, id] : others;
+	}
+
+	/** The objects in one of the game's lists of contents. */
 	private list(field: ContentField): Record<string, unknown>[] {
-		const list = this.kind === 'game' ? this.file[field] : undefined;
+		const list = this.wholeKind === 'game' ? this.whole[field] : undefined;
 		return Array.isArray(list) ? list.map(objectOf) : [];
 	}
 
@@ -260,7 +397,7 @@ export class Designer {
 	playAs(way: string) {
 		if (way === this.playedAs) return;
 		if (this.election) this.lastElection = this.playedAs;
-		const own = Object.entries(this.file);
+		const own = Object.entries(this.whole);
 		modeDraft.park(this.playedAs, {
 			parts: Object.fromEntries(own.filter(([key]) => PLAY_FIELDS.includes(key))),
 			tests: this.testsJson
@@ -276,6 +413,8 @@ export class Designer {
 
 	/** Writes the file for a game the app plays, or as a game of its own. */
 	chooseGame(id: string) {
+		// A mode or rule in a game is for that game alone.
+		if (this.holder) return;
 		// A game of elections changes no other game: its parts stay behind.
 		if (id !== NEW_GAME) this.playAs(BOARD);
 		let next: Record<string, unknown> = { ...this.file };
@@ -291,7 +430,7 @@ export class Designer {
 			for (const field of CONTENT_FIELDS) delete next[field];
 			next.games = [{ id: game.id, version: game.version }];
 		}
-		modeDraft.setFile(next);
+		this.write(next);
 	}
 
 	/** One part of the game set, or left to the game (an empty `game` is left out of a mode). */
@@ -299,7 +438,7 @@ export class Designer {
 		const next = setAt(this.file, ['game', part], value) as Record<string, unknown>;
 		const game = next.game as Record<string, unknown> | undefined;
 		if (this.kind !== 'game' && game && Object.keys(game).length === 0) delete next.game;
-		modeDraft.setFile(next);
+		this.write(next);
 	}
 
 	/** The file as its tests see it, with its game's parts when it reads. */

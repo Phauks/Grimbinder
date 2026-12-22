@@ -48,7 +48,7 @@
 	import DraftSettings from './DraftSettings.svelte';
 	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
-	import { mainScript } from './game-choice.ts';
+	import { firstChoiceOf, mainScript, playedAs } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
@@ -94,8 +94,10 @@
 		>;
 		/** A game was imported, or a script for Standard's own picker: New game plays it. */
 		onimported: (added: ImportedForGame) => void;
-		/** The script Standard's own picker has chosen, for the preview. */
-		standardScript: ScriptChoice;
+		/** The script chosen, which stays as modes are picked and changed: `onimported` sets it. */
+		script: ScriptChoice;
+		/** The game in New game's Game drop-down, whose scripts a mode's own picker lists. */
+		game: string;
 		/** Standard's own player count, for the preview's Players breakdown. */
 		standardPlayers: number;
 		/**
@@ -128,7 +130,8 @@
 	let {
 		standard,
 		onimported,
-		standardScript,
+		script,
+		game,
 		standardPlayers,
 		modeId = $bindable(STANDARD.id),
 		ruleIds = $bindable([]),
@@ -157,7 +160,7 @@
 				banned: restrictions.banned,
 				allowed: restrictions.allowed,
 				modePlayers: players,
-				modeScript: script
+				edition: script
 			},
 			true
 		);
@@ -193,7 +196,6 @@
 		if (draft.banned || draft.allowed)
 			restrictions = { banned: draft.banned ?? [], allowed: draft.allowed ?? [] };
 		if (draft.modePlayers) players = draft.modePlayers;
-		if (draft.modeScript) script = draft.modeScript;
 	});
 
 	const storyteller = $derived(storytellerName.current);
@@ -255,7 +257,6 @@
 	function use(added: ImportedForGame) {
 		if (added.kind === 'mode') pickModes([...modeIds.filter((id) => id !== added.id), added.id]);
 		else if (added.kind === 'rule') picks.add(added.id);
-		else if (added.kind === 'script' && !isStandard) script = added.choice;
 		else onimported(added);
 	}
 	/**
@@ -311,7 +312,6 @@
 	const versionValue = $derived(
 		versions.some((v) => v.value === version) ? version : (versions.at(-1)?.value ?? '')
 	);
-	let script = $state(mainScript());
 	/** Per-town picks, for a mode whose towns' scripts the Storyteller chooses. */
 	let townScripts = $state<string[]>(OFFICIAL_EDITIONS.slice(0, 2).map((e) => e.id));
 
@@ -374,15 +374,19 @@
 			.catch(() => current && (fixedLoaded = []));
 		return () => (current = false);
 	});
+	/** The script the mode plays, or changes: the game's first where it plays every character. */
+	const baseScript = $derived(scriptKind === 'none' ? (firstChoiceOf(game) ?? script) : script);
+	const load = (choice: ScriptChoice, data: GameData) =>
+		playedAs(loadScriptChoice(choice, data), ownGame);
 	/** Each town's script as chosen, before the mode and rules change it. */
 	const previewBases = $derived.by((): LoadedScript[] => {
 		if (!data) return [];
 		try {
-			if (isStandard) return [loadScriptChoice(standardScript, data)];
+			if (isStandard) return [load(script, data)];
 			if (scriptKind === 'fixed') return fixedLoaded;
 			if (scriptKind === 'per-town')
-				return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-			return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
+				return townScripts.slice(0, towns?.count ?? 2).map((c) => load(c, data));
+			return [load(baseScript, data)];
 		} catch {
 			return [];
 		}
@@ -406,8 +410,8 @@
 		if (pool?.kind === 'per-town' && pool.scripts.length > 0)
 			return Promise.all(pool.scripts.map((link) => loadLinkedScript(link, data)));
 		if (scriptKind === 'per-town')
-			return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-		return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
+			return townScripts.slice(0, towns?.count ?? 2).map((c) => load(c, data));
+		return [load(baseScript, data)];
 	}
 
 	async function openRestricted() {
@@ -562,7 +566,8 @@
 						<ScriptPicker
 							label={t('modes.script')}
 							value={script}
-							onChange={(v) => (script = v)}
+							onChange={(choice) => onimported({ kind: 'script', choice })}
+							{game}
 							onimported={use}
 							list
 						/>
@@ -628,7 +633,7 @@
 				variant="accent"
 				icon="grimoire"
 				disabled={starting || (!!local && scriptKind !== 'one')}
-				onclick={() => (local ? local(script as ScriptChoice) : startKeepingDraft(start))}
+				onclick={() => (local ? local(script) : startKeepingDraft(start))}
 			>
 				{t('modes.start')}
 			</Button>

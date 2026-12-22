@@ -7,6 +7,7 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { readSpecialRuleFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { SPECIAL_RULES, specialRuleById, type SpecialRule } from '#lib/core/modes/index.ts';
+import { heldRules } from './held-picks.ts';
 import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-rules:v1';
@@ -61,9 +62,10 @@ export const customRules = {
 	}
 };
 
-/** A built-in rule, or one added on this device. */
+/** A built-in rule, one added on this device, or one a game of one's own comes with. */
 export function findRule(id: string): SpecialRule | undefined {
-	return specialRuleById(id) ?? list.find((r) => r.id === id);
+	const own = specialRuleById(id) ?? list.find((r) => r.id === id);
+	return own ?? heldRules().find((r) => r.id === id);
 }
 
 /** Built-in rules then this device's own, for New game's Special rules. */

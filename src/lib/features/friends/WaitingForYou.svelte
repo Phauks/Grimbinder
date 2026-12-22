@@ -85,7 +85,7 @@
 		problem={friends.error}
 		key={(item) => item.key}
 		testid="friend-waiting"
-		icon={(item) => item.from.icon}
+		person={(item) => item.from}
 		{label}
 		{actions}
 	/>

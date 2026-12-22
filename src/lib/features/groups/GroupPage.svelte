@@ -248,7 +248,7 @@
 					items={group.games}
 					key={(game) => game.room}
 					testid="group-games"
-					icon={(game) => game.storyteller.icon}
+					person={(game) => game.storyteller}
 					label={gameLabel}
 					actions={gameActions}
 				/>
@@ -278,7 +278,7 @@
 							items={people.requests}
 							key={(person) => person.id}
 							testid="group-requests"
-							icon={(person) => person.icon}
+							person={(person) => person}
 							label={personLabel}
 							actions={requestActions}
 						/>
@@ -292,7 +292,7 @@
 							items={people.members}
 							key={(person) => person.id}
 							testid="group-members"
-							icon={(person) => person.icon}
+							person={(person) => person}
 							label={personLabel}
 							actions={memberActions}
 						/>
