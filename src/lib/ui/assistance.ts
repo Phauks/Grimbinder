@@ -10,7 +10,7 @@ export const ASSIST_KEYS = [
 	'infoSuggestions',
 	'preDayReminders',
 	'deathCause',
-	'deathReminderAsk',
+	'deathReminderMarks',
 	'reviveReminderAsk',
 	'deadReminderAsk',
 	'flowReminderAsk',
@@ -59,10 +59,10 @@ export const ASSIST_LABELS: Record<AssistKey, { label: string; description: stri
 		label: 'Ask how players died',
 		description: 'Offer a cause when you mark someone dead. You can always set it later.'
 	},
-	deathReminderAsk: {
-		label: 'Ask to mark dead',
+	deathReminderMarks: {
+		label: 'Dead reminders mark players dead',
 		description:
-			'When a Dead or Died Today reminder goes on a living player, offer to mark them dead.'
+			'A Dead or Died Today reminder put on a living player marks them dead at once, with Undo.'
 	},
 	reviveReminderAsk: {
 		label: 'Ask to revive',

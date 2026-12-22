@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import type { ReminderPrompt } from '#lib/core/data/parts/reminder-prompts.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import ReminderToken from '#lib/features/characters/ReminderToken.svelte';
@@ -7,6 +7,13 @@
 	import type { AssistKey } from '#lib/ui/assistance.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import CauseName from '#lib/features/grimoire/CauseName.svelte';
+	import { slot } from '#lib/features/characters/slots.ts';
+	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import { undoToast } from '#lib/ui/primitives/toaster.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { seatName } from '#lib/features/game/seat-label.ts';
 	import { reminderPlacing } from '#lib/features/grimoire/board.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import {
@@ -21,9 +28,9 @@
 
 	/**
 	 * Reminders that ask (Trevor, 2026-10-19). A reminder placed by any route (bank, sheet,
-	 * drag) whose words change a player's state asks first: "Dead" or "Died Today" on a living
-	 * player asks to mark them dead; "Alive" on a dead one asks to revive them. Which reminders
-	 * ask is data (REMINDER_PROMPTS); each kind of question has its words and setting below.
+	 * drag) whose words change a player's state changes it: "Dead" or "Died Today" on a living
+	 * player marks them dead, with Undo; "Alive" on a dead one asks to revive them. Which reminders
+	 * do is data (REMINDER_PROMPTS); each kind has its setting below.
 	 * Moving one to another seat asks too. A token that takes the place of an earlier one in its
 	 * character's flow asks to take that one off (Trevor, 2026-11-06: "placing has should
 	 * request taking mad off"). Reminders already where they were when the board
@@ -39,24 +46,10 @@
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
 
-	const PROMPTS: Record<
-		ReminderPrompt,
-		{ title: string; verb: string; after: string; setting: AssistKey; dead: boolean }
-	> = {
-		markDead: {
-			title: 'Mark dead?',
-			verb: 'Mark',
-			after: ' dead?',
-			setting: 'deathReminderAsk',
-			dead: true
-		},
-		revive: {
-			title: 'Revive?',
-			verb: 'Revive',
-			after: '?',
-			setting: 'reviveReminderAsk',
-			dead: false
-		}
+	/** The switch in Settings of each kind of reminder that changes a player's state. */
+	const SETTINGS: Record<ReminderPrompt, AssistKey> = {
+		markDead: 'deathReminderMarks',
+		revive: 'reviveReminderAsk'
 	};
 
 	/** Each reminder on a seat at the last look, so only new ones ask and a cancelled move goes back. */
@@ -79,7 +72,7 @@
 		look = fresh.look;
 		if (grimoire.open.viewOnly) return;
 		const assistance = untrack(() => preferences.current.assistance);
-		const ask = fresh.asks.find(({ prompt }) => assistance[PROMPTS[prompt].setting]);
+		const ask = fresh.asks.find(({ prompt }) => assistance[SETTINGS[prompt]]);
 		const flow = assistance.flowReminderAsk ? fresh.flow[0] : undefined;
 		if (assistance.deadReminderAsk && fresh.dead.length > 0) {
 			deadAsk = fresh.dead[0];
@@ -101,8 +94,39 @@
 			return;
 		}
 		if (!ask) return;
+		if (ask.prompt === 'markDead') {
+			// Once the token's own change is drawn: a second change while the board is still drawing
+			// the first breaks it (the Fang Gu's Once, then its Dead, on a phone).
+			void tick().then(() => markDead(ask));
+			return;
+		}
 		promptAsk = ask;
 		promptAskOpen = true;
+	}
+
+	/** The toast goes with the board. */
+	let closeUndo: (() => void) | undefined;
+	onDestroy(() => closeUndo?.());
+
+	/**
+	 * Marked dead at once, with Undo (Trevor, 2026-12-22, "C: The Demon's Dead reminder does
+	 * it"): the reminder says how they died, so there is nothing to ask. Undo leaves the reminder.
+	 */
+	function markDead({ seatId, cause }: PromptAsk) {
+		if (!grimoire.run({ type: 'SetDead', seatId, dead: true, ...(cause ? { cause } : {}) })) return;
+		const { open } = grimoire;
+		const at = open.session.log.cursor;
+		closeUndo = undoToast(
+			cause
+				? t('day.markedDeadBy', { player: slot(seatId), cause: slot(cause) })
+				: t('day.markedDead', { player: slot(seatId) }),
+			markedBadge,
+			() => {
+				if (open.session.log.cursor === at) open.undo();
+				else if (open.game.seats[seatId]?.dead)
+					grimoire.run({ type: 'SetDead', seatId, dead: false });
+			}
+		);
 	}
 
 	function keepDeadReminder() {
@@ -135,34 +159,35 @@
 	}
 </script>
 
+<!-- Drawn from the toast's own words: the last toast still fades out as the next one comes. -->
+{#snippet markedBadge(id: string)}{#if game.seats[id]}<SeatBadge
+			{game}
+			{characters}
+			seatId={id}
+			interactive={false}
+		/>{:else}<CauseName cause={id} {characters} interactive={false} />{/if}{/snippet}
+
 {#if promptAsk && game.seats[promptAsk.seatId]}
-	{@const { seatId, prompt } = promptAsk}
-	{@const ui = PROMPTS[prompt]}
+	{@const { seatId } = promptAsk}
 	{@const asked = game.seats[seatId]}
 	{@const askedId = asked.characterId}
-	{@const name = asked.playerName ?? `Seat ${game.seating.indexOf(seatId) + 1}`}
+	{@const name = seatName(game, seatId)}
 	<ConfirmDialog
 		bind:open={promptAskOpen}
-		title={ui.title}
-		onConfirm={() =>
-			grimoire.run({
-				type: 'SetDead',
-				seatId,
-				dead: ui.dead,
-				...(ui.dead && promptAsk?.cause ? { cause: promptAsk.cause } : {})
-			})}
+		title="Revive?"
+		onConfirm={() => grimoire.run({ type: 'SetDead', seatId, dead: false })}
 	>
 		{#snippet heading()}
-			{ui.verb}
+			Revive
 			{#if askedId}<CharacterPiece
 					template="badge"
 					characterId={askedId}
 					character={characters.get(askedId)}
 					alignment={asked.alignment}
 					playerName={name}
-				/>{:else}{name}{/if}{ui.after}
+				/>{:else}<PlayerBadge {name} />{/if}?
 		{/snippet}
-		{#snippet headActions()}<AidMenu aid={ui.setting} />{/snippet}
+		{#snippet headActions()}<AidMenu aid={SETTINGS.revive} />{/snippet}
 	</ConfirmDialog>
 {/if}
 
