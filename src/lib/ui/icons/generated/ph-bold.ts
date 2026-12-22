@@ -118,6 +118,7 @@ import ph_gear_six_bold from '~icons/ph/gear-six-bold';
 import ph_ghost_bold from '~icons/ph/ghost-bold';
 import ph_git_diff_bold from '~icons/ph/git-diff-bold';
 import ph_globe_bold from '~icons/ph/globe-bold';
+import ph_grid_four_bold from '~icons/ph/grid-four-bold';
 import ph_hammer_bold from '~icons/ph/hammer-bold';
 import ph_hand_arrow_up_bold from '~icons/ph/hand-arrow-up-bold';
 import ph_hand_coins_bold from '~icons/ph/hand-coins-bold';
@@ -240,6 +241,7 @@ import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
 import ph_squares_four_bold from '~icons/ph/squares-four-bold';
+import ph_stack_bold from '~icons/ph/stack-bold';
 import ph_stamp_bold from '~icons/ph/stamp-bold';
 import ph_star_bold from '~icons/ph/star-bold';
 import ph_star_half_bold from '~icons/ph/star-half-bold';
@@ -408,6 +410,7 @@ const icons: IconMap = {
 	'ph:ghost-bold': ph_ghost_bold,
 	'ph:git-diff-bold': ph_git_diff_bold,
 	'ph:globe-bold': ph_globe_bold,
+	'ph:grid-four-bold': ph_grid_four_bold,
 	'ph:hammer-bold': ph_hammer_bold,
 	'ph:hand-arrow-up-bold': ph_hand_arrow_up_bold,
 	'ph:hand-coins-bold': ph_hand_coins_bold,
@@ -530,6 +533,7 @@ const icons: IconMap = {
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,
 	'ph:squares-four-bold': ph_squares_four_bold,
+	'ph:stack-bold': ph_stack_bold,
 	'ph:stamp-bold': ph_stamp_bold,
 	'ph:star-bold': ph_star_bold,
 	'ph:star-half-bold': ph_star_half_bold,

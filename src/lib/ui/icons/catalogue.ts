@@ -181,6 +181,11 @@ export const ICON_SLOTS = {
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	/** A collection of Workshop items, and adding one to it (Trevor, 2026-12-18). */
+	bundle: { label: 'Collection', choices: ['ph:stack'] },
+	/** Showing the same things as cards with icons, or as a list. */
+	asIcons: { label: 'Show as icons', choices: ['ph:grid-four'] },
+	asList: { label: 'Show as a list', choices: ['ph:list-bullets'] },
 	categories: { label: 'Categories', choices: ['ph:squares-four'] },
 	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },
