@@ -6,7 +6,12 @@
 import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { errorMessage } from '#lib/features/errors/app-error.ts';
 import { downloadItem, fetchItemPage } from './workshop-api.ts';
-import { addDownload, libraryDownloads, libraryVersion } from './workshop-library.svelte.ts';
+import {
+	addDownload,
+	isKept,
+	libraryDownloads,
+	libraryVersion
+} from './workshop-library.svelte.ts';
 import { workshopList } from './workshop-list.svelte.ts';
 
 /** One item with a newer version than the Library's. */
@@ -85,3 +90,24 @@ class Updates {
 }
 
 export const updates = new Updates();
+
+/**
+ * Items on Latest update on their own when the app starts (Trevor, 2026-12-19: "Yes", to
+ * updating them the way Steam Workshop does); kept ones stay. How many were updated. A game in
+ * progress keeps the mode it started with (`modeOfRecord`), so nothing changes mid-game.
+ */
+export async function updateLatest(): Promise<number> {
+	if (libraryDownloads().every((d) => d.kept)) return 0;
+	await updates.load();
+	let updated = 0;
+	for (const row of updates.rows) {
+		if (isKept(row.id)) continue;
+		try {
+			await updates.update(row.id);
+			updated += 1;
+		} catch {
+			// Left for Updates, where it shows with its own Update button.
+		}
+	}
+	return updated;
+}
