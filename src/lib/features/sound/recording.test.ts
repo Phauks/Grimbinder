@@ -31,6 +31,16 @@ describe('recording', () => {
 		expect(decodeAudioData).toHaveBeenCalledTimes(1);
 	});
 
+	// The app's Content Security Policy refuses to fetch a `data:` address, so a sound pack's
+	// recordings were silent everywhere until 2026-12-22.
+	it('unpacks a sound pack’s recording without fetching it', async () => {
+		const { ctx, decodeAudioData } = fakeContext(1);
+		expect(await recording(ctx, 'data:audio/ogg;base64,T2dnUw==')).toBeDefined();
+		expect(fetch).not.toHaveBeenCalled();
+		const [file] = decodeAudioData.mock.calls[0] as unknown as [ArrayBuffer];
+		expect(new TextDecoder().decode(file)).toBe('OggS');
+	});
+
 	it('keeps the two most recent two-minute recordings, not every one played', async () => {
 		// 120 s of stereo float samples: about 42 MB, so two fit and a third does not.
 		const { ctx, decodeAudioData } = fakeContext(120);
