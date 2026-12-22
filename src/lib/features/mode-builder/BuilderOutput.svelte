@@ -1,14 +1,12 @@
 <script lang="ts">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
+	import { jsonChunks, splitIssue, type BuildKind } from '#lib/core/modes/builder.ts';
+	import { type GuideSection } from '#lib/core/modes/format-guide.ts';
 	import {
-		jsonChunks,
 		runsSection,
-		splitIssue,
-		type BuildKind,
 		type Clash,
 		type CombinedSetup,
-		type GuideSection,
 		type ModeSection,
 		type RuleSection
 	} from '#lib/core/modes/index.ts';

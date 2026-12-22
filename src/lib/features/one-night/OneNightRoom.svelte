@@ -1,9 +1,7 @@
 <script lang="ts">
-	import {
-		ONE_NIGHT_PARTY,
-		type OneNightSeatView,
-		type OneNightTableView
-	} from '#lib/core/one-night/one-night-party.ts';
+	import { untrack } from 'svelte';
+	import { type CardSeatView, type CardTableView } from '#lib/core/one-night/cards-party.ts';
+	import type { NightRules } from '#lib/core/one-night/rules.ts';
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
@@ -21,20 +19,25 @@
 	 * names itself and waits for the deal.
 	 */
 	interface Props {
+		rules: NightRules;
 		joined?: string;
 	}
 
-	let { joined }: Props = $props();
-	const room = partyRoom<OneNightTableView, OneNightSeatView>(ONE_NIGHT_PARTY.kind, () => joined);
+	let { rules, joined }: Props = $props();
+	const room = partyRoom<CardTableView, CardSeatView>(
+		untrack(() => rules.id),
+		() => joined
+	);
 </script>
 
 <GameCallSound />
 {#if room.table}
-	<OneNightRoomPlay {room} table={room.table} />
+	<OneNightRoomPlay {rules} {room} table={room.table} />
 {:else}
-	<Page title={t('one-night.oneNight')} gameMenu>
+	<Page title={rules.name} gameMenu>
 		{#if room.hosting}
 			<OneNightSetup
+				{rules}
 				players={seatNames(room.lobby.map((m) => m.name))}
 				problem={room.offline ? t('room.party.offline') : undefined}
 				onstart={(setup) => {

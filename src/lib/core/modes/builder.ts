@@ -15,7 +15,7 @@ import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
-import { fileKind, type FileKind } from './file-kind.ts';
+import type { FileKind } from './file-kind.ts';
 
 /** What the builder makes: a game mode, or a special rule that stacks on one (`fileKind`). */
 export type BuildKind = FileKind;
@@ -137,22 +137,6 @@ export function emptyFile(): Record<string, unknown> {
 		setup: {}
 	};
 }
-
-/**
- * Whether loaded JSON is a game, mode or rule file, and which kind (Import takes them beside
- * scripts): an object with a numeric `format`, no other kind named, labelled by its parts
- * (`fileKind`). One with no `setup` yet still reads as one, so its problems are listed. A script
- * is a list, and a single character has no `format`, so neither reads as one.
- */
-export function modeFileKind(json: unknown): BuildKind | undefined {
-	if (typeof json !== 'object' || json === null || Array.isArray(json)) return undefined;
-	const file = json as Record<string, unknown>;
-	if (typeof file.format !== 'number' || Array.isArray(file.setup)) return undefined;
-	if (file.kind !== undefined && !FILE_KINDS.includes(file.kind)) return undefined;
-	return fileKind(file);
-}
-
-const FILE_KINDS: readonly unknown[] = ['game', 'game-mode', 'special-rule'] satisfies BuildKind[];
 
 /** A new part or list item: its first kind, or no fields at all. */
 export function newPartValue(part: GuideSection): unknown {

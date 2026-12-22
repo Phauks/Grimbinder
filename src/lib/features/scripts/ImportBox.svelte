@@ -37,10 +37,10 @@
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
+	import { modeFileKind, type FileKind } from '#lib/core/modes/file-kind.ts';
 	import { readScriptRules } from '#lib/core/modes/script-files.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
-	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -203,7 +203,7 @@
 	 * A game, game mode or special rule file goes into its own store (Trevor, 2026-11-01). One
 	 * with problems stays in the box with all of them listed, however it arrived.
 	 */
-	async function addMode(json: unknown, kind: BuildKind, fetched: FetchedScript) {
+	async function addMode(json: unknown, kind: FileKind, fetched: FetchedScript) {
 		const result = addSharedModeFile(json, kind, await loadOfficialData());
 		if (!result.ok) {
 			text = fetched.text;
@@ -576,7 +576,10 @@
 	{/snippet}
 </Dialog>
 
-{#if guide}<ModeFormatGuide bind:open={guideOpen} />{/if}
+{#if guide}<LazyDialog
+		load={() => import('#lib/features/modes/ModeFormatGuide.svelte')}
+		bind:open={guideOpen}
+	/>{/if}
 
 <!-- The guessed kind, with why (Trevor, 2026-10-22: "show guess with a dropdown, show reason
      for choice"). -->

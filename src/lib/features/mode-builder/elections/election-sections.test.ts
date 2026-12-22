@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ELECTION_GUIDE } from '#lib/core/modes/index.ts';
+import { ELECTION_GUIDE } from '#lib/core/modes/format-guide.ts';
 import { fieldAt, sectionOf } from './election-sections.ts';
 
 describe('sectionOf', () => {

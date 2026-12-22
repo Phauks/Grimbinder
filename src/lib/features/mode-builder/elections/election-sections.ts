@@ -3,7 +3,8 @@
  * own tracks"), in place of the board's parts, and which of them each of the file's problems is
  * shown in.
  */
-import { ELECTION_GUIDE, splitIssue, type GuideField } from '#lib/core/modes/index.ts';
+import { splitIssue } from '#lib/core/modes/builder.ts';
+import { ELECTION_GUIDE, type GuideField } from '#lib/core/modes/format-guide.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';

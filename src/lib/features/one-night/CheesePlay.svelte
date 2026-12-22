@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import {
-		cheeseAct,
-		cheeseSeatView,
-		cheeseTableView,
-		type CheeseAction
-	} from '#lib/core/one-night/cheese-party.ts';
-	import { nextTurn, type CheeseGame } from '#lib/core/one-night/cheese-thief.ts';
+		diceAct,
+		diceSeatView,
+		diceTableView,
+		type DiceAction
+	} from '#lib/core/one-night/dice-party.ts';
+	import type { DiceGame } from '#lib/core/one-night/dice.ts';
+	import { nextTurn, rulesOf } from '#lib/core/one-night/night.ts';
+	import { diceOf, roleOf } from '#lib/core/one-night/rules.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -16,6 +18,7 @@
 	import CheeseResult from './CheeseResult.svelte';
 	import MostVotesTurn from './MostVotesTurn.svelte';
 	import NightTable from './NightTable.svelte';
+	import TakeTurn from './TakeTurn.svelte';
 	import { passedDoneLabel, phaseLine } from './table-words.ts';
 	import TurnGate from './TurnGate.svelte';
 
@@ -27,18 +30,19 @@
 	 * (CheeseTurn), and the same moves.
 	 */
 	interface Props {
-		game: CheeseGame;
+		game: DiceGame;
 	}
 
 	let { game }: Props = $props();
+	const rules = $derived(rulesOf(game));
 	/** Whose turn it is in the night. */
 	const seat = $derived(
 		game.phase === 'night' || game.phase === 'learn' ? nextTurn(game) : undefined
 	);
-	const table = $derived(cheeseTableView(game, Date.now()));
+	const table = $derived(diceTableView(game, Date.now()));
 
-	function act(by: number | 'host', action: CheeseAction) {
-		const next = cheeseAct(game, by, action, Date.now());
+	function act(by: number | 'host', action: DiceAction) {
+		const next = diceAct(game, by, action, Date.now());
 		if (typeof next !== 'string') cheeseThief.set(next);
 	}
 
@@ -48,17 +52,17 @@
 
 <NightTable
 	testid="cheese-thief"
-	name={t('one-night.cheeseThief')}
+	name={rules.name}
 	status={phaseLine(game.phase, { seat, count: game.players.length })}
 	phase={game.phase}
 	players={game.players}
 	{picks}
-	acting={seat}
+	acting={seat ?? table.taker?.seat}
 	clock={game.clock}
 	onrun={(run) => act('host', { type: 'clock', run })}
 >
 	{#snippet middle()}
-		{#if table.end}<CheeseResult end={table.end} players={game.players} />{/if}
+		{#if table.end}<CheeseResult {rules} end={table.end} players={game.players} />{/if}
 	{/snippet}
 	{#snippet turn()}
 		{#if seat !== undefined}
@@ -68,7 +72,8 @@
 				showLabel={game.phase === 'night' ? t('one-night.showMine') : t('one-night.showSeen')}
 			>
 				<CheeseTurn
-					view={cheeseSeatView(game, seat)}
+					{rules}
+					view={diceSeatView(game, seat)}
 					players={game.players}
 					{picks}
 					act={(action) => act(seat, action)}
@@ -80,12 +85,23 @@
 			<MostVotesTurn
 				{picks}
 				count={game.players.length}
-				question={t('one-night.cheeseVote')}
+				question={t('one-night.takerVote', { taker: roleOf(rules, diceOf(rules).taker).one })}
+				noOne={rules.vote.least > 1 ? rules.vote.least : undefined}
 				submitLabel={t('one-night.showCards')}
 				onvote={(seats) => act('host', { type: 'most', seats })}
 			/>
+		{:else if table.taker}
+			<TakeTurn
+				{rules}
+				players={game.players}
+				taker={table.taker}
+				targets={diceSeatView(game, table.taker.seat).take}
+				{picks}
+				passed
+				ontake={(target) => act(table.taker!.seat, { type: 'take', seat: target })}
+			/>
 		{:else if table.end}
-			<CheeseEnd end={table.end} players={game.players} />
+			<CheeseEnd {rules} end={table.end} players={game.players} />
 			<div class="actions two">
 				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
 				<Button variant="accent" onclick={() => cheeseThief.again()} data-testid="play-again"
