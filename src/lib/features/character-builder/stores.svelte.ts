@@ -15,7 +15,7 @@ import {
 } from './saved-characters.ts';
 
 const CHARACTER_DRAFT_KEY = 'grim-games:character-builder';
-const SAVED_CHARACTERS_KEY = 'grim-games:characters';
+export const SAVED_CHARACTERS_KEY = 'grim-games:characters';
 
 /**
  * A character being built. The Character builder page keeps its draft on this device on every
@@ -130,6 +130,11 @@ class SavedCharacterList {
 		};
 		this.#set([saved, ...this.#list.filter((c) => c.savedId !== id)]);
 		return id;
+	}
+
+	/** Shows the account's characters (library-items-sync.svelte.ts). */
+	show(characters: SavedCharacter[]): void {
+		this.#set(characters);
 	}
 
 	remove(savedId: string): void {

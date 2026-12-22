@@ -1,7 +1,7 @@
 /**
  * Backgrounds in the Library (Trevor, 2026-12-18): ones downloaded from the Workshop, each one
  * of the app's own scenes with its settings, offered beside the built-in ones wherever a board
- * background is chosen. Kept on this device only.
+ * background is chosen. They follow the signed-in account (library/library-items-sync.svelte.ts).
  */
 import {
 	readBackgroundFile,
@@ -10,10 +10,10 @@ import {
 } from '#lib/core/backgrounds/background-file.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
-const KEY = 'grim-games:backgrounds:library:v1';
+export const BACKGROUNDS_KEY = 'grim-games:backgrounds:library:v1';
 
 function read(): BackgroundFile[] {
-	const stored = readStored(KEY);
+	const stored = readStored(BACKGROUNDS_KEY);
 	if (!Array.isArray(stored)) return [];
 	return stored.flatMap((raw) => {
 		const read = readBackgroundFile(raw);
@@ -35,12 +35,17 @@ export const libraryBackgrounds = {
 		const at = list.findIndex((b) => b.id === file.id);
 		list = at < 0 ? [...list, file] : list.with(at, file);
 		// Storage blocked: it is still offered until the app closes.
-		writeStored(KEY, list);
+		writeStored(BACKGROUNDS_KEY, list);
 		return file.id;
+	},
+	/** Shows and stores the account's. */
+	show(next: BackgroundFile[]): void {
+		list = next;
+		writeStored(BACKGROUNDS_KEY, list);
 	},
 	remove(id: string): void {
 		list = list.filter((b) => b.id !== id);
-		writeStored(KEY, list);
+		writeStored(BACKGROUNDS_KEY, list);
 	}
 };
 

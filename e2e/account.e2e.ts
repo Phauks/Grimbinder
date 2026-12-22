@@ -547,6 +547,31 @@ test('my data downloads with the account name and the time in its file name', as
 	);
 });
 
+test('my data downloads whole when it is more than is read at once', async ({ page }) => {
+	await signInWithCode(page, uniqueEmail('export-large'));
+	const ids = await page.evaluate(async () => {
+		// Over 4 MB together (MAX_SYNC_BYTES), so the server reads them in more than one part.
+		const body = 'x'.repeat(900_000);
+		for (let i = 0; i < 6; i++) {
+			const saved = await fetch('/api/account/sync', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					since: 0,
+					kinds: [],
+					changes: [{ kind: 'notes', id: `large-${i}`, baseRev: 0, body }]
+				})
+			});
+			if (!saved.ok) throw new Error(`Saving answered ${saved.status}`);
+		}
+		const { docs } = await (await fetch('/api/account/export')).json();
+		return docs
+			.filter((doc: { kind: string; body: unknown }) => doc.kind === 'notes' && doc.body === body)
+			.map((doc: { id: string }) => doc.id);
+	});
+	expect(ids).toEqual([0, 1, 2, 3, 4, 5].map((i) => `large-${i}`));
+});
+
 /** The session cookie the browser holds, if any. */
 async function sessionCookie(page: Page) {
 	return (await page.context().cookies()).find((cookie) => cookie.name === 'gg_session');
@@ -673,6 +698,7 @@ test(
 		// The new account gets the device's settings shortly after sign-in; an import planned
 		// before then counts them as new too (CI flake, 2026-10-26 and 27).
 		await expect.poll(() => profileDocCount(second, 'settings')).toBe(1);
+		await expect.poll(() => profileDocCount(second, 'profile')).toBe(1);
 		const importOnce = async () => {
 			await second.locator('input[type="file"][aria-label="Import data"]').setInputFiles(file);
 			return second.getByRole('alertdialog', { name: 'Import data' });
@@ -680,15 +706,15 @@ test(
 		let dialog = await importOnce();
 		const plan = dialog.getByTestId('import-plan');
 		await expect(plan.getByRole('row', { name: 'Items to add' })).toContainText('1');
-		// Each account starts with its first device's settings (Trevor, 2026-11-09); both are the
-		// app's defaults, so they are already there.
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('1');
+		// Each account starts with its first device's settings (Trevor, 2026-11-09) and choices, here
+		// the answer about the Storyteller's sounds every test starts with, so both are already there.
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
 		await dialog.getByRole('button', { name: 'Confirm' }).tap();
 		await expect.poll(() => profileScriptNames(second)).toEqual(['Storm Front']);
 
 		// The same file again has nothing to add.
 		dialog = await importOnce();
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('3');
 		await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		await other.close();
 	}

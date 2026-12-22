@@ -66,6 +66,8 @@ export interface GameStore {
 	load(gameId: GameId): Promise<SavedGame | undefined>;
 	/** All saved games, most recently saved first. */
 	list(): Promise<{ games: SavedGameSummary[]; unreadable: UnreadableGame[] }>;
+	/** The ids of all saved games, without reading them. */
+	ids(): Promise<GameId[]>;
 	delete(gameId: GameId): Promise<void>;
 }
 
@@ -253,6 +255,10 @@ export class MemoryGameStore implements GameStore {
 
 	async list() {
 		return listSavedGames([...this.#records.values()]);
+	}
+
+	async ids(): Promise<GameId[]> {
+		return [...this.#records.keys()];
 	}
 
 	async delete(gameId: GameId): Promise<void> {

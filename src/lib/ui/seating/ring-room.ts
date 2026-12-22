@@ -22,6 +22,9 @@ export interface RingRoom {
 const DISC_SHARE = 0.14;
 const DISC_MIN = 28;
 const DISC_MAX = 96;
+/** With faces in the seats (a call), the tokens are as big as the ring lets them be. */
+const FACE_SHARE = 0.21;
+const FACE_MAX = 176;
 /** The name's height under its token, and a mark's under that, in px. */
 const NAME = 14;
 const MARK = 22;
@@ -34,7 +37,11 @@ const ROOMY_BOARD = 340;
 const SIDE_SEAT = 72;
 const SIDE_GAP = 16;
 
-export function ringRoom(points: readonly SeatPoint[], { width, height }: BoardSize): RingRoom {
+export function ringRoom(
+	points: readonly SeatPoint[],
+	{ width, height }: BoardSize,
+	faces = false
+): RingRoom {
 	const at = points.map((p) => ({ x: (p.x / 100) * width, y: (p.y / 100) * height }));
 	const gap =
 		at.length < 2
@@ -45,10 +52,15 @@ export function ringRoom(points: readonly SeatPoint[], { width, height }: BoardS
 						return Math.hypot(a.x - b.x, a.y - b.y);
 					})
 				);
-	const largest = Math.min(DISC_MAX, Math.min(width, height) * DISC_SHARE);
+	const largest = Math.min(
+		faces ? FACE_MAX : DISC_MAX,
+		Math.min(width, height) * (faces ? FACE_SHARE : DISC_SHARE)
+	);
+	// A face as big as the ring allows still stays under the toolbar.
+	const top = faces && at.length ? 2 * Math.min(...at.map((p) => p.y)) : Infinity;
 	const crowded =
 		Math.min(width, height) < ROOMY_BOARD || gap - NAME - MARK < Math.min(ROOMY_DISC, largest);
-	const disc = Math.max(DISC_MIN, Math.min(largest, gap - NAME - (crowded ? 0 : MARK)));
+	const disc = Math.max(DISC_MIN, Math.min(largest, top, gap - NAME - (crowded ? 0 : MARK)));
 	// Names reach past their tokens, but not into the next seat or off the board's side.
 	const edge = at.length ? 2 * Math.min(...at.map((p) => Math.min(p.x, width - p.x))) : NAME_MAX;
 	const inner = at.length ? Math.max(...at.map((p) => p.x)) - Math.min(...at.map((p) => p.x)) : 0;

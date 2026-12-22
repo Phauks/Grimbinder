@@ -3,7 +3,7 @@ import { ringRoom } from './ring-room.ts';
 import { DEFAULT_SEAT_LAYOUT, seatPoints } from './seat-layout.ts';
 
 /** A ring of `count` players on a board this size. */
-function ring(count: number, width: number, height: number) {
+function ring(count: number, width: number, height: number, faces = false) {
 	const size = { width, height };
 	const points = seatPoints(
 		Array.from({ length: count }, (_, i) => `seat-${i}`),
@@ -15,7 +15,11 @@ function ring(count: number, width: number, height: number) {
 		const b = at[(i + 1) % count];
 		return Math.hypot(a.x - b.x, a.y - b.y);
 	});
-	return { ...ringRoom(points, size), gap: Math.min(...gaps) };
+	return {
+		...ringRoom(points, size, faces),
+		gap: Math.min(...gaps),
+		top: Math.min(...at.map((p) => p.y))
+	};
 }
 
 describe('ringRoom', () => {
@@ -62,5 +66,21 @@ describe('ringRoom', () => {
 
 	it('gives a size before the board is measured', () => {
 		expect(ringRoom([{ x: 50, y: 10 }], { width: 0, height: 0 }).disc).toBeGreaterThan(0);
+	});
+});
+
+describe('ringRoom with faces from a call', () => {
+	it('draws bigger tokens that still fit under the toolbar and beside each other', () => {
+		for (const [count, width, height] of [
+			[8, 970, 800],
+			[8, 390, 420],
+			[20, 390, 440]
+		]) {
+			const { disc, gap, top } = ring(count, width, height, true);
+			expect(disc).toBeGreaterThanOrEqual(ring(count, width, height).disc);
+			expect(disc / 2).toBeLessThanOrEqual(top);
+			expect(disc + 14).toBeLessThanOrEqual(gap);
+		}
+		expect(ring(8, 970, 800, true).disc).toBeGreaterThan(130);
 	});
 });
