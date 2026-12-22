@@ -81,7 +81,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	a.what {
 		color: inherit;
@@ -93,7 +93,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	button.what:focus-visible {
 		outline: 0.2em solid var(--focus);

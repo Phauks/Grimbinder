@@ -154,7 +154,7 @@
 <style>
 	.line {
 		text-align: center;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.seconds {
 		margin: 0;
