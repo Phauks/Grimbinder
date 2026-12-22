@@ -710,16 +710,16 @@ export class VoiceCall extends CallChat implements KeptCall {
 							const codecs = await assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE);
 							if (pc !== this.#pc || this.#roomVideoCodec !== 'vp8') return;
 							const recovered = codecs.send.some((codec) => this.#runtimeRejectedCodecs.has(codec));
-						if (recovered) {
-							this.#runtimeRejectedCodecs.clear();
-							this.#localVideoCodecs = codecs;
-							this.#send({ type: 'voice-ready', codecs });
+							if (recovered) {
+								this.#runtimeRejectedCodecs.clear();
+								this.#localVideoCodecs = codecs;
+								this.#send({ type: 'voice-ready', codecs });
+							}
+							return;
+						} catch {
+							// A failed preflight is not a reason to disturb the working VP8 call.
+							return;
 						}
-						return;
-					} catch {
-						// A failed preflight is not a reason to disturb the working VP8 call.
-						return;
-					}
 					}
 					if (!state.shouldDowngrade) return;
 					this.#cpuLimitedSamples = 0;
