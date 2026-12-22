@@ -179,7 +179,6 @@
 	}
 
 	// The chooser's plain title; its heading shows the character as a badge.
-	const typeName = $derived(madeType ? typeLabel(madeType) : '');
 	const oneOfType = $derived(madeType ? typeWithArticle(madeType) : '');
 	const insteadTitle = $derived(
 		kind === 'a-minion'
