@@ -19,6 +19,55 @@ export interface VideoCodecParticipant {
 
 export interface CodecCapability {
 	mimeType?: string;
+	payloadType?: number;
+	sdpFmtpLine?: string;
+}
+
+/** Separate local send and receive capabilities for room signaling. */
+export interface LocalVideoCodecCapabilities {
+	send: VideoCodec[];
+	receive: VideoCodec[];
+}
+
+/** Reads advertised browser capabilities, conservatively retaining VP8 as baseline. */
+export function detectLocalVideoCodecCapabilities(): LocalVideoCodecCapabilities {
+	if (typeof RTCRtpSender === 'undefined' || typeof RTCRtpReceiver === 'undefined')
+		return { send: ['vp8'], receive: ['vp8'] };
+	const sender = RTCRtpSender.getCapabilities?.('video')?.codecs;
+	const receiver = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+	return {
+		send: sender ? supportedVideoCodecs(sender) : ['vp8'],
+		receive: receiver ? supportedVideoCodecs(receiver) : ['vp8']
+	};
+}
+
+/**
+ * Applies one room codec while retaining its RTX repair codec and generic video FEC codecs.
+ * Browser-provided codec objects preserve payload types and fmtp parameters; SDP is not munged.
+ */
+export function setVideoCodecPreference(
+	transceiver: RTCRtpTransceiver,
+	selected: VideoCodec,
+	direction: 'send' | 'receive'
+): boolean {
+	const source =
+		direction === 'send'
+			? RTCRtpSender.getCapabilities?.('video')?.codecs
+			: RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+	if (!source?.length || typeof transceiver.setCodecPreferences !== 'function') return false;
+	const preferred = source.filter((codec) => codec.mimeType?.toLowerCase() === `video/${selected}`);
+	if (!preferred.length) return false;
+	const payloads = new Set(preferred.map((codec) => codec.payloadType).filter((v): v is number => v !== undefined));
+	const repair = source.filter((codec) => {
+		const mime = codec.mimeType?.toLowerCase();
+		if (mime === 'video/rtx') {
+			const apt = /(?:^|;)\\s*apt=(\\d+)/i.exec(codec.sdpFmtpLine ?? '');
+			return !!apt && payloads.has(Number(apt[1]));
+		}
+		return mime === 'video/ulpfec' || mime === 'video/red';
+	});
+	transceiver.setCodecPreferences([...preferred, ...repair]);
+	return true;
 }
 
 /** Recognizes only the video codecs Grimbinder is considering. */
