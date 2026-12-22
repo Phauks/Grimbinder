@@ -1672,7 +1672,7 @@
 						"id": "cupid",
 						"name": "Cupid",
 						"team": "villager",
-						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too.",
+						"ability": "On the first night, choose two players to be Lovers. If one of them is eliminated, the other is eliminated too. If they are on different teams, they win only if they are the last two alive.",
 						"rules": {
 							"nightOrder": {
 								"first": {
@@ -1680,7 +1680,8 @@
 								}
 							},
 							"linkedDeath": {
-								"token": "Lover"
+								"token": "Lover",
+								"ownTeam": "lovers"
 							},
 							"reminderTargets": {
 								"Lover": {
@@ -1688,7 +1689,10 @@
 									"note": "One of the two Lovers Cupid chose."
 								}
 							},
-							"marksChoice": ["Lover"]
+							"marksChoice": ["Lover"],
+							"deathCause": {
+								"kind": "kills"
+							}
 						},
 						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
 						"reminders": ["Lover", "Lover"]
@@ -1821,6 +1825,34 @@
 						},
 						"firstNightReminder": "The Wolf Cub wakes with the Werewolves.",
 						"otherNightReminder": "If the Wolf Cub died since last night, place Two Kills beside a Werewolf: the Werewolves point to two players tonight."
+					},
+					{
+						"id": "lonewolf",
+						"name": "Lone Wolf",
+						"team": "werewolf",
+						"ability": "You are a Werewolf, and wake with them. You only win if you are the last player alive, or if the only other player alive is not a Werewolf.",
+						"rules": {
+							"evilInfo": {
+								"none": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "stops-kills"
+								},
+								"other": {
+									"stage": "stops-kills"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "alive",
+									"aliveAtMost": 2,
+									"noneAlive": ["werewolf"]
+								}
+							}
+						},
+						"firstNightReminder": "The Lone Wolf wakes with the Werewolves.",
+						"otherNightReminder": "The Lone Wolf wakes with the Werewolves."
 					},
 					{
 						"id": "stalwart",
@@ -2054,7 +2086,10 @@
 									"note": "The player the Vampires choose tonight; they die tomorrow after the execution vote."
 								}
 							},
-							"marksChoice": ["Bitten"]
+							"marksChoice": ["Bitten"],
+							"deathCause": {
+								"kind": "kills"
+							}
 						},
 						"special": [
 							{
@@ -2079,6 +2114,128 @@
 						"team": "villager",
 						"ability": "You always vote against execution.",
 						"rules": {}
+					},
+					{
+						"id": "tanner",
+						"name": "Tanner",
+						"team": "other-team",
+						"ability": "If you die, you win. The other teams can still win as usual.",
+						"rules": {
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "other-team",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "villager",
+										"values": [-1]
+									}
+								]
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "dead"
+								}
+							}
+						}
+					},
+					{
+						"id": "bandit",
+						"name": "Bandit",
+						"team": "other-team",
+						"ability": "On the first night, choose two players. You win if you are alive at the end of the game and both of them are not. The other teams can still win as usual.",
+						"rules": {
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "other-team",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "villager",
+										"values": [-1]
+									}
+								]
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"player": "alive",
+									"token": "Target",
+									"marked": "all-dead"
+								}
+							},
+							"reminderTargets": {
+								"Target": {
+									"seat": "other",
+									"note": "One of the two players the Bandit chose."
+								}
+							},
+							"marksChoice": ["Target"]
+						},
+						"firstNightReminder": "The Bandit points to two players. Place a Target token beside each.",
+						"reminders": ["Target", "Target"]
+					},
+					{
+						"id": "uwcultleader",
+						"name": "Cult Leader",
+						"team": "other-team",
+						"ability": "Each night, choose a player to join the cult; they do not learn it. You win if every player still alive at the end of the game is in the cult, even if you are dead. The other teams can still win as usual.",
+						"rules": {
+							"setupModifier": {
+								"summary": "Replaces a Villager",
+								"ops": [
+									{
+										"kind": "delta",
+										"type": "other-team",
+										"values": [1]
+									},
+									{
+										"kind": "delta",
+										"type": "villager",
+										"values": [-1]
+									}
+								]
+							},
+							"unlimitedReminders": true,
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "sorceress"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "sorceress"
+								}
+							},
+							"gameEnd": {
+								"winsAlone": {
+									"token": "Cultist",
+									"marked": "all-living"
+								}
+							},
+							"reminderTargets": {
+								"Cultist": {
+									"seat": "other",
+									"note": "A player in the cult."
+								}
+							},
+							"marksChoice": ["Cultist"]
+						},
+						"firstNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
+						"otherNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
+						"reminders": ["Cultist"]
 					}
 				]
 			}

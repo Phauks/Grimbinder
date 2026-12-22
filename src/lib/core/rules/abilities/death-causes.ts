@@ -89,10 +89,12 @@ export function deathCauses(
 				out.push({ characterId: id, kind: rule.kind });
 			}
 		} else if (!rule) {
-			const type = characters.get(id)?.type;
-			if (type !== undefined) {
-				out.push({ characterId: id, kind: isDemonType(game, type) ? 'kills' : 'unknown' });
-			}
+			const character = characters.get(id);
+			const type = character?.type;
+			if (type === undefined) continue;
+			if (isDemonType(game, type)) out.push({ characterId: id, kind: 'kills' });
+			// A game's own characters say every death they cause (Ultimate Werewolf's Tanner none).
+			else if (!character?.game) out.push({ characterId: id, kind: 'unknown' });
 		}
 	}
 	return out;

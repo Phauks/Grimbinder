@@ -8,6 +8,7 @@
  * day and night pair and the soundboard stay ready while every other recording heard or previewed
  * once is let go; one played again is decoded again (under a second) from the stored file.
  */
+import { dataUrlBlob } from '#lib/ui/data-url.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 
 /** About two day or night recordings and a few soundboard sounds. */
@@ -33,6 +34,14 @@ function trim(keep: string): void {
 	}
 }
 
+/** A recording's file: one a sound pack holds, or one of the app's, fetched. */
+async function fileOf(url: string): Promise<ArrayBuffer> {
+	if (url.startsWith('data:')) return dataUrlBlob(url).arrayBuffer();
+	const response = await fetchWithTimeout(url, { timeoutMs: SLOW_FETCH_TIMEOUT_MS });
+	if (!response.ok) throw new Error(`${response.status} for ${url}`);
+	return response.arrayBuffer();
+}
+
 export function recording(ctx: BaseAudioContext, url: string): Promise<AudioBuffer | undefined> {
 	let buffer = decoded.get(url);
 	if (buffer) {
@@ -46,8 +55,7 @@ export function recording(ctx: BaseAudioContext, url: string): Promise<AudioBuff
 		}
 		return buffer;
 	}
-	buffer = fetchWithTimeout(url, { timeoutMs: SLOW_FETCH_TIMEOUT_MS })
-		.then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
+	buffer = fileOf(url)
 		.then((data) => ctx.decodeAudioData(data))
 		.then((data) => {
 			if (decoded.get(url) === buffer) {

@@ -6,6 +6,7 @@
 		type ConnectorFile
 	} from '#lib/core/connectors/connector-file.ts';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -26,7 +27,7 @@
 
 	let name = $state('');
 	let link = $state('');
-	let game = $state('botc');
+	let game = $state(MAIN_GAME.id);
 	let publishing = $state(false);
 
 	const url = $derived(connectorUrl(link));

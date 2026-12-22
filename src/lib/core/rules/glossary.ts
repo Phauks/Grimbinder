@@ -6,7 +6,7 @@
  * in our own words (Trevor, 2026-12-17: "replace with bundled rulebook"), not the BotC wiki.
  * Each term is marked at its first use in a block; tapping it shows its definition.
  */
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export interface GlossaryTerm {
@@ -73,12 +73,12 @@ function glossaryOf(ruleset: Ruleset): Glossary {
  * A game's rulebook terms (Trevor, 2026-12-18: "fix glossary"): each game marks its own, and a
  * game with no rulebook marks none, rather than Blood on the Clocktower's.
  */
-export function rulebookTerms(ruleset: Ruleset = BOTC): readonly GlossaryTerm[] {
+export function rulebookTerms(ruleset: Ruleset = MAIN_GAME): readonly GlossaryTerm[] {
 	return glossaryOf(ruleset).terms;
 }
 
 /** A term of the game's rulebook, by its id. */
-export const glossaryTerm = (id: string, ruleset: Ruleset = BOTC): GlossaryTerm | undefined =>
+export const glossaryTerm = (id: string, ruleset: Ruleset = MAIN_GAME): GlossaryTerm | undefined =>
 	rulebookTerms(ruleset).find((term) => term.id === id);
 
 const NAME_PATTERNS = new Map<string, RegExp>();
@@ -123,7 +123,7 @@ export function glossarySegments(text: string, options: GlossaryOptions = {}): G
 	}
 
 	const out: GlossarySegment[] = [];
-	const { spellings, pattern } = glossaryOf(options.ruleset ?? BOTC);
+	const { spellings, pattern } = glossaryOf(options.ruleset ?? MAIN_GAME);
 	if (!pattern) return text ? [{ kind: 'text', text }] : [];
 	let at = 0;
 	for (const match of text.matchAll(pattern)) {

@@ -60,6 +60,7 @@ import {
 	wikiOf,
 	winnerFor
 } from './game-end-helpers.ts';
+import { linkedTeamWins, teamPlayedFor } from './linked-team.ts';
 import { storytellerExecuted } from './storyteller-end.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
@@ -88,6 +89,8 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
  * - `cult-joined`: its player's vote passed today (`seats`: them);
  * - `storyteller-executed`: the Storyteller was executed: `winner` from a character in play
  *   (`seats`: its players, dead or alive), otherwise evil with no `characterId`;
+ * - `linked-alive`: linked players on different teams are the only ones alive, so the team of
+ *   their own wins (`linkedDeath.ownTeam`: Cupid's Lovers; `seats`: them);
  * - `demon-executed`: a special rule says good wins when a Demon dies by execution (Binary
  *   Supernovae), and one has (`seats`: the executed Demons; `ruleName`: the rule);
  * - `partner-stops`: a jinx's partner stopped its ability (`jinxEnds`, the Mayor stopping
@@ -99,6 +102,7 @@ export type GameEndRule =
 	| 'demon-dead'
 	| 'two-alive'
 	| 'matches-others'
+	| 'linked-alive'
 	| 'demon-executed'
 	| 'partner-stops'
 	| 'jinx-executed'
@@ -276,7 +280,7 @@ function typeDead(
 	);
 	return [
 		{
-			key: `demon-dead:${demons.join(',')}`,
+			key: `demon-dead:${winner}:${demons.join(',')}`,
 			rule: 'demon-dead',
 			winner,
 			...(rebirth ? { characterId: rebirth } : {}),
@@ -376,7 +380,7 @@ function aliveEnds(
 		});
 	}
 	if (win.matchesOthers) {
-		const side = alive.filter((seatId) => alignmentOf(game, seatId) === winner);
+		const side = alive.filter((seatId) => teamPlayedFor(game, seatId, characters) === winner);
 		if (side.length === 0 || side.length * 2 < alive.length) return undefined;
 		ends.push({
 			key: 'matches-others',
@@ -413,7 +417,7 @@ function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
  * game going (the Scarlet Woman) is gathered from every type's end.
  */
 function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
-	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
+	const won = alignmentWins(rulesetOf(game.script)).flatMap((win) => {
 		if (win.eliminated.length === 0) return [];
 		const winner = win.alignment;
 		const ends: GameEnd[] = [];
@@ -435,6 +439,11 @@ function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
 			}
 		];
 	});
+	// Of several teams at once, one nobody was dealt gives way (Ultimate Werewolf's Vampires).
+	const dealt = won.filter((end) =>
+		game.seating.some((seatId) => alignmentOf(game, seatId) === end.winner)
+	);
+	return dealt.length > 0 ? dealt : won;
 }
 
 /**
@@ -648,6 +657,7 @@ export function gameEnds(
 		...cultJoined(game, characters),
 		...condition('condition')
 	);
+	out.push(...linkedTeamWins(game, characters));
 	// A dead Demon wins it for good before "just 2 alive" can.
 	if (demon.length === 0) out.push(...aliveWins(game, characters));
 
