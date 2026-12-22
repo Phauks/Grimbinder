@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { ALL_RULESETS } from './index.ts';
 
 /**
@@ -27,15 +28,22 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		6: 'd19ba2c4714f98ea',
 		7: '453209a2d9a1f1de',
 		8: '3bfbc14df525c4ff',
-		9: '9eb777356e6af725'
+		9: '9eb777356e6af725',
+		10: 'b2e7cb8e1dc30277'
 	},
-	mafia: { 1: 'c8b8eeca4d667638', 2: '90d035ad43668a64', 3: 'fb38667267e3a5c9' },
+	mafia: {
+		1: 'c8b8eeca4d667638',
+		2: '90d035ad43668a64',
+		3: 'fb38667267e3a5c9',
+		4: '0d41bf4fd2d4b7c9'
+	},
 	werewolf: {
 		1: '0321d63db9492992',
 		2: '33d35395a5b6cd04',
 		3: '886d3ad2f7b66076',
 		4: '407ac9f02b57a1e6',
-		5: 'fbc5e8a58886ee2b'
+		5: 'fbc5e8a58886ee2b',
+		6: '25ead868ffce345d'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -46,8 +54,11 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		6: '08aa483959b19787',
 		7: 'c38abb121eb598b2',
 		8: '0e07372225c01a68',
-		9: 'd062977b492abd3e'
-	}
+		9: 'd062977b492abd3e',
+		10: '8a04334ac91944e3'
+	},
+	'secret-hitler': { 1: '466d0b432abde0dc', 2: '5f501d471744477e' },
+	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71' }
 };
 
 function fileHash(id: string): string {
@@ -59,7 +70,7 @@ function fileHash(id: string): string {
 }
 
 describe('ruleset versions', () => {
-	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))(
+	it.each([...ALL_RULESETS, ...ELECTION_GAMES].map((r) => [r.id, r] as const))(
 		'%s goes up a version whenever its file changes',
 		(id, ruleset) => {
 			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);

@@ -18,15 +18,15 @@
 	let { rules, table }: Props = $props();
 
 	const players = $derived(table.names.length);
-	const veto = $derived(rules.policies?.veto);
-	const elected = $derived(rules.policies?.electedWin);
+	const veto = $derived(rules.election.policies?.veto);
+	const elected = $derived(rules.election.policies?.electedWin);
 	const questsPlayed = $derived(table.quests.filter((q) => q.result).length);
 	const failLimit = $derived(rules.election.failLimit);
 	const electedWarn = $derived(
 		elected && (table.enacted[elected.card] ?? 0) >= elected.from
 			? t('elections.electedWarn', {
-					role: roleOf(rules, elected.role)?.name ?? elected.role,
-					partner: rules.words.partner
+					role: roleOf(rules, elected.role)?.one ?? elected.role,
+					partner: rules.election.words.partner
 				})
 			: ''
 	);
@@ -58,10 +58,10 @@
 			</div>
 		</div>
 	{/if}
-	{#each rules.policies?.tracks ?? [] as track (track.card)}
+	{#each rules.election.policies?.tracks ?? [] as track (track.card)}
 		{@const filled = table.enacted[track.card] ?? 0}
 		{@const powers = trackPowers(rules, track.card, players)}
-		{@const team = cardsOf(rules).find((c) => c.id === track.card)?.team ?? ''}
+		{@const team = cardsOf(rules).find((c) => c.id === track.card)?.alignment ?? ''}
 		<div
 			class="track"
 			data-side={sideOfCard(rules, track.card)}
@@ -93,12 +93,12 @@
 	{/each}
 	<div class="foot">
 		<span class="fails" data-testid="election-fails">
-			{rules.words.failTrack}
+			{rules.election.words.failTrack}
 			{#each Array.from({ length: failLimit }, (_, i) => i) as i (i)}
 				<span class="pip" data-on={i < table.failed || undefined}></span>
 			{/each}
 		</span>
-		{#if rules.policies}
+		{#if rules.election.policies}
 			<!-- Kept in place while it has no effect, so nothing moves when it shows. -->
 			<span class="warn">{electedWarn}</span>
 			<span class="muted">{t('elections.deck', { draw: table.deck, discard: table.discard })}</span>

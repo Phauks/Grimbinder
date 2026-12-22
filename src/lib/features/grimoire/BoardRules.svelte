@@ -7,6 +7,7 @@
 	says (https://wiki.bloodontheclocktower.com/Plague_Doctor).
 -->
 <script lang="ts">
+	import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
@@ -110,7 +111,7 @@
 	{/if}
 {/snippet}
 
-<ul class="rules" aria-label="Fabled and Loric">
+<ul class="rules" aria-label={typeText('{fabled_many} and {loric_many}')}>
 	{#each stacks as stack (stack.kind)}
 		{#if stack.ids.length === 1}
 			{@const id = stack.ids[0]}

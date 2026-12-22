@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { seatView, startProblem, tableView, waitingOn } from '#lib/core/elections/game.ts';
-	import { electionRules } from '#lib/core/elections/rules.ts';
+	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
@@ -30,8 +30,9 @@
 	let { game, playOn }: Props = $props();
 
 	const store = $derived(sharedElection(game));
-	const rules = $derived(electionRules(game));
 	const shared = $derived(store.shared);
+	// A game in play keeps the file it started with.
+	const rules = $derived(shared?.game.rules ?? electionGame(game));
 
 	let players = $state<string[]>([]);
 	// The last names, once for each game: removing every player leaves none.
@@ -46,8 +47,8 @@
 		problem === 'players'
 			? t('elections.problem.players', {
 					game: rules?.name ?? game,
-					least: rules?.players.min ?? 0,
-					most: rules?.players.max ?? 0
+					least: rules?.setup.min ?? 0,
+					most: rules?.setup.max ?? 0
 				})
 			: problem
 				? t('elections.problem.names')

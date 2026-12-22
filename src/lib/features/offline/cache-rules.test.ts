@@ -136,7 +136,7 @@ describe('otherBuild', () => {
 	});
 });
 
-// Wrangler's single-page-application setting answers a missing file with the app's page.
+// The Worker answers a missing file with the app's page (worker/app-page.ts).
 describe('servedPageInstead', () => {
 	it('names the app page answered for a missing build file', () => {
 		expect(servedPageInstead('/_app/immutable/chunks/a.js', 'text/html; charset=utf-8')).toBe(true);

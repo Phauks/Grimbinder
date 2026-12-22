@@ -35,10 +35,13 @@
 	function marksOf(seat: number): SeatMark[] {
 		const marks: SeatMark[] = [];
 		if (table.phase === 'over') return marks;
-		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'now' });
+		if (seat === table.leader) marks.push({ text: rules.election.words.leader, kind: 'now' });
 		if (table.nominated.includes(seat))
 			marks.push({
-				text: table.phase === 'vote' ? `${rules.words.partnerShort}?` : rules.words.partnerShort,
+				text:
+					table.phase === 'vote'
+						? `${rules.election.words.partnerShort}?`
+						: rules.election.words.partnerShort,
 				kind: 'now'
 			});
 		if (table.termLimited.includes(seat))
@@ -65,7 +68,7 @@
 		{/each}
 		<span class="count"
 			>{t('elections.count', {
-				name: rules.words.failShort,
+				name: rules.election.words.failShort,
 				filled: table.failed,
 				length: rules.election.failLimit
 			})}</span
@@ -93,7 +96,9 @@
 >
 	{#snippet centre(wide)}
 		{#if wide}
-			<div class="tracks" class:two={!!rules.policies}><ElectionTracks {rules} {table} /></div>
+			<div class="tracks" class:two={!!rules.election.policies}>
+				<ElectionTracks {rules} {table} />
+			</div>
 		{:else}{@render counts()}{/if}
 	{/snippet}
 	{#snippet turn(wide)}

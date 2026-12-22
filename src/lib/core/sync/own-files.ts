@@ -99,9 +99,15 @@ export function ownScriptFacts(script: Script, bytes: number): OwnFileFacts | un
 	return { bytes, pictures: held, sites: [...sites].sort().slice(0, MAX_OWN_SITES) };
 }
 
+/** A character icon that comes with the app, so with every phone: no one else's picture. */
+const APP_ICON = /^\/data\/icons\/[a-z0-9-]+\/[a-z0-9_-]+\.svg$/;
+
 /** Whether a phone may show a picture of a script it got from a room. */
 function shown(picture: string, trusted: boolean): boolean {
-	return trusted && (!picture.startsWith('data:') || isSafeDataPicture(picture));
+	return (
+		APP_ICON.test(picture) ||
+		(trusted && (!picture.startsWith('data:') || isSafeDataPicture(picture)))
+	);
 }
 
 /**

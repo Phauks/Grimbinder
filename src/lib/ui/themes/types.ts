@@ -24,6 +24,18 @@ export const SEMANTIC_TOKENS = [
 	'--on-evil',
 	'--good-text',
 	'--evil-text',
+	'--team-purple',
+	'--on-team-purple',
+	'--team-purple-text',
+	'--team-amber',
+	'--on-team-amber',
+	'--team-amber-text',
+	'--team-green',
+	'--on-team-green',
+	'--team-green-text',
+	'--team-teal',
+	'--on-team-teal',
+	'--team-teal-text',
 	'--traveller',
 	'--on-traveller',
 	'--traveller-text',
@@ -84,6 +96,12 @@ export const TEXT_PAIRS: readonly [text: SemanticToken, background: SemanticToke
 	['--evil-text', '--surface-glow'],
 	['--evil-text', '--surface-raised'],
 	['--evil-text', '--surface-selected'],
+	...(['purple', 'amber', 'green', 'teal'] as const).flatMap((colour) => [
+		[`--on-team-${colour}`, `--team-${colour}`] as [SemanticToken, SemanticToken],
+		...(['--surface', '--surface-glow', '--surface-raised', '--surface-selected'] as const).map(
+			(bg) => [`--team-${colour}-text`, bg] as [SemanticToken, SemanticToken]
+		)
+	]),
 	['--traveller-text', '--surface'],
 	['--traveller-text', '--surface-glow'],
 	['--traveller-text', '--surface-raised'],

@@ -8,8 +8,10 @@
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { isObject } from '#lib/core/data/validate.ts';
-import type { GameFile } from './types.ts';
+import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
+import { readCards } from '#lib/core/data/info-token-cards.ts';
+import { isObject, Issues } from '#lib/core/data/validate.ts';
+import type { AnyGameFile, ElectionFile, GameFile } from './types.ts';
 
 /** One game a file is written for: a ruleset's id and the version it was checked against. */
 export interface GameVersion {
@@ -63,16 +65,27 @@ export function checkGames(value: unknown, add: (path: string, message: string) 
 
 /**
  * A game of one's own (`GameFile`, made in the Mode builder) as the ruleset a script carries
- * (`_meta.game`) and play reads: its header and every part. Where its rules come from is its
+ * (`_meta.game`) and play reads: its header, every part and its info token cards. Where its rules come from is its
  * first source, or nothing when no page describes it.
  */
 export function gameFileRuleset(file: GameFile): Ruleset {
+	const cards = readCards(file.infoTokens, 'infoTokens', new Issues());
 	return {
-		id: file.id,
-		name: file.name,
-		version: file.version,
-		source: file.sources[0]?.url ?? '',
-		categories: file.categories ?? [],
+		...headerOf(file),
+		...(cards.length ? { infoTokens: cards } : {}),
 		...file.game
 	};
 }
+
+/** A game of elections of one's own (`ElectionFile`) as the rules play and a room read. */
+export function electionFileRules(file: ElectionFile): ElectionRules {
+	return { ...headerOf(file), ...file.game };
+}
+
+const headerOf = (file: AnyGameFile) => ({
+	id: file.id,
+	name: file.name,
+	version: file.version,
+	source: file.sources[0]?.url ?? '',
+	categories: file.categories ?? []
+});

@@ -341,7 +341,10 @@ export function ruleHolderOf(
 ): CharacterId {
 	const character = characterOf(ctx, characterId);
 	if (!ruleCharacterIds(game).includes(character.id)) {
-		refuse('rule-character-not-in-play', `${character.name} is not in play as a Fabled or Loric`);
+		refuse(
+			'rule-character-not-in-play',
+			`${character.name} is not in play as {fabled_a} or {loric_one}`
+		);
 	}
 	return character.id;
 }

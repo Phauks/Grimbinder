@@ -34,7 +34,7 @@ export const onNominated = partWords(
 	specPart(
 		'day',
 		'On nomination',
-		'When its player, or the player with one of its reminders, is nominated, something happens; on a Fabled, Loric or rule, any nomination.',
+		'When its player, or the player with one of its reminders, is nominated, something happens; on {fabled_a}, {loric_one} or rule, any nomination.',
 		obj({
 			by: opt(typeOf(CHARACTER_TYPES)),
 			carrier: opt(TOKEN),

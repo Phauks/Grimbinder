@@ -275,6 +275,20 @@ export class Grimoire {
 	}
 
 	/**
+	 * Ends this round and starts the next, in a game with no nights (`playsNights`): what lasts
+	 * until dusk runs out, then what lasts until dawn, as over a night.
+	 */
+	nextRound(): boolean {
+		if (this.open.viewOnly) {
+			toast('Not done', this.open.readOnlyMessage);
+			return false;
+		}
+		if (this.game.pastDays.length === 0) return false;
+		if (this.run({ type: 'Dusk', ...keepReminders() })) this.moveCounters('dusk');
+		return this.beginDay();
+	}
+
+	/**
 	 * Ends tonight's night and starts a new day, from the board's End night button (Trevor,
 	 * 2026-10-18; it replaces ticking Dawn). Once a night; History's Restore undoes it.
 	 */
