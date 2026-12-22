@@ -19,10 +19,10 @@ export class GameCall {
 	player = $state.raw<RoomPlayer>();
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
-	/** Everyone else's face by their seat, while the call is on and shown On the seats. */
+	/** Each seated face, yours too, by its seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
-			? seatFaces(callFaces(facesOf(this.call), false))
+			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
 }

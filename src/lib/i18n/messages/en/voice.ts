@@ -17,6 +17,7 @@ export const voice = {
 	'voice.call.you': '{name} (You)',
 	'voice.call.youAlone': 'You',
 	'voice.call.views': 'Faces',
+	'voice.call.views.trouble': 'Faces, needs attention',
 	'voice.call.where': 'Where faces show',
 	'voice.call.size': 'On the seats',
 	'voice.call.size.small': 'Small, at the token',
@@ -41,7 +42,7 @@ export const voice = {
 	'voice.call.joining': 'Joining the call',
 	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
 	'voice.setup.title': 'Voice and video',
-	'voice.setup.trouble': 'Voice and video, needs attention',
+	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
 	// The call's upkeep (CallHealth): devices, Mirror my camera, the microphone check.
