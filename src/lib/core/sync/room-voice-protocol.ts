@@ -233,7 +233,17 @@ const CLIENT_TYPES = new Set([
 	'voice-record-me'
 ]);
 
+/** The largest offer a device joins with: its own microphone and camera, on a new connection. */
 const MAX_SDP = 64 * 1024;
+/** The largest answer a device gives: its offer stops growing at `FULL_OFFER`. */
+const MAX_ANSWER = 224 * 1024;
+/**
+ * An offer this long makes a device join again on a new connection. The call server never uses
+ * a stopped track's place again, so every camera that comes back adds about 1,100 characters to
+ * the offer and 800 to the answer (measured on Cloudflare, Dec 22): a call with a dozen cameras
+ * gets here after some fourteen trips to another app. A new connection starts small.
+ */
+export const FULL_OFFER = 160 * 1024;
 const isMid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-z]{1,8}$/i.test(v);
 const isName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]{1,16}$/.test(v);
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64;
@@ -303,19 +313,20 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const m = raw as Record<string, unknown>;
 	if (typeof m.type !== 'string' || !CLIENT_TYPES.has(m.type)) return null;
-	const sdpOk = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= MAX_SDP;
+	const sdpOk = (v: unknown, max: number) =>
+		typeof v === 'string' && v.length > 0 && v.length <= max;
 	switch (m.type) {
 		case 'voice-join': {
 			const tracks = cleanTracks(m.tracks);
 			if (!tracks) return null;
 			if (m.sdp === undefined) return tracks.length ? null : { type: 'voice-join' };
-			if (!sdpOk(m.sdp)) return null;
+			if (!sdpOk(m.sdp, MAX_SDP)) return null;
 			return m.mirrored === true
 				? { type: 'voice-join', sdp: m.sdp as string, tracks, mirrored: true }
 				: { type: 'voice-join', sdp: m.sdp as string, tracks };
 		}
 		case 'voice-answer':
-			return sdpOk(m.sdp) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
+			return sdpOk(m.sdp, MAX_ANSWER) ? { type: 'voice-answer', sdp: m.sdp as string } : null;
 		case 'voice-ready':
 		case 'voice-connected':
 		case 'voice-leave':

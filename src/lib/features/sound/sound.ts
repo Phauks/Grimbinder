@@ -154,13 +154,20 @@ const WESTMINSTER_HOUR: number[][] = [
 	[B3, FS4, GS4, E4]
 ];
 
-/** Plays a sound at the device's volume, cutting off any still playing. */
-export function playSound(sound: MadeSound, volume = preferences.current.soundVolume): void {
+/**
+ * Plays a sound at the device's volume, cutting off any still playing. Without `claim` it is
+ * background sound, which leaves the device's other audio playing (`claimSpeaker`).
+ */
+export function playSound(
+	sound: MadeSound,
+	volume = preferences.current.soundVolume,
+	{ claim = true } = {}
+): void {
 	stopSound();
 	if (volume <= 0) return;
 	const ctx = audio();
 	if (!ctx) return;
-	claimSpeaker();
+	if (claim) claimSpeaker();
 	unlockSound();
 	const output = ctx.createGain();
 	output.gain.value = volume;

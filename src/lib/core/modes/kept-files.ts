@@ -81,9 +81,14 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	31: (file) => file,
 	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
 	32: (file) => file,
-	// 34 let a game say whether the table sees private talks (`communication.talksDay` and
+	// 34 added the optional `winsAlone` of an alignment and of a character's `gameEnd` rules:
+	// older files read unchanged.
+	33: (file) => file,
+	// 35 added `linkedDeath.ownTeam`: older files read unchanged.
+	34: (file) => file,
+	// 36 let a game say whether the table sees private talks (`communication.talksDay` and
 	// `talksNight`): older files read unchanged, with none.
-	33: (file) => file
+	35: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

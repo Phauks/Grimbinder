@@ -1,3 +1,4 @@
+import { dataUrlBlob } from '#lib/ui/data-url.ts';
 import { cropRect, type AvatarCrop } from '#lib/core/avatars/crop.ts';
 import { AVATAR_PICTURE_SIDE } from '#lib/core/sync/room-pictures.ts';
 import { pictureSize, unpackPicture, type PickedPicture } from '#lib/ui/picked-picture.ts';
@@ -62,12 +63,6 @@ function squareDataUrl(picture: PickedPicture, crop: AvatarCrop): string {
 	return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-async function dataUrlBlob(url: string): Promise<Blob> {
-	const [head, data] = url.split(',');
-	const type = head.match(/^data:([^;]+)/)?.[1] ?? 'image/jpeg';
-	return new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type });
-}
-
 class AvatarPicture {
 	#url = $state<string | undefined>(readStoredText(KEY));
 	#blob: { url: string; blob: Promise<Blob> } | undefined;
@@ -81,7 +76,7 @@ class AvatarPicture {
 	blob(): Promise<Blob> | undefined {
 		const url = this.#url;
 		if (!url) return undefined;
-		if (this.#blob?.url !== url) this.#blob = { url, blob: dataUrlBlob(url) };
+		if (this.#blob?.url !== url) this.#blob = { url, blob: Promise.resolve(dataUrlBlob(url)) };
 		return this.#blob.blob;
 	}
 
@@ -93,7 +88,7 @@ class AvatarPicture {
 		const original = readStoredText(ORIGINAL_KEY);
 		const url = original ?? this.#url;
 		if (!url) return undefined;
-		return { file: await dataUrlBlob(url), crop: original ? readCrop() : undefined };
+		return { file: dataUrlBlob(url), crop: original ? readCrop() : undefined };
 	}
 
 	/** Keeps the chosen square of a picture from the device; false when it can't be read or kept. */

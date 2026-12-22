@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { withNewTest } from '#lib/core/item-tests/edit-tests.ts';
+	import { rawEntry } from '#lib/core/item-tests/entry-forms.ts';
 	import { isCheck } from '#lib/core/item-tests/format.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -12,13 +14,17 @@
 	import { modeDraft } from './draft.svelte.ts';
 	import JsonField from './JsonField.svelte';
 	import { entryLine, gotText, playersOf } from './test-lines.ts';
+	import { startingScript } from './test-table.ts';
+	import TestDialog from './TestDialog.svelte';
+	import TestEntryDialog from './TestEntryDialog.svelte';
+	import TestPlayerDialog from './TestPlayerDialog.svelte';
 
 	/**
 	 * The game's own tests (M100; Trevor picked A, 2026-12-18: one test at a time beside the
 	 * flowchart). A test seats its players, runs what happens in order, then checks what the
-	 * app's rules make of it, each check passing or failing with what it got. The tests file is
-	 * written as a file below, as every part without a control of its own is; Run all tests
-	 * plays every test on the file as it is now.
+	 * app's rules make of it, each check passing or failing with what it got. Players, steps and
+	 * checks are added with the button under each, and tapped to change; the tests file is below,
+	 * for anything they don't ask. Run all tests plays every test on the file as it is now.
 	 */
 	let { designer }: PieceProps = $props();
 
@@ -27,27 +33,37 @@
 	const at = $derived(designer.openAt);
 	const test = $derived(tests[at]);
 	const result = $derived(results?.[at]);
-	const characters = $derived(designer.openCharacters);
+	const table = $derived(designer.table);
 	const failedAt = $derived(new Map((result?.failures ?? []).map((f) => [f.step, f])));
 	const unseated = $derived(result?.failures.find((f) => f.step === undefined));
 	const passing = $derived(results?.filter((r) => r.outcome !== 'fail').length ?? 0);
 	const problems = $derived(designer.testsParsed?.problems ?? []);
 
+	/** The dialog on screen, made anew for each opening. */
+	type Editing = { of: 'test' } | { of: 'player' | 'step' | 'check'; at?: number };
+	let editing = $state.raw<Editing>();
+	let open = $state(false);
+	let opened = $state(0);
+	function edit(what: Editing) {
+		editing = what;
+		opened += 1;
+		open = true;
+	}
+
 	/** A new test that checks the game its script plays, for the author to build on. */
 	function addTest() {
-		const raw = designer.testsJson;
-		const file =
-			typeof raw === 'object' && raw !== null && !Array.isArray(raw)
-				? (raw as Record<string, unknown>)
-				: {};
-		const list = Array.isArray(file.tests) ? file.tests : [];
 		const game = designer.baseGame?.id ?? (designer.kind === 'game' ? designer.file.id : undefined);
-		const next = {
-			name: t('modes.tests.newName', { number: list.length + 1 }),
+		const names = new Set(tests.map((each) => each.name));
+		let number = tests.length + 1;
+		while (names.has(t('modes.tests.newName', { number }))) number++;
+		const test = {
+			name: t('modes.tests.newName', { number }),
 			steps: [{ probe: 'script.game', is: typeof game === 'string' && game ? game : '' }]
 		};
-		modeDraft.setTests({ ...file, tests: [...list, next] });
-		designer.testAt = list.length;
+		const plays = designer.tableOf(undefined);
+		const script = plays && startingScript(designer.baseGame?.id, plays.ruleset);
+		modeDraft.setTests(withNewTest(designer.testsJson, test, script));
+		designer.testAt = tests.length;
 	}
 </script>
 
@@ -78,6 +94,12 @@
 				onChange={(v) => (designer.testAt = Number(v))}
 				testid="tests-pick"
 			/>
+			<IconButton
+				icon="edit"
+				label={t('modes.tests.editTest')}
+				disabled={!test}
+				onclick={() => edit({ of: 'test' })}
+			/>
 			<IconButton icon="add" label={t('modes.tests.add')} onclick={addTest} />
 		</div>
 
@@ -85,20 +107,28 @@
 			<h3>{t('modes.tests.players')}</h3>
 			{#if test.cast?.length}
 				<ul class="players">
-					{#each playersOf(test, characters) as player, i (i)}
+					{#each playersOf(test, table) as player, i (i)}
 						<li>
-							<CharacterPiece
-								template="badge"
-								characterId={player.id}
-								character={player.character}
-								playerName={player.name}
-							/>
+							<button type="button" class="player" onclick={() => edit({ of: 'player', at: i })}>
+								<CharacterPiece
+									template="badge"
+									interactive={false}
+									characterId={player.id}
+									character={player.character}
+									playerName={player.name}
+								/>
+							</button>
 						</li>
 					{/each}
 				</ul>
 			{:else}
 				<NoneState />
 			{/if}
+			<div class="add">
+				<Button variant="field" icon="add" disabled={!table} onclick={() => edit({ of: 'player' })}>
+					{t('modes.tests.addPlayer')}
+				</Button>
+			</div>
 			<h3>{t('modes.tests.happens')}</h3>
 			{#if test.steps.some((e) => !isCheck(e))}
 				<ol class="lines">
@@ -106,8 +136,10 @@
 						{#if !isCheck(entry)}
 							{@const failure = failedAt.get(i)}
 							<li data-result={failure ? 'fail' : undefined}>
-								{entryLine(entry, test, characters)}
-								{#if failure}<small class="got">{failure.message}</small>{/if}
+								<button type="button" class="line" onclick={() => edit({ of: 'step', at: i })}>
+									{entryLine(rawEntry(entry), test, table)}
+									{#if failure}<small class="got">{failure.message}</small>{/if}
+								</button>
 							</li>
 						{/if}
 					{/each}
@@ -115,6 +147,16 @@
 			{:else}
 				<NoneState />
 			{/if}
+			<div class="add">
+				<Button
+					variant="field"
+					icon="add"
+					disabled={!table || !test.cast?.length}
+					onclick={() => edit({ of: 'step' })}
+				>
+					{t('modes.tests.addStep')}
+				</Button>
+			</div>
 			<h3>{t('modes.tests.then')}</h3>
 			<ul class="lines checks" data-testid="tests-checks">
 				{#each test.steps as entry, i (i)}
@@ -131,20 +173,27 @@
 									<Icon name="warning" label={t('modes.tests.fails')} />
 								{/if}
 							</span>
-							<span>
-								{entryLine(entry, test, characters)}
+							<button type="button" class="line" onclick={() => edit({ of: 'check', at: i })}>
+								{entryLine(rawEntry(entry), test, table)}
 								{#if failure}
 									<small class="got">
 										{failure.got === undefined
 											? failure.message
-											: t('modes.tests.got', { value: gotText(failure.got, test) })}
+											: t('modes.tests.got', {
+													value: gotText(rawEntry(entry), failure.got, test, table)
+												})}
 									</small>
 								{/if}
-							</span>
+							</button>
 						</li>
 					{/if}
 				{/each}
 			</ul>
+			<div class="add">
+				<Button variant="field" icon="add" disabled={!table} onclick={() => edit({ of: 'check' })}>
+					{t('modes.tests.addCheck')}
+				</Button>
+			</div>
 			{#if unseated}
 				<p class="got" data-result="fail">
 					{t('modes.tests.didNotRun', { reason: unseated.message })}
@@ -183,6 +232,18 @@
 		{/if}
 	</div>
 </BuilderTable>
+
+{#if editing && test && table}
+	{#key opened}
+		{#if editing.of === 'test'}
+			<TestDialog bind:open {designer} {test} />
+		{:else if editing.of === 'player'}
+			<TestPlayerDialog bind:open {designer} {test} {table} at={editing.at} />
+		{:else}
+			<TestEntryDialog bind:open {designer} {test} {table} kind={editing.of} at={editing.at} />
+		{/if}
+	{/key}
+{/if}
 
 <style>
 	.head {
@@ -227,9 +288,32 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* A player, step or check opens the form it was added with. */
+	.player,
+	.line {
+		min-height: var(--tap-target);
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.line {
+		width: 100%;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.line:hover {
+		text-decoration: underline;
+	}
+	.add {
+		display: flex;
+	}
 	.lines {
 		display: grid;
-		gap: var(--space-1);
 		margin: 0;
 		padding-inline-start: 1.4em;
 		overflow-wrap: anywhere;
@@ -241,7 +325,7 @@
 	.checks li {
 		display: flex;
 		gap: var(--space-2);
-		align-items: start;
+		align-items: center;
 	}
 	.mark {
 		flex: none;
@@ -258,7 +342,7 @@
 	}
 	.run {
 		display: flex;
-		margin-top: var(--space-1);
+		margin-top: var(--space-3);
 	}
 	.file {
 		display: grid;
