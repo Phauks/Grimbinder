@@ -62,6 +62,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
+	// CI's machines have 4 cores, where Playwright's default is half: 3 ran the Scripts area in 15
+	// minutes instead of 20, and 4 were no faster but timed out more often (2026-12-22).
+	workers: process.env.CI ? 3 : undefined,
 	// A phone that opens the app in a fresh context loads it cold, about 880 module files
 	// through the one local server; on a busy runner its first paint took 7 to 8 s, past the
 	// default 5 s an expect waits, while the rest of the test was fine.
@@ -125,7 +128,7 @@ export default defineConfig({
 	// Runs the real Worker (static assets + /api + Durable Object) under workerd.
 	webServer: {
 		// SHARE_LIMITS:off: every test shares one address, so a full run would trip the
-		// share-code rate limits (worker/share.ts) and make share tests flaky.
+		// rate limits on share codes and rooms (worker/rate-limits.ts) and fail whichever test came next.
 		// OTHER_SITES:off: the Worker never asks BotC Scripts and the other script sites, which
 		// refuse CI machines; tests that need their answers fake them with page.route.
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
