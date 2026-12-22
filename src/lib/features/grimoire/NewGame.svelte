@@ -66,7 +66,8 @@
 		ownGameIdOf,
 		ownGameFileOf,
 		ownGameOf,
-		ownGameValue
+		ownGameValue,
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -162,7 +163,7 @@
 	let ruleIds = $state<string[]>([]);
 	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
-	let edition = $state<ScriptChoice>(firstChoiceOf(MAIN_GAME.id) ?? 'tb');
+	let edition = $state<ScriptChoice>(mainScript());
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
@@ -400,12 +401,15 @@
 		}
 	}
 
-	async function start(rules: readonly StackedPick[]) {
+	async function start(
+		rules: readonly StackedPick[],
+		asPlayed: (script: LoadedScript) => LoadedScript
+	) {
 		starting = true;
 		saveDraft({ edition, players });
 		try {
 			const data = await loadOfficialData();
-			const loaded = playing(loadScriptChoice(edition, data));
+			const loaded = asPlayed(playing(loadScriptChoice(edition, data)));
 			// The kept seats, else the default 8, or fewer for a script made for fewer
 			// (Teensyville: 6).
 			const count =
@@ -608,7 +612,7 @@
 			{#snippet top()}
 				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin, use)}
+			{#snippet standard(rules, begin, use, asPlayed)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -635,7 +639,8 @@
 					variant="accent"
 					icon="grimoire"
 					disabled={starting || appCannotRun}
-					onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
+					onclick={() =>
+						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
 					>{t('modes.start')}</Button
 				>
 			{/snippet}

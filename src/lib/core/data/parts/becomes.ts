@@ -14,7 +14,10 @@ import { specPart, partWords } from './part.ts';
  *   https://wiki.bloodontheclocktower.com/Snake_Charmer);
  * - `carrier-alignment`: this character's player takes the carrier's alignment (the Goon's
  *   Drunk on the first player to choose it, https://wiki.bloodontheclocktower.com/Goon; the
- *   Ogre's Friend, https://wiki.bloodontheclocktower.com/Ogre).
+ *   Ogre's Friend, https://wiki.bloodontheclocktower.com/Ogre);
+ * - `carrier-character`: once the carrier dies, this character's living player becomes the
+ *   carrier's character, on their team (Ultimate Werewolf's Doppelganger,
+ *   https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook). It has no `when`.
  *
  * `when` is the moment the token says so: `placed` (the default) or `removed`. `follows`, with
  * `carrier-alignment`: whenever the carrier's alignment changes later, this character's player
@@ -33,16 +36,19 @@ export const becomes = partWords(
 		'Its token says a player changed character or alignment.',
 		obj({
 			token: TOKEN,
-			into: oneOf(['demon', 'evil', 'swap', 'carrier-alignment']),
+			into: oneOf(['demon', 'evil', 'swap', 'carrier-alignment', 'carrier-character']),
 			when: opt(oneOf(['placed', 'removed'])),
 			follows: opt(T),
 			evenIfImpaired: opt(T),
 			spent: opt(TOKEN)
 		}),
 		(value, path, issues) => {
-			if (!value.follows || value.into === 'carrier-alignment') return value;
-			issues.add(`${path}.follows`, 'only with into "carrier-alignment"');
-			return undefined;
+			const before = issues.list.length;
+			if (value.follows && value.into !== 'carrier-alignment')
+				issues.add(`${path}.follows`, 'only with into "carrier-alignment"');
+			if (value.when && value.into === 'carrier-character')
+				issues.add(`${path}.when`, 'not with into "carrier-character", which waits for a death');
+			return issues.list.length > before ? undefined : value;
 		}
 	),
 	{
@@ -55,7 +61,8 @@ export const becomes = partWords(
 				demon: 'The marked player becomes the Demon',
 				evil: 'The marked player turns evil',
 				swap: 'A marked Demon swaps with its player',
-				'carrier-alignment': 'Its player takes the marked player’s alignment'
+				'carrier-alignment': 'Its player takes the marked player’s alignment',
+				'carrier-character': 'Its player becomes the marked player’s character when they die'
 			}
 		},
 		when: {
