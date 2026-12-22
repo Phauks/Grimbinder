@@ -16,10 +16,13 @@ import { account } from '../account.svelte.ts';
 import {
 	collapse,
 	nextBatch,
+	onOwnSaves,
+	ownSave,
 	resolveConflict,
 	toChange,
 	type ConflictRules,
-	type OutboxEntry
+	type OutboxEntry,
+	type OwnSaves
 } from './outbox.ts';
 import * as store from './sync-db.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -43,6 +46,8 @@ const key = (kind: DocKind, id: string) => `${kind}/${id}`;
 /** This account's documents as last received, and its waiting changes, by `key`. */
 let stored = new Map<string, ProfileDoc>();
 let outbox = new Map<string, OutboxEntry>();
+/** Each item's revisions that came from this device this visit, by `key`. */
+const own = new Map<string, OwnSaves>();
 let loadedFor: string | undefined;
 let loading: Promise<void> | undefined;
 
@@ -119,6 +124,7 @@ function load(userId: string): Promise<void> {
 function reset(): void {
 	stored = new Map();
 	outbox = new Map();
+	own.clear();
 	loadedFor = undefined;
 	visible = new Map();
 	ready = false;
@@ -147,7 +153,7 @@ async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number)
 		userId: user.id,
 		kind,
 		id,
-		baseRev: baseRev ?? stored.get(k)?.rev ?? 0,
+		baseRev: onOwnSaves(baseRev ?? stored.get(k)?.rev ?? 0, own.get(k)),
 		queuedAt: lastChangedAt,
 		changedAt: lastChangedAt,
 		...(body === undefined ? { deleted: true } : { body })
@@ -174,8 +180,19 @@ async function round(userId: string): Promise<boolean> {
 	const failures: string[] = [];
 	for (const result of response.results) {
 		const sent = batch.find((entry) => entry.kind === result.kind && entry.id === result.id);
-		if (result.status === 'saved') putDocs.push(result.doc);
-		else if (result.status === 'conflict' && sent) {
+		if (result.status === 'saved') {
+			putDocs.push(result.doc);
+			if (!sent) continue;
+			const k = key(result.kind, result.id);
+			own.set(k, ownSave(own.get(k), sent.baseRev, result.doc.rev));
+			// Changed again while this request was out: that change goes on the one just saved.
+			const later = outbox.get(k);
+			if (later && later.changedAt !== sent.changedAt) {
+				const onSaved = { ...later, baseRev: onOwnSaves(later.baseRev, own.get(k)) };
+				outbox.set(k, onSaved);
+				requeue.push(onSaved);
+			}
+		} else if (result.status === 'conflict' && sent) {
 			const copyId = crypto.randomUUID();
 			const resolved = resolveConflict(
 				toChange(sent),

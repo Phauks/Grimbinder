@@ -52,6 +52,25 @@ export function nextBatch(entries: readonly OutboxEntry[]): OutboxEntry[] {
 	return batch;
 }
 
+/** Revisions of one item that were this device's own saves: `from` became `to`. */
+export interface OwnSaves {
+	from: number;
+	to: number;
+}
+
+/** Notes that a change made on `baseRev` was saved as `rev`, after any before it. */
+export function ownSave(before: OwnSaves | undefined, baseRev: number, rev: number): OwnSaves {
+	return { from: before?.to === baseRev ? before.from : baseRev, to: rev };
+}
+
+/**
+ * The revision a change is really made on. One made while this device's last change was on its
+ * way still names the revision before it; the account would take that for another device's change.
+ */
+export function onOwnSaves(baseRev: number, own: OwnSaves | undefined): number {
+	return own && baseRev >= own.from && baseRev < own.to ? own.to : baseRev;
+}
+
 /** The change as sent to the server. */
 export function toChange({ kind, id, baseRev, body, deleted }: OutboxEntry): SyncChange {
 	return deleted ? { kind, id, baseRev, deleted: true } : { kind, id, baseRev, body };
