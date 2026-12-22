@@ -9,6 +9,7 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
@@ -93,10 +94,12 @@
 		value={tab}
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
+		foot={gameCall?.captioned ? captions : undefined}
 		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
 
+{#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
 {#snippet bluffsView()}
 	<!-- Shown again, it starts on the sets: leaving the view drops an edit left open (Trevor,
 	     2026-11-19). -->

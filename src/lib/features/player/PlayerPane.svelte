@@ -35,6 +35,8 @@
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
@@ -96,6 +98,9 @@
 		session,
 		tab = $bindable('script')
 	}: Props = $props();
+
+	/** This phone's call in the room, for its captions. */
+	const gameCall = gameCallOf();
 
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const me = $derived(joinedRoom.player?.view?.me.name);
@@ -204,6 +209,7 @@
 		scroll
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
+		foot={gameCall?.captioned && !inDialog ? captions : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -234,6 +240,7 @@
 	</PaneScreen>
 </div>
 
+{#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
 		<SubjectPane

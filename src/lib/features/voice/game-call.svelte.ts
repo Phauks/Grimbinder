@@ -29,6 +29,10 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), false))
 			: NONE
 	);
+	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
+	readonly captioned = $derived(
+		!!this.call?.on && this.call.captions.state.available && callSettings.current.captions
+	);
 
 	constructor(conduct: () => RoomConduct | undefined) {
 		this.conduct = $derived(conduct());
@@ -85,6 +89,14 @@ export function followGameCall(
 		if (now === inChat) return;
 		inChat = now;
 		if (view) untrack(() => held.player?.sounds.privateChat(now));
+	});
+	// Captions, read and of your own voice, are each person's choice on this device, for every
+	// room it joins (Trevor, 2026-12-22: "enabled per user").
+	$effect(() => {
+		const call = held.call;
+		if (!call?.on || call.status !== 'in') return;
+		const { captions, captionMe } = callSettings.current;
+		call.captions.follow({ read: captions, me: captionMe });
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {

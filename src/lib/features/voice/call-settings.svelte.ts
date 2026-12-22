@@ -40,6 +40,12 @@ export interface CallSettings {
 	camera: boolean;
 	/** Voice and video set-up was shown once here (CallSetup), so the call is joined unasked. */
 	ready: boolean;
+	/** Shows captions of what this device hears (Trevor, 2026-12-22: "enabled per user"). */
+	captions: boolean;
+	/** Agrees to its owner's voice being captioned for the people who hear them. */
+	captionMe: boolean;
+	/** Its owner signs, so their picture never slows while their microphone is quiet. */
+	signs: boolean;
 }
 
 const DEFAULTS: CallSettings = {
@@ -48,7 +54,10 @@ const DEFAULTS: CallSettings = {
 	shape: 'circle',
 	mic: true,
 	camera: false,
-	ready: false
+	ready: false,
+	captions: false,
+	captionMe: false,
+	signs: false
 };
 
 function parse(raw: unknown): CallSettings {
@@ -59,7 +68,10 @@ function parse(raw: unknown): CallSettings {
 		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
 		mic: stored.mic !== false,
 		camera: stored.camera === true,
-		ready: stored.ready === true
+		ready: stored.ready === true,
+		captions: stored.captions === true,
+		captionMe: stored.captionMe === true,
+		signs: stored.signs === true
 	};
 }
 

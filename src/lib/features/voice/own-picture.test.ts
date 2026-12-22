@@ -5,7 +5,7 @@ import { OwnPicture } from './own-picture.ts';
 
 const LARGE = { rid: LAYERS.large, maxBitrate: 500_000, maxFramerate: 15 };
 const SMALL = { rid: LAYERS.small, maxBitrate: 100_000, maxFramerate: 12 };
-const VOICE = { carried: true, micOn: true, measured: true };
+const VOICE = { carried: true, signing: false, micOn: true, measured: true };
 
 function camera(encodings: RTCRtpEncodingParameters[] = [LARGE, SMALL]) {
 	let now = structuredClone(encodings);

@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import CallControls from './CallControls.svelte';
 	import CallHealth from './CallHealth.svelte';
 	import { callSettings } from './call-settings.svelte.ts';
@@ -13,6 +14,10 @@
 	 * it. It opens by itself once, before this device's first call, so the browser's question
 	 * about the microphone never comes out of nowhere; closing it any way joins the call. After
 	 * that the cog on your own face opens it (OwnFace). Mounted once, beside the screen.
+	 *
+	 * Signing and captions are each person's own choice too (Trevor, 2026-12-22: "enabled per
+	 * user"): I sign, reading captions, and letting your own voice be captioned. Captions need a
+	 * server that can make them, which the room says before this opens.
 	 */
 	interface Props {
 		gameCall: GameCall;
@@ -41,10 +46,32 @@
 		bind:open={() => gameCall.setupOpen, (open) => (open ? (gameCall.setupOpen = true) : close())}
 		title={t('voice.setup.title')}
 	>
-		<div data-testid="call-setup">
+		<div class="setup" data-testid="call-setup">
 			<CallHealth keeper={call.keeper} callProblem={call.problem}>
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
 			</CallHealth>
+			<div class="own">
+				<Toggle
+					label={t('voice.setup.signs')}
+					description={t('voice.setup.signsHint')}
+					checked={callSettings.current.signs}
+					onChange={(signs) => callSettings.update({ signs })}
+				/>
+				{#if call.captions.state.available}
+					<Toggle
+						label={t('voice.setup.captions')}
+						description={t('voice.setup.captionsHint')}
+						checked={callSettings.current.captions}
+						onChange={(captions) => callSettings.update({ captions })}
+					/>
+					<Toggle
+						label={t('voice.setup.captionMe')}
+						description={t('voice.setup.captionMeHint')}
+						checked={callSettings.current.captionMe}
+						onChange={(captionMe) => callSettings.update({ captionMe })}
+					/>
+				{/if}
+			</div>
 		</div>
 		{#snippet actions()}
 			<ModalActions
@@ -55,3 +82,14 @@
 		{/snippet}
 	</Dialog>
 {/if}
+
+<style>
+	.setup {
+		display: grid;
+		gap: var(--space-2);
+	}
+	/* Each switch has its own padding; more between them pushed the last off a phone. */
+	.own {
+		display: grid;
+	}
+</style>
