@@ -5,7 +5,7 @@
  * on its own, since a game someone else made plays through the same code as ours: every check
  * here is something that would leave a table stuck.
  */
-import type { SpecValue } from '#lib/core/data/field-spec.ts';
+import { TYPE_ID, type SpecValue } from '#lib/core/data/field-spec.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { ELECTION_PARTS } from './election-parts.ts';
 import { checkDealing, readHeader, readParts, type GameHeader } from './read.ts';
@@ -16,6 +16,12 @@ type ElectionParts = {
 
 /** An election game: its name and where its rules come from, then every part. */
 export type ElectionRules = GameHeader & ElectionParts;
+
+/**
+ * The most a file may ask of a room, whoever wrote it: the server builds the deck and deals the
+ * roles, so a count is a cost to it. Well past what any published game of this shape uses.
+ */
+const MOST = { players: 20, deck: 200, track: 20, quests: 9 };
 
 type Add = (key: string, message: string) => void;
 
@@ -32,7 +38,8 @@ export function readElection(
 	const parts = readParts(ELECTION_PARTS, rest, '', issues, true) as ElectionParts | undefined;
 	if (parts) {
 		const add: Add = (key, message) => issues.add(key, message);
-		checkDealing(parts, add);
+		checkSize(parts, add);
+		if (issues.list.length === 0) checkDealing(parts, add);
 		if (issues.list.length === 0) checkElection(parts, add);
 	}
 	return parts && header && issues.list.length === 0
@@ -45,6 +52,23 @@ export function bundledElection(raw: unknown): ElectionRules {
 	const read = readElection(raw);
 	if (!read.ok) throw new Error(`Invalid bundled game:\n${read.issues.join('\n')}`);
 	return read.rules;
+}
+
+/** Counts within `MOST`, checked first so no later check loops over a huge one. */
+function checkSize({ setup, election }: ElectionParts, add: Add): void {
+	const most = (key: string, count: number, limit: number) => {
+		if (count > limit) add(key, `no more than ${limit}`);
+	};
+	most('setup.max', setup.max, MOST.players);
+	const { policies, quests } = election;
+	if (policies) {
+		const deck = Object.values(policies.deck).reduce((sum, n) => sum + n, 0);
+		most('election.policies.deck', deck, MOST.deck);
+		policies.tracks.forEach((track, i) =>
+			most(`election.policies.tracks[${i}].length`, track.length, MOST.track)
+		);
+	}
+	if (quests) most('election.quests.wins', quests.wins, MOST.quests);
 }
 
 /** What an election game's rounds must agree on, with its teams, roles and tables. */
@@ -76,6 +100,9 @@ function checkElection(game: ElectionParts, add: Add): void {
 	const ids = new Set(cards.map((c) => c.id));
 	if (ids.size !== cards.length) add(`${at}.cards`, 'two share an id');
 	cards.forEach((card, i) => {
+		if (!TYPE_ID.test(card.id)) {
+			add(`${at}.cards[${i}].id`, 'lower-case letters, digits and hyphens');
+		}
 		team(`${at}.cards[${i}].alignment`, card.alignment);
 		card.playedBy?.forEach((id, n) => team(`${at}.cards[${i}].playedBy[${n}]`, id));
 	});

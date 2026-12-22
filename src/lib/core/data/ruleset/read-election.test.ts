@@ -115,6 +115,13 @@ describe('an election game file', () => {
 			{ 'election.quests.lastChance.target': 'percival' },
 			'election.quests.lastChance.target: no type “percival”'
 		],
+		['a table too big for a room', avalon, { 'setup.max': 1e9 }, 'setup.max: no more than 20'],
+		[
+			'a deck too big to build',
+			secretHitler,
+			{ 'election.policies.deck.fascist': 1e9 },
+			'election.policies.deck: no more than 200'
+		],
 		[
 			'a deck that runs out',
 			secretHitler,

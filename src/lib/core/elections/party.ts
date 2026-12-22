@@ -33,7 +33,7 @@ export function parseAction(raw: unknown): Action | null {
 	if (!isRecord(raw)) return null;
 	switch (raw.kind) {
 		case 'nominate':
-			return Array.isArray(raw.seats) && raw.seats.length <= 10 && raw.seats.every(isSeat)
+			return Array.isArray(raw.seats) && raw.seats.length <= 20 && raw.seats.every(isSeat)
 				? { kind: 'nominate', seats: raw.seats }
 				: null;
 		case 'vote':

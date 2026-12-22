@@ -155,6 +155,9 @@ export function checkDealing(game: Dealing, add: (key: string, message: string) 
 		const row = counts[players];
 		if (!row) {
 			add(`setup.counts.${players}`, 'missing');
+			// A file someone else wrote may name any `max`: past as many tables as the sheet has
+			// rows, one missing row says enough.
+			if (players - min >= Object.keys(counts).length) break;
 			continue;
 		}
 		const total = Object.values(row).reduce((sum, n) => sum + n, 0);
