@@ -224,6 +224,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#roomVideoCodec: VideoCodec = 'vp8';
 	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
 	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
+	#encoderStatsPending = false;
+	#runtimeRejectedCodecs = new Set<VideoCodec>();
 	#cpuLimitedSamples = 0;
 	#encoderProfileReduced = false;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
@@ -251,8 +253,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 			opened: () => {
 				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE)
 					.then((codecs) => {
-						this.#localVideoCodecs = codecs;
-						this.#send({ type: 'voice-ready', codecs });
+						this.#localVideoCodecs = {
+							...codecs,
+							send: codecs.send.filter((codec) => !this.#runtimeRejectedCodecs.has(codec))
+						};
+						this.#send({ type: 'voice-ready', codecs: this.#localVideoCodecs });
 					})
 					.catch(() =>
 						this.#send({
@@ -671,6 +676,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#startEncoderMonitoring(pc: RTCPeerConnection): void {
 		if (this.#encoderStatsTimer !== undefined || !this.#senders.video) return;
 		this.#encoderStatsTimer = setInterval(() => {
+			if (this.#encoderStatsPending) return;
+			this.#encoderStatsPending = true;
 			void (async () => {
 				if (pc !== this.#pc || pc.connectionState !== 'connected') return;
 				try {
@@ -702,6 +709,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						this.#localVideoCodecs.send.includes('vp8')
 					) {
 						const overloadedCodec = this.#roomVideoCodec;
+						this.#runtimeRejectedCodecs.add(overloadedCodec);
 						this.#localVideoCodecs = {
 							...this.#localVideoCodecs,
 							send: this.#localVideoCodecs.send.filter((codec) => codec !== overloadedCodec)
@@ -711,7 +719,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				} catch {
 					// Stats and setParameters vary by browser; voice must remain usable if either fails.
 				}
-			})();
+			})().finally(() => {
+				this.#encoderStatsPending = false;
+			});
 		}, 5_000);
 	}
 
