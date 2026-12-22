@@ -43,6 +43,7 @@ import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
+import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
@@ -89,6 +90,7 @@ export const en = {
 	...history,
 	...friends,
 	...groups,
+	...messages,
 	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,

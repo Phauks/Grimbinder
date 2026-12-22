@@ -111,7 +111,6 @@ import ph_umbrella from '~icons/ph/umbrella';
 import ph_user from '~icons/ph/user';
 import ph_user_circle_plus from '~icons/ph/user-circle-plus';
 import ph_user_focus from '~icons/ph/user-focus';
-import ph_user_minus from '~icons/ph/user-minus';
 import ph_user_switch from '~icons/ph/user-switch';
 import ph_users from '~icons/ph/users';
 import ph_warning_circle from '~icons/ph/warning-circle';
@@ -231,7 +230,6 @@ const icons: IconMap = {
 	'ph:user': ph_user,
 	'ph:user-circle-plus': ph_user_circle_plus,
 	'ph:user-focus': ph_user_focus,
-	'ph:user-minus': ph_user_minus,
 	'ph:user-switch': ph_user_switch,
 	'ph:users': ph_users,
 	'ph:warning-circle': ph_warning_circle,

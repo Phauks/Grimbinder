@@ -61,7 +61,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 	// History sits under You with Profile and Friends (Trevor, 2026-10-29; Profile with the
 	// account inside it replaced Account, plan M123).
 	await expect(drawer.getByRole('list', { name: 'You', exact: true }).getByRole('link')).toHaveText(
-		['Profile', 'Friends', 'History']
+		['Profile', 'Messages', 'Friends', 'History']
 	);
 	await expect(drawer.getByRole('list', { name: 'Workshop' }).getByRole('link')).toHaveText([
 		'Search',
@@ -158,7 +158,7 @@ test.describe('on a computer', () => {
 			await expect(item.getByRole('link')).toHaveCount(1);
 		}
 		const you = nav.getByRole('list', { name: 'You', exact: true });
-		await expect(you.getByRole('link')).toHaveText(['Profile', 'Friends', 'History']);
+		await expect(you.getByRole('link')).toHaveText(['Profile', 'Messages', 'Friends', 'History']);
 		await expect(nav.getByTestId(/^nav-action-/)).toHaveText([
 			'Settings',
 			'Full screen',

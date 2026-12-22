@@ -388,6 +388,33 @@ select:focus-visible {
 		calc(-1 * var(--space-1) - 0.35rem) 0 0 var(--heading);
 }
 
+/* More of a scrolling box past an edge: that edge fades out (ui/fade-more.ts). */
+[data-fades] {
+	--fade: calc(1.5 * var(--u));
+	--shown: rgb(0 0 0); /* colour-ok: a mask's opacity, not a colour */
+	--fade-to: to right;
+}
+[data-fades='y'] {
+	--fade-to: to bottom;
+	/* What is scrolled to, a view chosen or a key's focus, stops clear of the fade. */
+	scroll-padding-block: var(--fade);
+}
+[data-fades]:is([data-more-start], [data-more-end]) {
+	mask-image: linear-gradient(
+		var(--fade-to),
+		var(--fade-start, var(--shown)),
+		var(--shown) var(--fade),
+		var(--shown) calc(100% - var(--fade)),
+		var(--fade-end, var(--shown))
+	);
+}
+[data-fades][data-more-start] {
+	--fade-start: transparent;
+}
+[data-fades][data-more-end] {
+	--fade-end: transparent;
+}
+
 /* An item being dragged to another place in its list (ui/drag-reorder.ts): no text selection on the way. */
 body.reordering {
 	cursor: grabbing;

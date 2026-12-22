@@ -20,6 +20,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
 	// The reports it sent.
 	await reportBox(env).forget(userId);
+	// What it wrote to others, before its friend book, which knows where, is gone.
+	await env.DATA?.forgetMessages(userId);
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.

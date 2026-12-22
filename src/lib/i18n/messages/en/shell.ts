@@ -52,6 +52,7 @@ export const shell = {
 	'shell.navRoomMap': 'Rooms',
 	'shell.navAccount': 'Account',
 	'shell.navFriends': 'Friends',
+	'shell.navMessages': 'Messages',
 	'shell.navSectionAdmin': 'Admin',
 	'shell.navReports': 'Reports',
 	'shell.navLiveGames': 'Live games',

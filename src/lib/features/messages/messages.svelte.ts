@@ -1,0 +1,229 @@
+/**
+ * The signed-in account's messages (Trevor, 2026-12-22), from `worker/messages/`: its chats,
+ * loaded when someone signs in and when the app comes back to the front, and the lines of those
+ * opened since. While the app is on the screen, new lines arrive as they are sent (live.ts).
+ */
+import type { Reaction } from '#lib/core/sync/room-chat.ts';
+import { AccountApiError, call } from '#lib/features/account/account-api.ts';
+import { account } from '#lib/features/account/account.svelte.ts';
+import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { friends } from '#lib/features/friends/friends.svelte.ts';
+import { withoutBlocked } from './blocked.ts';
+import { listLine, putEarlier, putLine } from './chat-changes.ts';
+import { LiveMessages } from './live.ts';
+import {
+	messageActionApi,
+	MESSAGES_API,
+	type AccountChat,
+	type LiveEvent,
+	type MessageAction,
+	type MessagesResponse,
+	type OpenedChat,
+	type SentLine,
+	type StartedChat
+} from './messages-protocol.ts';
+
+let chats = $state.raw<AccountChat[]>();
+let opened = $state.raw<Record<string, OpenedChat>>({});
+/** The chat on the screen, whose new lines are read as they come. */
+let shown = $state<string>();
+let error = $state('');
+/** The newest line the Worker was told is read, by chat. */
+let readTo: Record<string, number> = {};
+/** Bumped when the account changes, so an answer for the previous one is dropped. */
+let generation = 0;
+
+const live = new LiveMessages(onEvent, () => {
+	void messages.load();
+	if (shown) void messages.open(shown);
+});
+
+const act = <T>(action: MessageAction, body: object): Promise<T> =>
+	call<T>(messageActionApi(action), 'POST', body);
+
+const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
+
+/** Someone with nobody to write to has no line open. */
+function listenOrNot(): void {
+	const someone = !!chats?.length || !!friends.data?.friends.length;
+	if (account.status === 'signed-in' && visible() && someone) live.start();
+	else live.stop();
+}
+
+function keep(response: MessagesResponse): void {
+	chats = response.chats;
+	error = '';
+	listenOrNot();
+}
+
+/** Runs `task` for the account signed in now; its answer is dropped if that changes meanwhile. */
+async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T> {
+	const started = generation;
+	const answer = await task;
+	if (started === generation) then(answer);
+	return answer;
+}
+
+function onEvent(event: LiveEvent): void {
+	if (event.type === 'list') return void messages.load();
+	const open = opened[event.chat];
+	if (event.type === 'deleted') {
+		if (open) {
+			const lines = open.lines.filter((line) => line.id !== event.line);
+			opened = { ...opened, [event.chat]: { ...open, lines } };
+		}
+		if (chats?.find((chat) => chat.id === event.chat)?.last?.id === event.line) {
+			void messages.load();
+		}
+		return;
+	}
+	const blocked = new Set(friends.data?.blocked.map((other) => other.id));
+	const [line] = withoutBlocked([event.line], blocked);
+	if (!line) return;
+	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
+	if (!chats?.some((chat) => chat.id === event.chat)) return void messages.load();
+	chats = listLine(chats, event.chat, line, event.by, {
+		me: account.user?.id,
+		shown: shown === event.chat
+	});
+}
+
+export const messages = {
+	/** Undefined until loaded, and while signed out. */
+	get chats(): AccountChat[] | undefined {
+		return chats;
+	},
+	/** Why the chats couldn't be loaded; empty when they were. */
+	get error(): string {
+		return error;
+	},
+	/** Chats with something unread, and those this account was asked into. */
+	get waiting(): number {
+		return chats?.filter((chat) => chat.unread > 0 || chat.askedBy).length ?? 0;
+	},
+	/** The lines of a chat opened since the app started. */
+	lines(chat: string): OpenedChat | undefined {
+		return opened[chat];
+	},
+	get shown(): string | undefined {
+		return shown;
+	},
+	/** Shows `chat`, or on a phone the list. */
+	show(chat: string | undefined): void {
+		shown = chat;
+	},
+	async load(): Promise<void> {
+		if (account.status !== 'signed-in') return;
+		try {
+			await forNow(call<MessagesResponse>(MESSAGES_API), keep);
+		} catch (e) {
+			error = e instanceof Error ? e.message : String(e);
+			if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
+		}
+	},
+	/** A chat with one friend, new or not, or a new one with several; shows it. */
+	async start(ids: string[], name = ''): Promise<void> {
+		await forNow(act<StartedChat>('start', { ids, name }), (answer) => {
+			keep(answer);
+			shown = answer.chat;
+		});
+	},
+	/** Its newest lines, which reads it. */
+	async open(chat: string): Promise<void> {
+		await forNow(act<OpenedChat>('open', { chat }), (page) => {
+			opened = { ...opened, [chat]: page };
+			readTo[chat] = page.lines.at(-1)?.at ?? 0;
+			chats = chats?.map((other) => (other.id === chat ? { ...other, unread: 0 } : other));
+		});
+	},
+	async earlier(chat: string): Promise<void> {
+		const before = opened[chat]?.lines[0]?.id;
+		if (!before) return;
+		await forNow(act<OpenedChat>('open', { chat, before }), (page) => {
+			if (opened[chat]) opened = { ...opened, [chat]: putEarlier(opened[chat], page) };
+		});
+	},
+	async send(chat: string, text: string, replyTo?: string): Promise<void> {
+		await change('send', { chat, text, ...(replyTo ? { replyTo } : {}) });
+	},
+	async edit(chat: string, line: string, text: string): Promise<void> {
+		await change('edit', { chat, line, text });
+	},
+	async react(chat: string, line: string, emoji: Reaction, on: boolean): Promise<void> {
+		await change('react', { chat, line, emoji, on });
+	},
+	async delete(chat: string, line: string): Promise<void> {
+		await forNow(act('delete', { chat, line }), () => onEvent({ type: 'deleted', chat, line }));
+	},
+	/** A line that came while the chat was on the screen is read; opening it read the rest. */
+	async read(chat: string, at: number): Promise<void> {
+		if (at <= (readTo[chat] ?? Infinity)) return;
+		readTo[chat] = at;
+		await act('read', { chat, at });
+	},
+	/** Blocks who wrote a line: their lines go from every chat here, and a chat of two leaves the list. */
+	async block(chat: string, line: string): Promise<void> {
+		await forNow(act<MessagesResponse>('block', { chat, line }), (answer) => {
+			opened = {};
+			keep(answer);
+		});
+		void friends.load();
+		if (shown && chats?.some((chat) => chat.id === shown && !chat.notJoined)) {
+			await messages.open(shown);
+		}
+	},
+	async answer(chat: string, join: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('answer', { chat, join }), keep);
+	},
+	async add(chat: string, ids: string[]): Promise<void> {
+		await forNow(act<MessagesResponse>('add', { chat, ids }), keep);
+	},
+	async leave(chat: string): Promise<void> {
+		await forNow(act<MessagesResponse>('leave', { chat }), (answer) => {
+			keep(answer);
+			if (shown === chat) shown = undefined;
+		});
+	},
+	async switchGroup(chat: string, off: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('switch', { chat, off }), keep);
+	}
+};
+
+/** A line written or changed here: shown from the answer, not only once the live line says so. */
+async function change(
+	action: 'send' | 'edit' | 'react',
+	body: { chat: string } & Record<string, unknown>
+): Promise<void> {
+	try {
+		await forNow(act<SentLine>(action, body), ({ line }) => {
+			const user = account.user;
+			if (!user) return;
+			const by = { id: user.id, username: user.username, icon: user.icon };
+			onEvent({ type: 'line', chat: body.chat, line, by });
+		});
+	} catch (e) {
+		// Closed since: the list says why.
+		if (e instanceof AccountApiError && e.status === 409) void messages.load();
+		throw e;
+	}
+}
+
+if (typeof document !== 'undefined') {
+	document.addEventListener('visibilitychange', () => {
+		listenOrNot();
+		if (visible()) void messages.load();
+	});
+}
+
+account.onChange((user) => {
+	generation++;
+	chats = undefined;
+	opened = {};
+	readTo = {};
+	shown = undefined;
+	error = '';
+	live.stop();
+	if (user) void messages.load();
+});
+// Often loaded once someone is already signed in (waiting.svelte.ts).
+if (account.user) void messages.load();

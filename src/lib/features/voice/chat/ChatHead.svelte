@@ -12,10 +12,12 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/** The top of an open chat, and of the room's rules under them: its face, name and who reads it. */
@@ -26,8 +28,12 @@
 		group?: boolean;
 		icon?: IconSlot;
 		switcher?: ChatSwitcher;
+		/** Its people's avatars, for an account's chat (ChatFace). */
+		profiles?: readonly (RowPerson | null)[];
+		/** Its own button at the end, such as Chat details. */
+		end?: Snippet;
 	}
-	let { title, subtitle, picture, group = false, icon, switcher }: Props = $props();
+	let { title, subtitle, picture, group = false, icon, switcher, profiles, end }: Props = $props();
 </script>
 
 <header class="head">
@@ -54,10 +60,11 @@
 	{:else}
 		{@render heading()}
 	{/if}
+	{#if end}<span class="end">{@render end()}</span>{/if}
 </header>
 
 {#snippet heading()}
-	<ChatFace name={title} {picture} {group} {icon} />
+	<ChatFace name={title} {picture} {group} {icon} {profiles} />
 	<span class="title">
 		<span class="name">{title}</span>
 		<span class="who">{subtitle}</span>
@@ -79,6 +86,10 @@
 		padding-inline-end: var(--space-2);
 		border-radius: var(--radius-md);
 		text-align: start;
+	}
+	.end {
+		flex: none;
+		margin-inline-start: auto;
 	}
 	.title {
 		display: grid;
