@@ -6,6 +6,7 @@ import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts'
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
+import { appPage } from './app-page.ts';
 import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
 import { handleHomebrewScripts } from './homebrew-scripts.ts';
@@ -177,7 +178,7 @@ export default {
 		if (url.pathname.startsWith('/api/')) {
 			return new Response('Not found', { status: 404 });
 		}
-		return env.ASSETS.fetch(request);
+		return appPage(request, env.ASSETS, url);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */
