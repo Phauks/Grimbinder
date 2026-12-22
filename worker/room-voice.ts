@@ -372,8 +372,10 @@ async function cleanupRetiring(
 	sfu: Sfu,
 	state: SfuState
 ): Promise<boolean> {
+	const retiring = Object.entries(state.retiring ?? {});
+	if (!retiring.length) return false;
 	let failed = false;
-	for (const [sessionId, mids] of Object.entries(state.retiring ?? {})) {
+	for (const [sessionId, mids] of retiring) {
 		if (!mids.length) {
 			delete state.retiring?.[sessionId];
 			continue;
