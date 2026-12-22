@@ -20,6 +20,7 @@ import {
 	type WorkshopList,
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
+import { readAiChange } from '../src/lib/core/workshop/workshop-ai.ts';
 import {
 	type IssueTarget,
 	parseIssuePath,
@@ -282,6 +283,17 @@ export async function handleWorkshop(
 		return (await store.release(accountId, target.id, version as number, Date.now()))
 			? json({ ok: true })
 			: fail(404, 'This version cannot be released.');
+	}
+
+	if (target?.action === 'ai' && method === 'POST') {
+		// Whoever works on it says so, and an admin corrects a false statement after a report.
+		const parts = readAiChange(await readBody(request));
+		if (!parts) return fail(400, 'Bad request.');
+		const stated =
+			(await store.stateAi(accountId, target.id, parts)) ||
+			((await isAdmin(env, url, auth.user.email)) &&
+				(await store.stateAi(accountId, target.id, parts, true)));
+		return stated ? json({ ok: true }) : fail(404, 'This cannot be changed.');
 	}
 
 	if (target?.action === 'favourite' && method === 'POST') {

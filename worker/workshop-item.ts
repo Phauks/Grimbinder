@@ -25,6 +25,8 @@ export interface ItemRow extends Record<string, SqlStorageValue> {
 	needs: string;
 	/** `WorkshopFacets` as JSON, from the newest file. */
 	facets: string;
+	/** `AiStatement` as JSON; null when it was published before Publish asked. */
+	ai: string | null;
 	/** 1 when an admin hid it after a report. */
 	hidden: number;
 }
@@ -49,6 +51,7 @@ export function toItem(row: ItemRow): WorkshopItem {
 		...(row.game === null ? {} : { game: row.game }),
 		...(row.players === null ? {} : { players: JSON.parse(row.players) }),
 		tags: JSON.parse(row.tags),
+		...(row.ai === null ? {} : { ai: JSON.parse(row.ai) }),
 		author: row.author_name,
 		version: row.version,
 		published: row.published,

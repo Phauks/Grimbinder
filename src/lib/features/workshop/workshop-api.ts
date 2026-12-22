@@ -12,6 +12,7 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import type { AiPart } from '#lib/core/workshop/workshop-ai.ts';
 import {
 	issuePath,
 	type WorkshopIssueRequest,
@@ -147,6 +148,11 @@ export async function shareItem(
 	const result = await callItem<ShareResult>(id, itemPath(id, 'share'), 'POST', { ...change });
 	if (!result.ok) throw new Error(t('workshop.share.needsPrivate'));
 	return result;
+}
+
+/** Says whether AI was used to make an item: who works on it, or an admin correcting it. */
+export async function stateAi(id: string, parts: readonly AiPart[]): Promise<void> {
+	await callItem(id, itemPath(id, 'ai'), 'POST', { parts });
 }
 
 /** Releases a beta version to everyone who can see the item. */

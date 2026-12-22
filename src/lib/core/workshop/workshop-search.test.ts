@@ -76,6 +76,19 @@ describe('usedTags', () => {
 });
 
 describe('filterItems', () => {
+	it('narrows by what an item says about AI, one that says nothing among neither answer', () => {
+		const said = [
+			{ ...wolves, ai: { parts: [] } },
+			{ ...lantern, ai: { parts: ['words' as const] } },
+			pines
+		];
+		const by = (ai: 'none' | 'used' | 'unknown') =>
+			names(filterItems(said, { term: '', tags: [], ai }, gameName));
+		expect(by('none')).toEqual(['Hidden Wolves']);
+		expect(by('used')).toEqual(['Lantern Festival']);
+		expect(by('unknown')).toEqual(['Whispering Pines']);
+	});
+
 	it('keeps everything with no words or drop-downs set', () => {
 		expect(filterItems(all, { term: '', tags: [] }, gameName)).toEqual(all);
 	});
