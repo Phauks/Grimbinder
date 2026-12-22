@@ -137,7 +137,9 @@ describe('voice protocol: codec capability exchange', () => {
 
 	it('keeps older clients compatible and rejects malformed capability lists', () => {
 		expect(parseVoiceMessage({ type: 'voice-ready' })).toEqual({ type: 'voice-ready' });
-		expect(parseVoiceMessage({ type: 'voice-ready', codecs: { send: ['h264'], receive: ['vp8'] } })).toBeNull();
+		expect(
+			parseVoiceMessage({ type: 'voice-ready', codecs: { send: ['h264'], receive: ['vp8'] } })
+		).toBeNull();
 		expect(parseVoiceMessage({ type: 'voice-ready', codecs: { send: ['vp8'], receive: 'vp8' } })).toBeNull();
 	});
 });
