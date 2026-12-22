@@ -22,6 +22,11 @@ describe('the games played on their own screen', () => {
 		for (const kind of Object.keys(PARTY_RULES)) expect(tableGame(kind)).toBeDefined();
 	});
 
+	it('sets every party game with two ways to play to own devices, as the Room does', () => {
+		for (const kind of Object.keys(PARTY_RULES).filter((k) => k !== 'two-rooms'))
+			expect(tableGame(kind)?.onOwnDevices, kind).toBeDefined();
+	});
+
 	it('is in New game, under its family, with no script', () => {
 		const offered = gameOptions().map((o) => o.value);
 		for (const game of TABLE_GAMES) {

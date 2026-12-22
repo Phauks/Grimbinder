@@ -32,6 +32,8 @@
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import ChatHere from '#lib/features/voice/ChatHere.svelte';
+	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -73,6 +75,14 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
+		/** The people in its room; with it the pane gains Players: these, and the room's chat. */
+		people?: Snippet;
+		/** The game's own buttons at the top right (Share). */
+		tools?: Snippet;
+		/** More's Session, in place of New game. */
+		session?: Snippet;
+		/** The turn's view as the pane names it, when it isn't a turn. */
+		turnView?: { label: string; icon: IconSlot };
 		testid: string;
 	}
 
@@ -86,13 +96,18 @@
 		stage,
 		turn,
 		views = [],
+		people,
+		tools,
+		session,
+		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		testid
 	}: Props = $props();
 
-	type Subject = 'game' | 'more';
+	type Subject = 'game' | 'players' | 'more';
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
+		players: ['people', 'chat'],
 		more: ['theme', 'session']
 	});
 
@@ -110,32 +125,51 @@
 	);
 
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
-	// device passed round. Everyone's face is on their seat, and the seats grow for faces only
-	// while there is a call to show. Your microphone and camera are in the top bar beside the
-	// pane, and in the middle of a phone's bottom bar, as on every game screen.
+	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera
+	// are in the top bar beside the pane, and in the middle of a phone's bottom bar, as on every
+	// game screen. The seats grow for faces only while there is a call to show.
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
-	const viewsOf = (subject: Subject): { value: string; label: string; icon: IconSlot }[] =>
+	/** Chat lines this device hasn't read. */
+	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	const viewsOf = (
+		subject: Subject
+	): { value: string; label: string; icon: IconSlot; count?: number }[] =>
 		subject === 'more'
 			? [
 					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
 					{ value: 'session', label: t('room.pane.session'), icon: 'settings' }
 				]
-			: [
-					...(wide ? [{ value: 'turn', label: t('room.pane.turn'), icon: 'vote' as const }] : []),
-					...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
-				];
-	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
+			: subject === 'players'
+				? [
+						{ value: 'people', label: t('room.players.title'), icon: 'players' },
+						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread }
+					]
+				: [
+						...(wide ? [{ value: 'turn', ...turnView }] : []),
+						...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
+					];
+	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot; count?: number }[]>([
 		...(wide || shownViews.length
 			? [
 					// A phone's Game holds only what the game adds: one view is named itself.
 					!wide && shownViews.length === 1
 						? { value: 'game' as const, label: shownViews[0].label, icon: shownViews[0].icon }
 						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
+				]
+			: []),
+		...(people
+			? [
+					{
+						value: 'players' as const,
+						label: t('room.players.title'),
+						icon: 'players' as const,
+						count: unread
+					}
 				]
 			: []),
 		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
@@ -148,8 +182,6 @@
 		seatId={String(seats[at]?.seat ?? at)}
 		{covers}
 	/>{/snippet}
-
-{#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="pane">
@@ -170,8 +202,14 @@
 						<ThemePanel bands={['text', 'icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
-							<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
+							{#if session}{@render session()}{:else}<Button icon="add" href={resolve('/new')}
+									>{t('word-games.newGame')}</Button
+								>{/if}
 						</div>
+					{:else if view === 'people'}
+						{@render people?.()}
+					{:else if view === 'chat'}
+						<ChatHere />
 					{:else}
 						{@render views.find((v) => v.value === view)?.content()}
 					{/if}
@@ -181,18 +219,20 @@
 	</div>
 {/snippet}
 
-<div class="screen" data-testid={testid} data-phase={phase}>
+{#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
+
+<main class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
 		label={t('room.pane.game')}
 		room="calc(100dvh - env(safe-area-inset-bottom))"
-		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'players' }, ...subjects]}
+		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'grimoire' }, ...subjects]}
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
-		barMiddle={call?.on ? callButtons : undefined}
 		scroll
 		{pane}
+		barMiddle={call?.on ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
 		<div class="table">
@@ -203,9 +243,12 @@
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				{#if call}
-					{#if wide && call.on}<CallControls {call} />{/if}
-					<CameraViewMenu />
+					<span class="tools">
+						{#if wide && call.on}<CallControls {call} />{/if}
+						<CameraViewMenu />
+					</span>
 				{/if}
+				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
@@ -226,7 +269,7 @@
 			</div>
 		</div>
 	</PaneScreen>
-</div>
+</main>
 
 <style>
 	.table {
@@ -239,6 +282,12 @@
 		position: sticky;
 		top: 0;
 		z-index: var(--z-raised);
+	}
+	.tools {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--menu-gap);
 	}
 	.title {
 		flex: 1;

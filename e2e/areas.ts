@@ -175,6 +175,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-own-script.e2e.ts',
@@ -195,6 +196,7 @@ export const E2E_AREAS: E2eArea[] = [
 		],
 		features: [
 			'room',
+			'lobby',
 			'player',
 			'friends',
 			'groups',
