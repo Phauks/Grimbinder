@@ -19,11 +19,15 @@ import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.
 import type { Json } from '#lib/core/data/validate.ts';
 import { fileContext, runFileTests, type TestedFile } from '#lib/core/item-tests/file-tests.ts';
 import { flowPartOf } from '#lib/core/item-tests/flow-parts.ts';
-import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
-import { parseItemTests, type ItemTestsFile } from '#lib/core/item-tests/format.ts';
+import {
+	parseItemTests,
+	type ItemTestsFile,
+	type TestScript
+} from '#lib/core/item-tests/format.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
+import { testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
 export interface BaseGame {
@@ -255,17 +259,26 @@ export class Designer {
 		};
 	}
 
-	/** The characters the test in view plays with, for its players' names. */
-	readonly openCharacters = $derived.by((): CharacterLookup | undefined => {
-		const test = this.tests?.tests[this.openAt];
-		if (!test || !this.data) return undefined;
-		try {
-			const { script } = fileContext(this.tested, test.script ?? this.tests?.script, this.data);
-			return characterLookup(this.data, script);
-		} catch {
-			return characterLookup(this.data, { meta: { name: '' }, entries: [] });
+	/** What the test in view is written with; a script that doesn't load leaves its file's game. */
+	readonly table = $derived(this.tableOf(this.tests?.tests[this.openAt]?.script));
+
+	/** What a test on `script` is written with, the tests file's own script when it names none. */
+	tableOf(script: TestScript | undefined): TestTable | undefined {
+		if (!this.data) return undefined;
+		for (const named of [script ?? this.tests?.script, undefined]) {
+			try {
+				return testTable(fileContext(this.tested, named, this.data).script, this.data);
+			} catch {
+				// No such script: the tests' results say so.
+			}
 		}
-	});
+		return undefined;
+	}
+
+	/** Whether a tests file reads; one with no tests left is none at all. */
+	testsRead(next: unknown): boolean {
+		return next === undefined || parseItemTests(next).file !== undefined;
+	}
 
 	/** How many problems are in a part, `setup.<part>` or `game.<part>`. */
 	problemsIn(part: string, root: 'setup' | 'game' = 'setup'): number {

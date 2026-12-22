@@ -61,6 +61,11 @@ export class SharedElectionStore {
 			: [];
 	}
 
+	/** New game's Keep seats off: the next game starts with no players. */
+	forgetPlayers(): void {
+		writeStored(setupKey(this.id), []);
+	}
+
 	start(names: string[]): void {
 		const rules = electionRules(this.id);
 		if (!rules) return;

@@ -541,6 +541,11 @@ function describeEntry(
 		const logged = entry.events.find((e) => e.type === 'DayEntryAdded');
 		if (logged) return describeEvent(logged, before, after, characters);
 	}
+	// Votes read as the nomination they were cast on, not as the ghost vote one of them spent.
+	if (entry.command === 'RecordVotes') {
+		const voted = entry.events.find((e) => e.type === 'DayEntryReplaced');
+		if (voted) return describeEvent(voted, before, after, characters);
+	}
 	if (entry.events.length > 1 && entry.events.every((e) => e.type === 'ReminderAdded')) {
 		return [text(`Placed ${entry.events.length} reminders`)];
 	}

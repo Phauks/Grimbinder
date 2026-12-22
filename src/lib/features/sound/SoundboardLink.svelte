@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import RoomPeopleSounds from './RoomPeopleSounds.svelte';
 	import { soundboard } from './soundboard.svelte.ts';
 
 	/**
-	 * The game's sounds' link to the board, for as long as the Storyteller's board is up,
+	 * The game's sounds' link to the board, for as long as the Storyteller's board, or the room's
+	 * own screen, is up,
 	 * whether or not the pane's Sounds is open (Trevor, 2026-11-18).
 	 */
 
@@ -12,7 +14,8 @@
 	// and never sound here (Trevor, 2026-10-30).
 	$effect(() => {
 		if (!roomHost().code) return;
-		soundboard.town = (command) => roomHost().townSound(command, preferences.current.soundOutput);
+		soundboard.town = (command, who) =>
+			roomHost().townSound(command, preferences.current.soundOutput, who);
 		return () => (soundboard.town = undefined);
 	});
 
@@ -22,3 +25,5 @@
 		soundboard.applyVolume();
 	});
 </script>
+
+<RoomPeopleSounds />

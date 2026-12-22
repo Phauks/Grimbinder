@@ -1,0 +1,133 @@
+/**
+ * The Storyteller's side of a vote on a nomination: opens it in the room, sends the count round
+ * the table and records who voted in the game. The room holds the hands (`RoomHost.nominationVote`).
+ */
+import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
+import { phoneVote } from '#lib/core/sync/phone-vote.ts';
+import { countedHands, voteCounted, type ClientMessage } from '#lib/core/sync/room.ts';
+import { todaysNominations } from '#lib/core/rules/day/nominations.ts';
+import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
+import { roomHost } from '#lib/features/room/host.svelte.ts';
+import { tableState } from '#lib/features/room/table-state.svelte.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
+import type { DialPress } from './vote-clock.ts';
+
+/** How long the clock hand rests on each player. */
+const STEP_MS = 1000;
+
+interface Context {
+	grimoire: Grimoire;
+	characters: CharacterLookup;
+}
+
+export class NominationCount {
+	readonly #context: () => Context;
+	/** The count is going round by itself. */
+	running = $state(false);
+	#timer: ReturnType<typeof setInterval> | undefined;
+
+	constructor(context: () => Context) {
+		this.#context = context;
+		// A nomination taken back, or a day that is over, takes its vote with it.
+		$effect(() => {
+			if (this.vote && !this.#entry) this.close();
+		});
+		$effect(() => () => this.pause());
+	}
+
+	/** The room's open vote on this game's nomination. */
+	readonly vote = $derived.by(() => {
+		const vote = roomHost().nominationVote;
+		return vote?.gameId === this.#context().grimoire.game.gameId ? vote : undefined;
+	});
+	/** The nomination being voted on, in today's log. */
+	readonly #entry = $derived.by(() => {
+		const { vote } = this;
+		return todaysNominations(this.#context().grimoire.game).findLast(
+			(n) => n.nominator === vote?.nominator && n.nominee === vote.nominee
+		);
+	});
+	/** The table as the town sees it, whose votes phones count. */
+	readonly seats = $derived.by(() => {
+		const { grimoire, characters } = this.#context();
+		return this.vote ? tableState(roomHost(), grimoire.game, characters).seats : [];
+	});
+	readonly done = $derived(!!this.vote && voteCounted(this.vote));
+	/** What a tap on the clock does: start or pause the count, then save the votes. */
+	readonly step = $derived.by((): DialPress => {
+		if (this.done)
+			return { icon: 'check', label: t('nomination-vote.save'), act: () => this.record() };
+		if (this.vote?.counting === 'together')
+			return { icon: 'vote', label: t('nomination-vote.reveal'), act: () => this.run() };
+		return this.running
+			? { icon: 'timerPause', label: t('nomination-vote.pause'), act: () => this.pause() }
+			: { icon: 'timerStart', label: t('nomination-vote.start'), act: () => this.run() };
+	});
+
+	#send(message: ClientMessage): boolean {
+		return roomHost().send(message);
+	}
+
+	/** Opens the vote on a nomination just recorded. False when the room can't be reached. */
+	open(pair: { nominator: SeatId; nominee: SeatId }): boolean {
+		const { grimoire, characters } = this.#context();
+		const { seats } = tableState(roomHost(), grimoire.game, characters);
+		const vote = phoneVote(grimoire.game, seats, pair.nominee, characters);
+		this.pause();
+		return (
+			!!vote &&
+			this.#send({ type: 'open-nomination-vote', voteId: crypto.randomUUID(), ...pair, ...vote })
+		);
+	}
+
+	/** Starts the count, or goes on with it: round the table, or everyone at once. */
+	run(): void {
+		if (this.vote?.counting === 'together') return this.#move(this.vote.order.length);
+		if (this.running || !this.vote) return;
+		this.running = true;
+		this.#next();
+		this.#timer = setInterval(() => this.#next(), STEP_MS);
+	}
+
+	pause(): void {
+		clearInterval(this.#timer);
+		this.running = false;
+	}
+
+	/** The next player. */
+	#next(): void {
+		if (!this.vote || this.done) return this.pause();
+		this.#move(this.vote.counted + 1);
+	}
+
+	#move(counted: number): void {
+		const { vote } = this;
+		if (vote) this.#send({ type: 'move-nomination-vote', voteId: vote.voteId, counted });
+	}
+
+	/** A seat tapped while a vote is open: its hand goes up or down. */
+	hand(seatId: SeatId): void {
+		const { vote } = this;
+		if (!vote) return;
+		const up = !vote.hands.includes(seatId);
+		this.#send({ type: 'nomination-hand', voteId: vote.voteId, seatId, up });
+	}
+
+	/** Records the counted hands on the nomination, and closes the vote. */
+	record(): void {
+		const { vote } = this;
+		const entry = this.#entry;
+		if (vote && entry)
+			this.#context().grimoire.run({
+				type: 'RecordVotes',
+				entryId: entry.entryId,
+				voters: countedHands(vote)
+			});
+		this.close();
+	}
+
+	close(): void {
+		this.pause();
+		this.#send({ type: 'close-nomination-vote' });
+	}
+}
