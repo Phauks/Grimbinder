@@ -1928,7 +1928,8 @@ test('the Game card says what the chosen game is, as the Game mode card does for
 	const about = page.getByTestId('game-about');
 	// Trevor approved each game's summary word for word ("Those are fine for now").
 	await expect(about).toContainText('A social deduction game run by a Storyteller.');
-	await expect(about.getByRole('link', { name: 'wiki.bloodontheclocktower.com' })).toBeVisible();
+	// The wiki is never linked (Trevor, 2026-12-17), so Clocktower has no source page.
+	await expect(about.getByRole('link')).toHaveCount(0);
 	await chooseGame(page, 'Werewolf');
 	await expect(about).toContainText('Werewolves secretly kill a villager each night');
 	await expect(about.getByRole('link', { name: 'eblong.com' })).toBeVisible();
