@@ -8,6 +8,7 @@ import { befriend, liveRoom, sendRequest, signedIn, unique } from './friends.ts'
 import { theMenu } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
+import { FRIEND_SCRIPTS_API } from '../src/lib/features/friends/friend-scripts-protocol.ts';
 import { paneButton } from './players.ts';
 
 // Friends (plan F1): two accounts, each in its own browser, find each other by username.
@@ -79,6 +80,27 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 	await expect(bob.page.getByTestId('friend-list-none')).toBeVisible();
 });
 
+// The scripts sent to someone load after the page shows; the line that said so was shorter than
+// "None", so Add friend moved as it was tapped and the tap did nothing.
+test('Add friend stays where it is while the lists above it load', async ({ browser }) => {
+	const { page } = await signedIn(browser, 'ann');
+	let answer = () => {};
+	const held = new Promise<void>((resolve) => (answer = resolve));
+	await page.route(`**${FRIEND_SCRIPTS_API}`, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto('/friends');
+	await expect(page.getByTestId('friend-list-none')).toBeVisible();
+	await expect(page.getByTestId('friend-scripts-none')).toHaveCount(0);
+	const add = page.getByRole('button', { name: 'Add friend' });
+	const top = (await add.boundingBox())!.y;
+	answer();
+	await expect(page.getByTestId('friend-scripts-none')).toBeVisible();
+	expect((await add.boundingBox())!.y).toBe(top);
+	await page.context().close();
+});
+
 test('a block is silent, and hiding from search stops new requests', async ({ browser }) => {
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');
@@ -125,6 +147,74 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	const dialog = await sendRequest(bob.page, ann.username);
 	await expect(dialog.getByRole('status')).toHaveText('No one can be found with that username.');
 });
+
+test(
+	'a declined request stays declined, until the one who declined asks',
+	{
+		tag: '@data-check'
+	},
+	async ({ browser }) => {
+		const ann = await signedIn(browser, 'ann');
+		const bob = await signedIn(browser, 'bob');
+		await bob.page.goto('/friends');
+		await sendRequest(bob.page, ann.username);
+		await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+		await ann.page.goto('/friends');
+		const incoming = ann.page.getByTestId('friend-incoming');
+		await incoming.getByRole('button', { name: 'Decline' }).tap();
+		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+
+		// Bob isn't told, and asking again, or cancelling and asking, never reaches Ann.
+		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
+		const sent = bob.page.getByTestId('friend-outgoing');
+		await sent.getByRole('button', { name: 'Cancel request' }).tap();
+		await expect(bob.page.getByTestId('friend-outgoing-none')).toBeVisible();
+		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
+		await expect(sent).toContainText(ann.username);
+		await ann.page.reload();
+		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+		// Ann's download says whom she declined; Bob's doesn't say that he was.
+		const declinedBy = (page: Page) =>
+			page.evaluate(async () =>
+				(await (await fetch('/api/account/export')).json()).friends.declined.map(
+					({ username }: { username: string }) => username
+				)
+			);
+		expect(await declinedBy(ann.page)).toEqual([bob.username]);
+		expect(await declinedBy(bob.page)).toEqual([]);
+
+		// Ann changes her mind: asking Bob, who still waits, makes them friends.
+		await expect(await sendRequest(ann.page, bob.username)).toBeHidden();
+		await expect(ann.page.getByTestId('friend-list')).toContainText(bob.username);
+	}
+);
+
+test(
+	'a deleted account leaves nothing on the list of a friend who blocked it',
+	{
+		tag: '@data-check'
+	},
+	async ({ browser }) => {
+		const ann = await signedIn(browser, 'ann');
+		const bob = await signedIn(browser, 'bob');
+		await befriend(ann, bob);
+		await ann.page.reload();
+		const id = await ann.page.evaluate(
+			async () => (await (await fetch('/api/friends')).json()).friends[0].id as string
+		);
+		const act = (page: Page, path: string, method: string, body: object) =>
+			page.evaluate(
+				async ([path, method, body]) =>
+					(await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body }))
+						.status,
+				[path, method, JSON.stringify(body)] as const
+			);
+		expect(await act(ann.page, '/api/friends/block', 'POST', { id })).toBe(200);
+		expect(await act(bob.page, '/api/account', 'DELETE', {})).toBe(200);
+		// Nothing is held about the account, so there is nothing to unblock.
+		expect(await act(ann.page, '/api/friends/unblock', 'POST', { id })).toBe(404);
+	}
+);
 
 test('a friend code, scanned or opened, fills in Add friend', async ({ browser }) => {
 	const ann = await signedIn(browser, 'ann');
@@ -338,6 +428,13 @@ test('people from a finished game are on Recent players, with Add friend', async
 	// The game counts on both profiles, which anyone can open (plan F11).
 	await ann.page.goto(`/u/${bob.username}`);
 	await expect(ann.page.getByTestId('profile-games')).toHaveText('Games played: 1');
+	// Its Report goes to the site's admins (Trevor, 2026-12-22).
+	await ann.page.getByRole('button', { name: 'Report', exact: true }).tap();
+	await expect(
+		ann.page
+			.getByRole('dialog', { name: 'Report', exact: true })
+			.getByRole('textbox', { name: 'Title' })
+	).toHaveValue(`Profile ${bob.username}`);
 });
 
 /** Ends the board's game from ⋯, as it stands. */

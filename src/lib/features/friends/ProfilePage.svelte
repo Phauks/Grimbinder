@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -60,6 +61,17 @@
 		>{/snippet}
 	{#snippet lead()}<span class="icon"><ProfileIcon icon={profile?.icon} /></span>{/snippet}
 	{#snippet actions()}
+		<!-- A username or script that breaks the Terms (Trevor, 2026-12-22). -->
+		<IconButton
+			icon="report"
+			label={t('reports.content')}
+			disabled={!profile || own}
+			onclick={() =>
+				reportDialog.show({
+					kind: 'removal',
+					title: t('reports.about.profile', { name: profile?.username ?? username })
+				})}
+		/>
 		{#if account.status === 'signed-in'}
 			<!-- Kept in place, disabled, for yourself and friends, so nothing moves once they load. -->
 			<IconButton

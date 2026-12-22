@@ -10,19 +10,21 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import AddSoundPackDialog from './AddSoundPackDialog.svelte';
+	import PackEditorDialog from './PackEditorDialog.svelte';
 	import { soundPacks } from './sound-packs.svelte.ts';
 
 	/**
 	 * The sound packs on this device, in Settings > Sound (Trevor, 2026-12-18: "Make sounds its
-	 * own workshop item"): each with Use for game moments (Trevor picked A), Download, Publish to
+	 * own workshop item"): each with Use for game moments (Trevor picked A), Edit, Download, Publish to
 	 * the Workshop and Delete, and Add, which takes a pack's file or recordings. A pack's sounds
 	 * are also in every moment's drop-down above.
 	 */
 	let adding = $state(false);
-	/** The pack Publish or Delete is for, while its dialog is open. */
+	/** The pack Edit, Publish or Delete is for, while its dialog is open. */
 	let chosen = $state<SoundPack>();
 	let publishing = $state(false);
 	let deleting = $state(false);
+	let editing = $state(false);
 
 	$effect(() => {
 		void soundPacks.load();
@@ -45,8 +47,16 @@
 					<IconButton
 						icon="sound"
 						label={t('settings.soundPack.use', { name: pack.name })}
-						disabled={!pack.sounds.some((s) => s.moment)}
+						disabled={!pack.sounds.some((s) => s.moment ?? s.music)}
 						onclick={() => soundPacks.useForMoments(pack)}
+					/>
+					<IconButton
+						icon="edit"
+						label={t('settings.soundPack.edit', { name: pack.name })}
+						onclick={() => {
+							chosen = pack;
+							editing = true;
+						}}
 					/>
 					<IconButton
 						icon="download"
@@ -76,6 +86,7 @@
 </div>
 
 <AddSoundPackDialog bind:open={adding} />
+{#if chosen}<PackEditorDialog bind:open={editing} pack={chosen} />{/if}
 
 {#if publishing && chosen}
 	{@const pack = chosen}

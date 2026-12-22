@@ -37,6 +37,7 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 	| 'DrawTile'
 	| 'ConfirmDraw'
 	| 'CancelDraw'
+	| 'MoveDealtTiles'
 > = {
 	SetBluffs(game, command, ctx, warn) {
 		const { set } = command;
@@ -102,7 +103,7 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 		const seatId = seatOf(game, command.seatId).seatId;
 		const id = trueCharacter(game, seatId, ctx.characters);
 		if (!id || rulesFor(game, id, ctx.characters)?.believesType !== 'demon') {
-			warn('not-a-believer', 'this player does not believe they are the Demon');
+			warn('not-a-believer', 'this player does not believe they are the {demon_one}');
 		}
 		const seats = (ids: readonly SeatId[]) => [
 			...new Set(ids.map((s) => seatOf(game, s).seatId).filter((s) => s !== seatId))
@@ -157,7 +158,10 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 			const shows = seatableCharacter(game, ctx, spec.shows);
 			const grimoire = seatableCharacter(game, ctx, spec.grimoire);
 			if (!command.includeTravellers && grimoire.type === 'traveller') {
-				warn('traveller-in-bag', `${grimoire.name} is a Traveller in a bag without Travellers`);
+				warn(
+					'traveller-in-bag',
+					`${grimoire.name} is {traveller_a} in a bag without {traveller_many}`
+				);
 			}
 			for (const character of [shows, grimoire]) {
 				if (character.type !== 'traveller' && !isOnScript(game.script, character.id)) {
@@ -258,5 +262,43 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 				position: nextPosition(game.bag!.order.length, ctx)
 			}
 		];
+	},
+
+	MoveDealtTiles(game, command, ctx, warn) {
+		const moves = command.moves.map(({ tileId, seatId }) => {
+			const tile = tileOf(game, tileId);
+			if (tile.drawnBySeat === undefined) refuse('tile-not-drawn', 'nobody has drawn that tile');
+			const from = seatOf(game, tile.drawnBySeat);
+			if (!tile.confirmed || from.characterId !== tile.grimoire) {
+				refuse('tile-not-dealt', 'that seat no longer has the character of its tile');
+			}
+			return { tile, from, to: seatOf(game, seatId) };
+		});
+		// The same seats hold them before and after, each one tile.
+		const before = new Set(moves.map((m) => m.from.seatId));
+		const after = new Set(moves.map((m) => m.to.seatId));
+		if (after.size !== moves.length || moves.some((m) => !before.has(m.to.seatId))) {
+			refuse('tile-not-dealt', 'the tiles must stay among the seats that hold them');
+		}
+		const moved = moves.filter((m) => m.from.seatId !== m.to.seatId);
+		if (!moved.length) warn('no-change', 'every tile is with the same player');
+		return moved.flatMap(({ tile, from, to }): GameEvent[] => [
+			{ type: 'TileDrawn', tileId: tile.tileId, seatId: to.seatId },
+			{
+				type: 'CharacterAssigned',
+				seatId: to.seatId,
+				characterId: tile.grimoire,
+				...(from.alignment !== undefined ? { alignment: from.alignment } : {})
+			},
+			...from.reminders
+				.filter((r) =>
+					tile.reminders.some((t) => t.characterId === r.characterId && t.label === r.label)
+				)
+				.map((r) => ({
+					type: 'ReminderMoved' as const,
+					reminderId: r.reminderId,
+					toSeatId: to.seatId
+				}))
+		]);
 	}
 };

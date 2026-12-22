@@ -29,16 +29,21 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2026-12-22';
+export const PRIVACY_VERSION = '2026-12-26';
 /** Name of the HttpOnly session cookie. */
 export const SESSION_COOKIE = 'gg_session';
 
 /**
  * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,
- * 2026-12-18: "account sync should sync everything"; what is still to come is `SYNC_TODO` in
- * scripts/lib/stored-keys.ts). `feedback` is players' feedback on a game the account told, one
+ * 2026-12-18: "account sync should sync everything"; scripts/lib/stored-keys.ts says which holds what). `feedback` is players' feedback on a game the account told, one
  * document per game, which only the room writes (Trevor, 2026-11-16). `game-file` is a game,
- * game mode or special rule made or added on any device.
+ * game mode or special rule made or added on any device. `game` is one saved game, ended ones
+ * included, with what the device kept beside it; `record` is a campaign, a set of towns or the
+ * History record of a game played without a board. `library-item` is one of the other things a
+ * Library holds, such as a character or an info token; `profile` is one of a person's own
+ * choices, such as their Profile or language; `notes` is a player's notebook for one script.
+ * `media` is a picture, art pack, sound pack or background, whose bytes are a file of their own
+ * (account-files.ts).
  */
 export const DOC_KINDS = [
 	'script',
@@ -46,13 +51,27 @@ export const DOC_KINDS = [
 	'collection',
 	'settings',
 	'feedback',
-	'game-file'
+	'game-file',
+	'game',
+	'record',
+	'library-item',
+	'profile',
+	'notes',
+	'media'
 ] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 /** A profile document's body as JSON text. Scripts are a few KB. */
 export const MAX_DOC_BYTES = 1_000_000;
-/** Documents per kind in one profile. */
-export const MAX_DOCS_PER_KIND = 500;
+/** Documents per kind in one profile, but for the kinds in `MAX_DOCS_OF`. */
+const MAX_DOCS_PER_KIND = 500;
+/** Kinds that grow with every game played, and the one that holds several kinds of item. */
+const MAX_DOCS_OF: Partial<Record<DocKind, number>> = {
+	game: 2000,
+	record: 2000,
+	'library-item': 2000
+};
+/** How many documents of `kind` one profile holds. */
+export const maxDocs = (kind: DocKind): number => MAX_DOCS_OF[kind] ?? MAX_DOCS_PER_KIND;
 const DOC_ID = /^[\w-]{1,64}$/;
 
 /**
@@ -77,6 +96,8 @@ export interface AccountUser {
 	icon: string | null;
 	/** Whether the account has a password; without one, it signs in with emailed codes. */
 	hasPassword: boolean;
+	/** Said they are 18 or over, which Public games ask (`PUT /api/account/adult`). */
+	adult: boolean;
 	createdAt: number;
 }
 
@@ -92,6 +113,14 @@ export interface ChangeEmailVerifyRequest {
 /** `PUT /api/account/icon` body: a character id, or null for the default icon. */
 export interface SetIconRequest {
 	icon: string | null;
+}
+/**
+ * `PUT /api/account/adult` body: the person says they are 18 or over, asked once, the first
+ * time they list or join a public game (Trevor, 2026-12-22: "13 for accounts, 18 for public
+ * games"). Being 13 or over is part of accepting the privacy policy.
+ */
+export interface ConfirmAdultRequest {
+	adult: true;
 }
 /** `PUT /api/account/username` body. */
 export interface SetUsernameRequest {

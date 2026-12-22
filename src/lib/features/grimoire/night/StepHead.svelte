@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import StepFocusSetting from './StepFocusSetting.svelte';
@@ -8,32 +10,50 @@
 	/**
 	 * The top of the pane's night step: the night's name, and Show to player at the far end
 	 * (Trevor, 2026-11-16); which step it is shows at the foot (StepFoot). No Info tokens: the toolbar has it. On
-	 * tonight's walk-through, the strip's Character reminders (⋯) and ✕ that stops it.
+	 * tonight's walk-through, the strip's Character reminders (⋯) and ✕ that closes the step to
+	 * tonight's checklist, which has the same head without the eye or the ✕ (NightChecklist).
 	 */
 	interface Props {
 		night: Night;
+		/** In place of the night's name: which night it is, and the way to another (PhaseSelect). */
+		phase?: Snippet;
 		/** No character to show for this step. */
-		noShow: boolean;
-		onShow: () => void;
-		onStop?: () => void;
+		noShow?: boolean;
+		/** Show to player; the checklist has none. */
+		onShow?: () => void;
+		/** Tonight's: Character reminders is offered. */
+		tonight?: boolean;
+		/** Back to tonight's checklist. */
+		onList?: () => void;
 	}
 
-	let { night, noShow, onShow, onStop }: Props = $props();
+	let { night, phase, noShow = false, onShow, tonight = false, onList }: Props = $props();
 	let focusOpen = $state(false);
 	let focusButton = $state<HTMLElement>();
 </script>
 
 <header class="head">
-	<h2>{nightOrderLabel(night)}</h2>
+	{#if phase}{@render phase()}{:else}<h2>{nightOrderLabel(night)}</h2>{/if}
 	<span class="end">
-		<IconButton icon="showToPlayer" label="Show to player" disabled={noShow} onclick={onShow} />
-		{#if onStop}<span bind:this={focusButton}
+		{#if onShow}<IconButton
+				icon="showToPlayer"
+				label="Show to player"
+				disabled={noShow}
+				onclick={onShow}
+			/>{/if}
+		{#if tonight}<span bind:this={focusButton}
 				><IconButton
 					icon="more"
 					label="Character reminders"
 					onclick={() => (focusOpen = !focusOpen)}
 				/></span
-			><IconButton icon="close" label="Stop the walk-through" onclick={onStop} />{/if}
+			>{/if}
+		{#if onList}<IconButton
+				icon="close"
+				label={t('day.nightChecklist')}
+				onclick={onList}
+				data-testid="night-to-list"
+			/>{/if}
 	</span>
 </header>
 
@@ -48,6 +68,8 @@
 		gap: var(--space-2);
 		/* The pane's side inset (StorytellerPane). */
 		margin-inline: var(--pane-gutter, 0rem);
+		/* The drop-down's box stays clear of the band under it. */
+		margin-bottom: var(--space-2);
 	}
 	h2 {
 		margin: 0;

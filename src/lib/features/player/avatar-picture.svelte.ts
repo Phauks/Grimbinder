@@ -1,12 +1,14 @@
-import { cropRect, type AvatarCrop } from '#lib/core/avatars/crop.ts';
+import { dataUrlBlob } from '#lib/ui/data-url.ts';
+import { centredCrop, cropRect, type AvatarCrop } from '#lib/core/avatars/crop.ts';
 import { AVATAR_PICTURE_SIDE } from '#lib/core/sync/room-pictures.ts';
 import { pictureSize, unpackPicture, type PickedPicture } from '#lib/ui/picked-picture.ts';
+import { mediaChanged } from '#lib/ui/media-index.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
 
 /**
  * The player's own avatar picture (Trevor, 2026-10-27: "allow setting users profile/icon in the
  * player settings"): picked from the device, cut to the square chosen on the crop screen and shrunk, and kept on this device
- * only. A room the phone joins gets a copy (core/sync/room-pictures.ts), shown on its seat in
+ * and in the account of whoever is signed in (features/library/media-sync.svelte.ts). A room the phone joins gets a copy (core/sync/room-pictures.ts), shown on its seat in
  * place of the initials until the Storyteller takes it away for a game.
  */
 const KEY = 'grim-games:player-picture:v1';
@@ -19,6 +21,14 @@ const KEY = 'grim-games:player-picture:v1';
 const ORIGINAL_KEY = 'grim-games:player-picture-original:v1';
 const CROP_KEY = 'grim-games:player-picture-crop:v1';
 const ORIGINAL_SIDE = 1024;
+export const AVATAR_PICTURE_REF = 'picture:player';
+
+/** The picture and what is kept to crop it again, each as a data URL. */
+export interface KeptPicture {
+	picture: string;
+	original?: string;
+	crop?: AvatarCrop;
+}
 
 /**
  * The picture unpacked once (ui/picked-picture.ts), large enough for both copies kept: the whole
@@ -43,8 +53,8 @@ function shrunkDataUrl(picture: PickedPicture): { url: string; scale: number } {
 	return { url: canvas.toDataURL('image/jpeg', 0.85), scale: shrink * picture.scale };
 }
 
-function readCrop(): AvatarCrop | undefined {
-	const raw = readStored<Partial<AvatarCrop>>(CROP_KEY);
+function parseCrop(value: unknown): AvatarCrop | undefined {
+	const raw = value as Partial<AvatarCrop> | undefined;
 	const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 	return raw && ok(raw.zoom) && ok(raw.x) && ok(raw.y) ? (raw as AvatarCrop) : undefined;
 }
@@ -62,11 +72,8 @@ function squareDataUrl(picture: PickedPicture, crop: AvatarCrop): string {
 	return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-async function dataUrlBlob(url: string): Promise<Blob> {
-	const [head, data] = url.split(',');
-	const type = head.match(/^data:([^;]+)/)?.[1] ?? 'image/jpeg';
-	return new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type });
-}
+const isPicture = (value: unknown): value is string =>
+	typeof value === 'string' && value.startsWith('data:image/');
 
 class AvatarPicture {
 	#url = $state<string | undefined>(readStoredText(KEY));
@@ -81,7 +88,7 @@ class AvatarPicture {
 	blob(): Promise<Blob> | undefined {
 		const url = this.#url;
 		if (!url) return undefined;
-		if (this.#blob?.url !== url) this.#blob = { url, blob: dataUrlBlob(url) };
+		if (this.#blob?.url !== url) this.#blob = { url, blob: Promise.resolve(dataUrlBlob(url)) };
 		return this.#blob.blob;
 	}
 
@@ -93,7 +100,31 @@ class AvatarPicture {
 		const original = readStoredText(ORIGINAL_KEY);
 		const url = original ?? this.#url;
 		if (!url) return undefined;
-		return { file: await dataUrlBlob(url), crop: original ? readCrop() : undefined };
+		return {
+			file: dataUrlBlob(url),
+			crop: original ? parseCrop(readStored(CROP_KEY)) : undefined
+		};
+	}
+
+	/** Everything kept, for the account. */
+	get kept(): KeptPicture | undefined {
+		const picture = this.#url;
+		if (!picture) return undefined;
+		const original = readStoredText(ORIGINAL_KEY);
+		const crop = parseCrop(readStored(CROP_KEY));
+		return { picture, ...(original ? { original } : {}), ...(crop ? { crop } : {}) };
+	}
+
+	/** Keeps what the account holds; false when it isn't a picture or storage refused it. */
+	keep(raw: unknown): boolean {
+		const { picture, original, crop } = (raw ?? {}) as Partial<Record<keyof KeptPicture, unknown>>;
+		if (!isPicture(picture) || !writeStoredText(KEY, picture)) return false;
+		this.#url = picture;
+		const whole = isPicture(original) && writeStoredText(ORIGINAL_KEY, original);
+		if (!whole) writeStoredText(ORIGINAL_KEY, undefined);
+		writeStored(CROP_KEY, whole ? parseCrop(crop) : undefined);
+		mediaChanged(AVATAR_PICTURE_REF);
+		return true;
 	}
 
 	/** Keeps the chosen square of a picture from the device; false when it can't be read or kept. */
@@ -115,7 +146,23 @@ class AvatarPicture {
 			const kept = { zoom: crop.zoom, x: crop.x * scale, y: crop.y * scale };
 			if (writeStoredText(ORIGINAL_KEY, original.url)) writeStored(CROP_KEY, kept);
 			else writeStored(CROP_KEY, undefined);
+			mediaChanged(AVATAR_PICTURE_REF);
 			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	/** Keeps a ready-made picture (core/avatars/ready-made.ts), drawn as one from the device. */
+	async chooseDrawn(svg: string): Promise<boolean> {
+		try {
+			const drawn = new Image();
+			drawn.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+			await drawn.decode();
+			const size = { width: drawn.naturalWidth, height: drawn.naturalHeight };
+			const canvas = Object.assign(document.createElement('canvas'), size);
+			canvas.getContext('2d')?.drawImage(drawn, 0, 0);
+			return await this.choose(dataUrlBlob(canvas.toDataURL('image/png')), centredCrop(size));
 		} catch {
 			return false;
 		}
@@ -126,6 +173,7 @@ class AvatarPicture {
 		writeStoredText(ORIGINAL_KEY, undefined);
 		writeStored(CROP_KEY, undefined);
 		this.#url = undefined;
+		mediaChanged(AVATAR_PICTURE_REF);
 	}
 }
 

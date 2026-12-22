@@ -17,6 +17,7 @@ import {
 	setAt,
 	topFields
 } from './builder.ts';
+import { electionFileValue } from './election-file.test-support.ts';
 import { fileKind } from './file-kind.ts';
 import { GUIDE_SECTIONS, GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
@@ -116,10 +117,16 @@ describe('telling a mode file from a script', () => {
 		const counts = { kind: 'standard' };
 		expect(modeFileKind({ ...emptyFile(), setup: { counts } })).toBe('game-mode');
 		expect(modeFileKind(emptyFile())).toBe('special-rule');
+		expect(modeFileKind(electionFileValue())).toBe('game');
 		expect(modeFileKind([{ id: '_meta', name: 'S' }, 'washerwoman'])).toBeUndefined();
 		expect(modeFileKind({ id: 'x', name: 'X', ability: 'Each night...' })).toBeUndefined();
 		expect(modeFileKind({ format: 1, setup: [] })).toBeUndefined();
 		expect(modeFileKind(null)).toBeUndefined();
+		// One with parts missing still reads as one, so its problems are listed.
+		expect(modeFileKind({ format: 2, id: 'Bad Id' })).toBe('special-rule');
+		expect(modeFileKind({ format: 2, id: 'g', game: { types: [] } })).toBe('game');
+		// Another kind of file says so.
+		expect(modeFileKind({ kind: 'sound-pack', format: 1, id: 'harbour' })).toBeUndefined();
 	});
 });
 

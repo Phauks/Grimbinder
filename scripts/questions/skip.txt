@@ -1,0 +1,38 @@
+# Facts the generated questions never ask, one Wikidata item per line (the item asked about),
+# with why. Add one here when a question turns out wrong, unkind or unfit for a party game.
+Q190464  # HSBC: its own full name, not a namesake
+Q136469  # Amazon Kindle: who thought of the name, not the namesake
+Q185828  # Daft Punk: the genre; the name is from a review
+Q491067  # BtoB (band): an abbreviation
+Q29966238  # Bini (group): unclear
+Q650  # Fluorine: named after the mineral fluorspar
+Q172  # Toronto: an earlier fort there
+Q1489  # Mexico City: an earlier city there
+Q79809  # Utqiagvik, Alaska: the namesake of its old name
+Q2030  # Iqaluit: its old name
+Q8652  # Miami: says nearly the same
+Q33486  # Hartford, Connecticut: says nearly the same
+Q49145  # New Haven, Connecticut: unclear
+Q3805  # Amman: says nearly the same
+Q498787  # Muezza: religion
+Q124504918  # First Flight (medical research horse): a corps, not a person
+Q186327  # Marilyn Manson: unfit
+Q28561969  # XXXTentacion: unfit
+Q260794  # Sunny Leone: unfit
+Q889  # Afghanistan: disputed
+Q113012523  # Blink Twice: unfit
+Q18114445  # Gamergate: unfit
+Q37227  # Go (programming language): reads as another Go
+Q575650  # Rust (programming language): reads as rust
+Q11218  # United States Marine Corps: an animal, with no name
+Q165256  # 101st Airborne Division: an animal, with no name
+Q1068752  # Howard University: an animal, with no name
+Q4630399  # 2026 Winter Olympics: one of two
+Q49111  # Cambridge, Massachusetts: two cities
+Q350  # Cambridge: two cities
+Q204474  # Id Software: says the same
+Q114246242  # F1 (film): says the same
+Q18388296  # V (singer): cut short
+Q2709  # Sasha Grey: unfit
+Q1209759  # ALGOL 60: a year
+Q899356  # Husqvarna Group: says nearly the same

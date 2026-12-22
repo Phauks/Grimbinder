@@ -34,8 +34,8 @@ export const dayMark = partWords(
 		mark: {
 			label: 'Fact',
 			names: {
-				'demon-voted': 'The Demon voted',
-				'minion-nominated': 'A Minion nominated'
+				'demon-voted': 'The {demon_one} voted',
+				'minion-nominated': '{minion_A} nominated'
 			}
 		},
 		yes: {

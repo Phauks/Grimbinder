@@ -1,5 +1,6 @@
 export * from './types.ts';
 export * from './games.ts';
+export * from './game-contents.ts';
 export * from './registry.ts';
 export * from './pool.ts';
 export * from './validate.ts';

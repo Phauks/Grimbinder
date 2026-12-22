@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { openPane } from './players.ts';
+import { openSettingsDialog } from './shell.ts';
 
 /**
  * Opens one band of Theme, the board's looks, which left Settings for the game (Trevor,
@@ -43,4 +44,29 @@ export async function openBand(theme: Locator, band: string) {
 	const toggle = theme.getByRole('button', { name: band, exact: true });
 	if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.tap();
 	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+/**
+ * Changes one colour in Settings › Theme and saves the look as a theme (Trevor, 2026-12-22),
+ * which is then the one in use; leaves Settings open.
+ */
+export async function saveTheme(
+	page: Page,
+	name: string,
+	color: { group: string; name: string; to: string }
+) {
+	const settings = await openSettingsDialog(page);
+	await settings
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Theme', exact: true })
+		.tap();
+	const save = settings.getByRole('button', { name: 'Save theme' });
+	await expect(save).toBeDisabled();
+	await settings.getByRole('button', { name: color.group }).tap();
+	await settings.getByLabel(color.name, { exact: true }).fill(color.to);
+	await save.tap();
+	const naming = page.getByRole('dialog', { name: 'Save theme' });
+	await naming.getByRole('textbox', { name: 'Name' }).fill(name);
+	await naming.getByRole('button', { name: /^(Save|Confirm)$/ }).tap();
+	await expect(naming).toBeHidden();
 }

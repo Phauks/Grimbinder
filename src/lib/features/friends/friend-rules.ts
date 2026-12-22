@@ -31,6 +31,8 @@ export interface Relation {
 	outgoing: boolean;
 	/** This account blocked the other. */
 	blocked: boolean;
+	/** This account declined the other's request, and hasn't asked them since. */
+	declined: boolean;
 }
 
 /** How full one account's book is. */
@@ -64,7 +66,7 @@ export function planSend(relation: Relation, counts: BookCounts): SendPlan {
 
 /**
  * The receiver's side of a request. `ignore` drops it without telling the asker, who still
- * sees it as sent: a block, or a full book, can't be found out by asking.
+ * sees it as sent: a block, an earlier decline or a full book can't be found out by asking.
  * `friends` when both had asked each other.
  */
 export type ReceivePlan = 'store' | 'friends' | 'ignore';
@@ -74,6 +76,7 @@ export function planReceive(relation: Relation, counts: BookCounts): ReceivePlan
 	if (counts.friends >= MAX_FRIENDS) return 'ignore';
 	if (relation.outgoing) return 'friends';
 	if (relation.incoming) return 'store';
+	if (relation.declined) return 'ignore';
 	return counts.pending >= MAX_PENDING ? 'ignore' : 'store';
 }
 

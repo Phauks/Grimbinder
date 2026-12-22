@@ -131,3 +131,9 @@ export function groupGameNotification(
 		)
 	};
 }
+
+/**
+ * What the service worker tells the app's open windows when it shows one of these
+ * notifications, for the app's own Notification sound (sound/app-sounds.svelte.ts).
+ */
+export const APP_NOTIFIED = 'app-notified';

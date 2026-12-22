@@ -1,4 +1,5 @@
-import { FONT_ROLES, isFontFor, type FontId, type FontRole } from '#lib/ui/fonts/catalogue.ts';
+import type { FontId, MadeFonts } from '#lib/core/data/fonts.ts';
+import { FONT_ROLES, isFontFor, type FontRole } from '#lib/ui/fonts/catalogue.ts';
 import {
 	ICON_SETS,
 	ICON_SLOTS,
@@ -28,7 +29,8 @@ import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
 	DAY_SECONDS_PER_ALIVE_MAX,
-	DAY_SECONDS_PER_ALIVE_MIN
+	DAY_SECONDS_PER_ALIVE_MIN,
+	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
 import { DEFAULT_AMBIENCE, parseAmbience } from '#lib/core/sound/ambience.ts';
@@ -49,9 +51,23 @@ export interface Preferences {
 	themeId: string;
 	/** Theme colours the user changed one by one; the rest come from the theme. */
 	colors: CustomColors;
-	/** The user's font for each role; a missing role uses the theme's font. */
+	/**
+	 * The user's font for each role; a missing role uses the theme's font. A font picked on
+	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
+	 */
 	fonts: Partial<Record<FontRole, FontId>>;
+	/**
+	 * Whether a script or game shows in the fonts its creator chose (Trevor, 2026-12-22). A font
+	 * picked here always wins over those; off, only this device's fonts show.
+	 */
+	creatorFonts: boolean;
 	textScale: TextScale;
+	/** Extra room between letters, in em; words get a little more (WCAG 1.4.12's ratio). */
+	letterSpacing: number;
+	/** Multiplies the height of every line of running text. */
+	lineSpacing: number;
+	/** Running text in a heavier weight, and names and titles where their font has one. */
+	boldText: boolean;
 	/** Multiplies the size of interface icons; independent of text size. */
 	iconScale: IconScale;
 	/** Multiplies the size of character art in badges and lists (Trevor, 2026-10-16), not tokens. */
@@ -149,6 +165,8 @@ export interface Preferences {
 	timerKeepAwake: boolean;
 	/** The day timer's starting seconds per living player (Trevor, 2026-10-19). */
 	timerPerPlayer: number;
+	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
+	timerMinutes: number;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -322,6 +340,12 @@ export interface ScaleRange {
 
 /** Text size: 75% to 150% in 5% steps; 150% is the largest the layouts are tested at. */
 export const TEXT_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
+/**
+ * Letter and line spacing go up to WCAG 1.4.12's values: 0.12em between letters, and lines
+ * 1.5 times the text's size or more (w3.org/WAI/WCAG22/Understanding/text-spacing).
+ */
+export const LETTER_SPACING: ScaleRange = { min: 0, max: 0.12, step: 0.02 };
+export const LINE_SPACING: ScaleRange = { min: 1, max: 1.5, step: 0.1 };
 /** Icon size, same range as text. */
 export const ICON_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
 /** Sound volume: silent to full in 5% steps (plan U1). */
@@ -350,7 +374,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	themeId: DEFAULT_THEME_ID,
 	colors: {},
 	fonts: {},
+	creatorFonts: true,
 	textScale: 1,
+	letterSpacing: 0,
+	lineSpacing: 1,
+	boldText: false,
 	iconScale: 1,
 	characterIconScale: 1,
 	textAlign: 'left',
@@ -381,6 +409,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	speaker: '',
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
+	timerMinutes: 0,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -413,7 +442,15 @@ export function parsePreferences(raw: unknown): Preferences {
 		themeId: isThemeId(input.themeId) ? input.themeId : DEFAULT_PREFERENCES.themeId,
 		colors: parseColors(input.colors),
 		fonts: parseFonts(input),
+		creatorFonts: input.creatorFonts !== false,
 		textScale: parseScale(input.textScale, TEXT_SCALE, DEFAULT_PREFERENCES.textScale),
+		letterSpacing: parseScale(
+			input.letterSpacing,
+			LETTER_SPACING,
+			DEFAULT_PREFERENCES.letterSpacing
+		),
+		lineSpacing: parseScale(input.lineSpacing, LINE_SPACING, DEFAULT_PREFERENCES.lineSpacing),
+		boldText: input.boldText === true,
 		iconScale,
 		characterIconScale: parseScale(
 			input.characterIconScale,
@@ -499,7 +536,8 @@ export function parsePreferences(raw: unknown): Preferences {
 			(input.timerPerPlayer as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
 			(input.timerPerPlayer as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (input.timerPerPlayer as number)
-				: DEFAULT_PREFERENCES.timerPerPlayer
+				: DEFAULT_PREFERENCES.timerPerPlayer,
+		timerMinutes: timerMinutesOf(input.timerMinutes)
 	};
 }
 
@@ -517,10 +555,25 @@ function parseFonts(input: Record<string, unknown>): Preferences['fonts'] {
 	return fonts;
 }
 
-/** The font for every role: the user's choice, else the theme's. */
-export function resolveFonts(prefs: Preferences, theme: Theme): Record<FontRole, FontId> {
+/** Whether a creator's font shows for this role: the user lets them, and picked none of their own. */
+export const showsMadeFont = (prefs: Preferences, role: FontRole): boolean =>
+	prefs.creatorFonts && prefs.fonts[role] === undefined;
+
+/**
+ * The font for every role: the user's choice, else the one the creator of what is on screen
+ * chose (`made`, while the user lets them), else the theme's.
+ */
+export function resolveFonts(
+	prefs: Preferences,
+	theme: Theme,
+	made: MadeFonts = {}
+): Record<FontRole, FontId> {
+	const creator: Partial<Record<FontRole, FontId>> = made;
 	return Object.fromEntries(
-		FONT_ROLES.map((role) => [role, prefs.fonts[role] ?? theme.fonts[role]])
+		FONT_ROLES.map((role) => [
+			role,
+			(showsMadeFont(prefs, role) ? creator[role] : prefs.fonts[role]) ?? theme.fonts[role]
+		])
 	) as Record<FontRole, FontId>;
 }
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
+import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * Werewords (Trevor, 2026-12-17, the fifth of the secret word family), on one phone passed round
@@ -9,6 +10,8 @@ import { addPlayers, createGame } from './new-game.ts';
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const KEY = 'grim-games:werewords-game:v1';
+
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
 	round: { mayor: number; seer: number; werewolves: number[]; word: string };
@@ -60,8 +63,11 @@ test('the Mayor answers from the board, the word is found and the werewolves mis
 	await expect(board.getByRole('button', { name: /^So close/ })).toBeDisabled();
 	await page.getByRole('button', { name: 'Correct' }).tap();
 	await expect(page.getByText(`${round.word} was found.`, { exact: false })).toBeVisible();
-	const wrong = PLAYERS.find((_, seat) => seat !== round.mayor && seat !== round.seer)!;
-	await page.getByRole('radiogroup').getByText(wrong, { exact: true }).tap();
+	// Neither the Mayor nor a werewolf, who has just shown themselves, can be the Seer.
+	const known = [round.mayor, ...round.werewolves];
+	const wrong = PLAYERS.find((_, seat) => !known.includes(seat) && seat !== round.seer)!;
+	for (const index of known) await expect(seat(page, index)).toBeDisabled();
+	await seat(page, PLAYERS.indexOf(wrong)).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
 		`The werewolves named ${wrong}, not the Seer. The village wins.`
@@ -81,9 +87,52 @@ test('when time runs out, the table points at the werewolf and catches them', as
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
 	await expect(page.getByText('Time is up.')).toBeVisible();
 	const werewolf = PLAYERS[round.werewolves[0]];
-	await page.getByRole('radiogroup').getByText(werewolf, { exact: true }).tap();
+	await seat(page, round.werewolves[0]).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
 		`${werewolf} was a werewolf. The village wins.`
 	);
+});
+
+test('on their own devices the Mayor answers for all to see, and the werewolf names the Seer', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(150_000);
+	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
+	const code = await hostRoom(page, 'Werewords (Beta)', 'werewords');
+	const phones = [page];
+	for (const name of names.slice(1))
+		phones.push(await phoneJoins(browser, testInfo, 'werewords', code, name));
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	const cards = await lookAtCards(phones);
+	const mayor = cards.findIndex((card) => card.includes('Mayor'));
+	const seer = cards.findIndex((card) => card.includes('Seer'));
+	const werewolf = cards.findIndex((card) => card.includes('Werewolf'));
+
+	// The clock runs by itself once everyone has looked; the board is on the Mayor's device.
+	await expect(phones[seer].getByTestId('werewords-clock')).toHaveText(/^3:\d\d$/);
+	await expect(phones[seer].getByTestId('werewords-board')).toHaveCount(0);
+	const board = phones[mayor].getByTestId('werewords-board');
+	await board.getByRole('button', { name: 'No', exact: true }).tap();
+	for (const phone of phones) {
+		await expect(phone.getByTestId('werewords-last')).toHaveText('No');
+		await expect(phone.getByTestId('werewords-yes-no')).toHaveText('35');
+	}
+	await board.getByRole('button', { name: 'Correct' }).tap();
+
+	for (const phone of phones) {
+		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'seer');
+		await expect(phone.getByTestId(`table-seat-${werewolf}`)).toContainText('Werewolf');
+	}
+	await expect(phones[seer].getByTestId('vote')).toHaveCount(0);
+	await phones[werewolf].getByTestId(`table-seat-${seer}`).tap();
+	await phones[werewolf].getByTestId('vote').tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('werewords-outcome')).toHaveText(
+			`The werewolves named ${names[seer]}, the Seer. The werewolves win.`
+		);
+	await page.getByRole('button', { name: 'Next round' }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('werewords')).toHaveAttribute('data-phase', 'deal');
 });

@@ -91,17 +91,34 @@ export async function addPlayers(page: Page, names: readonly string[]): Promise<
 	await expect(page.getByTestId('word-game-player')).toHaveCount(names.length);
 }
 
-/** Sets the Collection drop-down. */
+/** One side of the script list's Collections or Custom (Trevor, 2026-12-22, option B). */
+async function chooseScriptSide(side: Locator, name: 'Collections' | 'Custom'): Promise<void> {
+	const option = side.getByRole('radio', { name, includeHidden: true });
+	// A tap straight after the page loads can land before the choice listens.
+	await expect(async () => {
+		if (!(await option.isChecked())) await side.getByText(name, { exact: true }).tap();
+		await expect(option).toBeChecked({ timeout: 2000 });
+	}).toPass();
+}
+
+const scriptSide = (scope: Page | Locator) =>
+	scope.getByTestId('script-side').filter({ visible: true }).first();
+
+/** Custom in the Script card: the import field over this device's scripts. */
+export async function chooseCustom(page: Page, scope: Page | Locator = page): Promise<void> {
+	await chooseScriptSide(scriptSide(scope), 'Custom');
+}
+
+/** Sets the Collection drop-down, on its side of Collections or Custom where there is one. */
 export async function chooseCollection(
 	page: Page,
 	name: string,
 	scope: Page | Locator = page
 ): Promise<void> {
-	await pickOption(
-		page,
-		scope.getByTestId('script-collection').filter({ visible: true }).first(),
-		name
-	);
+	const collection = scope.getByTestId('script-collection').filter({ visible: true }).first();
+	await expect(collection.or(scriptSide(scope)).first()).toBeVisible();
+	if (await scriptSide(scope).count()) await chooseScriptSide(scriptSide(scope), 'Collections');
+	await pickOption(page, collection, name);
 }
 
 /**
@@ -118,11 +135,23 @@ export async function pickScript(page: Page, name: string): Promise<void> {
 	await expect(field).toHaveText(name);
 }
 
-/** Opens the Choose a script sheet from the Collection list's last item; returns the chosen script. */
+/**
+ * Opens the Choose a script sheet on this device's scripts, from the Collection list's last item
+ * or Custom's Find scripts online; returns the chosen script.
+ */
 export async function openCustomSheet(page: Page, scope: Page | Locator = page) {
 	const trigger = scope.getByTestId('script-collection').filter({ visible: true }).first();
 	const find = page.getByRole('option', { name: 'Find more scripts' });
 	const sheet = page.getByTestId('script-sheet');
+	const chosen = scope.getByTestId('script-choice').filter({ visible: true }).first();
+	const online = scope.getByRole('button', { name: 'Find scripts online' });
+	await expect(trigger.or(online).first()).toBeVisible();
+	if (await online.isVisible()) {
+		await online.tap();
+		await sheet.getByRole('combobox', { name: 'Where' }).tap();
+		await page.getByRole('option', { name: 'On this device', exact: true }).tap();
+		return chosen;
+	}
 	// The option's tap sits inside the retry too: a list that opened late can close again on the
 	// retry's second tap of the trigger, which left a bare tap waiting on a hidden option.
 	await expect(async () => {
@@ -132,7 +161,7 @@ export async function openCustomSheet(page: Page, scope: Page | Locator = page) 
 		}
 		await expect(sheet).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	return scope.getByTestId('script-choice').filter({ visible: true }).first();
+	return chosen;
 }
 
 /**

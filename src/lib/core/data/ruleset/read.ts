@@ -5,9 +5,11 @@
  * mode reader does, so a file can be fixed in one go.
  */
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
+import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
 import { GAME_PARTS, type GamePartKey } from './parts/index.ts';
+import type { GamePart } from './parts/part.ts';
 import type { GameParts, Ruleset } from './types.ts';
 
 const PART_KEYS = Object.keys(GAME_PARTS) as GamePartKey[];
@@ -36,17 +38,34 @@ export function readGameParts(
 	issues: Issues,
 	whole: boolean
 ): Partial<GameParts> | undefined {
+	const parts = readParts(GAME_PARTS, raw, path, issues, whole) as Partial<GameParts> | undefined;
+	if (!parts || !whole) return parts;
+	const before = issues.list.length;
+	checkGame(parts as GameParts, path, issues);
+	return issues.list.length > before ? undefined : parts;
+}
+
+/**
+ * `raw` read against `specs`, the parts a game of its kind has (`GAME_PARTS` on the board,
+ * `ELECTION_PARTS` for elections), as `readGameParts` does. Undefined on a problem.
+ */
+export function readParts(
+	specs: Readonly<Record<string, GamePart>>,
+	raw: unknown,
+	path: string,
+	issues: Issues,
+	whole: boolean
+): Record<string, unknown> | undefined {
 	if (!isObject(raw)) {
 		issues.add(path, `expected object, got ${describe(raw)}`);
 		return undefined;
 	}
 	const before = issues.list.length;
 	for (const key of Object.keys(raw)) {
-		if (!(key in GAME_PARTS)) issues.add(at(path, key), 'unknown part');
+		if (!Object.hasOwn(specs, key)) issues.add(at(path, key), 'unknown part');
 	}
 	const parts: Record<string, unknown> = {};
-	for (const key of PART_KEYS) {
-		const part = GAME_PARTS[key];
+	for (const [key, part] of Object.entries(specs)) {
 		if (raw[key] === undefined) {
 			if (!whole) continue;
 			if (part.fallback === undefined) issues.add(at(path, key), 'missing');
@@ -55,7 +74,6 @@ export function readGameParts(
 		}
 		parts[key] = readSpec(part.spec, raw[key], at(path, key), issues, undefined);
 	}
-	if (whole && issues.list.length === before) checkGame(parts as GameParts, path, issues);
 	return issues.list.length > before ? undefined : parts;
 }
 
@@ -92,6 +110,36 @@ export function partsOfGame(game: Ruleset): GameParts {
 /** What the parts must agree on between them: the names one part gives that another uses. */
 function checkGame(game: GameParts, path: string, issues: Issues): void {
 	const add = (key: string, message: string) => issues.add(at(path, key), message);
+	checkDealing(game, add);
+	const types = new Set<string>(game.types.map((t) => t.id));
+	game.types.forEach((type, i) => {
+		if (type.shownWith !== undefined && !types.has(type.shownWith)) {
+			add(`types[${i}].shownWith`, `no type “${type.shownWith}”`);
+		}
+	});
+	game.alignments.forEach((alignment, i) => {
+		if (alignment.win.length === 0 && !alignment.winsAlone)
+			add(`alignments[${i}].win`, 'no way to win');
+		if (alignment.win.length > 0 && alignment.winsAlone)
+			add(`alignments[${i}].winsAlone`, 'its players win on their own, so `win` stays empty');
+	});
+	// The engine plays one night and one day each round, either first (Trevor, 2026-12-18: a
+	// list of named phases), or one day alone (Trevor, 2026-12-22: rounds with no night).
+	const runs = game.rounds.phases.map((p) => p.runs).join(',');
+	if (runs !== 'night,day' && runs !== 'day,night' && runs !== 'day') {
+		add('rounds.phases', 'must be one phase run as a day, with one run as a night or none');
+	}
+}
+
+/** The parts every game deals from, whichever way it is played. */
+interface Dealing {
+	readonly alignments: readonly { readonly id: string }[];
+	readonly types: readonly { readonly id: string; readonly alignment?: string }[];
+	readonly setup: GameParts['setup'];
+}
+
+/** What a game's teams, types and setup sheet must agree on, however it is played. */
+export function checkDealing(game: Dealing, add: (key: string, message: string) => void): void {
 	const alignments = new Set(game.alignments.map((a) => a.id));
 	const types = new Set<string>(game.types.map((t) => t.id));
 	if (alignments.size !== game.alignments.length) add('alignments', 'two share an id');
@@ -101,19 +149,7 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 		if (type.alignment !== undefined && !alignments.has(type.alignment)) {
 			add(`types[${i}].alignment`, `no alignment “${type.alignment}”`);
 		}
-		if (type.shownWith !== undefined && !types.has(type.shownWith)) {
-			add(`types[${i}].shownWith`, `no type “${type.shownWith}”`);
-		}
 	});
-	game.alignments.forEach((alignment, i) => {
-		if (alignment.win.length === 0) add(`alignments[${i}].win`, 'no way to win');
-	});
-	// The engine plays one night and one day each round, either first (Trevor, 2026-12-18: a
-	// list of named phases; more shapes come as the engine plays them).
-	const runs = game.rounds.phases.map((p) => p.runs).join(',');
-	if (runs !== 'night,day' && runs !== 'day,night') {
-		add('rounds.phases', 'must be one phase run as a night and one run as a day, for now');
-	}
 	const { min, max } = game.setup;
 	if (min > max) add('setup.min', 'more than setup.max');
 	if (min < 1) add('setup.min', 'must be at least 1');
@@ -123,6 +159,9 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 		const row = counts[players];
 		if (!row) {
 			add(`setup.counts.${players}`, 'missing');
+			// A file someone else wrote may name any `max`: past as many tables as the sheet has
+			// rows, one missing row says enough.
+			if (players - min >= Object.keys(counts).length) break;
 			continue;
 		}
 		const total = Object.values(row).reduce((sum, n) => sum + n, 0);
@@ -140,8 +179,8 @@ function checkGame(game: GameParts, path: string, issues: Issues): void {
 export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: readonly string[] };
 
 /**
- * `raw` as a bundled game file (`botc.json`): its id, name, version, source and optional about,
- * then its parts.
+ * `raw` as a bundled game file (`botc.json`), or as a game a script carries: its id, name,
+ * version, source and optional about and info token cards, then its parts.
  */
 export function readGame(raw: unknown): GameRead {
 	const issues = new Issues();
@@ -149,6 +188,30 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
+	const { infoTokens, ...file } = raw;
+	const { header, rest } = readHeader(file, issues);
+	const cards = readCards(infoTokens, 'infoTokens', issues);
+	const parts = readGameParts(rest, '', issues, true);
+	return parts && header && issues.list.length === 0
+		? {
+				ok: true,
+				ruleset: { ...header, ...(cards.length ? { infoTokens: cards } : {}), ...parts }
+			}
+		: { ok: false, issues: issues.list };
+}
+
+/** What every game's file starts with, whichever way it is played. */
+export type GameHeader = Pick<
+	Ruleset,
+	'id' | 'name' | 'version' | 'source' | 'about' | 'categories'
+>;
+
+/** A game file's header, undefined on a problem, and the `rest` of it: its parts. */
+export function readHeader(
+	raw: Record<string, unknown>,
+	issues: Issues
+): { header: GameHeader | undefined; rest: Record<string, unknown> } {
+	const before = issues.list.length;
 	const { id, name, version, source, about, categories, ...rest } = raw;
 	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
 	for (const [key, value] of Object.entries({ id, name, source })) {
@@ -167,17 +230,11 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
 	const listed = readCategories(categories, 'categories', issues);
-	const parts = readGameParts(rest, '', issues, true);
-	return parts && listed && issues.list.length === 0
-		? {
-				ok: true,
-				ruleset: {
-					...(top as Pick<Ruleset, 'id' | 'name' | 'version' | 'source' | 'about'>),
-					categories: listed,
-					...parts
-				}
-			}
-		: { ok: false, issues: issues.list };
+	const header =
+		listed && issues.list.length === before
+			? { ...(top as Omit<GameHeader, 'categories'>), categories: listed }
+			: undefined;
+	return { header, rest };
 }
 
 /**

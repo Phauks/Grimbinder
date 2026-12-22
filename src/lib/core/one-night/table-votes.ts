@@ -32,6 +32,19 @@ export function mostVoted(
 	return counts.flatMap((c, seat) => (c === top ? [seat] : []));
 }
 
+/** Everyone tied for the most votes among those cast; no one when none is. */
+export function topVoted(votes: readonly (number | null)[]): number[] {
+	const counts = votes.map((_, seat) => votes.filter((v) => v === seat).length);
+	const top = Math.max(...counts);
+	return counts.flatMap((c, seat) => (c === top && c > 0 ? [seat] : []));
+}
+
+/** The one seat most voted for by those who voted, or null: a tie, or no vote, names no one. */
+export function votedFor(votes: readonly (number | null)[]): number | null {
+	const most = topVoted(votes);
+	return most.length === 1 ? most[0] : null;
+}
+
 /** A vote is for another seat: no one votes for themselves (both rulebooks: "another player"). */
 export const fairVote = (players: number, by: number, target: unknown): target is number =>
 	Number.isInteger(target) &&
@@ -47,6 +60,10 @@ export interface ClockView {
 
 export const clockView = (clock: RoundClock | undefined, now: number): ClockView | undefined =>
 	clock && { left: clockLeft(clock, now), running: clock.since !== undefined };
+
+/** Typed text off a device, trimmed; none when blank or longer than `most`. */
+export const typed = (v: unknown, most = 40): string | undefined =>
+	typeof v === 'string' && v.trim() && v.length <= most ? v.trim() : undefined;
 
 /** A list of whole numbers, no longer than `most`. */
 export const isPlaces = (v: unknown, most: number): v is number[] =>

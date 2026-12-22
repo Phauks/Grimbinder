@@ -74,7 +74,9 @@ export const CHARACTERS_DECIDERS: Deciders<
 			warn('no-pretend-team', 'no character in play allows a pretend evil team');
 		}
 		if (!(PRETEND_TYPES as readonly string[]).includes(character.type)) {
-			warn('not-pretend-type', `${character.name} is not a Minion or Demon`, [character.id]);
+			warn('not-pretend-type', `${character.name} is not {minion_a} or {demon_one}`, [
+				character.id
+			]);
 		}
 		if (!isOnScript(game.script, character.id)) {
 			warn('not-on-script', `${character.name} is not on the script`, [character.id]);
@@ -284,7 +286,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 					given.id
 				]);
 			if (toMinion && typeOf(game, seat.seatId, ctx.characters) !== 'minion')
-				warn('not-minion', `${via.name} and ${given.name} are jinxed: a Minion gains it`, [
+				warn('not-minion', `${via.name} and ${given.name} are jinxed: {minion_a} gains it`, [
 					via.id,
 					given.id
 				]);
@@ -336,7 +338,7 @@ export const CHARACTERS_DECIDERS: Deciders<
 		const character = seatableCharacter(game, ctx, command.characterId);
 		if (!seat.dead) refuse('not-dead', 'only a dead player is reincarnated');
 		if (!typeJoins(game, character.type))
-			warn('not-traveller', `${character.name} is not a Traveller`);
+			warn('not-traveller', `${character.name} is not {traveller_a}`);
 		const elsewhere = game.seating.some(
 			(id) => id !== seat.seatId && game.seats[id].characterId === character.id
 		);

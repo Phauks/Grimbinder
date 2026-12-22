@@ -16,6 +16,7 @@ import {
 import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
+import { workerTests } from './worker/testing/vitest-project.ts';
 
 // Lets sandboxes with a preinstalled Chromium skip `playwright install`.
 const executablePath = chromiumPath();
@@ -198,7 +199,14 @@ export default defineConfig({
 		// the files don't point at them, so browsers never download them; and without the
 		// source text, only names and positions, which the public repository already shows.
 		sourcemap: 'hidden',
-		rollupOptions: { output: { sourcemapExcludeSources: true } }
+		rollupOptions: {
+			output: { sourcemapExcludeSources: true },
+			// Core is pure TypeScript: loading one of its files does nothing by itself. Told so, the
+			// bundler gives a screen only the core files it uses, not everything an `index.ts` lists.
+			treeshake: {
+				moduleSideEffects: (id) => (id.includes('/src/lib/core/') ? false : undefined)
+			}
+		}
 	},
 	define: {
 		__BUILD_INFO__: JSON.stringify(buildInfo),
@@ -214,8 +222,12 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Prerendered SPA served as Workers static assets; unknown paths fall back to
-			// index.html via `not_found_handling` in wrangler.jsonc.
+			// index.html (worker/app-page.ts).
 			adapter: adapter({ fallback: 'index.html' }),
+			// Most e2e areas test the app built as one file (all but `deployedBuild` in e2e/areas.ts): each
+			// test opens it cold, and New game's 258 code files and 78 stylesheets took twice as long to
+			// load (2.0 s against 1.0 s with two tests at once, 2026-12-22). Never set for a deploy.
+			output: { bundleStrategy: process.env.E2E_ONE_FILE ? 'single' : 'split' },
 			// Content Security Policy (security sweep, Trevor 2026-10-31): only our own scripts run.
 			// Pages are prerendered, so SvelteKit writes it as a meta tag with the hash of its own
 			// start-up script; app.html's boot-failure script is a file (static/boot-failure.js) for
@@ -272,7 +284,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['{src,scripts,worker}/**/*.{test,spec}.{js,ts}'],
+					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests]
 				}
 			},
@@ -287,7 +299,10 @@ export default defineConfig({
 					include: rulesTests,
 					isolate: false
 				}
-			}
+			},
+
+			// The server's own tests, inside Cloudflare's runtime (worker/testing/).
+			workerTests
 		]
 	}
 });

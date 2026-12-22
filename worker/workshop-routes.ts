@@ -46,7 +46,8 @@ import {
 import { nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
-import { allowed, type ShareEnv } from './share.ts';
+import { allowed } from './rate-limits.ts';
+import type { ShareEnv } from './share.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';

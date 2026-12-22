@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
@@ -47,9 +48,9 @@
 	const characters = $derived(grimoire.open.characters);
 	const demon = $derived(characters.get(characterId));
 	// eslint-disable-next-line grim/names-as-badges -- a dialog title is plain text ("Choose the new Imp", Trevor 2026-10-19); the badge is in the body
-	const title = $derived(`Choose the new ${demon?.name ?? 'Demon'}`);
+	const title = $derived(`Choose the new ${demon?.name ?? typeLabel('demon')}`);
 	// eslint-disable-next-line grim/names-as-badges -- a field label is plain text ("New Imp"); the badge is in the body
-	const choiceLabel = $derived(`New ${demon?.name ?? 'Demon'}`);
+	const choiceLabel = $derived(`New ${demon?.name ?? typeLabel('demon')}`);
 
 	const reason = $derived(preferred && preferredBy ? characters.get(preferredBy) : undefined);
 	const reasonSeat = $derived(preferred ? game.seats[preferred] : undefined);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameHostBy } from '#lib/features/modes/game-host.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -10,21 +11,27 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import AboutRows from '#lib/features/modes/AboutRows.svelte';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { MIN_PLAYERS } from '#lib/core/engine/index.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
-	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore } from '#lib/features/game/game-store.ts';
+	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
 	import { NO_RESTRICTIONS, STANDARD, type StackedPick } from '#lib/core/modes/index.ts';
+	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 	import {
 		loadScriptChoice,
+		ownGameFile,
 		scriptChoiceSource,
 		type ScriptChoice
 	} from '#lib/features/modes/script-choices.svelte.ts';
@@ -59,10 +66,13 @@
 		categoryOptions,
 		gameOfChoice,
 		gameOptions,
+		needsNoStoryteller,
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
-		ownGameOf
+		ownGameOf,
+		ownGameValue,
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -87,8 +97,21 @@
 		 * (Trevor, 2026-11-01); without it, Room vote is its own screen, /vote.
 		 */
 		onRoomVote?: () => void;
+		/** Chosen in the Room (features/lobby), over the people in it. */
+		gathered?: {
+			/** The people to seat, in order; none keeps the last game's seats. */
+			names: (appRuns: boolean) => string[] | undefined;
+			/** Everyone here has their own device. */
+			devices: boolean;
+			/**
+			 * Whether the game can start with `runs` running it. One a person runs needs this device
+			 * to be the Storyteller's (Trevor, 2026-12-22: Clocktower "could not be run by an
+			 * automatic storyteller"): the Room asks, then calls `go`.
+			 */
+			ready: (runs: 'storyteller' | 'app', go: () => void) => boolean;
+		};
 	}
-	let { compact = false, onRoomVote }: Props = $props();
+	let { compact = false, onRoomVote, gathered }: Props = $props();
 
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
@@ -145,7 +168,9 @@
 			// Back from the start flow puts New game back as it was (Trevor, 2026-10-23).
 			else if (openedByBack()) {
 				const draft = readDraft();
-				if (draft.edition) edition = draft.edition as ScriptChoice;
+				// A game of one's own can be gone since, and its scripts with it.
+				if (draft.edition && (!draft.edition.startsWith(OWN_GAME) || ownGameFile(draft.edition)))
+					edition = draft.edition as ScriptChoice;
 				if (draft.players) players = draft.players;
 			}
 		}
@@ -158,14 +183,14 @@
 	let ruleIds = $state<string[]>([]);
 	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
-	let edition = $state<ScriptChoice>('tb');
+	let edition = $state<ScriptChoice>(mainScript());
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
 	 * or a game played on its own screen, which has its own setup in place of the script and
 	 * game mode.
 	 */
-	let game = $state('botc');
+	let game = $state(MAIN_GAME.id);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
 	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
@@ -227,6 +252,13 @@
 		if (isScriptless(next) || gameOfChoice(edition) === next) return;
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
+		// Another game's own script is no script of this one.
+		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
+	}
+	/** Plays what was imported here: a game, or a script on Standard's own picker. */
+	function imported(added: ImportedForGame) {
+		if (added.kind === 'game') chooseGame(ownGameValue(added.id));
+		else if (added.kind === 'script') edition = added.choice;
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
@@ -238,7 +270,7 @@
 	 * difference between setup for a storyteller or player on the first screen"); only where
 	 * Create game goes changes.
 	 */
-	let host = $state<'storyteller' | 'local' | 'app'>('storyteller');
+	let pickedHost = $state<'storyteller' | 'local' | 'app'>('storyteller');
 	/**
 	 * The game the chosen script plays: only a game that needs no Storyteller can have the app
 	 * run it (Host: The app, Trevor 2026-12-17).
@@ -252,9 +284,22 @@
 			return undefined;
 		}
 	});
-	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
+	const hostBy = $derived(gameHostBy(chosenGame));
+	/**
+	 * The Host in use: the one picked, or the one the chosen game needs instead (Trevor,
+	 * 2026-12-22: who can run it is "a choice per game"). The pick comes back with a game it suits.
+	 */
+	const host = $derived(
+		pickedHost === 'app' && hostBy === 'person'
+			? 'storyteller'
+			: pickedHost === 'storyteller' && hostBy === 'app'
+				? 'app'
+				: pickedHost
+	);
 	/** The game the Game drop-down names, for its About rows (Imposter has none). */
 	const chosenRuleset = $derived(rulesetById(game));
+	/** A game of one's own says what it is in its file. */
+	const ownFile = $derived(ownGameFile(game));
 	/** A source link's words: the site it is on. */
 	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
 	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
@@ -276,26 +321,63 @@
 	let lastTown = $state.raw<LocalTown>();
 	/** Over a game's board, the names of the game it replaces. */
 	let carriedNames = $state.raw<(string | undefined)[]>();
-	const canKeep = $derived(
-		compact ? !!carriedNames?.some(Boolean) : host === 'local' ? !!lastTown : !!lastSeats
-	);
+	/** The game on its own screen whose last players this device has, once its store says so. */
+	let tableNamed = $state<string>();
+	/**
+	 * Reads everything each time, as canRoom does: the cards mount again when the picked game goes
+	 * to or from its own screen, and Svelte 5.57 misses what a derived first reads while they do.
+	 */
+	const canKeep = $derived.by(() => {
+		const from = {
+			table: tableNamed === table?.id,
+			board: !!carriedNames?.some(Boolean),
+			local: !!lastTown,
+			storyteller: !!lastSeats
+		};
+		const local = host === 'local';
+		return from[table ? 'table' : compact ? 'board' : local ? 'local' : 'storyteller'];
+	});
+	$effect(() => {
+		const picked = table;
+		void picked?.seats?.().then(
+			(seats) => {
+				if (table === picked && seats.lastPlayers().length) tableNamed = picked.id;
+			},
+			(e: unknown) => reportError(e, { area: 'grimoire', notify: false })
+		);
+	});
 	const seatsKept = $derived(keepSeats && canKeep);
 
 	/**
 	 * Room (Trevor, 2026-12-19: several rooms): the new game starts in the room picked here,
 	 * its seat spots and blockers, with each kept player back in their place, or in none.
-	 * Picking one makes it the room offered first next time. Local has no room map, so there
-	 * it stays in place, None and disabled, as it does with no room built.
+	 * Picking one makes it the room offered first next time. Local has no room map, nor
+	 * has a game on its own screen, so there it stays in place, None and disabled, as it does
+	 * with no room built.
 	 */
 	const NO_ROOM = 'none';
 	let roomOptions = $state.raw<readonly Room[]>([]);
 	let roomId = $state(NO_ROOM);
-	const canRoom = $derived(roomOptions.length > 0 && host !== 'local');
+	const canRoom = $derived([!table, roomOptions.length > 0, host !== 'local'].every(Boolean));
 	const room = $derived<string | false>(canRoom && roomId !== NO_ROOM ? roomId : false);
 	function pickRoom(id: string) {
 		roomId = id;
 		rooms.choose(id === NO_ROOM ? null : id);
 	}
+
+	/**
+	 * Why each switch is off when it can't be used, beside it (Trevor, 2026-12-22, option B, after
+	 * a tester asked "unusable toggles?"); none while it can be.
+	 */
+	const seatsOff = $derived.by(() => {
+		if (canKeep) return undefined;
+		if (table && !table.seats) return t('modes.newGame.notYet');
+		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
+	});
+	const publicOff = $derived.by(() => {
+		if (table) return t('modes.newGame.notYet');
+		return host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+	});
 
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
@@ -313,6 +395,11 @@
 			if (next && !seatsKept) setNextGame(withoutNames(next));
 			return undefined;
 		}
+		const here = gathered?.names(host === 'app');
+		if (here?.length) {
+			setNextGame({ drop: false, names: here, at: Date.now() });
+			return Math.max(MIN_PLAYERS, here.length);
+		}
 		if (!seatsKept || !lastSeats) return undefined;
 		setNextGame(lastSeats);
 		return lastSeats.names.length;
@@ -322,6 +409,7 @@
 		{
 			value: 'storyteller' as const,
 			label: t('player.local.storyteller'),
+			disabled: hostBy === 'app',
 			description: t('player.local.storytellerHint')
 		},
 		{
@@ -332,7 +420,12 @@
 		{
 			value: 'app' as const,
 			label: t('narrator.hostApp'),
-			description: t('narrator.hostAppHint')
+			// Listed either way, so the list keeps its place whichever game is chosen.
+			disabled: hostBy === 'person',
+			description:
+				hostBy === 'person' && chosenGame
+					? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
+					: t('narrator.hostAppHint')
 		}
 	]);
 
@@ -352,12 +445,24 @@
 		}
 	}
 
-	async function start(rules: readonly StackedPick[]) {
+	/** Create game, standard or a mode's: whether it may start now with `count` players. */
+	function mayStart(count: number, go: () => void): boolean {
+		if (gathered && host !== 'local' && !gathered.ready(host, go)) return false;
+		if (publicSection && !publicSection.start(count)) return false;
+		// A mode's game takes the people in the Room too; a standard one does as it starts.
+		if (gathered && modeId !== STANDARD.id) carrySeats();
+		return true;
+	}
+
+	async function start(
+		rules: readonly StackedPick[],
+		asPlayed: (script: LoadedScript) => LoadedScript
+	) {
 		starting = true;
 		saveDraft({ edition, players });
 		try {
 			const data = await loadOfficialData();
-			const loaded = playing(loadScriptChoice(edition, data));
+			const loaded = asPlayed(playing(loadScriptChoice(edition, data)));
 			// The kept seats, else the default 8, or fewer for a script made for fewer
 			// (Teensyville: 6).
 			const count =
@@ -426,9 +531,12 @@
 			>
 				{#snippet item(option)}
 					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-testid={option.value === game ? 'new-game-game' : undefined}
+					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
 						>{option.label}</span
 					>
+					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
+							>{t('modes.game.noStoryteller')}</span
+						>{/if}
 				{/snippet}
 			</ChoiceGroup>
 		</div>
@@ -446,6 +554,81 @@
 	</div>
 {/snippet}
 
+{#snippet cards()}
+	<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17: option A,
+	     "Cards"; 2026-12-18: Host its own card), the same cards for every game so each gets the
+	     same things (Trevor, 2026-12-19: "these items on the new game screen should not disappear
+	     for each game"). A row a game can't do yet stays in place, off and disabled, as for Local.
+	     Host and Visibility aren't over a game's board: that sheet starts the Storyteller's next
+	     game. The game is there too, so a game the room voted for can start from over the board. -->
+	<PageSection title={t('modes.game')} card aside={gameStar}>
+		{@render gameSelect()}
+		<!-- What the game is, as the Game mode card says what the mode is (Trevor, 2026-12-18,
+		     option A). -->
+		<AboutRows
+			description={chosenRuleset?.about ?? ownFile?.about}
+			authors={ownFile?.authors}
+			sources={chosenRuleset
+				? chosenRuleset.source
+					? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+					: []
+				: (ownFile?.sources ?? [])}
+			compact
+			testid="game-about"
+		/>
+	</PageSection>
+	{#if !compact}
+		<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown, not
+		     buttons"), in the settings' column (Trevor, 2026-11-06). The app runs every
+		     game played on its own screen, so there the choice is shown, fixed. -->
+		<PageSection title={t('player.local.host')} card>
+			<div class="host">
+				<Select
+					label={t('player.local.host')}
+					hideLabel
+					value={table ? 'app' : host}
+					options={hostOptions}
+					disabled={!!table}
+					onChange={(v) => (pickedHost = v)}
+				/>
+				<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
+				     lines are kept, so nothing below moves when the choice changes. -->
+				<p class="host-hint" data-testid="host-hint">
+					{#if table}
+						{t('modes.newGame.appRuns', { game: table.name })}
+					{:else}
+						{hostOptions.find((o) => o.value === host)?.description}
+					{/if}
+				</p>
+			</div>
+		</PageSection>
+	{/if}
+	<PageSection title={t('modes.players')} card>
+		<Toggle
+			label={t('modes.newGame.keepSeats')}
+			checked={seatsKept}
+			disabled={!canKeep}
+			note={seatsOff}
+			onChange={(on) => (keepSeats = on)}
+		/>
+		<Select
+			label={t('modes.newGame.room')}
+			value={room || NO_ROOM}
+			options={[
+				{ value: NO_ROOM, label: t('modes.newGame.noRoom') },
+				...roomOptions.map((r) => ({
+					value: r.id,
+					label: roomName(r),
+					description: spotsText(r)
+				}))
+			]}
+			disabled={!canRoom}
+			onChange={pickRoom}
+		/>
+	</PageSection>
+	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
+{/snippet}
+
 {#snippet gameStar()}
 	<!-- Stars the game for the Favourites category (Trevor, 2026-12-18). -->
 	<IconButton
@@ -461,10 +644,10 @@
 <section>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
 	{#if table}
-		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
-		     2026-12-18: "select what game to [play], not the details yet"). -->
-		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		<TableGameCreate game={table} />
+		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
+		     to [play], not the details yet"). -->
+		{@render cards()}
+		<TableGameCreate game={table} keepSeats={seatsKept} ownDevices={gathered?.devices} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -476,72 +659,14 @@
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			{ownGame}
-			beforeStart={(count) => publicSection?.start(count) ?? true}
+			beforeStart={mayStart}
 			{room}
+			onimported={imported}
 		>
 			{#snippet top()}
-				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
-				     option A, "Cards"; 2026-12-18: Host its own card). Host isn't over a game's
-				     board: that sheet starts the Storyteller's next game. The game is there too, so a
-				     game the room voted for can start from over the board. -->
-				<PageSection title={t('modes.game')} card aside={gameStar}>
-					{@render gameSelect()}
-					<!-- What the game is, as the Game mode card says what the mode is (Trevor,
-					     2026-12-18, option A). -->
-					{#if chosenRuleset}<AboutRows
-							description={chosenRuleset.about}
-							sources={[{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]}
-							compact
-							testid="game-about"
-						/>{/if}
-				</PageSection>
-				{#if !compact}
-					<!-- Who runs the game, a drop-down as Game mode's (Trevor, 2026-10-18: "a dropdown,
-					     not buttons"), in the settings' column (Trevor, 2026-11-06). -->
-					<PageSection title={t('player.local.host')} card>
-						<div class="host">
-							<Select
-								label={t('player.local.host')}
-								hideLabel
-								value={host}
-								options={hostOptions}
-								onChange={(v) => (host = v)}
-							/>
-							<!-- When to use each (Trevor, 2026-11-06, wording A picked 2026-11-08); its two
-							     lines are kept, so nothing below moves when the choice changes. -->
-							<p class="host-hint" data-testid="host-hint">
-								{appCannotRun && chosenGame
-									? t('narrator.hostAppNeedsGame', { game: chosenGame.name })
-									: hostOptions.find((o) => o.value === host)?.description}
-							</p>
-						</div>
-					</PageSection>
-				{/if}
-				<PageSection title={t('modes.players')} card>
-					<Toggle
-						label={t('modes.newGame.keepSeats')}
-						checked={seatsKept}
-						disabled={!canKeep}
-						onChange={(on) => (keepSeats = on)}
-					/>
-					<Select
-						label={t('modes.newGame.room')}
-						value={room || NO_ROOM}
-						options={[
-							{ value: NO_ROOM, label: t('modes.newGame.noRoom') },
-							...roomOptions.map((r) => ({
-								value: r.id,
-								label: roomName(r),
-								description: spotsText(r)
-							}))
-						]}
-						disabled={!canRoom}
-						onChange={pickRoom}
-					/>
-				</PageSection>
-				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}
+				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin)}
+			{#snippet standard(rules, begin, use, asPlayed)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -560,14 +685,16 @@
 						value={edition}
 						onChange={(v) => (edition = v)}
 						{game}
+						onimported={use}
 						list
 					/>
 				</PageSection>
 				<Button
 					variant="accent"
 					icon="grimoire"
-					disabled={starting || appCannotRun}
-					onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
+					disabled={starting}
+					onclick={() =>
+						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
 					>{t('modes.start')}</Button
 				>
 			{/snippet}
@@ -576,6 +703,11 @@
 </section>
 
 <style>
+	.no-storyteller {
+		margin-inline-start: var(--space-1);
+		color: var(--on-surface-muted);
+		font-size: 0.85rem;
+	}
 	/* Category and Game side by side, one above the other where both would be cut short
 	   (Trevor, 2026-12-18). */
 	.game-pick {

@@ -69,7 +69,7 @@ async function moveDead(page: Page, from: number, to: number) {
 		await place.getByRole('button', { name: 'Confirm', exact: true }).tap();
 }
 
-test('a Fang Gu jumping into an Outsider is no game end, and its Dead still asks', async ({
+test('a Fang Gu jumping into an Outsider is no game end, and its Dead still kills', async ({
 	page
 }) => {
 	await startGame(page);
@@ -81,10 +81,6 @@ test('a Fang Gu jumping into an Outsider is no game end, and its Dead still asks
 	await page.keyboard.press('Escape');
 	await closeSheet(page);
 	await addFangGu(page, 1, 'Dead');
-	await page
-		.getByRole('alertdialog', { name: /^Mark .*Seat 1 dead\?$/ })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
 	await expect(seatLabelled(page, 'Seat 1:')).toHaveAttribute('aria-label', /dead/);
 	// It asks who becomes the Fang Gu (character-changes.e2e.ts); not yet here.
 	await page
@@ -98,10 +94,6 @@ test('a Fang Gu jumping into an Outsider is no game end, and its Dead still asks
 	// The Klutz dies too, before becoming the Fang Gu: nobody is left to jump into, so the
 	// game end asks. Confirmed, then reopened, it doesn't ask again straight away.
 	await moveDead(page, 1, 2);
-	await page
-		.getByRole('alertdialog', { name: /^Mark .*Seat 2 dead\?$/ })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
 	const end = page.getByRole('alertdialog', { name: 'End game?' });
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toBeVisible();
@@ -115,8 +107,8 @@ test('a Fang Gu jumping into an Outsider is no game end, and its Dead still asks
 	await expect(page.getByTestId('game-over')).toHaveCount(0);
 	await expect(end).toHaveCount(0);
 
-	// The Fang Gu's next "Dead" still asks.
+	// The Fang Gu's next "Dead" still marks who it is on.
 	await moveDead(page, 2, 3);
-	await expect(page.getByRole('alertdialog', { name: /^Mark .*Seat 3 dead\?$/ })).toBeVisible();
+	await expect(seatLabelled(page, 'Seat 3:')).toHaveAttribute('aria-label', /dead/);
 	await expect(end).toHaveCount(0);
 });

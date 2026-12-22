@@ -7,6 +7,7 @@
  * Ultimate Werewolf its roles (Trevor, 2026-12-18: every role, in stages), and Mafia those for Mafia (Trevor, 2026-12-17: "Let's start with easy games like the secret word games and mafia").
  */
 import collections from './script-collections.json' with { type: 'json' };
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import type { OfficialEditionId } from './script.ts';
 import { scriptGame } from './script-game.ts';
 
@@ -58,14 +59,14 @@ export function collectionScripts(collection: ScriptCollection): readonly Collec
 
 /**
  * The game a collection's scripts play (New game's Game drop-down, Trevor 2026-12-17): the
- * ruleset its scripts' `_meta` names, or Blood on the Clocktower when none names one.
+ * ruleset its scripts' `_meta` names, or the app's main game when none names one.
  */
 export function collectionGame(collection: ScriptCollection): string {
 	for (const script of collectionScripts(collection)) {
 		const game = scriptGame(script.json);
 		if (game) return game;
 	}
-	return 'botc';
+	return MAIN_GAME.id;
 }
 
 /** Keys sorted at every level, so two copies of the same JSON compare equal as text. */

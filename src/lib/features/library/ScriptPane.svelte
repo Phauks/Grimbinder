@@ -23,7 +23,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { loadScriptText, type GameData } from '#lib/core/data/index.ts';
 	import { scriptGame } from '#lib/core/data/script-game.ts';
 	import { chooseScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
@@ -275,7 +275,7 @@
 		itemKey={row.key}
 		file={editable.json}
 		name={editable.name}
-		game={scriptGame(editable.json) ?? DEFAULT_GAME}
+		game={scriptGame(editable.json) ?? MAIN_GAME.id}
 		from={downloadedAs}
 	/>
 {/if}

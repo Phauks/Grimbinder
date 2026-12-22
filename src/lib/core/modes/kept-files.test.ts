@@ -52,6 +52,17 @@ describe('files kept readable across revisions', () => {
 		}
 	});
 
+	it.each([
+		[true, 'either'],
+		[false, 'person']
+	])('reads a revision 35 night with narrated %s as host %s', (narrated, by) => {
+		const night = { kind: 'host', narrated, bluffs: true };
+		expect(upgradeFile({ id: 'x', revision: 35, game: { night } })).toMatchObject({
+			ok: true,
+			file: { game: { host: { by }, night: { kind: 'host', bluffs: true } } }
+		});
+	});
+
 	it('runs each step in order and writes the revision it reached', () => {
 		const steps = {
 			[KEPT_FROM_REVISION]: (f: Record<string, unknown>) => ({ ...f, trail: ['a'] }),

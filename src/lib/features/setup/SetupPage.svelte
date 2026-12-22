@@ -44,21 +44,17 @@
 	import { checkKey, ownCharacters } from '#lib/core/rules/setup/custom-check.ts';
 	import StandInDialog from './StandInDialog.svelte';
 	import AddCharactersDialog from './AddCharactersDialog.svelte';
-	import SetupBluffs from '#lib/features/bluffs/SetupBluffs.svelte';
+	import BluffsStep from './BluffsStep.svelte';
+	import { BluffSets } from './bluff-sets.svelte.ts';
+	import SetupSteps from './SetupSteps.svelte';
+	import { BagSteps } from './bag-steps.svelte.ts';
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
 	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
 	import GameOptions from './GameOptions.svelte';
-	import {
-		believerAmong,
-		DEMON_SET,
-		LUNATIC_SET,
-		randomBelieverBluffs,
-		randomBluffs,
-		toggleDemonBluff,
-		bluffsInGame
-	} from '#lib/features/bluffs/bluffs.ts';
+	import { DEMON_SET, bluffsInGame } from '#lib/features/bluffs/bluffs.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerCountSheet from './PlayerCountSheet.svelte';
 	import SetupBar from './SetupBar.svelte';
@@ -217,22 +213,6 @@
 	);
 	/** The Demon's bluffs, chosen below the list, are tagged in it (Trevor, 2026-10-18). */
 	const bluffIds = $derived(new Set(game?.bluffs[DEMON_SET] ?? []));
-	/**
-	 * A Demon bluff from the character's own row (Trevor, 2026-10-22), for the good characters
-	 * a bluff can be (https://wiki.bloodontheclocktower.com/Demon): not Travellers.
-	 */
-	function canBluff(character: Character): boolean {
-		return character.type === 'townsfolk' || character.type === 'outsider';
-	}
-	function bluffBlocked(character: Character): string | undefined {
-		if (!ready) return '';
-		if (bluffIds.has(character.id) || bluffIds.size < BLUFFS_PER_SET) return undefined;
-		return t('setup.bluffsFull', { count: BLUFFS_PER_SET });
-	}
-	function toggleBluff(character: Character) {
-		const next = toggleDemonBluff([...bluffIds], character.id);
-		if (next) send({ type: 'SetBluffs', set: DEMON_SET, characterIds: next });
-	}
 	const listedIds = $derived(
 		new Set([...scriptOrder, ...[...editionTravellers, ...scriptRules].map((c) => c.id)])
 	);
@@ -340,6 +320,28 @@
 			.map((id) => lookup(id))
 			.filter((c): c is Character => c !== undefined)
 	);
+	/** The Bluffs step's sets, and the steps of this screen (Trevor, 2026-12-22). */
+	const bluffs = new BluffSets(() => ({
+		game,
+		characters: port.lookup,
+		chosen: ids,
+		inPlay,
+		players: s.players,
+		script: choices,
+		send,
+		onFull: () => toast(t('setup.bluffsFull', { count: BLUFFS_PER_SET }))
+	}));
+	const steps = new BagSteps(() => ({
+		gameId: game?.gameId,
+		ready,
+		players: s.players,
+		chosen: Object.values(analysis.chosen).reduce((n, count) => n + count, 0),
+		tokens: analysis.tokens,
+		bluffs: game && port.lookup && bluffsInGame(game, port.lookup) ? bluffs : undefined,
+		sameBag,
+		blocked: extrasIncomplete,
+		noBag: dealt !== undefined
+	}));
 	/** The script's own characters in play, each with the Storyteller's check (M85). */
 	const own = $derived(
 		ownCharacters(inPlay).map((character) => ({
@@ -512,32 +514,8 @@
 		});
 		if (result.ok) {
 			setupSelection.replace(result.selection);
-			// New Demon bluffs too, never one just chosen (Trevor, 2026-10-23).
-			const chosen = new Set(
-				Object.keys(result.selection).filter((id) => result.selection[id] > 0)
-			);
-			send({
-				type: 'SetBluffs',
-				set: DEMON_SET,
-				characterIds: randomBluffs(
-					choices.filter(canBluff).map((c) => c.id),
-					chosen,
-					BLUFFS_PER_SET,
-					Math.random
-				)
-			});
-			// And the Lunatic's, any good characters, in play or not (M38; wiki: Lunatic).
-			if (port.lookup && believerAmong(chosen, port.lookup))
-				send({
-					type: 'SetBluffs',
-					set: LUNATIC_SET,
-					characterIds: randomBelieverBluffs(
-						choices.filter(canBluff).map((c) => c.id),
-						port.lookup,
-						BLUFFS_PER_SET,
-						Math.random
-					)
-				});
+			// New bluffs too, never one just chosen for the Demon (Trevor, 2026-10-23).
+			bluffs.randomForAll();
 		} else
 			toast(
 				t(s.locked.length > 0 ? 'setup.randomNoneLocked' : 'setup.randomNone'),
@@ -546,7 +524,18 @@
 	}
 </script>
 
-<Page title={t('setup.characters')} sideFlow>
+{#snippet stepBar()}<SetupSteps {steps} />{/snippet}
+{#snippet hiddenCharacters()}<SetupOffScript
+		{port}
+		hidden={steps.narrow && !steps.shows('characters')}
+		onincomplete={(off) => (extrasIncomplete = off)}
+	/>{/snippet}
+
+<Page
+	title={t(dealt ? 'setup.characters' : 'setup.buildTheBag')}
+	sideFlow
+	toolbar={steps.narrow && steps.shown ? stepBar : undefined}
+>
 	{#snippet actions()}{#if port.openGame}<JoinButton
 				game={port.openGame}
 			/>{/if}<!-- Seating
@@ -558,50 +547,56 @@
 			onclick={() => void arrangeSeats(port, 'setup')}
 		/>{/snippet}
 	{#snippet side()}
-		<ErrorBoundary area="setup">
-			<!-- The game, its script and every setting for it in one card, so one cog (Trevor,
+		<div class="side-step" hidden={!steps.shows('players')}>
+			<ErrorBoundary area="setup">
+				<!-- The game, its script and every setting for it in one card, so one cog (Trevor,
 				2026-12-18: settings go in their section, the header keeps one row). -->
-			<PageSection title={t('setup.game')} card>
-				<div class="game-card">
-					<GameAndScript {game} {script} />
-					<GameOptions {port} />
-					<BagSettings {port} />
-				</div>
-			</PageSection>
-			<!-- Who has connected, as players' phones see it (Trevor, 2026-10-29). -->
-			<SetupCandles {game} />
-			<PlayerCountSheet
-				players={s.players}
-				onChange={(n) => setupSelection.setPlayers(n)}
-				maxPlayers={script ? scriptMaxPlayers(script.characters) : undefined}
-				ruleset={analysis.ruleset}
-			/>
-			<!-- Under the Setup sheet: both are the technical side of the setup (Trevor, 2026-10-20). -->
-			{#if ready && !dealt}
-				<SetupCheckPanel
-					{analysis}
-					{plan}
-					{jinxes}
-					{warnings}
-					{lookup}
-					{own}
-					onCheck={(id) => {
-						checkingId = id;
-						checkOpen = true;
-					}}
-					onStandIn={(id) => {
-						askingFor = id;
-						standInOpen = true;
-					}}
+				<PageSection title={t('setup.game')} card>
+					<div class="game-card">
+						<GameAndScript {game} {script} />
+						<GameOptions {port} />
+						<BagSettings {port} />
+					</div>
+				</PageSection>
+				<!-- Who has connected, as players' phones see it (Trevor, 2026-10-29). -->
+				<SetupCandles {game} />
+				<PlayerCountSheet
+					players={s.players}
+					onChange={(n) => setupSelection.setPlayers(n)}
+					maxPlayers={script ? scriptMaxPlayers(script.characters) : undefined}
+					ruleset={analysis.ruleset}
 				/>
-			{/if}
-			<SetupOffScript {port} onincomplete={(off) => (extrasIncomplete = off)} />
-		</ErrorBoundary>
+				<!-- Under the Setup sheet: both are the technical side of the setup (Trevor, 2026-10-20). -->
+				{#if ready && !dealt}
+					<SetupCheckPanel
+						{analysis}
+						{plan}
+						{jinxes}
+						{warnings}
+						{lookup}
+						{own}
+						onCheck={(id) => {
+							checkingId = id;
+							checkOpen = true;
+						}}
+						onStandIn={(id) => {
+							askingFor = id;
+							standInOpen = true;
+						}}
+					/>
+				{/if}
+				{#if !steps.narrow}{@render hiddenCharacters()}{/if}
+			</ErrorBoundary>
+		</div>
 	{/snippet}
 
 	<ErrorBoundary area="setup">
 		{#if game && dealt}<SetupDealt {game} />{/if}
-		<div class:off={dealt} inert={dealt !== undefined}>
+		{#if !steps.narrow && steps.shown}{@render stepBar()}{/if}
+		<!-- Hidden characters a rule asks for hold the bag back: on a phone, with the characters. -->
+		{#if steps.narrow}{@render hiddenCharacters()}{/if}
+		{#if steps.shows('bluffs')}<BluffsStep {bluffs} chosen={ids} />{/if}
+		<div class:off={dealt} inert={dealt !== undefined} hidden={!steps.shows('characters')}>
 			<!--
 			The counts, search and tools sit right above the characters at every width, sticky, with
 			each type's heading held just beneath them (Trevor, 2026-10-22: desktop matches phones).
@@ -626,7 +621,13 @@
 				}}
 			>
 				{#snippet tools()}
-					<IconButton icon="random" label={t('setup.random')} disabled={!ready} onclick={random} />
+					<Button
+						variant="quiet"
+						icon="random"
+						aria-label={t('setup.random')}
+						disabled={!ready}
+						onclick={random}><span class="random-label">{t('setup.randomShort')}</span></Button
+					>
 					<IconButton
 						icon="selectedOnly"
 						label={t('setup.selectedOnly')}
@@ -671,40 +672,11 @@
 							: required.has(character.id)
 								? () => explainRequired(character)
 								: () => setupSelection.toggleLock(character.id)}
-						onBluff={canBluff(character) ? () => toggleBluff(character) : undefined}
-						bluffBlocked={canBluff(character) ? bluffBlocked(character) : undefined}
 						onAddCopy={() => setupSelection.addCopy(character.id)}
 						onRemoveCopy={() => setupSelection.removeCopy(character.id, () => held(character))}
 					/>
 				{/snippet}
 			</SelectionList>
-			<!-- The Demon's bluffs, chosen here, not on the players' Draw screen (Trevor, 2026-10-18):
-			     always there, even before a Demon is chosen, in a game that has bluffs. -->
-			{#if game && port.lookup && bluffsInGame(game, port.lookup)}
-				<SetupBluffs
-					{game}
-					characters={port.lookup}
-					dispatch={port.dispatch}
-					waiting={!ready}
-					inPlay={ids}
-					always
-				/>
-				<!--
-				The Lunatic's bluffs beside the Demon's while a Lunatic is chosen (M38, Trevor
-				2026-11-03, option A): last on the page, so nothing above moves when it appears.
-			-->
-				{#if believerAmong(ids, port.lookup)}
-					<SetupBluffs
-						{game}
-						characters={port.lookup}
-						dispatch={port.dispatch}
-						waiting={!ready}
-						inPlay={ids}
-						set={LUNATIC_SET}
-						always
-					/>
-				{/if}
-			{/if}
 		</div>
 	</ErrorBoundary>
 
@@ -716,6 +688,7 @@
 			deal={dealt}
 			disabled={!ready || extrasIncomplete || (!dealt && plan.tiles.length === 0)}
 			{sameBag}
+			step={steps.next}
 			onNext={() => (dealt ? void seatAndGo(game.gameId, 'deal') : requestBuild())}
 			onBoard={() => void seatAndGo(game.gameId, 'board')}
 		/>
@@ -783,6 +756,17 @@
 </ConfirmDialog>
 
 <style>
+	/* A small phone keeps the room for the search: the icon alone, as its label says. */
+	@media (max-width: 23.5rem) {
+		.random-label {
+			display: none;
+		}
+	}
+	.side-step:not([hidden]) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-2);
+	}
 	.game-card {
 		display: grid;
 		gap: var(--space-2);

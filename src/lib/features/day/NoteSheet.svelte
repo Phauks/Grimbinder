@@ -293,7 +293,7 @@
 		color: var(--on-surface-muted);
 	}
 	.correct {
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 	}
 	.answer {

@@ -5,6 +5,7 @@
  * so "Let back in" has someone to show.
  */
 import { sha256Hex } from '#lib/core/codes/hash.ts';
+import { withoutLobbyMember } from './room-lobby.ts';
 import { lookOf } from './room-look.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
@@ -55,7 +56,7 @@ function withoutMember(room: RoomState, memberId: string): RoomState {
 		void _gone;
 		next.scriptVote = { ...room.scriptVote, ballots };
 	}
-	return next;
+	return withoutLobbyMember(next);
 }
 
 /** Lets a removed phone join again; it comes back as a new phone with no seat. */

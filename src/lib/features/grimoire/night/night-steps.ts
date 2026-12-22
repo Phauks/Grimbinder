@@ -33,9 +33,9 @@ export type NamedStep = Pick<
 >;
 
 export function stepName(step: NamedStep): string {
-	// A game's own team info step carries its name (team-info.ts).
+	// A team info step carries its name in the game's words (team-info.ts).
 	if (step.kind === 'marker')
-		return isNightMarker(step.id) ? MARKER_TEXT[step.id].name : (step.title ?? step.id);
+		return step.title ?? (isNightMarker(step.id) ? MARKER_TEXT[step.id].name : step.id);
 	// A second wake for a player who acts twice (`withActsTwiceSteps`) says "again".
 	const again = step.again ? ' again' : '';
 	// A step the pretend evil team acts out says so (Trevor, 2026-11-02: "Fake").
@@ -132,6 +132,10 @@ export function alignmentText(value: Alignment | 'neither'): string {
 				: alignmentLabel(value);
 }
 
+/** Dusk and Dawn, which bookend the night: neither counted nor on its checklist. */
+export const isBookend = (s: Pick<NightStep, 'kind' | 'id'>): boolean =>
+	s.kind === 'marker' && (s.id === 'dusk' || s.id === 'dawn');
+
 /**
  * A step's place among the night's counted steps, from 0, and how many there are. Dusk and
  * Dawn bookend the night and are not counted (Trevor, 2026-11-18: "Dawn and dusk shouldn't
@@ -141,9 +145,8 @@ export function countedPlace(
 	steps: readonly NightStep[],
 	step: NightStep | undefined
 ): { place: number; of: number } {
-	const bookend = (s: NightStep) => s.kind === 'marker' && (s.id === 'dusk' || s.id === 'dawn');
-	const counted = steps.filter((s) => !bookend(s));
-	const place = step && !bookend(step) ? counted.findIndex((s) => s.id === step.id) : -1;
+	const counted = steps.filter((s) => !isBookend(s));
+	const place = step && !isBookend(step) ? counted.findIndex((s) => s.id === step.id) : -1;
 	return { place, of: counted.length };
 }
 

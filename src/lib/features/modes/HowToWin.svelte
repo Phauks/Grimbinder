@@ -24,7 +24,9 @@
 	}
 	let { script, ruleset, modeWins = [] }: Props = $props();
 
-	const changers = $derived(script.characters.filter((c) => changesWin(c.rules?.gameEnd)));
+	const changers = $derived(
+		script.characters.filter((c) => changesWin(c.rules?.gameEnd, c.rules?.linkedDeath))
+	);
 	const names = $derived(script.characters.map((c) => c.name));
 </script>
 

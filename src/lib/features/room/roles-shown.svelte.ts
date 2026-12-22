@@ -1,8 +1,19 @@
+import type { SeatId } from '#lib/core/model/index.ts';
+import type { SeatRole } from '#lib/core/sync/seat-roles.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 
 /** How long players may see their character once shown (Trevor, 2026-10-28: "1 minute"). */
 export const ROLES_SHOWN_MS = 60_000;
+
+/** The seats' characters the room was last sent, and which of their players may see theirs. */
+export interface SentRoles {
+	gameId: string;
+	show: boolean;
+	roles: Record<SeatId, SeatRole>;
+	open: SeatId[];
+	until?: number;
+}
 
 /**
  * The game whose players may see their own character on their phone (Trevor, 2026-10-26:

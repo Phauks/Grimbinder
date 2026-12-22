@@ -9,17 +9,39 @@
 		columns?: number;
 		/** Mark each word with its column letter and row number. */
 		placed?: boolean;
+		/** In the middle of a wide table: larger words, centred. */
+		large?: boolean;
 		testid?: string;
+		/** Tapping a word picks it. */
+		onpick?: (word: string) => void;
+		picked?: string;
 	}
 
-	let { words, label, columns = 4, placed = false, testid }: Props = $props();
+	let {
+		words,
+		label,
+		columns = 4,
+		placed = false,
+		large = false,
+		testid,
+		onpick,
+		picked
+	}: Props = $props();
 </script>
 
-<ol class="grid" aria-label={label} data-testid={testid} style:--columns={columns}>
+{#snippet cell(word: string, i: number)}
+	{#if placed}<span class="n">{'ABCDEFGH'[i % columns]}{Math.floor(i / columns) + 1}</span
+		>{/if}{word}
+{/snippet}
+
+<ol class="grid" class:large aria-label={label} data-testid={testid} style:--columns={columns}>
 	{#each words as word, i (i)}
-		<li>
-			{#if placed}<span class="n">{'ABCDEFGH'[i % columns]}{Math.floor(i / columns) + 1}</span
-				>{/if}{word}
+		<li class:picked={onpick && word === picked}>
+			{#if onpick}
+				<button type="button" aria-pressed={word === picked} onclick={() => onpick(word)}
+					>{@render cell(word, i)}</button
+				>
+			{:else}{@render cell(word, i)}{/if}
 		</li>
 	{/each}
 </ol>
@@ -40,6 +62,39 @@
 		background: var(--surface-raised);
 		font-size: 0.85rem;
 		overflow-wrap: anywhere;
+	}
+	li:has(button) {
+		padding: 0;
+	}
+	button {
+		display: grid;
+		align-content: center;
+		min-height: var(--tap-target);
+		padding: var(--space-1);
+		border: 0;
+		border-radius: inherit;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: inherit;
+	}
+	.picked {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+	.picked .n {
+		color: inherit;
+	}
+	.large {
+		width: 100%;
+		max-width: 36rem;
+		text-align: center;
+	}
+	@container middle (min-width: 30rem) {
+		.large li {
+			padding: var(--space-2);
+			font-size: 1.05rem;
+		}
 	}
 	.n {
 		font-size: 0.7rem;

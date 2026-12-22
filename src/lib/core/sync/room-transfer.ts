@@ -37,6 +37,8 @@ export interface RoomTransfer {
 	 * account's signed-in device may take over with no code (`offeredTransfer`).
 	 */
 	offeredTo?: string;
+	/** Or anyone in the room it was handed to, by member id: that phone may, with no code. */
+	offeredMember?: string;
 }
 
 /** A device asking to take the room over: its new host key's hash, and its Profile name. */
@@ -174,15 +176,33 @@ export function offerTransfer(room: RoomState, accountId: unknown, now: number):
 }
 
 /**
- * Whether the device signed in as `accountId` may take the room with no code: the live
- * transfer was handed to that account. A device signed out never may.
+ * The Storyteller hands the live transfer to someone in the room, signed in or not (Trevor,
+ * 2026-12-22: "someone can become" the Storyteller): Make Storyteller in Players. Only a member
+ * with a name; anyone else, nothing changes.
+ */
+export function offerTransferToMember(room: RoomState, memberId: unknown, now: number): RoomState {
+	const transfer = liveTransfer(room, now);
+	const member = room.members.find((m) => m.memberId === memberId && !!m.name);
+	if (!transfer || !member) return room;
+	const { offeredTo: _friend, ...rest } = transfer;
+	void _friend;
+	return { ...room, transfer: { ...rest, offeredMember: member.memberId } };
+}
+
+/**
+ * Whether a device may take the room with no code: the live transfer was handed to the account
+ * it is signed in as, or to the member it has shown itself to be. Any other device never may.
  */
 export function offeredTransfer(
 	room: RoomState,
-	accountId: string | undefined,
+	who: { accountId?: string; memberId?: string },
 	now: number
 ): boolean {
-	return !!accountId && liveTransfer(room, now)?.offeredTo === accountId;
+	const transfer = liveTransfer(room, now);
+	return (
+		(!!who.accountId && transfer?.offeredTo === who.accountId) ||
+		(!!who.memberId && transfer?.offeredMember === who.memberId)
+	);
 }
 
 /** The Storyteller said no, or the asking device went: the transfer stays open, unasked. */
@@ -207,12 +227,17 @@ export function transferDetails(room: RoomState): TransferDetails {
 /**
  * The room changes hands: `keyHash` (the new device's host key) is now the Storyteller's, and
  * the old key stops working. What belonged to the old Storyteller goes: Grim view (theirs to
- * give) and players' messages (written to them).
+ * give) and players' messages (written to them). The Room (room-lobby.ts) knows its new
+ * Storyteller when it was handed to one of its people, and otherwise that it isn't the old one.
  */
 export function completeTransfer(room: RoomState, keyHash: string): RoomState {
-	const { transfer: _done, grimViewers: _viewers, messages: _messages, ...rest } = room;
-	void _done;
+	const { transfer, grimViewers: _viewers, messages: _messages, lobby, ...rest } = room;
 	void _viewers;
 	void _messages;
-	return { ...rest, hostKeyHash: keyHash };
+	const next: RoomState = { ...rest, hostKeyHash: keyHash };
+	if (!lobby) return next;
+	const { storyteller: _old, ...kept } = lobby;
+	void _old;
+	const storyteller = transfer?.offeredMember;
+	return { ...next, lobby: { ...kept, ...(storyteller ? { storyteller } : {}) } };
 }

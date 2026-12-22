@@ -5,6 +5,7 @@ import {
 	parseReportGamePath,
 	parseReportIdPath,
 	parseReportScriptPath,
+	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
 	REPORTS_API,
 	type CreatedReport,
@@ -27,7 +28,8 @@ export interface ReportsEnv extends AccountEnv, AdminsEnv {
 
 /**
  * The list as `reader` may see it: admins everything; any other signed-in account the reports
- * sent from an account, without what they were sent with unless they sent them. Account ids
+ * sent from an account (but no private kinds, `PRIVATE_REPORT_KINDS`), without what they were
+ * sent with unless they sent them. Account ids
  * stay here: the reader gets the sender's username and whether it was them.
  */
 async function reportList(
@@ -38,6 +40,8 @@ async function reportList(
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
 	for (const { userId, ...report } of await box.list(!reader.admin, true, true)) {
+		const own = userId !== undefined && userId === reader.userId;
+		if (!reader.admin && !own && PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
 			if (!names.has(userId)) {
 				names.set(userId, (await userStub(env, userId).profile())?.username ?? undefined);
@@ -45,7 +49,7 @@ async function reportList(
 			report.fromAccount = true;
 			const name = names.get(userId);
 			if (name) report.reporter = name;
-			if (userId === reader.userId) report.mine = true;
+			if (own) report.mine = true;
 		}
 		// Their own reports' details only where sign-in can be trusted (not on other previews).
 		if (!reader.admin && !(report.mine && reader.ownTrusted)) {

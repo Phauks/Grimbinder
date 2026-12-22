@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toDayOne } from './execution.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { dealToEveryone } from './deal.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 /**
  * Werewolf shows a dead player's card to everyone (Trevor, 2026-12-17: "after a character dies,
@@ -32,7 +33,7 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
-	await pickNumber(page, 'Players', 6);
+	await setPlayers(page, 6);
 	for (const name of [
 		'Werewolf',
 		'Add another Werewolf',
@@ -42,14 +43,9 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 		'Add another Villager'
 	])
 		await page.getByRole('button', { name, exact: true }).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	await dealToEveryone(page);
 	await page.goto(`${board}/room`);
 	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');

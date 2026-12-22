@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameRuleset, startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
@@ -7,7 +7,7 @@
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
 	import SeatNoteMark from '#lib/ui/seating/SeatNoteMark.svelte';
 	import { seatMessages } from '#lib/ui/seating/seat-messages.ts';
-	import { defaultAlignment, type Character } from '#lib/core/data/index.ts';
+	import { type Character } from '#lib/core/data/index.ts';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import type { ReminderId, Seat } from '#lib/core/model/index.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
@@ -122,7 +122,7 @@
 	// The player's alignment is not the one their character type starts with (a good Minion,
 	// an evil Townsfolk): said in the label. The token stays upright and shows it by its icon's
 	// colour (Trevor, 2026-10-18: "don't flip token, just change the color").
-	const startsAs = $derived(character ? defaultAlignment(character.type) : undefined);
+	const startsAs = $derived(character ? startsOn(character) : undefined);
 	const shifted = $derived(
 		startsAs !== undefined && seat.alignment !== undefined && seat.alignment !== startsAs
 	);
@@ -261,6 +261,9 @@
 {/snippet}
 
 {#snippet marks()}
+	<!-- In a private talk with the Storyteller now (Trevor, 2026-12-22). -->
+	{#if gameCall?.talkingSeats.includes(seat.seatId)}<span class="talking" data-testid="seat-talking"
+		></span>{/if}
 	<!-- Corner marks sit in fixed places, so one appearing never moves anything (Trevor,
 	     2026-10-28: nominations top left, the issue warning top middle, the avatar top right). -->
 	<!-- A tap says what is wrong (SeatIssuesSheet, Trevor 2026-11-15). -->
@@ -377,6 +380,14 @@
 	/* The browser must not take a held finger for a pan, or the drag would be cancelled. */
 	.seat[data-hold-moves] {
 		touch-action: none;
+	}
+	/* The call's green ring, a little outside the seat's own frame. */
+	.talking {
+		position: absolute;
+		inset: calc(-0.35 * var(--u));
+		border: calc(0.25 * var(--u)) solid var(--call-speaking);
+		border-radius: 50%;
+		pointer-events: none;
 	}
 	.mark {
 		--mark: max(1.125 * var(--u), calc(var(--size) * 0.3));

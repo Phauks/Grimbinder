@@ -3,16 +3,17 @@
  * file's own game, or its parts laid over the game it is for. The Game designer runs the file
  * being written, and Publish the one about to go to the Workshop, so both give one answer.
  */
-import type { GameData, Script } from '#lib/core/data/index.ts';
+import type { CharacterId, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
 	gameFileRuleset,
+	gameScriptJson,
 	type GameFile,
 	type GameMode,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
-import { playingGame, testsContext } from './context.ts';
+import { playingGame, scriptContext, testsContext } from './context.ts';
 import type { ItemTestsFile, TestScript } from './format.ts';
 import { runTestsFile, type ItemTestContext, type TestResult } from './run.ts';
 
@@ -31,12 +32,18 @@ export function testedFile(built: GameMode | SpecialRule | GameFile): TestedFile
 	return { name: built.name, ...(game ? { game } : {}), built };
 }
 
-/** What a test plays on: the script it names, with the file's game laid over it. */
+/**
+ * What a test plays on: the script it names, with the file's game laid over it. In a game with
+ * characters of its own, a test may name one of the game's scripts, and one that names none
+ * plays a script with every character the game holds.
+ */
 export function fileContext(
 	file: TestedFile,
 	script: TestScript | undefined,
 	data: GameData
 ): ItemTestContext {
+	const own = ownScript(file.built, script);
+	if (own) return scriptContext(own, data);
 	// A test that names no script plays an empty one of the file's game.
 	const empty: Script = {
 		meta: {
@@ -48,6 +55,20 @@ export function fileContext(
 	const loaded = testsContext(script, data, empty);
 	const game = gamePlayed(file.built, loaded.script);
 	return game ? playingGame(loaded, game) : loaded;
+}
+
+/** The game's own script a test plays, in TPI's format; none when it plays another. */
+function ownScript(
+	built: TestedFile['built'],
+	script: TestScript | undefined
+): unknown[] | undefined {
+	if (built?.kind !== 'game' || !built.characters?.length) return undefined;
+	const ids = built.characters.map((c) => c.id as CharacterId);
+	const played =
+		script === undefined
+			? { id: 'all', name: built.name, characters: ids }
+			: built.scripts?.find((s) => s.id === script);
+	return played && gameScriptJson(built, played);
 }
 
 /** Every test of `tests`, on the file's game. */

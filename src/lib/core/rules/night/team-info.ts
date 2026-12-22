@@ -7,7 +7,8 @@
  * Clocktower is the night sheet's own `minioninfo` and `demoninfo`, so those keep TPI's place on
  * the sheet and their own text. Another game's step goes where Minion info would.
  */
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	shownGroups,
 	startingAlignment,
@@ -33,24 +34,26 @@ export const teamInfoId = (type: string): string => `${type}info`;
 
 /**
  * Clocktower's own words for its two steps (one sentence per thing to do, each card on its own
- * line: Trevor, 2026-11-06), which no generated text replaces.
+ * line: Trevor, 2026-11-06), which no generated text replaces; the types are the game's to name.
  */
 const OWN_TEXT: Readonly<Record<string, Pick<TeamInfoStep, 'name' | 'first' | 'other'>>> = {
 	minioninfo: {
-		name: 'Minion info',
-		first: 'Wake the Minions together. Show them the Demon. Show them the other Minions.',
-		other: 'Wake the Minions together. Show them the Demon. Show them the other Minions.'
+		name: '{minion_one} info',
+		first:
+			'Wake the {minion_many} together. Show them the {demon_one}. Show them the other {minion_many}.',
+		other:
+			'Wake the {minion_many} together. Show them the {demon_one}. Show them the other {minion_many}.'
 	},
 	demoninfo: {
-		name: 'Demon info',
+		name: '{demon_one} info',
 		first:
-			'Wake the Demon. Show them their Minions. Show them 3 good characters not in play as bluffs.',
-		other: 'Wake the Demon. Show them their Minions.'
+			'Wake the {demon_one}. Show them their {minion_many}. Show them 3 good characters not in play as bluffs.',
+		other: 'Wake the {demon_one}. Show them their {minion_many}.'
 	}
 };
 
 /** The game's team info steps, in its type order; none in a game where no team learns itself. */
-export function teamInfoSteps(ruleset: Ruleset = BOTC): TeamInfoStep[] {
+export function teamInfoSteps(ruleset: Ruleset = MAIN_GAME): TeamInfoStep[] {
 	const informed = new Set(ruleset.alignments.filter((a) => a.informed).map((a) => a.id));
 	return shownGroups(ruleset).flatMap(({ type, members }) => {
 		const alignment = startingAlignment(ruleset, type);
@@ -59,19 +62,22 @@ export function teamInfoSteps(ruleset: Ruleset = BOTC): TeamInfoStep[] {
 		const id = teamInfoId(type);
 		const word = typeWord(ruleset, type);
 		const text = `Wake the ${word.many} together. Show them who is on their team.`;
+		const own = OWN_TEXT[id] ?? { name: `${word.one} info`, first: text, other: text };
 		return [
 			{
 				id,
 				types: members,
 				alignment,
-				...(OWN_TEXT[id] ?? { name: `${word.one} info`, first: text, other: text })
+				name: inTypeWords(own.name, ruleset),
+				first: inTypeWords(own.first, ruleset),
+				other: inTypeWords(own.other, ruleset)
 			}
 		];
 	});
 }
 
-/** Clocktower's two steps, Minion info then Demon info. */
-export const CLOCKTOWER_TEAM_INFO: readonly TeamInfoStep[] = teamInfoSteps(BOTC);
+/** The main game's own steps: Clocktower's Minion info, then Demon info. */
+export const MAIN_TEAM_INFO: readonly TeamInfoStep[] = teamInfoSteps(MAIN_GAME);
 
 /** One of the game's team info steps, by id. */
 export function teamInfoStep(steps: readonly TeamInfoStep[], id: string): TeamInfoStep | undefined {

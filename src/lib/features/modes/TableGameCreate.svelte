@@ -11,12 +11,18 @@
 	 */
 	interface Props {
 		game: TableGame;
+		/** New game's Keep seats: off, its setup starts with no players. */
+		keepSeats: boolean;
+		/** Chosen in the Room with people in it: each plays on their own device. */
+		ownDevices?: boolean;
 	}
 
-	let { game }: Props = $props();
+	let { game, keepSeats, ownDevices = false }: Props = $props();
 
 	async function create() {
 		await game.clear?.();
+		if (!keepSeats) (await game.seats?.())?.forgetPlayers();
+		if (ownDevices) await game.onOwnDevices?.();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- screen() resolves it
 		await goto(game.screen());
 	}

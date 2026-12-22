@@ -16,17 +16,19 @@ export interface Bundle extends BundleFile {
 	item?: string;
 }
 
-const KEY = 'grim-games:bundles:v1';
+export const BUNDLES_KEY = 'grim-games:bundles:v1';
+
+/** One as this device or the account keeps it, or undefined when it doesn't read. */
+export function parseBundle(raw: unknown): Bundle | undefined {
+	const got = readBundleFile(raw);
+	if (!got.ok) return undefined;
+	const { item } = raw as { item?: unknown };
+	return { ...got.file, ...(typeof item === 'string' ? { item } : {}) };
+}
 
 function read(): Bundle[] {
-	const stored = readStored(KEY);
-	if (!Array.isArray(stored)) return [];
-	return stored.flatMap((raw: unknown) => {
-		const got = readBundleFile(raw);
-		if (!got.ok) return [];
-		const { item } = raw as { item?: unknown };
-		return [{ ...got.file, ...(typeof item === 'string' ? { item } : {}) }];
-	});
+	const stored = readStored(BUNDLES_KEY);
+	return Array.isArray(stored) ? stored.flatMap((raw: unknown) => parseBundle(raw) ?? []) : [];
 }
 
 const byName = (a: Bundle, b: Bundle) => a.name.localeCompare(b.name);
@@ -79,6 +81,11 @@ class Bundles {
 		this.#write(this.list.filter((bundle) => bundle.id !== id));
 	}
 
+	/** Shows the account's collections (library-items-sync.svelte.ts). */
+	show(list: Bundle[]): void {
+		this.#write([...list].sort(byName));
+	}
+
 	#change(id: string, change: (bundle: Bundle) => Bundle): void {
 		const bundle = this.get(id);
 		if (bundle && bundle.item === undefined) this.#put(change(bundle));
@@ -91,7 +98,7 @@ class Bundles {
 	#write(next: Bundle[]): void {
 		this.list = next;
 		// Storage blocked: they stay for this visit only.
-		writeStored(KEY, next.length ? next : undefined);
+		writeStored(BUNDLES_KEY, next.length ? next : undefined);
 	}
 }
 

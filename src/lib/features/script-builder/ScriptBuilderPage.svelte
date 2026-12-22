@@ -44,7 +44,7 @@
 	import ShareControl from '#lib/features/scripts/ShareControl.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import AddScript from '#lib/features/scripts/AddScript.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
@@ -78,7 +78,7 @@
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 	import ScriptCheck from './ScriptCheck.svelte';
 	import ScriptDetails from './ScriptDetails.svelte';
-	import { chosenHomebrew, isEmptyDraft, isTeensyville } from './draft.ts';
+	import { chosenHomebrew, draftRules, isEmptyDraft, isTeensyville, metaRules } from './draft.ts';
 	import { replaceBuilt } from './replace-saved.svelte.ts';
 	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
 	import {
@@ -194,7 +194,7 @@
 	});
 
 	const d = $derived(draft.current);
-	let adder = $state<AddScript>();
+	let adder = $state<ImportBox>();
 	/**
 	 * The game the script is built for (Trevor, 2026-12-18: "choose the game it is built for"):
 	 * its characters, types and words are the builder's, and its game modes and usual script
@@ -225,7 +225,9 @@
 						author: d.author,
 						version: d.scriptVersion,
 						description: d.description,
-						game
+						fonts: d.fonts,
+						game,
+						rules: metaRules(d)
 					},
 					data,
 					chosenHomebrew(d)
@@ -405,7 +407,7 @@
 	}
 
 	/**
-	 * A script added with Add script is a base to build from (Trevor, 2026-10-18): it fills
+	 * A script added with Import is a base to build from (Trevor, 2026-10-18): it fills
 	 * the builder, and is saved only when the builder saves it.
 	 */
 	function useAsBase(script: LoadedScript, source: ScriptSource) {
@@ -431,9 +433,11 @@
 			author: script.meta.author ?? '',
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
 			...(script.meta.description ? { description: script.meta.description } : {}),
+			...(script.meta.fonts ? { fonts: script.meta.fonts } : {}),
 			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
 				? { mode: TEENSYVILLE.id }
 				: {}),
+			...draftRules(script.meta),
 			ids: script.characters.map((c) => c.id),
 			homebrew: entries,
 			// Credits aren't part of a script; keep the ones this device already knows.
@@ -449,7 +453,7 @@
 <Page title={t('script-builder.heading')}>
 	{#snippet actions()}
 		<!-- Drawn by ⋯; drops still add a script anywhere on the page. -->
-		<AddScript bind:this={adder} face="none" onloaded={useAsBase} />
+		<ImportBox bind:this={adder} face="none" onloaded={useAsBase} />
 		<BuilderTools
 			save={{
 				ready: !!built,
@@ -473,7 +477,7 @@
 			more={[
 				{
 					value: 'add-script',
-					label: t('scripts.picker.add'),
+					label: t('scripts.import.title'),
 					icon: 'add',
 					onSelect: () => adder?.open()
 				},
@@ -497,7 +501,7 @@
 
 	{#snippet side()}
 		<ErrorBoundary area="script-builder">
-			<ScriptDetails {expected} onGame={gameChosen} />
+			<ScriptDetails {expected} onGame={gameChosen} characters={built?.characters ?? []} />
 
 			<div class="source">
 				<Select

@@ -2,7 +2,7 @@
  * The reducers for today's log, marks and tallies, the Storyteller's night records, and the start
  * of a day, one for each event type (`reducer.ts` looks them up).
  */
-import { startDay } from '#lib/core/engine/day-start.ts';
+import { reopenDay, startDay } from '#lib/core/engine/day-start.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
 import type { DayTallyLog, Game } from '#lib/core/model/index.ts';
@@ -43,6 +43,7 @@ export const DAY_REDUCERS: Reducers<
 	| 'StorytellerPairSet'
 	| 'StorytellerVisitSet'
 	| 'DayStarted'
+	| 'DayReopened'
 > = {
 	DayEntryAdded(game, event) {
 		if (game.today.entries.some((e) => e.entryId === event.entry.entryId)) return game;
@@ -99,5 +100,8 @@ export const DAY_REDUCERS: Reducers<
 	},
 	DayStarted(game, event) {
 		return startDay(game, event.at);
+	},
+	DayReopened(game, event) {
+		return reopenDay(game, event.days);
 	}
 };

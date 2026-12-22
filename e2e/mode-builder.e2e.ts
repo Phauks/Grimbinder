@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openModesAndRules } from './new-game.ts';
+import { openModesAndRules, pickOption } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 
 // The Mode builder in Prepare (Trevor, 2026-10-31: an interactive mode creator built from the
@@ -31,7 +31,7 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	await deaths.getByRole('checkbox', { includeHidden: true }).check({ force: true });
 	await expect(deaths).not.toHaveAttribute('data-off');
 
-	// The checker Add mode uses lists what is missing, always in view, with where it is.
+	// The checker Import uses lists what is missing, always in view, with where it is.
 	const problems = page.getByTestId('mode-builder-problems');
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
@@ -314,7 +314,7 @@ test('writes and runs the game’s own tests, and How it plays marks where one f
 	await tests.scrollIntoViewIfNeeded();
 	await expect(tests.getByTestId('tests-status')).toHaveText('None');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();
-	await expect(tests.getByTestId('tests-checks')).toContainText('script.game is "werewolf"');
+	await expect(tests.getByTestId('tests-checks')).toContainText('The game is Werewolf');
 	await tests.getByTestId('tests-run').tap();
 	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
 
@@ -358,4 +358,72 @@ test('writes and runs the game’s own tests, and How it plays marks where one f
 		'Fails at Day vote: Two deaths still need four'
 	);
 	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-failed', 'true');
+});
+
+// Add a player, Add a step and Add a check (M100; Trevor picked A, 2026-12-18): a whole test
+// without the file, each line tapped to change it.
+test('builds a test from players, steps and checks', async ({ page }) => {
+	const builder = await designWerewolf(page);
+	const tests = builder.getByTestId('designer-tests');
+	await tests.getByRole('button', { name: 'Add a test' }).tap();
+	await expect(tests.getByRole('button', { name: 'Add a step' })).toBeDisabled();
+
+	// The picker stays open: a tap for each player.
+	await tests.getByRole('button', { name: 'Add a player' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Add a player' });
+	await picker.locator('[data-character-id="werewolf"]').tap();
+	await expect(picker.locator('[data-character-id="werewolf"]')).toContainText('1 in the test');
+	for (const count of [1, 2, 3, 4]) {
+		await picker.locator('[data-character-id="villager"]').tap();
+		await expect(picker.locator('[data-character-id="villager"]')).toContainText(
+			`${count} in the test`
+		);
+	}
+	await picker.getByRole('button', { name: 'Close' }).tap();
+	await expect(tests.locator('.players').getByRole('listitem')).toHaveCount(5);
+
+	// A step goes before the check already there; the form asks for what its step needs.
+	const entry = page.getByTestId('test-entry');
+	await tests.getByRole('button', { name: 'Add a step' }).tap();
+	await pickOption(page, entry.getByTestId('test-entry-form'), 'A player is executed');
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(tests).toContainText('Ana is executed');
+
+	await tests.getByRole('button', { name: 'Add a check' }).tap();
+	await pickOption(page, entry.getByTestId('test-entry-form'), 'A team wins');
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Werewolves');
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	const checks = tests.getByTestId('tests-checks').getByRole('listitem');
+	await expect(checks).toHaveText(['The game is Werewolf', 'Game over, Werewolves win']);
+	await tests.getByTestId('tests-run').tap();
+	await expect(checks.nth(1)).toContainText('Got: Game over, Villagers win');
+
+	// Tapped, the check opens to be put right.
+	await checks.nth(1).getByRole('button').tap();
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Villagers');
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	await tests.getByTestId('tests-run').tap();
+	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
+
+	// Ana is named by the step, so she stays; Ben can go.
+	const players = tests.locator('.players').getByRole('button');
+	await players.first().tap();
+	const ana = page.getByRole('dialog', { name: 'Ana' });
+	await expect(ana.getByRole('button', { name: 'A step or check names Ana' })).toBeDisabled();
+	await ana.getByRole('button', { name: 'Close' }).tap();
+	await players.nth(1).tap();
+	await page.getByRole('dialog', { name: 'Ben' }).getByRole('button', { name: 'Remove Ben' }).tap();
+	await expect(players).toHaveCount(4);
+
+	await tests.getByRole('button', { name: 'Edit test' }).tap();
+	await page.getByTestId('test-details').getByLabel('Name').fill('A lynch ends it');
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(tests.getByTestId('tests-pick')).toContainText('A lynch ends it');
+	await tests.getByRole('button', { name: 'Edit test' }).tap();
+	await page.getByRole('button', { name: 'Delete test' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Delete test' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(tests.getByTestId('tests-status')).toHaveText('None');
 });

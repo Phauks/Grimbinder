@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { scriptLogo, type LoadedScript } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { hasNights } from '#lib/core/data/ruleset/round-names.ts';
 	import { isRuleType } from '#lib/core/data/ruleset/ports.ts';
 	import type { PublicRule } from '#lib/core/sync/public-projection.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -84,7 +85,9 @@
 	const backRules = $derived(back.rules ? rules : []);
 	const logo = $derived(front.logo ? scriptLogo(script) : undefined);
 	const nights = $derived(
-		data ? (['first', 'other'] as const).map((n) => playerNight(script, data, n)) : []
+		data && hasNights(rulesetOf(script))
+			? (['first', 'other'] as const).map((n) => playerNight(script, data, n))
+			: []
 	);
 	/** The printable area: the paper less a margin each side. */
 	const paper = $derived(PAPER_MM[settings.pageSize]);
@@ -250,7 +253,7 @@
 							</div>
 							{@render qrSlot(back.qr)}
 						</header>
-						{#if back.night}<PlayerNightOrder {nights} flat />{/if}
+						{#if back.night && nights.length > 0}<PlayerNightOrder {nights} flat />{/if}
 						{#if backCharacters.length || backJinxes || backRules.length}
 							<ScriptSheet
 								characters={backCharacters}
@@ -277,6 +280,8 @@
 		--on-surface: var(--print-ink);
 		--on-surface-muted: var(--print-muted);
 		--heading: var(--print-ink);
+		--accent: var(--print-accent);
+		--on-accent: var(--print-paper);
 		--border: var(--print-rule);
 		background: var(--print-paper);
 		color: var(--print-ink);

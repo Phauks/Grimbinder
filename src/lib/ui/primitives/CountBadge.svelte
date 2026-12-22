@@ -61,7 +61,7 @@
 	.count-badge[data-plain] {
 		background: none;
 		color: var(--on-surface-muted);
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.count-badge[data-warn] {
 		background: var(--accent);

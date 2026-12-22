@@ -19,6 +19,14 @@ import {
 	type GameTally,
 	type ScriptRating
 } from '../src/lib/core/feedback/index.ts';
+import type {
+	AppCount,
+	AppCounts,
+	CountPeriod
+} from '../src/lib/features/errors/counts-protocol.ts';
+import { addCount, createCounts, dropOldCounts, readCounts } from './app-counts.ts';
+import { readFile, writeFile } from './copies/files.ts';
+import { addRows, rowsOf, type Row } from './copies/rows.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface GameLedgerEnv {
@@ -35,8 +43,11 @@ export interface GameLedgerApi {
 	opened(room: LedgerRoom): Promise<void>;
 	record(game: LedgerGame): Promise<void>;
 	list(since?: number): Promise<GameHistory>;
+	dropBefore(before: number): Promise<void>;
 	rateGame(gameId: string, scriptId: string, tally: GameTally, now: number): Promise<void>;
 	scriptRating(scriptId: string): Promise<ScriptRating>;
+	count(count: AppCount, now: number): Promise<void>;
+	counts(days: CountPeriod, now: number): Promise<AppCounts>;
 }
 
 /** The longest a script name kept here may be. */
@@ -57,12 +68,16 @@ interface GameRow extends Record<string, SqlStorageValue> {
 	reason: string | null;
 }
 
+type LedgerCopy = Record<'game' | 'room' | 'script_rating', Row[]>;
+
 export class GameLedger extends DurableObject implements GameLedgerApi {
 	private readonly sql: SqlStorage;
+	private readonly copies: R2Bucket;
 
-	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
+	constructor(ctx: DurableObjectState, env: Cloudflare.Env & { COPIES: R2Bucket }) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.copies = env.COPIES;
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS game (
 				id TEXT PRIMARY KEY,
@@ -93,6 +108,7 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 			);
 			CREATE INDEX IF NOT EXISTS script_rating_script ON script_rating (script);
 		`);
+		createCounts(this.sql);
 	}
 
 	async opened(room: LedgerRoom): Promise<void> {
@@ -141,6 +157,12 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 		return { games, rooms };
 	}
 
+	/** Deletes games that ended and rooms that opened before `before` (worker/time-limits.ts). */
+	async dropBefore(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM game WHERE ended < ?', before);
+		this.sql.exec('DELETE FROM room WHERE opened < ?', before);
+	}
+
 	/**
 	 * A game's part of its script's public rating (Trevor, 2026-11-16): numbers only, keyed by
 	 * a hash of the script's name and author. A game sent again replaces its own part.
@@ -170,6 +192,50 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 				return tally ? [tally] : [];
 			});
 		return combineTallies(tallies);
+	}
+
+	/** Adds one to an anonymous count (app-counts.ts). */
+	async count(count: AppCount, now: number): Promise<void> {
+		addCount(this.sql, count, now);
+	}
+
+	async counts(days: CountPeriod, now: number): Promise<AppCounts> {
+		dropOldCounts(this.sql, now);
+		return readCounts(this.sql, days, now);
+	}
+
+	async gameIds(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM game')
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** Writes the history's part of a nightly copy (worker/copies/), and says which games. */
+	async saveCopy(path: string): Promise<string[]> {
+		const copy: LedgerCopy = {
+			game: rowsOf(this.sql, 'game'),
+			room: rowsOf(this.sql, 'room'),
+			script_rating: rowsOf(this.sql, 'script_rating')
+		};
+		await writeFile(this.copies, path, copy);
+		return copy.game.map((row) => String(row.id));
+	}
+
+	/** Puts back every game, room and rating of a copy that is gone; how many games. */
+	async putBack(path: string): Promise<number> {
+		const copy = await readFile<LedgerCopy>(this.copies, path);
+		if (!copy) return 0;
+		// A room has no key of its own, so one already here is told by all it says.
+		const said = (row: Row) => `${row.site} ${row.room} ${row.opened}`;
+		const here = new Set(rowsOf(this.sql, 'room').map(said));
+		addRows(
+			this.sql,
+			'room',
+			copy.room.filter((row) => !here.has(said(row)))
+		);
+		addRows(this.sql, 'script_rating', copy.script_rating);
+		return addRows(this.sql, 'game', copy.game);
 	}
 }
 

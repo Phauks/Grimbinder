@@ -15,6 +15,7 @@ import {
 	setPhase,
 	setRoomCap,
 	setRoomCount,
+	silenced,
 	STORYTELLER,
 	switchCall,
 	hasMedia,
@@ -409,5 +410,24 @@ describe('a game whose dead are silent', () => {
 		expect(heard(silent, STORYTELLER, 'bob')).toBe(true);
 		expect(heard(silent, 'bob', 'ann')).toBe(true);
 		expect(heard(newVoiceState(), 'ann', 'bob')).toBe(true);
+	});
+});
+
+// A player a reminder keeps from speaking for a day (Ultimate Werewolf's Enchantress).
+describe('a seat silenced for the day', () => {
+	const seated: VoiceMember[] = members.map((m) =>
+		m.memberId === 'bob' ? { ...m, seatId: 's2' } : m
+	);
+	const silent: VoiceState = { ...newVoiceState(), silentSeats: ['s2'] };
+
+	it('lets only the Storyteller hear them by day, and says nothing of it to phones', () => {
+		expect(receives(silent, seated, 'ann', 'bob', 'audio')).toBe(false);
+		expect(receives(silent, seated, STORYTELLER, 'bob', 'audio')).toBe(true);
+		expect(receives(silent, seated, 'bob', 'ann', 'audio')).toBe(true);
+		expect(JSON.stringify(voiceView(silent, seated, 'ann'))).not.toContain('s2');
+	});
+
+	it('is not in force at night, when the silence was given', () => {
+		expect(silenced({ ...silent, phase: 'night' }, seated, 'bob')).toBe(false);
 	});
 });

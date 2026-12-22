@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseVoiceMessage, storytellerOnly } from './room-voice-protocol.ts';
+import { FULL_OFFER, parseVoiceMessage, storytellerOnly } from './room-voice-protocol.ts';
+import { messageFits } from './room.ts';
 import { DEFAULT_COMMUNICATION } from './room-voice.ts';
 
 describe('voice protocol: chat channels', () => {
@@ -21,22 +22,23 @@ describe('voice protocol: chat channels', () => {
 });
 
 describe('voice protocol: transcription', () => {
-	it("reads the Storyteller's switch with cleaned names", () => {
-		expect(
-			parseVoiceMessage({ type: 'voice-transcribe', on: true, words: [' Imp ', 'Imp', 3, 'Chef'] })
-		).toEqual({ type: 'voice-transcribe', on: true, words: ['Imp', 'Chef'] });
-		expect(parseVoiceMessage({ type: 'voice-transcribe', on: false })).toEqual({
-			type: 'voice-transcribe',
-			on: false
+	it("reads the game's names cleaned, from the Storyteller alone", () => {
+		const words = parseVoiceMessage({
+			type: 'voice-caption-words',
+			words: [' Imp ', 'Imp', 3, 'Chef']
 		});
-		expect(parseVoiceMessage({ type: 'voice-transcribe', on: 'yes' })).toBeNull();
+		expect(words).toEqual({ type: 'voice-caption-words', words: ['Imp', 'Chef'] });
+		expect(storytellerOnly(words!)).toBe(true);
+		expect(parseVoiceMessage({ type: 'voice-caption-words' })).toBeNull();
 	});
 
-	it('lets anyone opt in for their own voice, but only the Storyteller turn it on', () => {
-		const me = parseVoiceMessage({ type: 'voice-transcribe-me', on: true });
-		expect(me).toEqual({ type: 'voice-transcribe-me', on: true });
-		expect(storytellerOnly(me!)).toBe(false);
-		expect(storytellerOnly(parseVoiceMessage({ type: 'voice-transcribe', on: true })!)).toBe(true);
+	it('lets anyone read captions, and caption their own voice', () => {
+		for (const type of ['voice-captions', 'voice-transcribe-me']) {
+			const message = parseVoiceMessage({ type, on: true });
+			expect(message).toEqual({ type, on: true });
+			expect(storytellerOnly(message!)).toBe(false);
+			expect(parseVoiceMessage({ type, on: 'yes' })).toBeNull();
+		}
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
@@ -120,6 +122,17 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 			rules
 		});
 	});
+
+	it('carries the seats that may not speak, and drops anything that is no seat', () => {
+		const rules = DEFAULT_COMMUNICATION;
+		expect(
+			parseVoiceMessage({ type: 'voice-communication', rules, silentSeats: ['s1', 7, ''] })
+		).toEqual({ type: 'voice-communication', rules, silentSeats: ['s1'] });
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, silentSeats: 's1' })).toEqual({
+			type: 'voice-communication',
+			rules
+		});
+	});
 });
 
 describe('voice protocol: a mirrored camera', () => {
@@ -160,5 +173,25 @@ describe('voice protocol: your own camera and microphone', () => {
 			expect(storytellerOnly(off!)).toBe(false);
 			expect(parseVoiceMessage({ type })).toBeNull();
 		}
+	});
+});
+
+describe('how long a call description may be', () => {
+	const sdp = (length: number) => 'v'.repeat(length);
+
+	it('takes the answer to the longest offer a device answers, but no such offer to join', () => {
+		expect(parseVoiceMessage({ type: 'voice-answer', sdp: sdp(FULL_OFFER) })).not.toBeNull();
+		const tracks = [{ mid: '0', name: 'mic', kind: 'audio' }];
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: sdp(FULL_OFFER), tracks })).toBeNull();
+	});
+
+	it('gets through the room from a phone, line endings and all', () => {
+		const answer = JSON.stringify({
+			type: 'voice-answer',
+			sdp: 'a=rtpmap:96 VP8/90000\r\n'.repeat(Math.ceil(FULL_OFFER / 23))
+		});
+		expect(messageFits(answer.length, 'voice-answer', false)).toBe(true);
+		expect(messageFits(answer.length, 'voice-answer', true)).toBe(true);
+		expect(messageFits(answer.length, 'message', false)).toBe(false);
 	});
 });

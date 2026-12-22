@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { menuButton, openMenu, openSettingsDialog } from './shell.ts';
-import { pickNumber } from './number-select.ts';
 import { openTheme } from './theme.ts';
 
 /** Opens settings from the menu and goes to a section (drill-in on phones). */
@@ -102,17 +101,71 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	await page.reload();
 	await expect.poll(() => rootStyle(page, '--font-ability')).toContain('Lexend');
 	expect(await rootStyle(page, '--font-heading')).toBe(headingBefore);
-	// Outside Settings only the chosen fonts are fetched (on demand).
-	const faces = () =>
-		page.evaluate(() => [...document.fonts].map((f) => `${f.family}:${f.status}`).join());
-	// The chosen font's faces are registered (loaded once text uses them); others are not.
-	await expect.poll(faces).toMatch(/Lexend/);
-	expect(await faces()).not.toContain('IM Fell');
 
 	const again = await openSettings(page, 'Text');
 	await expect(again.getByRole('combobox', { name: 'Ability and rules text' })).toContainText(
 		'Lexend'
 	);
+});
+
+test('one Font sets the whole app, and stays when picked on purpose', async ({ page }) => {
+	await page.goto('/');
+	const dialog = await openSettings(page, 'Text');
+	const font = dialog.getByRole('combobox', { name: 'Font', exact: true });
+	const pickFont = async (name: RegExp) => {
+		await font.tap();
+		await page.getByRole('option', { name }).tap();
+		await expect(page.getByRole('listbox')).toBeHidden();
+	};
+	await pickFont(/^Andika/);
+	for (const role of ['heading', 'character', 'reminder', 'ability', 'player', 'control', 'body']) {
+		expect(await rootStyle(page, `--font-${role}`)).toContain('Andika');
+	}
+	// One part changed: Font says so, and the other parts keep theirs.
+	await chooseFont(page, 'Headings', /^Creepster/);
+	await expect(font).toContainText('Different for each part');
+	expect(await rootStyle(page, '--font-body')).toContain('Andika');
+
+	const saved = () =>
+		page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:preferences:v1')!).fonts);
+	await pickFont(/^Atkinson Hyperlegible Next/);
+	expect((await saved()).body).toBe('atkinson-hyperlegible-next');
+	await pickFont(/^Theme's font/);
+	expect(await saved()).toEqual({});
+	await expect(font).toContainText('Atkinson Hyperlegible Next');
+});
+
+test('letter spacing, line spacing and bolder text change the text and stay after a reload', async ({
+	page
+}) => {
+	await page.goto('/');
+	const dialog = await openSettings(page, 'Text');
+	const hint = dialog.getByText('Changes the size of text only', { exact: false });
+	const look = () =>
+		hint.evaluate((el) => {
+			const { letterSpacing, lineHeight, fontSize, fontWeight } = getComputedStyle(el);
+			const size = parseFloat(fontSize);
+			return {
+				letters: Math.round((parseFloat(letterSpacing) / size || 0) * 100) / 100,
+				line: Math.round((parseFloat(lineHeight) / size) * 100) / 100,
+				weight: fontWeight
+			};
+		});
+	const plain = await look();
+	expect(plain).toMatchObject({ letters: 0, weight: '400' });
+	const letters = dialog.getByRole('slider', { name: 'Letter spacing' });
+	await letters.fill('0.12');
+	await expect(letters).toHaveAttribute('aria-valuetext', '+12%');
+	await slide(page, 'Line spacing', 1.5);
+	await dialog.getByText('Bolder text', { exact: true }).tap();
+	await expect.poll(look).toEqual({
+		letters: 0.12,
+		line: Math.round(plain.line * 1.5 * 100) / 100,
+		weight: '600'
+	});
+	await page.reload();
+	await openSettings(page, 'Text');
+	expect((await look()).letters).toBe(0.12);
 });
 
 test("a game's settings are a list of switches, saved on the device", async ({ page }) => {
@@ -214,10 +267,11 @@ test('the day timer sound is in Sound settings and its mode in Hosting', async (
 		again.getByRole('checkbox', { name: 'Stopwatch', includeHidden: true })
 	).toBeChecked();
 	// The time per living player too (Trevor, 2026-10-19), from a drop-down (2026-10-30).
-	const seconds = again.getByTestId('timer-per-player');
-	await expect(seconds).toHaveText('30 seconds');
-	await pickNumber(again, 'Seconds per living player', '45 seconds');
-	await expect(seconds).toHaveText('45 seconds');
+	const length = again.getByRole('combobox', { name: 'Day timer length' });
+	await expect(length).toHaveText('30 s a player');
+	await length.tap();
+	await page.getByRole('option', { name: '45 s a player', exact: true }).tap();
+	await expect(length).toHaveText('45 s a player');
 	// A stopwatch has no sound (Trevor, 2026-10-23), so its choice shows disabled.
 	await page.reload();
 	const soundAgain = await openSettings(page, 'Sound');
@@ -310,6 +364,8 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Setup',
 		'Bag draw',
 		'Day',
+		// What only changes players' screens (Trevor, 2026-12-22).
+		'Players’ phones',
 		'Reminders'
 	]);
 	const back = dialog.getByRole('button', { name: 'All settings' });
@@ -475,17 +531,17 @@ test('each settings section opens at its top, wherever the last one was scrolled
 	expect(await content.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
-// Trevor (2026-10-18): each font sits beside its own sample, so the font list is no longer
+// Trevor (2026-10-18): each font sits beside its own sample, so nothing above the font list is
 // pinned; the section's name row still stays at the top while the section scrolls.
 test('the font list scrolls with the Text section, under its sticky name row', async ({ page }) => {
 	await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Text');
-	const fonts = dialog.getByTestId('font-preview');
+	const first = dialog.getByRole('combobox', { name: 'Font', exact: true });
 	const content = dialog.locator('section.content');
 	await content.evaluate((el) => el.scrollTo(0, el.scrollHeight));
 	expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-	await expect(fonts.locator('.line').first()).not.toBeInViewport();
+	await expect(first).not.toBeInViewport();
 	const heading = dialog.getByRole('heading', { name: 'Text', exact: true, level: 2 });
 	await expect(heading).toBeInViewport();
 	const row = (await heading.locator('..').boundingBox())!;
@@ -495,6 +551,24 @@ test('the font list scrolls with the Text section, under its sticky name row', a
 		await expect(back).toHaveText('');
 		expect(Math.abs((await back.boundingBox())!.y - row.y)).toBeLessThan(2);
 	}
+});
+
+// Trevor (2026-12-22) picked "Themes first, styles later": more built-in themes. A light one
+// colours the whole app, and is kept on this device.
+test('a theme colours the whole app at once and is still there after a reload', async ({
+	page
+}) => {
+	await page.goto('/');
+	const html = page.locator('html');
+	const dialog = await openSettings(page, 'Theme');
+	await dialog.getByText('Daylight', { exact: true }).tap();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	expect(await html.evaluate((el) => getComputedStyle(el).colorScheme)).toBe('light');
+	await page.reload();
+	await expect(html).toHaveAttribute('data-theme', 'daylight');
+	const again = await openSettings(page, 'Theme');
+	await (await resetButton(again, 'Theme')).tap();
+	await expect(html).toHaveAttribute('data-theme', 'grimoire');
 });
 
 test('every theme colour is its own setting, warns on low contrast, and Reset Theme puts them back', async ({

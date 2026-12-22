@@ -1,6 +1,7 @@
 export * from './types.ts';
 export * from './character-type.ts';
-export * from './game-data.ts';
+// Its loader comes with every official character's rules, so what loads the data imports it itself.
+export type { GameData } from './game-data.ts';
 export * from './icons.ts';
 export * from './jinxes.ts';
 export * from './wiki.ts';

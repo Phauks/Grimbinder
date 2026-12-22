@@ -1,14 +1,18 @@
+import { isAmbienceId, parseAmbience } from './ambience.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	isPackSoundId,
 	MAX_SOUND_PACK_CHARS,
+	musicFor,
+	packMusic,
 	packFromRecordings,
 	packMoments,
 	packSoundId,
 	parsePackSoundId,
 	readSoundPack,
 	soundFromFileName,
-	soundPackText
+	soundPackText,
+	soundVariations
 } from './sound-pack.ts';
 import { parseMomentSounds } from './soundboard.ts';
 
@@ -92,6 +96,40 @@ describe('a pack made from recordings', () => {
 		expect(soundFromFileName('time up.wav').moment).toBe('timeUp');
 	});
 
+	// The names in a sound designer's sheet (Trevor, 2026-12-22), each with a number for its take.
+	it.each([
+		['Player_Death_01.wav', 'youDie'],
+		['Player_Vote.wav', 'youVote'],
+		['Lobby_Vote.wav', 'playerVotes'],
+		['Player_EnterChat.wav', 'chatEnter'],
+		['Player_ExitChat.wav', 'chatLeave'],
+		['Player_Victory.wav', 'youWin'],
+		['Player_Defeat.wav', 'youLose'],
+		['Lobby_Death.wav', 'playerDies'],
+		['Lobby_TimerStart_2.wav', 'timerStart'],
+		['Lobby_TimerEnd.wav', 'timeUp'],
+		['Lobby_PlayerJoin.wav', 'playerJoins'],
+		['Lobby_PlayerExit.wav', 'playerLeaves'],
+		['Lobby_GameStart.wav', 'gameStart'],
+		['Lobby_GameEnd.wav', 'gameEnd'],
+		['Lobby_AdminPing.wav', 'townCall'],
+		['Menu_Click.wav', 'button'],
+		['Menu_FriendRequest.wav', 'friendRequest'],
+		['Menu_Notification.wav', 'notification']
+	])('puts %s on %s', (fileName, moment) => {
+		expect(soundFromFileName(fileName).moment).toBe(moment);
+	});
+
+	it('gives a moment every recording that names it, and any other sound itself alone', () => {
+		const read = readSoundPack(pack);
+		if (!read.ok) throw new Error(read.problem);
+		const ids = (id: string, moment: 'dusk' | 'dawn') =>
+			soundVariations(read.pack, id, moment).map((s) => s.id);
+		expect(ids('fog-horn', 'dusk')).toEqual(['fog-horn', 'far-horn']);
+		// Chosen by hand for another moment, it plays as chosen.
+		expect(ids('fog-horn', 'dawn')).toEqual(['fog-horn']);
+	});
+
 	it('gives two files of one name their own ids, and reads back as a pack', () => {
 		const pack = packFromRecordings('mine', 'Mine', [
 			{ fileName: 'bell.ogg', audio: AUDIO },
@@ -99,5 +137,61 @@ describe('a pack made from recordings', () => {
 		]);
 		expect(pack.sounds.map((s) => s.id)).toEqual(['bell', 'bell-2']);
 		expect(readSoundPack(pack)).toEqual({ ok: true, pack });
+	});
+});
+
+// "I'll make a bunch of music themes" (a sound designer's list, 2026-12-22): `Music_` files.
+describe('a pack’s music', () => {
+	const audio = 'data:audio/mpeg;base64,SUQz';
+	const themes = packFromRecordings('themes', 'Themes', [
+		{ fileName: 'Music_Theme_1.mp3', audio },
+		{ fileName: 'Music_Day.mp3', audio },
+		{ fileName: 'Music_Night.mp3', audio },
+		{ fileName: 'Lobby_GameStart.mp3', audio }
+	]);
+
+	it('is read from file names, apart from the moments', () => {
+		expect(themes.sounds.map(({ music, moment }) => music ?? moment)).toEqual([
+			'any',
+			'day',
+			'night',
+			'gameStart'
+		]);
+	});
+
+	it('plays under its own scene first, then what suits either', () => {
+		expect(musicFor(themes, 'night').map((sound) => sound.id)).toEqual([
+			'music-night',
+			'music-theme-1'
+		]);
+		expect(packMusic(themes)).toEqual({
+			day: 'pack:themes:music-day',
+			night: 'pack:themes:music-night'
+		});
+		expect(packMusic({ ...themes, sounds: [themes.sounds[3]] })).toEqual({});
+	});
+
+	it('is read back, and refused with a moment or an unknown scene', () => {
+		const read = readSoundPack(JSON.parse(soundPackText(themes)));
+		expect(read).toEqual({ ok: true, pack: themes });
+		const [theme] = themes.sounds;
+		for (const bad of [
+			{ ...theme, music: 'dusk' },
+			{ ...theme, moment: 'dusk' }
+		])
+			expect(readSoundPack({ ...themes, sounds: [bad] })).toMatchObject({ problem: 'bad-sound' });
+	});
+
+	it('is kept as a scene’s sound while its pack is away', () => {
+		expect(parseAmbience('night', 'pack:themes:music-night')).toBe('pack:themes:music-night');
+		expect(isAmbienceId('pack:themes:music-night')).toBe(true);
+		expect(isAmbienceId('night-somewhere')).toBe(false);
+	});
+
+	it('takes a recording as long as a pack may be', () => {
+		const long = `data:audio/mpeg;base64,${'A'.repeat(MAX_SOUND_PACK_CHARS - 1000)}`;
+		expect(readSoundPack({ ...themes, sounds: [{ ...themes.sounds[0], audio: long }] }).ok).toBe(
+			true
+		);
 	});
 });

@@ -56,7 +56,7 @@
 	const id = $props.id();
 	const unavailable = $derived(account.delivery === 'unavailable');
 	const titles = $derived<Record<Step, string>>({
-		email: t('account.signIn.title'),
+		email: t('account.signIn.orUp'),
 		options: t('account.signIn.welcomeBack'),
 		new: t('account.signIn.createTitle'),
 		code: t('account.signIn.codeTitle'),
@@ -232,6 +232,8 @@
 				onChange={(on) => (accepted = on)}
 				disabled={busy}
 			/>
+			<a href={resolve('/terms')} target="_blank" rel="noopener">{t('account.privacy.readTerms')}</a
+			>
 			<a href={resolve('/privacy')} target="_blank" rel="noopener">{t('account.privacy.read')}</a>
 		</div>
 		{@render keepSignedIn()}
@@ -349,7 +351,7 @@
 		margin: 0;
 		text-align: center;
 		font-size: 1.5rem;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	h2.hidden {
 		display: none;
@@ -360,7 +362,7 @@
 	.lead {
 		text-align: center;
 		font-family: var(--font-account);
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 		overflow-wrap: anywhere;
 	}
 	.address {

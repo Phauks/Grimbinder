@@ -49,11 +49,29 @@ export function callFaces(call: FacesOf, joined: boolean): CallFace[] {
 		if (media.kind === 'video') one.video = media.stream;
 		faces.set(media.speaker, one);
 	}
-	const others = [...faces.values()].sort(
-		(a, b) =>
-			Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
-	);
+	const others = [...faces.values()].sort(storytellerThenName);
 	return joined ? [...others, ownFace(call)] : others;
+}
+
+/**
+ * Everyone in the room but this device (`you`), by speaker id, the Storyteller first and then by
+ * name, whether or not they are sending anything now: the volume list, which keeps its rows as
+ * people turn their microphones on and off.
+ */
+export function everyoneElse(
+	names: Readonly<Record<string, string>>,
+	you: string | undefined
+): { id: string; name: string }[] {
+	return Object.entries(names)
+		.filter(([id]) => id !== you)
+		.map(([id, name]) => ({ id, name }))
+		.sort(storytellerThenName);
+}
+
+function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
+	return (
+		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
+	);
 }
 
 function faceOf(call: FacesOf, id: string): CallFace {
@@ -69,7 +87,7 @@ function faceOf(call: FacesOf, id: string): CallFace {
 
 /**
  * This device's own face, by its name and picture in the room: always there, joined or not,
- * as it carries this device's microphone and camera (OwnFace).
+ * so a phone sees itself as the others will (OwnFace, SeatCamera).
  */
 export function ownFace(call: FacesOf): CallFace {
 	const own: CallFace = {
@@ -83,13 +101,11 @@ export function ownFace(call: FacesOf): CallFace {
 
 /**
  * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
- * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
- * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall).
+ * seat id: everyone seated, you too, so the middle covers nobody's seat on a phone (Trevor,
+ * 2026-12-22). Whoever has no seat, the Storyteller first, is in the middle (BoardCentreCall).
  */
 export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
-	return new Map(
-		faces.flatMap((face) => (face.seatId && !face.you ? [[face.seatId, face] as const] : []))
-	);
+	return new Map(faces.flatMap((face) => (face.seatId ? [[face.seatId, face] as const] : [])));
 }
 
 /**

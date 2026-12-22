@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { editionScript } from '#lib/core/data/script.ts';
-import { OFFICIAL_RULES, rulesOf } from '#lib/core/data/rules/index.ts';
+import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import {
 	activeJinxes,
 	barredAbilities,

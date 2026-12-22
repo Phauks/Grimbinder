@@ -24,12 +24,14 @@ import {
 	setInbox,
 	setSeatingOpen,
 	setSpectatorMessages,
+	nominationVoteMessage,
 	takeCount,
 	countOffMessage,
 	travellerPickMessage,
 	sitWish,
 	MAX_GRIMOIRE_BYTES,
 	MAX_SCRIPT_BYTES,
+	messageFits,
 	openScriptVote,
 	showScriptVoteTally,
 	openVote,
@@ -65,8 +67,7 @@ import type { LedgerGame } from '../src/lib/core/sync/game-ledger.ts';
 import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts';
 import { dropAvatarPicture } from './room-image-store.ts';
 import { roomFile, roomScriptFile } from './room-files.ts';
-import { setRoomArt } from '../src/lib/core/sync/room-art.ts';
-import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
+import { offeredMessage } from './room-pack-store.ts';
 import { previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
@@ -93,8 +94,8 @@ import {
 	closeSocket,
 	hostConnected,
 	memberSockets,
-	openAdmins,
 	presentMembers,
+	tellAdminWatching,
 	refuseRemoved,
 	send,
 	sendText,
@@ -122,6 +123,8 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
+import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
+import { dropReveal, revealMessage } from './room-reveal.ts';
 import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
@@ -144,8 +147,6 @@ export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeR
  * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
  */
 const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
-const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
 /**
@@ -157,6 +158,8 @@ const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 export class Room extends DurableObject<RoomEnv> {
 	/** When the last Back to town call went out; forgotten if the room sleeps, which is fine. */
 	private lastCallTown: number | undefined;
+	/** What this file's split-off modules act on. */
+	private readonly parts = { ctx: this.ctx, env: this.env };
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -281,16 +284,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
-		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_MESSAGE_BYTES;
+		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
 		const message = parseClientMessage(raw);
-		if (!message) return;
-		// Only a grimoire may be that large; a script keeps its own limit.
-		if (
-			raw.length > MAX_SCRIPT_BYTES &&
-			!['grimoire', 'grim-view', 'reveal'].includes(message.type)
-		)
-			return;
+		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		let room = await this.load();
 		if (!room) {
 			send(ws, { type: 'refused', reason: 'no-room' });
@@ -309,7 +306,7 @@ export class Room extends DurableObject<RoomEnv> {
 			if (script) send(ws, script);
 			send(ws, townView(room));
 			// The Storyteller's device sends the whole grimoire from now on, if it isn't already.
-			this.tellGrimoireWanted();
+			tellAdminWatching(this.ctx);
 			return;
 		}
 		await this.touch();
@@ -338,20 +335,25 @@ export class Room extends DurableObject<RoomEnv> {
 				send(ws, hostView(room, presentMembers(this.ctx)));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				await tellTowns(this.ctx, { to: ws });
-				if (openAdmins(this.ctx) > 0) send(ws, { type: 'grimoire-wanted', on: true });
+				tellAdminWatching(this.ctx, { to: ws });
 				await listing.sendListing(this.ctx.storage, ws);
 				return;
 			}
 			if (message.role === 'claim') {
 				// A device taking the room over (room-transfer.ts): nothing until its code is right.
-				ws.serializeAttachment({ role: 'claim', keyHash: hash } satisfies Attachment);
+				const own = typeof message.member === 'string' && (await sha256(message.member));
+				ws.serializeAttachment({
+					role: 'claim',
+					keyHash: hash,
+					...(own ? { memberId: own.slice(0, 24) } : {})
+				} satisfies Attachment);
 				return;
 			}
 			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
-			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId, message.rules)) return;
+			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
 			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -367,6 +369,7 @@ export class Room extends DurableObject<RoomEnv> {
 			await notePhones(this.ctx.storage, presentMembers(this.ctx).size);
 			const script = await this.ctx.storage.get<ScriptView>('script');
 			if (script) send(ws, script);
+			tellAdminWatching(this.ctx, { to: ws });
 			// A phone joining after the Storyteller shared the finished grimoire gets it too.
 			const reveal = await this.ctx.storage.get<RevealView>('reveal');
 			if (reveal && canReveal(room, reveal.gameId)) send(ws, reveal);
@@ -378,19 +381,22 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'claim') {
-			await claimMessage(this.transferRoom(), ws, who.keyHash, message, room);
+			await claimMessage(this.transferRoom(), ws, who, message, room);
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (!who) return;
 		if (message.type.startsWith('voice-'))
-			return voice.voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
+			return voice.voiceMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
-			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
+			return listing.listingMessage(this.parts, ws, message.listing);
 
-		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
+		if (isLobbyMessage(message)) return lobbyMessage(this.transferRoom(), ws, who, message, room);
+
+		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
-		const desk = by && deskMessage(room, by, message, Date.now(), crypto.randomUUID());
+		const voted = by && nominationVoteMessage(room, by, message);
+		const desk = voted || (by && deskMessage(room, by, message, Date.now(), crypto.randomUUID()));
 		if (desk) return desk === room ? undefined : this.save(desk);
 
 		if (who.role === 'player') {
@@ -477,7 +483,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 				if (room.gameId !== message.gameId) await restartStorytellers(this.ctx);
 				room = publish(room, message.gameId, message.state, presentMembers(this.ctx));
-				await this.dropReveal(room);
+				await dropReveal(this.ctx, room);
 				this.sendToHistory(
 					await notePublished(
 						this.ctx.storage,
@@ -489,32 +495,9 @@ export class Room extends DurableObject<RoomEnv> {
 					)
 				);
 				break;
-			case 'reveal': {
-				if (!canReveal(room, message.gameId) || !isSharedGrimoire(message.grimoire)) return;
-				const view: RevealView = {
-					type: 'reveal',
-					gameId: message.gameId,
-					grimoire: message.grimoire
-				};
-				await this.ctx.storage.put('reveal', view);
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town') sendText(socket, text);
-				}
-				return;
-			}
-			case 'unreveal': {
-				const reveal = await this.ctx.storage.get<RevealView>('reveal');
-				if (typeof message.gameId !== 'string' || reveal?.gameId !== message.gameId) return;
-				await this.ctx.storage.delete('reveal');
-				const text = JSON.stringify({ type: 'unreveal', gameId: message.gameId });
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town') sendText(socket, text);
-				}
-				return;
-			}
+			case 'reveal':
+			case 'unreveal':
+				return revealMessage(this.ctx, room, message);
 			case 'script': {
 				// Kept apart from the room, so the table's frequent changes don't resend it.
 				if (!isScript(message.script)) return;
@@ -543,7 +526,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (!isSharedGrimoire(message.grimoire)) return;
 				const view: GrimoireView = { type: 'grimoire', grimoire: message.grimoire };
 				// A transfer that brings the game keeps the latest for the device taking over.
-				await keepsTransferGame(room, this.ctx.storage, view);
+				await keepsTransferGame(this.ctx, room, view);
 				// An admin's copy is passed on and never stored.
 				const text = JSON.stringify(view);
 				for (const socket of this.ctx.getWebSockets()) {
@@ -588,10 +571,9 @@ export class Room extends DurableObject<RoomEnv> {
 				room = setSpectatorMessages(room, message.allow);
 				break;
 			case 'art':
-				room = setRoomArt(room, message.art);
-				break;
+			case 'sound-packs':
 			case 'needs':
-				room = setRoomNeeds(room, message.needs);
+				room = await offeredMessage(this.ctx.storage, room, message);
 				break;
 			case 'count-off':
 			case 'end-count-off':
@@ -636,7 +618,7 @@ export class Room extends DurableObject<RoomEnv> {
 			}
 			case 'reopen-game':
 				room = reopenGame(room, message.gameId);
-				await this.dropReveal(room);
+				await dropReveal(this.ctx, room);
 				break;
 			case 'choosing':
 				room = setChoosing(room, message.on);
@@ -692,12 +674,6 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.save(room);
 	}
 
-	/** The shared finished grimoire goes once its game runs again or another one starts. */
-	private async dropReveal(room: RoomState): Promise<void> {
-		const reveal = await this.ctx.storage.get<RevealView>('reveal');
-		if (reveal && !canReveal(room, reveal.gameId)) await this.ctx.storage.delete('reveal');
-	}
-
 	/**
 	 * A phone leaving changes who is here now, which the other phones show as their seats'
 	 * candles, and the Storyteller's count of who is watching on Grim view.
@@ -707,9 +683,9 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'host' || who?.role === 'player') {
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
-		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
+		if (who?.role === 'admin') tellAdminWatching(this.ctx, { going: ws });
 		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
-		const env = { ctx: this.ctx, env: this.env };
+		const env = this.parts;
 		this.ctx.waitUntil(this.load().then((room) => voice.voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
@@ -750,12 +726,6 @@ export class Room extends DurableObject<RoomEnv> {
 		return [...presentMembers(this.ctx, going)].filter((id) => viewers.includes(id)).length;
 	}
 
-	/** Tells the Storyteller's device whether an admin wants the whole grimoire now. */
-	private tellGrimoireWanted(going?: WebSocket): void {
-		const on = openAdmins(this.ctx, going) > 0;
-		this.toHosts(JSON.stringify({ type: 'grimoire-wanted', on }));
-	}
-
 	/** Sends the Storyteller's device how many are watching. */
 	private tellWatchers(room: RoomState, going?: WebSocket): void {
 		const count = this.watchers(room, going);
@@ -771,7 +741,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
-		voice.followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
+		voice.followVoiceRoster(this.parts, room);
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));

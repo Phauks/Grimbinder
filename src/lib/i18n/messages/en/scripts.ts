@@ -15,6 +15,7 @@ export const scripts = {
 	'scripts.dropHint': 'Drop the script file to save it',
 	'scripts.add.badCollection': "This collection file can't be read.",
 	'scripts.add.failed': 'Could not add the script',
+	'scripts.add.failed': 'Could not import it',
 	'scripts.openSharedFailed': 'Could not open the shared script',
 
 	// Where a script came from
@@ -92,7 +93,8 @@ export const scripts = {
 	'scripts.column.characters': 'Chars',
 	'scripts.column.likes': 'Likes',
 	'scripts.column.number': 'No.',
-	'scripts.picker.add': 'Add script',
+	'scripts.import.title': 'Import',
+	'scripts.import.label': 'Link or JSON',
 	'scripts.picker.file': 'Upload File',
 	'scripts.picker.photo': 'Take a Photo',
 	'scripts.picker.choosePhoto': 'Choose a Photo',
@@ -114,8 +116,8 @@ export const scripts = {
 	'scripts.scan.issue.corners':
 		"The sheet's corners were not all in view, so it was not straightened.",
 	'scripts.scan.issue.few': 'Only {count} characters read.',
-	'scripts.scan.issue.demon': 'No Demon read.',
-	'scripts.scan.issue.townsfolk': 'No Townsfolk read.',
+	'scripts.scan.issue.demon': 'No {demon_one} read.',
+	'scripts.scan.issue.townsfolk': 'No {townsfolk_one} read.',
 	'scripts.scan.issue.unmatched': '{count} lines not matched to a character.',
 	'scripts.scan.issue.title': 'No title read.',
 	'scripts.photo.reading': 'Reading the photo, {percent}%',
@@ -169,11 +171,9 @@ export const scripts = {
 	'scripts.checks.needs': 'needs',
 	'scripts.checks.notOnScript': 'not on the script',
 
-	'scripts.paste.label': 'Script JSON',
-	'scripts.paste.fromClipboard': 'Paste from clipboard',
+	'scripts.paste.fromClipboard': 'Paste',
 	'scripts.paste.clipboardFailed':
 		'The clipboard could not be read. Long-press in the box and choose Paste.',
-	'scripts.link.label': 'Link to the JSON',
 	'scripts.link.open': 'Open link',
 
 	// Script check
@@ -212,7 +212,7 @@ export const scripts = {
 	'scripts.botc.listCharacters': '{list} characters',
 	'scripts.botc.choose': 'Choose',
 	'scripts.botc.author': 'Author',
-	'scripts.botc.oneDemon': 'Exactly one Demon',
+	'scripts.botc.oneDemon': 'Exactly one {demon_one}',
 	'scripts.botc.officialOnly': 'Official characters only',
 	'scripts.botc.clear': 'Clear',
 	'scripts.botc.done': 'Done',
