@@ -1,7 +1,8 @@
 /**
  * The Storyteller's own files a room offers that aren't on the Workshop (Trevor, 2026-12-18:
  * "make sure the user gives special consent, and allow users to inspect the files before they
- * take it"): an art pack (room-art.ts) or the game's script. Each is named by the SHA-256 of
+ * take it"): an art pack (room-art.ts), a sound pack (room-sound-packs.ts) or the game's
+ * script. Each is named by the SHA-256 of
  * its file text, so a phone can check it is unchanged since the Storyteller offered it, and its
  * outside pictures load only once the player trusts it.
  */
@@ -13,9 +14,10 @@ import type { Json } from '#lib/core/data/validate.ts';
 import { outsideLink } from '#lib/core/text/outside-link.ts';
 import { MAX_OWN_SITES, type OwnFileFacts, type RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
+import type { RoomSoundPack } from './room-sound-packs.ts';
 
 /** The kinds of own file a room offers. */
-export type OwnKind = 'art-pack' | 'script';
+export type OwnKind = 'art-pack' | 'sound-pack' | 'script';
 
 /** One own file, as the lobby, its game's page and a phone list it. */
 export interface OwnFile {
@@ -149,16 +151,20 @@ export function parseRoomScriptPath(pathname: string): { code: string; hash: str
 }
 
 /**
- * The own files a room offers: its art pack when not on the Workshop, and its script when it
+ * The own files a room offers: its art and sound packs when not on the Workshop, and its script when it
  * holds the Storyteller's own and the game doesn't play it from the Workshop.
  */
 export function ownFilesOf(
 	art: RoomArt | undefined,
 	script: { name?: string; file?: RoomScriptFile } | undefined,
-	needs: readonly RoomNeed[] | undefined
+	needs: readonly RoomNeed[] | undefined,
+	soundPacks: readonly RoomSoundPack[] = []
 ): OwnFile[] {
 	const files: OwnFile[] = [];
 	if (art?.own) files.push({ kind: 'art-pack', hash: art.hash, name: art.name, own: art.own });
+	for (const { hash, name, own } of soundPacks)
+		if (own)
+			files.push({ kind: 'sound-pack', hash, name, own: { ...own, pictures: 0, sites: [] } });
 	const fromWorkshop = needs?.some((n) => n.kind === 'script');
 	if (script?.file?.own && !fromWorkshop) {
 		files.push({

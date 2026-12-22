@@ -49,11 +49,29 @@ export function callFaces(call: FacesOf, joined: boolean): CallFace[] {
 		if (media.kind === 'video') one.video = media.stream;
 		faces.set(media.speaker, one);
 	}
-	const others = [...faces.values()].sort(
-		(a, b) =>
-			Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
-	);
+	const others = [...faces.values()].sort(storytellerThenName);
 	return joined ? [...others, ownFace(call)] : others;
+}
+
+/**
+ * Everyone in the room but this device (`you`), by speaker id, the Storyteller first and then by
+ * name, whether or not they are sending anything now: the volume list, which keeps its rows as
+ * people turn their microphones on and off.
+ */
+export function everyoneElse(
+	names: Readonly<Record<string, string>>,
+	you: string | undefined
+): { id: string; name: string }[] {
+	return Object.entries(names)
+		.filter(([id]) => id !== you)
+		.map(([id, name]) => ({ id, name }))
+		.sort(storytellerThenName);
+}
+
+function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
+	return (
+		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)
+	);
 }
 
 function faceOf(call: FacesOf, id: string): CallFace {

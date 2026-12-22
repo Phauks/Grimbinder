@@ -7,8 +7,11 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { besidePlacement, rootRem, type BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
+	import ScriptPane from './ScriptPane.svelte';
 	import StorytellerPane from './StorytellerPane.svelte';
+	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
@@ -41,6 +44,8 @@
 		night?: Snippet;
 		/** The game's mode gives the Demon bluffs, so the pane has a Bluffs view. */
 		bluffs?: boolean;
+		/** What the players' screen is drawn from, for the Script view. */
+		playerView: BoardPlayerSource;
 		/** More's Seats and Session, from the board; a spectator has no Seats. */
 		seats?: Snippet;
 		session: Snippet;
@@ -56,6 +61,7 @@
 		day,
 		night,
 		bluffs = false,
+		playerView,
 		seats,
 		session,
 		children
@@ -67,7 +73,7 @@
 		beside = besidePlacement(width, height, rootRem());
 	});
 	$effect(() => {
-		sidePane.beside = !!beside;
+		sidePane.beside = beside;
 	});
 
 	const host = roomHost();
@@ -93,6 +99,7 @@
 		value={tab}
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
+		barMiddle={gameCall?.talk.inBar ? talkButton : undefined}
 		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
@@ -118,13 +125,17 @@
 		{night}
 		{watching}
 		bluffs={bluffs ? bluffsView : undefined}
+		script={scriptView}
 		{seats}
 		sounds={watching ? undefined : soundsView}
 		history={historyView}
 		{session}
 	/>
 {/snippet}
+{#snippet scriptView()}<ScriptPane source={playerView} />{/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
+
+{#snippet talkButton()}{#if gameCall}<TalkButton talk={gameCall.talk} />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={beside ?? 'over'} inert={hidden}>

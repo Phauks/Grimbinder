@@ -48,7 +48,10 @@ function fontVariables(theme: Theme, prefs: Preferences): Record<CssVariable, st
 	for (const role of FONT_ROLES) {
 		variables[fontVariable(role)] = fontStack(fonts[role]);
 		if (FONT_ROLE_INFO[role].length === 'short') {
-			variables[fontWeightVariable(role)] = String(FONTS[fonts[role]].displayWeight);
+			const { displayWeight, boldWeight } = FONTS[fonts[role]];
+			variables[fontWeightVariable(role)] = String(
+				prefs.boldText ? (boldWeight ?? displayWeight) : displayWeight
+			);
 		}
 	}
 	return variables;
@@ -68,6 +71,11 @@ export function applyAppearance(theme: Theme, prefs: Preferences, root = documen
 		...tokenVariables(prefs.tokenAppearance),
 		...fontVariables(theme, prefs),
 		'--text-scale': String(prefs.textScale),
+		'--letter-spacing': `${prefs.letterSpacing}em`,
+		// WCAG 1.4.12 asks for 0.16em between words where letters get 0.12em.
+		'--word-spacing': `${Math.round(prefs.letterSpacing * (4 / 3) * 1000) / 1000}em`,
+		'--line-spacing': String(prefs.lineSpacing),
+		'--text-weight': prefs.boldText ? '600' : '400',
 		'--icon-scale': String(prefs.iconScale),
 		'--character-icon-scale': String(prefs.characterIconScale),
 		'--text-align': prefs.textAlign === 'justify' ? 'justify' : 'start'
@@ -80,6 +88,7 @@ export function applyAppearance(theme: Theme, prefs: Preferences, root = documen
 
 	root.dataset.theme = theme.id;
 	root.dataset.textAlign = prefs.textAlign;
+	root.toggleAttribute('data-letter-spacing', prefs.letterSpacing > 0);
 	root.style.colorScheme = theme.colorScheme;
 	applyZoom(prefs.allowZoom, root);
 	// The phone's status bar (and an installed app's title bar) takes the surface colour.

@@ -31,7 +31,9 @@ body {
 	background: var(--surface);
 	color: var(--on-surface);
 	font-family: var(--font-body);
-	line-height: 1.45;
+	/* Bolder text and Line spacing (Settings > Text): running text everywhere follows both. */
+	font-weight: var(--text-weight);
+	line-height: calc(1.45 * var(--line-spacing));
 	/* Text alignment setting: inherited, so anything a component centres stays centred. */
 	text-align: var(--text-align);
 	/* Long words (names, script titles, web addresses) wrap instead of widening the page
@@ -107,7 +109,7 @@ h3 {
 	font-weight: var(--font-heading-weight);
 	color: var(--heading);
 	letter-spacing: 0.01em;
-	line-height: 1.2;
+	line-height: calc(1.2 * var(--line-spacing));
 }
 
 /* Everything inside in the coding font (--font-code), controls and headings too, with none of
@@ -165,6 +167,15 @@ select,
 textarea {
 	font: inherit;
 	color: inherit;
+}
+
+/* Letter spacing (Settings > Text). Set on every element, over a component's own spacing: an
+   inherited em is worked out once at the page's size, so larger text would hardly move. Words
+   whose room is fixed and that cut off with "…" (`data-tight`: a board reminder, the board's
+   corner) keep theirs, as spacing would only hide more of them. */
+:root[data-letter-spacing] *:not([data-tight], [data-tight] *) {
+	letter-spacing: var(--letter-spacing) !important;
+	word-spacing: var(--word-spacing) !important;
 }
 
 /* Notes follow the text alignment setting too. */

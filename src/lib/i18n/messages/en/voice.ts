@@ -75,6 +75,18 @@ export const voice = {
 	'voice.setup.trouble': 'Voice and video, needs attention',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
+	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
+	'voice.talk.mode': 'Talk',
+	'voice.talk.open': 'Open microphone',
+	'voice.talk.push': 'Push to talk',
+	'voice.talk.key': 'Key to hold',
+	'voice.talk.keyNow': 'Key to hold, {key}',
+	'voice.talk.pressKey': 'Press a key',
+	'voice.talk.hold': 'Hold to talk',
+	'voice.talk.button': 'Talk',
+	'voice.volume.title': 'Volume',
+	'voice.volume.of': "{name}'s volume",
+	'voice.volume.mute': 'Mute {name} for me',
 	// The call's upkeep (CallHealth): devices, Mirror my camera, the microphone check.
 	'voice.health.mic': 'Microphone',
 	'voice.health.camera': 'Camera',

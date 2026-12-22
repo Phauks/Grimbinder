@@ -67,9 +67,9 @@
 		<ChoiceGroup
 			label={t('voice.call.talkLook')}
 			layout="joined"
-			value={callSettings.current.talk}
-			options={TALK_LOOKS.map((talk) => ({ value: talk, label: t(`voice.call.talkLook.${talk}`) }))}
-			onChange={(talk: TalkLook) => callSettings.update({ talk })}
+			value={callSettings.current.talkLook}
+			options={TALK_LOOKS.map((look) => ({ value: look, label: t(`voice.call.talkLook.${look}`) }))}
+			onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
 		/>
 	</div>
 </Popover>

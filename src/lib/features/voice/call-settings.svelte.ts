@@ -1,6 +1,7 @@
 /**
  * How this device takes part in a game's call, kept in this browser only: where the faces
- * show, how big and in what frame, and whether its microphone and camera start on.
+ * show, how big and in what frame, whether its microphone and camera start on, and whether it
+ * is heard all the time or only while a key or button is held.
  */
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
@@ -37,29 +38,47 @@ export type FaceShape = (typeof FACE_SHAPES)[number];
 export const TALK_LOOKS = ['grim', 'big'] as const;
 export type TalkLook = (typeof TALK_LOOKS)[number];
 
+/** The key held to talk: `code` is its place on the keyboard, `label` what is printed on it. */
+export interface TalkKey {
+	code: string;
+	label: string;
+}
+
 export interface CallSettings {
 	/** Faces on the seats unless picked otherwise (Trevor's pick, 2026-12-17: "A"). */
 	view: CameraView;
 	size: FaceSize;
 	shape: FaceShape;
-	talk: TalkLook;
+	talkLook: TalkLook;
 	/** The microphone starts on: a table where people talk, as they would sitting round it. */
 	mic: boolean;
 	/** The camera starts off until this device turns it on once, then as it was last left. */
 	camera: boolean;
 	/** Voice and video set-up was shown once here (CallSetup), so the call is joined unasked. */
 	ready: boolean;
+	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
+	talk: 'open' | 'push';
+	talkKey: TalkKey;
 }
 
 const DEFAULTS: CallSettings = {
 	view: 'seats',
 	size: 'small',
 	shape: 'circle',
-	talk: 'grim',
+	talkLook: 'grim',
 	mic: true,
 	camera: false,
-	ready: false
+	ready: false,
+	talk: 'open',
+	talkKey: { code: 'KeyV', label: 'V' }
 };
+
+function parseKey(raw: unknown): TalkKey {
+	const { code, label } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+	return typeof code === 'string' && typeof label === 'string' && code && label
+		? { code, label }
+		: DEFAULTS.talkKey;
+}
 
 function parse(raw: unknown): CallSettings {
 	const stored = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -67,10 +86,12 @@ function parse(raw: unknown): CallSettings {
 		view: CAMERA_VIEWS.find((view) => view === stored.view) ?? DEFAULTS.view,
 		size: FACE_SIZES.find((size) => size === stored.size) ?? DEFAULTS.size,
 		shape: FACE_SHAPES.find((shape) => shape === stored.shape) ?? DEFAULTS.shape,
-		talk: TALK_LOOKS.find((look) => look === stored.talk) ?? DEFAULTS.talk,
+		talkLook: TALK_LOOKS.find((look) => look === stored.talkLook) ?? DEFAULTS.talkLook,
 		mic: stored.mic !== false,
 		camera: stored.camera === true,
-		ready: stored.ready === true
+		ready: stored.ready === true,
+		talk: stored.talk === 'push' ? 'push' : 'open',
+		talkKey: parseKey(stored.talkKey)
 	};
 }
 

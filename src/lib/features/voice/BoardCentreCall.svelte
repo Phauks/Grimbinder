@@ -24,13 +24,13 @@
 	const storyteller = $derived(
 		call && callFaces(facesOf(call), false).find((face) => face.id === STORYTELLER)
 	);
-	const talk = $derived(gameCall?.talk);
+	const talk = $derived(gameCall?.privateTalk);
 	/** Who in the talk has no seat to be on: the Storyteller. */
 	const seatless = $derived(talk?.others.filter((id) => !call?.seats[id]) ?? []);
 	const own = $derived(call && ownFace(facesOf(call)));
 </script>
 
-{#if call && own && talk && callSettings.current.talk === 'big'}<TalkStage {call} {talk} />
+{#if call && own && talk && callSettings.current.talkLook === 'big'}<TalkStage {call} {talk} />
 {:else if call && own && talk}<TalkCentre
 		{call}
 		{talk}

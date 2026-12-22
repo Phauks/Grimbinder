@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { momentName } from '#lib/features/sound/sound-names.svelte.ts';
+	import { slotOf } from '#lib/core/sound/pack-edit.ts';
+	import { slotName } from '#lib/features/sound/sound-names.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -7,7 +8,7 @@
 	import type { KindSectionProps } from './kind-view.ts';
 	import type { SoundView } from './sound-view.svelte.ts';
 
-	/** A sound pack's recordings on its page, each to play here, with its moment and length. */
+	/** A sound pack's recordings on its page, each to play here, with what it plays for and its length. */
 	let { view }: KindSectionProps = $props();
 	const sv = $derived(view as SoundView);
 	const sounds = $derived(sv.sounds);
@@ -30,7 +31,7 @@
 					<span class="what">
 						<span class="name">{sound.name}</span>
 						<span class="muted"
-							>{[sound.moment ? momentName(sound.moment) : '', sv.player.length([sound]) ?? '']
+							>{[slotName(slotOf(sound)), sv.player.length([sound]) ?? '']
 								.filter(Boolean)
 								.join(' · ')}</span
 						>
@@ -64,7 +65,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.name {
 		color: var(--heading);

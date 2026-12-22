@@ -166,7 +166,7 @@
 		margin: 0;
 		font-family: var(--font-heading);
 		font-size: clamp(1.4rem, 4vw, 2.2rem);
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.ring {
 		position: relative;

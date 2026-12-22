@@ -42,12 +42,12 @@
 	/** On a player's grim in a private talk, everyone not in it is dimmed. */
 	const outside = $derived(
 		!!gameCall?.player &&
-			!!gameCall.talk &&
-			(!who || (who !== gameCall.call?.you && !gameCall.talk.others.includes(who)))
+			!!gameCall.privateTalk &&
+			(!who || (who !== gameCall.call?.you && !gameCall.privateTalk.others.includes(who)))
 	);
 	/** Who the player here talks privately with, where the table may see it (never the board's own). */
 	const apart = $derived(
-		gameCall?.player && !gameCall.talk
+		gameCall?.player && !gameCall.privateTalk
 			? talkOfOther(gameCall.call?.view, who)?.people.filter((id) => id !== who)
 			: undefined
 	);

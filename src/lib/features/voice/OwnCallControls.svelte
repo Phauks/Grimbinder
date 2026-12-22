@@ -13,7 +13,7 @@
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const talk = $derived(gameCall?.talk);
+	const talk = $derived(gameCall?.privateTalk);
 </script>
 
 {#if call?.on}
