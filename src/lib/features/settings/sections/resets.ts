@@ -24,6 +24,7 @@ export const resets = {
 			// Every font: Text's Font sets the tokens' too.
 			...pick(
 				'fonts',
+				'creatorFonts',
 				'textScale',
 				'letterSpacing',
 				'lineSpacing',
@@ -45,6 +46,7 @@ export const resets = {
 				'timerMode',
 				'timerKeepAwake',
 				'timerPerPlayer',
+				'timerMinutes',
 				'coverPin',
 				'qrCentre',
 				'qrPictureWhole',

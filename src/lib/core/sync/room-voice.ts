@@ -94,6 +94,8 @@ export interface VoiceMember {
 	seatId?: string;
 	/** The seat shows as dead to the town. */
 	dead?: true;
+	/** Where the game itself has them (Two Rooms): they reach only people in the same place. */
+	place?: number;
 }
 
 /** Whether a game lets people talk aloud or see each other at any time: if not, it has no call. */
@@ -173,6 +175,13 @@ export function silenced(voice: VoiceState, members: readonly VoiceMember[], who
 	);
 }
 
+/** Whether the game keeps these two in different places, out of each other's hearing. */
+function apart(members: readonly VoiceMember[], a: string, b: string): boolean {
+	const placeOf = (who: string) => members.find((member) => member.memberId === who)?.place;
+	const [one, other] = [placeOf(a), placeOf(b)];
+	return one !== undefined && other !== undefined && one !== other;
+}
+
 function isMember(members: readonly VoiceMember[], who: string): boolean {
 	return members.some((member) => member.memberId === who);
 }
@@ -203,6 +212,7 @@ export function reaches(
 	const st = (who: string) => who === STORYTELLER;
 	if (!st(listener) && !isMember(members, listener)) return false;
 	if (!st(speaker) && !isMember(members, speaker)) return false;
+	if (apart(members, listener, speaker)) return false;
 	// A game whose dead may not speak: only the Storyteller still hears them.
 	if (!st(listener) && silenced(voice, members, speaker)) return false;
 	if (watch && mode === 'call' && st(listener) && seatedOf(members, speaker)) return true;

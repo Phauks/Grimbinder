@@ -4,6 +4,8 @@
  * the next call opens it afresh. Each store keeps its records under keys given on write.
  */
 
+import { mediaChanged } from './media-index.ts';
+
 export interface IdbStore {
 	/** Runs one request in its own transaction and gives its result once the transaction ends. */
 	run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T>;
@@ -53,6 +55,11 @@ export interface FileStore<F> {
 	/** Saves a file, replacing one with the same id. */
 	write(file: F): Promise<void>;
 	remove(id: string): Promise<void>;
+	ids(): Promise<string[]>;
+	/** The text a file is stored as, as it is. */
+	text(id: string): Promise<string | undefined>;
+	/** The file in stored text, or undefined when this build doesn't read it. */
+	parse(text: unknown): F | undefined;
 }
 
 /**
@@ -62,6 +69,8 @@ export interface FileStore<F> {
 export function fileStore<F extends { id: string; name: string }>(options: {
 	dbName: string;
 	storeName: string;
+	/** What its files are called in the media index, `<media>:<id>`, to follow the account. */
+	media: string;
 	/** The file in parsed JSON, or undefined when it isn't one this build reads. */
 	read: (json: unknown, size: number) => F | undefined;
 	/** The text a file is stored as. */
@@ -86,9 +95,19 @@ export function fileStore<F extends { id: string; name: string }>(options: {
 		},
 		async write(file) {
 			await store.run('readwrite', (s) => s.put(options.text(file), file.id));
+			mediaChanged(`${options.media}:${file.id}`);
 		},
 		async remove(id) {
 			await store.run('readwrite', (s) => s.delete(id));
-		}
+			mediaChanged(`${options.media}:${id}`);
+		},
+		async ids() {
+			return (await store.run('readonly', (s) => s.getAllKeys())).map(String);
+		},
+		async text(id) {
+			const text = await store.run('readonly', (s) => s.get(id) as IDBRequest<unknown>);
+			return typeof text === 'string' ? text : undefined;
+		},
+		parse
 	};
 }

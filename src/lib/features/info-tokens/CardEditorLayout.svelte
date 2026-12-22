@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { FontId } from '#lib/core/data/fonts.ts';
 	import ShownCard from '#lib/features/show/ShownCard.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -16,16 +17,18 @@
 		children: Snippet;
 		/** Each typed line kept whole (ShownCard). */
 		nowrap?: boolean;
+		/** The font chosen for the card's words. */
+		font?: FontId;
 	}
 
-	let { title, detail, children, nowrap = false }: Props = $props();
+	let { title, detail, children, nowrap = false, font }: Props = $props();
 	// The card fits its words to the preview box itself (ShownCard), as it does full screen.
 </script>
 
 <div class="editor">
 	<figure class="preview" aria-label={t('info-tokens.preview')}>
 		<div class="preview-card">
-			<ShownCard {title} {detail} {nowrap} compact />
+			<ShownCard {title} {detail} {nowrap} {font} editing compact />
 		</div>
 	</figure>
 	<div class="fields">

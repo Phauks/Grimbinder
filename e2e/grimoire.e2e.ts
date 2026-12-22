@@ -4547,7 +4547,8 @@ test('in the reminder bank a sideways swipe scrolls; an upward one picks the tok
 	);
 
 	// Up towards the board: the token is picked up and lands on the seat. Waits for the
-	// row to stop scrolling, then takes a token wholly in view (slow runners scroll on).
+	// row to stop scrolling, then takes a token wholly in view (slow runners scroll on), but
+	// not an "Is The Drunk", which gives the seat its character as it lands.
 	await expect
 		.poll(async () => {
 			const before = await scrolled();
@@ -4558,6 +4559,7 @@ test('in the reminder bank a sideways swipe scrolls; an upward one picks the tok
 	const lift = await bank.evaluate((el) => {
 		const row = el.getBoundingClientRect();
 		const inView = [...el.querySelectorAll('[data-testid="board-reminder"]')]
+			.filter((t) => !t.getAttribute('aria-label')?.startsWith('Is The'))
 			.map((t) => t.getBoundingClientRect())
 			.find((r) => r.left >= row.left && r.right <= row.right);
 		if (!inView) throw new Error('no reminder wholly in view');

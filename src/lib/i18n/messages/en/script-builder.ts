@@ -9,6 +9,7 @@ export const scriptBuilder = {
 	'script-builder.author': 'Author',
 	'script-builder.version': 'Version',
 	'script-builder.description': 'Description',
+	'script-builder.rules': 'Rules',
 	'script-builder.mode': 'Game mode',
 	'script-builder.game': 'Game',
 	'script-builder.gameChangeTitle': 'Build a {game} script?',

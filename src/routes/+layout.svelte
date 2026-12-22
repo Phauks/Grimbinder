@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import type { Component } from 'svelte';
+	import { untrack, type Component } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -43,11 +43,12 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.ts';
+	import { hasWorkshopDownloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -59,7 +60,8 @@
 		const screen = screenTheme.current;
 		applyAppearance(
 			screen ?? preferences.theme,
-			screen ? { ...preferences.current, colors: {} } : preferences.current
+			screen ? { ...preferences.current, colors: {} } : preferences.current,
+			madeFonts.current
 		);
 	});
 
@@ -142,9 +144,10 @@
 	});
 
 	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
-	// the Workshop's code loads only on a device that downloaded something from it.
+	// the Workshop's code loads only on a device that downloaded something from it. Asked once,
+	// at the start: an item set to Latest on Updates waits for its Update button.
 	$effect(() => {
-		if (!hasWorkshopDownloads()) return;
+		if (!untrack(hasWorkshopDownloads)) return;
 		const run = () =>
 			void import('#lib/features/workshop/workshop-updates.svelte.ts')
 				.then(async ({ updateLatest }) => {

@@ -10,7 +10,9 @@ import { forgetSeatNotes } from './seat-notes.svelte.ts';
  * blank each time, since the device is handed round the table (Trevor, 2026-10-27: "Blank each
  * time").
  */
-export const tableNotebook = (gameId: string) => `cover:${gameId}`;
+const COVER = 'cover:';
+export const tableNotebook = (gameId: string) => `${COVER}${gameId}`;
+export const isTableNotebook = (key: string) => key.startsWith(COVER);
 
 /** Throws the table notebook away: before the Player view opens and after it closes. */
 export async function forgetTableNotebook(gameId: string): Promise<void> {

@@ -286,6 +286,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/new' }
 			},
 			{
+				// Rules inside a script, on with it (2026-12-22).
+				id: 'script-rules',
+				icon: 'fabled',
+				title: 'showcase.scriptRules',
+				line: 'showcase.scriptRulesLine',
+				target: { page: '/build-script' }
+			},
+			{
 				// Version locking: each item on Latest or kept (2026-12-18).
 				id: 'updates',
 				icon: 'refresh',
@@ -356,6 +364,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildScript',
 				title: 'showcase.buildScript',
 				line: 'showcase.buildScriptLine',
+				target: { page: '/build-script' }
+			},
+			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
 				target: { page: '/build-script' }
 			},
 			{

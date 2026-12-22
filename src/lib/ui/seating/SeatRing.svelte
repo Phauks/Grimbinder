@@ -40,11 +40,17 @@
 		onseat?: (seat: number) => void;
 		/** The middle of the table. */
 		children?: Snippet;
+		/**
+		 * What goes over a seat's token, in a call the player's face, told whether it covers it
+		 * (SeatDisc's camera). With it the tokens are as big as the ring allows. Keep buttons out
+		 * of it: with `onseat` the seat is one.
+		 */
+		face?: Snippet<[seat: number, covers: boolean]>;
 		/** Each seat's test id is this and its number, `<testid>-0`. */
 		testid?: string;
 	}
 
-	let { seats, onseat, children, testid = 'ring-seat' }: Props = $props();
+	let { seats, onseat, children, face, testid = 'ring-seat' }: Props = $props();
 
 	let width = $state(0);
 	let height = $state(0);
@@ -55,7 +61,7 @@
 			{ width: width || 1, height: height || 1 }
 		)
 	);
-	const room = $derived(ringRoom(points, { width, height }));
+	const room = $derived(ringRoom(points, { width, height }, !!face));
 </script>
 
 {#snippet seatBody(seat: RingSeat, index: number)}
@@ -66,7 +72,9 @@
 		dead={seat.dead}
 		role={seat.picked ? 'both' : seat.acting ? 'source' : undefined}
 		nameBelow
+		camera={face ? seatFace : undefined}
 	/>
+	{#snippet seatFace(covers: boolean)}{@render face?.(index, covers)}{/snippet}
 	<span class="name"><PlayerBadge name={seat.name} /></span>
 	<span class="marks" class:corner={room.crowded} class:right={(points[index]?.x ?? 0) > 50}>
 		{#each seat.marks ?? [] as mark (mark.text)}

@@ -10,7 +10,7 @@
 	 */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 	const title = $derived(
-		account.status === 'signed-in' ? t('account.title') : t('account.signIn.title')
+		account.status === 'signed-in' ? t('account.title') : t('account.signIn.orUp')
 	);
 </script>
 

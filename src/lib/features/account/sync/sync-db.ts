@@ -78,20 +78,33 @@ export async function readDocs(userId: string): Promise<StoredDoc[]> {
 	return result(tx.objectStore(DOCS).getAll(forUser(userId)) as IDBRequest<StoredDoc[]>);
 }
 
-export async function readCursor(userId: string): Promise<number> {
+/** How far this device has pulled, and the kinds it asked for on the way. */
+export interface Cursor {
+	cursor: number;
+	kinds: DocKind[];
+}
+
+export async function readCursor(userId: string): Promise<Cursor> {
 	const tx = (await open()).transaction(CURSORS);
 	const row = await result(
-		tx.objectStore(CURSORS).get(userId) as IDBRequest<{ cursor: number } | undefined>
+		tx.objectStore(CURSORS).get(userId) as IDBRequest<Partial<Cursor> | undefined>
 	);
-	return row?.cursor ?? 0;
+	return { cursor: row?.cursor ?? 0, kinds: row?.kinds ?? [] };
 }
+
+/**
+ * Where to pull `kinds` from: the cursor, or the start when it passed changes of a kind this
+ * device didn't ask for then (one a newer build added, or one switched off meanwhile).
+ */
+export const pullFrom = (at: Cursor, kinds: readonly DocKind[]): number =>
+	kinds.every((kind) => at.kinds.includes(kind)) ? at.cursor : 0;
 
 /** One transaction's worth of writes, so the outbox, documents and cursor never disagree. */
 export interface SyncWrite {
 	putOutbox?: OutboxEntry[];
 	deleteOutbox?: { kind: DocKind; id: string; changedAt: number }[];
 	putDocs?: StoredDoc[];
-	cursor?: number;
+	cursor?: Cursor;
 }
 
 export async function write(userId: string, change: SyncWrite): Promise<void> {
@@ -107,6 +120,6 @@ export async function write(userId: string, change: SyncWrite): Promise<void> {
 		};
 	}
 	for (const doc of change.putDocs ?? []) tx.objectStore(DOCS).put(doc);
-	if (change.cursor !== undefined) tx.objectStore(CURSORS).put({ userId, cursor: change.cursor });
+	if (change.cursor !== undefined) tx.objectStore(CURSORS).put({ userId, ...change.cursor });
 	await done(tx);
 }

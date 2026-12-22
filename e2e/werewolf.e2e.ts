@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
 import { choose } from './night-two.ts';
 import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
-import { toDayOne } from './execution.ts';
+import { pickExecuted, startExecution, toDayOne } from './execution.ts';
 import { paneDay } from './players.ts';
 import { openStep } from './bag-steps.ts';
 
@@ -207,4 +207,80 @@ test('the day names the player the Enchantress silenced and the one the Old Hag 
 	await expect(day.locator('li[data-character="oldhag"]')).toContainText(/sent away\s*Villager/i);
 	await day.locator('li[data-character="oldhag"]').scrollIntoViewIfNeeded();
 	await page.screenshot({ path: `test-results/sent-away-${test.info().project.name}.png` });
+});
+
+/** An Ultimate Werewolf game whose first seats hold `cast` and the rest Villagers. */
+async function castGame(page: Page, cast: string[]): Promise<void> {
+	await page.goto('/new');
+	await chooseGame(page, 'Ultimate Werewolf');
+	await chooseCollection(page, 'Ultimate Werewolf');
+	await chooseScript(page, 'Ultimate Werewolf');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	for (const [i, name] of cast.entries()) await choose(page, i + 1, name);
+	const seats = await page.getByTestId('seat').count();
+	for (let number = cast.length + 1; number <= seats; number++)
+		await choose(page, number, 'Villager');
+}
+
+/**
+ * The Trouble Maker's day has two executions, one after the other, and the Martyr may take the
+ * place of either player (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook).
+ */
+test('the Trouble Maker’s day goes on to a second execution, where the Martyr steps in', async ({
+	page
+}) => {
+	test.slow();
+	await castGame(page, ['Werewolf', 'Trouble Maker', 'Martyr', 'Seer']);
+	await toDayOne(page);
+	await putReminder(page, 'Two Executions', 2);
+	await startExecution(page);
+	const ask = await pickExecuted(page, 'Seat 5');
+	const keep = ask.getByRole('checkbox', { name: 'Keep the day going', includeHidden: true });
+	await expect(keep).toBeChecked();
+	await page.screenshot({ path: `test-results/two-executions-${test.info().project.name}.png` });
+	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(ask).toBeHidden();
+	await expect(boardSeat(page, 5)).toHaveAttribute('aria-label', /dead/);
+
+	// Still the same day, and the second execution doesn't start on the first player.
+	await startExecution(page);
+	await expect(page.getByTestId('execution-pick-question')).toHaveText('Tap the executed player');
+	await pickExecuted(page, 'Seat 4');
+	await expect(ask.getByRole('combobox', { name: 'Execution' })).toContainText('Seat 4');
+	await expect(keep).not.toBeChecked();
+	await ask
+		.locator('[data-scope="switch"][data-part="root"]')
+		.filter({ hasText: 'Martyr is executed instead' })
+		.tap();
+	await page.screenshot({ path: `test-results/martyr-${test.info().project.name}.png` });
+	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(ask).toBeHidden();
+	await expect(boardSeat(page, 3)).toHaveAttribute('aria-label', /dead/);
+	await expect(boardSeat(page, 4)).not.toHaveAttribute('aria-label', /dead/);
+});
+
+/**
+ * The Doppelganger takes over the role and team of the player they chose when that player dies
+ * (the same rulebook, Doppelganger).
+ */
+test('the Doppelganger is offered the role of the player they chose once that player dies', async ({
+	page
+}) => {
+	await castGame(page, ['Werewolf', 'Doppelganger', 'Seer']);
+	await putReminder(page, 'Double', 1);
+	await boardSeat(page, 1).tap();
+	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('combobox', { name: 'Status: Alive' }).tap();
+	await page.getByRole('listbox').getByRole('option').nth(1).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Change character?' });
+	await expect(ask).toContainText('Doppelganger');
+	await expect(ask).toContainText('Werewolves');
+	await page.screenshot({ path: `test-results/doppelganger-${test.info().project.name}.png` });
+	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(ask).toBeHidden();
+	await page.keyboard.press('Escape');
+	await expect(boardSeat(page, 2)).toHaveAttribute('aria-label', /Werewolf/);
+	// A Werewolf still lives, so the game goes on.
+	await expect(page.getByRole('alertdialog', { name: 'End game?' })).toBeHidden();
 });
