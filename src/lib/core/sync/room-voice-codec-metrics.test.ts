@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeVideoCodecStats } from './room-voice-codec-metrics.ts';
+import {
+	assessOutboundVideoHealth,
+	summarizeVideoCodecStats,
+	updateEncoderOverloadState
+} from './room-voice-codec-metrics.ts';
 
 describe('video codec stats', () => {
 	it('attributes inbound and outbound video traffic to negotiated codecs', () => {
@@ -62,5 +66,47 @@ describe('video codec stats', () => {
 			])
 		).toMatchObject([{ codec: 'video/vp8', inboundBytes: 0 }]);
 		expect(summarizeVideoCodecStats([])).toEqual([]);
+	});
+});
+
+
+describe('outbound video encoder health', () => {
+	it('identifies CPU limitation separately from bandwidth limitation', () => {
+		expect(
+			assessOutboundVideoHealth([
+				{ type: 'outbound-rtp', kind: 'video', framesEncoded: 300, totalEncodeTime: 4.5, qualityLimitationReason: 'cpu' },
+				{ type: 'outbound-rtp', kind: 'audio', qualityLimitationReason: 'cpu' }
+			])
+		).toEqual({
+			streams: 1,
+			cpuLimited: true,
+			bandwidthLimited: false,
+			framesEncoded: 300,
+			averageEncodeTimePerFrame: 0.015
+		});
+		expect(
+			assessOutboundVideoHealth([
+				{ type: 'outbound-rtp', mediaType: 'video', qualityLimitationReason: 'bandwidth' }
+			])
+		).toMatchObject({ cpuLimited: false, bandwidthLimited: true });
+	});
+
+	it('requires three consecutive CPU-limited samples before downgrade', () => {
+		const cpu = { streams: 1, cpuLimited: true, bandwidthLimited: false, framesEncoded: 30, averageEncodeTimePerFrame: 0.04 };
+		const network = { ...cpu, cpuLimited: false, bandwidthLimited: true };
+		const first = updateEncoderOverloadState(0, cpu);
+		const second = updateEncoderOverloadState(first.consecutiveCpuLimitedSamples, cpu);
+		const third = updateEncoderOverloadState(second.consecutiveCpuLimitedSamples, cpu);
+		expect(first.shouldDowngrade).toBe(false);
+		expect(second.shouldDowngrade).toBe(false);
+		expect(third.shouldDowngrade).toBe(true);
+		expect(updateEncoderOverloadState(third.consecutiveCpuLimitedSamples, network)).toEqual({
+			consecutiveCpuLimitedSamples: 0,
+			shouldDowngrade: false
+		});
+		expect(updateEncoderOverloadState(2, { ...cpu, streams: 0, cpuLimited: false })).toMatchObject({
+			consecutiveCpuLimitedSamples: 0,
+			shouldDowngrade: false
+		});
 	});
 });
