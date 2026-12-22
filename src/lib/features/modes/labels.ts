@@ -6,10 +6,12 @@ import * as PARTS from '#lib/core/data/parts/index.ts';
 
 /**
  * The label for a mode file's part, field, kind or value; a name with none shows as itself. A
- * part of the file's rules block (`rules.<part>`) shows as the part's own label.
+ * part of the file's rules block (`rules.<part>`) shows as the part's own label, and a part of
+ * the game (`game.<part>`) as that part's.
  */
 export function modeLabel(group: 'part' | 'field' | 'kind' | 'value', name: string): string {
 	if (group === 'part' && name.startsWith('rules.')) return rulesPartLabel(name.slice(6));
+	if (group === 'part' && name.startsWith('game.')) return modeLabel('part', name.slice(5));
 	const key = `modes.${group}.${name}`;
 	return key in en ? t(key as PlainMessageKey) : name;
 }

@@ -17,6 +17,7 @@ import {
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { readGameModeFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { betaName } from './game-fit.ts';
+import { heldModes } from './held-picks.ts';
 import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-modes:v1';
@@ -80,9 +81,10 @@ export const customModes = {
 	}
 };
 
-/** A built-in mode, or one added on this device. */
+/** A built-in mode, one added on this device, or one a game of one's own comes with. */
 export function findMode(id: string): GameMode | undefined {
-	return gameModeById(id) ?? list.find((m) => m.id === id);
+	const own = gameModeById(id) ?? list.find((m) => m.id === id);
+	return own ?? heldModes().find((m) => m.id === id);
 }
 
 /** Built-in modes then this device's own, for the Game modes tab. */

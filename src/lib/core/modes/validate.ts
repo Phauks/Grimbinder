@@ -123,7 +123,7 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
 	// A setup section or rule of the game's may name the game's own characters.
-	const named = known && new Set([...known, ...ownCharacterIds(value)]);
+	const named = knownIn(value, known);
 	checkFile(value, FILE_SECTIONS, add, named);
 	const read = new Issues();
 	const game = readGameParts(value.game, 'game', read, true);
@@ -164,6 +164,12 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 		if (field === 'modesAndRules' ? !held.length : !contents[field]) delete file[field];
 	return { ok: true, game: file as unknown as GameFile };
 }
+
+/** The characters a file in this game may name: the app's (`known`, once loaded) and its own. */
+export const knownIn = (
+	game: Record<string, unknown>,
+	known: ReadonlySet<CharacterId> | undefined
+): ReadonlySet<CharacterId> | undefined => known && new Set([...known, ...ownCharacterIds(game)]);
 
 /** The ids of the characters a game file holds, whatever else is wrong with them. */
 function ownCharacterIds(value: Record<string, unknown>): CharacterId[] {

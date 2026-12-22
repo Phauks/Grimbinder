@@ -11,6 +11,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
+	import type { FlowNote } from './flow-notes.ts';
 
 	/**
 	 * How the game being written plays, as a flowchart (Trevor, 2026-12-18: "the final product on
@@ -36,6 +37,10 @@
 		failed?: ReadonlySet<string>;
 		/** One line on how the game's tests went, above the teams; set while it has tests. */
 		testsLine?: { text: string; failing: boolean };
+		/** The game's modes and rules being tried, in one line above the teams; set for a game. */
+		trying?: FlowNote;
+		/** Which of those change each step, by step. */
+		notes?: Readonly<Record<string, FlowNote>>;
 	}
 	let {
 		parts,
@@ -45,7 +50,9 @@
 		onPick,
 		tested = new Set(),
 		failed = new Set(),
-		testsLine
+		testsLine,
+		trying,
+		notes = {}
 	}: Props = $props();
 
 	const host = $derived(parts.terms?.host ?? t('modes.designer.aHost'));
@@ -99,6 +106,16 @@
 	);
 </script>
 
+{#snippet noted(part: string)}
+	{@const note = notes[part]}
+	{#if note}
+		<span class="note" data-warn={note.warn || undefined} data-testid="flow-note-{part}">
+			{#if note.warn}<Icon name="warning" />{/if}
+			<span>{note.text}</span>
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet node(part: string, icon: IconSlot, title: string, line: string, testid: string)}
 	<button
 		type="button"
@@ -113,6 +130,7 @@
 		<Icon name={icon} />
 		<span class="node-title">{title}</span>
 		<span class="node-line">{line}</span>
+		{@render noted(part)}
 	</button>
 {/snippet}
 
@@ -134,6 +152,12 @@
 		{/if}
 	</header>
 
+	{#if trying}
+		<p class="trying" data-warn={trying.warn || undefined} data-testid="flow-trying">
+			<Icon name={trying.warn ? 'warning' : 'fabled'} />
+			<span>{t('modes.designer.trying')}: <b>{trying.text}</b></span>
+		</p>
+	{/if}
 	{#if testsLine}
 		<p class="tests-line" data-failing={testsLine.failing || undefined} data-testid="flow-tests">
 			<Icon name={testsLine.failing ? 'warning' : 'check'} />
@@ -221,6 +245,7 @@
 			type="button"
 			class="node end"
 			data-testid="flow-over"
+			data-changed={changed.has('alignments') || undefined}
 			data-tested={tested.has('alignments') || undefined}
 			data-failed={failed.has('alignments') || undefined}
 			aria-current={current === 'alignments' || undefined}
@@ -236,6 +261,7 @@
 						: ''}
 				</span>
 			{/each}
+			{@render noted('alignments')}
 		</button>
 	</div>
 </section>
@@ -362,6 +388,29 @@
 	}
 	.node-line b {
 		color: var(--on-surface);
+	}
+	.note {
+		grid-column: 2;
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--heading);
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+	.trying {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+		color: var(--on-surface-muted);
+	}
+	.trying b {
+		color: var(--on-surface);
+	}
+	.note[data-warn],
+	.trying[data-warn] {
+		color: var(--evil-text);
 	}
 	.node[data-changed] {
 		border-color: var(--accent);

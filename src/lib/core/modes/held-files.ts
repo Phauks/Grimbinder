@@ -19,10 +19,11 @@ export const heldAlone = (
 	game: { id: string; version: number }
 ): Record<string, unknown> => ({ ...file, games: [{ id: game.id, version: game.version }] });
 
-/** A file as its game holds it, without the games it names. */
+/** A file as its game holds it, without the games it names, or a revision: it has its game's. */
 export function heldIn(file: Record<string, unknown>): Record<string, unknown> {
 	const rest = { ...file };
 	delete rest.games;
+	delete rest.revision;
 	return rest;
 }
 
