@@ -193,3 +193,20 @@ export async function micPermission(
 		return undefined;
 	}
 }
+
+/** How long to wait for ICE candidates before sending an offer or answer anyway. */
+const GATHER_MS = 1500;
+
+/** Once `pc` knows its network addresses, or has looked for long enough. */
+export function gathered(pc: RTCPeerConnection): Promise<void> {
+	if (pc.iceGatheringState === 'complete') return Promise.resolve();
+	return new Promise((resolve) => {
+		const done = () => {
+			pc.removeEventListener('icegatheringstatechange', check);
+			resolve();
+		};
+		const check = () => pc.iceGatheringState === 'complete' && done();
+		pc.addEventListener('icegatheringstatechange', check);
+		setTimeout(done, GATHER_MS);
+	});
+}
