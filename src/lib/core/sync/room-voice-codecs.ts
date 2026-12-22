@@ -160,65 +160,6 @@ export async function assessLocalVideoCodecCapabilities(
 }
 
 
-export interface OutboundVideoHealth {
-	streams: number;
-	cpuLimited: boolean;
-	bandwidthLimited: boolean;
-	framesEncoded: number;
-	averageEncodeTimePerFrame: number | undefined;
-}
-
-/** Extracts current outbound video encoder pressure without treating network limits as CPU load. */
-export function assessOutboundVideoHealth(stats: readonly StatRecord[]): OutboundVideoHealth {
-	const outbound = stats.filter(
-		(stat) => stat.type === 'outbound-rtp' && (stat.kind === 'video' || stat.mediaType === 'video')
-	);
-	let framesEncoded = 0;
-	let totalEncodeTime = 0;
-	let hasEncodeTime = false;
-	let cpuLimited = false;
-	let bandwidthLimited = false;
-	for (const stat of outbound) {
-		framesEncoded += numberOrZero(stat.framesEncoded);
-		if (typeof stat.totalEncodeTime === 'number' && Number.isFinite(stat.totalEncodeTime)) {
-			totalEncodeTime += stat.totalEncodeTime;
-			hasEncodeTime = true;
-		}
-		cpuLimited ||= stat.qualityLimitationReason === 'cpu';
-		bandwidthLimited ||= stat.qualityLimitationReason === 'bandwidth';
-	}
-	return {
-		streams: outbound.length,
-		cpuLimited,
-		bandwidthLimited,
-		framesEncoded,
-		averageEncodeTimePerFrame:
-			hasEncodeTime && framesEncoded > 0 ? totalEncodeTime / framesEncoded : undefined
-	};
-}
-
-export interface EncoderOverloadState {
-	consecutiveCpuLimitedSamples: number;
-	shouldDowngrade: boolean;
-}
-
-/**
- * Requires sustained CPU-limited samples before a codec downgrade. Missing stats and bandwidth
- * limitation reset the streak; bandwidth problems should be handled by bitrate adaptation instead.
- */
-export function updateEncoderOverloadState(
-	previous: number,
-	health: OutboundVideoHealth,
-	requiredSamples = 3
-): EncoderOverloadState {
-	const consecutiveCpuLimitedSamples =
-		health.streams > 0 && health.cpuLimited ? previous + 1 : 0;
-	return {
-		consecutiveCpuLimitedSamples,
-		shouldDowngrade: consecutiveCpuLimitedSamples >= Math.max(1, requiredSamples)
-	};
-}
-
 /** Chooses the highest-priority codec that is both common and suitable for this publisher. */
 export function selectPublisherVideoCodec(
 	roomCodec: VideoCodec,
