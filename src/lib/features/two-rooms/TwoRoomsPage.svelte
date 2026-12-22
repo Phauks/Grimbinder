@@ -10,8 +10,8 @@
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
-	import WordGameScreen from '#lib/features/word-games/WordGameScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
 	import { readLastSetup, saveLastSetup } from './last-setup.ts';
 	import TwoRoomsPlay from './TwoRoomsPlay.svelte';
 	import TwoRoomsSetup from './TwoRoomsSetup.svelte';
@@ -51,11 +51,11 @@
 		onnewgame={() => room.newGame()}
 	/>
 {:else}
-	<WordGameScreen testid="two-rooms" phase="lobby" pills={[t('two-rooms.lobby')]}>
+	<Page title={t('two-rooms.name')} gameMenu>
 		<PartyLobby {room} testid="two-rooms" />
 		{#if room.hosting}
 			<TwoRoomsSetup bind:setup />
 			<SetupProblem {problem} onstart={start} />
 		{/if}
-	</WordGameScreen>
+	</Page>
 {/if}
