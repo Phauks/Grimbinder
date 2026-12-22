@@ -7,11 +7,16 @@
  * Nothing already in the account is replaced: an item that is the same is skipped, and one
  * that differs is added beside it under a new id, the sync plan's keep-both rule.
  */
+import { fromBase64 } from '#lib/core/codes/base64.ts';
+import { isFileHash } from './account-files.ts';
 import { DOC_KINDS, type DocKind, type ProfileDoc } from './account-protocol.ts';
 
-/** The export's format, written by the Worker since this version (worker/account/routes.ts). */
+/**
+ * The export's format, written by the Worker (worker/account/routes.ts). Version 2 adds `files`:
+ * the pictures and sounds its `media` documents name, as base64 by their hash.
+ */
 export const EXPORT_FORMAT = 'grimbinder-account';
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
 
 export interface ImportDoc {
 	kind: DocKind;
@@ -20,7 +25,8 @@ export interface ImportDoc {
 }
 
 export type ReadResult =
-	{ ok: true; docs: ImportDoc[]; unknown: number } | { ok: false; reason: 'not-export' | 'newer' };
+	| { ok: true; docs: ImportDoc[]; unknown: number; files: Record<string, string> }
+	| { ok: false; reason: 'not-export' | 'newer' };
 
 function isObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -48,7 +54,28 @@ export function readAccountExport(raw: unknown): ReadResult {
 		}
 		docs.push({ kind: doc.kind as DocKind, id: doc.id, body: doc.body });
 	}
-	return { ok: true, docs, unknown };
+	const files = isObject(raw.files) ? (raw.files as Record<string, string>) : {};
+	return { ok: true, docs, unknown, files };
+}
+
+/**
+ * The file a document names, to upload before the document is saved: undefined when it names
+ * none, null when the export doesn't hold it, so the document can't come back either.
+ */
+export function fileOf(
+	doc: ImportDoc,
+	files: Record<string, string>
+): { hash: string; bytes: Uint8Array<ArrayBuffer> } | undefined | null {
+	if (doc.kind !== 'media' || !isObject(doc.body)) return undefined;
+	const { file } = doc.body;
+	if (file === undefined) return undefined;
+	const text = isFileHash(file) && Object.hasOwn(files, file) ? files[file] : undefined;
+	if (typeof text !== 'string') return null;
+	try {
+		return { hash: file as string, bytes: fromBase64(text) };
+	} catch {
+		return null;
+	}
 }
 
 export interface ImportPlan {

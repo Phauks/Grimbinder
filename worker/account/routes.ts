@@ -55,8 +55,6 @@ import {
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
-import { BRAND } from '../../src/lib/core/brand.ts';
-import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
 	changeEmailCode,
 	emailChangedNotice,
@@ -73,6 +71,8 @@ import { workshop } from '../workshop.ts';
 import { reportBox } from '../report-box.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
+import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
+import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
 	hashPassword,
 	emailStub,
@@ -685,7 +685,8 @@ export async function handleAccount(
 	// email, username or password, or deleting the account.
 	if (isKeyRequest(request)) return handleKeyRequest(request, env);
 	const method = request.method;
-	if (method !== 'GET' && !sameOriginJson(request, url)) {
+	const file = fileOfPath(path);
+	if (method !== 'GET' && !(file ? sameOriginFile(request, url) : sameOriginJson(request, url))) {
 		return fail(403, 'This request must come from the app.');
 	}
 
@@ -754,15 +755,10 @@ export async function handleAccount(
 	const keys = await handleKeys(request, user, path);
 	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
-		// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
-		const data = {
-			format: EXPORT_FORMAT,
-			version: EXPORT_VERSION,
-			...(await accountExport(env, auth.userId))
-		};
-		return json(data, 200, {
-			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
-		});
+		return exportAccount(user, await accountExport(env, auth.userId));
+	}
+	if (path.startsWith(FILES_PATH)) {
+		return file ? handleFile(request, user, file) : fail(400, 'Bad file.');
 	}
 	if (path === '/api/account' && method === 'DELETE') {
 		await deleteAccount(env, auth.userId);

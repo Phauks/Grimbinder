@@ -3,7 +3,8 @@
  * from the GDPR review: a copy of your data is all of it). A new place that stores something
  * under an account adds its part here, and to `deleteAccount` (routes.ts).
  *
- * `docs` is what Import data reads back (import-file.ts); the rest is only to read. A key's
+ * The account's documents and files, which Import data reads back (import-file.ts), are added as
+ * the answer is sent (`exportAccount`, file-routes.ts); the rest is only to read. A key's
  * secret, the password and the notification keys are left out, because the file could then be
  * used to get in.
  */

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SYNC_CHANGES, type ProfileDoc } from '../account-protocol.ts';
-import { collapse, nextBatch, resolveConflict, toChange, type OutboxEntry } from './outbox.ts';
+import {
+	collapse,
+	nextBatch,
+	onOwnSaves,
+	ownSave,
+	resolveConflict,
+	toChange,
+	type OutboxEntry
+} from './outbox.ts';
 
 const entry = (over: Partial<OutboxEntry> = {}): OutboxEntry => ({
 	userId: 'u',
@@ -20,6 +28,24 @@ const doc = (over: Partial<ProfileDoc> = {}): ProfileDoc => ({
 	deleted: false,
 	body: { name: 'theirs' },
 	...over
+});
+
+// A game is saved every few seconds, so one is often changed again while its last change is on
+// its way; that must not read as another device's change, which would keep the game twice.
+describe('changes made while the last one was being saved', () => {
+	it('go on the revision the account gave the last one', () => {
+		const own = ownSave(undefined, 1, 2);
+		expect(onOwnSaves(1, own)).toBe(2);
+		expect(onOwnSaves(1, ownSave(own, 2, 3))).toBe(3);
+	});
+
+	it('stay on their revision when another device saved in between', () => {
+		// This device saved 1 to 2, another made 3, then this one saved 3 to 4.
+		const own = ownSave(ownSave(undefined, 1, 2), 3, 4);
+		expect(onOwnSaves(1, own)).toBe(1);
+		expect(onOwnSaves(5, own)).toBe(5);
+		expect(onOwnSaves(1, undefined)).toBe(1);
+	});
 });
 
 describe('collapse', () => {
