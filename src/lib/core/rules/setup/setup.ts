@@ -14,7 +14,7 @@ import {
 import type { Character, CharacterId, CharacterName } from '#lib/core/data/types.ts';
 import { gameDealtTypes, noCounts, splitPlayers, type TypeCounts } from './distribution.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { freeSetup, typeWord } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { setupModifierFor, type SetupModifier } from './setup-modifiers.ts';
@@ -131,7 +131,7 @@ function addAll(a: ReadonlySet<number>, b: readonly number[]): Set<number> {
 }
 
 export function analyseSetup(input: SetupInput): SetupAnalysis {
-	const ruleset = input.ruleset ?? BOTC;
+	const ruleset = input.ruleset ?? MAIN_GAME;
 	const split = splitPlayers(input.players, input.travellers, ruleset);
 	// The game's dealt types; the first fills the seats the others leave (Townsfolk).
 	const types = gameDealtTypes(ruleset);
