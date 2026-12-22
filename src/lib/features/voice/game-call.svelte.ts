@@ -40,12 +40,11 @@ export class GameCall {
 			? seatFaces(callFaces(facesOf(this.call), true))
 			: NONE
 	);
-	/**
-	 * This game can caption its call: the server can, and its screens have the strip, which a
-	 * game with no Storyteller doesn't have yet.
-	 */
+	/** This game's screens have the captions strip; a game with no Storyteller doesn't yet. */
+	hasStrip = true;
+	/** This game can caption its call: the server can, and there is a strip to read them in. */
 	readonly captionable = $derived(
-		!!this.call?.on && this.call.captions.state.available && !this.ownOnSeat
+		!!this.call?.on && this.call.captions.state.available && this.hasStrip
 	);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
@@ -73,9 +72,11 @@ export function followGameCall(
 		  }
 		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined
+	conduct: () => RoomConduct | undefined,
+	hasStrip = true
 ): GameCall {
 	const held = new GameCall(conduct);
+	held.hasStrip = hasStrip;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();

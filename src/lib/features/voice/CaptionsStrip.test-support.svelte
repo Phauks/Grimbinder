@@ -12,7 +12,7 @@
 		() => ({ socket, code: 'ABCDEFGHI' }),
 		'player',
 		() => undefined,
-		untrack(() => alone)
+		untrack(() => !alone)
 	);
 </script>
 
