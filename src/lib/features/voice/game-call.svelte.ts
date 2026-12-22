@@ -48,6 +48,10 @@ export class GameCall {
 	);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
+	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
+	readonly talkingSeats = $derived(
+		this.call?.view?.call?.flatMap((id) => this.call?.seats[id] ?? []) ?? []
+	);
 
 	constructor(conduct: () => RoomConduct | undefined) {
 		this.conduct = $derived(conduct());
