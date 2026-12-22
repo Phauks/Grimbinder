@@ -53,7 +53,15 @@ export async function scheduleRoomAlarm(
 ): Promise<void> {
 	if (retryAt === null) await ctx.storage.delete(CLEANUP_RETRY_KEY);
 	else if (retryAt !== undefined) await ctx.storage.put(CLEANUP_RETRY_KEY, retryAt);
-	const idleAt = await ctx.storage.get<number>(ROOM_IDLE_KEY);
+	let idleAt = await ctx.storage.get<number>(ROOM_IDLE_KEY);
+	// Migrate a pre-existing room-idle alarm before replacing it with the earlier retry.
+	if (idleAt === undefined) {
+		const legacyAlarm = await ctx.storage.getAlarm();
+		if (legacyAlarm !== null) {
+			idleAt = legacyAlarm;
+			await ctx.storage.put(ROOM_IDLE_KEY, idleAt);
+		}
+	}
 	const retry = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
 	const deadlines = [idleAt, retry].filter((at): at is number => typeof at === 'number');
 	if (deadlines.length) await ctx.storage.setAlarm(Math.min(...deadlines));
