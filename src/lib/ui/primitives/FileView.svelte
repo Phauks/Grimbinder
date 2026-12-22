@@ -104,7 +104,7 @@
 		/* A pre keeps the browser's monospace face (no font role for code). */
 		counter-reset: line;
 		font-size: 0.85rem;
-		line-height: 1.5;
+		line-height: calc(1.5 * var(--line-spacing));
 		tab-size: 2;
 	}
 	/* Each line wraps under itself, its number in a gutter beside it. */

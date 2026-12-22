@@ -88,6 +88,10 @@ test('a pack’s editor shows what is missing, takes recordings, and tries them 
 	await (await chooser).setFiles([recording('tick.wav')]);
 	await expect(row('button')).toContainText('1 recording');
 	await expect(editor.getByTestId('pack-filled')).toHaveText(/^4 of \d+$/);
+	// Music has rows of its own, which don't count as events to fill.
+	await files.setInputFiles([recording('Music_Theme_1.wav')]);
+	await expect(row('music-any')).toContainText('1 recording');
+	await expect(editor.getByTestId('pack-filled')).toHaveText(/^4 of \d+$/);
 	await row('playerDies')
 		.getByRole('button', { name: 'Remove recordings from A player dies' })
 		.tap();

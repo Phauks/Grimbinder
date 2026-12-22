@@ -1912,6 +1912,136 @@
 						"otherNightReminder": "The Old Hag points to a player other than themselves. Place the Banished token beside them: they leave the village tomorrow."
 					},
 					{
+						"id": "troublemaker",
+						"name": "Trouble Maker",
+						"team": "villager",
+						"ability": "Once per game, at night, you may stir up trouble: two players are executed the following day.",
+						"rules": {
+							"extraExecutions": {
+								"token": "Two Executions",
+								"count": 1
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "uwcultleader"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "uwcultleader"
+								}
+							},
+							"reminderTargets": {
+								"Two Executions": {
+									"seat": "self",
+									"note": "On the Trouble Maker for the day with two executions."
+								},
+								"No Ability": {
+									"seat": "self",
+									"note": "On the Trouble Maker once they have stirred up trouble."
+								}
+							},
+							"reminderEnds": {
+								"Two Executions": "dusk"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "execution-death",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "stirred up trouble: right after the first execution, a second player is executed too"
+											}
+										],
+										"when": {
+											"self": "any",
+											"reminder": "Two Executions"
+										}
+									}
+								]
+							}
+						},
+						"firstNightReminder": "Ask if the Trouble Maker wants to stir up trouble. If they nod, place Two Executions and No Ability beside them. Ask every night, even once they have.",
+						"otherNightReminder": "Ask if the Trouble Maker wants to stir up trouble. If they nod, place Two Executions and No Ability beside them. Ask every night, even once they have.",
+						"reminders": ["Two Executions", "No Ability"]
+					},
+					{
+						"id": "martyr",
+						"name": "Martyr",
+						"team": "villager",
+						"ability": "When a player is about to be executed, you may take their place: you are executed and they live.",
+						"rules": {
+							"execution": {
+								"insteadOf": "anyone"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "execution-death",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "may take the place of the player about to be executed: ask before any role is shown"
+											}
+										]
+									}
+								]
+							}
+						}
+					},
+					{
+						"id": "ghost",
+						"name": "Ghost",
+						"team": "villager",
+						"ability": "You are eliminated on the first night. Every night, the first included, you may write one letter for the village to read. You may not write names or initials, and may not speak or sign to anyone.",
+						"rules": {
+							"actsWhenDead": true,
+							"nightOrder": {
+								"first": {
+									"stage": "reacts"
+								},
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "self",
+									"note": "On the Ghost on the first night."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							},
+							"dayReminders": {
+								"reminders": [
+									{
+										"group": "announcement",
+										"template": [
+											{
+												"self": true
+											},
+											{
+												"text": "may have written a letter last night: show it to the village"
+											}
+										],
+										"when": {
+											"self": "dead"
+										}
+									}
+								]
+							}
+						},
+						"firstNightReminder": "The Ghost is eliminated: place Dead beside them. Give them paper: they may write one letter, not a name or initials.",
+						"otherNightReminder": "Give the Ghost paper: they may write one letter, not a name or initials.",
+						"reminders": ["Dead"]
+					},
+					{
 						"id": "cupid",
 						"name": "Cupid",
 						"team": "villager",
@@ -1939,6 +2069,33 @@
 						},
 						"firstNightReminder": "Cupid points to two players. Place a Lover token beside each. Wake the two Lovers so they see each other.",
 						"reminders": ["Lover", "Lover"]
+					},
+					{
+						"id": "doppelganger",
+						"name": "Doppelganger",
+						"team": "villager",
+						"ability": "On the first night, choose a player. You play for the Villagers until they are eliminated, then you take over their role and team. You are told your new role the next night.",
+						"rules": {
+							"becomes": {
+								"token": "Double",
+								"into": "carrier-character"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup",
+									"after": "cupid"
+								}
+							},
+							"reminderTargets": {
+								"Double": {
+									"seat": "other",
+									"note": "The player whose role the Doppelganger takes over when they are eliminated."
+								}
+							},
+							"marksChoice": ["Double"]
+						},
+						"firstNightReminder": "The Doppelganger points to a player. Place the Double token beside them.",
+						"reminders": ["Double"]
 					},
 					{
 						"id": "uwmayor",
@@ -2479,6 +2636,45 @@
 						"firstNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
 						"otherNightReminder": "The Cult Leader points to a player. Place a Cultist token beside them. They do not learn that they joined the cult.",
 						"reminders": ["Cultist"]
+					},
+					{
+						"id": "charm",
+						"name": "Charm",
+						"team": "villager",
+						"ability": "This card is extra: whoever is dealt it also has a role. They cannot be executed, and nothing else can eliminate them. Each later night they may pass it to a player who has not had it: if they do not, it is out of the game.",
+						"rules": {
+							"protects": {
+								"who": "marked",
+								"token": "Charm",
+								"from": "any"
+							},
+							"reminderTargets": {
+								"Charm": {
+									"seat": "any",
+									"note": "The player who holds the Charm."
+								}
+							},
+							"setupPrep": {
+								"reminders": [
+									{
+										"label": "Charm",
+										"text": "Deal the Charm to any player at random: put [Charm] beside them and show them in secret",
+										"target": {
+											"choose": "any",
+											"choice": "any player"
+										},
+										"reason": "They keep their own role as well"
+									}
+								]
+							}
+						},
+						"special": [
+							{
+								"type": "selection",
+								"name": "bag-disabled"
+							}
+						],
+						"remindersGlobal": ["Charm"]
 					}
 				]
 			}

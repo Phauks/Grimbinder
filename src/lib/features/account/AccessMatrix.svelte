@@ -113,7 +113,7 @@
 	}
 	.what {
 		display: block;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 		font-size: 0.875rem;
 	}

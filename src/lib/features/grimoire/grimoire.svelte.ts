@@ -1,13 +1,19 @@
 import type { PublicLook } from '#lib/core/sync/public-projection.ts';
 import type { WatchedTable } from '#lib/core/sync/watched-table.ts';
 import { dawnGames, pickHistory, type Command } from '#lib/core/engine/index.ts';
-import { becomesOffer, followedAlignmentOffer } from '#lib/core/rules/abilities/becomes.ts';
+import {
+	becomesOffer,
+	type BecomesOffer,
+	followedAlignmentOffer,
+	inheritedCharacterOffer
+} from '#lib/core/rules/abilities/becomes.ts';
 import { reincarnatedBy } from '#lib/core/rules/abilities/reincarnation.ts';
 import { survivesFirstDeath, deathReminder } from '#lib/core/rules/abilities/first-death.ts';
 import { linkedDeaths, type LinkedDeaths } from '#lib/core/rules/abilities/linked-death.ts';
 import { explosionOf, type Explosion } from '#lib/core/rules/day/explosion.ts';
 import { remindersRunOutByDawn } from '#lib/core/rules/reminders/reminder-ends.ts';
 import { counterMoves } from '#lib/core/rules/reminders/counters.ts';
+import { opensWithDay, phaseDays, type PlayedPhase } from '#lib/core/rules/game-phase.ts';
 import { tonight as tonightOf } from '#lib/core/rules/night/board-steps.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { doneKey } from '#lib/features/grimoire/night/night-steps.ts';
@@ -281,6 +287,37 @@ export class Grimoire {
 		return this.beginDay();
 	}
 
+	/**
+	 * Goes to another night or day (Trevor, 2026-12-22). With `cursor`, the board is put back as
+	 * it was then, from the game's history; without, every death and reminder stays as it is.
+	 * The ticks of the nights after it go, and its own too when the board is put back.
+	 */
+	goToPhase(phase: PlayedPhase, cursor?: number): boolean {
+		if (this.open.viewOnly) {
+			toast('Not done', this.open.readOnlyMessage);
+			return false;
+		}
+		const days = phaseDays(phase, opensWithDay(this.game));
+		if (cursor !== undefined) this.open.goTo(cursor);
+		else if (
+			days !== this.game.pastDays.length &&
+			!this.run({ type: 'GoToDay', days, phase: phase.kind })
+		)
+			return false;
+		const last = phase.kind === 'night' && cursor === undefined ? days : days - 1;
+		this.nightDone = this.nightDone.filter((key) => Number.parseInt(key, 10) <= last);
+		this.nightDay = this.game.pastDays.length;
+		// A night put back plays its Dusk again; one gone to with the board kept only starts.
+		if (phase.kind === 'night') {
+			const night = tonightOf(this.game);
+			if (cursor !== undefined) this.toggleNightStep(night, { id: 'dusk' });
+			else if (!this.isNightStepDone(night, { id: 'dusk' }))
+				this.nightDone = [...this.nightDone, doneKey(days, night, { id: 'dusk' })];
+		}
+		nightViews.write(this.game.gameId, { day: this.nightDay, done: [...this.nightDone] });
+		return true;
+	}
+
 	/** Where reminders were dropped, for reminders that stay where they are dropped. */
 	reminderSpots = $state.raw<Readonly<Record<string, SeatPoint>>>({});
 	/**
@@ -425,9 +462,12 @@ export class Grimoire {
 
 	/**
 	 * A seat whose reminder says it became the Demon (the Scarlet Woman's "Is The Demon"):
-	 * the board offers to change its character to that Demon (Trevor, 2026-10-19).
+	 * the board offers to change its character to that Demon (Trevor, 2026-10-19), `demon`. Or a
+	 * seat whose marked player died, which takes over their character (the Doppelganger).
 	 */
-	demonAsk = $state.raw<{ seatId: SeatId; characterId: CharacterId } | undefined>();
+	characterAsk = $state.raw<
+		{ seatId: SeatId; characterId: CharacterId; alignment: Alignment; demon: boolean } | undefined
+	>();
 
 	/**
 	 * A player just marked dead whose ability stops their first death, unused and working (the
@@ -512,10 +552,7 @@ export class Grimoire {
 	 * A reminder that says its player changed character or alignment, just placed or taken off
 	 * (`becomesOffer`): the board offers that change. Returns which change it offered.
 	 */
-	private askBecomes(
-		command: Command,
-		before: Game
-	): 'demon' | 'evil' | 'alignment' | 'swap' | undefined {
+	private askBecomes(command: Command, before: Game): BecomesOffer['into'] | undefined {
 		const characters = this.open.characters;
 		const game = this.open.game;
 		const placed = this.placed(command);
@@ -533,6 +570,10 @@ export class Grimoire {
 		// Ogre's Friend, with its optional rule).
 		if (!offer && command.type === 'SetAlignment')
 			offer = followedAlignmentOffer(game, command.seatId, characters);
+		// A player who just died carries the token of one who takes over their character
+		// (Ultimate Werewolf's Doppelganger).
+		if (!offer && (command.type === 'SetDead' || command.type === 'Execute'))
+			offer = inheritedCharacterOffer(game, command.seatId, characters);
 		if (!offer) return undefined;
 		if (offer.into === 'swap')
 			this.swapAsk = { seatId: offer.seatId, withSeatId: offer.withSeatId };
@@ -548,7 +589,13 @@ export class Grimoire {
 				characterId: offer.characterId,
 				alignment: offer.alignment
 			};
-		else this.demonAsk = { seatId: offer.seatId, characterId: offer.characterId };
+		else
+			this.characterAsk = {
+				seatId: offer.seatId,
+				characterId: offer.characterId,
+				alignment: offer.into === 'character' ? offer.alignment : 'evil',
+				demon: offer.into === 'demon'
+			};
 		return offer.into;
 	}
 

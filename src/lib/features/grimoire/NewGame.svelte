@@ -336,6 +336,20 @@
 		rooms.choose(id === NO_ROOM ? null : id);
 	}
 
+	/**
+	 * Why each switch is off when it can't be used, beside it (Trevor, 2026-12-22, option B, after
+	 * a tester asked "unusable toggles?"); none while it can be.
+	 */
+	const seatsOff = $derived.by(() => {
+		if (canKeep) return undefined;
+		if (table && !table.seats) return t('modes.newGame.notYet');
+		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
+	});
+	const publicOff = $derived.by(() => {
+		if (table?.room) return t('modes.newGame.notYet');
+		return table || host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+	});
+
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
 		try {
@@ -541,6 +555,7 @@
 			label={t('modes.newGame.keepSeats')}
 			checked={seatsKept}
 			disabled={!canKeep}
+			note={seatsOff}
 			onChange={(on) => (keepSeats = on)}
 		/>
 		<Select
@@ -558,10 +573,7 @@
 			onChange={pickRoom}
 		/>
 	</PageSection>
-	{#if !compact}<NewGamePublic
-			bind:this={publicSection}
-			disabled={host === 'local' || !!table}
-		/>{/if}
+	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
 {#snippet gameStar()}
