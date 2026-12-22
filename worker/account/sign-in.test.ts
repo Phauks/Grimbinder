@@ -287,8 +287,12 @@ describe('changing and deleting an account', () => {
 		expect((await device.delete('/api/account')).status).toBe(200);
 		expect((await device.session()).user).toBeNull();
 
-		const stored = await localAccounts(testEnv).user(device.id).exportAll();
-		expect(stored).toMatchObject({ user: undefined, sessions: [], docs: [] });
+		const account = localAccounts(testEnv).user(device.id);
+		expect(await account.exportAll()).toMatchObject({ user: undefined, sessions: [] });
+		const docs = await runInDurableObject(account, (_, { storage }) =>
+			storage.sql.exec('SELECT id FROM doc').toArray()
+		);
+		expect(docs).toEqual([]);
 		const directory = testEnv.ACCOUNT_DIRECTORY!;
 		const listed = await directory.get(directory.idFromName('all')).ids();
 		expect(listed).not.toContain(device.id);
