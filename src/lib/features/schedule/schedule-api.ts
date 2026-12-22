@@ -16,6 +16,7 @@ import {
 	type ScheduleView
 } from '#lib/core/schedule/schedule.ts';
 import { call } from '#lib/features/account/account-api.ts';
+import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 
 /** One game's page; undefined once it is no longer scheduled. */
@@ -40,17 +41,24 @@ export const myScheduled = async () => (await call<ScheduleList>(SCHEDULE_API)).
 export const groupScheduled = async (code: string) =>
 	(await call<ScheduleList>(SCHEDULE_GROUP_API, 'POST', { code })).games;
 
+/** A change that a public game turned down for age goes again once the person says they are 18. */
+async function askingAge(change: () => Promise<ScheduleChange>): Promise<ScheduleChange> {
+	const answer = await change();
+	if (answer.ok || answer.reason !== 'age' || !(await ensureAdult())) return answer;
+	return change();
+}
+
 export const scheduleGame = (draft: ScheduleDraft) =>
-	call<ScheduleChange>(SCHEDULE_API, 'POST', { draft });
+	askingAge(() => call<ScheduleChange>(SCHEDULE_API, 'POST', { draft }));
 
 export const scheduleApi = {
 	edit: (id: string, draft: ScheduleDraft) =>
-		call<ScheduleChange>(scheduleActionPath(id, 'edit'), 'POST', { draft }),
+		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'edit'), 'POST', { draft })),
 	cancel: (id: string) => call<ScheduleChange>(scheduleActionPath(id, 'cancel'), 'POST'),
 	going: (id: string, going: boolean) =>
-		call<ScheduleChange>(scheduleActionPath(id, 'going'), 'POST', { going }),
+		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'going'), 'POST', { going })),
 	host: (id: string, host: boolean) =>
-		call<ScheduleChange>(scheduleActionPath(id, 'host'), 'POST', { host }),
+		askingAge(() => call<ScheduleChange>(scheduleActionPath(id, 'host'), 'POST', { host })),
 	open: (id: string, room: string) =>
 		call<ScheduleChange>(scheduleActionPath(id, 'open'), 'POST', { room }),
 	here: (id: string) => call<ScheduleChange>(scheduleActionPath(id, 'here'), 'POST')
