@@ -51,11 +51,15 @@ browser has runtime data.
 
 When a camera track is replaced or reopened, the sender reads that track's actual width and
 height and recalculates each simulcast layer's `scaleResolutionDownBy` using its RID and
-orientation-aware target bounds. The update preserves each layer's bitrate and frame-rate caps.
-If a browser rejects the live scale update, the replacement camera remains active and the
-existing runtime encoder adaptation remains the fallback. This covers camera/device changes and
-camera reactivation; it does not claim to detect every in-place sensor-orientation change on an
-already-running track.
+orientation-aware target bounds. The same adjustment now runs during an active call: while the
+peer connection is connected, the client polls the live camera track's `getSettings()` once per
+second, waits for two consecutive readings of a changed width/height pair, then updates the
+simulcast scales without renegotiating or replacing the track. The Media Capture specification
+requires `getSettings()` to reflect rotated output dimensions on systems that automatically rotate
+captured frames. The update preserves each layer's bitrate and frame-rate caps. If a browser
+rejects the live scale update, the call remains active and a later poll retries; it does not
+trigger codec fallback. Browsers that keep reporting fixed sensor dimensions despite rotating
+their output still require physical-device verification.
 
 The pure helpers `assessVideoEncoder()` and `assessLocalVideoCodecCapabilities()` implement
 this query and are unit tested. The client now sends its preflight-filtered send list in
@@ -132,6 +136,9 @@ Record the actual negotiated codec from `RTCPeerConnection.getStats()`, not just
 | Peer moves to a breakout | Source and destination rooms negotiate independently |
 | Codec restart fails | Audio remains available; video failure is visible and recoverable |
 | No common codec, then compatibility returns | Camera capture is released while video is unavailable and reacquired after renegotiation |
+| Camera rotates while the same track remains live | Track settings report new dimensions; after two stable polls, sender simulcast scales update without renegotiation and Opus remains active |
+| Browser reports unchanged track dimensions during rotation | No speculative scale change; record device/browser behavior for physical-device compatibility |
+| Browser rejects a live simulcast scale update | Existing call and Opus continue; orientation update retries on a later poll |
 
 Test Chromium, Firefox, and WebKit where supported, on representative desktop and physical mobile
 devices. Include older iOS Safari and lower-powered Android devices; advertised support alone does
