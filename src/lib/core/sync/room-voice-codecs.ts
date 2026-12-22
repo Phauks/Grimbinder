@@ -19,8 +19,6 @@ export interface VideoCodecParticipant {
 
 export interface CodecCapability {
 	mimeType?: string;
-	payloadType?: number;
-	sdpFmtpLine?: string;
 }
 
 /** Separate local send and receive capabilities for room signaling. */
