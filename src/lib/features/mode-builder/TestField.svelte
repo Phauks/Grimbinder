@@ -7,7 +7,7 @@
 	import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
 	import { GENERAL_DEATH_CAUSES } from '#lib/core/model/types.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { en } from '#lib/i18n/messages/en.ts';
+	import { english } from '#lib/i18n/english.ts';
 	import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Combobox from '#lib/ui/primitives/Combobox.svelte';
@@ -37,7 +37,7 @@
 
 	const wording = (group: 'field' | 'option', name: string) => {
 		const key = `modes.tests.${group}.${name}`;
-		return key in en ? t(key as PlainMessageKey) : name;
+		return key in english ? t(key as PlainMessageKey) : name;
 	};
 	const label = $derived(wording('field', argName(field.key) ?? field.key));
 	const value = $derived(values[field.key]);

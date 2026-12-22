@@ -10,6 +10,18 @@ import { NOT_SCREENS, plainRoutes, routes } from './routes.ts';
 // Each screen is also checked for anything covered at rest (e2e/occlusion.ts, Trevor,
 // 2026-11-06: "stuff being covered up"), so a new screen is checked for that too.
 
+// Each screen's words come with its own code (wording-by-module.ts). A key the build could not find
+// loads the rest of the wording late and logs this, so no screen may.
+const missed: string[] = [];
+test.beforeEach(({ page }) => {
+	missed.length = 0;
+	page.on('console', (message) => {
+		if (message.text().startsWith('No module of this screen names this wording'))
+			missed.push(message.text());
+	});
+});
+test.afterEach(() => expect(missed).toEqual([]));
+
 /** Opened with made-up ids: each of these draws its page (and its hamburger) for any id. */
 const ANY_ID: Record<string, string> = {
 	'/campaigns/[campaignId]': '/campaigns/none',

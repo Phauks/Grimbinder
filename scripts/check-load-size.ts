@@ -7,8 +7,8 @@
  *
  * Over a limit: load what the change added when it is first used (`LazyDialog`, `import()`), or
  * import core's own file rather than an `index.ts`. A limit goes up only when the screen itself
- * shows more, and the PR says so; well under one, lower it. Each has about 5% to spare, since
- * every feature adds a little text to the messages all screens share.
+ * shows more, and the PR says so; well under one, lower it. Each has about 5% to spare. A
+ * feature's wording counts only on the screens whose code names it (`wording-by-module.ts`).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,11 +17,11 @@ import { brotliCompressSync, constants } from 'node:zlib';
 
 /** The most each screen may load, in KB (1,000 bytes) of Brotli. */
 export const LIMITS_KB: Readonly<Record<string, number>> = {
-	'/': 630,
-	'/join': 770,
-	'/join/[code]': 770,
-	'/play': 770,
-	'/new': 780,
+	'/': 570,
+	'/join': 740,
+	'/join/[code]': 740,
+	'/play': 740,
+	'/new': 755,
 	'/game/[gameId]': 1300
 };
 
