@@ -1,5 +1,6 @@
+import type { FontId } from '#lib/core/data/fonts.ts';
 import type { SemanticToken } from '#lib/core/themes/tokens.ts';
-import type { FontId, FontRole } from '#lib/ui/fonts/catalogue.ts';
+import type { FontRole } from '#lib/ui/fonts/catalogue.ts';
 import type { IconSetId, IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 export type CssVariable = `--${string}`;

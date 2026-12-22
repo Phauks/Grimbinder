@@ -1,5 +1,6 @@
 import type { Catalog } from '#lib/i18n/catalog.ts';
 import { account } from '#lib/i18n/messages/en/account.ts';
+import { fonts } from '#lib/i18n/messages/en/fonts.ts';
 import { common } from '#lib/i18n/messages/en/common.ts';
 import { picker } from '#lib/i18n/messages/en/picker.ts';
 import { setup } from '#lib/i18n/messages/en/setup.ts';
@@ -61,6 +62,7 @@ export const en = {
 	...shell,
 	...settings,
 	...common,
+	...fonts,
 	...setup,
 	...latePlayer,
 	...picker,

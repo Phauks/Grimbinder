@@ -225,6 +225,7 @@
 						author: d.author,
 						version: d.scriptVersion,
 						description: d.description,
+						fonts: d.fonts,
 						game,
 						rules: metaRules(d)
 					},
@@ -432,6 +433,7 @@
 			author: script.meta.author ?? '',
 			...(script.meta.version ? { scriptVersion: script.meta.version } : {}),
 			...(script.meta.description ? { description: script.meta.description } : {}),
+			...(script.meta.fonts ? { fonts: script.meta.fonts } : {}),
 			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
 				? { mode: TEENSYVILLE.id }
 				: {}),
@@ -499,7 +501,7 @@
 
 	{#snippet side()}
 		<ErrorBoundary area="script-builder">
-			<ScriptDetails {expected} onGame={gameChosen} />
+			<ScriptDetails {expected} onGame={gameChosen} characters={built?.characters ?? []} />
 
 			<div class="source">
 				<Select
