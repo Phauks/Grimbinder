@@ -40,6 +40,7 @@ import type { FriendGroup } from './group.ts';
 import { handleGroups, leaveGroups, requestsToAnswer } from './groups.ts';
 import { handleInvitePush } from './invite-push.ts';
 import { friendInvites, handleInvites } from './invites.ts';
+import { friendLooks, handleFriendPicture } from './looks.ts';
 import { friendsPresence, handleFriendRoom, showsPresence } from './presence.ts';
 import { handleFriendScripts } from './scripts.ts';
 
@@ -85,18 +86,29 @@ export async function describe(env: FriendsEnv, entries: BookEntry[]): Promise<F
 export async function contents(env: FriendsEnv, accountId: string): Promise<FriendsResponse> {
 	const mine = friendBook(env, accountId);
 	const book = await mine.contents(Date.now());
-	const [friends, incoming, outgoing, blocked, recent, invites, presence, showPresence, counts] =
-		await Promise.all([
-			describe(env, book.friends),
-			describe(env, book.incoming),
-			describe(env, book.outgoing),
-			describe(env, book.blocked),
-			recentPlayers(env, accountId, book),
-			friendInvites(env, accountId),
-			friendsPresence(env, book.friends),
-			showsPresence(env, accountId),
-			waitingCounts(env, accountId)
-		]);
+	const [
+		friends,
+		incoming,
+		outgoing,
+		blocked,
+		recent,
+		invites,
+		presence,
+		looks,
+		showPresence,
+		counts
+	] = await Promise.all([
+		describe(env, book.friends),
+		describe(env, book.incoming),
+		describe(env, book.outgoing),
+		describe(env, book.blocked),
+		recentPlayers(env, accountId, book),
+		friendInvites(env, accountId),
+		friendsPresence(env, book.friends),
+		friendLooks(env, book.friends),
+		showsPresence(env, accountId),
+		waitingCounts(env, accountId)
+	]);
 	// Rows for accounts deleted since go, so nothing is kept about them.
 	const shown = new Set([...friends, ...incoming, ...outgoing, ...blocked].map(({ id }) => id));
 	const listed = [...book.friends, ...book.incoming, ...book.outgoing, ...book.blocked];
@@ -110,6 +122,7 @@ export async function contents(env: FriendsEnv, accountId: string): Promise<Frie
 		recent,
 		invites,
 		presence,
+		looks,
 		showPresence,
 		counts
 	};
@@ -229,7 +242,13 @@ async function seatFriend(
 	const other = await env.ROOMS.get(env.ROOMS.idFromName(code)).friendSeat(accountId, target);
 	if (!other) return unavailable;
 	if (other === 'self') return { state: 'self' };
-	return friendState(env, accountId, hasUsername, other, body?.send === true);
+	if (body?.block !== true) {
+		return friendState(env, accountId, hasUsername, other, body?.send === true);
+	}
+	// Refused where Add friend is, so a block never says more about them than that does.
+	const { state } = await friendState(env, accountId, hasUsername, other, false);
+	if (state !== 'unavailable') await act(env, accountId, 'block', other);
+	return unavailable;
 }
 
 /** Someone on Recent players (plan F3), answered as a seat is: only those really there. */
@@ -348,7 +367,7 @@ export async function handleFriends(
 	if ((path === FRIEND_SEAT_API || path === FRIEND_RECENT_API) && method === 'POST') {
 		const body = await readBody(request);
 		if (
-			body?.send === true &&
+			(body?.send === true || body?.block === true) &&
 			env.FRIEND_LOOKUPS &&
 			!(await env.FRIEND_LOOKUPS.limit({ key: accountId })).success
 		) {
@@ -380,6 +399,9 @@ export async function handleFriends(
 		await friendBook(env, accountId).setShowsPresence(show);
 		return json(await contents(env, accountId));
 	}
+
+	const picture = await handleFriendPicture(request, env, path, accountId);
+	if (picture) return picture;
 
 	const room = await handleFriendRoom(request, env, path, accountId);
 	if (room) return room;

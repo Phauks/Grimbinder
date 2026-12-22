@@ -4,8 +4,8 @@ import { theMenu } from './shell.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
-// table like Live games (Trevor, 2026-11-12), opens one, then signs it out everywhere, removes
-// its username or deletes it.
+// table like Live games (Trevor, 2026-11-12), opens one, then clears its Profile, signs it out
+// everywhere, removes its username or deletes it.
 
 test('an admin sees every account, opens one and signs it out, removes its username and deletes it', async ({
 	page,
@@ -20,6 +20,17 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	await naming.getByLabel('Username').fill(name);
 	await naming.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('account-username')).toHaveText(name);
+
+	// And a tag-line on their Profile, which their device sends to the account.
+	await page.goto('/profile');
+	await page.getByRole('button', { name: 'Edit tag-line' }).tap();
+	const tagline = page.getByRole('dialog', { name: 'Tag-line', exact: true });
+	await tagline.getByRole('textbox').fill('Something cruel');
+	const kept = page.waitForResponse(
+		(answer) => answer.url().endsWith('/api/account/sync') && answer.ok()
+	);
+	await tagline.getByRole('button', { name: 'Save' }).tap();
+	await kept;
 
 	const adminContext = await browser.newContext({ ...testInfo.project.use });
 	const admin = await adminContext.newPage();
@@ -50,6 +61,17 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	const details = admin.getByRole('dialog', { name: email });
 	await expect(details.getByTestId('admin-account-username')).toHaveText(name);
 	await expect(details.getByTestId('admin-account-devices')).toHaveText('1');
+
+	// Clear a reported profile: the words leave the account, and the person's own device.
+	await expect(details.getByTestId('admin-account-profile')).toHaveText('Set');
+	await details.getByRole('button', { name: 'Clear profile' }).tap();
+	await admin
+		.getByRole('alertdialog', { name: 'Clear this profile?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(details.getByTestId('admin-account-profile')).toHaveText('None');
+	await page.reload();
+	await expect(page.getByTestId('flavour-text')).toHaveText('None');
 
 	// Sign out everywhere: the person's device is signed out.
 	await details.getByRole('button', { name: 'Sign out everywhere' }).tap();

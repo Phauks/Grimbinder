@@ -125,6 +125,7 @@
 	$effect(() => {
 		void playerSettings.current.avatar;
 		void playerSettings.current.frame;
+		void playerSettings.current.pronouns;
 		void playerSettings.current.flavour;
 		void playerSettings.current.details;
 		void achievementSets.shown;
