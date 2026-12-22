@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
+import { fitPictures, HD, PICTURES, scaleTo } from './call-pictures.ts';
 
 const [small, large] = PICTURES;
 
@@ -38,6 +38,29 @@ describe('a camera turned on or switched mid-call', () => {
 		await fitPictures(senders, track);
 		expect(senders.map((s) => s.encodings[0].scaleResolutionDownBy)).toEqual([1280 / 240, 2]);
 		for (const { setParameters } of senders) expect(setParameters).toHaveBeenCalledOnce();
+	});
+
+	it('has its large picture in HD when asked, and at its own size again after', async () => {
+		const senders = PICTURES.map(({ maxBitrate, fps }) => {
+			const encodings: RTCRtpEncodingParameters[] = [{ maxBitrate, maxFramerate: fps }];
+			const getParameters = () => ({ encodings }) as unknown as RTCRtpSendParameters;
+			return { encodings, getParameters, setParameters: async () => {} };
+		});
+		// The small one slowed, as while its owner is quiet: not this one's to change.
+		senders[0].encodings[0].maxBitrate = 30_000;
+		await fitPictures(senders, track, true);
+		expect(senders[0].encodings[0].maxBitrate).toBe(30_000);
+		expect(senders[1].encodings[0]).toEqual({
+			scaleResolutionDownBy: 960 / 720,
+			maxBitrate: HD.maxBitrate,
+			maxFramerate: HD.fps
+		});
+		await fitPictures(senders, track);
+		expect(senders[1].encodings[0]).toEqual({
+			scaleResolutionDownBy: 2,
+			maxBitrate: large.maxBitrate,
+			maxFramerate: large.fps
+		});
 	});
 
 	it('is still sent when the browser refuses the new sizes', async () => {

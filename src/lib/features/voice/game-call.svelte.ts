@@ -150,7 +150,7 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call) return;
-		const follow = () => call.away(document.visibilityState === 'hidden');
+		const follow = () => call.unseen.away(document.visibilityState === 'hidden');
 		follow();
 		document.addEventListener('visibilitychange', follow);
 		return () => document.removeEventListener('visibilitychange', follow);
