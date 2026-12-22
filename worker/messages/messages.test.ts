@@ -13,6 +13,7 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
+import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
 import { Device, SITE, signedIn, testEnv } from '../testing/client.ts';
 
@@ -65,6 +66,13 @@ async function newGroup(owner: Person, members: Person[]): Promise<string> {
 		await member.get('/api/friends/groups');
 	}
 	return code;
+}
+
+/** A group whose members all said yes to its chat. */
+async function groupChat(owner: Person, members: Person[]): Promise<string> {
+	const chat = groupChatId(await newGroup(owner, members));
+	for (const one of [owner, ...members]) await done(one, 'answer', { chat, join: true });
+	return chat;
 }
 
 describe('a chat with one friend', () => {
@@ -236,13 +244,6 @@ describe('a chat with several people', () => {
 });
 
 describe("a group's chat", () => {
-	/** A group whose members all said yes to its chat. */
-	async function groupChat(owner: Person, members: Person[]): Promise<string> {
-		const chat = groupChatId(await newGroup(owner, members));
-		for (const one of [owner, ...members]) await done(one, 'answer', { chat, join: true });
-		return chat;
-	}
-
 	it('takes in a member only when they say yes, and lets them leave it but not the group', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
 		const chat = groupChatId(await newGroup(ann, [ben]));
@@ -331,6 +332,125 @@ describe("a group's chat", () => {
 		await ann.post('/api/friends/groups/approve', { code, id: ben.id });
 		await ben.get('/api/friends/groups');
 		expect((await list(ben))[0].notJoined).toBe(true);
+	});
+});
+
+describe("a group's channels", () => {
+	/** Ann's group with Ben in its chat, and a second channel. */
+	async function withChannel(): Promise<{ ann: Person; ben: Person; chat: string; games: string }> {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		const { chats } = await done<MessagesResponse>(ann, 'add-channel', { chat, name: 'games' });
+		return { ann, ben, chat, games: chats[0].channels![1].id };
+	}
+
+	it('are added, renamed and deleted by the owner alone, and the first one stays', async () => {
+		const { ann, ben, chat, games } = await withChannel();
+		expect((await act(ben, 'add-channel', { chat, name: 'mine' })).status).toBe(404);
+		expect((await act(ben, 'rename-channel', { chat: games, name: 'mine' })).status).toBe(404);
+		expect((await act(ben, 'delete-channel', { chat: games })).status).toBe(404);
+		expect((await act(ann, 'add-channel', { chat, name: ' Games ' })).status).toBe(409);
+		expect((await act(ann, 'add-channel', { chat, name: ' ' })).status).toBe(404);
+		await done(ann, 'rename-channel', { chat, name: 'lobby' });
+		await done(ann, 'rename-channel', { chat: games, name: 'sunday games' });
+		expect((await list(ben))[0].channels).toEqual([
+			{ id: chat, name: 'lobby', unread: 0 },
+			{ id: games, name: 'sunday games', unread: 0 }
+		]);
+		expect((await act(ann, 'delete-channel', { chat })).status).toBe(404);
+		await say(ben, games, 'Who is in?');
+		await done(ann, 'delete-channel', { chat: games });
+		expect((await act(ben, 'open', { chat: games })).status).toBe(404);
+		expect((await list(ben))[0].last).toBeUndefined();
+		// The next channel has nothing of the deleted one, its id included.
+		const { chats } = await done<MessagesResponse>(ann, 'add-channel', { chat, name: 'games' });
+		const next = chats[0].channels![1].id;
+		expect(next).not.toBe(games);
+		expect(await texts(ben, next)).toEqual([]);
+	});
+
+	it('keep their lines and what is unread apart', async () => {
+		const { ann, ben, chat, games } = await withChannel();
+		await say(ann, chat, 'Hello');
+		const { id: line } = await say(ann, games, 'Who is in?');
+		await say(ann, games, 'Sunday at six');
+		const [seen] = await list(ben);
+		expect(seen).toMatchObject({ id: chat, unread: 3, lastIn: games });
+		expect(seen.last?.text).toBe('Sunday at six');
+		expect(seen.channels!.map((channel) => channel.unread)).toEqual([1, 2]);
+		expect(await texts(ben, games)).toEqual(['Who is in?', 'Sunday at six']);
+		expect((await list(ben))[0].channels!.map((channel) => channel.unread)).toEqual([1, 0]);
+		expect(await texts(ben, chat)).toEqual(['Hello']);
+		// A line is changed only in the channel it is in.
+		expect((await act(ann, 'edit', { chat, line, text: 'Hi' })).status).toBe(404);
+		expect((await act(ann, 'delete', { chat, line })).status).toBe(404);
+	});
+
+	it('are for those in the chat, also one added later, and leaving leaves them all', async () => {
+		const { ann, ben, chat, games } = await withChannel();
+		const cat = await newPerson();
+		expect((await act(cat, 'open', { chat: games })).status).toBe(404);
+		expect((await act(ben, 'open', { chat: `${chat}.99` })).status).toBe(404);
+		await done(ben, 'mute', { chat: games, on: true });
+		await done(ben, 'leave', { chat });
+		expect((await act(ben, 'open', { chat: games })).status).toBe(404);
+		expect((await list(ben))[0].channels).toBeUndefined();
+		// What they muted was forgotten.
+		await done(ben, 'answer', { chat, join: true });
+		expect((await list(ben))[0].channels![1].muted).toBeUndefined();
+		await done(ann, 'switch', { chat, off: true });
+		expect((await act(ann, 'send', { chat: games, text: 'Hi' })).status).toBe(409);
+	});
+
+	it('count nothing while muted, for the one who mutes', async () => {
+		const { ann, ben, chat, games } = await withChannel();
+		await done(ben, 'mute', { chat: games, on: true });
+		await say(ann, chat, 'Hello');
+		await say(ann, games, 'Who is in?');
+		const [seen] = await list(ben);
+		expect(seen).toMatchObject({ unread: 1, lastIn: chat, last: { text: 'Hello' } });
+		expect(seen.channels![1]).toEqual({ id: games, name: 'games', unread: 0, muted: true });
+		await done(ben, 'mute', { chat: games, on: false });
+		expect((await list(ben))[0].unread).toBe(2);
+	});
+
+	it('are told once to someone who joined before their yes covered them', async () => {
+		const { ann, ben, chat } = await withChannel();
+		// Both joined through today's question, which says so.
+		expect((await list(ann))[0].tellOfChannels).toBeUndefined();
+		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+		await runInDurableObject(stub, (_room: AccountChatRoom, state) =>
+			state.storage.sql.exec('DELETE FROM knows_channels WHERE id = ?', ben.id)
+		);
+		expect((await list(ben))[0].tellOfChannels).toBe(true);
+		await done(ben, 'know-channels', { chat });
+		expect((await list(ben))[0].tellOfChannels).toBeUndefined();
+	});
+
+	it('are in what an account downloads, and go with it', async () => {
+		const { ann, ben, games } = await withChannel();
+		await say(ben, games, 'From Ben');
+		await done(ben, 'mute', { chat: games, on: true });
+		const file = await (await ben.get('/api/account/export')).text();
+		expect(file).toContain('From Ben');
+		expect(JSON.parse(file)).toMatchObject({
+			messages: [{ muted: ['games'], messages: [{ text: 'From Ben', channel: 'games' }] }]
+		});
+		await testEnv.DATA!.forgetMessages(ben.id);
+		expect(await texts(ann, games)).toEqual([]);
+	});
+
+	it('can be reported by name, which an admin takes down', async () => {
+		const { ann, ben, chat, games } = await withChannel();
+		expect(await testEnv.DATA!.messageSeenBy(ben.id, games, CHANNEL_NAME_LINE)).toBe('games');
+		const stranger = await newPerson();
+		expect(
+			await testEnv.DATA!.messageSeenBy(stranger.id, games, CHANNEL_NAME_LINE)
+		).toBeUndefined();
+		await say(ann, games, 'Still here');
+		await testEnv.DATA!.takeDownMessage(games, CHANNEL_NAME_LINE);
+		expect((await list(ben))[0].channels).toMatchObject([{ id: chat }, { id: games, name: '' }]);
+		expect(await texts(ben, games)).toEqual(['Still here']);
 	});
 });
 
