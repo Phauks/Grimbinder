@@ -3,6 +3,7 @@
  * data Worker, where the chats are (messages.ts), and tells the open apps of everyone it
  * concerns (line.ts).
  */
+import { MESSAGE_PUSH_TTL_SECONDS } from '../../src/lib/core/sync/message-push.ts';
 import {
 	isMessageAction,
 	MESSAGES_API,
@@ -11,10 +12,11 @@ import {
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import type { AccountEnv } from '../account/objects.ts';
 import { fail, json } from '../friends/routes.ts';
+import { pushToPhones, type PushEnv } from '../push.ts';
 import type { AccountLine } from './line.ts';
-import type { Tell } from './messages.ts';
+import type { NewLine, Tell } from './messages.ts';
 
-export interface MessagesRoutesEnv extends AccountEnv {
+export interface MessagesRoutesEnv extends AccountEnv, PushEnv {
 	ACCOUNT_LINES: DurableObjectNamespace<AccountLine>;
 }
 
@@ -22,8 +24,38 @@ function lineOf(env: MessagesRoutesEnv, account: string): DurableObjectStub<Acco
 	return env.ACCOUNT_LINES.get(env.ACCOUNT_LINES.idFromName(account));
 }
 
-export async function tellAll(env: MessagesRoutesEnv, { to, event }: Tell): Promise<void> {
-	await Promise.allSettled([...new Set(to)].map((account) => lineOf(env, account).tell(event)));
+/** Tells the open apps of these accounts; returns the accounts that had one. */
+export async function tellAll(env: MessagesRoutesEnv, { to, event }: Tell): Promise<string[]> {
+	const accounts = [...new Set(to)];
+	const heard = await Promise.allSettled(
+		accounts.map((account) => lineOf(env, account).tell(event))
+	);
+	return accounts.filter((_, i) => {
+		const each = heard[i];
+		return each.status === 'fulfilled' && each.value;
+	});
+}
+
+/** Tells open apps of a new line, then pushes it to those who asked for that and have none open. */
+async function tellAndPush(env: MessagesRoutesEnv, tell: Tell, line: NewLine): Promise<void> {
+	const open = await tellAll(env, tell);
+	const to = (await env.DATA?.messagePushDevices(line, open)) ?? [];
+	// By number: one device may be on two accounts' lists.
+	const all = to.flatMap(([account, devices]) => devices.map((device) => ({ account, device })));
+	const gone = await pushToPhones(
+		env,
+		all.map(({ device }, i) => [String(i), device]),
+		line.message,
+		MESSAGE_PUSH_TTL_SECONDS
+	);
+	if (!gone.length) return;
+	const byAccount = Map.groupBy(
+		gone.map((i) => all[Number(i)]),
+		({ account }) => account
+	);
+	await env.DATA?.dropMessagePushDevices(
+		[...byAccount].map(([account, each]) => [account, each.map(({ device }) => device.endpoint)])
+	);
 }
 
 /** Handles `/api/messages` and below. Undefined for any other path. */
@@ -59,7 +91,11 @@ export async function handleMessages(
 		const body = (await readBody(request, 8192)) ?? {};
 		const answer = await env.DATA.runMessages(auth.userId, action, body);
 		if (!answer.ok) return fail(answer.status, answer.error);
-		if (answer.tell) later(tellAll(env, answer.tell));
+		const { tell, push } = answer;
+		if (tell && push) {
+			// The message itself was sent: only the notification is missed.
+			later(tellAndPush(env, tell, push).catch((e) => console.error('Message push', e)));
+		} else if (tell) later(tellAll(env, tell));
 		return json(answer.body);
 	} catch (e) {
 		// Also while the shared data Worker is older than this app.

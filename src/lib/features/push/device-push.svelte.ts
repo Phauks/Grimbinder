@@ -1,9 +1,9 @@
 /**
  * This device's one push subscription, shared by everything that alerts with the app closed:
  * Back to town (plan U12, `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
- * groups' new games (plan M119, both `features/friends/invite-push.svelte.ts`). A browser keeps one subscription per app, so each
- * use claims it and lets it go; it is cancelled only once no use wants it, and turning one on
- * never turns the other on.
+ * groups' new games (plan M119) and new messages (all three `features/friends/invite-push.svelte.ts`).
+ * A browser keeps one subscription per app, so each use claims it and lets it go; it is cancelled
+ * only once no use wants it, and turning one on never turns the other on.
  */
 import { parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
 import { needsHomeScreen, thisBrowser } from '#lib/features/settings/data/keep-data.ts';
@@ -14,7 +14,8 @@ import { fetchJson } from '#lib/ui/fetch.ts';
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
 /** What this device's subscription is for. */
-export type PushUse = 'call-town' | 'invites' | 'groups';
+const PUSH_USES = ['call-town', 'invites', 'groups', 'messages'] as const;
+export type PushUse = (typeof PUSH_USES)[number];
 
 const USES_KEY = 'grim-games:push-uses';
 
@@ -24,9 +25,7 @@ const USES_KEY = 'grim-games:push-uses';
  */
 export function parsePushUses(raw: unknown, subscribed: boolean): PushUse[] {
 	if (!Array.isArray(raw)) return subscribed ? ['call-town'] : [];
-	return raw.filter(
-		(use): use is PushUse => use === 'call-town' || use === 'invites' || use === 'groups'
-	);
+	return raw.filter((use): use is PushUse => PUSH_USES.includes(use as PushUse));
 }
 
 function canPush(): boolean {

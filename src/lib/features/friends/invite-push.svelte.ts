@@ -1,15 +1,15 @@
 /**
- * "Notify me of game invites" on Friends (plan F8), and a group's "Notify me of new games"
- * (plan M119): this device's push address, kept on the signed-in account, so a friend's invite
- * or a group's new game reaches the phone with the app closed. Off until turned on, per
- * account and device, and each kind on its own (Trevor: friends must not be spammy).
+ * "Notify me of game invites" on Friends (plan F8), a group's "Notify me of new games" (plan
+ * M119) and a chat's "Notify me of new messages": this device's push address, kept on the
+ * signed-in account, so what it asked for reaches the phone with the app closed. Off until turned
+ * on, per account and device, and each kind on its own (Trevor: friends must not be spammy).
  */
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
 import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
 
-class AccountPush {
+export class AccountPush {
 	/** Whether the signed-in account notifies this device of this kind. */
 	on = $state(false);
 	readonly #kind: PushKind;
@@ -122,3 +122,5 @@ class AccountPush {
 export const invitePush = new AccountPush('invites');
 /** This device for the account's groups' new games (plan M119), apart from invites. */
 export const groupPush = new AccountPush('groups');
+/** This device for new messages in the chats the account turned that on for. */
+export const messagePush = new AccountPush('messages');

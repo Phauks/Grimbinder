@@ -35,6 +35,11 @@ export const messages = {
 	'messages.leave.text': 'Your messages stay. A friend in the chat can ask you back.',
 	'messages.leave.groupText':
 		'Your messages stay, and so do you in the group. You can join its chat again.',
+	'messages.notify': 'Notify me of new messages',
+	// The service worker words the notification with these.
+	'messages.push.title': 'New message',
+	'messages.push.body': '{name} sent a message',
+	'messages.push.someone': 'Someone',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',
 	'messages.groupHistory': 'New members can read earlier messages.',

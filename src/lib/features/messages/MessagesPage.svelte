@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { onMount, untrack } from 'svelte';
+	import { chatInHash } from '#lib/core/sync/message-push.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -9,6 +12,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Messages from './Messages.svelte';
+	import { chatOf } from './chat-changes.ts';
 	import { messages } from './messages.svelte.ts';
 
 	/**
@@ -19,11 +23,30 @@
 	let composing = $state(false);
 	const signedIn = $derived(account.status === 'signed-in');
 
-	onMount(() => {
+	/** The chat a notification opened the page at, until it is in the list. */
+	let wanted = $state<string>();
+	function fromHash(): void {
+		wanted = chatInHash(location.hash);
 		void messages.load();
+	}
+	$effect(() => {
+		const chat = wanted;
+		if (!chat || !messages.chats || !chatOf(messages.chats, chat)) return;
+		untrack(() => {
+			messages.show(chat);
+			wanted = undefined;
+			// So that a tap on the next notification from the same chat opens it again.
+			replaceState(location.pathname, page.state);
+		});
+	});
+
+	onMount(() => {
+		fromHash();
 		void friends.load();
 	});
 </script>
+
+<svelte:window onhashchange={fromHash} />
 
 <Page title={t('messages.title')} fill={signedIn}>
 	{#snippet actions()}

@@ -18,7 +18,7 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
-import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type { AccountDevices, MessagesAnswer, NewLine, Tell } from './messages/messages.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -63,6 +63,9 @@ export interface DataBinding {
 		action: MessageAction,
 		body: Record<string, unknown>
 	): Promise<MessagesAnswer>;
+	/** The devices a new message is pushed to, once `open`, the accounts with an app open, were told. */
+	messagePushDevices(line: NewLine, open: string[]): Promise<AccountDevices[]>;
+	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]): Promise<void>;
 	forgetMessages(account: string): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;

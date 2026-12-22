@@ -49,6 +49,8 @@ export const MESSAGE_ACTIONS = [
 	'delete-channel',
 	/** `{ chat, on }`: whether a channel is left out of what you haven't read. Nobody else is told. */
 	'mute',
+	/** `{ chat, on }`: whether you are notified of new lines in it with the app closed. */
+	'notify',
 	/** `{ chat }`: you know that your yes to a group's chat covers its channels (`tellOfChannels`). */
 	'know-channels'
 ] as const;
@@ -136,6 +138,8 @@ export interface AccountChat {
 	channels?: ChatChannel[];
 	/** You said yes before the chat had channels, and haven't been told that it covers them. */
 	tellOfChannels?: true;
+	/** You are notified of its new lines with the app closed. */
+	notify?: true;
 	closed?: ChatClosed;
 	/** You started the group, so you may delete any line and turn the chat off. */
 	owner?: true;

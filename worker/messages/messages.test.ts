@@ -15,6 +15,7 @@ import {
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
+import { pushDevices, type MessagesEnv, type NewLine } from './messages.ts';
 import { Device, SITE, signedIn, testEnv } from '../testing/client.ts';
 
 /** Messages between accounts (Trevor, 2026-12-22), through the real routes and objects. */
@@ -512,5 +513,73 @@ describe('an open app', () => {
 		expect((await new Device().get(MESSAGES_LIVE_API, { ...upgrade, Origin: SITE })).status).toBe(
 			401
 		);
+	});
+});
+
+describe('new messages with the app closed', () => {
+	const address = (n: number) => ({
+		endpoint: `https://fcm.googleapis.com/fcm/send/${n}`,
+		keys: { p256dh: `B${'A'.repeat(86)}`, auth: 'A'.repeat(22) }
+	});
+	const line = (from: Person, chat: string): NewLine => ({
+		from: from.id,
+		message: { type: 'account-message', from: from.name, name: '', chat }
+	});
+	const told = async (from: Person, chat: string, open: Person[] = []) =>
+		(
+			await pushDevices(
+				testEnv as unknown as MessagesEnv,
+				line(from, chat),
+				open.map((person) => person.id)
+			)
+		).map(([account]) => account);
+	const wants = async (who: Person, chat: string, n: number) => {
+		const on = { on: true, address: address(n), kind: 'messages' };
+		expect((await who.put('/api/friends/push', on)).status).toBe(200);
+		await done(who, 'notify', { chat, on: true });
+	};
+
+	it('go to those who asked, once until they read the chat, and to nobody with the app open', async () => {
+		const [ann, bob, cat] = await friends(3);
+		const chat = await startChat(ann, [bob, cat]);
+		// Asked in, but not in it yet: nothing to turn on.
+		expect((await act(bob, 'notify', { chat, on: true })).status).toBe(404);
+		for (const who of [bob, cat]) await done(who, 'answer', { chat, join: true });
+		await say(ann, chat, 'Friday?');
+		expect(await told(ann, chat)).toEqual([]);
+
+		await wants(bob, chat, 1);
+		expect((await list(bob))[0].notify).toBe(true);
+		expect((await list(cat))[0].notify).toBeUndefined();
+		expect(await told(ann, chat, [bob])).toEqual([]);
+		expect(await told(bob, chat)).toEqual([]);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+		expect(await told(ann, chat)).toEqual([]);
+		await open(bob, chat);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+
+		await done(bob, 'notify', { chat, on: false });
+		await open(bob, chat);
+		expect(await told(ann, chat)).toEqual([]);
+	});
+
+	it('leave out a muted channel, whoever blocks the writer, and whoever left', async () => {
+		const [ann, bob] = await friends(2);
+		const chat = groupChatId(await newGroup(ann, [bob]));
+		for (const who of [ann, bob]) await done(who, 'answer', { chat, join: true });
+		await done(ann, 'add-channel', { chat, name: 'rules' });
+		await wants(bob, chat, 2);
+		await done(bob, 'mute', { chat: `${chat}.1`, on: true });
+		expect(await told(ann, `${chat}.1`)).toEqual([]);
+		expect(await told(ann, chat)).toEqual([bob.id]);
+
+		await open(bob, chat);
+		const { id } = await say(ann, chat, 'Hello');
+		await done(bob, 'block', { chat, line: id });
+		expect(await told(ann, chat)).toEqual([]);
+
+		await done(bob, 'leave', { chat });
+		await done(bob, 'answer', { chat, join: true });
+		expect((await list(bob)).find((each) => each.id === chat)?.notify).toBeUndefined();
 	});
 });

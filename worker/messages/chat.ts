@@ -6,6 +6,7 @@ import {
 	REACTIONS,
 	type Reaction
 } from '../../src/lib/core/sync/room-chat.ts';
+import { MESSAGE_PUSH_AGAIN_MS } from '../../src/lib/core/sync/message-push.ts';
 import {
 	ACCOUNT_SCOPE,
 	LINES_PER_PAGE,
@@ -109,6 +110,14 @@ export class AccountChatRoom extends DurableObject {
 			);
 			-- Who knows that their yes to a group's chat covers its channels.
 			CREATE TABLE IF NOT EXISTS knows_channels (id TEXT PRIMARY KEY);
+			-- Who is notified of new lines with the app closed, and when each channel last did so.
+			CREATE TABLE IF NOT EXISTS notify (id TEXT PRIMARY KEY);
+			CREATE TABLE IF NOT EXISTS notified (
+				id TEXT NOT NULL,
+				channel INTEGER NOT NULL,
+				at INTEGER NOT NULL,
+				PRIMARY KEY (id, channel)
+			);
 			-- What an edited line said before, and when it was replaced.
 			CREATE TABLE IF NOT EXISTS version (
 				line INTEGER NOT NULL,
@@ -153,9 +162,9 @@ export class AccountChatRoom extends DurableObject {
 		);
 	}
 
-	/** Someone leaves, or says no. What they wrote stays; which channels they muted goes. */
+	/** Someone leaves, or says no. What they wrote stays; what they muted or are notified of goes. */
 	async leave(id: string): Promise<void> {
-		for (const table of ['member', 'mute']) {
+		for (const table of ['member', 'mute', 'notify', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 	}
@@ -207,7 +216,7 @@ export class AccountChatRoom extends DurableObject {
 	/** A channel goes, with everything written in it. */
 	async deleteChannel(channel: number): Promise<void> {
 		this.dropLines('channel = ?', channel);
-		for (const table of ['seen', 'mute']) {
+		for (const table of ['seen', 'mute', 'notified']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
 		}
 		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
@@ -221,6 +230,48 @@ export class AccountChatRoom extends DurableObject {
 			me,
 			channel
 		);
+	}
+
+	/** Whether `me` is notified of new lines with the app closed. */
+	async notify(me: string, on: boolean): Promise<void> {
+		this.sql.exec(
+			on ? 'INSERT OR IGNORE INTO notify (id) VALUES (?)' : 'DELETE FROM notify WHERE id = ?',
+			me
+		);
+		// Turned on again, the next line is told of, however lately one was.
+		if (on) this.sql.exec('DELETE FROM notified WHERE id = ?', me);
+	}
+
+	/**
+	 * Who a line in `channel` is to be pushed to: those in the chat who asked for it, don't mute
+	 * the channel, and weren't told of it since they last read it, or not for a while.
+	 */
+	async toNotify(channel: number, now: number): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>(
+				`SELECT notify.id FROM notify
+				JOIN member ON member.id = notify.id AND member.state = 'in'
+				LEFT JOIN notified ON notified.id = notify.id AND notified.channel = ?1
+				LEFT JOIN seen ON seen.id = notify.id AND seen.channel = ?1
+				WHERE NOT EXISTS (SELECT 1 FROM mute WHERE mute.id = notify.id AND mute.channel = ?1)
+				AND (notified.at IS NULL OR seen.at >= notified.at OR notified.at <= ?2)`,
+				channel,
+				now - MESSAGE_PUSH_AGAIN_MS
+			)
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** These accounts are being told of a line in `channel`. */
+	async notified(channel: number, ids: string[], now: number): Promise<void> {
+		for (const id of ids) {
+			this.sql.exec(
+				'INSERT OR REPLACE INTO notified (id, channel, at) VALUES (?, ?, ?)',
+				id,
+				channel,
+				now
+			);
+		}
 	}
 
 	/** `me` knows that their yes to the chat covers its channels. */
@@ -326,6 +377,7 @@ export class AccountChatRoom extends DurableObject {
 		lastIn: number;
 		channels: ChannelSummary[];
 		knowsChannels: boolean;
+		notify: boolean;
 	}> {
 		// The ids as one JSON value: a statement takes only so many bound values.
 		const out = JSON.stringify(hidden);
@@ -382,7 +434,8 @@ export class AccountChatRoom extends DurableObject {
 			lastIn: last?.channel ?? 0,
 			channels,
 			knowsChannels:
-				this.sql.exec('SELECT 1 FROM knows_channels WHERE id = ?', me).toArray().length > 0
+				this.sql.exec('SELECT 1 FROM knows_channels WHERE id = ?', me).toArray().length > 0,
+			notify: this.sql.exec('SELECT 1 FROM notify WHERE id = ?', me).toArray().length > 0
 		};
 	}
 
@@ -397,10 +450,13 @@ export class AccountChatRoom extends DurableObject {
 		);
 	}
 
-	/** Accounts that read the chat since then: who a big group's new lines are sent to at once. */
+	/**
+	 * Accounts that read the chat since then, or are notified of it: who a big group's new lines
+	 * are sent to at once.
+	 */
 	async readers(since: number): Promise<string[]> {
 		return this.sql
-			.exec<{ id: string }>('SELECT DISTINCT id FROM seen WHERE at >= ?', since)
+			.exec<{ id: string }>('SELECT id FROM seen WHERE at >= ? UNION SELECT id FROM notify', since)
 			.toArray()
 			.map((row) => row.id);
 	}
@@ -540,7 +596,7 @@ export class AccountChatRoom extends DurableObject {
 	async forget(id: string): Promise<ChatMember[]> {
 		this.dropLines('sender = ?', id);
 		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
-		for (const table of ['seen', 'mute', 'knows_channels', 'member']) {
+		for (const table of ['seen', 'mute', 'knows_channels', 'notify', 'notified', 'member']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 		this.sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);

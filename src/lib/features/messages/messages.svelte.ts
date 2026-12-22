@@ -204,6 +204,9 @@ export const messages = {
 	async mute(channel: string, on: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('mute', { chat: channel, on }), keep);
 	},
+	async notify(chat: string, on: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('notify', { chat, on }), keep);
+	},
 	async knowChannels(chat: string): Promise<void> {
 		await forNow(act<MessagesResponse>('know-channels', { chat }), keep);
 	}
