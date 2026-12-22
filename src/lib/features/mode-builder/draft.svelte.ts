@@ -5,7 +5,7 @@
  * beside the file as a Workshop item keeps it. The key carries a version; a stored
  * draft that no longer reads starts again empty.
  */
-import { emptyFile } from '#lib/core/modes/index.ts';
+import { emptyFile } from '#lib/core/modes/builder.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:mode-builder:v1';

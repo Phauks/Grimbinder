@@ -37,7 +37,7 @@
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
-	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
+	import { modeFileKind } from '#lib/core/modes/file-kind.ts';
 	import { readScriptRules } from '#lib/core/modes/script-files.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
@@ -203,7 +203,7 @@
 	 * A game, game mode or special rule file goes into its own store (Trevor, 2026-11-01). One
 	 * with problems stays in the box with all of them listed, however it arrived.
 	 */
-	async function addMode(json: unknown, kind: BuildKind, fetched: FetchedScript) {
+	async function addMode(json: unknown, kind: FileKind, fetched: FetchedScript) {
 		const result = addSharedModeFile(json, kind, await loadOfficialData());
 		if (!result.ok) {
 			text = fetched.text;

@@ -1,12 +1,7 @@
 import type { Component } from 'svelte';
-import {
-	buildParts,
-	CONTENT_FIELDS,
-	GAME_GUIDE_SECTIONS,
-	splitIssue,
-	type ContentField,
-	type GuideSection
-} from '#lib/core/modes/index.ts';
+import { buildParts, splitIssue } from '#lib/core/modes/builder.ts';
+import { GAME_GUIDE_SECTIONS, type GuideSection } from '#lib/core/modes/format-guide.ts';
+import { CONTENT_FIELDS, type ContentField } from '#lib/core/modes/index.ts';
 import { modeLabel } from '#lib/features/modes/labels.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';

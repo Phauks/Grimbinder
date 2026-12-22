@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { topFields } from '#lib/core/modes/index.ts';
+	import { topFields } from '#lib/core/modes/builder.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import BuilderField from './BuilderField.svelte';

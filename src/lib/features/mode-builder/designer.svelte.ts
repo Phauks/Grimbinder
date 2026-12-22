@@ -1,3 +1,4 @@
+import { setAt, splitIssue } from '#lib/core/modes/builder.ts';
 import {
 	CONTENT_FIELDS,
 	contentCharacter,
@@ -8,8 +9,6 @@ import {
 	parseElection,
 	parseModeOrRule,
 	scriptsWithout,
-	setAt,
-	splitIssue,
 	type AnyGameFile,
 	type ContentField,
 	type GameMode,
