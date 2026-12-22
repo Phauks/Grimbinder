@@ -10,7 +10,7 @@ import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/pr
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
-import type { TownSoundCommand } from './room-sound.ts';
+import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type {
 	ScriptVoteKind,
@@ -261,7 +261,7 @@ export type ClientMessage =
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
 	 */
-	| ({ type: 'town-sound'; to?: SoundOutput } & TownSoundCommand)
+	| ({ type: 'town-sound'; to?: SoundOutput } & SoundFor & TownSoundCommand)
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
@@ -478,8 +478,13 @@ export type ServerMessage =
 	/** To the Public Town or phones: play, stop, pause or resume soundboard sounds (plan U10). */
 	| ({ type: 'town-sound' } & TownSoundCommand)
 	/**
+	 * To every device in the room: an admin is watching it from Live games now, or stopped
+	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
+	 */
+	| { type: 'admin-watching'; on: boolean }
+	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
-	 * games (plan J31), or stop. The app shows nothing for it; older apps ignore it.
+	 * games (plan J31), or stop; older apps ignore it.
 	 */
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a device taking over: the code is right, and this comes with the room. */
@@ -509,9 +514,10 @@ export type ServerMessage =
 	| { type: 'refused'; reason: RefusedReason }
 	/**
 	 * To the Storyteller's device: the room's public listing now, after it changed or when it
-	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in).
+	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
+	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'invalid' }
+	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
 	| { type: 'closed' };
 
 /**
@@ -519,7 +525,8 @@ export type ServerMessage =
  * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
  * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
+ * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'rules';
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'age' | 'rules';

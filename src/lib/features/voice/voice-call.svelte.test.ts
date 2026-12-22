@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 /** Every camera track opened, to see which are still on. */
 let cameras: MediaStreamTrack[] = [];
 let call: VoiceCall;
+let sent: { type: string }[] = [];
 let say: (message: VoiceServerMessage | ModerationServerMessage) => void;
 
 beforeEach(() => {
 	cameras = [];
+	sent = [];
 	vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockImplementation(async (wanted) => {
 		const stream = new MediaStream();
 		if (wanted?.audio) {
@@ -28,7 +30,7 @@ beforeEach(() => {
 		return stream;
 	});
 	const socket = {
-		send: () => true,
+		send: (message: { type: string }) => sent.push(message),
 		listenForVoice: (listener: { receive: (message: never) => void }) => {
 			say = (message) => listener.receive(message as never);
 			return () => {};
@@ -112,5 +114,18 @@ describe('the microphone while others are muted for a nomination', () => {
 		expect(call.muted.audio).toBe(true);
 		quiet(false);
 		expect(call.muted.audio).toBe(false);
+	});
+});
+
+describe('a connection too many tracks have come and gone on', () => {
+	it('is left for a new one, keeping the camera, not answered', async () => {
+		await call.join({ mic: true, camera: true });
+		const joins = () => sent.filter(({ type }) => type === 'voice-join').length;
+		expect(joins()).toBe(1);
+		say({ type: 'voice-offer', sdp: 'v'.repeat(FULL_OFFER + 1), tracks: [] });
+		await expect.poll(joins, { timeout: 5000 }).toBe(2);
+		expect(sent.some(({ type }) => type === 'voice-answer')).toBe(false);
+		expect(cameras).toHaveLength(1);
+		expect(live()).toBe(1);
 	});
 });

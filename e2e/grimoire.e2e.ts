@@ -44,6 +44,7 @@ import {
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
+import { escapeFrom } from './overlays.ts';
 import {
 	bankHandle,
 	binToken,
@@ -707,8 +708,7 @@ test('an orphan character is flagged, its mark says why, and old names are not s
 	const issues = page.getByRole('dialog', { name: 'Zed', exact: true });
 	await expect(issues.getByTestId('seat-issues')).toContainText('Not on the script');
 	await expect(issues.getByRole('listitem')).toHaveCount(1);
-	await page.keyboard.press('Escape');
-	await expect(issues).toBeHidden();
+	await escapeFrom(issues);
 	sheet = await openSeat(page, 1);
 
 	// Names come only from the room's phones, never from earlier seats or games (Trevor,
@@ -3763,8 +3763,8 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	// End game's Winner lists the teams by alignment (good is Werewolf's Villagers).
-	await endAs(page, 'Good');
+	// End game's Winner lists the game's own teams.
+	await endAs(page, 'Villagers');
 
 	await page.goto('/history');
 	// All games (Trevor, 2026-12-18, A): what every game shares, then each game played.

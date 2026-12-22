@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { openTab } from './tabs.ts';
+import { escapeFrom } from './overlays.ts';
 
 // Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"; he picked
 // "A: list of chats, then one chat" on a phone, both side by side where there is room). Replies,
@@ -112,6 +113,8 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 		'Town'
 	);
 	await expect(ann.getByTestId('chat-list-item').filter({ hasText: 'Ben' })).toBeVisible();
+	// Ben is in the chat too before Ann writes: a line goes to who is there then.
+	await expect(ben.getByTestId('chat-list-item').filter({ hasText: 'Ann' })).toBeVisible();
 
 	// An @ offers the people in that chat; picking one puts their name in.
 	const town = await openChat(ann, { id: 'room' });
@@ -169,7 +172,24 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	const history = ann.getByTestId('chat-history');
 	await expect(history).toContainText('A 2, sorry');
 	await expect(history).toContainText('A 1');
-	await ann.keyboard.press('Escape');
+	await escapeFrom(history);
+
+	// Someone else's line can be reported to the site's admins, with its words quoted (Trevor,
+	// 2026-12-22); your own can't.
+	await lineActions(ann, 'A 2, sorry');
+	if (wide) {
+		await edited.getByRole('button', { name: 'More' }).tap();
+		await ann.getByRole('menuitem', { name: 'Report', exact: true }).tap();
+	} else {
+		await ann.getByRole('button', { name: 'Report', exact: true }).tap();
+	}
+	const form = ann.getByRole('dialog', { name: 'Report', exact: true });
+	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue('Chat message from Ben');
+	await expect(form.getByRole('textbox', { name: 'Description' })).toHaveValue(
+		'The message: A 2, sorry'
+	);
+	await form.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(form).toBeHidden();
 
 	// A private message to a neighbour reaches them alone.
 	const toBen = await openChat(ann, { name: /^Ben/ });

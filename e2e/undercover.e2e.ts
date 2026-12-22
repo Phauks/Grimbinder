@@ -5,9 +5,11 @@ import { addPlayers, createGame } from './new-game.ts';
  * Undercover (Trevor, 2026-12-17, the second of the secret word family), on one phone passed
  * round the table: chosen from New game's Game drop-down, each player holds to see a word
  * without being told which one, the clues go round everyone still in, and the table votes one
- * player out each round until a side has won.
+ * player out each round, a tap on their seat, until a side has won.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
+
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
 	round: { roles: string[]; civilianWord: string; undercoverWord: string; first: number };
@@ -61,10 +63,8 @@ async function clues(page: Page, count: number): Promise<void> {
 }
 
 async function voteOut(page: Page, name: string | null): Promise<void> {
-	await page
-		.getByRole('radiogroup')
-		.getByText(name ?? 'No one, the vote tied', { exact: true })
-		.tap();
+	if (name === null) await page.getByText('No one, the vote tied', { exact: true }).tap();
+	else await seat(page, PLAYERS.indexOf(name)).tap();
 	await page.getByRole('button', { name: 'Vote them out' }).tap();
 }
 
@@ -84,14 +84,14 @@ test('a tied vote puts no one out; voting out a Civilian, then the Undercover, w
 	await voteOut(page, civilian);
 	await expect(page.getByTestId('undercover-out')).toHaveText(`${civilian} was a Civilian.`);
 	await page.getByRole('button', { name: 'Next clue round' }).tap();
-	// The player out stays in the list, marked Out, and gives no clue.
-	await expect(page.getByTestId('word-game-turns')).toContainText('Out');
+	// The player out keeps their seat, marked Out, and gives no clue.
+	const out = seat(page, PLAYERS.indexOf(civilian));
+	await expect(out).toContainText('Out');
 	await clues(page, 4);
+	await expect(out).toBeDisabled();
 	await voteOut(page, undercover);
 	await expect(page.getByTestId('undercover-winner')).toHaveText('The Civilians win.');
-	await expect(page.getByTestId('undercover-roles')).toContainText(
-		`${undercover} was the Undercover.`
-	);
+	await expect(seat(page, PLAYERS.indexOf(undercover))).toContainText('Undercover');
 	await page.reload();
 	await expect(page.getByTestId('undercover-winner')).toHaveText('The Civilians win.');
 });

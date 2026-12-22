@@ -361,7 +361,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **Linked death.** The players with its reminder die together.
 
 - Part: `src/lib/core/data/parts/linked-death.ts`
-- Read by: `core/rules/abilities/linked-death.ts`
+- Read by: `core/rules/abilities/linked-death.ts`, `core/rules/game-end/linked-team.ts`, `features/modes/HowToWin.svelte`
 
 ### madAs
 

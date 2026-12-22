@@ -667,6 +667,20 @@ export function setChoosing(room: RoomState, on: unknown): RoomState {
 }
 
 /** Parses a socket message; anything malformed is `null` and ignored. */
+/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
+const MAX_MESSAGE_BYTES = 64 * 1024;
+
+/**
+ * Whether the room takes a message of `length` from this device: a phone's are small but for
+ * its answer in a call (`FULL_OFFER`), and only the Storyteller's grimoire may pass a script's
+ * limit.
+ */
+export function messageFits(length: number, type: string, host: boolean): boolean {
+	if (type === 'voice-answer') return length <= MAX_SCRIPT_BYTES;
+	if (!host) return length <= MAX_MESSAGE_BYTES;
+	return length <= MAX_SCRIPT_BYTES || ['grimoire', 'grim-view', 'reveal'].includes(type);
+}
+
 export function parseClientMessage(raw: string): ClientMessage | null {
 	let message: unknown;
 	try {
