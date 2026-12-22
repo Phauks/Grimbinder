@@ -174,12 +174,48 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	const calls = page.getByTestId('call-switch');
 	await calls.getByText('Voice', { exact: true }).tap();
 	await calls.getByText('Video', { exact: true }).tap();
+	await calls.getByText('Chat', { exact: true }).tap();
 	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
 	await page.getByText('Word grid', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	// Everyone has their microphone and camera in reach while the game is played.
 	for (const phone of phones) {
 		await expect(phone.getByTestId('imposter').getByTestId('call-mic')).toBeVisible();
+	}
+	// The people and the room's chat are beside the game, as on every game screen (Trevor,
+	// 2026-12-22: "make all game screens children like storyteller").
+	const pane = async (on: Page, view: 'Players' | 'Chat') => {
+		const tab = on.getByRole('tab', { name: new RegExp(`^${view}`) });
+		await on
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+		if (view === 'Chat') await tab.first().tap();
+	};
+	for (const phone of phones) {
+		await pane(phone, 'Players');
+		const people = phone.getByTestId('table-person');
+		await expect(people).toHaveCount(3);
+		for (const [i, name] of PLAYERS.entries()) await expect(people.nth(i)).toContainText(name);
+	}
+	// Only the device that opened the room can mute or block someone.
+	await expect(page.getByRole('button', { name: 'More for Bea' })).toBeVisible();
+	await expect(phones[1].getByRole('button', { name: /^More for/ })).toHaveCount(0);
+	for (const phone of phones.slice(0, 2)) {
+		await pane(phone, 'Chat');
+		await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
+	}
+	// A word game has no Town: the chat is the room's.
+	await expect(phones[1].getByTestId('chat-panel')).not.toContainText('Town');
+	await phones[1].getByTestId('chat-thread').getByRole('textbox').fill('Who starts?');
+	await phones[1].getByTestId('chat-thread').getByRole('textbox').press('Enter');
+	await expect(page.getByTestId('chat-line-text').filter({ hasText: 'Who starts?' })).toBeVisible();
+	// Back to the table: a phone's own tab, or the pane's Turn beside a wide one.
+	for (const phone of phones) {
+		await phone
+			.getByRole('tab', { name: /^(Table|Turn)$/ })
+			.first()
+			.tap();
 	}
 
 	// Each sees their own card: two the word, one that they are the Imposter.

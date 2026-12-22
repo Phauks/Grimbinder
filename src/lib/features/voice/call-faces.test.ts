@@ -7,6 +7,7 @@ import {
 	ownFace,
 	seatFaces,
 	YOU,
+	withoutStoryteller,
 	type CallFace,
 	type FacesOf
 } from './call-faces.ts';
@@ -28,6 +29,11 @@ describe('everyoneElse', () => {
 	it('has the Storyteller first, then everyone by name, without this device', () => {
 		const names = { a: 'Bea', you: 'Dee', b: 'Alex', [STORYTELLER]: 'Storyteller' };
 		expect(everyoneElse(names, 'you').map(({ id }) => id)).toEqual([STORYTELLER, 'b', 'a']);
+	});
+
+	it('names no Storyteller in a room that has none', () => {
+		const names = withoutStoryteller({ a: 'Bea', [STORYTELLER]: 'Storyteller' });
+		expect(everyoneElse(names, 'you')).toEqual([{ id: 'a', name: 'Bea' }]);
 	});
 });
 
