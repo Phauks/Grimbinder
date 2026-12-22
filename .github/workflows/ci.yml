@@ -58,7 +58,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # The npm cache already holds every package, and asking the registry whether each is still
+      # current took most of a minute in every job (2026-12-22: 48 s, 9 s without).
+      - run: npm ci --prefer-offline --no-fund
       # Saved-game format and room protocol numbers never go down (README "Rolling back").
       - name: Versions never go down
         if: github.event_name == 'pull_request'
@@ -67,7 +69,6 @@ jobs:
         run: |
           git fetch --depth=1 origin "$BASE"
           node scripts/check-versions.ts --run FETCH_HEAD
-      - run: npm run check
       # Lint keeps ESLint's and Prettier's results per file (by content) in node_modules/.cache/lint.
       # Type-aware ESLint was most of lint's 8 minutes on 2026-12-18, when verify hit its 15 minute
       # limit; with the cache a PR lints only the files it changed, from main's newest results.
@@ -80,7 +81,9 @@ jobs:
           path: node_modules/.cache/lint
           key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-${{ github.sha }}
           restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-
-      - run: npm run lint
+      # Side by side, after generating the types both read (scripts/side-by-side.ts).
+      - name: Typecheck and lint
+        run: npm run check:lint
       - name: Save lint cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v5
@@ -130,9 +133,8 @@ jobs:
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
     # One job per area of e2e/areas.ts that the plan picked (a slow area over several), so a red
-    # check names what broke. Eight numbered shards took 12 to 31 minutes on 2026-11-19; the
-    # areas are sized to about 20 each. Branch rules require "E2E done", not these jobs, so
-    # the list can change.
+    # check names what broke. The areas are sized to about 10 minutes each. Branch rules require
+    # "E2E done", not these jobs, so the list can change.
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -163,7 +165,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # Offline first and without the audit, which the verify job's install does once.
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: node scripts/e2e-area.ts --run ${{ matrix.area }} ${{ matrix.part }}/${{ matrix.of }}
       - name: List flaky tests
         id: flaky

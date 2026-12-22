@@ -9,7 +9,8 @@ import {
 	readSharedRecap,
 	type CreatedRecap
 } from '../src/lib/features/history/recap-share-api.ts';
-import { allowed, base64url, hashKey, type ShareEnv } from './share.ts';
+import { allowed } from './rate-limits.ts';
+import { base64url, hashKey, type ShareEnv } from './share.ts';
 import { readCappedText } from '../src/lib/core/sync/request-body.ts';
 
 export interface RecapEnv extends ShareEnv {
