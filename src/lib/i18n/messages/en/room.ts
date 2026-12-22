@@ -365,7 +365,6 @@ export const room = {
 	'room.feedback.accoladeCount': '{accolade} × {count}',
 	'room.feedback.entries': 'From players',
 	// Players' own characters on their phones (Trevor, 2026-10-26)
-	'room.roles.toggle': 'Players can see their character',
 	'room.roles.show': 'Show characters',
 	'room.roles.hideLeft': 'Hide characters, {time} left',
 	'room.roles.noPhoneTitle': 'Players with no phone',
