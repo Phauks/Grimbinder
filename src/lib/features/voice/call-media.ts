@@ -99,14 +99,20 @@ export async function openMedia(wanted: MediaWanted): Promise<Opened> {
 	}
 }
 
-/** Opens one new track of `kind`, to put in place of one that stopped or a newly picked device. */
+/**
+ * Opens one new track of `kind`, to put in place of one that stopped or a newly picked device.
+ * Unlike joining, a deliberate device switch must not silently fall back to another input (or
+ * reset the other input's selection). If the selected device disappeared during the switch,
+ * leave the existing sender untouched and let the caller show the error.
+ */
 export async function openTrack(kind: MediaKind, device?: string): Promise<MediaStreamTrack> {
 	const wanted: MediaWanted =
 		kind === 'audio'
 			? { audio: true, video: false, mic: device }
 			: { audio: false, video: true, camera: device };
-	const { stream } = await openMedia(wanted);
+	const stream = await open(wanted);
 	const [track] = kind === 'audio' ? stream.getAudioTracks() : stream.getVideoTracks();
+	if (!track) throw new MediaOpenError('no-device', [kind]);
 	return track;
 }
 
