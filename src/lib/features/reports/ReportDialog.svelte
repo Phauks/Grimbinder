@@ -23,6 +23,8 @@
 	// The one Report form (Trevor, 2026-10-17: reports go to our Worker, not GitHub). Nothing
 	// leaves the device until Send, and "Metadata" shows everything sent besides the text.
 
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+
 	let kind = $state<ReportKind>('bug');
 	let title = $state('');
 	let body = $state('');
@@ -111,7 +113,7 @@
 	}
 </script>
 
-<Dialog bind:open={reportDialog.open} title={t('reports.title')}>
+<Dialog bind:open title={t('reports.title')}>
 	{#if shownId !== undefined}
 		<p class="sent" data-testid="report-sent">{t('reports.sent', { id: shownId })}</p>
 	{:else if waitingId !== undefined}
@@ -193,13 +195,9 @@
 	{/if}
 	{#snippet actions()}
 		{#if shownId !== undefined || waitingId !== undefined}
-			<Button onclick={() => (reportDialog.open = false)}>{t('common.close')}</Button>
+			<Button onclick={() => (open = false)}>{t('common.close')}</Button>
 		{:else}
-			<ModalActions
-				onCancel={() => (reportDialog.open = false)}
-				onConfirm={() => send()}
-				disabled={!ready}
-			/>
+			<ModalActions onCancel={() => (open = false)} onConfirm={() => send()} disabled={!ready} />
 		{/if}
 	{/snippet}
 </Dialog>

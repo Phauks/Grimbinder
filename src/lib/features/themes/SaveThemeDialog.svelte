@@ -20,8 +20,9 @@
 	import { clashText } from './theme-text.ts';
 
 	/**
-	 * Saves the colours on screen, with the one font and the icons picked for the whole app, as a
-	 * theme in the Library, and shows it. The person's own colours are the theme's from then on.
+	 * Saves the colours and styles on screen, with the one font and the icons picked for the whole
+	 * app, as a theme in the Library, and shows it. What the person changed is the theme's from
+	 * then on.
 	 * Colours that can't be read are named instead, as a shared theme has to be readable.
 	 */
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -54,10 +55,11 @@
 			name: clean,
 			colors,
 			...(font && { font }),
-			icons: resolveIconSet(preferences.current, preferences.theme)
+			icons: resolveIconSet(preferences.current, preferences.theme),
+			...preferences.styles
 		};
 		libraryThemes.add(theme);
-		preferences.update({ themeId: libraryThemeId(theme.id), colors: {} });
+		preferences.update({ themeId: libraryThemeId(theme.id), colors: {}, styles: {} });
 		open = false;
 		toast(t('themes.saved', { name: theme.name }));
 	}

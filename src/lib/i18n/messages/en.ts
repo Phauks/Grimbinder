@@ -32,6 +32,7 @@ import { joinRules } from '#lib/i18n/messages/en/join-rules.ts';
 import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
+import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
@@ -94,6 +95,7 @@ export const en = {
 	...savant,
 	...storytellers,
 	...lab,
+	...faq,
 	...showcase,
 	...publicGames,
 	...schedule,

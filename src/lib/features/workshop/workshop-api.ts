@@ -21,6 +21,14 @@ import type {
 	WorkshopReviewRequest,
 	WorkshopReviews
 } from '#lib/core/workshop/workshop-reviews.ts';
+import {
+	type InvitationAnswer,
+	type PeopleChange,
+	type PeopleResult,
+	WORKSHOP_ANSWER_API,
+	WORKSHOP_TEAM_API,
+	type WorkshopPerson
+} from '#lib/core/workshop/workshop-people.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -94,7 +102,7 @@ export function replyToIssue(id: string, n: number, text: string): Promise<Works
 	return call(issuePath(id, n, 'reply'), 'POST', { text });
 }
 
-/** Closes an issue or opens it again: the item's author, whoever opened it, or an admin. */
+/** Closes an issue or opens it again: who works on the item, whoever opened it, or an admin. */
 export function setIssueOpen(id: string, n: number, open: boolean): Promise<WorkshopIssueThread> {
 	return call(issuePath(id, n, 'state'), 'POST', { open });
 }
@@ -104,7 +112,33 @@ export async function removeFromIssue(id: string, n: number, reply?: string): Pr
 	await call(issuePath(id, n, 'remove'), 'POST', reply === undefined ? {} : { reply });
 }
 
-/** Takes an item down for good: its author, or an admin. */
+/** Who is there after a change; throws why it was refused. */
+function peopleAfter(result: PeopleResult): WorkshopPerson[] {
+	if (!result.ok) throw new Error(t(`workshop.people.refused.${result.reason}`));
+	return result.people;
+}
+
+/** Invites or removes a collaborator, or hands the item over to one; its collaborators after it. */
+export async function changePeople(id: string, change: PeopleChange): Promise<WorkshopPerson[]> {
+	return peopleAfter(await call<PeopleResult>(itemPath(id, 'people'), 'POST', { ...change }));
+}
+
+/** The people on the signed-in account's team, invited ones too. */
+export function fetchTeam(): Promise<WorkshopPerson[]> {
+	return call(WORKSHOP_TEAM_API);
+}
+
+/** Invites someone to the account's team or takes them off it; who is on it after. */
+export async function changeTeam(change: PeopleChange): Promise<WorkshopPerson[]> {
+	return peopleAfter(await call<PeopleResult>(WORKSHOP_TEAM_API, 'POST', { ...change }));
+}
+
+/** Accepts or declines an invitation; declining one accepted before is leaving. */
+export async function answerInvitation(answer: InvitationAnswer): Promise<void> {
+	await call(WORKSHOP_ANSWER_API, 'POST', { ...answer });
+}
+
+/** Takes an item down for good: whoever manages it, or an admin. */
 export async function takeDown(id: string): Promise<void> {
 	await call(itemPath(id, 'remove'), 'POST', {});
 }

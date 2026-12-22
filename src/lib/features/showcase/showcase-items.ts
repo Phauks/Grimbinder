@@ -359,10 +359,25 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				id: 'collections',
+				icon: 'bundle',
+				title: 'showcase.collections',
+				line: 'showcase.collectionsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',
 				line: 'showcase.myItemsLine',
+				target: { page: '/workshop/mine' }
+			},
+			{
+				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).
+				id: 'collaborators',
+				icon: 'accounts',
+				title: 'showcase.collaborators',
+				line: 'showcase.collaboratorsLine',
 				target: { page: '/workshop/mine' }
 			},
 			{

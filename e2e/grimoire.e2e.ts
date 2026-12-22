@@ -1720,7 +1720,7 @@ test('Share in the toolbar shows the room code, QR and join link, never the game
 	const code = (await share.getByTestId('share-code').textContent())!.replace(/\D/g, '');
 	// The link is the room's one (Trevor, 2026-10-26): Join game with its code. Grim view has
 	// no link or tab of its own: it is given per person on Players (2026-11-16).
-	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await expect(share.getByRole('tab', { name: 'Grimoire' })).toHaveCount(0);
 	expect(page.url()).toBe(url);
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();

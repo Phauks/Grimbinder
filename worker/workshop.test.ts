@@ -10,7 +10,7 @@ import {
 	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
-import type { WorkshopWritten } from './workshop.ts';
+import type { WorkshopWritten } from './workshop-api.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
 

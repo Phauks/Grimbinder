@@ -1,9 +1,9 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import type { ShareTarget } from './share-codes.ts';
-	import SharePanel from './SharePanel.svelte';
 
 	/**
 	 * One share icon (always an icon, Trevor 2026-10-16) that opens one screen for sharing a
@@ -51,9 +51,15 @@
 	 * (its offline code).
 	 */
 	let made: { for: () => Promise<ShareTarget>; link: Promise<ShareTarget> } | undefined;
-	function warm(): Promise<ShareTarget> | undefined {
-		return room ? undefined : make();
+	function warm(): void {
+		void loadDialog().catch(() => {});
+		if (!room) void make();
 	}
+	/** The share screen's own code, downloaded with the link. */
+	const loadDialog = () => import('./ShareDialog.svelte');
+	// Asked for as soon as the button shows, not once idle: Share makes a code for phones with no
+	// internet, so it must open when this device has just lost its own.
+	onMount(() => void loadDialog().catch(() => {}));
 	function make(): Promise<ShareTarget> | undefined {
 		if (!target) return undefined;
 		if (made?.for !== target) {
@@ -73,23 +79,27 @@
 		<IconButton
 			icon="share"
 			label={t(`scripts.share.button.${what}`)}
-			onpointerenter={() => void warm()}
-			onfocus={() => void warm()}
-			onpointerdown={() => void warm()}
+			onpointerenter={warm}
+			onfocus={warm}
+			onpointerdown={warm}
 			onclick={() => {
-				void warm();
+				warm();
 				open = true;
 			}}
 			disabled={!target && !room}
 		/>
 	</div>{/if}
 
-<!-- Just "Share", with the script's logo and name under it (Trevor, 2026-10-27). -->
-<Dialog bind:open title={t('share.share')}>
-	{#if target || room}
-		<SharePanel {title} {author} {version} {logo} target={madeTarget} {room} />
-	{/if}
-</Dialog>
+<LazyDialog
+	load={loadDialog}
+	bind:open
+	{title}
+	{author}
+	{version}
+	{logo}
+	target={target || room ? madeTarget : undefined}
+	{room}
+/>
 
 <style>
 	.share {

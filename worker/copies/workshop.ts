@@ -4,6 +4,7 @@
  * names it.
  */
 import { COPY_KEPT_MS } from '../../src/lib/features/account/admin-copies-protocol.ts';
+import { itemPlace } from '../workshop-people.ts';
 import { addRows, rowsOf, type Row } from './rows.ts';
 import { readFile, writeFile } from './files.ts';
 
@@ -12,7 +13,7 @@ const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
 
 /** A copy made before a table was added has no rows for it. */
 type WorkshopCopy = Record<'item' | 'version', Row[]> &
-	Partial<Record<(typeof DONE_TABLES)[number], Row[]>>;
+	Partial<Record<(typeof DONE_TABLES)[number] | 'person', Row[]>>;
 
 export interface ItemSummary {
 	id: string;
@@ -108,7 +109,7 @@ export async function saveWorkshop(
 		item: rowsOf(sql, 'item'),
 		version: rowsOf(sql, 'version')
 	};
-	for (const table of DONE_TABLES) copy[table] = rowsOf(sql, table);
+	for (const table of [...DONE_TABLES, 'person'] as const) copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
 		id: String(row.id),
@@ -120,8 +121,8 @@ export async function saveWorkshop(
 
 /**
  * Puts back items that are gone, with the versions whose files are still kept, and the
- * favourites, reviews, issues and replies of `accounts`, the accounts there are now. Returns the items put back; one still here, or
- * whose newest file is gone, is left alone.
+ * favourites, reviews, issues, replies and collaborators among `accounts`, the accounts there are
+ * now. Returns the items put back; one still here, or whose newest file is gone, is left alone.
  */
 export async function putBackItems(
 	copies: R2Bucket,
@@ -159,6 +160,13 @@ export async function putBackItems(
 			sql,
 			'reply',
 			done('reply').filter((row) => issues.has(row.issue))
+		);
+		addRows(
+			sql,
+			'person',
+			(copy.person ?? []).filter(
+				(row) => row.place === itemPlace(id) && accounts.includes(String(row.account))
+			)
 		);
 		for (const { version } of versions) {
 			sql.exec('DELETE FROM retired_file WHERE key = ?', fileKey(id, Number(version)));

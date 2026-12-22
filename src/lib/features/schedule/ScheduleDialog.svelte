@@ -154,7 +154,8 @@
 			name: draft.name.trim(),
 			about: draft.about.trim(),
 			place: draft.location === 'online' ? '' : draft.place.trim(),
-			at: startOf(day, minutes)
+			at: startOf(day, minutes),
+			zone: Intl.DateTimeFormat().resolvedOptions().timeZone
 		};
 		try {
 			const answer = editing ? await scheduleApi.edit(editing.id, sent) : await scheduleGame(sent);

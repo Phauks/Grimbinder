@@ -5,7 +5,7 @@ Trevor, 2026-12-17: "our name will be changing in the near future, make sure the
 ## 1. In the repository (one PR into main)
 
 - [ ] Change `BRAND` in `src/lib/core/brand.ts`: `name`, `shortName`, `tagline`, `description`, `domain`, `signInEmail`, `fileSlug`, `githubRepo` (if the repository is renamed too, step 3).
-- [ ] Run `npm run brand:sync`. It copies the brand into the files that can't import it (listed in `scripts/lib/brand-files.ts`): the web app manifest, the start-up failure screen (`static/boot-failure.js`), the Apple touch icon link in `src/app.html`, the sign-in sender in `wrangler.jsonc`, the Room bots workflow's site choice and the Question issue form. `scripts/brand-files.test.ts` fails until they match.
+- [ ] Run `npm run brand:sync`. It copies the brand into the files that can't import it (listed in `scripts/lib/brand-files.ts`): the web app manifest, the start-up failure screen (`static/boot-failure.js`), the Apple touch icon link and the link preview in `src/app.html`, the sign-in sender in `wrangler.jsonc`, the Room bots workflow's site choice and the Question issue form. `scripts/brand-files.test.ts` fails until they match.
 - [ ] New logo: replace the files in `static/icons/` under the same names (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), or change `BRAND.icons` and sync.
 - [ ] The privacy page names the sign-in sender from `BRAND`, so its text changes: bump `PRIVACY_VERSION` in `src/lib/features/account/account-protocol.ts`.
 - [ ] By hand, for developers only: the titles of `README.md` and `CLAUDE.md`, and the "not affiliated" line at the end of the README.

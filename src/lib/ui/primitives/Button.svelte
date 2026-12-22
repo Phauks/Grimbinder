@@ -4,6 +4,7 @@
 	import type { ResolvedPathname } from '$app/types';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import { useLook } from '#lib/ui/themes/look.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		icon?: IconSlot;
@@ -35,6 +36,9 @@
 	}
 
 	let { icon, href, variant = 'solid', align = 'center', children, ...rest }: Props = $props();
+	const look = useLook();
+	/** The theme's button style; a field keeps the drop-downs' look. */
+	const style = $derived(variant === 'field' ? undefined : look.current.buttons);
 	// A link keeps only the data attributes (test ids, data-way-back) and its accessible name
 	// (aria-label): button attributes such as `disabled` mean nothing on it.
 	const linkData = $derived(
@@ -50,6 +54,7 @@
 		class="button"
 		data-variant={variant}
 		data-align={align}
+		data-style={style}
 		{href}
 		target={href.startsWith('https://') ? '_blank' : undefined}
 		rel={href.startsWith('https://') ? 'noopener noreferrer' : undefined}
@@ -60,7 +65,14 @@
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
-	<button class="button" data-variant={variant} data-align={align} type="button" {...rest}>
+	<button
+		class="button"
+		data-variant={variant}
+		data-align={align}
+		data-style={style}
+		type="button"
+		{...rest}
+	>
 		{#if icon}<Icon name={icon} />{/if}
 		<span>{@render children()}</span>
 	</button>
@@ -158,5 +170,67 @@
 		cursor: default;
 		filter: none;
 		transform: none;
+	}
+	/* The theme's other button styles (core/themes/styles.ts). Plate: flat, its corners cut, an
+	   edge drawn inside the shape (tokens/components.css). */
+	:where([data-style='plate']).button {
+		position: relative;
+	}
+	.button[data-style='plate'] {
+		--plate-line: var(--button-edge);
+		border-radius: 0;
+		clip-path: var(--plate-shape);
+	}
+	.button[data-style='plate']:where(
+			[data-variant='solid'],
+			[data-variant='accent'],
+			[data-variant='danger']
+		) {
+		--plate-line: var(--button-key-edge);
+	}
+	.button[data-style='plate'][aria-pressed='true'] {
+		--plate-line: var(--heading);
+	}
+	.button[data-style='plate']:disabled {
+		--plate-line: var(--border);
+	}
+	.button[data-style='plate']::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--plate-line);
+		clip-path: var(--plate-edge);
+		pointer-events: none;
+	}
+	.button[data-style='plate']:focus-visible::after {
+		background: var(--focus);
+		clip-path: var(--plate-ring);
+	}
+	/* Pill: flat and round, the plain button a wash of its text colour. */
+	.button[data-style='pill'] {
+		border-radius: var(--radius-full);
+	}
+	.button[data-style='pill']:where([data-variant='solid']) {
+		background: var(--button-pill);
+		color: var(--on-surface);
+	}
+	.button.button[data-style='pill'][aria-pressed='true'] {
+		background: var(--accent-wash);
+		box-shadow: inset 0 0 0 1px var(--heading);
+	}
+	/* Neither stands up, so neither has a lip to sink by. */
+	.button.button:is([data-style='plate'], [data-style='pill']):is(
+			[data-variant='solid'],
+			[data-variant='accent'],
+			[data-variant='danger']
+		):not([aria-pressed='true'], :disabled) {
+		box-shadow: none;
+	}
+	.button.button:is([data-style='plate'], [data-style='pill']):active:not(:disabled) {
+		transform: none;
+		filter: brightness(0.9);
+	}
+	.button.button[data-style='plate']:is([data-variant='quiet'], [aria-pressed='true'], :disabled) {
+		box-shadow: none;
 	}
 </style>

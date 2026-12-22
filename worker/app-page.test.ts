@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { appPage } from './app-page.ts';
+import { testEnv } from './testing/client.ts';
 
 /** The static files: only the app's page. */
 const assets = {
@@ -11,7 +12,7 @@ const assets = {
 
 function ask(path: string): Promise<Response> {
 	const url = new URL(path, 'https://app.example');
-	return appPage(new Request(url), { ASSETS: assets }, url);
+	return appPage(new Request(url), { ...testEnv, ASSETS: assets }, url);
 }
 
 describe('appPage', () => {
