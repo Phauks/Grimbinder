@@ -171,7 +171,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async alarm(): Promise<void> {
 		const now = Date.now();
-		const idleAt = (await this.ctx.storage.get<number>('room-idle-at')) ?? now;
+		const idleAt =
+			(await this.ctx.storage.get<number>('room-idle-at')) ??
+			(await this.ctx.storage.getAlarm()) ??
+			now;
 		if (idleAt <= now) {
 			this.broadcastClosed('Room expired');
 			// Its game stopped being played when the room last heard from anyone.
@@ -236,8 +239,10 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		if (!room) return undefined;
 		const script = await this.ctx.storage.get<ScriptView>('script');
-		const idleAt = await this.ctx.storage.get<number>('room-idle-at');
-		const active = idleAt === undefined ? Date.now() : idleAt - ROOM_IDLE_MS;
+		const idleAt =
+			(await this.ctx.storage.get<number>('room-idle-at')) ??
+			(await this.ctx.storage.getAlarm());
+		const active = idleAt === null || idleAt === undefined ? Date.now() : idleAt - ROOM_IDLE_MS;
 		return liveGame(code, room, script?.script, {
 			phones: presentMembers(this.ctx).size,
 			storyteller: hostConnected(this.ctx),
