@@ -42,8 +42,10 @@ export function detectLocalVideoCodecCapabilities(): LocalVideoCodecCapabilities
 }
 
 /**
- * Applies one room codec while retaining its RTX repair codec and generic video FEC codecs.
- * Browser-provided codec objects preserve payload types and fmtp parameters; SDP is not munged.
+ * Applies one room codec and generic video FEC codecs without SDP munging.
+ * RTCRtpCodecCapability does not expose payload types, so RTX apt associations cannot be
+ * matched safely here. Omitting RTX is preferable to accidentally pairing it with another
+ * codec; the browser and SFU still negotiate the selected primary codec normally.
  */
 export function setVideoCodecPreference(
 	transceiver: RTCRtpTransceiver,
