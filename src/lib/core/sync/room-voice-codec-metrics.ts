@@ -56,6 +56,24 @@ export interface EncoderOverloadState {
 	shouldDowngrade: boolean;
 }
 
+export interface CodecRecoveryState {
+	stableSamples: number;
+	shouldAttempt: boolean;
+}
+
+/** Requires a long, uninterrupted healthy VP8 period before one advanced-codec probe. */
+export function updateCodecRecoveryState(
+	previousStableSamples: number,
+	eligible: boolean,
+	requiredStableSamples = 120
+): CodecRecoveryState {
+	const stableSamples = eligible ? previousStableSamples + 1 : 0;
+	return {
+		stableSamples,
+		shouldAttempt: eligible && stableSamples >= Math.max(1, requiredStableSamples)
+	};
+}
+
 /**
  * Requires sustained CPU-limited samples before a codec downgrade. Missing stats and bandwidth
  * limitation reset the streak; bandwidth problems should be handled by bitrate adaptation instead.
