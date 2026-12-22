@@ -448,6 +448,12 @@ export class RoomPlayer {
 		return voteId ? this.#socket.send({ type: 'vote', voteId, choice }) : false;
 	}
 
+	/** This player's own hand in the open vote on a nomination. */
+	raiseHand(up: boolean): boolean {
+		const voteId = this.view?.nominationVote?.voteId;
+		return voteId ? this.#socket.send({ type: 'raise-hand', voteId, up }) : false;
+	}
+
 	/** This phone's ballot in the script vote (plan R1); a new one replaces the last. */
 	scriptBallot(choices: string[]): boolean {
 		const voteId = this.view?.scriptVote?.voteId;

@@ -16,6 +16,9 @@ export const showcase = {
 	'showcase.nightLine': 'Each night step in order, with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
+	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotesLine':
+		'Players raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': 'Demon bluffs',
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
