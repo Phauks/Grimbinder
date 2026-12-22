@@ -80,6 +80,6 @@ export const RULES: readonly Fact[] = [
 	{
 		icon: 'notes',
 		name: 'OWASP ASVS, Level 2',
-		text: "A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We haven't finished checking ourselves against it."
+		text: 'A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We checked ourselves against it in December 2026, and are working through what we found.'
 	}
 ];
