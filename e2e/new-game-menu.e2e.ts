@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
+import { dealToEveryone } from './deal.ts';
 
 // Trevor's playtest (2026-10-26): Game info's New game moves into the board's menu, now the
 // pane's Session (2026-11-18), where it replaces End game once the game has ended. The sidebar
@@ -65,12 +66,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
 	await page.getByRole('button', { name: 'Build bag' }).tap();
 	await expect(page).toHaveURL(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	await dealToEveryone(page);
 
 	// A full reload skips the flush that in-app navigation does, so the deal may still be
 	// saving on a slow runner: reload until it has landed.

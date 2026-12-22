@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { dealToEveryone } from './deal.ts';
 
 // A player's phone learns its own character and no one else's (Trevor, 2026-11-06: "I went to
 // player view and view character. I could see everyone's. Is this just storyteller?"). Only the
@@ -72,11 +73,9 @@ test('a player’s phone is sent and shown its own character only', async ({
 	await nameSeat(page, board, 2, 'Alex');
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '2');
 
-	// Deal, with players allowed to see their characters.
+	// Deal, then let players see their characters.
 	await page.goto(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	const deal = page.getByRole('alertdialog', { name: 'Deal at random?' });
-	await deal.getByRole('button', { name: 'Confirm' }).tap();
+	await dealToEveryone(page, { show: true });
 	// The phone's tile is drawn; the four players with no phone have theirs held with their
 	// names on it, as after Show characters (Trevor, 2026-11-06).
 	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(1);

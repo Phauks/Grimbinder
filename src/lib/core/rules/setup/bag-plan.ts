@@ -557,6 +557,56 @@ export function dealPairs(
 	return { pairs, seatsShort: Math.max(0, tiles.length - seats.length) };
 }
 
+/** A dealt tile and the seat it goes to, for `MoveDealtTiles`. */
+export interface DealtTile {
+	seatId: SeatId;
+	tileId: TileId;
+}
+
+/**
+ * The seats still holding the tile they were dealt, in seat order: what the Storyteller can
+ * swap or deal again before anyone sees theirs. A seat whose character came another way (a
+ * Traveller, or one changed since) isn't among them.
+ */
+export function dealtTiles(game: Game): DealtTile[] {
+	const bySeat = new Map(
+		Object.values(game.bag?.tiles ?? {}).flatMap((t) =>
+			t.confirmed && t.drawnBySeat && game.seats[t.drawnBySeat]?.characterId === t.grimoire
+				? [[t.drawnBySeat, t.tileId] as const]
+				: []
+		)
+	);
+	return game.seating.flatMap((seatId) => {
+		const tileId = bySeat.get(seatId);
+		return tileId ? [{ seatId, tileId }] : [];
+	});
+}
+
+/** The dealt tiles of two seats, each to the other; nothing when either holds none. */
+export function swapDealt(game: Game, a: SeatId, b: SeatId): DealtTile[] {
+	const [x, y] = [a, b].map((id) => dealtTiles(game).find((d) => d.seatId === id));
+	if (!x || !y || a === b) return [];
+	return [
+		{ seatId: b, tileId: x.tileId },
+		{ seatId: a, tileId: y.tileId }
+	];
+}
+
+/** The dealt tiles of `among`, each to a random one of those seats. */
+export function dealAgain(
+	game: Game,
+	random: () => number,
+	among: readonly SeatId[] = game.seating
+): DealtTile[] {
+	const dealt = dealtTiles(game).filter((d) => among.includes(d.seatId));
+	const tiles = dealt.map((d) => d.tileId);
+	for (let i = tiles.length - 1; i > 0; i--) {
+		const j = Math.floor(random() * (i + 1));
+		[tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+	}
+	return dealt.map(({ seatId }, i) => ({ seatId, tileId: tiles[i] }));
+}
+
 /** A numbered place on the draw screen. */
 export interface BagSlot {
 	tileId: TileId;

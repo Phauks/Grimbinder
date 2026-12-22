@@ -38,20 +38,12 @@
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import {
-		nominationMarks,
-		characterNominationPrompts,
-		type CharacterNominationPrompt
-	} from '#lib/core/rules/day/nominations.ts';
+	import { nominationMarks } from '#lib/core/rules/day/nominations.ts';
+	import { nominationAsks as asksOf } from './record-nomination.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
 	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
-	import {
-		deadKeepRule,
-		nominationPrompts,
-		ruleSources,
-		type NominationPrompt
-	} from '#lib/core/rules/rule-sources.ts';
+	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import DayTimer from '#lib/features/day/DayTimer.svelte';
 	import BoardActionSounds from '#lib/features/sound/BoardActionSounds.svelte';
 	import SoundboardLink from '#lib/features/sound/SoundboardLink.svelte';
@@ -151,6 +143,8 @@
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
+	import DealCheckBar from './DealCheckBar.svelte';
+	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
 	import BoardCentreCall from '#lib/features/voice/BoardCentreCall.svelte';
 
@@ -518,19 +512,9 @@
 		bank
 	}));
 	/** What a recorded nomination sets off under the game's rules (The Warrens, The Djinn's Bargain). */
-	let nominationAsks = $state<(NominationPrompt | CharacterNominationPrompt)[]>([]);
-	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
-	function nominated(nomination: { nominator: SeatId; nominee: SeatId }) {
-		nominationAsks = [
-			...nominationPrompts(
-				grimoire.game,
-				nomination,
-				ruleSources(grimoire.game, characters, gameRules),
-				characters
-			),
-			...characterNominationPrompts(grimoire.game, nomination, characters)
-		];
-	}
+	let nominationAsks = $state<ReturnType<typeof asksOf>>([]);
+	const nominated = (nomination: { nominator: SeatId; nominee: SeatId }) =>
+		(nominationAsks = asksOf(grimoire.game, nomination, characters, gameRules));
 	/**
 	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
 	 * not nominate (the dead) is asked who nominated them instead.
@@ -556,6 +540,14 @@
 		hand,
 		started: () => status.started(),
 		askSavant: (next) => (savant ? savant.ask(next) : next())
+	}));
+
+	// ── What the board asks to tap seats for: the Execution, the check of the deal ──
+	const asks = new SeatAsks(() => ({
+		game,
+		characters,
+		flow,
+		readOnly: watching || !!grimoire.open.viewOnly || !!ended
 	}));
 
 	// ── End game (Trevor, 2026-10-16): the game moves to History ──
@@ -871,7 +863,7 @@
 				onSeat={tapSeat}
 				onReminder={(seatId, id) => holdReminder(id, seatId)}
 				onLooseReminder={(id) => holdReminder(id)}
-				executionPick={flow.picking ? flow : undefined}
+				pick={asks.pick}
 			/>
 			<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
 			{#if nw.walk && !ended && !paneAt}
@@ -905,10 +897,11 @@
 					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 					focusMode={stepFocus.current.mode}
 					onHints={(h) => (hints.tray = h)}
-					run={flow.run}
+					run={asks.run}
 					disabled={watching}
 				>
-					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />{/if}
+					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
+					{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
 				</ReminderBank>
 				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 			{/if}
