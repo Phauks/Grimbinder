@@ -18,8 +18,7 @@ import {
 	type WorkshopPage,
 	type WorkshopPublishRequest,
 	type WorkshopPublishResult,
-	type WorkshopVersion,
-	workshopChecksum
+	type WorkshopVersion
 } from '../src/lib/core/workshop/workshop.ts';
 import type {
 	WorkshopReviewRequest,
@@ -42,7 +41,6 @@ import {
 import {
 	dropOldFiles,
 	putBackItems,
-	RETIRED_TABLE,
 	retireFiles,
 	saveWorkshop,
 	type ItemSummary,
@@ -53,7 +51,6 @@ import {
 	deleteFromIssue,
 	dropIssues,
 	forgetIssues,
-	ISSUE_TABLES,
 	issueOpener,
 	issuesBy,
 	issuesOf,
@@ -62,7 +59,20 @@ import {
 	replyTo,
 	setIssueOpen
 } from './workshop-issues.ts';
-import { type ItemRow, newId, toItem } from './workshop-item.ts';
+import { accessColumns, accessOf, type ItemRow, newId, toItem } from './workshop-item.ts';
+import {
+	betaCodeOf,
+	type Details,
+	needsPrivate,
+	opened,
+	type Opened,
+	type Reader,
+	release,
+	setVersion,
+	share
+} from './workshop-share.ts';
+import { fileKey, openTables } from './workshop-tables.ts';
+import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
 	answerAt,
 	clearPlace,
@@ -70,7 +80,6 @@ import {
 	invite,
 	itemPlace,
 	type Named,
-	PEOPLE_TABLE,
 	peopleAt,
 	personAt,
 	place,
@@ -80,24 +89,13 @@ import {
 	teamsOf,
 	worksAt
 } from './workshop-people.ts';
-import {
-	deleteReview,
-	REVIEW_TABLE,
-	reviewsBy,
-	reviewsOf,
-	writeReview
-} from './workshop-reviews.ts';
+import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
 interface FilesEnv {
 	WORKSHOP_FILES: R2Bucket;
 	/** Where the rows are copied every night (worker/copies/). */
 	COPIES: R2Bucket;
-}
-
-/** Where one version's file and tests are kept: `{ file, tests? }` as JSON. */
-function fileKey(id: string, version: number): string {
-	return `items/${id}/${version}`;
 }
 
 /**
@@ -119,118 +117,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql = ctx.storage.sql;
 		this.files = env.WORKSHOP_FILES;
 		this.copies = env.COPIES;
-		this.sql.exec(RETIRED_TABLE);
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS item (
-				id TEXT PRIMARY KEY,
-				kind TEXT NOT NULL,
-				name TEXT NOT NULL,
-				about TEXT NOT NULL,
-				game TEXT,
-				players TEXT,
-				tags TEXT NOT NULL,
-				author TEXT NOT NULL,
-				author_name TEXT NOT NULL,
-				version INTEGER NOT NULL,
-				published INTEGER NOT NULL,
-				updated INTEGER NOT NULL,
-				downloads INTEGER NOT NULL DEFAULT 0,
-				favourites INTEGER NOT NULL DEFAULT 0,
-				listed INTEGER NOT NULL,
-				needs TEXT NOT NULL,
-				facets TEXT NOT NULL DEFAULT '{}',
-				hidden INTEGER NOT NULL DEFAULT 0
-			);
-			CREATE INDEX IF NOT EXISTS item_author ON item (author);
-			CREATE TABLE IF NOT EXISTS version (
-				item TEXT NOT NULL,
-				version INTEGER NOT NULL,
-				at INTEGER NOT NULL,
-				notes TEXT NOT NULL,
-				file TEXT,
-				tests TEXT,
-				checksum TEXT,
-				kept INTEGER NOT NULL DEFAULT 0,
-				bytes INTEGER NOT NULL DEFAULT 0,
-				by_name TEXT,
-				PRIMARY KEY (item, version)
-			);
-			CREATE TABLE IF NOT EXISTS favourite (
-				account TEXT NOT NULL,
-				item TEXT NOT NULL,
-				PRIMARY KEY (account, item)
-			);
-			CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
-			${REVIEW_TABLE}
-			${ISSUE_TABLES}
-			${PEOPLE_TABLE}
-		`);
-		// Hidden by an admin after a report (Trevor, 2026-12-18): a Workshop made before has no column.
-		const itemColumns = this.sql.exec<{ name: string }>('PRAGMA table_info(item)').toArray();
-		if (!itemColumns.some((c) => c.name === 'hidden')) {
-			this.sql.exec('ALTER TABLE item ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
-		}
-		const columns = this.sql.exec<{ name: string }>('PRAGMA table_info(version)').toArray();
-		// Each version's tests file (M100, 2026-12-18): a Workshop made before it has no column.
-		if (!columns.some((c) => c.name === 'tests')) {
-			this.sql.exec('ALTER TABLE version ADD COLUMN tests TEXT');
-		}
-		// Who published each version (collaborators, 2026-12-22); unknown for those before it.
-		if (!columns.some((c) => c.name === 'by_name')) {
-			this.sql.exec('ALTER TABLE version ADD COLUMN by_name TEXT');
-		}
-		// Each version's checksum (Trevor, 2026-12-18). Versions published before it get theirs
-		// once, from the file and tests they kept.
-		const addChecksums = !columns.some((c) => c.name === 'checksum');
-		if (addChecksums) this.sql.exec('ALTER TABLE version ADD COLUMN checksum TEXT');
-		// Files in R2 (2026-12-18): the files a Workshop made before kept in its rows move there once.
-		const moveFiles = !columns.some((c) => c.name === 'kept');
-		if (moveFiles) {
-			this.sql.exec('ALTER TABLE version ADD COLUMN kept INTEGER NOT NULL DEFAULT 0');
-			this.sql.exec('ALTER TABLE version ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0');
-		}
-		if (addChecksums || moveFiles) {
-			void ctx.blockConcurrencyWhile(async () => {
-				if (addChecksums) await this.addChecksums();
-				if (moveFiles) await this.moveFilesToR2();
-			});
-		}
-	}
-
-	private async moveFilesToR2(): Promise<void> {
-		const rows = this.sql
-			.exec<{ item: string; version: number; file: string; tests: string | null }>(
-				'SELECT item, version, file, tests FROM version WHERE file IS NOT NULL'
-			)
-			.toArray();
-		for (const v of rows) {
-			const body = `{"file":${v.file}${v.tests === null ? '' : `,"tests":${v.tests}`}}`;
-			await this.files.put(fileKey(v.item, v.version), body);
-			this.sql.exec(
-				`UPDATE version SET kept = 1, bytes = ?, file = NULL, tests = NULL
-					WHERE item = ? AND version = ?`,
-				body.length,
-				v.item,
-				v.version
-			);
-		}
-	}
-
-	private async addChecksums(): Promise<void> {
-		const kept = this.sql
-			.exec<{ item: string; version: number; file: string; tests: string | null }>(
-				'SELECT item, version, file, tests FROM version WHERE file IS NOT NULL'
-			)
-			.toArray();
-		for (const v of kept) {
-			const tests = v.tests === null ? undefined : JSON.parse(v.tests);
-			this.sql.exec(
-				'UPDATE version SET checksum = ? WHERE item = ? AND version = ?',
-				await workshopChecksum(JSON.parse(v.file), tests),
-				v.item,
-				v.version
-			);
-		}
+		const moving = openTables(this.sql, this.files);
+		if (moving) void ctx.blockConcurrencyWhile(moving);
 	}
 
 	private row(id: string): ItemRow | undefined {
@@ -255,12 +143,23 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			.map(toItem);
 	}
 
+	/** What `reader` may do with an item; undefined when it is gone or not theirs to open. */
+	private open(row: ItemRow | undefined, reader: Reader): Opened | undefined {
+		return row && opened(this.sql, row, this.role(row, reader.account), reader);
+	}
+
+	/** Whether `reader` may open the item: asked before they favourite, review or write on it. */
+	async opens(id: string, reader: Reader): Promise<boolean> {
+		return this.open(this.row(id), reader) !== undefined;
+	}
+
 	/** A hidden item's page is only for who works on it and admins. */
-	async page(id: string, account?: string, admin = false): Promise<WorkshopPage | undefined> {
+	async page(id: string, reader: Reader = {}): Promise<WorkshopPage | undefined> {
 		const row = this.row(id);
-		if (!row) return undefined;
-		const role = this.role(row, account);
-		if (row.hidden === 1 && !role && !admin) return undefined;
+		const may = this.open(row, reader);
+		if (!row || !may) return undefined;
+		const { role, tester } = may;
+		const { account } = reader;
 		const versions = this.sql
 			.exec<{
 				version: number;
@@ -269,15 +168,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				kept: number;
 				checksum: string | null;
 				by_name: string | null;
+				beta: number;
 			}>(
-				`SELECT version, at, notes, kept, checksum, by_name FROM version
-					WHERE item = ? ORDER BY version DESC`,
-				id
+				`SELECT version, at, notes, kept, checksum, by_name, beta FROM version
+					WHERE item = ? AND beta <= ? ORDER BY version DESC`,
+				id,
+				tester ? 1 : 0
 			)
 			.toArray()
-			.map(({ checksum, by_name, ...v }): WorkshopVersion => ({
+			.map(({ checksum, by_name, beta, ...v }): WorkshopVersion => ({
 				...v,
 				kept: v.kept === 1,
+				...(beta === 1 ? { beta: true as const } : {}),
 				...(by_name === null ? {} : { by: by_name }),
 				...(checksum === null ? {} : { checksum })
 			}));
@@ -287,7 +189,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			const found = rows.get(need);
 			return found ? (JSON.parse(found.needs) as string[]) : undefined;
 		};
-		const needs = allNeeds(id, needsOf).map((need) => toItem(rows.get(need) as ItemRow));
+		// One kept to added people since stays out of sight for anyone else.
+		const needs = allNeeds(id, needsOf)
+			.map((need) => rows.get(need) as ItemRow)
+			.filter((need) => this.open(need, { ...reader, code: undefined }))
+			.map(toItem);
 		const favourite =
 			account !== undefined &&
 			this.sql.exec('SELECT 1 FROM favourite WHERE account = ? AND item = ?', account, id).toArray()
@@ -299,6 +205,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			favourite,
 			...(role ? { role } : {}),
 			people: peopleAt(this.sql, itemPlace(id), managesItem(role)),
+			tester,
+			...(managesItem(role) ? { betaCode: betaCodeOf(row) } : {}),
 			reviews: reviewsOf(this.sql, id, account),
 			issues: issuesOf(this.sql, id),
 			hidden: row.hidden === 1
@@ -306,24 +214,36 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** The newest version's file, or a kept older one's, counted as a download. */
-	async download(id: string, version?: number): Promise<WorkshopDownload | undefined> {
-		const found = await this.file(id, version);
+	async download(
+		id: string,
+		version?: number,
+		reader: Reader = {}
+	): Promise<WorkshopDownload | undefined> {
+		const found = await this.file(id, version, reader);
 		if (found) this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
 		return found;
 	}
 
 	/**
 	 * The newest version's file, or a kept older one's (version locking), not counted: a look
-	 * before downloading. None while it is hidden, or for a version whose file is no longer kept.
+	 * before downloading. None while it is hidden, for a version whose file is no longer kept, or
+	 * for a beta version unless `reader` tests it.
 	 */
-	async file(id: string, version?: number): Promise<WorkshopDownload | undefined> {
+	async file(
+		id: string,
+		version?: number,
+		reader: Reader = {}
+	): Promise<WorkshopDownload | undefined> {
+		const may = this.open(this.row(id), reader);
+		if (!may) return undefined;
 		const found = this.sql
-			.exec<{ version: number; checksum: string }>(
-				`SELECT version.version, version.checksum FROM item JOIN version
+			.exec<{ version: number; checksum: string; limited: number }>(
+				`SELECT version.version, version.checksum, version.beta OR item.people_only AS limited FROM item JOIN version
 					ON version.item = item.id AND version.version = COALESCE(?, item.version)
-					WHERE item.id = ? AND item.hidden = 0 AND version.kept = 1`,
+					WHERE item.id = ? AND item.hidden = 0 AND version.kept = 1 AND version.beta <= ?`,
 				version ?? null,
-				id
+				id,
+				may.tester ? 1 : 0
 			)
 			.toArray()[0];
 		if (!found) return undefined;
@@ -335,6 +255,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			version: found.version,
 			file,
 			...(tests === undefined ? {} : { tests }),
+			...(found.limited ? { limited: true as const } : {}),
 			checksum: found.checksum
 		};
 	}
@@ -365,19 +286,25 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		item: WorkshopPublishRequest,
 		now: number
 	): Promise<WorkshopPublishResult> {
-		const missing = item.needs.some((need) => !this.row(need));
+		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
 		if (missing) return { ok: false, reason: 'needs-missing' };
 		// Whose item it is: a new version's owner stays, whoever publishes it, and a new item is a
 		// team's when it goes up as one the account is on.
 		const row = item.id === undefined ? undefined : this.row(item.id);
 		if (item.id !== undefined && !row) return { ok: false, reason: 'not-found' };
-		if (row && !this.role(row, author)) return { ok: false, reason: 'not-yours' };
+		const role = row && this.role(row, author);
+		if (row && !role) return { ok: false, reason: 'not-yours' };
 		if (row && row.kind !== item.kind) return { ok: false, reason: 'kind-changed' };
 		const team =
 			item.as === undefined
 				? undefined
 				: teamsOf(this.sql, author).find((other) => other.name === item.as);
 		if (item.as !== undefined && !team) return { ok: false, reason: 'not-yours' };
+		// Who it shows to is for whoever manages it; a collaborator's version leaves it as it was.
+		const access = row && !managesItem(role) ? accessOf(row) : item.access;
+		if (access !== 'people' && needsPrivate(item.needs, (need) => this.row(need))) {
+			return { ok: false, reason: 'needs-private' };
+		}
 		const owner = row?.author ?? team?.account ?? author;
 		const ownerName =
 			owner === author ? authorName : (row?.author_name ?? team?.name ?? authorName);
@@ -387,70 +314,108 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		if (this.bytesHeld(owner) + body.length > MAX_BYTES_PER_AUTHOR) {
 			return { ok: false, reason: 'full' };
 		}
-		const shared = [
+		const details: Details = [
 			item.name,
 			item.about,
 			item.game ?? null,
 			item.players ? JSON.stringify(item.players) : null,
 			JSON.stringify(item.tags),
-			ownerName,
-			item.listed ? 1 : 0,
 			JSON.stringify(item.needs),
 			JSON.stringify(itemFacets(item.kind, item.file))
 		];
 
 		let id = item.id;
 		let version = 1;
+		const beta = row !== undefined && item.beta === true;
 		if (id === undefined || !row) {
 			if (this.itemsOf(owner) >= MAX_ITEMS_PER_AUTHOR) return { ok: false, reason: 'full' };
 			do id = newId();
 			while (this.row(id));
 			this.sql.exec(
-				`INSERT INTO item (id, kind, name, about, game, players, tags, author_name, listed,
-					needs, facets, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets,
+					author_name, listed, people_only, author, version, published, updated)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 				id,
 				item.kind,
-				...shared,
+				...details,
+				ownerName,
+				...accessColumns(access),
 				owner,
 				now,
 				now
 			);
 		} else {
-			version = row.version + 1;
+			version = this.newest(id) + 1;
 			this.sql.exec(
-				`UPDATE item SET name = ?, about = ?, game = ?, players = ?, tags = ?, author_name = ?,
-					listed = ?, needs = ?, facets = ?, version = ?, updated = ? WHERE id = ?`,
-				...shared,
-				version,
-				now,
+				'UPDATE item SET author_name = ?, listed = ?, people_only = ? WHERE id = ?',
+				ownerName,
+				...accessColumns(access),
 				id
 			);
+			// A beta changes nothing on the item until it is released.
+			if (!beta) setVersion(this.sql, id, version, details, now);
 		}
 		await this.files.put(fileKey(id, version), body);
 		this.sql.exec(
-			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name)
-				VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+			`INSERT INTO version (item, version, at, notes, checksum, kept, bytes, by_name, beta, details)
+				VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
 			id,
 			version,
 			now,
 			item.notes,
 			item.checksum,
 			body.length,
-			authorName
+			authorName,
+			beta ? 1 : 0,
+			beta ? JSON.stringify(details) : null
 		);
-		// Older versions keep their notes; only the newest few keep their files and tests.
-		const old = this.keptFiles(id, version - KEPT_FILES);
+		// Older versions keep their notes; only the newest few keep their files and tests, and the
+		// one everyone gets does however many betas came after it.
+		const everyones = this.row(id)?.version ?? version;
+		const old = this.keptFiles(id, version - KEPT_FILES, everyones);
 		if (old.length) {
 			await retireFiles(this.ctx.storage, this.files, author, old, now);
 			this.sql.exec(
 				`UPDATE version SET kept = 0, bytes = 0, checksum = NULL
-					WHERE item = ? AND version <= ?`,
+					WHERE item = ? AND version <= ? AND version <> ?`,
 				id,
-				version - KEPT_FILES
+				version - KEPT_FILES,
+				everyones
 			);
 		}
 		return { ok: true, id, version };
+	}
+
+	/** The number of an item's newest version, a beta or not. */
+	private newest(id: string): number {
+		return this.sql
+			.exec<{ n: number }>('SELECT MAX(version) AS n FROM version WHERE item = ?', id)
+			.one().n;
+	}
+
+	/** Releases a beta version to everyone, for whoever works on the item; false when it can't be. */
+	async release(account: string, id: string, version: number, now: number): Promise<boolean> {
+		const row = this.row(id);
+		if (!row || !this.role(row, account)) return false;
+		return release(this.sql, row, (other) => this.row(other), version, now);
+	}
+
+	/** Changes who an item shows to, or its beta code, for whoever manages it. */
+	async share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined> {
+		const row = this.row(id);
+		if (!row || !managesItem(this.role(row, account))) return undefined;
+		return share(this.sql, id, (other) => this.row(other), change);
+	}
+
+	/** Someone entered an item's beta code; false when it isn't the one. */
+	async enterCode(id: string, code: string): Promise<boolean> {
+		return (
+			this.sql.exec(
+				'UPDATE item SET code_uses = code_uses + 1 WHERE id = ? AND beta_code = ? AND hidden = 0',
+				id,
+				code
+			).rowsWritten > 0
+		);
 	}
 
 	/** Adds or takes away one favourite; the item's new count, or undefined when it is gone. */
@@ -480,7 +445,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row || row.hidden === 1) return 'gone';
 		if (this.role(row, account)) return 'yours';
-		const version = Math.min(review.version, row.version);
+		const version = Math.min(review.version, this.newest(id));
 		writeReview(this.sql, id, account, authorName, { ...review, version }, now);
 		return reviewsOf(this.sql, id, account);
 	}
@@ -518,7 +483,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	): Promise<number | undefined> {
 		const row = this.shown(id);
 		if (!row) return undefined;
-		const version = Math.min(issue.version, row.version);
+		const version = Math.min(issue.version, this.newest(id));
 		return openIssue(this.sql, id, account, authorName, { ...issue, version }, now);
 	}
 
@@ -587,9 +552,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			shared: this.sql
 				.exec<ItemRow>(
 					`SELECT item.* FROM item WHERE author <> ?1 AND EXISTS (SELECT 1 FROM person
-						WHERE person.account = ?1 AND person.accepted = 1
+						WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
 							AND person.place IN ('item:' || item.id, 'team:' || item.author))
 						ORDER BY updated DESC`,
+					account
+				)
+				.toArray()
+				.map(toItem),
+			given: this.sql
+				.exec<ItemRow>(
+					`SELECT item.* FROM item JOIN person ON person.place = 'item:' || item.id
+						WHERE person.account = ? AND person.role <> 'collaborator' AND item.hidden = 0
+						ORDER BY item.updated DESC`,
 					account
 				)
 				.toArray()
@@ -600,6 +574,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				.map((row) => row.item),
 			teams: teamsOf(this.sql, account).map((team) => team.name),
 			invitations: this.invitations(account),
+			betas: this.betas(account),
 			collaborators: Object.fromEntries(
 				published.flatMap(({ id }) => {
 					const people = peopleAt(this.sql, itemPlace(id), false);
@@ -607,6 +582,24 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				})
 			)
 		};
+	}
+
+	/** The newest beta version waiting on each item `account` works on, by item id. */
+	private betas(account: string): Record<string, number> {
+		return Object.fromEntries(
+			this.sql
+				.exec<{ id: string; version: number }>(
+					`SELECT item.id, MAX(version.version) AS version FROM item
+						JOIN version ON version.item = item.id AND version.version > item.version
+						WHERE item.author = ?1 OR EXISTS (SELECT 1 FROM person
+							WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
+								AND person.place IN ('item:' || item.id, 'team:' || item.author))
+						GROUP BY item.id`,
+					account
+				)
+				.toArray()
+				.map(({ id, version }) => [id, version])
+		);
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {
@@ -651,8 +644,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			// They are a collaborator now, who doesn't see who is invited.
 			return { ok: true, people: peopleAt(this.sql, itemPlace(id), false) };
 		}
-		// Someone who works on it already, as its owner or on their team, needs no invitation.
-		if (change.action === 'invite' && invitee && this.role(row, invitee.account)) {
+		// Its owner and their team already do anything with it.
+		if (change.action === 'invite' && invitee && managesItem(this.role(row, invitee.account))) {
 			return { ok: false, reason: 'already' };
 		}
 		return this.change(itemPlace(id), by, change, invitee, now);
@@ -687,7 +680,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	private change(
 		at: ReturnType<typeof itemPlace>,
 		by: Named,
-		{ action, name }: PeopleChange,
+		{ action, name, role = 'collaborator' }: PeopleChange,
 		invitee: Named | undefined,
 		now: number
 	): PeopleResult {
@@ -697,7 +690,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 					? undefined
 					: 'not-found'
 				: invitee
-					? invite(this.sql, at, invitee, by.name, now)
+					? invite(this.sql, at, invitee, role, by.name, now)
 					: 'not-found';
 		return refused
 			? { ok: false, reason: refused }
@@ -749,13 +742,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		forgetPerson(this.sql, account);
 	}
 
-	/** The kept files of an item's versions, up to version `last`. */
-	private keptFiles(id: string, last = Number.MAX_SAFE_INTEGER): RetiredFile[] {
+	/** The kept files of an item's versions, up to version `last` and without version `but`. */
+	private keptFiles(id: string, last = Number.MAX_SAFE_INTEGER, but = 0): RetiredFile[] {
 		return this.sql
 			.exec<{ version: number; bytes: number }>(
-				'SELECT version, bytes FROM version WHERE item = ? AND version <= ? AND kept = 1',
+				`SELECT version, bytes FROM version
+					WHERE item = ? AND version <= ? AND version <> ? AND kept = 1`,
 				id,
-				last
+				last,
+				but
 			)
 			.toArray()
 			.map(({ version, bytes }) => ({ key: fileKey(id, version), bytes }));

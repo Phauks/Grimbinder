@@ -130,6 +130,9 @@ export const showcase = {
 	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.reviews': 'Reviews and issues',
 	'showcase.reviewsLine': "Say what you think of a Workshop item, or what's wrong, on its page.",
+	'showcase.privateSharing': 'Private sharing and beta versions',
+	'showcase.privateSharingLine':
+		'Share a Workshop item with chosen people, and let testers try the next version first.',
 	'showcase.collaborators': 'Collaborators and teams',
 	'showcase.collaboratorsLine':
 		'Invite people to work on a Workshop item, or to publish as a shared account',

@@ -6,6 +6,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import GivenItems from './GivenItems.svelte';
 	import Invitations from './Invitations.svelte';
 	import WorkshopTable from './WorkshopTable.svelte';
 	import { loadMine, myItems } from './workshop-publish.svelte.ts';
@@ -13,7 +14,7 @@
 	/**
 	 * My items (Trevor, 2026-12-18, menu option A): what this account published or works on,
 	 * hidden or unlisted ones too, in Search's own table; a row opens the item's page. Invitations
-	 * to work on others' come first.
+	 * to work on others' come first, and what others shared to download or test last.
 	 */
 	$effect(() => {
 		if (account.status === 'signed-in') void loadMine();
@@ -38,5 +39,6 @@
 	{:else}
 		{#if myItems.invitations.length}<Invitations invitations={myItems.invitations} />{/if}
 		<WorkshopTable filter={{ term: '', tags: [] }} source={myItems} />
+		{#if myItems.given.length}<GivenItems items={myItems.given} />{/if}
 	{/if}
 </Page>

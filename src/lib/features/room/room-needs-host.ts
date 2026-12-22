@@ -69,10 +69,15 @@ function pageOf(id: string): Promise<WorkshopPage | undefined> {
 	return page;
 }
 
+/** Whether anybody in the room can download `version`: the room names no private item or beta. */
+const open = ({ item, versions }: WorkshopPage, version: number): boolean =>
+	item.access !== 'people' && !versions.some((v) => v.version === version && v.beta);
+
 /**
  * The items `used` as the room names them, each after what it needs (the order they are added
  * in), at the version this device has, else the Workshop's newest. An item the Workshop no
- * longer has, or can't be reached for, is left out: the game plays on without it.
+ * longer has, or can't be reached for, is left out: the game plays on without it. So is one
+ * only some people may get.
  */
 export async function roomNeedsOf(used: readonly UsedItem[]): Promise<RoomNeed[]> {
 	const named: RoomNeed[] = [];
@@ -81,9 +86,10 @@ export async function roomNeedsOf(used: readonly UsedItem[]): Promise<RoomNeed[]
 	};
 	for (const { id, version } of used) {
 		const page = await pageOf(id);
-		if (!page) continue;
+		if (!page || !open(page, version)) continue;
 		for (const need of page.needs) {
-			const { kind, name, author } = need;
+			const { kind, name, author, access } = need;
+			if (access === 'people') continue;
 			add({ id: need.id, kind, name, author, version: libraryVersion(need.id) ?? need.version });
 		}
 		const { kind, name, author } = page.item;

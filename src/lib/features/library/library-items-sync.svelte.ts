@@ -10,6 +10,7 @@ import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
+import { readBetaCode } from '#lib/core/workshop/workshop-share.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -50,6 +51,8 @@ import {
 	type Bundle
 } from '#lib/features/workshop/bundles.svelte.ts';
 import {
+	betaCodes,
+	CODES_KEY,
 	downloads,
 	DOWNLOADS_KEY,
 	published,
@@ -198,6 +201,14 @@ export const libraryItemsSync = syncedStores({
 			read: () => Object.entries(published.all),
 			fromBody: (raw) => entry(raw, (id) => (typeof id === 'string' ? id : undefined)),
 			show: (list) => published.show(Object.fromEntries(list))
+		}),
+		// A beta code opens its item on the account's other devices too.
+		code: store<Entry<string>>({
+			key: CODES_KEY,
+			id: ([item]) => item,
+			read: () => Object.entries(betaCodes.all),
+			fromBody: (raw) => entry(raw, readBetaCode),
+			show: (list) => betaCodes.show(Object.fromEntries(list))
 		})
 	}
 });
