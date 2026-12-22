@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { KEPT_BESIDE } from '../src/lib/features/game/sync/game-docs.ts';
 import { STORED_KEYS, SYNC_TODO } from './lib/stored-keys.ts';
 
 /** Every source file under `src`, tests left out. */
@@ -48,6 +49,14 @@ describe('every stored key says whether it follows the account', () => {
 			(key) => !inCode.has(key)
 		);
 		expect(stale, 'take these out of stored-keys.ts').toEqual([]);
+	});
+
+	it('sends everything a Storyteller keeps beside a game with the game', () => {
+		// The player's own things in a game (`play:`) and what older builds left are not in it.
+		const beside = Object.keys(STORED_KEYS).filter(
+			(key) => STORED_KEYS[key].home === 'game' && !/^grim-games:(play:|upside-down:|\*)/.test(key)
+		);
+		expect(beside.toSorted()).toEqual(KEPT_BESIDE.map((part) => `grim-games:${part}*`).toSorted());
 	});
 
 	it('lists each key once', () => {

@@ -93,6 +93,13 @@ export const account = {
 		one: '{count} game, game mode or special rule',
 		other: '{count} games, game modes and special rules'
 	},
+	'account.firstSync.game': { one: '{count} saved game', other: '{count} saved games' },
+	'account.firstSync.record': {
+		one: '{count} campaign or game record',
+		other: '{count} campaigns and game records'
+	},
+	'account.sync.gameTwice': 'A game changed on two devices',
+	'account.sync.gameTwiceDetail': 'Both versions are kept in your saved games.',
 	'account.sync.otherDevice': '{name} (other device)',
 
 	'account.devices.title': 'Signed-in devices',

@@ -7,6 +7,7 @@
  */
 import { isAlignmentId, type Alignment } from '#lib/core/data/types.ts';
 import type { GameId, SeatId } from '#lib/core/model/index.ts';
+import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { parseEndReason, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import {
 	DEFAULT_SEAT_LAYOUT,
@@ -411,22 +412,30 @@ export interface EndedGame {
 	alsoWon?: SeatId[];
 }
 
+/** An ended game as stored or synced, or undefined when it isn't one. */
+export function parseEndedGame(raw: unknown): EndedGame | undefined {
+	const e = raw as Record<string, unknown> | null | undefined;
+	if (!e || typeof e.endedAt !== 'number') return undefined;
+	const ended: EndedGame = { endedAt: e.endedAt };
+	if (!isAlignmentId(e.winner)) return ended;
+	ended.winner = e.winner;
+	const reason = parseEndReason(e.reason);
+	if (reason) ended.reason = reason;
+	const also = Array.isArray(e.alsoWon)
+		? e.alsoWon.filter((x): x is SeatId => typeof x === 'string')
+		: [];
+	if (also.length > 0) ended.alsoWon = also;
+	return ended;
+}
+
 function readEnded(): Record<string, EndedGame> {
 	try {
 		const raw: unknown = JSON.parse(globalThis.localStorage?.getItem(ENDED_KEY) ?? '{}');
 		if (typeof raw !== 'object' || raw === null) return {};
 		const out: Record<string, EndedGame> = {};
 		for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
-			const e = v as Record<string, unknown> | null;
-			if (!e || typeof e.endedAt !== 'number') continue;
-			out[id] = { endedAt: e.endedAt };
-			if (isAlignmentId(e.winner)) out[id].winner = e.winner;
-			const reason = out[id].winner ? parseEndReason(e.reason) : undefined;
-			if (reason) out[id].reason = reason;
-			const also = Array.isArray(e.alsoWon)
-				? e.alsoWon.filter((x): x is SeatId => typeof x === 'string')
-				: [];
-			if (out[id].winner && also.length > 0) out[id].alsoWon = also;
+			const ended = parseEndedGame(v);
+			if (ended) out[id] = ended;
 		}
 		return out;
 	} catch {
@@ -463,11 +472,20 @@ export const endedGames = {
 				...(winner && alsoWon.length > 0 ? { alsoWon: [...alsoWon] } : {})
 			}
 		});
+		savedGameChanges.changed(gameId);
 	},
 	reopen(gameId: GameId): void {
 		const all = readEnded();
+		if (!(gameId in all)) return;
 		delete all[gameId];
 		writeEnded(all);
+		savedGameChanges.changed(gameId);
+	},
+	/** Puts the game's ending here as the account has it, or none. */
+	set(gameId: GameId, ended: EndedGame | undefined): void {
+		const all = readEnded();
+		delete all[gameId];
+		writeEnded(ended ? { ...all, [gameId]: ended } : all);
 	}
 };
 

@@ -29,8 +29,11 @@ export interface SyncedListOptions<T> {
 	docId(item: T): string;
 	/** The document body for one item. */
 	toBody(item: T): unknown;
-	/** The item in a document body, or undefined when this build can't read it. */
-	fromBody(body: unknown): T | undefined;
+	/**
+	 * The item in a document body; undefined when only a newer build can read it, null when it is
+	 * in an old format no build reads any more, which is left alone and never shown.
+	 */
+	fromBody(body: unknown): T | undefined | null;
 	/** How both devices changing one item is settled (outbox.ts). */
 	conflict?: ConflictRules;
 	/** The list on this device now. */
@@ -59,19 +62,17 @@ export function syncedList<T>(o: SyncedListOptions<T>): SyncedList<T> {
 
 	accountSync.register(o.kind, o.conflict);
 
-	const fromDoc = (doc: ProfileDoc): T | undefined => {
+	const fromDoc = (doc: ProfileDoc): T | undefined | null => {
 		const item = o.fromBody(doc.body);
-		return item !== undefined && o.docId(item) === doc.id ? item : undefined;
+		if (item === undefined || item === null) return item;
+		return o.docId(item) === doc.id ? item : undefined;
 	};
 
 	/** The account's items, or undefined while one is from a newer build. */
 	function theirs(): T[] | undefined {
-		const docs = accountSync.docs(o.kind);
-		const items = docs.flatMap((doc) => {
-			const item = fromDoc(doc);
-			return item === undefined ? [] : [item];
-		});
-		return items.length < docs.length ? undefined : items;
+		const items = accountSync.docs(o.kind).map(fromDoc);
+		if (items.includes(undefined)) return undefined;
+		return items.filter((item) => item !== null && item !== undefined);
 	}
 
 	function mine(account: readonly T[]): T[] {

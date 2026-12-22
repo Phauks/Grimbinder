@@ -27,7 +27,7 @@ describe('readAccountExport', () => {
 	it('counts kinds this version does not know, and leaves out deleted items', () => {
 		const file = {
 			docs: [
-				{ ...doc('a', {}), kind: 'game' },
+				{ ...doc('a', {}), kind: 'mystery' },
 				{ ...doc('b', {}), deleted: true }
 			]
 		};

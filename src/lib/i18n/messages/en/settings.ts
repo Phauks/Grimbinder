@@ -286,6 +286,8 @@ export const settings = {
 	'settings.sync.settings': 'Sync settings with your account',
 	'settings.sync.feedback': 'Sync player feedback with your account',
 	'settings.sync.game-file': 'Sync your games, game modes and special rules with your account',
+	'settings.sync.game': 'Sync saved games and game history with your account',
+	'settings.sync.record': 'Sync campaigns and games without a board with your account',
 	'settings.syncSignedOut': 'Sign in to sync.',
 	'settings.storageUsedHelp': `What ${APP_NAME} keeps on this device and how much room each part takes. Choose rows to clear them.`,
 	'settings.storageTable': 'Storage on this device',

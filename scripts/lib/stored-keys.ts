@@ -12,7 +12,7 @@
 export type KeyHome =
 	/** Synced to the account by a `DOC_KINDS` kind. */
 	| 'synced'
-	/** Part of one saved game: it travels with that game when saved games sync. */
+	/** Part of one saved game: a Storyteller's travels with the game (kind game). */
 	| 'game'
 	/** Only ever this device's: its choices, caches, bookkeeping or a game being played. */
 	| 'device';
@@ -34,8 +34,22 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:custom-games:v1': { home: 'synced', why: 'games made or added (kind game-file)' },
 	'grim-games:custom-modes:v1': { home: 'synced', why: 'game modes added (kind game-file)' },
 	'grim-games:custom-rules:v1': { home: 'synced', why: 'special rules added (kind game-file)' },
+	'grim-games': { home: 'synced', why: 'saved games (kind game)' },
+	'grim-games:ended-games:v1': { home: 'synced', why: 'how each game ended (kind game)' },
+	'grim-games:game-results:v1': { home: 'synced', why: 'results shared with a room (kind game)' },
+	'grim-games:recap-shares:v1': { home: 'synced', why: 'recaps shared (kind game)' },
+	'grim-games:campaigns:v1': { home: 'synced', why: 'campaigns (kind record)' },
+	'grim-games:town-groups:v1': { home: 'synced', why: 'games played as towns (kind record)' },
+	'grim-games:table-records:v1': {
+		home: 'synced',
+		why: 'records of games without a board, for History (kind record)'
+	},
 
 	// ---- One saved game's own state ----
+	'grim-games:**': {
+		home: 'game',
+		why: "each of the parts below, by its game's id (game-docs.ts)"
+	},
 	'grim-games:bank-copies:v1:*': { home: 'game', why: "a game's reminder bank copies" },
 	'grim-games:game-end-dismissed:v1:*': { home: 'game', why: "a game's dismissed end prompt" },
 	'grim-games:game-mode:v4:*': {
@@ -110,10 +124,6 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:setup-selection': { home: 'device', why: 'a setup in progress' },
 	'grim-games:election-play-on:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:favourite-games:v1': { home: 'device', why: 'games starred on this device' },
-	'grim-games:table-records:v1': {
-		home: 'device',
-		why: 'records of word, table and election games ended here, for History'
-	},
 	'grim-games:room-needs:answered': {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
@@ -140,6 +150,11 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },
 	'grim-games:draw-locked-game': { home: 'device', why: 'the game locked on this device' },
 	'grim-games:error-log:v1': { home: 'device', why: "this device's error log" },
+	'grim-games:games-changed:v1': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:games-sync:v1': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:records-before-sync': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:records-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:player-names:v1': { home: 'device', why: 'a list older builds kept, removed' },
 	'grim-games:first-sign-in': { home: 'device', why: "sync's own bookkeeping" },
 	'grim-games:join-tab': { home: 'device', why: 'the tab last open on Join game' },
 	'grim-games:last-game-hidden': { home: 'device', why: "Home's last game card, hidden here" },
@@ -202,16 +217,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
  * only shrinks: a new key goes in `STORED_KEYS`, never here.
  */
 export const SYNC_TODO: Record<string, string> = {
-	'grim-games:campaigns:v1': 'saved games',
-	'grim-games:town-groups:v1': 'saved games',
 	'grim-games:characters': 'characters and tokens',
 	'grim-games:info-tokens': 'characters and tokens',
 	'grim-games:info-token-sets:v1': 'characters and tokens',
-	'grim-games:ended-games:v1': 'history',
-	'grim-games:game-results:v1': 'history',
-	'grim-games:player-names:v1': 'history',
 	'grim-games:room-map:v2': 'history',
-	'grim-games:recap-shares:v1': 'history',
 	'grim-games:player-settings:v1': 'profile',
 	'grim-games:storyteller-sounds:v1': 'profile',
 	'grim-games:locale:v1': 'profile',
@@ -220,7 +229,6 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:mode-builder:v1': 'drafts',
 	'grim-games:script-builder': 'drafts',
 	'grim-games:character-builder': 'drafts',
-	'grim-games': 'saved games',
 	'grim-games-player': 'notes',
 	'grim-games-art': 'images',
 	'grim-games-backgrounds': 'images',

@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	MAX_DOC_BYTES,
-	MAX_DOCS_PER_KIND,
+	maxDocs,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -613,7 +613,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			const count = this.sql
 				.exec<{ n: number }>('SELECT COUNT(*) AS n FROM doc WHERE kind = ? AND deleted = 0', kind)
 				.one().n;
-			if (count >= MAX_DOCS_PER_KIND) return { ok: false, reason: 'too-many' };
+			if (count >= maxDocs(kind)) return { ok: false, reason: 'too-many' };
 		}
 		const rev = storedRev + 1;
 		this.sql.exec(

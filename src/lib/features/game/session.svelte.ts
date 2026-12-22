@@ -37,13 +37,37 @@ import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-no
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
 import { IdbGameStore } from './idb-store.ts';
+import { savedGameChanges } from './saved-game-changes.ts';
 import { markReplaced, takeNextGame } from './next-game.ts';
 
+let deviceStore: GameStore | undefined;
 let defaultStore: GameStore | undefined;
 
-/** Saved games on this device: IndexedDB, or memory when the browser has none. */
+/**
+ * The saved games themselves: IndexedDB, or memory when the browser has none. Only account
+ * sync writes here directly, as what it writes came from the account.
+ */
+export function deviceGameStore(): GameStore {
+	deviceStore ??= globalThis.indexedDB ? new IdbGameStore() : new MemoryGameStore();
+	return deviceStore;
+}
+
+/** Saved games on this device; each save and delete is noted for the account. */
 export function gameStore(): GameStore {
-	defaultStore ??= globalThis.indexedDB ? new IdbGameStore() : new MemoryGameStore();
+	const device = deviceGameStore();
+	defaultStore ??= {
+		load: (gameId) => device.load(gameId),
+		list: () => device.list(),
+		ids: () => device.ids(),
+		async save(saved) {
+			await device.save(saved);
+			savedGameChanges.changed(saved.gameId);
+		},
+		async delete(gameId) {
+			await device.delete(gameId);
+			savedGameChanges.deleted(gameId);
+		}
+	};
 	return defaultStore;
 }
 
@@ -142,6 +166,7 @@ export class OpenGame {
 		const characters = characterLookup(data, session.game.script);
 		const game = new OpenGame(session, characters, store, ctx);
 		if (endedGames.read()[gameId]) game.setViewOnly(true);
+		savedGameChanges.opened(gameId);
 		return game;
 	}
 

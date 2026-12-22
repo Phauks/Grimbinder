@@ -110,7 +110,7 @@ function load(userId: string): Promise<void> {
 		outbox = new Map(waiting.map((entry) => [key(entry.kind, entry.id), entry]));
 		loadedFor = userId;
 		rebuild();
-		pulled = cursor > 0;
+		pulled = store.pullFrom(cursor, [...kinds.keys()].filter(isOn)) > 0;
 		ready = true;
 	})().finally(() => (loading = undefined));
 	return loading;
@@ -132,8 +132,11 @@ function schedulePush(): void {
 	pushTimer = setTimeout(() => void accountSync.syncNow(), PUSH_DELAY_MS);
 }
 
-/** Queues a change to one item; `body` undefined deletes it. */
-async function queue(kind: DocKind, id: string, body: unknown): Promise<void> {
+/**
+ * Queues a change to one item; `body` undefined deletes it. `baseRev` is the revision it was
+ * made on, when that isn't the newest this device has.
+ */
+async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 	const user = account.user;
 	if (!user || !isOn(kind)) return;
 	await load(user.id);
@@ -144,7 +147,7 @@ async function queue(kind: DocKind, id: string, body: unknown): Promise<void> {
 		userId: user.id,
 		kind,
 		id,
-		baseRev: stored.get(k)?.rev ?? 0,
+		baseRev: baseRev ?? stored.get(k)?.rev ?? 0,
 		queuedAt: lastChangedAt,
 		changedAt: lastChangedAt,
 		...(body === undefined ? { deleted: true } : { body })
@@ -161,7 +164,7 @@ async function round(userId: string): Promise<boolean> {
 	const on = [...kinds.keys()].filter(isOn);
 	const batch = nextBatch([...outbox.values()].filter((entry) => isOn(entry.kind)));
 	if (on.length === 0 && batch.length === 0) return false;
-	const since = await store.readCursor(userId);
+	const since = store.pullFrom(await store.readCursor(userId), on);
 	const response = await accountApi.sync({ since, changes: batch.map(toChange), kinds: on });
 	if (account.user?.id !== userId || loadedFor !== userId) return false;
 
@@ -183,6 +186,7 @@ async function round(userId: string): Promise<boolean> {
 				stored.get(key(result.kind, result.id))
 			);
 			putDocs.push(resolved.keep);
+			if (resolved.requeue?.id === copyId) kinds.get(result.kind)?.copied?.();
 			if (resolved.requeue) {
 				lastChangedAt = Math.max(Date.now(), lastChangedAt + 1);
 				requeue.push({
@@ -210,7 +214,7 @@ async function round(userId: string): Promise<boolean> {
 		deleteOutbox,
 		putOutbox: requeue,
 		putDocs: [...newest.values()].map((doc) => ({ ...doc, userId })),
-		cursor: response.cursor
+		cursor: { cursor: response.cursor, kinds: on }
 	});
 	for (const [k, doc] of newest) stored.set(k, doc);
 	for (const { kind, id, changedAt } of deleteOutbox) {
@@ -293,9 +297,19 @@ export const accountSync = {
 		const user = account.user;
 		return user ? load(user.id) : Promise.resolve();
 	},
-	save(kind: DocKind, id: string, body: unknown): Promise<void> {
+	/** `baseRev`: the revision the change was made on, when not the newest this device has. */
+	save(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 		// A body from component state is a proxy, which IndexedDB can't store.
-		return queue(kind, id, $state.snapshot(body) ?? null);
+		return queue(kind, id, $state.snapshot(body) ?? null, baseRev);
+	},
+	/** Whether a change to the item still waits to reach the account. */
+	waiting(kind: DocKind, id: string): boolean {
+		return outbox.has(key(kind, id));
+	},
+	/** The revision an item was deleted at in the account, or undefined when it wasn't. */
+	deletedRev(kind: DocKind, id: string): number | undefined {
+		const doc = stored.get(key(kind, id));
+		return doc?.deleted ? doc.rev : undefined;
 	},
 	remove(kind: DocKind, id: string): Promise<void> {
 		return queue(kind, id, undefined);
@@ -324,7 +338,7 @@ export const accountSync = {
 		writeStored(SWITCHES_KEY, switches);
 		const user = account.user;
 		if (on && user) {
-			await store.write(user.id, { cursor: 0 });
+			await store.write(user.id, { cursor: { cursor: 0, kinds: [] } });
 			await accountSync.syncNow();
 		}
 	}

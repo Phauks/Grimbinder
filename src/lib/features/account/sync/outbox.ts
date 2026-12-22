@@ -74,6 +74,8 @@ export interface ConflictRules {
 	 * `base` is the body both started from, or undefined when the item was new here.
 	 */
 	merge?: (base: unknown, mine: unknown, theirs: unknown) => unknown;
+	/** Called when both devices' versions were kept, so the person can be told. */
+	copied?: () => void;
 }
 
 /**
