@@ -46,8 +46,6 @@ export interface TableGame {
 	deaths?: boolean;
 	/** A round can end with no one winning (Insider's word not found). */
 	nobody?: boolean;
-	/** It can be played in a room, each player on their own device, not only on one passed round. */
-	room?: boolean;
 	/** Its own screen. */
 	screen(): string;
 	/**
@@ -107,7 +105,6 @@ function election(id: string, screen: () => string): TableGame {
 		},
 		rounds: true,
 		deaths: true,
-		room: true,
 		screen,
 		clear: async () => (await store()).clear(),
 		seats: store,
@@ -142,7 +139,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['imposter', 'history.team.imposter', 'evil']
 		],
 		screen: () => resolve('/imposter'),
-		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter')
+		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter'),
+		onOwnDevices: ownDevices('imposter')
 	}),
 	make({
 		id: 'undercover',
@@ -156,7 +154,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		rounds: true,
 		deaths: true,
 		screen: () => resolve('/undercover'),
-		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover')
+		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover'),
+		onOwnDevices: ownDevices('undercover')
 	}),
 	make({
 		id: 'spyfall',
@@ -167,7 +166,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['spy', 'history.team.spy', 'evil']
 		],
 		screen: () => resolve('/spyfall'),
-		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall')
+		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall'),
+		onOwnDevices: ownDevices('spyfall')
 	}),
 	make({
 		id: 'insider',
@@ -179,7 +179,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		nobody: true,
 		screen: () => resolve('/insider'),
-		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider')
+		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider'),
+		onOwnDevices: ownDevices('insider')
 	}),
 	make({
 		id: 'werewords',
@@ -190,7 +191,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['werewolves', 'history.team.werewolves', 'evil']
 		],
 		screen: () => resolve('/werewords'),
-		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords')
+		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords'),
+		onOwnDevices: ownDevices('werewords')
 	}),
 	make({
 		id: 'fake-artist',
@@ -203,6 +205,25 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		screen: () => resolve('/fake-artist'),
 		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist'),
 		onOwnDevices: ownDevices('fake-artist')
+	}),
+	make({
+		id: 'heads-up',
+		family: 'word',
+		name: 'word-games.heads-up',
+		// Everyone plays for themselves, so there is one team and no side to win.
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/heads-up'),
+		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp'),
+		onOwnDevices: ownDevices('heads-up')
+	}),
+	make({
+		id: 'sounds-fishy',
+		family: 'word',
+		name: 'word-games.sounds-fishy',
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/sounds-fishy'),
+		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy'),
+		onOwnDevices: ownDevices('sounds-fishy')
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
@@ -217,7 +238,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		deaths: true,
 		nobody: true,
-		room: true,
 		screen: () => resolve('/one-night'),
 		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight'),
 		onOwnDevices: ownDevices('one-night')
@@ -231,7 +251,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['thief', 'history.team.thief', 'evil'],
 			['fallmouse', 'history.team.fallMouse']
 		],
-		room: true,
 		screen: () => resolve('/cheese-thief'),
 		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief'),
 		onOwnDevices: ownDevices('cheese-thief')
@@ -241,7 +260,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		id: 'two-rooms',
 		family: 'party',
 		name: 'two-rooms.name',
-		room: true,
 		screen: () => resolve('/two-rooms')
 	})
 ];

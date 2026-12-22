@@ -1945,8 +1945,8 @@ test('every game gets the same New game cards, off where the game cannot use the
 	for (const [game, how, unlisted] of [
 		[
 			'Imposter (Beta)',
-			'The app runs Imposter on this device, passed round.',
-			'Played on one device'
+			'The app runs Imposter. Players can join on their own devices.',
+			'Not in this game yet'
 		],
 		[
 			'Avalon (Beta)',

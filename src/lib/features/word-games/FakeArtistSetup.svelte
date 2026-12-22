@@ -7,11 +7,11 @@
 	} from '#lib/core/word-games/fake-artist.ts';
 	import type { FakeArtistTableSetup } from '#lib/core/word-games/fake-artist-party.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import type { Snippet } from 'svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import { fakeArtist } from './fake-artist-game.svelte.ts';
 	import { problemText } from './problem-text.ts';
+	import type { RoomSetup } from './room-setup.ts';
 	import WordGameSetup from './WordGameSetup.svelte';
 	import WordsSection from './WordsSection.svelte';
 
@@ -22,13 +22,7 @@
 	 * joined it, and the room deals.
 	 */
 	interface Props {
-		room?: {
-			players: readonly string[];
-			seats: Snippet;
-			/** Why it can't start beyond its setup, such as a room that didn't open. */
-			problem?: string;
-			onstart: (setup: FakeArtistTableSetup) => void;
-		};
+		room?: RoomSetup<FakeArtistTableSetup>;
 	}
 
 	let { room }: Props = $props();

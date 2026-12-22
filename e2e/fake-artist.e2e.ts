@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame, pickOption } from './new-game.ts';
-import { hostRoom, phoneJoins } from './table-rooms.ts';
+import { expectSeatsApart } from './seats-apart.ts';
+import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * A Fake Artist Goes to New York (Trevor, 2026-12-18), on one device passed round the table:
@@ -110,7 +111,7 @@ test('a Question Master writes the word, the artists draw two laps, and a tie le
 	}
 	expect((await saved(page)).round.strokes).toHaveLength(8);
 	await expect(page.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'vote');
-	await page.getByRole('radiogroup').getByText('No one, the vote tied').tap();
+	await page.getByRole('button', { name: 'No one, the vote tied' }).tap();
 	await page.getByRole('button', { name: 'Reveal the Fake Artist' }).tap();
 	await expect(page.getByTestId('fake-artist-outcome')).toHaveText(
 		`${PLAYERS[round.fake]} was the Fake Artist and got away.`
@@ -133,7 +134,8 @@ test('a caught Fake Artist names the drawing aloud, then the word shows', async 
 		await page.getByRole('button', { name: 'Done', exact: true }).tap();
 	}
 	const fake = PLAYERS[round.fake];
-	await page.getByRole('radiogroup').getByText(fake, { exact: true }).tap();
+	await expectSeatsApart(page, 'table-seat', PLAYERS.length);
+	await page.getByTestId(`table-seat-${round.fake}`).tap();
 	await page.getByRole('button', { name: 'Reveal the Fake Artist' }).tap();
 	await expect(page.getByText(`${fake} was the Fake Artist.`)).toBeVisible();
 	await expect(page.getByTestId('fake-artist-word-shown')).toHaveText('');
@@ -160,14 +162,7 @@ test('each player plays on their own device: the others watch the line, each poi
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 
 	// Each sees their own card: two the word, one that they are the Fake Artist.
-	const cards: string[] = [];
-	for (const phone of phones) {
-		const hold = phone.getByTestId('word-game-card');
-		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
-		cards.push((await phone.getByTestId('word-game-secret').textContent())!);
-		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
-		await phone.getByRole('button', { name: 'Seen it' }).tap();
-	}
+	const cards = await lookAtCards(phones);
 	const fake = cards.findIndex((card) => card.includes('Fake Artist'));
 	expect(cards.filter((card) => card.includes('Your secret word'))).toHaveLength(2);
 
@@ -198,10 +193,12 @@ test('each player plays on their own device: the others watch the line, each poi
 	// The two artists point at the Fake Artist, who names the drawing wrongly.
 	for (const [i, phone] of phones.entries()) {
 		await expect(phone.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'vote');
-		const target = names[i === fake ? (fake + 1) % 3 : fake];
-		await phone.getByRole('radiogroup').getByText(target, { exact: true }).tap();
-		await phone.getByTestId('vote').tap();
+		// No one can point at themselves.
+		await expect(phone.getByTestId(`table-seat-${i}`)).toBeDisabled();
+		await phone.getByTestId(`table-seat-${i === fake ? (fake + 1) % 3 : fake}`).tap();
 	}
+	// The seat each has tapped stays picked while the others' votes come in.
+	for (const phone of phones) await phone.getByTestId('vote').tap();
 	await phones[fake].getByTestId('fake-artist-my-guess').fill('Submarine sandwich');
 	await phones[fake].getByRole('button', { name: 'Guess', exact: true }).tap();
 	const artist = phones[(fake + 1) % 3];

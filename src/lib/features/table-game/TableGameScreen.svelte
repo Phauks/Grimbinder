@@ -43,6 +43,7 @@
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
+	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
 	/**
 	 * The screen of a game with no grim, on the one game screen every game has (Trevor,
@@ -66,6 +67,11 @@
 		onseat?: (seat: number) => void;
 		/** The middle of the table; told whether it has a wide table's room. */
 		centre?: Snippet<[wide: boolean]>;
+		/**
+		 * On a phone, in the ring's place while the middle needs all of its width (a drawing drawn
+		 * by finger). A wide table keeps its ring and middle.
+		 */
+		stage?: Snippet;
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
@@ -87,6 +93,7 @@
 		seats,
 		onseat,
 		centre,
+		stage,
 		turn,
 		views = [],
 		people,
@@ -112,10 +119,10 @@
 		choice.beside = placement;
 	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
-	$effect.pre(() => {
-		void phase;
-		untrack(() => choice.turnTo('turn'));
-	});
+	whenChanged(
+		() => phase,
+		() => choice.turnTo('turn')
+	);
 
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
 	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera
@@ -246,13 +253,17 @@
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
-					<div class="ring" style:--seats={seats.length}>
-						<CallBeside>
-							<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
-								{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
-							</SeatRing>
-						</CallBeside>
-					</div>
+					{#if stage && !wide}
+						<div class="stage">{@render stage()}</div>
+					{:else}
+						<div class="ring" style:--seats={seats.length}>
+							<CallBeside>
+								<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
+									{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
+								</SeatRing>
+							</CallBeside>
+						</div>
+					{/if}
 					{#if !wide}<div class="turn under">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
@@ -315,6 +326,13 @@
 	/* Nothing in the middle: the ring gives its room to the turn, so a short phone shows it all. */
 	.ring:not(:has(:global(.middle > *))) {
 		min-height: max(12rem, calc(var(--seats) * 1.4rem));
+	}
+	.stage {
+		display: grid;
+		flex: 1;
+		align-content: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
 	}
 	.middle,
 	.turn {

@@ -142,6 +142,10 @@ export function seen(game: InsiderGame): InsiderGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'ask' } : {}) });
 }
 
+/** Everyone has looked at once, each on their own device: the questions begin. */
+export const allSeen = (game: InsiderGame): InsiderGame =>
+	withRound(game, { dealt: game.players.length, phase: 'ask' });
+
 export function startClock(game: InsiderGame, now: number): InsiderGame {
 	return withRound(game, { clock: runningClock(game.round.clock, now) });
 }
