@@ -4,6 +4,7 @@ import { demoRoom, join } from './demo-room.ts';
 import { signedIn } from './friends.ts';
 import { pageAction } from './page-actions.ts';
 import { closePane } from './players.ts';
+import { sayNoAi } from './publish-dialog.ts';
 import { openBoardTheme } from './theme.ts';
 
 // Trevor, 2026-12-22: "Allow workshop item to replace the clock for nominations"; of the mockups
@@ -108,6 +109,7 @@ test(
 		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 		const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
 		await publish.getByLabel("What's new").fill('First version.');
+		await sayNoAi(publish);
 		await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
 
