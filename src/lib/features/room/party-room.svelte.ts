@@ -8,7 +8,7 @@
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
-import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
+import type { PartyFile } from '#lib/core/party/registry.ts';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -25,7 +25,7 @@ export interface PartyRoom<Table, Mine> {
 	/** The host's room could not be opened. */
 	readonly offline: boolean;
 	/** The file the room plays the game from, when the app doesn't bring the game. */
-	readonly file: ElectionRules | undefined;
+	readonly file: PartyFile | undefined;
 	/** In the lobby: who joined, by name, as this phone sees it. */
 	readonly joined: readonly string[];
 	/** In the lobby, on the host's device: who joined, by member id, in seat order. */
@@ -60,7 +60,7 @@ export interface PartyRoom<Table, Mine> {
 export function partyRoom<Table, Mine>(
 	kind: string,
 	joined: () => string | undefined,
-	own: () => ElectionRules | undefined = () => undefined
+	own: () => PartyFile | undefined = () => undefined
 ): PartyRoom<Table, Mine> {
 	const host = roomHost();
 	const hosting = $derived(!joined() || joined() === host.code);

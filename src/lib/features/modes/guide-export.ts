@@ -1,16 +1,15 @@
 import {
-	ELECTION_EXAMPLE,
-	ELECTION_GUIDE,
-	ELECTION_GUIDE_INTRO,
 	GUIDE_INTRO,
 	FILE_GUIDE_SECTIONS,
 	GUIDE_TOP,
 	MINIMAL_EXAMPLE,
-	type GuideField
+	type GuideField,
+	type GuideKind
 } from '#lib/core/modes/format-guide.ts';
 import { GAME_MODE_FORMAT, GAME_MODE_REVISION, gameModeById } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { modeLabel } from './labels.ts';
+import { TABLE_GUIDES } from './table-guides.ts';
 
 /**
  * The whole "Writing a mode file" guide as one file to download, Markdown or plain text
@@ -53,6 +52,16 @@ export function guideText(format: GuideFormat): string {
 		out.push('');
 	};
 
+	const kinds = (list: readonly GuideKind[]) => {
+		for (const k of list) {
+			out.push(
+				md ? `**${code(`"kind": "${k.kind}"`)}**: ${k.about}` : `"kind": "${k.kind}": ${k.about}`,
+				''
+			);
+			fields(k.fields);
+		}
+	};
+
 	heading(1, t('modes.guide.title'));
 	out.push(
 		t('modes.guide.version', { format: GAME_MODE_FORMAT, revision: GAME_MODE_REVISION }),
@@ -69,24 +78,21 @@ export function guideText(format: GuideFormat): string {
 		heading(3, `${modeLabel('part', p.part)} (${code(p.part)})`);
 		out.push(`${p.about} ${p.list ? t('modes.guide.list') : t('modes.guide.object')}`, '');
 		fields(p.fields);
-		for (const k of p.kinds) {
-			out.push(
-				md ? `**${code(`"kind": "${k.kind}"`)}**: ${k.about}` : `"kind": "${k.kind}": ${k.about}`,
-				''
-			);
-			fields(k.fields);
-		}
+		kinds(p.kinds);
 	}
 	heading(2, t('modes.guide.full'));
 	block(gameModeById('whale-buffet'));
-	heading(2, t('modes.guide.election'));
-	for (const line of ELECTION_GUIDE_INTRO) out.push(line, '');
-	for (const o of ELECTION_GUIDE) {
-		heading(3, code(o.path));
-		out.push(`${o.about} ${o.list ? t('modes.guide.list') : t('modes.guide.object')}`, '');
-		fields(o.fields);
+	for (const guide of TABLE_GUIDES) {
+		heading(2, t(guide.title));
+		for (const line of guide.intro) out.push(line, '');
+		for (const o of guide.objects) {
+			heading(3, code(o.path));
+			out.push(`${o.about} ${t(`modes.guide.${o.holds}`)}`, '');
+			fields(o.fields);
+			kinds(o.kinds);
+		}
+		heading(3, t(guide.exampleTitle));
+		block(guide.example);
 	}
-	heading(3, t('modes.guide.electionExample'));
-	block(ELECTION_EXAMPLE);
 	return out.join('\n').trimEnd() + '\n';
 }

@@ -5,19 +5,9 @@
  * phone.
  */
 import { readStored, writeStored } from '#lib/ui/stored.ts';
-import type { OneNightTitle } from './roles.ts';
 
-/** The games whose own-device play is built. */
-export type PlayedOnGame =
-	| OneNightTitle
-	| 'fake-artist'
-	| 'heads-up'
-	| 'imposter'
-	| 'sounds-fishy'
-	| 'spyfall'
-	| 'undercover'
-	| 'insider'
-	| 'werewords';
+/** A game whose own-device play is built, by its id in New game's Game drop-down. */
+export type PlayedOnGame = string;
 
 /** One phone passed round, each player's own device, or online. */
 export const PLAYED_ON = ['phone', 'devices', 'online'] as const;
