@@ -5,6 +5,14 @@ import { gamePart } from './part.ts';
 export const TYPE_ROLES = ['dealt', 'joins', 'rule'] as const;
 export type TypeRole = (typeof TYPE_ROLES)[number];
 
+/** What every game's file says of a type or role, whichever way the game is played. */
+export const TYPE_FIELDS = {
+	id: about('Lower-case id that characters’ type names.', STR),
+	one: about('Its name for one (“1 Outsider”).', STR),
+	many: about('Its name for more than one (“3 Outsiders”).', STR),
+	alignment: opt(about('The alignment its characters start with.', STR))
+};
+
 /**
  * The game's character types, in its own words, each with the alignment its characters start
  * with (Trevor, 2026-12-17: each type is its own group, and alignment sets the win condition).
@@ -25,10 +33,7 @@ export const TYPES = gamePart(
 		'The character types, in the game’s own words.',
 		list(
 			obj({
-				id: about('Lower-case id that characters’ type names.', STR),
-				one: about('Its name for one (“1 Outsider”).', STR),
-				many: about('Its name for more than one (“3 Outsiders”).', STR),
-				alignment: opt(about('The alignment its characters start with.', STR)),
+				...TYPE_FIELDS,
 				role: opt(
 					about(
 						'How its characters come in: dealt from the bag, joins beyond the table (the host picks its alignment, and it is exiled rather than executed), or a rule beside the game that no player has.',

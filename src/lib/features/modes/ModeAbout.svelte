@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import type { GameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
+	import type { AnyGameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { shownAbout } from './own-wording.svelte.ts';
 	import AboutRows from './AboutRows.svelte';
@@ -13,7 +13,7 @@
 	 */
 	interface Props {
 		/** A game mode, a special rule or a game of one's own: all carry the same About. */
-		mode: GameMode | SpecialRule | GameFile;
+		mode: GameMode | SpecialRule | AnyGameFile;
 		compact?: boolean;
 	}
 

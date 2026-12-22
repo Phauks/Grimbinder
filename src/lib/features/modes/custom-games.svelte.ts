@@ -1,32 +1,48 @@
 /**
  * Games people make themselves in the Mode builder (Trevor, 2026-12-17: one builder makes games
- * and modes), kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
+ * and modes) or add from someone else, on the board or a game of elections, kept on this device as custom modes and rules are (custom-rules.svelte.ts). A
  * stored game that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { type GameFile } from '#lib/core/modes/index.ts';
-import { readGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
+import {
+	isElectionFile,
+	type AnyGameFile,
+	type ElectionFile,
+	type GameFile
+} from '#lib/core/modes/index.ts';
+import { readAnyGameFile, stampRevision } from '#lib/core/modes/kept-files.ts';
+import { PARTY_KINDS } from '#lib/core/party/kinds.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-games:v1';
 
-function read(): GameFile[] {
+/**
+ * New game's value for a game of one's own is `own:<id>`, so it never meets a bundled one's, and
+ * `own:<id>:<script>` for a script it comes with (`script-choices.svelte.ts`).
+ */
+export const OWN_GAME = 'own:';
+
+/** Whether the app brings a game with this id, so no file may take it. */
+export const isBuiltInGame = (id: string): boolean =>
+	rulesetById(id) !== undefined || PARTY_KINDS.includes(id);
+
+function read(): AnyGameFile[] {
 	const raw = readStored(KEY);
 	if (!Array.isArray(raw)) return [];
 	return raw.flatMap((g) => {
-		const parsed = readGameFile(g);
-		return parsed.ok && !rulesetById(parsed.game.id) ? [parsed.game] : [];
+		const parsed = readAnyGameFile(g);
+		return parsed.ok && !isBuiltInGame(parsed.game.id) ? [parsed.game] : [];
 	});
 }
 
-let list = $state.raw<GameFile[]>(read());
+let list = $state.raw<AnyGameFile[]>(read());
 
 /** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
-let onChange: ((before: readonly GameFile[], next: readonly GameFile[]) => void) | undefined;
+let onChange: ((before: readonly AnyGameFile[], next: readonly AnyGameFile[]) => void) | undefined;
 
-function write(next: GameFile[], { fromAccount = false } = {}) {
+function write(next: AnyGameFile[], { fromAccount = false } = {}) {
 	const before = list;
 	list = next;
 	if (!fromAccount) onChange?.(before, next);
@@ -35,14 +51,23 @@ function write(next: GameFile[], { fromAccount = false } = {}) {
 }
 
 export const customGames = {
+	/** The games played on the board, which the Game designer edits. */
 	get list(): readonly GameFile[] {
+		return list.filter((g): g is GameFile => !isElectionFile(g));
+	},
+	/** The games of elections, played on their own screen. */
+	get elections(): readonly ElectionFile[] {
+		return list.filter(isElectionFile);
+	},
+	/** Every game, whichever way it is played. */
+	get all(): readonly AnyGameFile[] {
 		return list;
 	},
 	/** Saves a checked game file, replacing one of the same id. */
 	add(value: unknown, known?: ReadonlySet<CharacterId>) {
-		const parsed = readGameFile(value, known);
+		const parsed = readAnyGameFile(value, known);
 		if (!parsed.ok) return parsed;
-		if (rulesetById(parsed.game.id))
+		if (isBuiltInGame(parsed.game.id))
 			return { ok: false as const, issues: ['id: is a built-in game; give your game its own id'] };
 		write([...list.filter((g) => g.id !== parsed.game.id), parsed.game]);
 		return parsed;
@@ -52,11 +77,11 @@ export const customGames = {
 		itemTests.set(id, undefined);
 	},
 	/** Shows the account's games here (account sync); never sent back. */
-	show(next: GameFile[]): void {
+	show(next: AnyGameFile[]): void {
 		write(next, { fromAccount: true });
 	},
 	/** Account sync follows every change made here. */
-	onChange(listener: (before: readonly GameFile[], next: readonly GameFile[]) => void): void {
+	onChange(listener: (before: readonly AnyGameFile[], next: readonly AnyGameFile[]) => void): void {
 		onChange = listener;
 	}
 };

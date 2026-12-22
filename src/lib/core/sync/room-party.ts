@@ -6,7 +6,8 @@
  * `room.ts` so each stays a readable size.
  */
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
-import { partyRules } from '#lib/core/party/registry.ts';
+import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
+import { partyRules, readPartyFile, rulesOfParty } from '#lib/core/party/registry.ts';
 import { closeLobby } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
@@ -24,8 +25,10 @@ export const PARTY_COMMUNICATION: Communication = {
 };
 
 export interface RoomParty {
-	/** The game, by its kind in the registry. */
+	/** The game, by its kind in the registry, or its file's id. */
 	kind: string;
+	/** The file the game is played from, when it isn't one the app brings. */
+	file?: ElectionRules;
 	/** The game being played; none while the lobby gathers players. */
 	game?: {
 		gameId: string;
@@ -37,8 +40,8 @@ export interface RoomParty {
 
 /** A party message as it arrives, every field unchecked. */
 export type PartyMessage =
-	/** From the host: open the lobby for a game of `kind`. */
-	| { type: 'party'; kind: unknown }
+	/** From the host: open the lobby for a game of `kind`, or for the game in `file`. */
+	| { type: 'party'; kind?: unknown; file?: unknown }
 	/** From the host: start (or start again) with these members in seat order. */
 	| { type: 'party-start'; setup: unknown; members: unknown }
 	/** From the host or a player: one move in the game. */
@@ -49,6 +52,8 @@ export type PartyMessage =
 /** What a phone sees of the party. */
 export interface PartyPlayerView {
 	kind: string;
+	/** The game's file, when the app doesn't bring the game, so a phone without it can show it. */
+	file?: ElectionRules;
 	/** In the lobby: the players who joined so far, by name. */
 	lobby?: string[];
 	gameId?: string;
@@ -63,6 +68,7 @@ export interface PartyPlayerView {
 /** What the host's device sees: the lobby's members with their ids, so it can start. */
 export interface PartyHostView {
 	kind: string;
+	file?: ElectionRules;
 	lobby?: { memberId: string; name: string }[];
 	gameId?: string;
 	table?: unknown;
@@ -79,7 +85,7 @@ function players(room: RoomState, present?: ReadonlySet<string>) {
 function running(
 	room: RoomState
 ): { rules: AnyPartyRules; game: Required<RoomParty>['game'] } | undefined {
-	const rules = partyRules(room.party?.kind);
+	const rules = rulesOfParty(room.party);
 	const game = room.party?.game;
 	return rules && game ? { rules, game } : undefined;
 }
@@ -101,8 +107,19 @@ export function partySeats(
 	);
 }
 
-/** The host opens a lobby for `kind`; a game already running of another kind ends. */
-export function openParty(room: RoomState, kind: unknown): RoomState {
+/** What a party's views always say: which game it is, with its file when it has its own. */
+const gameOf = ({ kind, file }: RoomParty) => ({ kind, ...(file ? { file } : {}) });
+
+/**
+ * The host opens a lobby for `kind`, or for the game in `file` once it reads; a game already
+ * running of another kind, or from another file, ends.
+ */
+export function openParty(room: RoomState, kind: unknown, sent?: unknown): RoomState {
+	if (sent !== undefined) {
+		const file = readPartyFile(sent);
+		if (!file || JSON.stringify(room.party?.file) === JSON.stringify(file)) return room;
+		return { ...closeLobby(room), party: { kind: file.id, file } };
+	}
 	const rules = partyRules(kind);
 	if (!rules || room.party?.kind === rules.kind) return room;
 	return { ...closeLobby(room), party: { kind: rules.kind } };
@@ -116,8 +133,9 @@ export function startParty(
 	random: Random,
 	now: number
 ): RoomState {
-	const rules = partyRules(room.party?.kind);
-	if (!rules || !Array.isArray(sent.members)) return room;
+	const { party } = room;
+	const rules = rulesOfParty(party);
+	if (!party || !rules || !Array.isArray(sent.members)) return room;
 	const ids = [...new Set(sent.members)];
 	if (ids.length !== sent.members.length) return room;
 	if (ids.length < rules.minPlayers || ids.length > rules.maxPlayers) return room;
@@ -129,7 +147,7 @@ export function startParty(
 	const state = rules.start(setup, names, random, now);
 	return {
 		...room,
-		party: { kind: rules.kind, game: { gameId, members: ids as string[], state } }
+		party: { ...gameOf(party), game: { gameId, members: ids as string[], state } }
 	};
 }
 
@@ -142,7 +160,7 @@ export function partyAct(
 	now: number
 ): RoomState {
 	const live = running(room);
-	if (!live) return room;
+	if (!live || !room.party) return room;
 	const action = live.rules.parseAction(raw);
 	if (!action) return room;
 	let actor: Actor = 'host';
@@ -153,7 +171,7 @@ export function partyAct(
 	}
 	const next = live.rules.act(live.game.state, actor, action, random, now);
 	if (typeof next === 'string') return room;
-	return { ...room, party: { kind: live.rules.kind, game: { ...live.game, state: next } } };
+	return { ...room, party: { ...gameOf(room.party), game: { ...live.game, state: next } } };
 }
 
 /** The host ends the party. */
@@ -173,10 +191,10 @@ export function partyPlayerView(
 ): PartyPlayerView | undefined {
 	if (!room.party) return undefined;
 	const live = running(room);
-	if (!live) return { kind: room.party.kind, lobby: players(room, present).map((p) => p.name) };
+	if (!live) return { ...gameOf(room.party), lobby: players(room, present).map((p) => p.name) };
 	const { rules, game } = live;
 	const view: PartyPlayerView = {
-		kind: rules.kind,
+		...gameOf(room.party),
 		gameId: game.gameId,
 		table: rules.tableView(game.state, now),
 		waiting: rules.waitingOn(game.state, now)
@@ -197,10 +215,10 @@ export function partyHostView(
 ): PartyHostView | undefined {
 	if (!room.party) return undefined;
 	const live = running(room);
-	if (!live) return { kind: room.party.kind, lobby: players(room, present) };
+	if (!live) return { ...gameOf(room.party), lobby: players(room, present) };
 	const { rules, game } = live;
 	return {
-		kind: rules.kind,
+		...gameOf(room.party),
 		gameId: game.gameId,
 		table: rules.tableView(game.state, now),
 		waiting: rules.waitingOn(game.state, now)
@@ -217,7 +235,7 @@ export function partyHostMessage(
 ): RoomState {
 	switch (message.type) {
 		case 'party':
-			return openParty(room, message.kind);
+			return openParty(room, message.kind, message.file);
 		case 'party-start':
 			return startParty(room, message, gameId(), random, now);
 		case 'party-act':

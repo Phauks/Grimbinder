@@ -8,6 +8,7 @@
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
+import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import { countGame } from '#lib/features/errors/counts.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
@@ -23,6 +24,8 @@ export interface PartyRoom<Table, Mine> {
 	readonly code: string | undefined;
 	/** The host's room could not be opened. */
 	readonly offline: boolean;
+	/** The file the room plays the game from, when the app doesn't bring the game. */
+	readonly file: ElectionRules | undefined;
 	/** In the lobby: who joined, by name, as this phone sees it. */
 	readonly joined: readonly string[];
 	/** In the lobby, on the host's device: who joined, by member id, in seat order. */
@@ -50,10 +53,14 @@ export interface PartyRoom<Table, Mine> {
 	hostAct(action: unknown): void;
 }
 
-/** `joined` is the room code a phone came with (the URL hash); none on the host's device. */
+/**
+ * `joined` is the room code a phone came with (the URL hash); none on the host's device. `own`
+ * is the game's file on the host's device, for a game the app doesn't bring.
+ */
 export function partyRoom<Table, Mine>(
 	kind: string,
-	joined: () => string | undefined
+	joined: () => string | undefined,
+	own: () => ElectionRules | undefined = () => undefined
 ): PartyRoom<Table, Mine> {
 	const host = roomHost();
 	const hosting = $derived(!joined() || joined() === host.code);
@@ -65,8 +72,13 @@ export function partyRoom<Table, Mine>(
 	});
 	$effect(() => {
 		if (!hosting || host.status !== 'open' || host.party?.kind === kind) return;
-		host.send({ type: 'party', kind });
+		openLobby();
 	});
+
+	function openLobby() {
+		const file = own();
+		host.send(file ? { type: 'party', file } : { type: 'party', kind });
+	}
 
 	const room = ownRoom(() => code);
 	const player = $derived(room.player);
@@ -99,6 +111,9 @@ export function partyRoom<Table, Mine>(
 		},
 		get offline() {
 			return hosting && !host.code && (!!host.problem || host.framed);
+		},
+		get file() {
+			return party?.file;
 		},
 		get joined() {
 			return party?.lobby ?? [];
@@ -137,7 +152,7 @@ export function partyRoom<Table, Mine>(
 		},
 		newGame() {
 			host.send({ type: 'party-close' });
-			host.send({ type: 'party', kind });
+			openLobby();
 		},
 		act(action) {
 			void player?.partyAct(action);

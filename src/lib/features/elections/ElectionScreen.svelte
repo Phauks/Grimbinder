@@ -82,7 +82,7 @@
 		{/each}
 		<span class="count"
 			>{t('elections.count', {
-				name: rules.words.failShort,
+				name: rules.election.words.failShort,
 				filled: table.failed,
 				length: rules.election.failLimit
 			})}</span

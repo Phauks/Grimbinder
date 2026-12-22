@@ -222,7 +222,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			// Prerendered SPA served as Workers static assets; unknown paths fall back to
-			// index.html via `not_found_handling` in wrangler.jsonc.
+			// index.html (worker/app-page.ts).
 			adapter: adapter({ fallback: 'index.html' }),
 			// Most e2e areas test the app built as one file (all but `deployedBuild` in e2e/areas.ts): each
 			// test opens it cold, and New game's 258 code files and 78 stylesheets took twice as long to

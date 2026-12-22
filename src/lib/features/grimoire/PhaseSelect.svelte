@@ -4,6 +4,7 @@
 		opensWithDay,
 		phaseAfter,
 		phaseBefore,
+		playsNights,
 		type PlayedPhase
 	} from '#lib/core/rules/game-phase.ts';
 	import { phaseText } from '#lib/features/game/phase-text.ts';
@@ -14,7 +15,7 @@
 	/**
 	 * Which night or day it is, at the top of the pane's Day and Night tabs, and the way to any
 	 * other (Trevor, 2026-12-22, "A: Drop-down on Day and Night"): the next three, and every one
-	 * played. Picking one asks first (PhaseDialogs).
+	 * played. Picking one asks first (PhaseDialogs). A game with no nights lists its days alone.
 	 */
 	interface Props {
 		game: Game;
@@ -27,10 +28,13 @@
 	const LATER = 3;
 	const phases = $derived.by(() => {
 		const dayFirst = opensWithDay(game);
+		const plays = (p: PlayedPhase) => p.kind === 'day' || playsNights(game);
 		const later: PlayedPhase[] = [];
-		for (let p = now; later.length < LATER; later.unshift(p)) p = phaseAfter(p, dayFirst);
+		for (let p = phaseAfter(now, dayFirst); later.length < LATER; p = phaseAfter(p, dayFirst))
+			if (plays(p)) later.unshift(p);
 		const earlier: PlayedPhase[] = [];
-		for (let p = phaseBefore(now, dayFirst); p; p = phaseBefore(p, dayFirst)) earlier.push(p);
+		for (let p = phaseBefore(now, dayFirst); p; p = phaseBefore(p, dayFirst))
+			if (plays(p)) earlier.push(p);
 		return { later, earlier };
 	});
 	const key = (p: PlayedPhase) => `${p.kind}-${p.number}`;

@@ -28,6 +28,8 @@
 	import {
 		collectionChoices,
 		collectionChoiceValue,
+		ownGameFile,
+		ownGameScripts,
 		searchableScripts,
 		type ScriptChoice,
 		type ScriptChoiceOption
@@ -72,20 +74,27 @@
 	 * side instead.
 	 */
 	const SAVED = 'saved';
+	const OWN_SCRIPTS = 'own';
+	const ownGame = $derived(ownGameFile(game ?? ''));
+	const ownScripts = $derived(ownGame ? ownGameScripts(ownGame) : []);
 	const others = $derived(searchableScripts());
 	const bundled = collectionChoices();
-	/** The collections whose scripts play the game; every one for a game made here, with none. */
+	/** The collections whose scripts play the game; every one for a game with none. */
 	const collections = $derived.by(() => {
 		const played = SCRIPT_COLLECTIONS.filter((c) => collectionGame(c) === game);
 		return played.length > 0 ? played : SCRIPT_COLLECTIONS;
 	});
 	const collectionOptions = $derived([
-		...collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) })),
+		// A game of one's own that comes with scripts lists those, under its name.
+		...(ownScripts.length
+			? [{ value: OWN_SCRIPTS, label: ownGame?.name ?? '' }]
+			: collections.map((c) => ({ value: c.id as string, label: t(`modes.collection.${c.id}`) }))),
 		...(list ? [] : [{ value: SAVED, label: t('modes.collection.saved') }])
 	]);
 	/** Each collection's scripts, as choices. */
 	function optionsOf(collection: string): ScriptChoiceOption[] {
 		if (collection === SAVED) return others;
+		if (collection === OWN_SCRIPTS) return ownScripts;
 		const found = SCRIPT_COLLECTIONS.find((c) => c.id === collection);
 		if (!found) return [];
 		if (!('scripts' in found)) return editions;
@@ -100,6 +109,7 @@
 	let emptySavedOver = $state<ScriptChoice>();
 	function collectionOf(choice: ScriptChoice): string {
 		if (isEdition(choice)) return 'starter';
+		if (ownScripts.some((o) => o.value === choice)) return OWN_SCRIPTS;
 		if (choice.startsWith('collection:')) {
 			return (
 				SCRIPT_COLLECTIONS.find((c) => optionsOf(c.id).some((o) => o.value === choice))?.id ?? SAVED
@@ -170,7 +180,7 @@
 		if (saved) picked(`recent:${saved.scriptId}`);
 	}
 	const custom = $derived(!isEdition(value));
-	const known = $derived([...bundled, ...others]);
+	const known = $derived([...bundled, ...ownScripts, ...others]);
 	const chosen = $derived(known.find((o) => o.value === value));
 	const versioned = $derived(scriptVersions(known, chosen));
 	// Every version BotC Scripts publishes for a script saved from there, not only the saved

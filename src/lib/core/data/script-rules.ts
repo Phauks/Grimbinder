@@ -137,6 +137,8 @@ export function startingRuleCharacters(
 	}
 	const bootlegged = homebrew || scriptRules(script.meta).length > 0;
 	const carrier = scriptRulesCarrier(characters);
-	if (bootlegged && carrier && !ids.includes(carrier.id)) ids.push(carrier.id);
+	// A game without that kind of character (a game of one's own) has nobody to say so.
+	const fits = carrier && typeRole(rulesetOf(script), carrier.type) === 'rule';
+	if (bootlegged && fits && !ids.includes(carrier.id)) ids.push(carrier.id);
 	return ids;
 }

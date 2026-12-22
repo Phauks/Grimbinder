@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameRuleset, startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
@@ -7,7 +7,7 @@
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
 	import SeatNoteMark from '#lib/ui/seating/SeatNoteMark.svelte';
 	import { seatMessages } from '#lib/ui/seating/seat-messages.ts';
-	import { defaultAlignment, type Character } from '#lib/core/data/index.ts';
+	import { type Character } from '#lib/core/data/index.ts';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import type { ReminderId, Seat } from '#lib/core/model/index.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
@@ -122,7 +122,7 @@
 	// The player's alignment is not the one their character type starts with (a good Minion,
 	// an evil Townsfolk): said in the label. The token stays upright and shows it by its icon's
 	// colour (Trevor, 2026-10-18: "don't flip token, just change the color").
-	const startsAs = $derived(character ? defaultAlignment(character.type) : undefined);
+	const startsAs = $derived(character ? startsOn(character) : undefined);
 	const shifted = $derived(
 		startsAs !== undefined && seat.alignment !== undefined && seat.alignment !== startsAs
 	);

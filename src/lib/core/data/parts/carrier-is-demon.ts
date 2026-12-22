@@ -6,6 +6,6 @@ import { tokenPart } from './part.ts';
  */
 export const carrierIsDemon = tokenPart(
 	'abilities',
-	'Carrier is the Demon',
-	'Its reminder makes whoever carries it the Demon while they do.'
+	'Carrier is the {demon_one}',
+	'Its reminder makes whoever carries it the {demon_one} while they do.'
 );

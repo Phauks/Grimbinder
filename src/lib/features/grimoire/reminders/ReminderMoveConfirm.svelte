@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 	import { typeIsRule } from '#lib/core/model/selectors.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
@@ -128,7 +129,7 @@
 		ask({
 			...found,
 			to: { characterId },
-			why: seatWhy ?? 'Not a Fabled or Loric reminder.',
+			why: seatWhy ?? typeText('Not {fabled_a} or {loric_one} reminder.'),
 			relocators: [],
 			run
 		});

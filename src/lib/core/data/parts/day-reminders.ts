@@ -234,8 +234,8 @@ export const dayReminders = partWords(
 			label: 'At least this many alive'
 		},
 		'reminders.*.when.notTravellers': {
-			label: 'Travellers don’t count',
-			about: 'Leaves Travellers out of the players alive.'
+			label: '{traveller_many} don’t count',
+			about: 'Leaves {traveller_many} out of the players alive.'
 		},
 		'reminders.*.when.targetAlive': {
 			label: 'The player with the reminder is alive'

@@ -87,7 +87,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 				)
 				.map((id) => ({
 					blanks: id,
-					parts: [{ character: id }, text(" is one of the Demon's bluffs.")],
+					parts: [{ character: id }, text(" is one of the {demon_one}'s bluffs.")],
 					holds: () => bluffs.includes(id)
 				}));
 		}
@@ -101,7 +101,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 			text('There '),
 			text(n === 1 ? 'is ' : 'are '),
 			{ number: n },
-			text(n === 1 ? ' Outsider in play.' : ' Outsiders in play.')
+			text(n === 1 ? ' {outsider_one} in play.' : ' {outsider_many} in play.')
 		],
 		(f) => Math.min(f.n - 2, 4)
 	),
@@ -109,7 +109,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		'minions-alive',
 		'counts',
 		(f, w) => typed(f, w, 'minion').filter((s) => !f.dead(s)).length,
-		(n) => [{ number: n }, text(n === 1 ? ' Minion is alive.' : ' Minions are alive.')],
+		(n) => [{ number: n }, text(n === 1 ? ' {minion_one} is alive.' : ' {minion_many} are alive.')],
 		(f) => Math.min(alive(f).length, 4)
 	),
 	count(
@@ -143,7 +143,10 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 		'townsfolk-alive',
 		'counts',
 		(f, w) => typed(f, w, 'townsfolk').filter((s) => !f.dead(s)).length,
-		(n) => [{ number: n }, text(n === 1 ? ' Townsfolk is alive.' : ' Townsfolk are alive.')],
+		(n) => [
+			{ number: n },
+			text(n === 1 ? ' {townsfolk_one} is alive.' : ' {townsfolk_many} are alive.')
+		],
 		(f) => alive(f).length,
 		1
 	),
@@ -284,7 +287,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 				.filter((id) => f.characters.get(id)?.type === 'demon')
 				.map((id) => ({
 					blanks: id,
-					parts: [text('The Demon is the '), { character: id }, text('.')],
+					parts: [text('The {demon_one} is the '), { character: id }, text('.')],
 					holds: (w: RegistrationWorld) => {
 						const d = demonSeat(f, w);
 						return d !== undefined && trueCharacter(f.game, d, f.characters) === id;
@@ -305,12 +308,12 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 				return [
 					{
 						blanks: `${t}|yes`,
-						parts: [text(`The Demon is sitting next to ${a} `), { type: t }, text('.')],
+						parts: [text(`The {demon_one} is sitting next to ${a} `), { type: t }, text('.')],
 						holds: beside
 					},
 					{
 						blanks: `${t}|no`,
-						parts: [text('The Demon is not sitting next to any '), { type: t }, text('.')],
+						parts: [text('The {demon_one} is not sitting next to any '), { type: t }, text('.')],
 						holds: (w: RegistrationWorld) => demonSeat(f, w) !== undefined && !beside(w)
 					}
 				];
@@ -326,7 +329,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 				: sideBySide(f, d).filter((s) => w.type(s) === 'townsfolk').length;
 		},
 		(n) => [
-			text('The Demon is sitting next to '),
+			text('The {demon_one} is sitting next to '),
 			{ number: n },
 			text(' '),
 			{ type: 'townsfolk' },
@@ -345,9 +348,11 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 			return Math.min(...minions.map((m) => distance(f, d, m)));
 		},
 		(n) => [
-			text('The Demon is '),
+			text('The {demon_one} is '),
 			{ number: n },
-			text(n === 1 ? ' seat from its nearest Minion.' : ' seats from its nearest Minion.')
+			text(
+				n === 1 ? ' seat from its nearest {minion_one}.' : ' seats from its nearest {minion_one}.'
+			)
 		],
 		(f) => Math.floor(f.game.seating.length / 2),
 		1
@@ -361,7 +366,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 			return Array.from({ length: max }, (_, i) => i + 1).map((n) => ({
 				blanks: String(n),
 				parts: [
-					text('The Demon is within '),
+					text('The {demon_one} is within '),
 					{ number: n },
 					text(n === 1 ? ' seat of you.' : ' seats of you.')
 				],
@@ -423,12 +428,12 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 			return [
 				{
 					blanks: 'yes',
-					parts: [text('The number of Outsiders was changed during setup.')],
+					parts: [text('The number of {outsider_many} was changed during setup.')],
 					holds: changed
 				},
 				{
 					blanks: 'no',
-					parts: [text('The number of Outsiders was not changed during setup.')],
+					parts: [text('The number of {outsider_many} was not changed during setup.')],
 					holds: () => !changed()
 				}
 			];
@@ -717,7 +722,7 @@ export const SAVANT_TEMPLATES: readonly Template[] = [
 				return [
 					{
 						blanks: s,
-						parts: [{ seat: s }, text(' died at night, but not to the Demon.')],
+						parts: [{ seat: s }, text(' died at night, but not to the {demon_one}.')],
 						holds: () => !byDemon
 					}
 				];

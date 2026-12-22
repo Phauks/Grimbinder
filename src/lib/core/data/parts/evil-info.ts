@@ -27,7 +27,7 @@ export const evilInfo = partWords(
 	specPart(
 		'night',
 		'Evil info steps',
-		'How it changes the Minion and Demon info steps.',
+		'How it changes the {minion_one} and {demon_one} info steps.',
 		optObj({
 			notes: ownWords(optObj({ minioninfo: STR, demoninfo: STR })),
 			lateNote: ownWords(STR),
@@ -45,34 +45,35 @@ export const evilInfo = partWords(
 		wakeToken: {
 			label: 'Brings back evil info',
 			about:
-				'While this reminder of its own is on a player, Minion and Demon info come back tonight.'
+				'While this reminder of its own is on a player, {minion_one} and {demon_one} info come back tonight.'
 		},
 		hidesDemon: {
-			label: 'Hides the Demon',
-			about: 'A Minion may not learn the Demon.'
+			label: 'Hides the {demon_one}',
+			about: '{minion_A} may not learn the {demon_one}.'
 		},
 		anyPlayerCount: {
 			label: 'At any player count',
 			about: 'Evil info happens below 7 players too.'
 		},
 		hidesMinions: {
-			label: 'Hides the Minions while alive',
-			about: 'The Demon learns no Minions.'
+			label: 'Hides the {minion_many} while alive',
+			about: 'The {demon_one} learns no {minion_many}.'
 		},
 		shownAsOtherEvil: {
 			label: 'Shown as the other side',
-			about: 'The Demon sees it as a Minion, and the Minions see it as the Demon.'
+			about:
+				'The {demon_one} sees it as {minion_a}, and the {minion_many} see it as the {demon_one}.'
 		},
 		whileWorking: {
 			label: 'Only while its ability works'
 		},
 		getsBluffs: {
 			label: 'Gets the bluffs',
-			about: 'It is shown the 3 bluffs in place of the Demon, at any player count.'
+			about: 'It is shown the 3 bluffs in place of the {demon_one}, at any player count.'
 		},
 		none: {
 			label: 'No evil info',
-			about: 'Leaves out Minion and Demon info at any player count.'
+			about: 'Leaves out {minion_one} and {demon_one} info at any player count.'
 		}
 	}
 );

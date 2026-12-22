@@ -9,11 +9,14 @@
  * Election games are data (core/elections), so their names and teams come from their files; only
  * their screens are named here.
  */
+import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
+import { electionFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -26,11 +29,11 @@ export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
 	party: 'modes.game.partyGames'
 };
 
-/** A team in its game's words, in the good or evil colour when it is one of those sides. */
+/** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
 	name: string;
-	side?: 'good' | 'evil';
+	side?: TeamTone;
 }
 
 export interface TableGame {
@@ -89,9 +92,15 @@ function make({ name, teams = [], ...rest }: Written): TableGame {
 	};
 }
 
+/** The rules of an election game this device can start: a bundled one, or one in its Library. */
+export function electionGame(id: string): ElectionRules | undefined {
+	const own = customGames.elections.find((game) => game.id === id);
+	return electionRules(id) ?? (own && electionFileRules(own));
+}
+
 /** An election game's entry, its name and teams read from its file. */
 function election(id: string, screen: () => string): TableGame {
-	const rules = () => electionRules(id);
+	const rules = () => electionGame(id);
 	const store = async () =>
 		(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id);
 	return {
@@ -101,7 +110,12 @@ function election(id: string, screen: () => string): TableGame {
 			return rules()?.name ?? id;
 		},
 		get teams() {
-			return (rules()?.teams ?? []).map(({ id, name, side }) => ({ id, name, side }));
+			const game = rules();
+			return (game?.alignments ?? []).map(({ id, name }) => ({
+				id,
+				name,
+				side: teamTone(id, game!)
+			}));
 		},
 		rounds: true,
 		deaths: true,
@@ -266,5 +280,17 @@ export const TABLE_GAMES: readonly TableGame[] = [
 
 const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
 
-/** The game played on its own screen with this id; none for any other game. */
-export const tableGame = (id: string): TableGame | undefined => BY_ID.get(id);
+/** Where a game of elections the app doesn't bring is played. */
+export const electionPage = (id: string): string => resolve('/elections/[game]', { game: id });
+
+/**
+ * The game played on its own screen with this id, or this New game value (`own:<id>`): one of
+ * the app's, else a game of elections in this device's Library; none for any other game.
+ */
+export function tableGame(id: string): TableGame | undefined {
+	const ownId = id.startsWith(OWN_GAME) ? id.slice(OWN_GAME.length) : undefined;
+	const bundled = ownId === undefined ? BY_ID.get(id) : undefined;
+	if (bundled) return bundled;
+	const own = customGames.elections.find((game) => game.id === (ownId ?? id));
+	return own && election(own.id, () => electionPage(own.id));
+}
