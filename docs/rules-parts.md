@@ -571,7 +571,7 @@ Every key a character's rules block may have, 104 in all. Each is one file in
 **Night text reminders.** What each reminder named in its night text means.
 
 - Part: `src/lib/core/data/parts/reminder-placeholders.ts`
-- Read by: `core/rules/night/night-text.ts`
+- Read by: `core/rules/night/night-text.ts`, `core/testing/night-text-check.ts`
 
 ### reminderPrompts
 

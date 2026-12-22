@@ -76,7 +76,8 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	// First round: Alex robs Cal; Bea and Cal have nothing to do yet.
 	await turn(page, 'Alex');
 	await expect(page.getByTestId('role-card')).toHaveAttribute('data-role', 'robber');
-	await page.getByRole('button', { name: 'Cal', exact: true }).tap();
+	await expect(page.getByTestId('table-seat-0')).toBeDisabled();
+	await page.getByTestId('table-seat-2').tap();
 	await page.getByTestId('swap').tap();
 	await turn(page, 'Bea');
 	await page.getByTestId('turn-done').tap();
@@ -91,7 +92,13 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	);
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
-	await page.getByRole('radiogroup').getByText('Alex', { exact: true }).tap();
+	// A player or two centre cards, never both: a tap on one undoes the other.
+	await page.getByRole('button', { name: 'Centre 2' }).tap();
+	await page.getByTestId('table-seat-0').tap();
+	await expect(page.getByRole('button', { name: 'Centre 2' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
 	await page.getByTestId('look').tap();
 	// The Seer looks before the Robber moves cards.
 	await expect(page.getByTestId('learned')).toHaveText(/Alex is the Robber\./);
@@ -105,7 +112,11 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 
 	// The day: the clock the host set, then the vote.
 	await expect(page.getByTestId('day-clock')).toHaveText('1:00');
-	await page.getByTestId('most-votes').getByRole('button', { name: 'Alex' }).tap();
+	await page.getByText('No one got two', { exact: true }).tap();
+	await page.getByTestId('table-seat-0').tap();
+	// Pausing the clock changes nothing already tapped.
+	await page.getByRole('button', { name: 'Pause' }).tap();
+	await expect(page.getByTestId('table-seat-0')).toHaveAttribute('aria-pressed', 'true');
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('died')).toHaveText('Died: Alex.');
 	await expect(page.getByTestId('sides')).toHaveText('The village wins.');
@@ -135,7 +146,17 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await page.getByRole('button', { name: 'Add another Villager' }).tap();
 	await page.getByRole('button', { name: 'Add another Villager' }).tap();
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
+	// The room's call goes on in the game (Trevor, 2026-12-22: "We want video and Audio for all
+	// games"). CI has no call service, so nobody's camera shows.
+	await expect(page.getByTestId('call-mic')).toHaveCount(0);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
+	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+	for (const phone of phones) {
+		const bar = phone.getByTestId('one-night').getByRole('toolbar', { name: 'Game' });
+		for (const button of ['call-mic', 'call-camera', 'call-setup-open', 'call-views'])
+			await expect(bar.getByTestId(button)).toBeInViewport({ ratio: 1 });
+	}
 
 	// Everyone sees their own card at once, and finishes the first round on their own phone.
 	for (const phone of phones) {
@@ -160,8 +181,13 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await expect(phones[1].getByRole('button', { name: 'Pause' })).toHaveCount(0);
 	await vote(phones[0], 'one-night', 'Bea');
 	await expect(phones[2].getByTestId('votes-in')).toHaveText('1 of 3 have voted.');
+	// A seat tapped on one phone stays tapped while another player votes.
+	const cals = phones[2].getByTestId('table-seat-0');
+	await cals.tap();
 	await vote(phones[1], 'one-night', 'Alex');
-	await vote(phones[2], 'one-night', 'Alex');
+	await expect(phones[2].getByTestId('votes-in')).toHaveText('2 of 3 have voted.');
+	await expect(cals).toHaveAttribute('aria-pressed', 'true');
+	await phones[2].getByTestId('vote').tap();
 
 	for (const phone of phones) {
 		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|hunter/);

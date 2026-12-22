@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { BASE_DISTRIBUTION } from '#lib/core/rules/setup/distribution.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { gameCharacters } from '#lib/core/data/game-characters.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import {

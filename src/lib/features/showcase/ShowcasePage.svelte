@@ -12,7 +12,8 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import { loadDemoGames, type DemoGames } from './demo-games.ts';
+	import type { DemoGames } from './demo-game-ids.ts';
+	import { loadDemoGames } from './demo-games.ts';
 	import { SHOWCASE_GROUPS, type ShowcaseItem } from './showcase-items.ts';
 
 	/**

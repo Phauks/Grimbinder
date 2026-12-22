@@ -7,6 +7,7 @@ import type { GlossaryTerm } from '#lib/core/rules/glossary.ts';
  */
 class GlossaryPopoverState {
 	open = $state(false);
+	/** The entry shown; none until the first term is tapped. */
 	term = $state<GlossaryTerm>();
 	anchor = $state<HTMLElement>();
 	/** Terms opened before this one from "see …" links, newest last, for Back. */

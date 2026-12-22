@@ -14,7 +14,7 @@
  * Usage: npm run words:generate -- --views <views.tsv> [--month YYYY-MM] [--write]
  *        [--cache <dir>]   keep each Wikidata answer in <dir> and reuse it on the next run
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -30,8 +30,8 @@ import {
 	type Candidate,
 	type Ranked
 } from './lib/word-lists.ts';
-import { option, sha256 } from './lib/sync-utils.ts';
-import { BRAND } from '#lib/core/brand.ts';
+import { option } from './lib/sync-utils.ts';
+import { readViews, sleep, wikidata } from './lib/wikimedia.ts';
 import { GRID_SIZE } from '#lib/core/word-games/imposter.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,8 +39,6 @@ const RECIPE = path.join(ROOT, 'scripts', 'word-lists', 'recipe.json');
 const BLOCKLIST = path.join(ROOT, 'scripts', 'word-lists', 'blocklist.txt');
 const OUT = path.join(ROOT, 'src', 'lib', 'core', 'word-games', 'generated-lists.json');
 const SOURCES = path.join(ROOT, 'scripts', 'word-lists', 'sources.json');
-const ENDPOINT = 'https://query.wikidata.org/sparql';
-const USER_AGENT = `WordLists/1.0 (https://github.com/${BRAND.githubRepo})`;
 /** Candidates fetched per query, most Wikipedia editions first, before ranking by views. */
 const QUERY_LIMIT = 2000;
 
@@ -70,33 +68,6 @@ interface Recipe {
 		minViews: number;
 		size: number;
 	}[];
-}
-
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-
-async function sparql(query: string): Promise<Record<string, { value: string }>[]> {
-	const cached = cacheDir && path.join(cacheDir, `${sha256(query).slice(0, 16)}.json`);
-	if (cached && existsSync(cached)) return JSON.parse(readFileSync(cached, 'utf8'));
-	for (let attempt = 1; ; attempt++) {
-		const response = await fetch(ENDPOINT, {
-			method: 'POST',
-			headers: {
-				Accept: 'application/sparql-results+json',
-				'Content-Type': 'application/x-www-form-urlencoded',
-				'User-Agent': USER_AGENT
-			},
-			body: new URLSearchParams({ query })
-		});
-		if (response.ok) {
-			const rows = (await response.json()).results.bindings;
-			if (cached) writeFileSync(cached, JSON.stringify(rows));
-			return rows;
-		}
-		if (attempt === 4) throw new Error(`Wikidata answered ${response.status}`);
-		// The query service asks for a pause on 429, in seconds.
-		const wait = Number(response.headers.get('retry-after')) || 15 * attempt;
-		await sleep(wait * 1000);
-	}
 }
 
 function partQuery(where: string, minLinks: number): string {
@@ -152,15 +123,6 @@ async function wikidataCandidates(list: Recipe['wikidata'][number]) {
 	return candidates;
 }
 
-function readViews(file: string): Map<string, number> {
-	const views = new Map<string, number>();
-	for (const line of readFileSync(file, 'utf8').split('\n')) {
-		const tab = line.indexOf('\t');
-		if (tab > 0) views.set(line.slice(0, tab), Number(line.slice(tab + 1)));
-	}
-	return views;
-}
-
 function wordnet() {
 	const dict = path.join(
 		path.dirname(createRequire(import.meta.url).resolve('wordnet-db')),
@@ -177,8 +139,7 @@ const viewsFile = option('views');
 if (!viewsFile) throw new Error('Give --views: the file scripts/word-lists/views.sh wrote');
 const month = option('month') ?? 'unknown';
 const write = process.argv.includes('--write');
-const cacheDir = option('cache');
-if (cacheDir) mkdirSync(cacheDir, { recursive: true });
+const sparql = wikidata(option('cache'));
 
 const recipe: Recipe = JSON.parse(readFileSync(RECIPE, 'utf8'));
 const block = new Set(

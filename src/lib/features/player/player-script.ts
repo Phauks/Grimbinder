@@ -14,7 +14,7 @@ import { MAX_DEALT_PLAYERS } from '#lib/core/rules/setup/distribution.ts';
 import { gameTypeOrder, typeJoinsGame } from '#lib/features/reference/game-words.svelte.ts';
 import { scriptJinxes, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { scriptRulesCarrier, withScriptRules } from '#lib/core/data/script-rules.ts';
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import {
 	isNightMarker,
 	nightOrder,

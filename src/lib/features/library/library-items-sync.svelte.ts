@@ -1,8 +1,9 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels, themes and connectors, and which items came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
- * Data. Loaded once someone is signed in (account/start.ts).
+ * achievements sets, backgrounds, laurels, themes and connectors, and which items came from or
+ * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
+ * someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';

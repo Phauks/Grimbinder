@@ -8,7 +8,7 @@
  * "Demon Info"), unless a character such as the Toymaker restores them
  * (https://wiki.bloodontheclocktower.com/Toymaker).
  */
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import type { TypeCounts } from './distribution.ts';
 import { SEATED_TYPES } from '#lib/core/data/types.ts';
@@ -63,6 +63,14 @@ export function teensyvilleWarnings(characters: readonly Character[], players: n
  */
 export function evilTeamInfoRemovedBy(inPlay: readonly Character[]): Character | undefined {
 	return inPlay.find((c) => rulesOfCharacter(c)?.evilInfo?.none === true);
+}
+
+/**
+ * The character in play whose own ability gives it the bluffs, at any player count: `evilInfo`
+ * with `getsBluffs` (the Summoner, https://wiki.bloodontheclocktower.com/Summoner).
+ */
+export function getsBluffsItself(inPlay: readonly Character[]): Character | undefined {
+	return inPlay.find((c) => rulesOfCharacter(c)?.evilInfo?.getsBluffs === true);
 }
 
 /**

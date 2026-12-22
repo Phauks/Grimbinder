@@ -1,7 +1,10 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { BLUFFS_PER_SET } from '#lib/core/engine/index.ts';
+import { teamInfoFrom } from '#lib/core/data/ruleset/ports.ts';
+import { believerBluffsFor, bluffsFor, type BluffsFor } from '#lib/core/rules/setup/bluffs-for.ts';
+import { BLUFFS_PER_SET, type Command } from '#lib/core/engine/index.ts';
+import type { Character } from '#lib/core/data/types.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
 
@@ -13,17 +16,28 @@ import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/
 export const DEMON_SET = 0;
 export const LUNATIC_SET = 1;
 
-/**
- * The Demon's bluffs with `id` added or taken out, for the bluff button on each of setup's
- * character rows (Trevor, 2026-10-22). Undefined when adding would pass `max`.
- */
-export function toggleDemonBluff(
+/** A set's bluffs with `id` added or taken out. Undefined when adding would pass `max`. */
+export function toggleBluff(
 	current: readonly CharacterId[],
 	id: CharacterId,
 	max = BLUFFS_PER_SET
 ): CharacterId[] | undefined {
 	if (current.includes(id)) return current.filter((x) => x !== id);
 	return current.length < max ? [...current, id] : undefined;
+}
+
+/** Fills one set. Each comes after the ones before it, so any missing are made empty first. */
+export function setBluffs(
+	game: Game,
+	set: number,
+	characterIds: readonly CharacterId[]
+): Extract<Command, { type: 'SetBluffs' }>[] {
+	const missing = Array.from({ length: Math.max(0, set - game.bluffs.length) }, (_, i) => ({
+		type: 'SetBluffs' as const,
+		set: game.bluffs.length + i,
+		characterIds: []
+	}));
+	return [...missing, { type: 'SetBluffs', set, characterIds: [...characterIds] }];
 }
 
 /**
@@ -89,6 +103,28 @@ export function bluffSetLabel(index: number, lunatic: boolean, name?: string): s
 	if (name?.trim()) return name.trim();
 	if (index === LUNATIC_SET && lunatic) return t('bluffs.set.lunatic');
 	return t('bluffs.set.numbered', { number: index + 1 });
+}
+
+/**
+ * Who a set is shown to: the Demon's first, the second the Lunatic's while one is in play.
+ * Undefined for a set the Storyteller added, which goes by its name.
+ */
+export function bluffSetFor(
+	set: number,
+	at: {
+		script: Game['script'];
+		/** Every character in play, rule characters too. */
+		inPlay: readonly Character[];
+		players: number;
+		characters: CharacterLookup;
+	}
+): BluffsFor | undefined {
+	const from = teamInfoFrom(rulesetOf(at.script));
+	if (set === DEMON_SET) return bluffsFor(at.inPlay, at.players, from);
+	const believer = at.inPlay.find((c) => believesDemon(c.id, at.characters));
+	return set === LUNATIC_SET && believer
+		? believerBluffsFor(believer, at.inPlay, at.players, from)
+		: undefined;
 }
 
 /** A bluff set the Storyteller can show with "These characters are not in play". */

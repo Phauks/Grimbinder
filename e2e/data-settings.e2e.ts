@@ -258,3 +258,39 @@ test('the table scrolls under the sticky Data heading, never over it', async ({ 
 	expect(covered.under).toBe(true);
 	expect(covered.onTop).toEqual([true, true, true]);
 });
+
+test('counting games and errors can be turned off, and stays off @data-check', async ({ page }) => {
+	// Trevor (2026-12-22): the anonymous counts "plus an off switch".
+	const counts: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().endsWith('/api/counts')) counts.push(request.postDataJSON().kind);
+	});
+	const failure = async () => {
+		// Once the app has drawn: before that it isn't listening for problems.
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await page.evaluate(() => {
+			setTimeout(() => {
+				throw new TypeError(`Test ${Math.random()}`);
+			});
+		});
+	};
+	await page.goto('/');
+	await failure();
+	await expect.poll(() => counts).toEqual(['error']);
+	// The corner card lies over the menu button on a phone.
+	await page.getByRole('button', { name: 'Dismiss' }).tap();
+
+	await openData(page);
+	const control = page.getByRole('checkbox', {
+		name: 'Count games and errors',
+		includeHidden: true
+	});
+	await expect(control).toBeChecked();
+	await page.getByText('Count games and errors').tap();
+	await expect(control).not.toBeChecked();
+	await page.reload();
+	await failure();
+	// The problem is still on this device's own log; only the count is not sent.
+	await expect(page.getByText('Something went wrong')).toBeVisible();
+	expect(counts).toEqual(['error']);
+});

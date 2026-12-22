@@ -9,7 +9,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 	import { charactersInPlay, trueCharacter, type SeatId } from '#lib/core/model/index.ts';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { barredAbilities, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';

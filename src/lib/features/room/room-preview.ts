@@ -4,7 +4,8 @@
  * what it says into what the Join game page shows.
  */
 import { authorLogo, editionLogo, OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
-import { REMOVED_PROBE_HEADER, type RoomPreview } from '#lib/core/sync/room.ts';
+import type { RoomPreview } from '#lib/core/sync/room.ts';
+import { REMOVED_PROBE_HEADER } from '#lib/core/sync/room-removed.ts';
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 

@@ -10,7 +10,7 @@
 import { committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import { warned } from '#lib/core/model/fixtures.test-support.ts';
