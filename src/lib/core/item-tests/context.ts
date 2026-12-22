@@ -39,20 +39,19 @@ export function testsContext(
 			};
 		}
 		// A custom character is its script entry, read as the app reads a script file.
-		const loaded = loadScript([{ id: '_meta', name: 'Test script' }, ...script], data);
-		if (!loaded.script) throw new Error('the test script did not load');
-		return {
-			script: toScript(loaded.script),
-			data,
-			problems: loaded.problems.map((p) => p.message)
-		};
+		return scriptContext([{ id: '_meta', name: 'Test script' }, ...script], data);
 	}
 	const found = SCRIPT_COLLECTIONS.flatMap(collectionScripts).find(
 		(s) => collectionScriptKey(s) === script
 	);
 	if (!found) throw new Error(`no bundled script "${script}"`);
-	const loaded = loadScript(found.json, data);
-	if (!loaded.script) throw new Error(`the script "${script}" did not load`);
+	return scriptContext(found.json, data);
+}
+
+/** A script file, loaded as the app loads one. */
+export function scriptContext(json: readonly unknown[], data: GameData): ItemTestContext {
+	const loaded = loadScript(json, data);
+	if (!loaded.script) throw new Error('the test script did not load');
 	return {
 		script: toScript(loaded.script),
 		data,

@@ -1,4 +1,4 @@
-import type { SemanticToken } from './types.ts';
+import type { SemanticToken } from './tokens.ts';
 
 /** The surfaces buttons and chips sit on: pages, dialogs, sheets and chosen rows. */
 const CONTROL_SURFACES = [

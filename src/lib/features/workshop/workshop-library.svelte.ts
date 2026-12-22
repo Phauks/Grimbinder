@@ -23,6 +23,8 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
+import type { ThemeFile } from '#lib/core/themes/theme-file.ts';
 import { libraryConnectors } from '#lib/features/scripts/library-connectors.svelte.ts';
 import type { ConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -235,6 +237,16 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	laurel: {
 		has: (ref) => libraryLaurels.get(ref) !== undefined,
 		save: (file) => saveLaurel(file)
+	},
+	theme: {
+		has: (ref) => libraryThemes.get(ref) !== undefined,
+		// Kept, not chosen: this device's look changes only when its owner picks the theme.
+		save(file) {
+			const theme = file as ThemeFile;
+			libraryThemes.add(theme);
+			return theme.id;
+		},
+		keptBy: () => libraryThemes.list
 	},
 	connector: {
 		has: (ref) => libraryConnectors.get(ref) !== undefined,

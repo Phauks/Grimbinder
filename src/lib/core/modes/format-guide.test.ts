@@ -62,9 +62,11 @@ const FORMAT_HASH: Record<number, string> = {
 	40: '403472c8cac6c362',
 	41: '403472c8cac6c362',
 	42: '8056273128152e59',
+	// The same: the fingerprint doesn't cover a game of elections' own parts.
 	43: '8056273128152e59',
 	44: '8056273128152e59',
-	45: '8056273128152e59'
+	45: '8056273128152e59',
+	46: '8056273128152e59'
 };
 
 function formatHash(): string {

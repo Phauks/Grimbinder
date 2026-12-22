@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import CallSwitch from '#lib/features/voice/CallSwitch.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
@@ -151,6 +153,17 @@
 	{:else if newGame}
 		<Button variant="quiet" icon="add" onclick={() => act(() => newGame.begin())}>
 			{t('setup.newGame')}
+		</Button>
+	{/if}
+	<!-- Back to the Room with everyone, to talk and choose the next game (Trevor, 2026-12-22). -->
+	{#if ended && host.code}
+		<Button
+			variant="quiet"
+			icon="room"
+			data-testid="menu-room"
+			onclick={() => act(() => void goto(resolve('/room')))}
+		>
+			{t('room.lobby.title')}
 		</Button>
 	{/if}
 	<!-- Close room once the game has ended, while its room is open (Trevor, 2026-10-26). -->

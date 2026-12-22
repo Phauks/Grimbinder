@@ -164,6 +164,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 		title: 'showcase.groupBefore',
 		items: [
 			{
+				id: 'room',
+				icon: 'room',
+				title: 'showcase.room',
+				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',
@@ -473,6 +480,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'achievement',
 				title: 'showcase.achievements',
 				line: 'showcase.achievementsLine',
+				target: { page: '/library' }
+			},
+			{
+				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
+				id: 'shared-themes',
+				icon: 'appearance',
+				title: 'showcase.sharedThemes',
+				line: 'showcase.sharedThemesLine',
 				target: { page: '/library' }
 			},
 			{

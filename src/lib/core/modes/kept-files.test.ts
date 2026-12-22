@@ -134,7 +134,7 @@ describe('a whole game written before revision 24', () => {
 		const read = readGameFile({
 			...game,
 			game: { ...game.game, communication: old },
-			revision: 44
+			revision: 45
 		});
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		expect(read.game.game.communication).toEqual({

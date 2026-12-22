@@ -108,14 +108,17 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 			: file,
 	// 42 let a whole game be one of elections (`election`): files read unchanged.
 	41: (file) => file,
-	// 43 let a game say whether the table sees private talks (`communication.talksDay` and
-	// `talksNight`): older files read unchanged, with none.
+	// 43 gave a game of elections a short word for the partner's mark, which it may leave out:
+	// files read unchanged.
 	42: (file) => file,
-	// 44 added who nominates (`nominations.by`), the host when left out: files read unchanged.
+	// 44 let a game say whether the table sees private talks (`communication.talksDay` and
+	// `talksNight`): older files read unchanged, with none.
 	43: (file) => file,
-	// 45 let a game say whether spectators talk and show their cameras. Before it they never did,
+	// 45 added who nominates (`nominations.by`), the host when left out: files read unchanged.
+	44: (file) => file,
+	// 46 let a game say whether spectators talk and show their cameras. Before it they never did,
 	// so a file that sets how people talk online keeps them listening.
-	44: (file) =>
+	45: (file) =>
 		isObject(file.game) && isObject(file.game.communication)
 			? {
 					...file,

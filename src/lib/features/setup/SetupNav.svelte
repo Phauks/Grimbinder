@@ -4,6 +4,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+
 	interface Props {
 		/** Where Back goes, and its label; `onBack` instead where Back does more than open a page. */
 		backHref?: ResolvedPathname;
@@ -15,6 +18,10 @@
 		next: Snippet;
 	}
 
+	/** The room's call, still on from the Room while its Storyteller sets the game up. */
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call?.on ? gameCall.call : undefined);
+
 	let { backHref, onBack, backDisabled = false, backLabel, next }: Props = $props();
 </script>
 
@@ -22,7 +29,8 @@
 	The same bar at the bottom of every setup step (Trevor, 2026-10-16): Back on the left,
 	the step's main action on the right.
 -->
-<nav class="setup-nav pinned-bottom" aria-label={t('setup.nav')}>
+<nav class="setup-nav pinned-bottom" aria-label={t('setup.nav')} data-call={call && ''}>
+	{#if call}<div class="call"><CallControls {call} /></div>{/if}
 	<div class="bar">
 		{#if onBack}<Button
 				variant="quiet"
@@ -48,6 +56,12 @@
 		z-index: var(--z-raised);
 		border-top: 1px solid var(--border);
 		background: var(--page-background, var(--surface));
+	}
+	/* Your microphone and camera, on a row of their own: the bar has no room beside its buttons. */
+	.call {
+		display: flex;
+		justify-content: center;
+		padding-top: var(--space-2);
 	}
 	.bar {
 		display: flex;

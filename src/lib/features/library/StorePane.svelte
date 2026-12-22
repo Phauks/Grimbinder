@@ -3,13 +3,14 @@
 	import AchievementsPane from './AchievementsPane.svelte';
 	import ArtPane from './ArtPane.svelte';
 	import CardsPane from './CardsPane.svelte';
-	import { achievementsAt, artAt, cardSetAt, laurelAt, modeAt } from './item-files.ts';
+	import { achievementsAt, artAt, cardSetAt, laurelAt, modeAt, themeAt } from './item-files.ts';
 	import LaurelPane from './LaurelPane.svelte';
 	import ModePane from './ModePane.svelte';
+	import ThemePane from './ThemePane.svelte';
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
-	 * pack, an achievements set, a laurel or an info token set, whichever `itemKey` names.
+	 * pack, an achievements set, a laurel, an info token set or a theme, whichever `itemKey` names.
 	 */
 	interface Props {
 		open?: boolean;
@@ -24,6 +25,7 @@
 	const set = $derived(achievementsAt(itemKey));
 	const laurel = $derived(laurelAt(itemKey));
 	const cards = $derived(cardSetAt(itemKey));
+	const theme = $derived(themeAt(itemKey));
 </script>
 
 {#if mode}
@@ -36,4 +38,6 @@
 	<LaurelPane bind:open {laurel} {inline} />
 {:else if cards}
 	<CardsPane bind:open item={cards} {inline} />
+{:else if theme}
+	<ThemePane bind:open {theme} {inline} />
 {/if}

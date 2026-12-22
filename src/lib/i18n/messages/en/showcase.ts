@@ -55,6 +55,9 @@ export const showcase = {
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why, once the game ends.',
+	'showcase.room': 'Room',
+	'showcase.roomLine':
+		'Gather with voice and video before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
@@ -166,6 +169,8 @@ export const showcase = {
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
+	'showcase.sharedThemes': 'Themes to share',
+	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

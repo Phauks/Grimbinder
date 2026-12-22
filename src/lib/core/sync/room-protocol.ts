@@ -41,6 +41,7 @@ import type {
 	VoteCounting
 } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
+import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -73,6 +74,8 @@ export type ClientMessage =
 			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
 			 */
 			rules?: number;
+			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
+			member?: string;
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
@@ -138,6 +141,9 @@ export type ClientMessage =
 	| { type: 'nominate'; voteId: string; nominee: SeatId }
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
+	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
+	| LobbyHostMessage
+	| LobbyPlayerMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -278,8 +284,11 @@ export type ClientMessage =
 	| { type: 'sound-packs'; packs: RoomSoundPack[] }
 	// The Workshop items the game uses (room-needs.ts); empty for none.
 	| { type: 'needs'; needs: RoomNeed[] }
-	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
-	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
+	/**
+	 * Opens a room transfer with this code's hash, or changes whether it brings the game. `to`
+	 * hands it to someone in the room, by member id: their phone is told as a friend's is.
+	 */
+	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string }
 	| { type: 'close-transfer' }
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
@@ -291,7 +300,7 @@ export type ClientMessage =
 	// From a device taking the room over (hello role `claim`).
 	/**
 	 * Is this the transfer code? Answered with `transfer` or `transfer-refused`. `offer`, with no
-	 * code: was the transfer handed to this device's signed-in account (plan F14)?
+	 * code: was the transfer handed to this device's signed-in account (plan F14), or to it?
 	 */
 	| { type: 'check-transfer'; code?: string; offer?: true }
 	/**
@@ -337,6 +346,7 @@ export interface HostView {
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
 	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
+	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
@@ -416,6 +426,7 @@ export interface PlayerView {
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	nominate?: SeatId[]; // Whom this phone may nominate now, in a game whose players nominate.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
+	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
@@ -500,8 +511,13 @@ export type ServerMessage =
 	| { type: 'transfer-denied' }
 	/** To the device that took over: the room is its now, with the game when it came along. */
 	| { type: 'transferred'; grimoire?: SharedGrimoire }
-	/** To the Storyteller's old device: another device took the room over. */
-	| { type: 'handed-over' }
+	/**
+	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
+	 * room became its Storyteller, so this device stays in it as one of its people.
+	 */
+	| { type: 'handed-over'; lobby?: true }
+	/** To the phone that asked to become the Storyteller: the room is its now, or it is not. */
+	| { type: 'lobby-yours'; yours: boolean }
 	/**
 	 * To a friend's phone in the room: the Storyteller handed it the room (plan F14), so it
 	 * opens Room transfer with no code to type. Older apps ignore it.

@@ -123,6 +123,8 @@ import {
 	keepsTransferGame,
 	type TransferRoom
 } from './room-transfer.ts';
+import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
+import { dropReveal, revealMessage } from './room-reveal.ts';
 import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
@@ -339,7 +341,12 @@ export class Room extends DurableObject<RoomEnv> {
 			}
 			if (message.role === 'claim') {
 				// A device taking the room over (room-transfer.ts): nothing until its code is right.
-				ws.serializeAttachment({ role: 'claim', keyHash: hash } satisfies Attachment);
+				const own = typeof message.member === 'string' && (await sha256(message.member));
+				ws.serializeAttachment({
+					role: 'claim',
+					keyHash: hash,
+					...(own ? { memberId: own.slice(0, 24) } : {})
+				} satisfies Attachment);
 				return;
 			}
 			if (message.role === 'town') return welcomeTown(this.ctx, ws, room, hash, message.shape);
@@ -374,7 +381,7 @@ export class Room extends DurableObject<RoomEnv> {
 			return;
 		}
 		if (who?.role === 'claim') {
-			await claimMessage(this.transferRoom(), ws, who.keyHash, message, room);
+			await claimMessage(this.transferRoom(), ws, who, message, room);
 			return;
 		}
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
@@ -383,6 +390,8 @@ export class Room extends DurableObject<RoomEnv> {
 			return voice.voiceMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
 			return listing.listingMessage(this.parts, ws, message.listing);
+
+		if (isLobbyMessage(message)) return lobbyMessage(this.transferRoom(), ws, who, message, room);
 
 		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
@@ -474,7 +483,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 				if (room.gameId !== message.gameId) await restartStorytellers(this.ctx);
 				room = publishTable(room, message, presentMembers(this.ctx));
-				await this.dropReveal(room);
+				await dropReveal(this.ctx, room);
 				this.sendToHistory(
 					await notePublished(
 						this.ctx.storage,
@@ -486,32 +495,9 @@ export class Room extends DurableObject<RoomEnv> {
 					)
 				);
 				break;
-			case 'reveal': {
-				if (!canReveal(room, message.gameId) || !isSharedGrimoire(message.grimoire)) return;
-				const view: RevealView = {
-					type: 'reveal',
-					gameId: message.gameId,
-					grimoire: message.grimoire
-				};
-				await this.ctx.storage.put('reveal', view);
-				const text = JSON.stringify(view);
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town') sendText(socket, text);
-				}
-				return;
-			}
-			case 'unreveal': {
-				const reveal = await this.ctx.storage.get<RevealView>('reveal');
-				if (typeof message.gameId !== 'string' || reveal?.gameId !== message.gameId) return;
-				await this.ctx.storage.delete('reveal');
-				const text = JSON.stringify({ type: 'unreveal', gameId: message.gameId });
-				for (const socket of this.ctx.getWebSockets()) {
-					const to = socket.deserializeAttachment() as Attachment | null;
-					if (to?.role === 'player' || to?.role === 'town') sendText(socket, text);
-				}
-				return;
-			}
+			case 'reveal':
+			case 'unreveal':
+				return revealMessage(this.ctx, room, message);
 			case 'script': {
 				// Kept apart from the room, so the table's frequent changes don't resend it.
 				if (!isScript(message.script)) return;
@@ -540,7 +526,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (!isSharedGrimoire(message.grimoire)) return;
 				const view: GrimoireView = { type: 'grimoire', grimoire: message.grimoire };
 				// A transfer that brings the game keeps the latest for the device taking over.
-				await keepsTransferGame(room, this.ctx.storage, view);
+				await keepsTransferGame(this.ctx, room, view);
 				// An admin's copy is passed on and never stored.
 				const text = JSON.stringify(view);
 				for (const socket of this.ctx.getWebSockets()) {
@@ -632,7 +618,7 @@ export class Room extends DurableObject<RoomEnv> {
 			}
 			case 'reopen-game':
 				room = reopenGame(room, message.gameId);
-				await this.dropReveal(room);
+				await dropReveal(this.ctx, room);
 				break;
 			case 'choosing':
 				room = setChoosing(room, message.on);
@@ -686,12 +672,6 @@ export class Room extends DurableObject<RoomEnv> {
 				return;
 		}
 		await this.save(room);
-	}
-
-	/** The shared finished grimoire goes once its game runs again or another one starts. */
-	private async dropReveal(room: RoomState): Promise<void> {
-		const reveal = await this.ctx.storage.get<RevealView>('reveal');
-		if (reveal && !canReveal(room, reveal.gameId)) await this.ctx.storage.delete('reveal');
 	}
 
 	/**

@@ -280,6 +280,8 @@ export const ICON_SLOTS = {
 	seatSpot: { label: 'Seat spot', choices: ['ph:map-pin', 'ph:user-circle-plus'] },
 	blocker: { label: 'Blocker', choices: ['ph:square', 'ph:rectangle'] },
 	drawOutline: { label: 'Draw a blocker', choices: ['ph:polygon', 'ph:pencil-simple-line'] },
+	/** The room before a game, where people gather (Trevor, 2026-12-22). */
+	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */

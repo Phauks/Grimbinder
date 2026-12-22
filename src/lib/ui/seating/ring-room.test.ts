@@ -46,6 +46,25 @@ describe('ringRoom', () => {
 		expect(centre).toBeLessThan(520 * 0.82 - 72);
 	});
 
+	it('leaves the middle clear of the seats over and under it', () => {
+		// Ten on a laptop: the seats beside the top one reach furthest down over the middle.
+		const { centreHeight, disc } = ring(10, 1000, 640);
+		const points = seatPoints(
+			Array.from({ length: 10 }, (_, i) => `seat-${i}`),
+			DEFAULT_SEAT_LAYOUT,
+			{ width: 1000, height: 640 }
+		);
+		const foot = (points[1]!.y / 100) * 640 + disc / 2 + 14 + 22;
+		expect(centreHeight).toBeGreaterThan(200);
+		expect(320 - centreHeight / 2).toBeGreaterThanOrEqual(foot);
+	});
+
+	it('gives the middle the whole width when nobody sits beside it', () => {
+		for (const count of [0, 1, 2]) expect(ring(count, 800, 700).centre).toBe(768);
+		// Three have two at the sides of the middle.
+		expect(ring(3, 800, 700).centre).toBeLessThan(700);
+	});
+
 	it('has room for 20 on a laptop, with a cap on the token size', () => {
 		expect(ring(20, 960, 840).crowded).toBe(false);
 		expect(ring(5, 2400, 1600).disc).toBe(96);

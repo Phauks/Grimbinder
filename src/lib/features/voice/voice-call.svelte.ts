@@ -277,7 +277,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** The Storyteller mutes, turns off the camera of, or takes out of the call `member` (or undoes it). */
 	moderate(member: string, action: ModerationAction, on: boolean): void {
-		this.#send({ type: 'voice-moderate', member, action, on });
+		this.#switches.send({ type: 'voice-moderate', member, action, on } as unknown as ClientMessage);
 	}
 
 	/** Reports `member`'s camera to the Storyteller: once per phone, which the room enforces too. */

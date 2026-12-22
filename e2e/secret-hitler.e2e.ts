@@ -16,12 +16,6 @@ interface Saved {
 const saved = (page: Page): Promise<Saved> =>
 	page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:secret-hitler-shared:v1')!));
 
-/** On a phone the pane is behind the bar's Game tab; beside the board it always shows. */
-async function openGame(page: Page): Promise<void> {
-	const bar = page.getByTestId('election-screen-bar');
-	if (await bar.isVisible()) await bar.getByRole('tab', { name: 'Game' }).tap();
-}
-
 /**
  * The device goes to whoever must act, who says it is them; a player who acts again straight
  * away (a President voting first) keeps it, with no gate. `then` is the control they use next.
@@ -51,10 +45,8 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await create.tap();
 
 	// The board: every seat round the ring, and both tracks empty.
-	await expectSeatsApart(page, 'election-seat', 5);
+	await expectSeatsApart(page, 'table-seat', 5);
 	await expect(page.getByTestId('election-track-fascist')).toContainText('Policy peek');
-	await openGame(page);
-	await expect(page.getByTestId('election-counts')).toContainText('Liberal 0/5');
 
 	// Each player sees their role in turn; Hitler knows the Fascist at 5 players.
 	const { game } = await saved(page);
@@ -77,7 +69,9 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await expect(page.getByTestId('election-your-turn')).toContainText(`I'm ${PLAYERS[game.leader]}`);
 	await takeTurn(page, 'election-nominate');
 	const nominee = (game.leader + 1) % 5;
-	await page.getByTestId(`election-nominee-${nominee}`).tap();
+	// The President can't choose themselves: only the seats on offer take a tap.
+	await expect(page.getByTestId(`table-seat-${game.leader}`)).toBeDisabled();
+	await page.getByTestId(`table-seat-${nominee}`).tap();
 	await page.getByTestId('election-nominate').tap();
 
 	// Everyone votes in secret; the vote shows only once all are in.
@@ -97,8 +91,9 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await page.getByTestId('election-enact').tap();
 
 	const after = await saved(page);
-	const enacted = after.game.enacted.liberal === 1 ? 'Liberal 1/5' : 'Fascist 1/6';
-	await expect(page.getByTestId('election-counts')).toContainText(enacted);
+	const enacted = after.game.enacted.liberal === 1 ? 'liberal' : 'fascist';
+	const filled = page.getByTestId(`election-track-${enacted}`).locator('[data-filled]');
+	await expect(filled).toHaveCount(1);
 	await page.getByRole('tab', { name: 'History' }).tap();
 	await expect(page.getByTestId('election-history').locator('li')).toHaveCount(2);
 	await expect(page.getByTestId('election-history')).toContainText('Ja!');
@@ -149,7 +144,7 @@ test('each player plays on their own phone: the room deals and runs a government
 	// phone and the top bar beside the pane, and the opener's switches in its Faces panel.
 	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
 	await expect(other.getByTestId('call-mic')).toBeVisible();
-	await expect(other.getByTestId('election-board').getByTestId('call-mic')).toHaveCount(
+	await expect(other.getByRole('toolbar', { name: 'Game' }).getByTestId('call-mic')).toHaveCount(
 		1 - phoneBar
 	);
 	await other.getByTestId('call-views').tap();
@@ -170,8 +165,7 @@ test('each player plays on their own phone: the room deals and runs a government
 
 	// Every phone shows the board, and only its own role.
 	for (const phone of phones) {
-		await expect(phone.getByTestId('election-board')).toBeVisible();
-		await openGame(phone);
+		await expect(phone.getByTestId('election-tracks')).toBeVisible();
 	}
 	const president = await Promise.all(
 		phones.map((p) => p.getByTestId('election-nominate').isVisible())
@@ -191,7 +185,7 @@ test('each player plays on their own phone: the room deals and runs a government
 
 	// The President nominates; everyone votes on their own phone; the vote shows when all are in.
 	const nominee = (president + 1) % 5;
-	await leader.getByTestId(`election-nominee-${nominee}`).tap();
+	await leader.getByTestId(`table-seat-${nominee}`).tap();
 	await leader.getByTestId('election-nominate').tap();
 	for (const phone of phones) await phone.getByTestId('election-yes').tap();
 
@@ -206,7 +200,7 @@ test('each player plays on their own phone: the room deals and runs a government
 	await chancellor.getByTestId('election-card-0').tap();
 	await chancellor.getByTestId('election-enact').tap();
 
-	// Every phone's counts show the card enacted.
+	// Every phone's tracks show the card enacted.
 	for (const phone of phones)
-		await expect(phone.getByTestId('election-counts')).toContainText(/(Liberal|Fascist) 1\//);
+		await expect(phone.getByTestId('election-tracks').locator('[data-filled]')).toHaveCount(1);
 });
