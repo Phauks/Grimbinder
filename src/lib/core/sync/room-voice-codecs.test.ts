@@ -53,6 +53,20 @@ describe('per-device video encoder suitability', () => {
 		});
 	});
 
+	it('retries the legacy transmission query type when webrtc is rejected', async () => {
+		const types: string[] = [];
+		const assessment = await assessVideoEncoder('vp9', profile, {
+			encodingInfo: async (configuration) => {
+				const type = (configuration as { type: string }).type;
+				types.push(type);
+				if (type === 'webrtc') throw new Error('legacy browser spelling');
+				return { supported: true, smooth: true, powerEfficient: false };
+			}
+		});
+		expect(types).toEqual(['webrtc', 'transmission']);
+		expect(assessment).toMatchObject({ suitable: true, reason: 'suitable' });
+	});
+
 	it('handles missing or failing MediaCapabilities without blocking voice', async () => {
 		await expect(assessVideoEncoder('vp9', profile, undefined)).resolves.toMatchObject({
 			codec: 'vp9', suitable: false, reason: 'unknown'
