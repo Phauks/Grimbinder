@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
 import { putReminder } from './reminder-bank.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
  * A player marked to act twice wakes again straight after their own step, as a second step
@@ -62,6 +62,7 @@ test('a player who acts twice wakes again for their step', async ({ page }) => {
 	await putReminder(page, 'Acts Twice', 1);
 
 	const strip = await startNight(page);
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && (await name.textContent()) !== 'Poisoner'; i++) await next.tap();
@@ -81,6 +82,7 @@ test('a player who acts twice wakes again for their step', async ({ page }) => {
 /** Walks to the step named `title` and opens it. */
 async function walkTo(page: Page, title: string) {
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && (await name.textContent()) !== title; i++) await next.tap();
