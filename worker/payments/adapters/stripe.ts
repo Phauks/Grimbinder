@@ -1,0 +1,194 @@
+/**
+ * Stripe behind the payment port (src/lib/core/payments/payment-provider.ts): its hosted
+ * Checkout and customer portal, so no card number or Stripe script ever touches our pages.
+ * Plain HTTP calls: the few we make don't need Stripe's library.
+ *
+ * With `managed`, Stripe is the seller of record and files the sales tax itself
+ * (docs.stripe.com/payments/managed-payments/how-it-works). A subscription can't be moved to
+ * that later, only bought that way (docs.stripe.com/payments/managed-payments/update-checkout).
+ */
+import type {
+	CheckoutOrder,
+	FoundSubscription,
+	Notice,
+	PaymentProvider,
+	SubscriptionState
+} from '../../../src/lib/core/payments/payment-provider.ts';
+
+const API = 'https://api.stripe.com/v1';
+/** Pinned, so a new default version never changes the answers under us. */
+const API_VERSION = '2026-12-16.endive';
+/** Stripe's own libraries refuse a signature older than this (docs.stripe.com/webhooks). */
+const NOTICE_AGE_MS = 5 * 60 * 1000;
+const TIMEOUT_MS = 10_000;
+
+/** docs.stripe.com/api/subscriptions/object: `status`. */
+const STATES: Record<string, SubscriptionState> = {
+	incomplete: 'waiting',
+	paused: 'waiting',
+	// Stripe stopped trying the card; paying the open invoice starts it again.
+	unpaid: 'waiting',
+	trialing: 'active',
+	active: 'active',
+	past_due: 'late',
+	canceled: 'ended',
+	incomplete_expired: 'ended'
+};
+
+export interface StripeSettings {
+	/** The secret or restricted API key. */
+	key: string;
+	/** The webhook endpoint's signing secret (`whsec_...`). */
+	noticeSecret: string;
+	/** Stripe's price id for each plan, by our name. */
+	prices: ReadonlyMap<string, string>;
+	/** Sell through Managed Payments. */
+	managed: boolean;
+	/** Stands in for the network in tests. */
+	send?: (url: string, init: RequestInit) => Promise<Response>;
+}
+
+/** The parts of Stripe's answers read here. */
+interface StripeSubscription {
+	id: string;
+	status: string;
+	customer: string | null;
+	cancel_at: number | null;
+	cancel_at_period_end: boolean;
+	metadata: Record<string, string>;
+	items: { data: { current_period_end: number; price: { id: string } }[] };
+}
+
+export class StripePayments implements PaymentProvider {
+	readonly id: string;
+	readonly plans: readonly string[];
+	readonly #settings: StripeSettings;
+
+	constructor(settings: StripeSettings) {
+		this.#settings = settings;
+		// Accounts are shared with previews, so a sandbox's subscriptions carry another id and
+		// never count on the live site.
+		this.id = /^[a-z]+_live_/.test(settings.key) ? 'stripe' : 'stripe-test';
+		this.plans = [...settings.prices.keys()];
+	}
+
+	async checkout({ accountId, plan, returnTo }: CheckoutOrder): Promise<string> {
+		const price = this.#settings.prices.get(plan);
+		if (!price) throw new Error(`stripe: no price for ${plan}`);
+		const session = await this.#ask<{ url: string }>('POST', '/checkout/sessions', {
+			mode: 'subscription',
+			'line_items[0][price]': price,
+			'line_items[0][quantity]': '1',
+			// Comes back on the subscription itself, so any later answer says whose it is.
+			'subscription_data[metadata][account]': accountId,
+			'subscription_data[metadata][plan]': plan,
+			success_url: returnTo,
+			cancel_url: returnTo,
+			...(this.#settings.managed && { 'managed_payments[enabled]': 'true' })
+		});
+		return session!.url;
+	}
+
+	async readNotice(headers: Headers, body: string, now: number): Promise<Notice> {
+		if (!(await this.#signed(headers.get('Stripe-Signature') ?? '', body, now))) {
+			return { genuine: false };
+		}
+		const event = JSON.parse(body) as { type: string; data: { object: { id: string } } };
+		// Renewing, failing to, cancelling and ending all send one of these
+		// (docs.stripe.com/billing/subscriptions/webhooks).
+		return event.type.startsWith('customer.subscription.')
+			? { genuine: true, subscriptionId: event.data.object.id }
+			: { genuine: true };
+	}
+
+	async find(subscriptionId: string): Promise<FoundSubscription | undefined> {
+		const found = await this.#ask<StripeSubscription>('GET', subscriptionPath(subscriptionId));
+		if (!found) return undefined;
+		const item = found.items.data[0];
+		return {
+			id: found.id,
+			accountId: found.metadata.account,
+			// The price first: someone may have switched plans on Stripe's own page.
+			plan: this.#planOf(item?.price.id) ?? found.metadata.plan ?? '',
+			state: STATES[found.status] ?? 'waiting',
+			paidUntil: (item?.current_period_end ?? 0) * 1000,
+			cancels: found.cancel_at_period_end || found.cancel_at !== null,
+			customerId: found.customer ?? undefined
+		};
+	}
+
+	async cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void> {
+		// Stripe answers 404 for one that has already ended, which `#ask` passes over.
+		if (when === 'now') await this.#ask('DELETE', subscriptionPath(subscriptionId));
+		else {
+			await this.#ask('POST', subscriptionPath(subscriptionId), { cancel_at_period_end: 'true' });
+		}
+	}
+
+	async managePage(customerId: string, returnTo: string): Promise<string> {
+		const session = await this.#ask<{ url: string }>('POST', '/billing_portal/sessions', {
+			customer: customerId,
+			return_url: returnTo
+		});
+		if (!session) throw new Error('stripe: no portal for this customer');
+		return session.url;
+	}
+
+	#planOf(price: string | undefined): string | undefined {
+		return this.plans.find((plan) => this.#settings.prices.get(plan) === price);
+	}
+
+	/** One call to Stripe; undefined when it has no such thing. */
+	async #ask<T>(
+		method: 'GET' | 'POST' | 'DELETE',
+		path: string,
+		fields?: Record<string, string>
+	): Promise<T | undefined> {
+		const send = this.#settings.send ?? ((url, init) => fetch(url, init));
+		const response = await send(`${API}${path}`, {
+			method,
+			headers: {
+				Authorization: `Bearer ${this.#settings.key}`,
+				'Stripe-Version': API_VERSION,
+				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' })
+			},
+			body: fields && new URLSearchParams(fields).toString(),
+			signal: AbortSignal.timeout(TIMEOUT_MS)
+		});
+		if (response.status === 404) return undefined;
+		if (!response.ok) {
+			// The code says what is wrong; the message can hold what the person typed.
+			const { error } = (await response.json().catch(() => ({}))) as {
+				error?: { type?: string; code?: string; param?: string };
+			};
+			const why = [error?.type, error?.code, error?.param].filter(Boolean).join(' ');
+			throw new Error(`stripe: ${method} ${path.split('/')[1]} ${response.status} ${why}`);
+		}
+		return (await response.json()) as T;
+	}
+
+	/** The `Stripe-Signature` check (docs.stripe.com/webhooks, "Verify webhook signatures manually"). */
+	async #signed(header: string, body: string, now: number): Promise<boolean> {
+		const entries = header.split(',').map((entry) => entry.trim().split('='));
+		const at = entries.find(([name]) => name === 't')?.[1] ?? '';
+		if (!/^\d+$/.test(at) || Math.abs(now - Number(at) * 1000) > NOTICE_AGE_MS) return false;
+		const text = new TextEncoder();
+		const key = await crypto.subtle.importKey(
+			'raw',
+			text.encode(this.#settings.noticeSecret),
+			{ name: 'HMAC', hash: 'SHA-256' },
+			false,
+			['verify']
+		);
+		const signed = text.encode(`${at}.${body}`);
+		for (const [name, hex] of entries) {
+			// Several while a secret is being replaced. `verify` compares in constant time.
+			if (name !== 'v1' || !/^[0-9a-f]{64}$/.test(hex ?? '')) continue;
+			const bytes = Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16));
+			if (await crypto.subtle.verify('HMAC', key, bytes, signed)) return true;
+		}
+		return false;
+	}
+}
+
+const subscriptionPath = (id: string) => `/subscriptions/${encodeURIComponent(id)}`;

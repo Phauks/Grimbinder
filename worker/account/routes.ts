@@ -65,10 +65,9 @@ import {
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
-import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
-import { forgetSchedule } from '../schedule-routes.ts';
-import { workshop } from '../workshop-api.ts';
-import { reportBox } from '../report-box.ts';
+import type { FriendsEnv } from '../friends/routes.ts';
+import type { PaymentEnv } from '../payments/providers.ts';
+import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
@@ -89,6 +88,7 @@ import { claimUsername } from './usernames.ts';
 export type Env = AccountEnv &
 	EmailEnv &
 	AdminsEnv &
+	PaymentEnv &
 	FriendsEnv & { AUTH_STARTS?: RateLimit; AUTH_PASSWORDS?: RateLimit };
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
@@ -649,28 +649,6 @@ async function setUsername(
 	return user ? json({ user } satisfies UserResponse) : fail(409, USERNAME_TAKEN);
 }
 
-/**
- * Deletes an account and everything stored for it, and frees its email and username: from
- * Account settings, or by an admin (plan S27).
- */
-export async function deleteAccount(env: Env, userId: string): Promise<void> {
-	// The reports it sent.
-	await reportBox(env).forget(userId);
-	// Everyone this account was friends with, asked or blocked forgets it first.
-	await forgetFriends(env, userId);
-	// It leaves every scheduled game, and the games it posted are cancelled.
-	await forgetSchedule(env, userId);
-	// What it published in the Workshop goes too, and its favourites stop counting.
-	await workshop(env)?.forget(userId);
-	const { email, usernames } = await userStub(env, userId).deleteAccount();
-	if (email) {
-		await emailStub(env, email).forget(userId);
-	}
-	for (const username of usernames) {
-		await nameStub(env, usernameKey(username)).release(userId);
-	}
-}
-
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */
 export async function handleAccount(
 	request: Request,
@@ -759,7 +737,7 @@ export async function handleAccount(
 		return file ? handleFile(request, user, file) : fail(400, 'Bad file.');
 	}
 	if (path === '/api/account' && method === 'DELETE') {
-		await deleteAccount(env, auth.userId);
+		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
 		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
 	}
 
