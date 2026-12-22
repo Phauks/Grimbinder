@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { signedIn } from './friends.ts';
+import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { theMenu } from './shell.ts';
+import { signInWithCode } from './sign-in.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
@@ -112,6 +113,42 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(members).toHaveCount(1);
 	await bob.page.goto('/groups');
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
+});
+
+test('a group link asks a new account for a username before it joins', async ({ browser }) => {
+	const ann = await signedIn(browser, 'ann');
+	await ann.page.goto('/groups');
+	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
+	const form = ann.page.getByRole('dialog', { name: 'New group' });
+	await form.getByLabel('Name').fill('Board Game Cafe');
+	await form.getByRole('button', { name: 'Create' }).tap();
+	await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
+	const code = ann.page.url().slice(-8);
+
+	const context = await browser.newContext(test.info().project.use);
+	const page = await context.newPage();
+	const part = () => Math.floor(Math.random() * 254) + 1;
+	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
+	await page.goto(`/groups#group=${code}`);
+	await signInWithCode(page, `${unique('cat')}@example.com`);
+
+	// Cancelling the username leaves the group alone; Join a group asks again.
+	const naming = page.getByRole('dialog', { name: 'Change username' });
+	await naming.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(naming).toBeHidden();
+	const join = page.getByRole('dialog', { name: 'Join a group' });
+	await expect(join).toHaveCount(0);
+	await page.getByRole('button', { name: 'Add a group' }).tap();
+	await page.getByRole('menuitem', { name: 'Join a group' }).tap();
+	const cat = unique('cat');
+	await naming.getByLabel('Username').fill(cat);
+	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	await join.getByLabel('Join code').fill(code);
+	await join.getByRole('button', { name: 'Ask to join' }).tap();
+	await expect(page.getByTestId('groups')).toContainText('Waiting for the owner to approve');
+	await ann.page.reload();
+	await expect(ann.page.getByTestId('group-requests')).toContainText(cat);
 });
 
 test('signed out, Groups asks to sign in', async ({ page }) => {

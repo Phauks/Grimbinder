@@ -7,7 +7,7 @@
  * secret, the password and the notification keys are left out, because the file could then be
  * used to get in.
  */
-import { contents, friendBook } from '../friends/routes.ts';
+import { contents, describe, friendBook } from '../friends/routes.ts';
 import { accountGroups } from '../friends/groups.ts';
 import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
@@ -17,10 +17,11 @@ import type { Env } from './routes.ts';
 
 export async function accountExport(env: Env, userId: string): Promise<object> {
 	const book = friendBook(env, userId);
-	const [account, friends, sentScripts, profileScripts, gamesPlayed, notifications] =
+	const [account, friends, declined, sentScripts, profileScripts, gamesPlayed, notifications] =
 		await Promise.all([
 			userStub(env, userId).exportAll(),
 			contents(env, userId),
+			book.declined(Date.now()).then((entries) => describe(env, entries)),
 			book.inbox(),
 			book.published(),
 			book.gamesPlayed(),
@@ -37,7 +38,14 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	]);
 	return {
 		...(account as object),
-		friends: { ...ownFriends, sentScripts, profileScripts, gamesPlayed, notifications },
+		friends: {
+			...ownFriends,
+			declined,
+			sentScripts,
+			profileScripts,
+			gamesPlayed,
+			notifications
+		},
 		groups,
 		scheduledGames,
 		workshop: published ?? { published: [], favourites: [] },
