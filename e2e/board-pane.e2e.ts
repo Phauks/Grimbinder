@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
-import { closePane, openPane, storytellerPane } from './players.ts';
+import { closePane, openPane, paneTab, storytellerPane } from './players.ts';
 import { messageStoryteller, words } from './storyteller-chat.ts';
 
 // The Storyteller's Game notes and Players beside the board (plan M86, Trevor 2026-11-15: "I
@@ -62,9 +62,7 @@ test("a seated player's message marks their seat, and the mark opens their chat"
 	await mark.tap();
 	const pane = storytellerPane(page);
 	await expect(pane).toBeVisible();
-	await expect(
-		pane.getByRole('tablist', { name: 'Players views' }).getByRole('tab', { name: /^Chat/ })
-	).toHaveAttribute('aria-selected', 'true');
+	await expect(paneTab(page, 'Chat')).toHaveAttribute('aria-selected', 'true');
 	const thread = pane.getByTestId('chat-thread');
 	await expect(words(thread, 'Can we talk about my info?')).toBeVisible();
 	await page.screenshot({ path: `test-results/board-pane-chat-${testInfo.project.name}.png` });

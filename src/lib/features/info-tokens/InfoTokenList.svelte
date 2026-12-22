@@ -344,7 +344,6 @@
 		{#if !only}
 			{#each groups as { group, tokens } (group)}
 				<Collapsible
-					band="fill"
 					title={t(`info-tokens.group.${group}`)}
 					storageKey={`info-tokens-${group}`}
 					{level}
@@ -368,12 +367,7 @@
 
 		<!-- Not one of the saved cards, so in a space of its own (Trevor, 2026-10-18). -->
 		{#if !only && !quickInHeader}
-			<Collapsible
-				band="fill"
-				title={t('info-tokens.quick')}
-				storageKey="info-tokens-quick"
-				{level}
-			>
+			<Collapsible title={t('info-tokens.quick')} storageKey="info-tokens-quick" {level}>
 				<ul class="cards">
 					<InfoTokenTile
 						text={t('info-tokens.quick')}
@@ -387,7 +381,6 @@
 		{/if}
 
 		<Collapsible
-			band="fill"
 			title={t('info-tokens.custom')}
 			storageKey="info-tokens-custom"
 			{level}
@@ -414,7 +407,6 @@
 
 		{#if characterCards && !only}
 			<Collapsible
-				band="fill"
 				title={t('info-tokens.characterCards')}
 				storageKey="info-tokens-characters"
 				{level}

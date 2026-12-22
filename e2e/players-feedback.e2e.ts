@@ -21,11 +21,11 @@ test('Player feedback is in Session once the game is over, never on Players', as
 	await expect(sections).toHaveCount(names.length);
 	for (const [n, name] of names.entries())
 		await expect(sections.nth(n).getByRole('button').first()).toHaveAccessibleName(name);
-	// Show characters is an eye on the Players pill, with no word on it.
+	// Show characters is an eye on the Players heading, with no word on it.
 	const show = players.getByTestId('roles-show');
 	await expect(show).toHaveAccessibleName('Show characters');
 	await expect(show).toHaveText('');
-	// The eye is the colour of the pill's own words (Trevor, 2026-11-18).
+	// The eye is the colour of the heading's own words (Trevor, 2026-11-18).
 	const words = players.getByRole('button', { name: /^Players/ }).first();
 	const colour = await words.evaluate((el) => getComputedStyle(el).color);
 	await expect(show).toHaveCSS('color', colour);

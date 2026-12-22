@@ -21,8 +21,10 @@
 		callProblem?: string;
 		/** What turns each on and off, at the end of its row. */
 		onOff?: Snippet<[MediaKind]>;
+		/** When the microphone is heard, under it (CallSetup's Talk). */
+		talk?: Snippet;
 	}
-	let { keeper, callProblem, onOff }: Props = $props();
+	let { keeper, callProblem, onOff, talk }: Props = $props();
 
 	/** The system's default device, as the drop-downs' first choice. */
 	const DEFAULT = '';
@@ -128,6 +130,7 @@
 			>{t('voice.health.check')}</Button
 		>
 	</div>
+	{@render talk?.()}
 	<div class="row">
 		<span class="field"
 			><Select

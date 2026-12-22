@@ -4,7 +4,6 @@
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
 	import GameSettingsDialog from '#lib/features/game-settings/GameSettingsDialog.svelte';
 	import { seedStartSettings } from '#lib/features/game-settings/start-settings.ts';
-	import AddModeDialog from '#lib/features/modes/AddModeDialog.svelte';
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeOfRecord, readGameMode } from '#lib/features/modes/game-mode-store.ts';
 	import { specialRulesOf } from '#lib/features/modes/game-mode.ts';
@@ -12,6 +11,7 @@
 	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
 	import { choicesOf, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
 	import SpecialRulesDialog from '#lib/features/modes/SpecialRulesDialog.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -43,7 +43,7 @@
 
 	let open = $state(false);
 	let rulesOpen = $state(false);
-	let adding = $state(false);
+	let importer = $state<ImportBox>();
 	let ruleIds = $state<string[]>([]);
 	let choices = $state<SwitchChoices>({});
 
@@ -100,15 +100,19 @@
 		onChange={(ids) => (ruleIds = ids)}
 		{choices}
 		onSwitch={(c) => (choices = c)}
-		onadd={() => (adding = true)}
+		onadd={() => importer?.open()}
 		{optionalRules}
 		onOptionalRule={(characterId, on) =>
 			port.dispatch({ type: 'SetOptionalRule', characterId, on })}
 	/>
-	<AddModeDialog
-		bind:open={adding}
-		onadded={() => {}}
-		onaddedrule={(r) => (ruleIds = [...ruleIds.filter((id) => id !== r.id), r.id])}
+	<!-- A rule is turned on; the game's script and modes were chosen on New game. -->
+	<ImportBox
+		bind:this={importer}
+		button={false}
+		guide
+		onadded={(added) => {
+			if (added.kind === 'rule') ruleIds = [...ruleIds.filter((id) => id !== added.id), added.id];
+		}}
 	/>
 {/if}
 

@@ -7,6 +7,7 @@ import type { CharacterId } from '#lib/core/data/types.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { GameLog } from './log.ts';
 import { appliedEntries } from './applied-entries.ts';
+import { dawnPlaces, daysAfter } from '#lib/core/rules/dawns.ts';
 
 export interface LastPlaced {
 	seatId: SeatId;
@@ -26,13 +27,12 @@ export interface LastPlaced {
  */
 export function lastPlaced(log: GameLog, characterId: CharacterId, label: string): LastPlaced[] {
 	const entries = appliedEntries(log);
-	const dawn = entries.findLastIndex((e) => e.events.some((ev) => ev.type === 'DayStarted'));
-	if (dawn < 0) return [];
+	const dawns = dawnPlaces(entries.map((e) => e.events));
+	const dawn = dawns.at(-1);
+	if (dawn === undefined) return [];
 	const dusk = entries.findLastIndex((e, i) => i > dawn && e.command === 'Dusk');
 	/** Day N follows Night N: the last New day is day `number`. */
-	const number = entries
-		.slice(0, dawn + 1)
-		.filter((e) => e.events.some((ev) => ev.type === 'DayStarted')).length;
+	const number = dawns.length;
 	const night = { kind: 'night', number } as const;
 	const day = { kind: 'day', number } as const;
 
@@ -88,10 +88,9 @@ export function tokenHistory(
 	for (const entry of appliedEntries(log)) {
 		if (entry.command === 'Dusk') night = true;
 		for (const ev of entry.events) {
-			if (ev.type === 'DayStarted') {
-				days += 1;
-				night = false;
-			}
+			days = daysAfter(days, ev);
+			if (ev.type === 'DayStarted') night = false;
+			else if (ev.type === 'DayReopened') night = ev.phase === 'night';
 			let seatId: SeatId | undefined;
 			if (
 				ev.type === 'ReminderAdded' &&

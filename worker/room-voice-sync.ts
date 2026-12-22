@@ -13,6 +13,7 @@ import {
 	noChanges,
 	onlySending,
 	pullChanges,
+	replacedBy,
 	unclosedAgain,
 	wantedTracks,
 	type Publication,
@@ -153,20 +154,10 @@ export async function syncOne(
 			tell({ type: 'voice-closed', mids: closed });
 		}
 	}
-	if (changes.relayer.length) {
-		await sfu.setLayers(
-			pub.sessionId,
-			changes.relayer.map(({ pull, layer }) => ({ mid: pull.mid, rid: layer }))
-		);
-		const swapped = new Map(changes.relayer.map(({ pull, layer }) => [pull.mid, layer]));
-		state.pulls[speaker] = (state.pulls[speaker] ?? []).map((pull) =>
-			swapped.has(pull.mid) ? { ...pull, layer: swapped.get(pull.mid) } : pull
-		);
-	}
 	if (changes.add.length) {
 		const result = await sfu.pull(
 			pub.sessionId,
-			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track, rid: t.layer }))
+			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track }))
 		);
 		const offered: Pull[] = [];
 		changes.add.forEach((wanted, i) => {
@@ -174,14 +165,13 @@ export async function syncOne(
 			const from = state.pubs[wanted.speaker];
 			if (got?.errorCode === 'empty_track_error' && from) markEmpty(from, wanted.track, Date.now());
 			else if (got?.mid && !got.errorCode) delete from?.empty?.[wanted.track];
-			if (got?.mid && !got.errorCode) {
-				const pull: Pull = { speaker: wanted.speaker, track: wanted.track, mid: got.mid };
-				if (wanted.layer) pull.layer = wanted.layer;
-				offered.push(pull);
-			}
+			if (got?.mid && !got.errorCode)
+				offered.push({ speaker: wanted.speaker, track: wanted.track, mid: got.mid });
 		});
 		if (result.offer && offered.length) {
 			state.pending[speaker] = offered;
+			// Its answer brings it back here, to close the pictures these take the place of.
+			if (changes.replaced.some((pull) => replacedBy(pull, offered))) state.dirty[speaker] = true;
 			tell({ type: 'voice-offer', sdp: result.offer, tracks: offered });
 		}
 	}

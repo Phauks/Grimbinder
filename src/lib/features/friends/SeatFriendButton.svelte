@@ -32,10 +32,13 @@
 	let busy = $state(false);
 	const signedIn = $derived(account.status === 'signed-in');
 
+	// Derived, so a list that arrives again saying the same leaves a request just sent alone.
+	const told = $derived(known);
+
 	$effect(() => {
 		if (!open || !signedIn) return;
-		if (known) {
-			seat = known;
+		if (told) {
+			seat = told;
 			return;
 		}
 		const asked = { ...target };

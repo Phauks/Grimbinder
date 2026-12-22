@@ -67,11 +67,12 @@ export function setRoomNeeds(room: RoomState, needs: unknown): RoomState {
 }
 
 /**
- * Whether a player is asked about `need`: they don't have it at all, and it isn't an art pack,
- * which phones are offered as a choice of their own (room-art.ts) rather than asked to add.
+ * Whether a player is asked about `need`: they don't have it at all, and it is neither
+ * an art pack, which phones are offered as a choice of their own (room-art.ts), nor a sound pack,
+ * which plays for the session once they allow the Storyteller's sounds (room-sound-packs.ts).
  * `libraryVersion` is the version in their Library, if any; any version counts, so joining never
  * changes an item they already keep.
  */
 export function asksFor(need: RoomNeed, libraryVersion: number | undefined): boolean {
-	return need.kind !== 'art-pack' && libraryVersion === undefined;
+	return need.kind !== 'art-pack' && need.kind !== 'sound-pack' && libraryVersion === undefined;
 }

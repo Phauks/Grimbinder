@@ -175,7 +175,7 @@
 		min-width: 0;
 		margin: 0;
 		font-size: 0.85rem;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.text span {
 		color: var(--on-surface-muted);
@@ -189,6 +189,6 @@
 		max-height: min(40dvh, calc(16 * var(--u)));
 		overflow-y: auto;
 		font-size: 0.8rem;
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 </style>
