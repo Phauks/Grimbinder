@@ -69,6 +69,7 @@ import {
 	isListenSwitch,
 	reconcileStreams,
 	tellTranscribing,
+	noteCleanupRetry,
 	transcribeMessage,
 	transcriptReaders,
 	type ListenSwitch,
@@ -399,10 +400,21 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 			} catch (error) {
 				console.error('transcribe sync', String(error));
+				await noteCleanupRetry(host.ctx, true);
 			}
 		},
 		streamQueues
 	);
+}
+
+/** Retries stale transcription adapters after a Durable Object alarm, even if nobody returns. */
+export async function retryVoiceCleanup(host: VoiceHost, room: RoomState): Promise<void> {
+	const sfu = sfuOf(host.env);
+	if (!sfu) {
+		await noteCleanupRetry(host.ctx, true);
+		return;
+	}
+	await streamsFor(host, sfu, room);
 }
 
 /** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
