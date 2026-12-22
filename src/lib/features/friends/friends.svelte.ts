@@ -2,6 +2,7 @@
  * The signed-in account's friends (plan F1), loaded from `worker/friends/routes.ts` when
  * someone signs in and whenever the Friends page opens. Signed out, there is nothing.
  */
+import type { ProfileLook } from '#lib/core/profile/look.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
@@ -68,6 +69,10 @@ export const friends = {
 	get error(): string {
 		return error;
 	},
+	/** How a friend looks (Trevor, 2026-12-22); undefined for anyone who isn't one. */
+	look(id: string): ProfileLook | undefined {
+		return data?.looks?.[id];
+	},
 	/** Requests, invites and sent scripts waiting for this account's answer (plan F1, F4, F9). */
 	get waiting(): number {
 		return (
@@ -96,13 +101,15 @@ export const friends = {
 	},
 	/**
 	 * The player in a live room's seat (plan F2), or someone on Recent players (F3): whether
-	 * they can be added, or, with `send`, asks them. The Friends page reloads after a request
-	 * goes out.
+	 * they can be added, or, with `send`, asks them, or, with `block`, blocks them. The Friends
+	 * page reloads after either.
 	 */
-	async seat(request: FriendTarget & { send?: boolean }): Promise<SeatFriendResponse> {
+	async seat(
+		request: FriendTarget & { send?: boolean; block?: boolean }
+	): Promise<SeatFriendResponse> {
 		const api = 'recent' in request ? FRIEND_RECENT_API : FRIEND_SEAT_API;
 		const answer = await call<SeatFriendResponse>(api, 'POST', request);
-		if (request.send && !answer.refused) void friends.load();
+		if ((request.send || request.block) && !answer.refused) void friends.load();
 		return answer;
 	},
 	act(action: FriendAction, id: string): Promise<void> {

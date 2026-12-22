@@ -28,11 +28,19 @@
 		iconOnly?: boolean;
 		/** The icon with `iconOnly`: a list of people to add shows +, as the page's own Add friend. */
 		icon?: 'friends' | 'add';
+		/** What the server says of them, for what else is offered beside it; unset while it asks. */
+		seat?: SeatFriendState;
 	}
 
-	let { open, target, known, iconOnly = false, icon = 'friends' }: Props = $props();
+	let {
+		open,
+		target,
+		known,
+		iconOnly = false,
+		icon = 'friends',
+		seat = $bindable()
+	}: Props = $props();
 
-	let seat = $state<SeatFriendState>();
 	let busy = $state(false);
 	let naming = $state(false);
 	const signedIn = $derived(account.status === 'signed-in');

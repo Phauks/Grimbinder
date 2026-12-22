@@ -217,6 +217,10 @@ export const account = {
 	'account.admin.removeUsernameTitle': 'Remove this username?',
 	'account.admin.removeUsernameText':
 		'{username} is freed for anyone to take. The account keeps everything else.',
+	'account.admin.clearProfile': 'Clear profile',
+	'account.admin.clearProfileTitle': 'Clear this profile?',
+	'account.admin.clearProfileText':
+		"This removes the picture, pronouns, tag-line and details of {email} from their profile and their devices. The account keeps everything else. This can't be undone.",
 	'account.admin.delete': 'Delete account',
 	'account.admin.deleteTitle': 'Delete this account?',
 	'account.admin.deleteText':
