@@ -190,7 +190,7 @@ export interface PullChanges {
 	close: Pull[];
 	/**
 	 * Pictures of a camera that `add` has in the other size: closed only by the next sync, once
-	 * the new one is there, so the face never goes black in between.
+	 * the new one is there, so the face never goes missing in between.
 	 */
 	replaced: Pull[];
 }

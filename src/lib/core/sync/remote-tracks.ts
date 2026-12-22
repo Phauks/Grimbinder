@@ -1,7 +1,7 @@
 /**
  * What a phone shows of the tracks arriving in a call. A face going big or small arrives as a
  * new track beside the old one (room-voice-pulls.ts CAMERA), so the old picture stays until the
- * new one plays: no black face in between.
+ * new one arrives, rather than the face going missing in between.
  */
 import type { MediaKind } from './room-voice.ts';
 
