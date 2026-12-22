@@ -1,14 +1,22 @@
 import {
+	CONTENT_FIELDS,
+	contentCharacter,
 	fileKind,
+	gameCards,
 	parseModeOrRule,
+	scriptsWithout,
 	setAt,
 	splitIssue,
+	type ContentField,
 	type GameFile,
 	type GameMode,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { CharacterId, GameData } from '#lib/core/data/index.ts';
+import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
+import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
+import type { Json } from '#lib/core/data/validate.ts';
 import { fileContext, runFileTests, type TestedFile } from '#lib/core/item-tests/file-tests.ts';
 import { flowPartOf } from '#lib/core/item-tests/flow-parts.ts';
 import {
@@ -38,6 +46,9 @@ export const BASE_GAMES: readonly BaseGame[] = ALL_RULESETS.map((r) => ({
 
 /** The Game drop-down's option for a game of one's own. */
 export const NEW_GAME = 'new-game';
+
+/** The id the game being designed goes by while it is on the designer. */
+const OWN_RULESET = 'designed-game';
 
 const objectOf = (v: unknown): Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -97,6 +108,39 @@ export class Designer {
 	/** The setup parts the file sets. */
 	readonly setupParts = $derived(objectOf(this.file.setup));
 
+	/** What a game of its own holds: its characters' entries, its scripts and its cards. */
+	readonly characters = $derived(this.list('characters'));
+	readonly scripts = $derived(
+		this.list('scripts').map((s) => ({
+			id: String(s.id ?? ''),
+			name: String(s.name ?? ''),
+			...(typeof s.author === 'string' ? { author: s.author } : {}),
+			characters: Array.isArray(s.characters) ? (s.characters as CharacterId[]) : []
+		}))
+	);
+	readonly cards = $derived(gameCards(this.file));
+	/** The game's characters as the app shows them. */
+	readonly cast = $derived(this.characters.map(contentCharacter));
+	/** The game's character types, once the file has them; none in a mode or rule. */
+	private readonly partsText = $derived(
+		this.kind === 'game' ? JSON.stringify(this.gameParts) : undefined
+	);
+	/** The game of its own as a ruleset, for its words and types, while it has its main parts. */
+	readonly ownRuleset = $derived.by((): Ruleset | undefined => {
+		if (this.partsText === undefined) return undefined;
+		const parts = partsAsPlayed(JSON.parse(this.partsText) as Record<string, unknown>, undefined);
+		if (!parts.terms || !parts.types || !parts.alignments) return undefined;
+		return {
+			id: OWN_RULESET,
+			name: this.name,
+			version: 1,
+			source: '',
+			categories: [],
+			...(parts as GameParts)
+		};
+	});
+	readonly types = $derived<readonly TypeRule[]>(this.ownRuleset?.types ?? []);
+
 	/** The file's tests (M100), as written; none when it has no tests file. */
 	readonly testsJson = $derived(this.draft.tests);
 	readonly testsParsed = $derived(
@@ -134,6 +178,46 @@ export class Designer {
 		modeDraft.setFile(setAt(this.file, path, value) as Record<string, unknown>);
 	}
 
+	/** The objects in one of the file's lists of contents. */
+	private list(field: ContentField): Record<string, unknown>[] {
+		const list = this.kind === 'game' ? this.file[field] : undefined;
+		return Array.isArray(list) ? list.map(objectOf) : [];
+	}
+
+	/** One of the lists of contents, left out of the file when empty. */
+	setContents(field: ContentField, list: readonly unknown[]) {
+		this.set([field], list.length ? list : undefined);
+	}
+
+	/** Adds a character, or changes the one with its id (`was`, when the id changed too). */
+	putCharacter(entry: Json, was = entry.id) {
+		const at = this.characters.findIndex((c) => c.id === was);
+		const others = this.characters.filter((c, i) => i === at || c.id !== entry.id);
+		this.setContents(
+			'characters',
+			at < 0 ? [...others, entry] : others.map((c) => (c.id === was ? entry : c))
+		);
+		if (was === entry.id) return;
+		this.setContents(
+			'scripts',
+			this.scripts.map((s) => ({
+				...s,
+				characters: s.characters
+					.map((id) => (id === was ? (entry.id as CharacterId) : id))
+					.filter((id, i, all) => all.indexOf(id) === i)
+			}))
+		);
+	}
+
+	/** Takes a character out of the game and its scripts. */
+	removeCharacter(id: CharacterId) {
+		this.setContents(
+			'characters',
+			this.characters.filter((c) => c.id !== id)
+		);
+		this.setContents('scripts', scriptsWithout(this.scripts, id));
+	}
+
 	/** Writes the file for a game the app plays, or as a game of its own. */
 	chooseGame(id: string) {
 		let next: Record<string, unknown> = { ...this.file };
@@ -144,6 +228,8 @@ export class Designer {
 			const game = BASE_GAMES.find((g) => g.id === id);
 			if (!game) return;
 			delete next.version;
+			// Only a game of its own holds characters, scripts and cards.
+			for (const field of CONTENT_FIELDS) delete next[field];
 			next.games = [{ id: game.id, version: game.version }];
 		}
 		modeDraft.setFile(next);

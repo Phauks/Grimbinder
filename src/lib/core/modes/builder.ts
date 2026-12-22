@@ -13,6 +13,7 @@ import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
 
@@ -60,6 +61,10 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'object',
 	// Each game's id and the version of its rules (`games.ts`); a new file starts with one.
 	'list of games',
+	// What a game holds, each with a section of its own in the Game designer (`game-contents.ts`).
+	'list of characters',
+	'list of scripts',
+	'list of info tokens',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',
@@ -80,9 +85,16 @@ export function knownType(type: string): boolean {
 
 /**
  * Top-level fields the builder fills in itself, or shows as parts of their own: the format,
- * revision, setup and the game's parts.
+ * revision, setup, the game's parts and what the game holds.
  */
-const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup', 'game']);
+const AUTOMATIC: ReadonlySet<string> = new Set([
+	'kind',
+	'format',
+	'revision',
+	'setup',
+	'game',
+	...CONTENT_FIELDS
+]);
 
 /** The file's own fields (id, name, sources and the rest), as the guide lists them. */
 export function topFields(): GuideField[] {
