@@ -9,6 +9,8 @@ import { addPlayers, createGame, pickOption } from './new-game.ts';
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
 
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
+
 interface Saved {
 	round: { spy: number; place: string; roles: (string | null)[]; asking: number };
 }
@@ -54,20 +56,24 @@ test('the clock runs, whoever answered asks next, and a carried accusation catch
 	const asker = PLAYERS[round.asking];
 	await expect(page.getByTestId('spyfall-asking')).toHaveText(asker);
 	const answerer = PLAYERS.find((p) => p !== asker)!;
-	await page.getByRole('button', { name: answerer, exact: true }).tap();
+	await seat(page, PLAYERS.indexOf(answerer)).tap();
 	await expect(page.getByTestId('spyfall-asking')).toHaveText(answerer);
 	// They may not ask straight back.
-	await expect(page.getByRole('button', { name: asker, exact: true })).toHaveCount(0);
+	await expect(seat(page, round.asking)).toBeDisabled();
+	await expect(seat(page, PLAYERS.indexOf(answerer))).toContainText('Asking');
 
 	await page.getByRole('button', { name: 'Accuse' }).tap();
 	const spy = PLAYERS[round.spy];
 	const accuser = PLAYERS.find((p) => p !== spy)!;
-	await pickOption(page, page.getByTestId('spyfall-accuser'), accuser);
-	await pickOption(page, page.getByTestId('spyfall-accused'), spy);
+	await seat(page, PLAYERS.indexOf(accuser)).tap();
+	await expect(page.getByText(`Tap who ${accuser} accuses.`)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled();
+	await seat(page, round.spy).tap();
 	await page.getByRole('button', { name: 'Yes', exact: true }).tap();
 	await expect(page.getByTestId('spyfall-outcome')).toHaveText(
 		`${spy} was the Spy, and was caught.`
 	);
+	await page.getByRole('tab', { name: 'Points', exact: true }).tap();
 	const totals = page.getByTestId('spyfall-points').locator('.total');
 	await expect(totals).toHaveText(
 		PLAYERS.map((p) => (p === spy ? '0' : p === accuser ? '2' : '1'))
@@ -91,8 +97,9 @@ test('when time runs out each player may accuse in turn; with none carried the S
 	await expect(page.getByText('Time is up.')).toBeVisible();
 	for (let turn = 0; turn < PLAYERS.length; turn++) {
 		const who = PLAYERS[(round.asking + turn) % PLAYERS.length];
-		await expect(page.getByText(`${who}, accuse someone, or no one.`)).toBeVisible();
-		await pickOption(page, page.getByTestId('spyfall-accused'), 'No one, the vote tied');
+		await expect(
+			page.getByText(`${who}, accuse someone, or no one.`, { exact: false })
+		).toBeVisible();
 		await page.getByRole('button', { name: 'No one, pass it on' }).tap();
 	}
 	await expect(page.getByTestId('spyfall-outcome')).toHaveText(
@@ -110,4 +117,15 @@ test('the Spy names the place and scores 4', async ({ page }) => {
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	await expect(page.getByTestId('spyfall')).toHaveAttribute('data-phase', 'deal');
+});
+
+test('every place is in sight during the questions: under the ring, or a view beside it', async ({
+	page
+}) => {
+	await startAndDeal(page);
+	const places = page.getByTestId('spyfall-places');
+	const view = page.getByRole('tab', { name: 'Places', exact: true });
+	if (await view.isVisible()) await view.tap();
+	await expect(places).toBeVisible();
+	await expect(places.locator('li')).not.toHaveCount(0);
 });

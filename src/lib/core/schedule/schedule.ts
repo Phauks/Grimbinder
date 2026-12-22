@@ -237,7 +237,10 @@ export interface ScheduleList {
 /** What changing a game answers. */
 export type ScheduleChange =
 	| { ok: true; id: string }
-	| { ok: false; reason: 'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' };
+	| {
+			ok: false;
+			reason: 'invalid' | 'limit' | 'full' | 'not-found' | 'taken' | 'not-member' | 'age';
+	  };
 
 /** The draft of a game for its edit form. */
 export function draftOf(view: ScheduleView): ScheduleDraft {

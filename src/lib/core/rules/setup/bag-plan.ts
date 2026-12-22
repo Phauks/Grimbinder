@@ -40,7 +40,7 @@ import {
 	replacementReminder,
 	type AnyDuplicates
 } from './bag-characters.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { dealtRange, joinsBeyondTable, joinsGame, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -132,7 +132,7 @@ export function standInKind(
 }
 
 /** Whether `type` is a rule of the game (Clocktower's Fabled and Loric), never dealt (`typeRole`). */
-export function isRuleCharacter(type: CharacterType, ruleset: Ruleset = BOTC): boolean {
+export function isRuleCharacter(type: CharacterType, ruleset: Ruleset = MAIN_GAME): boolean {
 	return typeRole(ruleset, type) === 'rule';
 }
 
@@ -318,7 +318,7 @@ export function analyseSelection(input: SelectionAnalysisInput): SetupAnalysis {
 export function travellerRange(
 	players: number,
 	inBag = 0,
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): { min: number; max: number } {
 	const min = joinsBeyondTable(ruleset) ? Math.max(0, players - dealtRange(ruleset).max) : 0;
 	return { min, max: Math.max(min, inBag) };
