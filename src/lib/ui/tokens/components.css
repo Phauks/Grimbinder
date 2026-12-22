@@ -141,6 +141,8 @@
 	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
+	/* Over the seats outside the private talk this device is in. */
+	--call-outside: color-mix(in srgb, var(--surface) 60%, transparent);
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */

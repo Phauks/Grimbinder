@@ -40,7 +40,7 @@ import {
 	partyHostMessage,
 	setLook,
 	playerView,
-	publish,
+	publishTable,
 	receiveFeedback,
 	reopenGame,
 	roleSeen,
@@ -482,7 +482,7 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'publish':
 				if (typeof message.gameId !== 'string' || !Array.isArray(message.state?.seats)) return;
 				if (room.gameId !== message.gameId) await restartStorytellers(this.ctx);
-				room = publish(room, message.gameId, message.state, presentMembers(this.ctx));
+				room = publishTable(room, message, presentMembers(this.ctx));
 				await dropReveal(this.ctx, room);
 				this.sendToHistory(
 					await notePublished(

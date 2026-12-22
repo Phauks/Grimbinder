@@ -1,7 +1,9 @@
 <script lang="ts">
-	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
+	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import CallMarks from './moderation/CallMarks.svelte';
+	import TalkMark from './talks/TalkMark.svelte';
+	import { talkOfOther } from './talks/talk-now.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 
 	/**
@@ -24,15 +26,31 @@
 	const gameCall = gameCallOf();
 	const face = $derived(gameCall?.onSeats.get(seatId));
 	const speaking = $derived(face ? (gameCall?.call?.speaking.includes(face.id) ?? false) : false);
-	const held = $derived(
-		face && gameCall?.call ? heldOf(gameCall.call.moderation, face.id) : undefined
+	const marks = $derived(
+		face && gameCall?.call ? marksOf(gameCall.call.moderation, face.id) : undefined
 	);
-	const muted = $derived(held?.muted ?? false);
-	const cameraOff = $derived(held?.cameraOff ?? false);
+	const muted = $derived(marks?.muted ?? false);
+	const cameraOff = $derived(marks?.cameraOff ?? false);
 	const big = $derived(
 		callSettings.current.size === 'big' && !!face && !!(face.video || face.picture)
 	);
 	const shape = $derived(callSettings.current.shape);
+	/** Who sits here, in the call. */
+	const who = $derived(
+		gameCall?.call && Object.entries(gameCall.call.seats).find(([, seat]) => seat === seatId)?.[0]
+	);
+	/** On a player's grim in a private talk, everyone not in it is dimmed. */
+	const outside = $derived(
+		!!gameCall?.player &&
+			!!gameCall.privateTalk &&
+			(!who || (who !== gameCall.call?.you && !gameCall.privateTalk.others.includes(who)))
+	);
+	/** Who the player here talks privately with, where the table may see it (never the board's own). */
+	const apart = $derived(
+		gameCall?.player && !gameCall.privateTalk
+			? talkOfOther(gameCall.call?.view, who)?.people.filter((id) => id !== who)
+			: undefined
+	);
 	let ratio = $state(4 / 3);
 	function measure(event: Event) {
 		const video = event.currentTarget as HTMLVideoElement;
@@ -75,8 +93,17 @@
 		{/if}
 		{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
 	</span>{/if}
+{#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
+{#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
 
 <style>
+	.outside {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: var(--call-outside);
+		pointer-events: none;
+	}
 	.seat-camera {
 		position: absolute;
 		inset-inline-start: -6%;
@@ -136,9 +163,12 @@
 	}
 	.marks {
 		position: absolute;
-		inset-inline-end: -10%;
-		inset-block-end: -10%;
+		inset-inline-end: 2%;
+		inset-block-end: 4%;
 		display: flex;
+		padding: calc(0.2 * var(--u));
+		border-radius: var(--radius-full);
+		background: var(--surface);
 		font-size: 0.75rem;
 	}
 	/* A square or the camera's rectangle: soft corners, the talking frame with them. */
