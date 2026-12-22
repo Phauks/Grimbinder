@@ -24,7 +24,7 @@ async function press(target: Locator) {
 	else await target.click();
 }
 
-/** The pane's views, each under its subject (Trevor, 2026-11-18: nav with a sub-nav). */
+/** The pane's views, each under the subject a phone's bar names (Trevor, 2026-11-18). */
 const SUBJECTS = {
 	Day: 'Game',
 	Night: 'Game',
@@ -41,7 +41,7 @@ const SUBJECTS = {
 export type PaneTab = keyof typeof SUBJECTS;
 
 /**
- * Taps a tab in one of the pane's rails, unless it is chosen already; from the rail's own
+ * Taps a tab in the pane's rail or a phone's rows, unless it is chosen already; from a row's own
  * "More tabs" when the pane is too narrow for it.
  */
 async function choose(pane: Locator, rail: string, name: string) {
@@ -58,8 +58,9 @@ async function choose(pane: Locator, rail: string, name: string) {
 }
 
 /**
- * Opens the pane at a view: its subject in the subjects' rail (on a phone, the bar along the
- * bottom), then the view in the subject's own rail. Beside the board the pane always shows.
+ * Opens the pane at a view. Beside the board the pane always shows and its rail holds every
+ * view, one tap each (Trevor, 2026-12-22, "A: one side rail"); on a phone, its subject in the
+ * bar along the bottom, then the view in the subject's own row.
  */
 export async function openPane(page: Page, tab?: PaneTab) {
 	const pane = storytellerPane(page);
@@ -70,10 +71,17 @@ export async function openPane(page: Page, tab?: PaneTab) {
 	if (await bar.isVisible()) {
 		if (subject) await choose(bar, 'Game', subject);
 		else if (!(await pane.isVisible())) await choose(bar, 'Game', 'Game');
-	} else if (subject) await choose(pane, 'Game', subject);
-	await expect(pane).toBeVisible();
-	if (tab && subject) await choose(pane, `${subject} views`, tab);
+		await expect(pane).toBeVisible();
+		if (tab && subject) await choose(pane, `${subject} views`, tab);
+	} else if (tab) await choose(pane, 'Game', tab);
 	return pane;
+}
+
+/** The pane's tab for a view that shows: the rail's beside the board, its subject's row's on a phone. */
+export function paneTab(page: Page, tab: PaneTab): Locator {
+	return storytellerPane(page)
+		.getByRole('tablist', { name: new RegExp(`^(Game|${SUBJECTS[tab]} views)$`) })
+		.getByRole('tab', { name: new RegExp(`^${tab}`) });
 }
 
 /** Back to the board: a phone's Grim tab, as a phone user does; beside the board the pane stays. */

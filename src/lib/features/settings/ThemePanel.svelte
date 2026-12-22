@@ -33,7 +33,7 @@
 </div>
 
 {#snippet band(key: string, title: string, body: Snippet)}
-	<Collapsible {title} storageKey={key} group="theme-panel" band="fill" level={3}>
+	<Collapsible {title} storageKey={key} group="theme-panel" level={3}>
 		<div class="rows">{@render body()}</div>
 	</Collapsible>
 {/snippet}

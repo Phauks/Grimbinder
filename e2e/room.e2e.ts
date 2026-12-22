@@ -1610,12 +1610,16 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// to change, and leaves out the Storyteller's own parts: no Players, Night, Seats or Sounds.
 	const pane = await openPane(viewer, 'Bluffs');
 	// On a phone the subjects are the bar's, after Grim.
+	const phone = await paneIsSheet(viewer);
 	await expect(
 		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
-	).toHaveText((await paneIsSheet(viewer)) ? ['Grim', 'Game', 'More'] : ['Game', 'More']);
-	await expect(
-		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
-	).toHaveText(['Day', 'Bluffs', 'History']);
+	).toHaveText(
+		phone ? ['Grim', 'Game', 'More'] : ['Day', 'Bluffs', 'Script', 'History', 'Theme', 'Session']
+	);
+	if (phone)
+		await expect(
+			pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
+		).toHaveText(['Day', 'Bluffs', 'Script', 'History']);
 	const bluffs = pane.getByTestId('pane-bluffs');
 	await expect(bluffs.getByTestId('bluff-set').first()).toBeVisible();
 	await expect(bluffs.getByRole('button', { name: /^Choose|^Show|^Clear|^Add a set/ })).toHaveCount(
@@ -1624,9 +1628,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	await openPane(viewer, 'History');
 	await expect(pane.getByTestId('history')).toBeVisible();
 	await openPane(viewer, 'Session');
-	await expect(
-		pane.getByRole('tablist', { name: 'More views', exact: true }).getByRole('tab')
-	).toHaveText(['Theme', 'Session']);
+	if (phone)
+		await expect(
+			pane.getByRole('tablist', { name: 'More views', exact: true }).getByRole('tab')
+		).toHaveText(['Theme', 'Session']);
 	await expect(pane.getByRole('button', { name: 'End game' })).toHaveCount(0);
 	await closePane(viewer);
 	const timer = viewer.getByTestId('day-timer');

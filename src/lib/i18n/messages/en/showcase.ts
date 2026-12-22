@@ -18,6 +18,8 @@ export const showcase = {
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.bluffs': 'Demon bluffs',
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
+	'showcase.script': 'Script',
+	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',

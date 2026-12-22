@@ -55,7 +55,6 @@
 <Collapsible
 	title={t('room.town.title')}
 	storageKey="players-towns"
-	band="fill"
 	pinned={false}
 	count={towns.length}
 >

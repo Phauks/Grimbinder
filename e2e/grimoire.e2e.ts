@@ -20,6 +20,7 @@ import {
 	closeStep,
 	paneBar,
 	paneIsSheet,
+	paneTab,
 	openPane,
 	openPlayers,
 	storytellerPane,
@@ -5518,11 +5519,10 @@ test(
 		);
 		await expect(demonInfo.getByRole('button', { name: 'Choose bluffs' })).toHaveCount(0);
 		await closePane(page);
-		// The pane's Game has no Bluffs view.
-		const pane = await openPane(page, 'Day');
-		await expect(
-			pane.getByRole('tablist', { name: 'Game views' }).getByRole('tab', { name: 'Bluffs' })
-		).toHaveCount(0);
+		// The pane has no Bluffs view.
+		await openPane(page, 'Day');
+		await expect(paneTab(page, 'Day')).toBeVisible();
+		await expect(paneTab(page, 'Bluffs')).toHaveCount(0);
 	}
 );
 
@@ -5916,20 +5916,24 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	// On a phone the subjects are the bar's along the bottom, after Grim.
-	const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
-	await expect(subjects).toHaveText([
-		...((await paneIsSheet(page)) ? ['Grim'] : []),
-		'Game',
-		/^Players/,
-		'More'
-	]);
-	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
-	await openPane(page, 'Notes');
-	await expect(tabs('Players views')).toHaveText([/^Players/, /^Chat/, 'Notes']);
-	await openPane(page, 'Seats');
-	// More's views fit across the pane, with no "More tabs" ⋯.
-	await expect(tabs('More views')).toHaveText(['Seats', 'Sounds', 'Theme', 'Session']);
+	const game = ['Day', 'Night', 'Bluffs', 'History'];
+	const players = [/^\s*Players/, /^\s*Chat/, 'Notes'];
+	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
+	if (await paneIsSheet(page)) {
+		// On a phone the subjects are the bar's along the bottom, after Grim.
+		const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
+		await expect(subjects).toHaveText(['Grim', 'Game', /^Players/, 'More']);
+		await expect(tabs('Game views')).toHaveText(game);
+		await openPane(page, 'Notes');
+		await expect(tabs('Players views')).toHaveText(players);
+		await openPane(page, 'Seats');
+		await expect(tabs('More views')).toHaveText(more);
+	} else {
+		// Beside the board one rail has them all (Trevor, 2026-12-22, "A: one side rail").
+		await expect(tabs('Game')).toHaveText([...game, ...players, ...more]);
+		await openPane(page, 'Seats');
+	}
+	// They fit across the pane, with no "More tabs" ⋯.
 	await expect(pane.getByRole('button', { name: 'More tabs' })).toHaveCount(0);
 	// Arranging seats, Lock seating (plan J38) and Count off (J40) are one Seating mode
 	// (Trevor, 2026-10-31). Travellers choose (L102) comes with Add seat.

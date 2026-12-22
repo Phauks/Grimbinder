@@ -59,6 +59,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'bluffs' }
 			},
 			{
+				id: 'script',
+				icon: 'script',
+				title: 'showcase.script',
+				line: 'showcase.scriptLine',
+				target: { demo: 'day', view: 'script' }
+			},
+			{
 				id: 'players',
 				icon: 'players',
 				title: 'showcase.players',
