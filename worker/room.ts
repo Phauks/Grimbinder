@@ -213,6 +213,9 @@ export class Room extends DurableObject<RoomEnv> {
 		ended: number,
 		room: RoomState
 	): Promise<void> {
+		// Pull-close retries belong to a live room. Once shutdown starts, the room is being
+		// discarded; do not let an obsolete pull retry keep its alarm ahead of adapter cleanup.
+		await this.ctx.storage.delete(['voice-pull-retry-at', 'voice-pull-retry-attempts']);
 		await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
 		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
 		if (retryAt !== undefined) {
