@@ -74,7 +74,7 @@ const PICTURES = [
 	{ rid: LAYERS.small, width: 240, height: 180, maxBitrate: 100_000, fps: 12 }
 ] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
-const VOICE_BITRATE = 24_000;
+const VOICE_BITRATE = 20_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
 
