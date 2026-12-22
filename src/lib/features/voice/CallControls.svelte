@@ -105,7 +105,7 @@
 			type="button"
 			class="in-bar"
 			aria-label={name}
-			aria-description={waiting}
+			title={waiting ?? name}
 			data-off={off || undefined}
 			data-live={live || undefined}
 			data-testid={testid}
@@ -122,7 +122,7 @@
 				outlined
 				{icon}
 				label={name}
-				aria-description={waiting}
+				title={waiting ?? name}
 				data-testid={testid}
 				onclick={press}
 				{...state}

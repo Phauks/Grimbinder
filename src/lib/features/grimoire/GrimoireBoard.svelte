@@ -794,7 +794,6 @@
 				{grimoire}
 				{watching}
 				{seatArr}
-				beside={!!paneAt}
 				placing={placing.active}
 				onCancelPlacing={() => placing.cancel()}
 				{onAddSeat}

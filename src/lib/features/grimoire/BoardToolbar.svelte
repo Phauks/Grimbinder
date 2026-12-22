@@ -6,6 +6,7 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
@@ -53,8 +54,6 @@
 		 * whole timer in the board's corner instead (Trevor, 2026-11-19).
 		 */
 		timer?: Snippet;
-		/** The pane is beside the board, so there is no bottom bar to hold your call controls. */
-		beside?: boolean;
 	}
 
 	let {
@@ -70,8 +69,7 @@
 		onScript,
 		onShare,
 		lead,
-		timer,
-		beside = false
+		timer
 	}: Props = $props();
 	const gameCall = gameCallOf();
 	let viewerShareOpen = $state(false);
@@ -148,7 +146,7 @@
 		<!-- Where the call's faces show (online play), while this board hosts a room. -->
 		{#if !watching && gameCall?.call}
 			<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22). -->
-			{#if beside && gameCall.call.on}<CallControls call={gameCall.call} />{/if}
+			{#if sidePane.beside && gameCall.call.on}<CallControls call={gameCall.call} />{/if}
 			<CameraViewMenu />
 		{/if}
 		{#if !watching}<Button
