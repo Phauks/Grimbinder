@@ -15,6 +15,7 @@
 	import AboutRows from '#lib/features/modes/AboutRows.svelte';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { MIN_PLAYERS } from '#lib/core/engine/index.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
 	import { gameStore } from '#lib/features/game/game-store.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -96,8 +97,21 @@
 		 * (Trevor, 2026-11-01); without it, Room vote is its own screen, /vote.
 		 */
 		onRoomVote?: () => void;
+		/** Chosen in the Room (features/lobby), over the people in it. */
+		gathered?: {
+			/** The people to seat, in order; none keeps the last game's seats. */
+			names: (appRuns: boolean) => string[] | undefined;
+			/** Everyone here has their own device. */
+			devices: boolean;
+			/**
+			 * Whether the game can start with `runs` running it. One a person runs needs this device
+			 * to be the Storyteller's (Trevor, 2026-12-22: Clocktower "could not be run by an
+			 * automatic storyteller"): the Room asks, then calls `go`.
+			 */
+			ready: (runs: 'storyteller' | 'app', go: () => void) => boolean;
+		};
 	}
-	let { compact = false, onRoomVote }: Props = $props();
+	let { compact = false, onRoomVote, gathered }: Props = $props();
 
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
@@ -381,6 +395,11 @@
 			if (next && !seatsKept) setNextGame(withoutNames(next));
 			return undefined;
 		}
+		const here = gathered?.names(host === 'app');
+		if (here?.length) {
+			setNextGame({ drop: false, names: here, at: Date.now() });
+			return Math.max(MIN_PLAYERS, here.length);
+		}
 		if (!seatsKept || !lastSeats) return undefined;
 		setNextGame(lastSeats);
 		return lastSeats.names.length;
@@ -424,6 +443,15 @@
 		} finally {
 			starting = false;
 		}
+	}
+
+	/** Create game, standard or a mode's: whether it may start now with `count` players. */
+	function mayStart(count: number, go: () => void): boolean {
+		if (gathered && host !== 'local' && !gathered.ready(host, go)) return false;
+		if (publicSection && !publicSection.start(count)) return false;
+		// A mode's game takes the people in the Room too; a standard one does as it starts.
+		if (gathered && modeId !== STANDARD.id) carrySeats();
+		return true;
 	}
 
 	async function start(
@@ -619,7 +647,7 @@
 		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
 		     to [play], not the details yet"). -->
 		{@render cards()}
-		<TableGameCreate game={table} keepSeats={seatsKept} />
+		<TableGameCreate game={table} keepSeats={seatsKept} ownDevices={gathered?.devices} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -631,7 +659,7 @@
 			bind:ruleIds
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			{ownGame}
-			beforeStart={(count) => publicSection?.start(count) ?? true}
+			beforeStart={mayStart}
 			{room}
 			onimported={imported}
 		>

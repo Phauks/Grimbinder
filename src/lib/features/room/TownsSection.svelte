@@ -48,7 +48,7 @@
 	}
 
 	function rename(): void {
-		if (renaming) host.renameTown(renaming.id, renameText);
+		if (renaming) host.send({ type: 'rename-town', id: renaming.id, name: renameText });
 		renaming = undefined;
 	}
 </script>
@@ -148,7 +148,7 @@
 	title={removing ? t('room.town.removeTitle', { name: nameOf(removing) }) : ''}
 	description={t('room.town.removeBody')}
 	danger
-	onConfirm={() => removing && host.removeTown(removing.id)}
+	onConfirm={() => removing && host.send({ type: 'remove-town', id: removing.id })}
 />
 
 <style>

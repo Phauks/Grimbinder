@@ -74,6 +74,8 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { sheetTheme } from '#lib/ui/themes/sheet-backgrounds.ts';
+	import { roomHref } from '#lib/features/room/party-route.ts';
+	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
@@ -336,6 +338,12 @@
 			if (startedLocal && !keptLocalTown(visit.key)) saveLocalTown(visit.key, startingTown());
 		});
 	});
+
+	/** The Room everyone gathers in again once the game is over. */
+	function toRoom() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomHref resolves it
+		if (callRoom) void goto(roomHref(callRoom.code));
+	}
 
 	/**
 	 * Leaving a game, not just a script: a room's, or a players-only town with seats, as Join
@@ -608,6 +616,10 @@
 				icon="reset"
 				data-testid="local-new-game"
 				onclick={() => (newGameOpen = true)}>{t('player.local.newGame')}</Button
+			>{/if}
+		<!-- The game is over and people gather in the Room for the next one. -->
+		{#if callRoom?.view?.lobby?.open}<Button icon="room" onclick={() => leaveWithoutAsking(toRoom)}
+				>{t('room.lobby.title')}</Button
 			>{/if}
 		<Button data-testid="leave-game" onclick={() => void goto(resolve('/'))}
 			>{t('player.leaveGame')}</Button

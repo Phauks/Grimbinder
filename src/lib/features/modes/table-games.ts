@@ -14,6 +14,7 @@ import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { electionFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
+import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 
@@ -55,6 +56,11 @@ export interface TableGame {
 	 * Delete game do. Its store loads only when this runs, so listing the games loads none.
 	 */
 	clear?(): Promise<void>;
+	/**
+	 * Sets it to be played on each player's own device, as a game chosen in the Room with people
+	 * in it is; none for a game with one way to play.
+	 */
+	onOwnDevices?(): Promise<void>;
 	/** The names it last started with, for New game's Keep seats; loads its store, as `clear`. */
 	seats?(): Promise<KeptSeats>;
 }
@@ -115,7 +121,9 @@ function election(id: string, screen: () => string): TableGame {
 		deaths: true,
 		screen,
 		clear: async () => (await store()).clear(),
-		seats: store
+		seats: store,
+		onOwnDevices: async () =>
+			(await import('#lib/features/elections/play-on.svelte.ts')).playOn.set('own')
 	};
 }
 
@@ -130,6 +138,10 @@ function stored<K extends string>(
 	};
 }
 
+/** Sets a game to each player's own device (one-night/played-on.svelte.ts). */
+const ownDevices = (game: PlayedOnGame) => async () =>
+	(await import('#lib/features/one-night/played-on.svelte.ts')).playedOn.set(game, 'devices');
+
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
 	make({
@@ -141,7 +153,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['imposter', 'history.team.imposter', 'evil']
 		],
 		screen: () => resolve('/imposter'),
-		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter')
+		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter'),
+		onOwnDevices: ownDevices('imposter')
 	}),
 	make({
 		id: 'undercover',
@@ -155,7 +168,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		rounds: true,
 		deaths: true,
 		screen: () => resolve('/undercover'),
-		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover')
+		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover'),
+		onOwnDevices: ownDevices('undercover')
 	}),
 	make({
 		id: 'spyfall',
@@ -166,7 +180,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['spy', 'history.team.spy', 'evil']
 		],
 		screen: () => resolve('/spyfall'),
-		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall')
+		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall'),
+		onOwnDevices: ownDevices('spyfall')
 	}),
 	make({
 		id: 'insider',
@@ -178,7 +193,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		nobody: true,
 		screen: () => resolve('/insider'),
-		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider')
+		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider'),
+		onOwnDevices: ownDevices('insider')
 	}),
 	make({
 		id: 'werewords',
@@ -189,7 +205,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['werewolves', 'history.team.werewolves', 'evil']
 		],
 		screen: () => resolve('/werewords'),
-		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords')
+		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords'),
+		onOwnDevices: ownDevices('werewords')
 	}),
 	make({
 		id: 'fake-artist',
@@ -200,7 +217,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['fake', 'history.team.fake', 'evil']
 		],
 		screen: () => resolve('/fake-artist'),
-		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist')
+		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist'),
+		onOwnDevices: ownDevices('fake-artist')
 	}),
 	make({
 		id: 'heads-up',
@@ -209,7 +227,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		// Everyone plays for themselves, so there is one team and no side to win.
 		teams: [['players', 'history.team.players']],
 		screen: () => resolve('/heads-up'),
-		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp')
+		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp'),
+		onOwnDevices: ownDevices('heads-up')
 	}),
 	make({
 		id: 'sounds-fishy',
@@ -217,7 +236,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		name: 'word-games.sounds-fishy',
 		teams: [['players', 'history.team.players']],
 		screen: () => resolve('/sounds-fishy'),
-		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy')
+		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy'),
+		onOwnDevices: ownDevices('sounds-fishy')
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
@@ -233,7 +253,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		deaths: true,
 		nobody: true,
 		screen: () => resolve('/one-night'),
-		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
+		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight'),
+		onOwnDevices: ownDevices('one-night')
 	}),
 	make({
 		id: 'cheese-thief',
@@ -245,7 +266,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['fallmouse', 'history.team.fallMouse']
 		],
 		screen: () => resolve('/cheese-thief'),
-		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
+		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief'),
+		onOwnDevices: ownDevices('cheese-thief')
 	}),
 	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
 	make({
