@@ -9,8 +9,9 @@
 	import ModePane from './ModePane.svelte';
 
 	/**
-	 * The pane for a Library item kept in its own store: a game mode or special rule, an art pack,
-	 * an achievements set, a laurel, an info token set or a collection, whichever `itemKey` names.
+	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
+	 * pack, an achievements set, a laurel, an info token set or a collection, whichever `itemKey`
+	 * names.
 	 */
 	interface Props {
 		open?: boolean;

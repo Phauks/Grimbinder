@@ -17,7 +17,7 @@ import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
 export { achievementsAt, artAt, bundleAt, cardSetAt, laurelAt, modeAt };
 
-/** Whether `key` names a mode, rule, art pack, achievements set, laurel, info token set or collection here. */
+/** Whether `key` names an item one of these stores holds here. */
 export const storeItemAt = (key: string | undefined): boolean =>
 	!!(
 		modeAt(key) ||
@@ -29,8 +29,8 @@ export const storeItemAt = (key: string | undefined): boolean =>
 	);
 
 /**
- * The game modes, special rules, art packs, achievements sets, laurels, info token sets and
- * collections on this device, as Library items.
+ * The games, game modes, special rules, art packs, achievements sets, laurels, info token sets
+ * and collections on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
