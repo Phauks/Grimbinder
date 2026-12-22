@@ -7,6 +7,9 @@ import {
 	testContext
 } from '#lib/core/model/fixtures.test-support.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
+import { loadScript } from '#lib/core/data/script.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import type { ReminderId } from '#lib/core/model/types.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import { placeableSetupReminders, setupReminders } from './setup-reminders.ts';
 import {
@@ -369,6 +372,39 @@ describe('travellerRange', () => {
 	it('allows up to the rule’s Travellers in the bag', () => {
 		expect(travellerRange(8, 2)).toEqual({ min: 0, max: 2 });
 		expect(travellerRange(18, 2)).toEqual({ min: 3, max: 3 });
+	});
+});
+
+// The holder also has a dealt role (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
+// The Charm), so the character is on no seat and its token comes from what the bag noted.
+describe('a character picked and never dealt that has its own setup token', () => {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
+	const { script: werewolf } = loadScript(collectionScripts(collection)[0].json, data);
+	const characters = new Map(werewolf!.characters.map((c) => [c.id, c]));
+	const bag = planBag({
+		selection: pick('werewolf', 'seer', 'villager', 'charm'),
+		scriptCharacters: werewolf!.characters,
+		lookup: (id) => characters.get(id)
+	});
+	const { session, seats } = newGame(3);
+	const game = {
+		...session.game,
+		bag: { tiles: {}, order: [], includeTravellers: false, unseated: bag.unseated }
+	};
+
+	it('is offered to any player once', () => {
+		expect(bag.unseated).toEqual([{ characterId: 'charm', label: 'Charm' }]);
+		const offered = setupReminders(game, characters).filter((r) => r.characterId === 'charm');
+		expect(offered).toMatchObject([{ label: 'Charm', candidates: seats }]);
+	});
+
+	it('is not offered again once a player holds it', () => {
+		const held = structuredClone(game);
+		held.seats[seats[1]].reminders.push({
+			reminderId: 'r1' as ReminderId,
+			...bag.unseated[0]
+		});
+		expect(setupReminders(held, characters).filter((r) => r.characterId === 'charm')).toEqual([]);
 	});
 });
 
