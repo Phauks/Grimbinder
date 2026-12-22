@@ -1,7 +1,7 @@
 /**
  * `/api/workshop/*` (src/lib/core/workshop/workshop.ts): anyone may list items, open an item's
- * page and download it; publishing, favourites and taking an item down need an account, and
- * publishing a username, since Search names the author. Admins hide an item after a report, or
+ * page and download it; publishing, favourites, reviews, issues and taking an item down
+ * need an account, and publishing, reviews and issues a username, since the app names who wrote them. Admins hide an item after a report, or
  * take any item down; a hidden item lists nowhere and downloads for nobody. A connector's list
  * is read from its site here (`workshop-connector.ts`).
  */
@@ -21,6 +21,13 @@ import {
 	type WorkshopMine
 } from '../src/lib/core/workshop/workshop.ts';
 import {
+	type IssueTarget,
+	parseIssuePath,
+	readIssue,
+	readReply
+} from '../src/lib/core/workshop/workshop-issues.ts';
+import { readReview } from '../src/lib/core/workshop/workshop-reviews.ts';
+import {
 	getRequester,
 	getUser,
 	isKeyRequest,
@@ -33,7 +40,7 @@ import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { ShareEnv } from './share.ts';
-import { workshop } from './workshop.ts';
+import { workshop, type WorkshopApi } from './workshop.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { fileProblem } from './workshop-check.ts';
 
@@ -109,6 +116,9 @@ export async function handleWorkshop(
 		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
 	}
 
+	const issue = parseIssuePath(path);
+	if (issue) return handleIssue(request, env, url, store, issue);
+
 	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
 	const keyed = isKeyRequest(request);
 	const noAccess = () =>
@@ -158,7 +168,7 @@ export async function handleWorkshop(
 		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
 	}
 
-	// Favourites, taking down and hiding stay with a signed-in session, never a key.
+	// Favourites, reviews, taking down and hiding stay with a signed-in session, never a key.
 	if (keyed) return fail(403, 'This key cannot do that.');
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
@@ -170,6 +180,29 @@ export async function handleWorkshop(
 		const favourites = await store.favourite(accountId, target.id, on);
 		if (favourites === undefined) return fail(404, 'This is no longer in the Workshop.');
 		return json({ favourite: on, favourites });
+	}
+
+	if (target?.action === 'review' && method === 'POST') {
+		if (!auth.user.username) return fail(409, 'Choose a username first.');
+		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
+		const review = readReview(await readBody(request));
+		if (!review) return fail(400, 'This review cannot be posted.');
+		const after = await store.review(accountId, auth.user.username, target.id, review, Date.now());
+		if (after === 'gone') return fail(404, 'This is no longer in the Workshop.');
+		if (after === 'yours') return fail(403, 'You cannot review your own item.');
+		return json(after);
+	}
+
+	if (target?.action === 'remove-review' && method === 'POST') {
+		// Its writer deletes it; an admin may delete any after a report.
+		const review = (await readBody(request))?.review;
+		if (typeof review !== 'string') return fail(400, 'Bad request.');
+		const after =
+			(await store.removeReview(accountId, target.id, review)) ??
+			((await isAdmin(env, url, auth.user.email))
+				? await store.removeReview(accountId, target.id, review, true)
+				: undefined);
+		return after ? json(after) : fail(404, 'This review is gone.');
 	}
 
 	if (target?.action === 'remove' && method === 'POST') {
@@ -191,4 +224,69 @@ export async function handleWorkshop(
 	}
 
 	return fail(404, 'Not found');
+}
+
+/**
+ * An item's issues: anyone reads one; opening, answering, closing and deleting stay with a
+ * signed-in session, never a key.
+ */
+async function handleIssue(
+	request: Request,
+	env: WorkshopRoutesEnv,
+	url: URL,
+	store: WorkshopApi,
+	{ id, n, action }: IssueTarget
+): Promise<Response> {
+	const gone = () => fail(404, 'This is no longer in the Workshop.');
+	if (request.method === 'GET') {
+		if (n === undefined || action) return fail(405, 'Method not allowed');
+		const reader = await getUser(request, env);
+		const thread = await store.issue(id, n, reader?.userId);
+		return thread ? json(thread) : gone();
+	}
+	if (request.method !== 'POST') return fail(405, 'Method not allowed');
+	if (isKeyRequest(request)) return fail(403, 'This key cannot do that.');
+	const auth = await getUser(request, env);
+	if (!auth) return fail(401, 'Sign in first.');
+	const { userId, user } = auth;
+	const body = await readBody(request);
+	/** Tries as this account, then again as an admin if it is one. */
+	const orAdmin = async (change: (admin: boolean) => Promise<boolean>) =>
+		(await change(false)) || ((await isAdmin(env, url, user.email)) && (await change(true)));
+	const answer = async (number: number) => {
+		const thread = await store.issue(id, number, userId);
+		return thread ? json(thread) : gone();
+	};
+
+	if (n === undefined || action === 'reply') {
+		if (!user.username) return fail(409, 'Choose a username first.');
+		if (!(await allowed(env, env.SHARE_CREATES, userId))) return fail(429, TOO_MANY);
+		if (n === undefined) {
+			const issue = readIssue(body);
+			if (!issue) return fail(400, 'This issue cannot be posted.');
+			const opened = await store.openIssue(userId, user.username, id, issue, Date.now());
+			return opened === undefined ? gone() : answer(opened);
+		}
+		const text = readReply(body);
+		if (!text) return fail(400, 'This reply cannot be posted.');
+		return (await store.reply(userId, user.username, id, n, text, Date.now())) ? answer(n) : gone();
+	}
+
+	if (action === 'state') {
+		const open = body?.open;
+		if (typeof open !== 'boolean') return fail(400, 'Bad request.');
+		return (await orAdmin((admin) => store.setIssueOpen(userId, id, n, open, admin)))
+			? answer(n)
+			: gone();
+	}
+
+	if (action === 'remove') {
+		const reply = body?.reply;
+		if (reply !== undefined && typeof reply !== 'string') return fail(400, 'Bad request.');
+		return (await orAdmin((admin) => store.removeFromIssue(userId, id, n, reply, admin)))
+			? json({ ok: true })
+			: gone();
+	}
+
+	return fail(405, 'Method not allowed');
 }

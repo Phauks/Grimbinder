@@ -169,6 +169,11 @@ export const ICON_SLOTS = {
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
 	connector: { label: 'Connector', choices: ['ph:plugs-connected'] },
+	/** Reporting a Workshop item, review or issue to the admins; `report` is a problem to fix. */
+	flag: { label: 'Report to the admins', choices: ['ph:flag', 'ph:warning'] },
+	/** A Workshop item's reviews: it is recommended, or not (Trevor, 2026-12-18). */
+	recommend: { label: 'Recommend', choices: ['ph:thumbs-up'] },
+	notRecommend: { label: 'Do not recommend', choices: ['ph:thumbs-down'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
 	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },

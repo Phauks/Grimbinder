@@ -15,7 +15,7 @@ import {
 	modesAndRules,
 	pickModes
 } from './new-game.ts';
-import { menuButton } from './shell.ts';
+import { menuButton, theMenu } from './shell.ts';
 import { addChoice, setChoice } from './vote-choice.ts';
 import { aimCamera, qrSrc } from './camera.ts';
 import {
@@ -2724,6 +2724,48 @@ test("a player's pane beside the grim fills the screen with Full width, and Esca
 	await full.tap();
 	await expect(over).toHaveCount(0);
 	await context.close();
+});
+
+// The room tells the Storyteller's device about a look once. Told while no board was open, right
+// after the app loaded, the seat never got it, however long the board stayed open afterwards.
+test('a frame picked while the board is closed is on the seat once it opens @data-check', async ({
+	page,
+	browser
+}, testInfo) => {
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	await openProfile(phone);
+	await setPlayerName(phone, 'Alex Kim');
+	await phone.keyboard.press('Escape');
+	await expect(page.getByTestId('status-players')).toHaveText('1 player');
+	await nameSeat(page, 3, 'Alex Kim');
+	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
+	const seat = page.locator('[data-testid="seat"][aria-label^="Seat 3: Alex Kim"]');
+	await expect(seat.getByTestId('avatar-face')).toHaveText('AK');
+
+	const told = page.waitForEvent('websocket').then((socket) =>
+		socket.waitForEvent('framereceived', {
+			predicate: ({ payload }) => String(payload).includes(OLIVE_DEMON)
+		})
+	);
+	// The vote page opens this device's room, with no game on the table.
+	await page.goto('/vote');
+	await phone.evaluate((frame) => {
+		const key = 'grim-games:player-settings:v1';
+		const settings = JSON.parse(localStorage.getItem(key) ?? '{}');
+		localStorage.setItem(key, JSON.stringify({ ...settings, frame }));
+	}, OLIVE_DEMON);
+	await phone.reload();
+	await told;
+	await (await theMenu(page)).getByRole('link', { name: 'Join game' }).tap();
+	await page.getByRole('link', { name: /Trouble Brewing/ }).tap();
+	await expect(seat.locator(`svg[data-frame="${OLIVE_DEMON}"]`)).toBeAttached();
+	await phoneContext.close();
 });
 
 test("a player's initials and frame go on their seat, until a guess covers their avatar", async ({
