@@ -24,6 +24,10 @@ export function sideOfRole(rules: ElectionRules, role: string): TeamTone | undef
 	return teamTone(roleOf(rules, role)?.alignment, rules);
 }
 
+/** A nominated seat's mark: the game's short word for the partner, or its name. */
+export const partnerMark = ({ election: { words } }: ElectionRules): string =>
+	words.partnerShort ?? words.partner;
+
 /** The round's name: the quest being played, or the government's number. */
 export function roundName(rules: ElectionRules, table: TableView): string {
 	const played = table.quests.filter((q) => q.result).length;

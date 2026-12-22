@@ -44,12 +44,6 @@ async function addToLibrary(page: Page): Promise<void> {
 	).toBeDisabled();
 }
 
-/** On a phone the pane is behind the bar's Game tab; beside the board it always shows. */
-async function openGame(page: Page): Promise<void> {
-	const bar = page.getByTestId('election-screen-bar');
-	if (await bar.isVisible()) await bar.getByRole('tab', { name: 'Game' }).tap();
-}
-
 async function pickInNewGame(page: Page): Promise<void> {
 	await page.goto('/new');
 	await chooseGame(page, 'My Quests (Custom)');
@@ -68,7 +62,6 @@ test('a game of elections added to the Library is picked in New game and played'
 	await expect(page.getByTestId('election-quests')).toBeVisible();
 
 	// The role card shows the file's own role names.
-	await openGame(page);
 	const hold = page.getByTestId('election-role');
 	await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 	await expect(page.getByTestId('election-role-card')).toContainText('Court ');
@@ -109,7 +102,6 @@ test('phones with no copy of the file play it in a room', async ({ page, browser
 
 	for (const phone of phones) {
 		await expect(phone.getByTestId('election-quests')).toBeVisible();
-		await openGame(phone);
 		const hold = phone.getByTestId('election-role');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(phone.getByTestId('election-role-card')).toContainText('Court ');
