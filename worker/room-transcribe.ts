@@ -200,14 +200,16 @@ export async function reconcileStreams(
 			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
 	);
 	if (stop.length) {
-		await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId)).catch((error) => {
-			console.error('transcribe close', String(error));
-		});
+		const { closed } = await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId));
+		const stopped = new Set(closed);
 		for (const [speaker, stream] of stop) {
+			if (!stopped.has(stream.adapterId)) continue;
 			await transcriber?.forget(stream.key);
 			delete streams[speaker];
+			changed = true;
 		}
-		changed = true;
+		// Failed closes remain in durable state. The next room sync retries them; forgetting
+		// their keys here would leave an untracked PCM stream running and billing egress.
 	}
 	const origin = await ctx.storage.get<string>(ORIGIN_KEY);
 	if (transcriber && origin) {
