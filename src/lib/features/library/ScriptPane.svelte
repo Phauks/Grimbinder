@@ -23,6 +23,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { loadScriptText, type GameData } from '#lib/core/data/index.ts';
 	import { chooseScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
@@ -183,13 +184,13 @@
 	// has no copy on this device yet, so Edit stays there but disabled.
 	const editable = $derived(row.listing.saved);
 
-	/** The game a script plays: its `_meta.ruleset`, else Blood on the Clocktower. */
+	/** The game a script plays: its `_meta.ruleset`, else the app's main game. */
 	function scriptGame(json: unknown[]): string {
 		const meta = json.find(
 			(entry): entry is { id: string; ruleset?: unknown } =>
 				typeof entry === 'object' && entry !== null && (entry as { id?: unknown }).id === '_meta'
 		);
-		return typeof meta?.ruleset === 'string' ? meta.ruleset : 'botc';
+		return typeof meta?.ruleset === 'string' ? meta.ruleset : MAIN_GAME.id;
 	}
 </script>
 

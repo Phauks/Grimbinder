@@ -4,6 +4,7 @@
  * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
  */
 import { getContext, setContext, untrack } from 'svelte';
+import { TOWN } from '#lib/core/sync/room-voice.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { facesOf } from './faces-of.ts';
@@ -66,6 +67,17 @@ export function followGameCall(
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
 		void call.join(untrack(() => callSettings.current));
+	});
+	// Going into a private chat, by day or called by the Storyteller, and out of it, has the
+	// player's own sounds (a sound designer's list, 2026-12-22).
+	let inChat = false;
+	$effect(() => {
+		const call = held.call;
+		const view = call?.on ? call.view : undefined;
+		const now = !!view && (view.called === true || view.here !== TOWN);
+		if (now === inChat) return;
+		inChat = now;
+		if (view) untrack(() => held.player?.sounds.privateChat(now));
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {

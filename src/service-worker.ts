@@ -57,6 +57,7 @@ import { BUILD_NOTES_PATH, parseBuildNotes } from '#lib/features/about/update-no
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
 import type { PushMessage } from '#lib/core/sync/room-push.ts';
 import {
+	APP_NOTIFIED,
 	GROUP_PUSH_PATH,
 	groupGameNotification,
 	INVITE_PUSH_PATH,
@@ -439,6 +440,12 @@ sw.addEventListener('message', (event) => {
 	}
 });
 
+/** Tells the app's open windows that a notification showed, for its own sound there. */
+async function tellNotified(): Promise<void> {
+	for (const client of await sw.clients.matchAll({ type: 'window' }))
+		client.postMessage({ type: APP_NOTIFIED });
+}
+
 /**
  * Pushes (worker/push.ts), each shown as a notification, since Chrome and Safari stop pushes to
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
@@ -471,6 +478,7 @@ sw.addEventListener('push', (event) => {
 				data: { open: INVITE_PUSH_PATH }
 			})
 		);
+		event.waitUntil(tellNotified());
 		return;
 	}
 	if (message?.type === 'group-game') {
@@ -488,6 +496,7 @@ sw.addEventListener('push', (event) => {
 				data: { open: GROUP_PUSH_PATH }
 			})
 		);
+		event.waitUntil(tellNotified());
 		return;
 	}
 	if (message?.type === 'scheduled-open') {
@@ -503,6 +512,7 @@ sw.addEventListener('push', (event) => {
 				data: { open: schedulePagePath(message.id) }
 			})
 		);
+		event.waitUntil(tellNotified());
 		return;
 	}
 	const options: NotificationOptions & { renotify: boolean } = {

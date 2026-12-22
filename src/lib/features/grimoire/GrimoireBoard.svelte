@@ -12,6 +12,7 @@
 	import { liveDayTimer, timerFacts } from '#lib/features/day/day-timer.svelte.ts';
 	import AlignmentDraw from '#lib/features/grimoire/seats/AlignmentDraw.svelte';
 	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
+	import { teamWonLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomPanel from '#lib/features/room/RoomPanel.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -567,18 +568,13 @@
 			cursor,
 			characters,
 			winner: ended?.winner,
-			reason: ended?.reason
+			reason: ended?.reason,
+			alsoWon: ended?.alsoWon
 		};
 	};
 	// Reopening puts it back in Join game.
 	let reopenOpen = $state(false);
-	const endedText = $derived(
-		ended?.winner === 'good'
-			? 'Good won'
-			: ended?.winner === 'evil'
-				? 'Evil won'
-				: 'Winner not recorded'
-	);
+	const endedText = $derived(ended?.winner ? teamWonLabel(ended.winner) : 'Winner not recorded');
 	/** Share grim (R5) while the room is connected, and changing or stopping it (2026-11-16). */
 	const shareGrim = $derived(
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId
@@ -916,11 +912,11 @@
 {#if !watching}
 	<!-- Sounds for the Storyteller's actions (plan U7). -->
 	<BoardActionSounds
-		now={{
-			phase: phaseNow.kind,
-			executions: game.today.entries.filter((entry) => entry.kind === 'execution').length,
-			ended: !!ended
-		}}
+		{game}
+		{characters}
+		phase={phaseNow.kind}
+		{ended}
+		lookingBack={grimoire.open.viewOnly}
 	/>
 	<SoundboardLink />
 	<SessionDialogs />
