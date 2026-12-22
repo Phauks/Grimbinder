@@ -84,8 +84,21 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 34 added a team's optional `colour`: files read unchanged.
 	33: (file) => file,
 	// 35 let a game's rounds be a day alone, with no night: files read unchanged.
-	34: (file) => file
+	34: (file) => file,
+	// 36 let each game say who can run it (`host`), in place of the night's `narrated`.
+	35: (file) =>
+		isObject(file.game) && isObject(file.game.night) && 'narrated' in file.game.night
+			? { ...file, game: hostBefore36(file.game, file.game.night) }
+			: file
 };
+
+/** Revision 35's `night.narrated` as revision 36's `host`: true is either, false a person. */
+function hostBefore36(
+	game: Record<string, unknown>,
+	{ narrated, ...night }: Record<string, unknown>
+): Record<string, unknown> {
+	return { host: { by: narrated === true ? 'either' : 'person' }, ...game, night };
+}
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
 function phasesBefore28(rounds: Record<string, unknown>): Record<string, unknown> {

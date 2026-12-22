@@ -57,7 +57,7 @@
 		(parts.types ?? []).filter((type) => type.alignment === team && type.role !== 'rule');
 
 	const nightLine = $derived(
-		parts.night?.narrated
+		parts.host && parts.host.by !== 'person'
 			? t('modes.designer.nightNarrated', { host })
 			: t('modes.designer.nightHost', { host })
 	);

@@ -54,6 +54,7 @@ export interface DesignerPiece {
 /** Each part's icon in the nav; a part not named here shows the mode icon. */
 const PART_ICONS: Record<string, IconSlot> = {
 	terms: 'pen',
+	host: 'players',
 	types: 'tag',
 	alignments: 'alignment',
 	setup: 'deal',
