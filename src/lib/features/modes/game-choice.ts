@@ -6,9 +6,10 @@
  * (`collectionGame`); a game of one's own has none, so it plays a saved script.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import { collectionGame, OFFICIAL_EDITIONS, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
 import { gameFileRuleset, type GameFile } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames } from './custom-games.svelte.ts';
@@ -146,11 +147,16 @@ export function gameOfChoice(choice: ScriptChoice): string {
 
 /** The first script a game offers, chosen when the game is picked. */
 export function firstChoiceOf(game: string): ScriptChoice | undefined {
-	if (game === 'botc') return 'tb';
+	if (game === BOTC.id) return OFFICIAL_EDITIONS[0].id;
 	const collection = SCRIPT_COLLECTIONS.find((c) => collectionGame(c) === game);
 	if (!collection || !('scripts' in collection)) return undefined;
 	const values = new Set(collectionChoices().map((o) => o.value));
 	return collection.scripts
 		.map((s) => `collection:${'scriptId' in s ? s.scriptId : s.id}`)
 		.find((v) => values.has(v));
+}
+
+/** The script a new choice starts on: the main game's first. */
+export function mainScript(): ScriptChoice {
+	return firstChoiceOf(MAIN_GAME.id) ?? OFFICIAL_EDITIONS[0].id;
 }

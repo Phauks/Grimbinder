@@ -64,7 +64,8 @@
 		isScriptless,
 		ownGameIdOf,
 		ownGameFileOf,
-		ownGameOf
+		ownGameOf,
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -160,7 +161,7 @@
 	let ruleIds = $state<string[]>([]);
 	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
-	let edition = $state<ScriptChoice>(firstChoiceOf(MAIN_GAME.id) ?? 'tb');
+	let edition = $state<ScriptChoice>(mainScript());
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
