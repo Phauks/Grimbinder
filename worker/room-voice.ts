@@ -408,13 +408,17 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 }
 
 /** Retries stale transcription adapters after a Durable Object alarm, even if nobody returns. */
-export async function retryVoiceCleanup(host: VoiceHost, room: RoomState): Promise<void> {
+export async function retryVoiceCleanup(
+	host: VoiceHost,
+	room: RoomState,
+	off = false
+): Promise<void> {
 	const sfu = sfuOf(host.env);
 	if (!sfu) {
 		await noteCleanupRetry(host.ctx, true);
 		return;
 	}
-	await streamsFor(host, sfu, room);
+	await streamsFor(host, sfu, room, off);
 }
 
 /** What the room's Transcriber asks the Room: who hears a speaker now, or a finished line. */
