@@ -9,6 +9,7 @@
 	import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
@@ -93,6 +94,7 @@
 		value={tab}
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
+		barMiddle={gameCall?.talk.inBar ? talkButton : undefined}
 		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
@@ -125,6 +127,8 @@
 	/>
 {/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
+
+{#snippet talkButton()}{#if gameCall}<TalkButton talk={gameCall.talk} />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={beside ?? 'over'} inert={hidden}>

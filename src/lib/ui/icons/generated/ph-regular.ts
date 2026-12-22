@@ -136,6 +136,7 @@ import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
 import ph_sparkle from '~icons/ph/sparkle';
 import ph_speaker_high from '~icons/ph/speaker-high';
+import ph_speaker_slash from '~icons/ph/speaker-slash';
 import ph_square from '~icons/ph/square';
 import ph_squares_four from '~icons/ph/squares-four';
 import ph_stamp from '~icons/ph/stamp';
@@ -301,6 +302,7 @@ const icons: IconMap = {
 	'ph:smiley': ph_smiley,
 	'ph:sparkle': ph_sparkle,
 	'ph:speaker-high': ph_speaker_high,
+	'ph:speaker-slash': ph_speaker_slash,
 	'ph:square': ph_square,
 	'ph:squares-four': ph_squares_four,
 	'ph:stamp': ph_stamp,

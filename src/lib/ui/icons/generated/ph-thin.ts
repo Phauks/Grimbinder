@@ -232,6 +232,7 @@ import ph_sort_descending_thin from '~icons/ph/sort-descending-thin';
 import ph_spade_thin from '~icons/ph/spade-thin';
 import ph_sparkle_thin from '~icons/ph/sparkle-thin';
 import ph_speaker_high_thin from '~icons/ph/speaker-high-thin';
+import ph_speaker_slash_thin from '~icons/ph/speaker-slash-thin';
 import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
@@ -516,6 +517,7 @@ const icons: IconMap = {
 	'ph:spade-thin': ph_spade_thin,
 	'ph:sparkle-thin': ph_sparkle_thin,
 	'ph:speaker-high-thin': ph_speaker_high_thin,
+	'ph:speaker-slash-thin': ph_speaker_slash_thin,
 	'ph:spinner-thin': ph_spinner_thin,
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,

@@ -36,6 +36,8 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -96,6 +98,9 @@
 		session,
 		tab = $bindable('script')
 	}: Props = $props();
+
+	/** Push to talk in this game's call, held from the bar on a phone. */
+	const talk = gameCallOf()?.talk;
 
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const me = $derived(joinedRoom.player?.view?.me.name);
@@ -204,6 +209,7 @@
 		scroll
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
+		barMiddle={talk?.inBar ? talkButton : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -233,6 +239,8 @@
 		</div>
 	</PaneScreen>
 </div>
+
+{#snippet talkButton()}{#if talk}<TalkButton {talk} />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>
