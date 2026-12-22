@@ -14,6 +14,11 @@ import type {
 	RestoreResult,
 	ServerCopy
 } from '../src/lib/features/account/admin-copies-protocol.ts';
+import type {
+	MessageAction,
+	MessagesResponse
+} from '../src/lib/features/messages/messages-protocol.ts';
+import type { MessagesAnswer } from './messages/messages.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -46,6 +51,16 @@ export interface DataBinding {
 	takeCopy(): Promise<ServerCopy>;
 	compareCopy(id: string): Promise<CopyContents | undefined>;
 	restoreCopy(id: string, asked: RestoreRequest): Promise<RestoreResult | undefined>;
+	/** Messages between accounts (worker/messages/messages.ts), for an account signed in. */
+	listChats(account: string): Promise<MessagesResponse>;
+	runMessages(
+		account: string,
+		action: MessageAction,
+		body: Record<string, unknown>
+	): Promise<MessagesAnswer>;
+	forgetMessages(account: string): Promise<void>;
+	endGroupChat(code: string): Promise<void>;
+	exportMessages(account: string): Promise<object[]>;
 }
 
 /**

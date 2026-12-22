@@ -35,6 +35,7 @@ import {
 	type MirroredSource
 } from './mirror.ts';
 import { endOldData } from './time-limits.ts';
+import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -48,6 +49,7 @@ export {
 	SharedRecap,
 	SharedScript
 };
+export { AccountLine } from './messages/line.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -64,7 +66,8 @@ export interface Env
 		CountsEnv,
 		MirrorEnv,
 		TranscribeRoutesEnv,
-		RecordEnv {
+		RecordEnv,
+		MessagesRoutesEnv {
 	ASSETS: Fetcher;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
@@ -173,6 +176,8 @@ export default {
 		if (profile) return profile;
 		const friends = await handleFriends(request, env, url);
 		if (friends) return friends;
+		const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
+		if (messages) return messages;
 		const account = await handleAccount(request, env, url);
 		if (account) return account;
 		if (url.pathname.startsWith('/api/')) {

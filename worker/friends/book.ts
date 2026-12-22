@@ -153,6 +153,13 @@ export class FriendBook extends DurableObject {
 			-- Groups this account is in (plan F6), by join code, and when it started each of its own.
 			CREATE TABLE IF NOT EXISTS grouped (code TEXT PRIMARY KEY, joined_at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS group_started (at INTEGER NOT NULL);
+			-- Chats this account is in (worker/messages/), by id. Not listed: a group's chat, found
+			-- through the group, or one it left; kept so deleting the account reaches its messages.
+			CREATE TABLE IF NOT EXISTS chat (
+				id TEXT PRIMARY KEY,
+				listed INTEGER NOT NULL,
+				at INTEGER NOT NULL
+			);
 			-- Groups this account asked to join, until their owner answers (plan M119).
 			CREATE TABLE IF NOT EXISTS group_asked (code TEXT PRIMARY KEY, asked_at INTEGER NOT NULL);
 			-- Games this account finished in a live room (plan F11), and the last one's id, so a
@@ -706,6 +713,30 @@ export class FriendBook extends DurableObject {
 	async dropGroup(code: string): Promise<void> {
 		this.sql.exec('DELETE FROM grouped WHERE code = ?', code);
 		this.sql.exec('DELETE FROM group_asked WHERE code = ?', code);
+	}
+
+	/** The chats this account is in, or with `all`, also those it left and its groups' chats. */
+	async chats(all = false): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM chat WHERE listed >= ? ORDER BY at, id', all ? 0 : 1)
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** Notes a chat this account is in (`listed`), or that holds something of it. */
+	async noteChat(id: string, listed: boolean, now: number): Promise<void> {
+		this.sql.exec(
+			`INSERT INTO chat (id, listed, at) VALUES (?, ?, ?)
+			ON CONFLICT (id) DO UPDATE SET listed = excluded.listed`,
+			id,
+			listed ? 1 : 0,
+			now
+		);
+	}
+
+	/** Forgets a chat that is gone. */
+	async dropChat(id: string): Promise<void> {
+		this.sql.exec('DELETE FROM chat WHERE id = ?', id);
 	}
 
 	/** Counts a group this account starts against the day's limit; false when it's spent. */

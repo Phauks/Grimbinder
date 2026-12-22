@@ -200,6 +200,7 @@ async function leave(env: FriendsEnv, accountId: string, code: string): Promise<
 	const info = await group.info();
 	if (info?.owner === accountId) {
 		await unlistFromGroup(env, code);
+		await env.DATA?.endGroupChat(code);
 		const members = await group.erase();
 		await Promise.all(members.map((id) => friendBook(env, id).dropGroup(code)));
 		return;

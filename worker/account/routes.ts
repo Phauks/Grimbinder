@@ -658,6 +658,8 @@ async function setUsername(
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	// The reports it sent.
 	await reportBox(env).forget(userId);
+	// What it wrote to others, before its friend book, which knows where, is gone.
+	await env.DATA?.forgetMessages(userId);
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
