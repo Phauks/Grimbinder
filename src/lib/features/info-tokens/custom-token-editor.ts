@@ -2,6 +2,7 @@
  * The custom info card editor's fields (CustomTokenEditor): each thing a card asks for is
  * set on its own (Trevor, 2026-10-18), and turned back into what the card asks for on save.
  */
+import type { FontId } from '#lib/core/data/fonts.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { cleanChoices, type MadeCard } from '#lib/core/data/info-token-cards.ts';
 import type { InfoTokenAsks, InfoTokenGroup, InfoTokenValue } from '#lib/core/data/info-tokens.ts';
@@ -27,6 +28,8 @@ export interface EditorFields {
 	answerOnly: boolean;
 	/** The section it is listed in once shared in a set. */
 	group: InfoTokenGroup;
+	/** The font of its words; undefined for the game's. */
+	font?: FontId;
 }
 
 export function blankEditor(): EditorFields {
@@ -63,7 +66,8 @@ export function editorFor(token?: MadeCard): EditorFields {
 		fewest: token?.asks?.fewest ?? 1,
 		notInPlay: token?.asks?.notInPlay === true,
 		answerOnly: token?.answerOnly === true,
-		group: token?.group ?? 'info'
+		group: token?.group ?? 'info',
+		font: token?.font
 	};
 }
 

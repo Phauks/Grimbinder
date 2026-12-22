@@ -3,6 +3,7 @@
  * cards of an info token set (`info-token-sets.ts`), with the same checks, so a card reads the
  * same wherever it came from. Shared files are data, never code (Trevor, 2026-12-17).
  */
+import { isMadeFont } from './fonts.ts';
 import type { CharacterId } from './types.ts';
 import { describe, type Issues } from './validate.ts';
 import {
@@ -106,7 +107,7 @@ export const readGroup = (value: unknown): InfoTokenGroup | undefined =>
  */
 export function readCard(raw: unknown): MadeCard | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
-	const { id, text, characterIds, asks, answerOnly, group } = raw as Record<string, unknown>;
+	const { id, text, characterIds, asks, answerOnly, group, font } = raw as Record<string, unknown>;
 	if (typeof id !== 'string' || id === '' || typeof text !== 'string' || !text.trim()) {
 		return undefined;
 	}
@@ -123,7 +124,9 @@ export function readCard(raw: unknown): MadeCard | undefined {
 		// Only with something to fill in.
 		...(parsed?.value && answerOnly === true ? { answerOnly: true as const } : {}),
 		...(owners.length ? { characterIds: owners } : {}),
-		...(section ? { group: section } : {})
+		...(section ? { group: section } : {}),
+		// A font this build doesn't have is left out: the card shows in the reader's own.
+		...(isMadeFont('heading', font) ? { font } : {})
 	};
 }
 
@@ -157,6 +160,7 @@ export function cardFile(card: MadeCard): Record<string, unknown> {
 		id: card.id,
 		text: card.text,
 		...(card.group ? { group: card.group } : {}),
+		...(card.font ? { font: card.font } : {}),
 		...(card.asks ? { asks: card.asks } : {}),
 		...(card.answerOnly ? { answerOnly: true } : {}),
 		...(card.characterIds?.length ? { characterIds: [...card.characterIds] } : {})
