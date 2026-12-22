@@ -20,7 +20,7 @@ async function openRoom(page: Page) {
 	return (await page.getByTestId('share-code').textContent())!;
 }
 
-test('an admin lists the open rooms and watches one, unseen and read-only', async ({
+test('an admin lists the open rooms and watches one read-only, and the room says so', async ({
 	page,
 	browser
 }, testInfo) => {
@@ -51,7 +51,7 @@ test('an admin lists the open rooms and watches one, unseen and read-only', asyn
 	await expect(adminSeat).toBeVisible();
 	await expect(admin.getByTestId('player-grim')).toHaveCount(0);
 
-	// Unseen: the Storyteller's room counts no player.
+	// The admin is not a player: the Storyteller's room counts none.
 	await expect(page.getByTestId('status-players')).toHaveText('0 players');
 
 	// Live: what the Storyteller does shows at once.
@@ -67,8 +67,14 @@ test('an admin lists the open rooms and watches one, unseen and read-only', asyn
 	const label = await seat.getAttribute('aria-label');
 	expect(label).toMatch(/dead/i);
 	await expect(adminSeat).toHaveAttribute('aria-label', label!);
-	// Nothing on the board says an admin is watching.
-	await expect(page.getByText(/watching/i)).toHaveCount(0);
+	// The board says an admin is watching (Trevor, 2026-12-22), and a phone that joins is told too.
+	const mark = page.getByTestId('board-admin-watching');
+	await expect(mark).toHaveText('An admin is watching');
+	const phoneContext = await browser.newContext({ ...testInfo.project.use });
+	const phone = await phoneContext.newPage();
+	await phone.goto(`/join/${code}`);
+	const phoneMark = phone.getByTestId('board-admin-watching');
+	await expect(phoneMark).toHaveText('An admin is watching');
 
 	// A Fabled stays where the board puts it (Trevor, 2026-10-27: "Admin view allows moving
 	// fable and lorics"): only the Storyteller removes it.
@@ -96,6 +102,10 @@ test('an admin lists the open rooms and watches one, unseen and read-only', asyn
 	await expect(history.getByRole('button', { name: 'Restore' })).toHaveCount(0);
 	await expect(history.getByRole('button', { name: 'Show' }).first()).toBeVisible();
 	await adminContext.close();
+	// Gone again once the admin leaves.
+	await expect(mark).toHaveCount(0);
+	await expect(phoneMark).toHaveCount(0);
+	await phoneContext.close();
 });
 
 // Trevor, 2026-11-16: "now i don't see the storytellers grim, it just shows the ppl in the

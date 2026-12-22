@@ -41,7 +41,8 @@ export interface NavItem {
 		| '/support'
 		| '/changelog'
 		| '/roadmap'
-		| '/privacy';
+		| '/privacy'
+		| '/terms';
 	label: MessageKey;
 	icon: IconSlot;
 }
@@ -250,7 +251,8 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'support', path: '/support', label: 'shell.support', icon: 'support' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
-	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' }
+	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },
+	{ id: 'terms', path: '/terms', label: 'shell.terms', icon: 'glossary' }
 ];
 
 /** The item a page belongs to: its own path or anything under it. */

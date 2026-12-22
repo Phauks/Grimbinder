@@ -3,6 +3,7 @@
 	import type { CallFace } from './call-faces.ts';
 	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
+	import CallSetupButton from './CallSetupButton.svelte';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
@@ -41,7 +42,7 @@
 		onRename={player ? () => (naming = true) : undefined}
 		{waiting}
 	/>
-	<span class="controls"><CallControls {call} /></span>
+	<span class="controls"><CallControls {call} /><CallSetupButton /></span>
 </span>
 {#if player}<PlayerNameDialog bind:open={naming} {player} />{/if}
 
@@ -55,6 +56,8 @@
 	   2026-12-17: "need better placement of controls"; mockup A). */
 	.controls {
 		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
 		justify-content: center;
 	}
 </style>

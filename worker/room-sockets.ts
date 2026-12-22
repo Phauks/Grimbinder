@@ -3,8 +3,8 @@ import type { ServerMessage } from '../src/lib/core/sync/room.ts';
 
 /**
  * Who is on a socket. `admin`: an admin watching from Live games (plan J31). It sees the public table, the script
- * and the grimoire when the room has it, sends nothing, and is in no list or count, so the
- * Storyteller and the phones never know it is there.
+ * and the grimoire when the room has it, sends nothing, and is in no list or count, but
+ * every other device in the room shows that an admin is watching (`tellAdminWatching`).
  */
 export type Attachment =
 	/** `voice`: this socket is in the room's voice call (room-voice.ts), or about to join it. */
@@ -58,11 +58,30 @@ export function memberSockets(ctx: DurableObjectState, memberId: string): WebSoc
 }
 
 /** Admins watching from Live games now, leaving out one that is going. */
-export function openAdmins(ctx: DurableObjectState, going?: WebSocket): number {
+function openAdmins(ctx: DurableObjectState, going?: WebSocket): number {
 	return ctx.getWebSockets().filter((socket) => {
 		const who = socket.deserializeAttachment() as Attachment | null;
 		return who?.role === 'admin' && socket !== going && socket.readyState === WebSocket.OPEN;
 	}).length;
+}
+
+/**
+ * Tells everyone in the room whether an admin is watching now (Trevor, 2026-12-22, from the
+ * GDPR review: nobody is watched without knowing), and the Storyteller's device whether to
+ * send the whole grimoire for it. `to`: only a device that just joined, if there is one watching.
+ */
+export function tellAdminWatching(
+	ctx: DurableObjectState,
+	{ to, going }: { to?: WebSocket; going?: WebSocket } = {}
+): void {
+	const on = openAdmins(ctx, going) > 0;
+	if (to && !on) return;
+	for (const socket of to ? [to] : ctx.getWebSockets()) {
+		const who = socket.deserializeAttachment() as Attachment | null;
+		if (!who || who.role === 'admin' || who.role === 'claim') continue;
+		send(socket, { type: 'admin-watching', on });
+		if (who.role === 'host') send(socket, { type: 'grimoire-wanted', on });
+	}
 }
 
 /** Whether the Storyteller's device is connected now. */
