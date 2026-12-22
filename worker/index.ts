@@ -69,6 +69,8 @@ export interface Env
 		RecordEnv,
 		MessagesRoutesEnv {
 	ASSETS: Fetcher;
+	/** The last few builds' app files (kept-build-files.ts); previews have none. */
+	BUILD_FILES?: R2Bucket;
 	/** "off" only in the local e2e server, like SHARE_LIMITS: no route here asks another site. */
 	OTHER_SITES?: string;
 }
@@ -183,7 +185,7 @@ export default {
 		if (url.pathname.startsWith('/api/')) {
 			return new Response('Not found', { status: 404 });
 		}
-		return appPage(request, env.ASSETS, url);
+		return appPage(request, env, url);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */

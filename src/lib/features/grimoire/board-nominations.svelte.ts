@@ -17,6 +17,7 @@ import {
 } from '#lib/core/rules/rule-sources.ts';
 import { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 import { nominationsTracked, phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
+import { playerNominations } from '#lib/features/room/player-nominations.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 import type { Grimoire } from './grimoire.svelte.ts';
 
@@ -39,7 +40,16 @@ export class BoardNominations {
 	/** From the board's setup. */
 	constructor(context: () => Context) {
 		this.#context = context;
-		this.votes = new NominationCount(context);
+		this.votes = new NominationCount(context, (pair) => this.#setOff(pair));
+		// Players nominate for themselves only while this board is here to record it.
+		$effect(() => {
+			const { gameId } = this.#context().grimoire.game;
+			if (!phoneVotesOn(gameId, this.#call)) return;
+			playerNominations.gameId = gameId;
+			return () => {
+				playerNominations.gameId = undefined;
+			};
+		});
 	}
 
 	/** Today's nomination marks on the seats, while nominations are tracked. */
@@ -52,14 +62,18 @@ export class BoardNominations {
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
 	nominated = (pair: { nominator: SeatId; nominee: SeatId }): void => {
+		if (phoneVotesOn(this.#context().grimoire.game.gameId, this.#call)) this.votes.open(pair);
+		this.#setOff(pair);
+	};
+
+	#setOff(pair: { nominator: SeatId; nominee: SeatId }): void {
 		const { grimoire, characters, gameRules } = this.#context();
 		const { game } = grimoire;
-		if (phoneVotesOn(game.gameId, this.#call)) this.votes.open(pair);
 		this.asks = [
 			...nominationPrompts(game, pair, ruleSources(game, characters, gameRules), characters),
 			...characterNominationPrompts(game, pair, characters)
 		];
-	};
+	}
 
 	/**
 	 * The seat whose nomination marks were tapped: who did they nominate? A player who may

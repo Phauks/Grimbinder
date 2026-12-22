@@ -11,6 +11,7 @@ import {
 	nominationVoteMessage,
 	playerView,
 	publish,
+	publishTable,
 	seat,
 	setName,
 	townView,
@@ -148,5 +149,67 @@ describe('a vote on a nomination', () => {
 		expect(count(r, -1)).toBe(r);
 		expect(count(r, 1.5)).toBe(r);
 		expect(send(r, STORYTELLER, { type: 'close-nomination-vote' }).nominationVote).toBeUndefined();
+	});
+});
+
+describe('a nomination a player makes from their own device', () => {
+	const offer = {
+		by: [SEATS[0], SEATS[2]],
+		of: [SEATS[1], SEATS[2]],
+		counting: 'sequence' as const,
+		seats: SEATS,
+		barred: [SEATS[3]],
+		needed: 2,
+		secret: false
+	};
+	const told = (r: RoomState, nominating?: typeof offer) =>
+		publishTable(
+			r,
+			{ type: 'publish', gameId: 'g1', state: table(), ...(nominating ? { nominating } : {}) },
+			new Set()
+		);
+	const nominate = (r: RoomState, by: string, nominee: SeatId) =>
+		send(r, by, { type: 'nominate', voteId: 'v9', nominee });
+
+	it('opens the vote for everyone at once, with nothing from the Storyteller', () => {
+		const r = nominate(told(room(), offer), 'ana', SEATS[1]);
+		expect(playerView(r, 'cy').nominationVote).toEqual({
+			voteId: 'v9',
+			nominator: 's1',
+			nominee: 's2',
+			counting: 'sequence',
+			order: ['s3', 's4', 's1', 's2'],
+			barred: ['s4'],
+			needed: 2,
+			counted: 0,
+			hands: []
+		});
+		// The Storyteller's device records it, and only the Storyteller moves the count.
+		expect(hostView(r).nominationVote?.byPlayer).toBe(true);
+		expect(send(r, 'ana', { type: 'move-nomination-vote', voteId: 'v9', counted: 1 })).toBe(r);
+	});
+
+	it('tells a phone only whom it may nominate itself', () => {
+		const r = told(room(), { ...offer, secret: true });
+		expect(playerView(r, 'ana').nominate).toEqual(['s2', 's3']);
+		expect(playerView(r, 'bo').nominate).toEqual([]);
+		expect(playerView(r, 'watcher').nominate).toBeUndefined();
+		expect(JSON.stringify([playerView(r, 'ana'), townView(r)])).not.toMatch(/secret|nominating/);
+	});
+
+	it('is refused for a player who may not, for someone not offered, and during a vote', () => {
+		const r = told(room(), offer);
+		expect(nominate(r, 'bo', SEATS[1])).toBe(r);
+		expect(nominate(r, 'watcher', SEATS[1])).toBe(r);
+		expect(nominate(r, 'ana', SEATS[3])).toBe(r);
+		const open = nominate(r, 'ana', SEATS[1]);
+		expect(playerView(open, 'cy').nominate).toEqual([]);
+		expect(nominate(open, 'cy', SEATS[1])).toBe(open);
+	});
+
+	it('is not offered where the Storyteller records nominations, or once they no longer say so', () => {
+		const r = told(told(room(), offer));
+		expect(playerView(r, 'ana').nominate).toBeUndefined();
+		expect(nominate(r, 'ana', SEATS[1])).toBe(r);
 	});
 });

@@ -3,12 +3,13 @@ import type { VoiceCall } from '#lib/features/voice/voice-call.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 
-type Switch = 'muted' | 'cameraOff';
+type Switch = 'muted' | 'cameraOff' | 'quiet';
 
 /** What a player is told as the Storyteller flips a switch on them, either way. */
 const NOTICES: Record<Switch, { on: () => string; off: () => string }> = {
 	muted: { on: () => t('voice.notice.muted'), off: () => t('voice.notice.unmuted') },
-	cameraOff: { on: () => t('voice.notice.cameraOff'), off: () => t('voice.notice.cameraOn') }
+	cameraOff: { on: () => t('voice.notice.cameraOff'), off: () => t('voice.notice.cameraOn') },
+	quiet: { on: () => t('voice.notice.quiet'), off: () => t('voice.notice.quietOver') }
 };
 
 /** The notices between two of a player's views: none on the first view, nor on the Storyteller's. */

@@ -22,6 +22,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { EndedGame } from '#lib/features/board/device-notes.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
+	import TalkRow from '#lib/features/voice/talks/TalkRow.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { seatFrame } from '#lib/core/frames/index.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
@@ -75,6 +76,8 @@
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
 	import { deleteSeatNote, saveSeatNote, seatNotes } from './seat-notes.svelte.ts';
 	import SeatNotesRow from './SeatNotesRow.svelte';
+	import SeatSheetRow from './SeatSheetRow.svelte';
+	import NominateButton from '#lib/features/nomination-vote/NominateButton.svelte';
 	import { typeJoinsGame, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { matchesShape } from './MatchShapeButton.svelte';
 	import PlayerGrimTools from './PlayerGrimTools.svelte';
@@ -310,9 +313,13 @@
 				officialData.current?.characters.find((c) => c.id === id));
 
 	let open = $state(false);
+	let nominateOpen = $state(false); // The seat's sheet with Nominate alone, while guesses are hidden.
 	let chosen = $state<PublicSeat>();
 	/** The seat in the sheet as it is now, after the player renamed or marked it. */
 	const current = $derived(chosen && (seats.find((s) => s.seatId === chosen?.seatId) ?? chosen));
+	const seatTitle = $derived(
+		current ? `${t('common.seat', { number: current.seatNumber })} · ${nameOf(current)}` : ''
+	);
 	function choose(seat: PublicSeat, event?: MouseEvent) {
 		const target = event?.target instanceof Element ? event.target : null;
 		// The dead badge is the ghost vote's own switch, as on the board (SeatToken).
@@ -320,9 +327,12 @@
 			return toggleVote(local, seat.seatId);
 		// A token tapped in the bin goes on the seat tapped next.
 		if (gestures.dropOnSeat(seat.seatId) || seating?.claim(seat)) return;
-		// Hidden guesses never open in a sheet either.
-		if (hiding) return;
 		chosen = seat;
+		// Hidden guesses never open in a sheet either; nominating still does.
+		if (hiding) {
+			nominateOpen = !!player?.view?.nominate;
+			return;
+		}
 		// The note mark opens the note (Trevor, 2026-10-25); anywhere else, the seat's sheet.
 		if (target?.closest('.mark.note')) noteOpen = true;
 		else open = true;
@@ -645,32 +655,33 @@
 	/>{/snippet}
 <BottomSheet
 	bind:open
-	title={current ? `${t('common.seat', { number: current.seatNumber })} · ${nameOf(current)}` : ''}
+	title={seatTitle}
 	actions={player && chosen ? pictureMenu : undefined}
 	lead={chosen?.avatar ? seatAvatar : undefined}
 >
+	<NominateButton {player} seatId={chosen?.seatId} onNominated={() => (open = false)} />
 	<!-- This seat's guesses, newest first, at the top (Trevor, 2026-10-25). A tap on one takes
 	     it off, the same toggle as the picker below (Trevor, 2026-11-10). Then the note, a row
 	     of its own, so the two never read as one. -->
 	<!-- A players-only game: what the town knows about this seat, marked by the player (plan M55). -->
+	<TalkRow seatId={chosen?.seatId} onsent={() => (open = false)} />
 	{#if local && current}<LocalSeatRows notesKey={local} seat={current} />{/if}
-	<div class="row" data-testid="seat-guesses">
-		<span class="row-label">{t('player.grim.guesses')}</span>
+	<SeatSheetRow label={t('player.grim.guesses')} testid="seat-guesses">
 		<SeatGuessChips
 			entries={chosen ? [...markedTraveller(current), ...listed(chosen.seatId)] : []}
 			onPick={(id) => (id === current?.traveller ? pick(id) : guess(id))}
 		/>
-	</div>
+	</SeatSheetRow>
 	<!-- The player's tokens on the seat (Trevor, 2026-10-26, as tokens 2026-10-30); a tap on one
 	     opens its About, where it comes off, as on the board's sheet (Trevor, 2026-11-01). -->
-	<div class="row" data-testid="seat-reminders">
-		<span class="row-label">{t('player.grim.reminders')}</span><ReminderTokenRow inline oneLine
+	<SeatSheetRow label={t('player.grim.reminders')} testid="seat-reminders">
+		<ReminderTokenRow inline oneLine
 			>{#each chosen ? remindersOn(reminders.current, chosen.seatId) : [] as reminder, i (i)}<BoardReminder
 					{...playerLook(reminder, characterOf)}
 					onTap={() => chosen && bin?.showAbout(chosen.seatId, reminder)}
 				/>{:else}<NoneState inline />{/each}</ReminderTokenRow
 		>
-	</div>
+	</SeatSheetRow>
 	<!-- The player's own notes on this seat (Trevor, 2026-10-24; several since 2026-10-26), each
 	     its own card (2026-10-31). -->
 	<SeatNotesRow
@@ -699,6 +710,10 @@
 		/>{/if}
 </BottomSheet>
 
+<BottomSheet bind:open={nominateOpen} title={seatTitle}>
+	<NominateButton {player} seatId={chosen?.seatId} onNominated={() => (nominateOpen = false)} />
+</BottomSheet>
+
 <SeatNotesDialog
 	bind:open={noteOpen}
 	title={chosen ? t('player.grim.notesTitle', { name: nameOf(chosen) }) : ''}
@@ -708,22 +723,6 @@
 />
 
 <style>
-	/* Guesses and Note: one labelled row each, with a line between them (Trevor: rows with
-	   dividers), so a guess never reads as a note. */
-	.row {
-		display: grid;
-		grid-template-columns: calc(6 * var(--u)) 1fr;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		min-height: var(--tap-target);
-		padding: var(--space-1) 0;
-		border-bottom: 1px solid var(--border);
-	}
-	.row-label {
-		font-family: var(--font-control);
-		font-weight: 600;
-	}
 	/* The board's shape (plan J13): the screen's width, seats as on the Storyteller's board. */
 	.town {
 		position: relative;

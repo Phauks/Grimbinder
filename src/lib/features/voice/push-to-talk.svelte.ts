@@ -13,7 +13,7 @@ import type { VoiceCall } from './voice-call.svelte.ts';
 /** What push to talk needs of the call. */
 export type TalkCall = Pick<
 	VoiceCall,
-	'on' | 'status' | 'camera' | 'voiceOn' | 'moderation' | 'muted' | 'mute' | 'hush'
+	'on' | 'status' | 'camera' | 'canTalk' | 'moderation' | 'muted' | 'mute' | 'hush'
 >;
 
 /** Keys that move around the page or press what is focused, so never the one to hold. */
@@ -51,7 +51,7 @@ export class PushToTalk {
 			!!call?.on &&
 			call.status === 'in' &&
 			call.camera &&
-			call.voiceOn &&
+			call.canTalk &&
 			!call.moderation.muted &&
 			!call.moderation.removed
 		);

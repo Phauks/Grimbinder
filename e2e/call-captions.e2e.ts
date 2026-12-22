@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
+import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -72,8 +73,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	const phone = await context.newPage();
 	const player = await withCaptions(phone);
 	await phone.goto(`/join/${code}`);
-	await openTab(phone, 'Grim');
-	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
+	await takeFirstSeat(phone, 'Ann');
 
 	const session = await openPane(page, 'Session');
 	await session.getByText('Voice', { exact: true }).tap();
