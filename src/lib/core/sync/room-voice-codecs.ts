@@ -273,6 +273,24 @@ export function scaleVideoEncodingLayers<T extends { rid?: string; scaleResoluti
 	});
 }
 
+/** Applies the current camera dimensions to a live sender without changing its other parameters. */
+export async function updateVideoSenderLayerScale<
+	E extends { rid?: string; scaleResolutionDownBy?: number },
+	P extends { encodings: E[] }
+>(
+	sender: { getParameters(): P; setParameters(parameters: P): Promise<void> },
+	width: number | undefined,
+	height: number | undefined,
+	layers: readonly VideoSimulcastLayer[]
+): Promise<boolean> {
+	if (!width || !height) return false;
+	const parameters = sender.getParameters();
+	if (!parameters.encodings.length) return false;
+	parameters.encodings = scaleVideoEncodingLayers(parameters.encodings, width, height, layers);
+	await sender.setParameters(parameters);
+	return true;
+}
+
 /** Whether opening camera capture can produce video useful to this room. */
 export function shouldCaptureRoomVideo(
 	roomCodec: VideoCodec | undefined,
