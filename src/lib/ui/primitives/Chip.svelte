@@ -3,8 +3,8 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	/**
-	 * A rounded pill button, a full tap target high. With `pressed` it is a switch that fills
-	 * with the accent colour when on (component review, 2026-10-18: the day panel's Used and
+	 * A rounded pill button, a full tap target high. With `pressed` it is a switch that sinks
+	 * in and stays pressed when on (component review, 2026-10-18: the day panel's Used and
 	 * the Library's tag toggles each drew their own). `marked` outlines it, e.g. a note that
 	 * has text.
 	 */
@@ -45,9 +45,10 @@
 		cursor: pointer;
 	}
 	.chip[aria-pressed='true'] {
-		border-color: var(--accent-edge);
-		background: var(--accent);
-		color: var(--on-accent);
+		background: var(--surface-selected);
+		box-shadow: var(--button-sunk);
+		color: var(--heading);
+		font-weight: 700;
 	}
 	.chip[data-marked] {
 		border-color: var(--heading);

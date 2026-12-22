@@ -99,10 +99,11 @@
 	.icon-button[aria-expanded='true'] {
 		background: var(--surface-selected);
 	}
-	/* A switch (aria-pressed), when on. */
+	/* A switch (aria-pressed), when on: pressed in, as a Button that is on. */
 	.icon-button[aria-pressed='true'] {
 		background: var(--surface-selected);
-		box-shadow: inset 0 0 0 2px var(--accent);
+		box-shadow: var(--button-sunk), var(--button-ring);
+		color: var(--heading);
 	}
 	.icon-button:disabled {
 		opacity: 0.5;

@@ -154,8 +154,8 @@
 		cursor: pointer;
 	}
 	[data-current] {
-		background: var(--accent);
-		color: var(--on-accent);
+		background: var(--surface-selected);
+		color: var(--heading);
 		font-weight: 700;
 	}
 	/* More players than the script is made for: greyed, still pickable. */
