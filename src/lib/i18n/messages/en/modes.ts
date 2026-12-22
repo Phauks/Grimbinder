@@ -512,6 +512,7 @@ export const modes = {
 	'modes.field.alignments.name': 'Shown as',
 	'modes.field.alignments.informed': 'Learn each other',
 	'modes.field.alignments.informedFrom': 'Learn each other from this many players',
+	'modes.field.alignments.winsAlone': 'Its players each win on their own',
 	'modes.field.alignments.win': 'Wins when',
 	'modes.field.setup.counts': 'Counts by player count',
 	'modes.field.scripts.counts': 'Usual counts by character type',

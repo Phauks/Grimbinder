@@ -121,6 +121,16 @@ export function alignmentLabel(id: string, ruleset: Ruleset = active): string {
 	return id;
 }
 
+/** Who won, in the game's words: "Good won", "Villagers won". */
+export function teamWonLabel(id: string): string {
+	return t('history.teamWon', { team: alignmentLabel(id) });
+}
+
+/** The teams that can win the game, in its own order: none that needs nothing to win. */
+export function winningTeamIds(): string[] {
+	return active.alignments.filter((a) => a.win.length > 0).map((a) => a.id);
+}
+
 /** A team's name in the middle of a sentence: "3 good alive", "3 villagers alive". */
 export function alignmentWord(id: string, ruleset: Ruleset = active): string {
 	const label = alignmentLabel(id, ruleset);

@@ -276,7 +276,7 @@ function typeDead(
 	);
 	return [
 		{
-			key: `demon-dead:${demons.join(',')}`,
+			key: `demon-dead:${winner}:${demons.join(',')}`,
 			rule: 'demon-dead',
 			winner,
 			...(rebirth ? { characterId: rebirth } : {}),
@@ -413,7 +413,7 @@ function aliveWins(game: Game, characters: CharacterLookup): GameEnd[] {
  * game going (the Scarlet Woman) is gathered from every type's end.
  */
 function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
-	return alignmentWins(rulesetOf(game.script)).flatMap((win) => {
+	const won = alignmentWins(rulesetOf(game.script)).flatMap((win) => {
 		if (win.eliminated.length === 0) return [];
 		const winner = win.alignment;
 		const ends: GameEnd[] = [];
@@ -435,6 +435,11 @@ function eliminatedWins(game: Game, characters: CharacterLookup): GameEnd[] {
 			}
 		];
 	});
+	// Of several teams at once, one nobody was dealt gives way (Ultimate Werewolf's Vampires).
+	const dealt = won.filter((end) =>
+		game.seating.some((seatId) => alignmentOf(game, seatId) === end.winner)
+	);
+	return dealt.length > 0 ? dealt : won;
 }
 
 /**

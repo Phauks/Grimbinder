@@ -9,6 +9,7 @@ describe('changesWin', () => {
 		expect(changesWin({ alwaysWinsWith: 'good' })).toBe(true);
 		expect(changesWin({ contest: { chooser: 'demon', tie: 'evil' } })).toBe(true);
 		expect(changesWin({ decidedByStoryteller: true })).toBe(true);
+		expect(changesWin({ winsAlone: { player: 'dead' } })).toBe(true);
 	});
 
 	it('leaves out rules that only keep the game going, and no rules at all', () => {

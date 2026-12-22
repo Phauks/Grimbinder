@@ -43,7 +43,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		4: 'babb9361875802a7',
 		5: '1477edbe0cdfc29a',
 		6: '08aa483959b19787',
-		7: 'c38abb121eb598b2'
+		7: 'c38abb121eb598b2',
+		8: '0e07372225c01a68'
 	}
 };
 

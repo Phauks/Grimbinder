@@ -36,7 +36,8 @@
 							"villager": [5],
 							"werewolf": [1],
 							"werewolf-team": [0],
-							"vampire": [0]
+							"vampire": [0],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -65,7 +66,8 @@
 							"villager": [7],
 							"werewolf": [2],
 							"werewolf-team": [0],
-							"vampire": [0]
+							"vampire": [0],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -250,7 +252,8 @@
 							"villager": [7],
 							"werewolf": [2],
 							"werewolf-team": [0],
-							"vampire": [0]
+							"vampire": [0],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -338,7 +341,8 @@
 							"villager": [5],
 							"werewolf-team": [1],
 							"werewolf": [1],
-							"vampire": [0]
+							"vampire": [0],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -362,7 +366,8 @@
 							"villager": [5],
 							"werewolf-team": [1],
 							"werewolf": [1],
-							"vampire": [0]
+							"vampire": [0],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -401,7 +406,8 @@
 							"villager": [7],
 							"werewolf-team": [0],
 							"werewolf": [1],
-							"vampire": [1]
+							"vampire": [1],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -540,7 +546,8 @@
 							"villager": [6],
 							"vampire": [0],
 							"werewolf-team": [0],
-							"werewolf": [1]
+							"werewolf": [1],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -596,7 +603,7 @@
 			]
 		},
 		{
-			"name": "Random fills 13 players by the table, with copies of the Werewolf",
+			"name": "Random fills 13 players by the table, with three different Werewolves",
 			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Game Setup: 3 Werewolves for 12 to 15 players.",
 			"steps": [
 				{
@@ -605,8 +612,9 @@
 					"selection": {},
 					"random": 0,
 					"matches": {
-						"werewolf": 2,
+						"werewolf": 1,
 						"wolfcub": 1,
+						"lonewolf": 1,
 						"villager": 1
 					}
 				}
@@ -638,7 +646,8 @@
 							"villager": [10],
 							"werewolf-team": [0],
 							"werewolf": [1],
-							"vampire": [2]
+							"vampire": [2],
+							"other-team": [0]
 						},
 						"warnings": []
 					}
@@ -674,6 +683,372 @@
 				{
 					"probe": "death.linked",
 					"is": [[], [], [], [], [], []]
+				}
+			]
+		},
+		{
+			"name": "the Tanner wins once dead, and their death ends nothing",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Tanner",
+			"quote": "If they die, they win. The other teams' victory conditions remain unchanged.",
+			"cast": ["werewolf", "tanner", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Bandit, the Cult Leader and the Tanner are on neither team, each in a Villager's place",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams",
+			"quote": "These roles don't belong to the Villager team or the Werewolf team.",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"tanner",
+				"bandit",
+				"uwcultleader",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [4],
+							"werewolf-team": [0],
+							"werewolf": [2],
+							"vampire": [0],
+							"other-team": [3]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Lone Wolf wins with one other player alive who is no Werewolf, or alone",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf only wins if they're the last player standing, or if the only other survivor besides them is a non-Werewolf.",
+			"cast": ["lonewolf", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@0"]
+				}
+			]
+		},
+		{
+			"name": "the Lone Wolf does not win beside a living Werewolf, or once dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf only wins if they're the last player standing, or if the only other survivor besides them is a non-Werewolf.",
+			"cast": ["lonewolf", "werewolf", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Lone Wolf is dealt as a Werewolf and wakes with them",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf",
+			"quote": "The Lone Wolf counts as a Werewolf and wakes with them every night to choose a victim.",
+			"cast": [
+				"werewolf",
+				"lonewolf",
+				"seer",
+				"bodyguard",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [7],
+							"werewolf": [2],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "bodyguard", "lonewolf", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Bandit wins alive once both chosen players are dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Bandit",
+			"quote": "They win only if they're still alive at the end of the game and the two chosen players are not.",
+			"cast": ["werewolf", "bandit", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"reminder": [2, "bandit", "Target"]
+				},
+				{
+					"reminder": [3, "bandit", "Target"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the Bandit wakes on the first night only",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Bandit",
+			"quote": "On the first night, the Bandit chooses two players.",
+			"cast": ["werewolf", "bandit", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "bandit", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Cult Leader wins once everyone alive is a Cultist, even if dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Cult Leader",
+			"quote": "The Cult Leader wins only if every player still alive at the end of the game (the Cult Leader themselves may have died) is a Cultist.",
+			"cast": ["werewolf", "uwcultleader", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [2, "uwcultleader", "Cultist"]
+				},
+				{
+					"reminder": [3, "uwcultleader", "Cultist"]
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "ownWinners",
+					"is": []
+				},
+				{
+					"dies": 5
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "ownWinners",
+					"is": ["@1"]
+				}
+			]
+		},
+		{
+			"name": "the Cult Leader wakes every night, after the Seer and the Sorceress",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order",
+			"quote": "Seer/Seeress Psychic Detective Medium Sorceress Enchantress Old Hag Cult Leader",
+			"cast": ["werewolf", "uwcultleader", "seer", "sorceress", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "uwcultleader", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "sorceress", "uwcultleader", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Lone Wolf does not win with the Werewolves, and the Tanner wins beside the Villagers",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Lone Wolf and Tanner",
+			"quote": "The Lone Wolf only wins if they're the last player standing, or if the only other survivor besides them is a non-Werewolf.",
+			"cast": ["lonewolf", "werewolf", "tanner", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": ["@1"]
+				},
+				{
+					"dies": 2
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "evil",
+					"is": ["@1", "@2"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "playersWhoWon",
+					"winner": "good",
+					"is": ["@2", "@3", "@4", "@5"]
+				}
+			]
+		},
+		{
+			"name": "with no Vampire dealt, only the Villagers win once the Werewolf and every Villager are dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Other Teams: Vampires or Werewolves must wipe out both other teams to win.",
+			"cast": ["werewolf", "tanner", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"dies": 4
+				},
+				{
+					"dies": 5
+				},
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"winner": "good"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "only the roles that kill are offered as how a player died",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Tanner, Seer: neither kills; the Hunter and the Witch do.",
+			"cast": ["werewolf", "tanner", "seer", "hunter", "uwwitch", "villager"],
+			"steps": [
+				{
+					"probe": "validDeathCauses",
+					"seat": 5,
+					"is": ["execution", "demon", "uwwitch", "hunter"]
 				}
 			]
 		}

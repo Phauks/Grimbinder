@@ -6,10 +6,10 @@
  * shot, Trevor 2026-10-25), or the Storyteller's call (`other`).
  */
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { trueCharacter } from '#lib/core/model/selectors.ts';
+import { alignmentOf, ruleCharacterIds, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
+import { aliveForEnd, aliveNonTravellers, carrying } from './game-end-helpers.ts';
 import { gameEnds, type GameEnd, type GameEndOptions } from './game-end.ts';
 import { isExecution } from '#lib/core/rules/abilities/death-causes.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
@@ -128,6 +128,51 @@ export function joinsWinners(game: Game, characters: CharacterLookup, winner: Al
 			rules.alwaysWinsWith !== winner
 		);
 	});
+}
+
+/**
+ * The players who win on their own as the game stands (`gameEnd.winsAlone`), whichever team
+ * won: Ultimate Werewolf's Tanner once dead. In seating order. Asked once the game is over.
+ */
+export function ownWinners(game: Game, characters: CharacterLookup): SeatId[] {
+	return game.seating.filter((seatId) => {
+		const characterId = trueCharacter(game, seatId, characters);
+		const rule = winRules(game, seatId, characters)?.winsAlone;
+		if (!characterId || !rule) return false;
+		const living = aliveNonTravellers(game, characters);
+		const others = living.filter((id) => id !== seatId);
+		if (rule.player && (rule.player === 'alive') !== aliveForEnd(game, seatId, characters))
+			return false;
+		if (rule.aliveAtMost !== undefined && living.length > rule.aliveAtMost) return false;
+		if (rule.noneAlive) {
+			const barred: readonly string[] = rule.noneAlive;
+			if (others.some((id) => barred.includes(typeOf(game, id, characters) ?? ''))) return false;
+		}
+		if (rule.token && rule.marked) {
+			const marked = carrying(game, characterId, rule.token);
+			if (rule.marked === 'all-living') return others.every((id) => marked.includes(id));
+			// Nobody marked yet: there is no one whose death it waits for.
+			return marked.length > 0 && !marked.some((id) => aliveForEnd(game, id, characters));
+		}
+		return true;
+	});
+}
+
+/**
+ * Whether this player won a game `winner` won: named among `alsoWon`, or on that team, unless
+ * their character only ever wins on its own (`gameEnd.winsAlone`).
+ */
+export function playerWon(
+	game: Game,
+	characters: CharacterLookup,
+	seatId: SeatId,
+	winner: Alignment,
+	alsoWon: readonly SeatId[] = []
+): boolean {
+	if (alsoWon.includes(seatId)) return true;
+	const rules = winRules(game, seatId, characters);
+	if (rules?.winsAlone) return false;
+	return rules?.alwaysWinsWith === winner || alignmentOf(game, seatId) === winner;
 }
 
 /** The `gameEnd` rules of the seat's true character. */
