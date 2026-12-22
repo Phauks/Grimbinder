@@ -229,6 +229,14 @@ export function detectVideoCodecCapabilities(): VideoCodec[] {
 	return intersectVideoCodecCapabilities(sender, receiver);
 }
 
+/** Audio remains forwardable when a room has no shared video codec. */
+export function isRoomTrackCompatible(
+	roomCodec: VideoCodec | undefined,
+	kind: 'audio' | 'video'
+): boolean {
+	return kind === 'audio' || roomCodec !== undefined;
+}
+
 /**
  * Selects one codec shared by every participant who sends or receives video.
  * A listen-only participant still constrains decoding; a camera-disabled participant still
