@@ -309,6 +309,8 @@ export class Room extends DurableObject<RoomEnv> {
 	}
 
 	async fetch(request: Request): Promise<Response> {
+		if (await this.ctx.storage.get('room-finish'))
+			return new Response('Room is closing', { status: 410 });
 		const room = await this.load();
 		const file = roomFile(this.ctx.storage, request, room, () => this.touch());
 		if (file) return file;
