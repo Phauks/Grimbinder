@@ -58,6 +58,8 @@ async function openCall(page: Page, code: string): Promise<void> {
 	await page.getByRole('textbox', { name: 'Room code' }).fill(code);
 	await page.getByRole('button', { name: 'Connect', exact: true }).tap();
 	await expect(page.getByTestId('chat-panel')).toBeVisible();
+	// The room has answered: anything tapped before the phone is connected is not sent.
+	await expect(page.getByTestId('voice-status')).not.toContainText('connecting');
 }
 
 /** Opens one chat from the list (a phone goes back to the list first). */

@@ -3,6 +3,7 @@
 	import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 	import { partyRoom, type PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { untrack, type Snippet } from 'svelte';
@@ -34,6 +35,7 @@
 
 {#snippet seats()}<PartyLobby {room} testid={id} />{/snippet}
 
+<GameCallSound />
 {#if room.table}
 	{@render play(room, room.table)}
 {:else}

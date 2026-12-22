@@ -1,5 +1,5 @@
 /**
- * The achievements sets on this device (Trevor, 2026-12-18: achievements are their own Workshop
+ * The achievements sets in the Library (Trevor, 2026-12-18: achievements are their own Workshop
  * item kind), downloaded from the Workshop or added as a file, and which earned achievements this
  * player shows on their profile (Trevor: "let you display that achievement on your profile if you
  * wanted to"). A set in another format reads as none: stored data is never migrated.
@@ -12,8 +12,8 @@ import {
 import type { ShownAchievement } from '#lib/core/profile/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
-const SETS_KEY = 'grim-games:achievement-sets:v1';
-const SHOWN_KEY = 'grim-games:achievements-shown:v1';
+export const SETS_KEY = 'grim-games:achievement-sets:v1';
+export const SHOWN_KEY = 'grim-games:achievements-shown:v1';
 /** The most achievements one profile shows. */
 export const MAX_SHOWN = 6;
 
@@ -31,8 +31,8 @@ function readSets(): AchievementSet[] {
 	});
 }
 
-function readShown(): ShownId[] {
-	const raw = readStored(SHOWN_KEY);
+/** What was stored, or synced, as shown on the profile. */
+export function parseShown(raw: unknown): ShownId[] {
 	if (!Array.isArray(raw)) return [];
 	return raw.filter((id): id is ShownId => typeof id === 'string' && id.includes('/'));
 }
@@ -41,7 +41,7 @@ const byName = (a: AchievementSet, b: AchievementSet) => a.name.localeCompare(b.
 
 class AchievementSets {
 	list = $state.raw<AchievementSet[]>(readSets().sort(byName));
-	shown = $state.raw<ShownId[]>(readShown());
+	shown = $state.raw<ShownId[]>(parseShown(readStored(SHOWN_KEY)));
 
 	get(id: string): AchievementSet | undefined {
 		return this.list.find((set) => set.id === id);
@@ -49,11 +49,18 @@ class AchievementSets {
 
 	/** Adds a set, or replaces the one with its id; what it showed stays shown if still there. */
 	add(set: AchievementSet): void {
-		this.#write([...this.list.filter((s) => s.id !== set.id), set].sort(byName));
+		this.#write([...this.list.filter((s) => s.id !== set.id), set]);
+		this.#hideGone(set.id);
 	}
 
 	remove(id: string): void {
 		this.#write(this.list.filter((set) => set.id !== id));
+		this.#hideGone(id);
+	}
+
+	/** Shows the account's sets (library-items-sync.svelte.ts). */
+	show(sets: AchievementSet[]): void {
+		this.#write(sets);
 	}
 
 	isShown(setId: string, achievementId: string): boolean {
@@ -65,8 +72,13 @@ class AchievementSets {
 		const id = shownId(setId, achievementId);
 		const rest = this.shown.filter((s) => s !== id);
 		const next = on ? [...rest, id].slice(-MAX_SHOWN) : rest;
-		this.shown = next;
-		writeStored(SHOWN_KEY, next.length ? next : undefined);
+		this.showOnProfile(next);
+	}
+
+	/** Shows exactly these on this player's profile. */
+	showOnProfile(ids: ShownId[]): void {
+		this.shown = ids;
+		writeStored(SHOWN_KEY, ids.length ? ids : undefined);
 	}
 
 	/**
@@ -91,14 +103,17 @@ class AchievementSets {
 	}
 
 	#write(next: AchievementSet[]): void {
-		this.list = next;
+		this.list = [...next].sort(byName);
 		// Storage blocked: the sets stay for this visit only.
-		writeStored(SETS_KEY, next.length ? next.map(achievementSetFile) : undefined);
-		const ids = new Set(next.flatMap((set) => set.achievements.map((a) => shownId(set.id, a.id))));
-		if (this.shown.some((id) => !ids.has(id))) {
-			this.shown = this.shown.filter((id) => ids.has(id));
-			writeStored(SHOWN_KEY, this.shown.length ? this.shown : undefined);
-		}
+		writeStored(SETS_KEY, next.length ? this.list.map(achievementSetFile) : undefined);
+	}
+
+	/** Takes the achievements set `setId` no longer has off the profile. */
+	#hideGone(setId: string): void {
+		const has = (id: string) =>
+			this.get(setId)?.achievements.some((a) => shownId(setId, a.id) === id) === true;
+		const kept = this.shown.filter((id) => !id.startsWith(`${setId}/`) || has(id));
+		if (kept.length < this.shown.length) this.showOnProfile(kept);
 	}
 }
 

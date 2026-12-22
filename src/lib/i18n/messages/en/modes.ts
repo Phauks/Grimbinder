@@ -290,6 +290,9 @@ export const modes = {
 		'{second} isn’t meant to be played with {first}. Turn one off, or keep both and decide yourself.',
 	'modes.conflictMode': 'Game mode: {name}',
 	'modes.searchRules': 'Search special rules',
+	/** Trevor, 2026-12-22: the rules inside the chosen script, on with it, each with its switch. */
+	'modes.fromScript': 'From this script',
+	'modes.scriptText': 'Script rules',
 	/** Trevor, 2026-10-31: the app's own rules, then a Custom section with the ones added here. */
 	'modes.allRules': 'Built-in special rules',
 	'modes.customRules': 'Custom special rules',

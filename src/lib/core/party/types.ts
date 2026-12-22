@@ -31,6 +31,11 @@ export interface PartyRules<Setup, State, Action, SeatView, TableView> {
 	tableView(state: State, now: number): TableView;
 	/** The seats that must act before the game goes on. */
 	waitingOn(state: State, now: number): number[];
+	/**
+	 * Where each seat is, when the game keeps its players apart (Two Rooms): in the room's call
+	 * people hear and see only those in the same place. None while everyone is together.
+	 */
+	places?(state: State): readonly number[] | undefined;
 }
 
 /** Any game's rules, as the registry and the room hold them. */

@@ -1,12 +1,13 @@
 /**
- * Campaigns of a mode like Flesh and Bone, kept on this device: each game is an ordinary
+ * Campaigns of a mode like Flesh and Bone, kept on this device and in the signed-in account
+ * (history/records-sync.svelte.ts): each game is an ordinary
  * saved game, and this record ties them together with the characters eliminated so far.
  * Versioned key; anything unreadable is dropped.
  */
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { StorytellerRestrictions } from '#lib/core/modes/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { StoredList } from '#lib/ui/stored-list.ts';
 
 export interface CampaignGame {
 	gameId: GameId;
@@ -34,29 +35,30 @@ const KEY = 'grim-games:campaigns:v1';
 const isIds = (value: unknown): value is string[] =>
 	Array.isArray(value) && value.every((v) => typeof v === 'string');
 
-function readAll(): Campaign[] {
-	const raw = readStored(KEY);
-	if (!Array.isArray(raw)) return [];
-	return raw.filter(
-		(c): c is Campaign =>
-			typeof c === 'object' &&
-			c !== null &&
-			typeof c.campaignId === 'string' &&
-			typeof c.modeId === 'string' &&
-			typeof c.createdAt === 'number' &&
-			isIds(c.restrictions?.banned) &&
-			isIds(c.restrictions?.allowed) &&
-			Array.isArray(c.games) &&
-			c.games.every(
-				(g: unknown) =>
-					typeof g === 'object' &&
-					g !== null &&
-					typeof (g as CampaignGame).gameId === 'string' &&
-					isIds((g as CampaignGame).eliminated) &&
-					isScript((g as CampaignGame).script)
-			)
+/** A campaign as stored or synced. */
+export function isCampaign(raw: unknown): raw is Campaign {
+	if (typeof raw !== 'object' || raw === null) return false;
+	const c = raw as Partial<Campaign>;
+	return (
+		typeof c.campaignId === 'string' &&
+		typeof c.modeId === 'string' &&
+		typeof c.createdAt === 'number' &&
+		isIds(c.restrictions?.banned) &&
+		isIds(c.restrictions?.allowed) &&
+		Array.isArray(c.games) &&
+		c.games.every(
+			(g: unknown) =>
+				typeof g === 'object' &&
+				g !== null &&
+				typeof (g as CampaignGame).gameId === 'string' &&
+				isIds((g as CampaignGame).eliminated) &&
+				isScript((g as CampaignGame).script)
+		)
 	);
 }
+
+export const campaignList = new StoredList(KEY, isCampaign);
+const readAll = () => campaignList.read();
 
 const isScript = (value: unknown): boolean =>
 	value === undefined ||
@@ -70,7 +72,7 @@ export function campaigns(): Campaign[] {
 export function saveCampaign(campaign: Campaign): void {
 	// Storage blocked: each game is still a saved game of its own.
 	const others = readAll().filter((c) => c.campaignId !== campaign.campaignId);
-	writeStored(KEY, [...others, campaign]);
+	campaignList.write([...others, campaign]);
 }
 
 export function campaign(campaignId: string): Campaign | undefined {

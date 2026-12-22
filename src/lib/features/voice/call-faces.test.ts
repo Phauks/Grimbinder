@@ -76,6 +76,14 @@ describe('seatFaces', () => {
 		expect([...onSeats.keys()]).toEqual(['seat-1']);
 		expect(onSeats.get('seat-1')?.name).toBe('Bea');
 	});
+
+	it('puts you on your seat too where the screen has no other place for you', () => {
+		const faces = callFaces(
+			call([media('a', 'video')], { seats: { a: '0', c: '2' }, you: 'c', local: stream() }),
+			true
+		);
+		expect([...seatFaces(faces, true).keys()]).toEqual(['0', '2']);
+	});
 });
 
 describe('ownFace', () => {

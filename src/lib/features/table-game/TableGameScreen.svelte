@@ -58,6 +58,8 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
+		/** What goes over a seat's token: the player's face, in a room's call (SeatCamera). */
+		face?: Snippet<[seat: number, covers: boolean]>;
 		testid: string;
 	}
 
@@ -71,6 +73,7 @@
 		stage,
 		turn,
 		views = [],
+		face,
 		testid
 	}: Props = $props();
 
@@ -179,7 +182,7 @@
 						<div class="stage">{@render stage()}</div>
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
-							<SeatRing {seats} {onseat} testid="table-seat">
+							<SeatRing {seats} {onseat} {face} testid="table-seat">
 								{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
 							</SeatRing>
 						</div>
