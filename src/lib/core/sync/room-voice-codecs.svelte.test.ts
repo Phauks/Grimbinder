@@ -54,3 +54,90 @@ describe('live video sender orientation in Chromium', () => {
 		}
 	});
 });
+
+
+describe('two-peer browser codec renegotiation', () => {
+	it('changes the negotiated video codec and keeps Opus when video is temporarily disabled', async () => {
+		const canvas = document.createElement('canvas');
+		canvas.width = 640;
+		canvas.height = 480;
+		const videoStream = canvas.captureStream(10);
+		const videoTrack = videoStream.getVideoTracks()[0];
+		const audioContext = new AudioContext();
+		const oscillator = audioContext.createOscillator();
+		const audioDestination = audioContext.createMediaStreamDestination();
+		oscillator.connect(audioDestination);
+		oscillator.start();
+		const audioTrack = audioDestination.stream.getAudioTracks()[0];
+		const source = new MediaStream([audioTrack, videoTrack]);
+		const senderPc = new RTCPeerConnection();
+		const receiverPc = new RTCPeerConnection();
+		const sender = senderPc.addTrack(videoTrack, source);
+		senderPc.addTrack(audioTrack, source);
+		const videoTransceiver = senderPc.getTransceivers().find((item) => item.sender === sender);
+		if (!videoTransceiver) throw new Error('Video transceiver was not created');
+
+		const capabilities = RTCRtpSender.getCapabilities('video')?.codecs ?? [];
+		const supportedNames = capabilities.map((codec) => codec.mimeType.toLowerCase());
+		const advanced = ['video/vp9', 'video/av1'].find((name) => supportedNames.includes(name));
+		if (!advanced) {
+			oscillator.stop();
+			source.getTracks().forEach((track) => track.stop());
+			await audioContext.close();
+			senderPc.close();
+			receiverPc.close();
+			return;
+		}
+
+		const negotiate = async () => {
+			const offer = await senderPc.createOffer();
+			await senderPc.setLocalDescription(offer);
+			await receiverPc.setRemoteDescription(offer);
+			const answer = await receiverPc.createAnswer();
+			await receiverPc.setLocalDescription(answer);
+			await senderPc.setRemoteDescription(answer);
+		};
+		const negotiatedVideoCodec = async () => {
+			const stats = await sender.getStats();
+			for (const report of stats.values()) {
+				if (report.type !== 'outbound-rtp' || report.kind !== 'video' || !report.codecId) continue;
+				const codec = stats.get(report.codecId);
+				if (codec?.type === 'codec') return String(codec.mimeType).toLowerCase();
+			}
+			return undefined;
+		};
+		try {
+			const vp8 = capabilities.filter((codec) => codec.mimeType.toLowerCase() === 'video/vp8');
+			const advancedCodecs = capabilities.filter((codec) => codec.mimeType.toLowerCase() === advanced);
+			expect(vp8.length).toBeGreaterThan(0);
+			videoTransceiver.setCodecPreferences(vp8);
+			await negotiate();
+			expect((await negotiatedVideoCodec()) ?? '').toBe('video/vp8');
+
+			videoTransceiver.setCodecPreferences(advancedCodecs);
+			await negotiate();
+			expect((await negotiatedVideoCodec()) ?? '').toBe(advanced);
+
+			// Model the room's explicit no-common-video-codec state: remove only video while
+			// retaining the audio transceiver, then negotiate again.
+			videoTransceiver.direction = 'inactive';
+			await negotiate();
+			const audioTransceiver = senderPc.getTransceivers().find((item) => item.receiver.track.kind === 'audio');
+			expect(audioTransceiver).toBeDefined();
+			expect(audioTransceiver?.sender.track).toBe(audioTrack);
+			expect(senderPc.localDescription?.sdp).toMatch(/m=audio/);
+			expect(senderPc.localDescription?.sdp).toMatch(/opus\/48000/i);
+
+			videoTransceiver.direction = 'sendonly';
+			await negotiate();
+			expect((await negotiatedVideoCodec()) ?? '').toBe(advanced);
+			expect(senderPc.localDescription?.sdp).toMatch(/opus\/48000/i);
+		} finally {
+			oscillator.stop();
+			source.getTracks().forEach((track) => track.stop());
+			await audioContext.close();
+			senderPc.close();
+			receiverPc.close();
+		}
+	}, 30_000);
+});
