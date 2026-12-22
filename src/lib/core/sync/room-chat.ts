@@ -11,6 +11,7 @@ import {
 	chatOn,
 	communicationOf,
 	modeOf,
+	spectatorsMay,
 	reaches,
 	silenced,
 	STORYTELLER,
@@ -102,8 +103,7 @@ export function chatRecipients(
 	sender: string,
 	everyone: readonly string[]
 ): string[] {
-	const mode = modeOf(voice, 'chat');
-	return everyone.filter((who) => reaches(voice, members, who, sender, mode));
+	return everyone.filter((who) => reaches(voice, members, who, sender, 'chat'));
 }
 
 /**
@@ -121,7 +121,7 @@ export function canChat(voice: VoiceState, members: readonly VoiceMember[], who:
 	// The game's dead may not speak: only in the Storyteller's call, where only they read it.
 	if (silenced(voice, members, who)) return false;
 	if (mode === 'call') return false;
-	return member.seated || voice.spectatorsSpeak === true;
+	return member.seated || spectatorsMay(communicationOf(voice), 'chat');
 }
 
 /**

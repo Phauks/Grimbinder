@@ -2,6 +2,7 @@
  * Opening this device's microphone and camera for the room's call, and saying plainly what went
  * wrong (online play). What each error means is in core/sync/call-devices.ts.
  */
+import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import {
 	callPlatform,
 	mediaProblem,
@@ -210,3 +211,14 @@ export function gathered(pc: RTCPeerConnection): Promise<void> {
 		setTimeout(done, GATHER_MS);
 	});
 }
+
+/** Why voice can't be used, in words, by the room's reason. */
+export const UNAVAILABLE: Record<
+	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
+	string
+> = {
+	'not-set-up': 'Voice is not set up on this server.',
+	off: 'The Storyteller has not started voice.',
+	full: 'This call has no room for more spectators.',
+	budget: 'Voice and video are off for now: this month’s allowance is used up.'
+};

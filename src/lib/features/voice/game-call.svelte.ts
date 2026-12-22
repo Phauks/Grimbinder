@@ -68,8 +68,9 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, and closing that joins.
-		if (!callSettings.current.ready) {
+		// This device's first call: its set-up first, and closing that joins. Not for a spectator who
+		// only listens, with nothing to set up.
+		if (!callSettings.current.ready && call.maySend) {
 			held.setupOpen = true;
 			return;
 		}

@@ -89,7 +89,6 @@ export type VoiceClientMessage =
 	/** Players may move themselves (`free`), or only the Storyteller moves them. */
 	| { type: 'voice-movement'; free: boolean }
 	| { type: 'voice-listen'; on: boolean }
-	| { type: 'voice-spectators'; on: boolean }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
 	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
@@ -226,7 +225,6 @@ const CLIENT_TYPES = new Set([
 	'voice-all-to-town',
 	'voice-movement',
 	'voice-listen',
-	'voice-spectators',
 	'voice-communication',
 	'voice-transcribe',
 	'voice-transcribe-keep',
@@ -278,7 +276,9 @@ export function cleanCommunication(raw: unknown): Communication | null {
 	const night = cleanPhaseRules(r.night);
 	if (!day || !night) return null;
 	if (r.chatOnMove !== 'forget' && r.chatOnMove !== 'keep') return null;
-	if (typeof r.spectatorChat !== 'boolean') return null;
+	const { spectatorChat, spectatorVoice, spectatorVideo } = r;
+	if (typeof spectatorChat !== 'boolean') return null;
+	if (typeof spectatorVoice !== 'boolean' || typeof spectatorVideo !== 'boolean') return null;
 	const side = r.storyteller as Record<string, unknown> | null | undefined;
 	const way = (v: unknown) => v === 'one-way' || v === 'two-way';
 	if (typeof side !== 'object' || !side || !way(side.inPerson) || !way(side.online)) return null;
@@ -286,7 +286,15 @@ export function cleanCommunication(raw: unknown): Communication | null {
 		inPerson: side.inPerson,
 		online: side.online
 	} as Communication['storyteller'];
-	return { day, night, chatOnMove: r.chatOnMove, spectatorChat: r.spectatorChat, storyteller };
+	return {
+		day,
+		night,
+		chatOnMove: r.chatOnMove,
+		spectatorChat,
+		spectatorVoice,
+		spectatorVideo,
+		storyteller
+	};
 }
 
 function cleanTracks(raw: unknown): LocalTrack[] | null {

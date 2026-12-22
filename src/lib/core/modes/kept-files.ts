@@ -88,7 +88,23 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	34: (file) => file,
 	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
 	// read unchanged.
-	35: (file) => file
+	35: (file) => file,
+	// 37 let a game say whether spectators talk and show their cameras. Before it they never did,
+	// so a file that sets how people talk online keeps them listening.
+	36: (file) =>
+		isObject(file.game) && isObject(file.game.communication)
+			? {
+					...file,
+					game: {
+						...file.game,
+						communication: {
+							spectatorVoice: false,
+							spectatorVideo: false,
+							...file.game.communication
+						}
+					}
+				}
+			: file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

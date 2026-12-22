@@ -55,8 +55,6 @@ export interface VoiceState {
 	call?: string[];
 	/** By day the Storyteller hears and sees every room without being heard there. */
 	storytellerListens?: true;
-	/** Spectators are heard and seen in Town, not only listening. */
-	spectatorsSpeak?: true;
 	/** Only the Storyteller moves people between rooms (Trevor, 2026-12-17: "control movement"). */
 	movementLocked?: true;
 	/** The Storyteller turned voice off: nobody hears anyone (Trevor, 2026-12-17: "a game can
@@ -186,26 +184,38 @@ export function modeOf(voice: VoiceState, channel: 'voice' | 'video' | 'chat'): 
 }
 
 /**
- * Whether `listener` gets what `speaker` says on a channel working as `mode`. Nobody gets their
- * own. The Storyteller's call comes first: those in it get only each other and the Storyteller.
- * In `call` mode nobody else gets anything; `watch` lets the Storyteller see every seat then,
- * as at a real table at night.
+ * Whether the game lets spectators send on `channel` in Town (Trevor, 2026-12-22), and not only
+ * hear and watch. Typing there goes with talking; their own chat is `spectatorChat`.
+ */
+export function spectatorsMay(
+	rules: Communication,
+	channel: 'voice' | 'video' | 'chat' | MediaKind
+): boolean {
+	return channel === 'video' ? rules.spectatorVideo : rules.spectatorVoice;
+}
+
+/**
+ * Whether `listener` gets what `speaker` says on `channel` in the current phase. Nobody gets
+ * their own. The Storyteller's call comes first: those in it get only each other and the
+ * Storyteller. Where the game limits a channel to that call nobody else gets anything, but the
+ * Storyteller still sees every seat, as at a real table at night.
  */
 export function reaches(
 	voice: VoiceState,
 	members: readonly VoiceMember[],
 	listener: string,
 	speaker: string,
-	mode: ChannelMode,
-	watch = false
+	channel: 'voice' | 'video' | 'chat'
 ): boolean {
+	const mode = modeOf(voice, channel);
 	if (listener === speaker || mode === 'off') return false;
 	const st = (who: string) => who === STORYTELLER;
 	if (!st(listener) && !isMember(members, listener)) return false;
 	if (!st(speaker) && !isMember(members, speaker)) return false;
 	// A game whose dead may not speak: only the Storyteller still hears them.
 	if (!st(listener) && silenced(voice, members, speaker)) return false;
-	if (watch && mode === 'call' && st(listener) && seatedOf(members, speaker)) return true;
+	const watched = channel === 'video' && mode === 'call' && st(listener);
+	if (watched && seatedOf(members, speaker)) return true;
 	const listenerCalled = st(listener) || inCall(voice, listener);
 	const speakerCalled = st(speaker) || inCall(voice, speaker);
 	const callOpen = (voice.call?.length ?? 0) > 0;
@@ -214,8 +224,9 @@ export function reaches(
 		return listenerCalled && speakerCalled;
 	}
 	if (mode === 'call') return false;
-	// Open. A spectator is in Town, heard there only when the Storyteller allows.
-	if (!st(speaker) && !seatedOf(members, speaker) && !voice.spectatorsSpeak) return false;
+	// Open. A spectator is in Town, heard there only when the game allows.
+	const spectating = !st(speaker) && !seatedOf(members, speaker);
+	if (spectating && !spectatorsMay(communicationOf(voice), channel)) return false;
 	const listenerAt = st(listener) || !seatedOf(members, listener) ? TOWN : roomOf(voice, listener);
 	const speakerAt = st(speaker) ? TOWN : roomOf(voice, speaker);
 	if (listenerAt === speakerAt) return true;
@@ -236,8 +247,7 @@ export function receives(
 ): boolean {
 	// The Storyteller's own switch comes first: voice or video turned off reaches nobody.
 	if (!carries(voice, kind)) return false;
-	const mode = modeOf(voice, kind === 'audio' ? 'voice' : 'video');
-	return reaches(voice, members, listener, speaker, mode, kind === 'video');
+	return reaches(voice, members, listener, speaker, kind === 'audio' ? 'voice' : 'video');
 }
 
 /** The speakers `listener` receives `kind` from, in `speakers`' order. */

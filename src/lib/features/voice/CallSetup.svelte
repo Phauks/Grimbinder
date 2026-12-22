@@ -22,7 +22,7 @@
 
 	/** Joining failed, or it has no microphone and only listens: the button joins again. */
 	const again = $derived(
-		!!call && (call.status === 'failed' || (call.status === 'in' && !call.camera))
+		!!call && (call.status === 'failed' || (call.status === 'in' && call.maySend && !call.camera))
 	);
 
 	function close(): void {

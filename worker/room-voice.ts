@@ -354,8 +354,6 @@ function changed(
 			return setCall(voice, roster, message.members);
 		case 'voice-listen':
 			return { ...voice, storytellerListens: message.on ? true : undefined };
-		case 'voice-spectators':
-			return { ...voice, spectatorsSpeak: message.on ? true : undefined };
 		case 'voice-communication': {
 			const { rules: communication, deadSpeak, silentSeats } = message;
 			return { ...voice, communication, deadSilent: deadSpeak === false || undefined, silentSeats };

@@ -79,6 +79,8 @@ describe('reading a game file', () => {
 			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
 			chatOnMove: 'forget',
 			spectatorChat: true,
+			spectatorVoice: false,
+			spectatorVideo: false,
 			storyteller: { inPerson: 'one-way', online: 'two-way' }
 		});
 		const quiet = {
@@ -86,6 +88,8 @@ describe('reading a game file', () => {
 			night: { voice: 'off', video: 'off', chat: 'off', private: 'none' },
 			chatOnMove: 'keep',
 			spectatorChat: false,
+			spectatorVoice: true,
+			spectatorVideo: false,
 			storyteller: { inPerson: 'two-way', online: 'two-way' }
 		};
 		const read = readGame({ ...werewolf, communication: quiet });

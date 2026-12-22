@@ -30,7 +30,12 @@ import {
 	type RemoteTracks
 } from '#lib/core/sync/remote-tracks.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
-import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
+import {
+	spectatorsMay,
+	type MediaKind,
+	type VoicePhase,
+	type VoiceView
+} from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
@@ -41,7 +46,8 @@ import {
 	openMedia,
 	openTrack,
 	problemText,
-	thisPlatform
+	thisPlatform,
+	UNAVAILABLE
 } from './call-media.ts';
 import { fitPictures } from './call-pictures.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
@@ -54,17 +60,6 @@ const TRANSCRIPT_KEPT = 500;
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
-
-/** Why voice can't be used, in words. */
-const UNAVAILABLE: Record<
-	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
-	string
-> = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
-	budget: 'Voice and video are off for now: this month’s allowance is used up.'
-};
 
 /** Said to a browser that can't use the calls' one video format (core/sync/camera-codec.ts). */
 const NO_CAMERAS = 'This browser can only use voice in calls. Update it to send and see cameras.';
@@ -89,7 +84,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	view = $state<VoiceView>();
 	/**
 	 * The call carries voice, and video (Trevor, 2026-12-17: "a game can have one but not the
-	 * other"): the Storyteller's Voice and Video switches. One that is off is off on every phone.
+	 * other"): the Storyteller's Voice and Video switches. One that is off is off on every phone,
+	 * and on a spectator's while the game doesn't let spectators send it.
 	 */
 	voiceOn = $state(true);
 	videoOn = $state(true);
@@ -359,14 +355,15 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (!this.cameras && this.videoOn) this.problem = NO_CAMERAS;
 		try {
 			const pc = this.#connection();
+			// Listening only: it isn't asked for a microphone.
+			if (!this.maySend) {
+				this.#want = { listenOnly: true };
+				this.#send({ type: 'voice-join' });
+				return;
+			}
 			let stream: MediaStream | undefined;
 			try {
-				const opened = await openMedia({
-					audio: true,
-					video: camera,
-					mic: this.keeper.deviceFor('audio'),
-					camera: this.keeper.deviceFor('video')
-				});
+				const opened = await this.#open(camera);
 				if (opened.cameraProblem) {
 					this.problem = problemText(opened.cameraProblem, ['video'], thisPlatform());
 					this.muted = { ...this.muted, video: true };
@@ -388,6 +385,18 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.status = 'failed';
 			this.problem = error instanceof Error ? error.message : String(error);
 		}
+	}
+
+	/** The microphone, and the camera when `video`, each the device the person picked. */
+	#open(video: boolean): ReturnType<typeof openMedia> {
+		const { keeper } = this;
+		const [mic, camera] = [keeper.deviceFor('audio'), keeper.deviceFor('video')];
+		return openMedia({ audio: true, video, mic, camera });
+	}
+
+	/** Whether this device may send voice or video; a spectator may not in most games. */
+	get maySend(): boolean {
+		return this.voiceOn || this.videoOn;
 	}
 
 	/** Whether the person means to be in the call (joined, not left), for the keeper. */
@@ -420,16 +429,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		this.#queue(async () => {
-			const stream =
-				kept ??
-				(
-					await openMedia({
-						audio: true,
-						video: !this.muted.video,
-						mic: this.keeper.deviceFor('audio'),
-						camera: this.keeper.deviceFor('video')
-					})
-				).stream;
+			const stream = kept ?? (await this.#open(!this.muted.video)).stream;
 			if (pc === this.#pc) await this.#publish(pc, stream);
 			// Another rejoin started meanwhile: let go of a microphone opened only for this one.
 			else if (stream !== kept && stream !== this.local)
@@ -712,8 +712,15 @@ export class VoiceCall extends CallChat implements KeptCall {
 					])
 				);
 				this.seats = message.seats ?? {};
-				this.#carry('audio', () => (this.voiceOn = media && !message.noVoice));
-				this.#carry('video', () => (this.videoOn = media && !message.noVideo));
+				const before = this.maySend;
+				const seated = this.#role === 'host' || (message.you ?? '') in this.seats;
+				const may = (kind: MediaKind) =>
+					seated || (!!message.view && spectatorsMay(message.view.communication, kind));
+				const [voice, video] = [!message.noVoice && may('audio'), !message.noVideo && may('video')];
+				this.#carry('audio', () => (this.voiceOn = media && voice));
+				this.#carry('video', () => (this.videoOn = media && video));
+				// Listening only, and may send now (they took a seat): in again with their microphone.
+				if (this.#want?.listenOnly && !before && this.maySend) this.leave();
 				this.chatAllowed(message);
 				this.#rescope(message.view);
 				return;

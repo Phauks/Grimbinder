@@ -79,8 +79,17 @@ describe('day: Town and rooms', () => {
 		expect(hears(voice, 'spec', 'bob')).toBe(true);
 		expect(hears(voice, 'spec', 'ann')).toBe(false);
 		expect(hears(voice, 'bob', 'spec')).toBe(false);
-		voice = { ...voice, spectatorsSpeak: true };
+		// Each its own rule of the game (Trevor, 2026-12-22): talking doesn't bring the camera.
+		const may = (rules: Partial<Communication>) => ({
+			...voice,
+			communication: { ...DEFAULT_COMMUNICATION, ...rules }
+		});
+		voice = may({ spectatorVoice: true });
 		expect(hears(voice, 'bob', 'spec')).toBe(true);
+		expect(receives(voice, members, 'bob', 'spec', 'video')).toBe(false);
+		voice = may({ spectatorVideo: true });
+		expect(hears(voice, 'bob', 'spec')).toBe(false);
+		expect(receives(voice, members, 'bob', 'spec', 'video')).toBe(true);
 		// A spectator can't go to a room.
 		expect(moveTo(voice, members, 'spec', 'lib')).toBe(voice);
 	});
