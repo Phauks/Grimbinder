@@ -72,6 +72,5 @@
 	.faces-panel {
 		display: grid;
 		gap: var(--space-3);
-		min-inline-size: min(calc(20 * var(--u)), 80vw);
 	}
 </style>
