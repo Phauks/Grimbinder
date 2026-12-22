@@ -194,7 +194,7 @@
 		font-family: var(--font-control);
 		font-size: 0.7rem;
 		font-weight: 600;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 		white-space: nowrap;
 	}
 	.tag,

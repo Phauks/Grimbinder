@@ -17,6 +17,7 @@ import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { ambience } from './ambience.ts';
 import { recording } from './recording.ts';
 import { isPackSoundId } from '#lib/core/sound/sound-pack.ts';
+import { roomPacks } from './room-packs.svelte.ts';
 import { soundPacks } from './sound-packs.svelte.ts';
 import { audio, claimSpeaker, playSound, stopSound, unlockSound, vibrate } from './sound.ts';
 
@@ -45,6 +46,10 @@ interface PlayFor extends SoundFor {
 	after?: boolean;
 }
 
+/** How long a moment waits for its pack to load from the room before its default plays. */
+const MOMENT_WAIT_MS = 2000;
+/** How long a sound the Storyteller played from the pane waits for its pack. */
+const PLAYED_WAIT_MS = 15_000;
 /** Seconds a stopped sound takes to fade out. */
 const FADE = 0.3;
 
@@ -215,6 +220,7 @@ class Soundboard {
 		// moment's own default, so a phone or the Town Square isn't silent at Dusk.
 		if (isPackSoundId(id) && moment && !soundPacks.sound(id)) {
 			await soundPacks.load();
+			if (!(await this.#arrives(id, MOMENT_WAIT_MS))) return;
 			if (!soundPacks.sound(id)) return this.#play(DEFAULT_MOMENT_SOUNDS[moment]);
 		}
 		this.#stopHere();
@@ -223,7 +229,10 @@ class Soundboard {
 			if (this.#heard) playSound(id);
 			return;
 		}
-		if (isPackSoundId(id)) await soundPacks.load();
+		if (isPackSoundId(id)) {
+			await soundPacks.load();
+			if (!(await this.#arrives(id, PLAYED_WAIT_MS))) return;
+		}
 		const packed = soundPacks.sound(id)?.sound;
 		const sound = boardSound(id);
 		const url = packed ? packed.audio : sound && boardSoundUrl(sound);
@@ -246,6 +255,22 @@ class Soundboard {
 		}
 		this.#pending = undefined;
 		this.#start(Tone, ctx, { id, data, at: 0 });
+	}
+
+	/**
+	 * Waits for a pack's sound still on its way from the room, `most` milliseconds at most;
+	 * false when another sound was played, or this one stopped, meanwhile.
+	 */
+	async #arrives(id: string, most: number): Promise<boolean> {
+		const arrival = soundPacks.sound(id) ? undefined : roomPacks.arrival(id, most);
+		if (!arrival) return true;
+		this.#pending = id;
+		this.#mark();
+		await arrival;
+		if (this.#pending !== id) return false;
+		this.#pending = undefined;
+		this.#mark();
+		return true;
 	}
 
 	#start(Tone: Tone, ctx: AudioContext, { id, data, at }: Held): void {
