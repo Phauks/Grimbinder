@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { chatTime } from './conversations.ts';
 
 	/**
 	 * Every version of a line this device saw, newest first (Trevor, 2026-12-17: "seeing a
@@ -12,7 +13,6 @@
 	}
 	let { line }: Props = $props();
 
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 	/** Each version with when it was written: the first when sent, each later one when it replaced the one before. */
 	const versions = $derived.by(() => {
 		const history = line.history ?? [];
@@ -27,10 +27,10 @@
 		<li>
 			<span class="time">
 				{version.i === versions.length - 1
-					? t('voice.chat.historyNow', { time: time(version.at) })
+					? t('voice.chat.historyNow', { time: chatTime(version.at) })
 					: version.i === 0
-						? t('voice.chat.historySent', { time: time(version.at) })
-						: time(version.at)}
+						? t('voice.chat.historySent', { time: chatTime(version.at) })
+						: chatTime(version.at)}
 			</span>
 			<span class="text">{version.text}</span>
 		</li>

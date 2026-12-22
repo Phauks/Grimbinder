@@ -7,6 +7,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -130,6 +131,7 @@
 	{@const join = friends.data?.presence?.[other.id]?.join}
 	{#if join}<Button variant="accent" href={roomJoinPath(join)}>{t('friends.presence.join')}</Button
 		>{/if}
+	<MessageButton to={other.id} name={nameOf(other)} />
 	<Menu
 		label={t('friends.actionsFor', { name: nameOf(other) })}
 		items={[
