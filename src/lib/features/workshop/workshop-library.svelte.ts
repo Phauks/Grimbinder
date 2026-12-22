@@ -45,7 +45,7 @@ import {
 import type { BundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { bundles } from './bundles.svelte.ts';
-import { downloads, type Downloaded } from './workshop-downloads.svelte.ts';
+import { downloads, published, type Downloaded } from './workshop-downloads.svelte.ts';
 
 // A downloaded script is there while the saved scripts hold it, so they are read from storage
 // on any page that asks (an item's page, a public game's Needs), not only the Library's.
@@ -298,15 +298,31 @@ export function workshopItemOf(
 }
 
 /**
- * The Library's `kind` item `ref` was changed on this device, so it is its owner's now: not the
- * Workshop's item any more, to a room's players or to Update all.
+ * The Workshop item the Library's row `itemKey` was downloaded as: a row's key ends with what
+ * its kind keeps it by. A collaborator's Publish makes a new version of it.
  */
-export function madeOwn(kind: WorkshopKind, ref: string): void {
+export function workshopItemAt(kind: WorkshopKind, itemKey: string): string | undefined {
+	return Object.entries(downloads.all).find(
+		([, entry]) => entry.kind === kind && itemKey.endsWith(`:${entry.ref}`) && present(entry)
+	)?.[0];
+}
+
+/** The copy downloaded as item `id` was just published from here as `version`: it is that one now. */
+export function publishedFromHere(id: string, version: number): void {
+	const entry = downloads.get(id);
+	if (entry) downloads.set(id, { ...entry, version });
+}
+
+/**
+ * The Library's `kind` item `ref`, its row `itemKey`, was changed on this device, so it is its
+ * owner's now: not the Workshop's item any more, to a room's players or to Update all. Someone
+ * who works on that item still publishes the change as its next version.
+ */
+export function madeOwn(kind: WorkshopKind, ref: string, itemKey: string): void {
 	const item = workshopItemOf(kind, ref);
 	if (!item) return;
-	const { [item.id]: _changed, ...rest } = downloads.all;
-	void _changed;
-	downloads.show(rest);
+	if (!published.get(itemKey)) published.set(itemKey, item.id);
+	downloads.delete(item.id);
 }
 
 /** One item this device downloaded and still has: its id, kind, version and whether it is kept. */

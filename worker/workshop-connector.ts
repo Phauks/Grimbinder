@@ -13,7 +13,7 @@ import { fetchConnectorList } from '../src/lib/core/connectors/connector-fetch.t
 import type { ItemTarget } from '../src/lib/core/workshop/workshop.ts';
 import { fail, json } from './friends/routes.ts';
 import { USER_AGENT } from './user-agent.ts';
-import type { WorkshopApi } from './workshop.ts';
+import type { WorkshopApi } from './workshop-api.ts';
 
 const CACHE_SECONDS = 3600;
 /** The cache's own name for an answer; it is never fetched. */

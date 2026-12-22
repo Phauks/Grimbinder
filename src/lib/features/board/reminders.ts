@@ -3,6 +3,7 @@
  * with recent reminders first. Reminder tokens come from TPI's data: a character's
  * `reminders` and `remindersGlobal` while it is in play (`reminderGroups` has the exceptions).
  */
+import { typeStepsInPlay } from '#lib/core/rules/night/type-step.ts';
 import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { Character, CharacterId, ReminderLabel } from '#lib/core/data/index.ts';
@@ -63,6 +64,8 @@ export function reminderGroups(game: Game, characters: CharacterLookup): Reminde
 			...game.seating.flatMap((seatId) => trueCharacter(game, seatId, characters) ?? []),
 			...ruleCharacterIds(game),
 			...gainedAbilities(game, characters).map((gained) => gained.characterId),
+			// A step a whole type shares brings its tokens, though nobody holds its character.
+			...typeStepsInPlay(game, characters),
 			// Anyone's borrowed ability brings its tokens (M50): Gain ability, the Boffin's, the
 			// Philosopher's, the Plague Doctor's Minion.
 			...borrowedAbilities(game, characters).keys()

@@ -33,7 +33,7 @@ import {
 } from './kept-files.ts';
 
 /** The last revision that rose with every change to the format, however small. */
-const EVERY_CHANGE_UNTIL = 46;
+const EVERY_CHANGE_UNTIL = 47;
 
 describe('files kept readable across revisions', () => {
 	it('has an upgrade step for every revision since files were kept', () => {
@@ -81,10 +81,10 @@ describe('files kept readable across revisions', () => {
 
 	it('drops a field the format doesn’t have from a file written before it was refused', () => {
 		const rule = { ...RULE_MINIMAL_EXAMPLE, note: 'Mine' };
-		const old = readSpecialRuleFile({ ...rule, revision: 45 });
+		const old = readSpecialRuleFile({ ...rule, revision: 46 });
 		expect(old.ok && 'note' in old.rule).toBe(false);
 		expect(old.ok).toBe(true);
-		const now = readSpecialRuleFile({ ...rule, revision: 46 });
+		const now = readSpecialRuleFile({ ...rule, revision: 47 });
 		expect(now.ok ? [] : now.issues).toEqual([
 			'note: unknown field',
 			expect.stringContaining('Refresh the app')

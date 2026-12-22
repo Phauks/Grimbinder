@@ -120,6 +120,11 @@
 		if (!account.user || !identity) return undefined;
 		return profileScripts.list.find((e) => sameScript({ json: e.script.json }, identity));
 	});
+	/** The Workshop item it came from: a script's row is keyed by its content, not that. */
+	const downloadedAs = $derived.by(() => {
+		const source = row.listing.saved?.source;
+		return source?.kind === 'workshop' ? source.id : undefined;
+	});
 	const online = $derived(!!profileEntry?.script.online && canBeOnline(profileEntry.script.source));
 	let newer = $state.raw<ProfileScript>();
 	let busy = $state(false);
@@ -279,6 +284,7 @@
 		file={editable.json}
 		name={editable.name}
 		game={scriptGame(editable.json)}
+		from={downloadedAs}
 	/>
 {/if}
 

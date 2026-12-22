@@ -126,7 +126,7 @@
 	async function save() {
 		if (draft) {
 			await soundPacks.add(draft);
-			madeOwn('sound-pack', draft.id);
+			madeOwn('sound-pack', draft.id, `sound:${draft.id}`);
 		}
 		open = false;
 	}
