@@ -14,10 +14,22 @@ export async function previewCode(page: Page): Promise<string> {
 export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
 /**
+ * After signing in, until the device has joined the account or asks what to add to it. A test
+ * leaves the page faster than a person can, and what it makes before then is asked about.
+ */
+async function deviceJoined(page: Page): Promise<void> {
+	const asks = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
+	await expect(async () => {
+		const joined = await page.evaluate(() => localStorage.getItem('grim-games:first-sign-in'));
+		expect(Boolean(joined) || (await asks.isVisible())).toBe(true);
+	}).toPass({ timeout: 20_000 });
+}
+
+/**
  * Signs in with an emailed code on the sign-in form showing in `scope` (Trevor, 2026-12-18:
  * the email, Next, then a known address's options or Create your account). A new address
- * picks a username and accepts the Privacy policy on the way. Waits until the code is typed, not for what the
- * page shows once signed in, which each caller checks.
+ * picks a username and accepts the Privacy policy on the way. Waits until the device has joined
+ * the account or asks about its data, not for what the page shows, which each caller checks.
  */
 export async function signInWithCode(
 	page: Page,
@@ -43,6 +55,7 @@ export async function signInWithCode(
 	}
 	// The last digit signs in, with no button to press.
 	await scope.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
+	await deviceJoined(page);
 	return creating ? 'created' : 'signed-in';
 }
 
