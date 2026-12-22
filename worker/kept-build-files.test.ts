@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appPage } from './app-page.ts';
+import { testEnv } from './testing/client.ts';
 import { keptBuildFile } from './kept-build-files.ts';
 import { BUILD_FILES_PATH, INDEX_KEY, type KeptIndex } from './kept-build-index.ts';
 
@@ -59,7 +60,7 @@ describe('keptBuildFile', () => {
 		const assets = { fetch: async () => new Response(null, { status: 404 }) };
 		const response = await appPage(
 			new Request(url),
-			{ ASSETS: assets as unknown as Fetcher, BUILD_FILES: bucket },
+			{ ...testEnv, ASSETS: assets as unknown as Fetcher, BUILD_FILES: bucket },
 			url
 		);
 		expect(response.status).toBe(200);

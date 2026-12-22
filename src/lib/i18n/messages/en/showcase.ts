@@ -23,9 +23,9 @@ export const showcase = {
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
-	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
-		'Players raise a hand on their own phone, and the count goes round the table.',
+		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': '{demon_one} bluffs',
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
@@ -34,6 +34,9 @@ export const showcase = {
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.privateTalks': 'Private talks',
+	'showcase.privateTalksLine':
+		"Players talk apart in an online game's call: tap a seat, then Private talk.",
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',
@@ -175,7 +178,8 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
 	'showcase.sharedThemes': 'Themes to share',
-	'showcase.sharedThemesLine': 'Save your colors as a theme, or use one from the Workshop.',
+	'showcase.sharedThemesLine':
+		'Save your colors and styles as a theme, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

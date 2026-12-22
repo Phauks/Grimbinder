@@ -1,7 +1,10 @@
 /**
  * Voting on a nomination from players' phones (plan M133; Trevor, 2026-12-17: hands on the
  * board, a clock hand and the count in the middle). The Storyteller opens a vote on a nomination
- * they recorded; each seated player raises or lowers their own hand on their phone.
+ * they recorded, or a player nominates from their own phone where the game has them do it
+ * (Trevor, 2026-12-22: "Some games nominations may be facilitate by storytellers, others it
+ * would be a button"); each seated player raises or lowers their own hand on their phone. Only
+ * the Storyteller starts the count ("storyteller initiates vote count").
  *
  * How it is counted is the game's own (`day.votes` in its ruleset; Trevor, 2026-12-17: "In
  * clocktower, votes are counted in sequence. In other games, it may be at a single instance of
@@ -41,10 +44,29 @@ export interface NominationVote {
 	hands: SeatId[];
 	/** Everyone votes with eyes closed and no tally is told (the ruling of a `secret` rule). */
 	secret?: true;
+	/** A player nominated from their own device; the Storyteller's records it when it hears. */
+	byPlayer?: true;
+}
+
+/**
+ * Who may nominate whom from their own device now, in a game whose players nominate
+ * (`phone-vote.ts` `nominationOffer`), and the vote it opens. Sent with the table, so the room
+ * opens the vote for everyone by itself. A phone is told only whom it may nominate itself: the
+ * rest (a secret vote) could say what is in play.
+ */
+export interface NominationOffer {
+	by: SeatId[];
+	of: SeatId[];
+	counting: VoteCounting;
+	/** Everyone the count goes round, in seating order. */
+	seats: SeatId[];
+	barred: SeatId[];
+	needed?: number;
+	secret: boolean;
 }
 
 /** The vote as a phone or Public Town may see it. */
-export interface NominationVoteView extends Omit<NominationVote, 'gameId' | 'secret'> {
+export interface NominationVoteView extends Omit<NominationVote, 'gameId' | 'secret' | 'byPlayer'> {
 	/** Others' hands are not told, so `hands` holds this phone's own at most. */
 	hidden?: true;
 }
@@ -124,6 +146,37 @@ export function openNominationVote(
 	};
 }
 
+/**
+ * Whom the phone in `seatId` may nominate now; undefined with no seat, or in a game
+ * where players don't. */
+export function nominationsFor(room: RoomState, seatId?: SeatId): SeatId[] | undefined {
+	const { nominating } = room;
+	if (!nominating || !seatId) return undefined;
+	return !current(room) && !room.ended && nominating.by.includes(seatId) ? nominating.of : [];
+}
+
+/** A player nominates from their own device, which opens the vote for everyone at once. */
+function nominate(room: RoomState, memberId: string, voteId: string, nominee: SeatId): RoomState {
+	const nominator = room.members.find((m) => m.memberId === memberId)?.seatId;
+	const { nominating } = room;
+	if (!nominating || !nominator || !nominationsFor(room, nominator)?.includes(nominee)) return room;
+	const { counting, seats, barred, needed, secret } = nominating;
+	const next = openNominationVote(room, {
+		type: 'open-nomination-vote',
+		voteId,
+		nominator,
+		nominee,
+		counting,
+		order: voteOrder(seats, nominee),
+		barred,
+		...(needed === undefined ? {} : { needed }),
+		secret
+	});
+	return next.nominationVote && next !== room
+		? { ...next, nominationVote: { ...next.nominationVote, byPlayer: true } }
+		: room;
+}
+
 export function closeNominationVote(room: RoomState): RoomState {
 	if (!room.nominationVote) return room;
 	const { nominationVote: _closed, ...rest } = room;
@@ -168,6 +221,7 @@ export function nominationVoteMessage(
 	message: ClientMessage
 ): RoomState | undefined {
 	if (by !== STORYTELLER) {
+		if (message.type === 'nominate') return nominate(room, by, message.voteId, message.nominee);
 		return message.type === 'raise-hand'
 			? raiseHand(room, by, message.voteId, message.up)
 			: undefined;
@@ -203,8 +257,8 @@ export function nominationVoteView(
 ): NominationVoteView | undefined {
 	const vote = current(room);
 	if (!vote) return undefined;
-	const { gameId: _game, secret, hands, ...shown } = vote;
-	void _game;
+	const { gameId: _game, byPlayer: _by, secret, hands, ...shown } = vote;
+	void [_game, _by];
 	const hidden = secret || (vote.counting === 'together' && !voteCounted(vote));
 	return hidden
 		? { ...shown, hands: hands.filter((s) => s === seatId), hidden: true }
