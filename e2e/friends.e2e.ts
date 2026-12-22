@@ -270,10 +270,7 @@ test('a friend code opened with no account signs in on Friends, then fills in Ad
 	const email = `${unique('cat')}@example.com`;
 	await signInWithCode(page, email);
 
-	// A new account picks its username first, then Add friend opens with Ann's name in.
-	const naming = page.getByRole('dialog', { name: 'Change username' });
-	await naming.getByLabel('Username').fill(unique('cat'));
-	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	// A new account has its username from signing up, so Add friend opens with Ann's name in.
 	const dialog = page.getByRole('dialog', { name: 'Add friend' });
 	await expect(dialog.getByLabel('Username', { exact: true })).toHaveValue(ann.username);
 	await dialog.getByRole('button', { name: 'Send request' }).tap();

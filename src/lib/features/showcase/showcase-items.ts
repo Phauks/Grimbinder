@@ -351,6 +351,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/charts' }
 			},
 			{
+				// On each Workshop item's page, reached from Search (round 2, Trevor 2026-12-18).
+				id: 'reviews',
+				icon: 'recommend',
+				title: 'showcase.reviews',
+				line: 'showcase.reviewsLine',
+				target: { page: '/scripts' }
+			},
+			{
 				id: 'my-items',
 				icon: 'publish',
 				title: 'showcase.myItems',

@@ -8,6 +8,7 @@
  * with the phone's name (an ordinary command, in History). After that, a seated player's name,
  * avatar and frame (plan R6) go on their seat as they change them, also as ordinary commands.
  */
+import { untrack } from 'svelte';
 import type { Alignment } from '#lib/core/data/types.ts';
 import type { Script } from '#lib/core/data/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
@@ -75,7 +76,7 @@ import { HostLinked } from './host-linked.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
-import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
+import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
 
 /** Changes are gathered for this long before the grimoire is sent to Grim view again. */
 const GRIMOIRE_DELAY_MS = 300;
@@ -143,6 +144,7 @@ export class RoomHost {
 	#result: { gameId: GameId; result: string } | undefined;
 	#socket = $state.raw<RoomSocket>();
 	#game: OpenGame | undefined;
+	readonly #phones = new SeatedPhones();
 	#stopWatching: (() => void) | undefined;
 	#published: Published | undefined;
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
@@ -242,6 +244,7 @@ export class RoomHost {
 		if (this.#game === game) return;
 		this.#stopWatching?.();
 		this.#game = game;
+		untrack(() => this.#phones.apply(game, this.members)); // Looks the room told before.
 		this.#linked.run(this.code, this.#game);
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.
@@ -645,7 +648,7 @@ export class RoomHost {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
 			this.transfer = message.transfer;
-			if (this.#game) applySeats(this.#game, this.members, message.members);
+			this.#phones.apply(this.#game, message.members);
 			this.members = message.members;
 			this.present = message.present;
 			this.away = message.away ?? [];

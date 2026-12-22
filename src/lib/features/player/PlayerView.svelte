@@ -15,7 +15,7 @@
 		type ScriptLoadResult,
 		type GameData
 	} from '#lib/core/data/index.ts';
-	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
+	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import {
@@ -139,7 +139,10 @@
 		finalGrimoire.open = false;
 	});
 
-	onMount(async () => {
+	/** The character data couldn't be read: the page starts again by itself once it can be. */
+	let dataMissing = $state(false);
+	async function start() {
+		dataMissing = false;
 		try {
 			const [game] = await Promise.all([
 				loadOfficialData(),
@@ -147,13 +150,19 @@
 				restoreScripts()
 			]);
 			data = game;
+			error = undefined;
 			// Restored first, so the shared script ends up current rather than the last one used.
 			await openSharedLink();
 		} catch (e) {
 			// Shown inline below, so only logged.
 			reportError(e, { area: 'play', notify: false });
 			error = errorMessage(e);
+			dataMissing = !officialData.current;
 		}
+	}
+	onMount(() => void start());
+	$effect(() => {
+		if (dataMissing && officialData.current) void untrack(start);
 	});
 
 	// A shared link (/play#c=…, #e=, #bs= or #s=) loads its script through the same checks as
@@ -492,6 +501,7 @@
 
 		{#if error}
 			<p role="alert">{t('player.loadFailed', { error })}</p>
+			<Button onclick={() => void start()}>{t('errors.tryAgain')}</Button>
 		{:else}
 			<!-- Join game's code form is its Private tab, beside Public games (Trevor, 2026-12-18). -->
 			{#if join && !joining}

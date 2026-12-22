@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { PRIVACY_VERSION } from '../src/lib/features/account/account-protocol.ts';
 
 /** The code a preview build shows on screen in place of emailing it. */
 export async function previewCode(page: Page): Promise<string> {
@@ -9,16 +10,21 @@ export async function previewCode(page: Page): Promise<string> {
 	return code;
 }
 
+/** A username no other test has. */
+export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
+
 /**
  * Signs in with an emailed code on the sign-in form showing in `scope` (Trevor, 2026-12-18:
  * the email, Next, then a known address's options or Create your account). A new address
- * accepts the Privacy policy on the way. Waits until the code is typed, not for what the
+ * picks a username and accepts the Privacy policy on the way. Waits until the code is typed, not for what the
  * page shows once signed in, which each caller checks.
  */
 export async function signInWithCode(
 	page: Page,
 	email: string,
-	scope: Page | Locator = page
+	scope: Page | Locator = page,
+	/** What a new account is called; a known one keeps its own. */
+	username = newUsername()
 ): Promise<'created' | 'signed-in'> {
 	await scope.getByLabel('Email address').fill(email);
 	await scope.getByRole('button', { name: 'Next' }).tap();
@@ -27,6 +33,7 @@ export async function signInWithCode(
 	await expect(create.or(emailCode).first()).toBeVisible();
 	const creating = await create.isVisible();
 	if (creating) {
+		await scope.getByLabel('Username', { exact: true }).fill(username);
 		await scope
 			.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
 			.tap();
@@ -37,4 +44,14 @@ export async function signInWithCode(
 	// The last digit signs in, with no button to press.
 	await scope.getByLabel(`Code sent to ${email}`).fill(await previewCode(page));
 	return creating ? 'created' : 'signed-in';
+}
+
+/** An account from before sign-up asked for a username, left signed out. */
+export async function accountWithoutUsername(page: Page, email: string): Promise<void> {
+	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
+	const start = await page.request.post('/api/auth/start', { headers, data: { email } });
+	const { preview } = (await start.json()) as { preview: { code: string } };
+	const data = { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION };
+	expect((await page.request.post('/api/auth/verify', { headers, data })).ok()).toBe(true);
+	await page.request.post('/api/auth/sign-out', { headers });
 }

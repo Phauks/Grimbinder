@@ -29,14 +29,9 @@ export async function signedIn(
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 	const email = `${unique(name)}@example.com`;
 	await page.goto('/account');
-	await signInWithCode(page, email);
-	await expect(page.getByTestId('account-email')).toHaveText(email);
-
 	const username = unique(name);
-	await page.getByRole('button', { name: 'Change username' }).tap();
-	const naming = page.getByRole('dialog', { name: 'Change username' });
-	await naming.getByLabel('Username').fill(username);
-	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	await signInWithCode(page, email, page, username);
+	await expect(page.getByTestId('account-email')).toHaveText(email);
 	await expect(page.getByTestId('account-username')).toHaveText(username);
 	return { page, username };
 }
