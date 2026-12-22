@@ -36,6 +36,7 @@ import {
 	thisPlatform
 } from './call-media.ts';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
+import { CAMERAS_OFF, UNAVAILABLE } from './call-unavailable.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -45,19 +46,6 @@ const TRANSCRIPT_KEPT = 500;
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
-
-/** Why voice can't be used, in words. */
-const UNAVAILABLE: Record<
-	Extract<VoiceServerMessage, { type: 'voice-unavailable' }>['reason'],
-	string
-> = {
-	'not-set-up': 'Voice is not set up on this server.',
-	off: 'The Storyteller has not started voice.',
-	full: 'This call has no room for more spectators.',
-	budget: 'Voice and video are off for now: this month’s allowance is used up.'
-};
-
-const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
 
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
