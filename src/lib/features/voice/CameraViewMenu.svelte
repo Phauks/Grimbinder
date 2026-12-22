@@ -4,6 +4,7 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import CallSwitch from './CallSwitch.svelte';
 	import {
 		CAMERA_VIEWS,
 		FACE_SHAPES,
@@ -25,9 +26,11 @@
 	 * First, this device's voice and video set-up (CallSetup); the button warns while something
 	 * stops it from being heard or seen.
 	 */
+	const gameCall = gameCallOf();
+	// A game with no Storyteller has no pane for these: whoever opened the room finds them here.
+	const switches = $derived(gameCall?.holdsSwitches ? gameCall.call : undefined);
 	let open = $state(false);
 	let anchor = $state<HTMLElement>();
-	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(!!call && callTrouble(call));
 	const seats = $derived(callSettings.current.view === 'seats');
@@ -44,6 +47,7 @@
 >
 <Popover bind:open {anchor} title={t('voice.call.views')}>
 	<div class="faces-panel" data-testid="call-faces-panel">
+		{#if switches}<CallSwitch call={switches} />{/if}
 		<!-- In place, off, until the Storyteller has the call on. -->
 		<Button
 			variant="quiet"

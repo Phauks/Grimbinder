@@ -6,6 +6,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import TableCall from '#lib/features/voice/TableCall.svelte';
 	import { playerName } from './player.svelte.ts';
 	import type { PartyRoom } from './party-room.svelte.ts';
 
@@ -36,6 +37,7 @@
 	{:else}
 		<NoneState />
 	{/if}
+	<TableCall />
 </PageSection>
 {#if room.code && !room.named}
 	<div class="name">

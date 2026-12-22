@@ -21,6 +21,11 @@ export class GameCall {
 	call = $state.raw<VoiceCall>();
 	/** A player's room, where their name is set (their face's name opens it); none for the Storyteller. */
 	player = $state.raw<RoomPlayer>();
+	/**
+	 * This device turns the call on and off in a game with no Storyteller: it opened the room.
+	 * (A Storyteller's switches are in More's Session.)
+	 */
+	holdsSwitches = $state(false);
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
 	/** How loud each person is on this device; none without a call. */
@@ -49,7 +54,15 @@ const KEY = Symbol('game-call');
  */
 export function followGameCall(
 	socket: () =>
-		{ socket: VoiceSocket; code: string; player?: RoomPlayer; desk?: StorytellerDesk } | undefined,
+		| {
+				socket: VoiceSocket;
+				code: string;
+				player?: RoomPlayer;
+				desk?: StorytellerDesk;
+				/** The room's own socket, on the device that opened it while it also plays (a party game). */
+				switches?: VoiceSocket;
+		  }
+		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined
 ): GameCall {
@@ -58,11 +71,12 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
-		const call = new VoiceCall(current.socket, role, current.code);
+		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
 		held.call = call;
 		held.player = current.player;
+		held.holdsSwitches = !!current.switches;
 		held.volumes = new CallVolumes(current.code);
 		return () => {
 			call.stop();

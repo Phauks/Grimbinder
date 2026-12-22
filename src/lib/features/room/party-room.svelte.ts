@@ -6,7 +6,10 @@
  * it while a component starts, as it runs effects for as long as that component is shown.
  */
 import { untrack } from 'svelte';
-import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
+import { PARTY_COMMUNICATION, type PartyPlayerView } from '#lib/core/sync/room-party.ts';
+import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
+import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 import { playerName, type RoomPlayer } from './player.svelte.ts';
 import { releaseRoom, useRoom } from './room-connection.ts';
@@ -26,6 +29,8 @@ export interface PartyRoom<Table, Mine> {
 	readonly table: Table | undefined;
 	/** This phone's own seat; none on a phone that joined after the deal. */
 	readonly mine: Mine | undefined;
+	/** The room's call, the same one every game has (Trevor, 2026-12-22: "We want video and Audio for all games"). */
+	readonly gameCall: GameCall;
 	/** The seats the game is waiting for. */
 	readonly waiting: readonly number[];
 	/** When the table last changed here: a clock counts on from then. */
@@ -68,6 +73,36 @@ export function partyRoom<Table, Mine>(
 		return () => releaseRoom(p);
 	});
 
+	// The room's call, over this phone's own place in the room; the device that opened the room
+	// also holds its Voice, Video and Chat switches, as a Storyteller does.
+	const gameCall = followGameCall(
+		() =>
+			player && {
+				socket: player.voiceSocket,
+				code: player.code,
+				player,
+				...(hosting && host.voiceSocket && { switches: host.voiceSocket })
+			},
+		'player',
+		() => {
+			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
+			const kept = code && acceptedRoomRules(code);
+			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
+		}
+	);
+	watchModeration(() => gameCall.call);
+	// The call talks as a party game does, whatever a game in this room before it left behind
+	// (a night, a private word, rooms to go to).
+	const tuned = $derived(hosting && !!gameCall.call?.on && gameCall.call.status !== 'connecting');
+	$effect(() => {
+		if (!tuned) return;
+		const call = untrack(() => gameCall.call);
+		call?.control({ type: 'voice-communication', rules: PARTY_COMMUNICATION, deadSpeak: true });
+		call?.control({ type: 'voice-phase', phase: 'day' });
+		call?.control({ type: 'voice-call', members: [] });
+		call?.control({ type: 'voice-rooms', count: 0 });
+	});
+
 	const party = $derived<PartyPlayerView | undefined>(
 		player?.view?.party?.kind === kind ? player.view.party : undefined
 	);
@@ -79,6 +114,7 @@ export function partyRoom<Table, Mine>(
 	});
 
 	return {
+		gameCall,
 		get hosting() {
 			return hosting;
 		},

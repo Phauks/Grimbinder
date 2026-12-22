@@ -42,6 +42,7 @@ export const voice = {
 	'voice.call.joining': 'Joining the call',
 	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
 	'voice.setup.title': 'Voice and video',
+	'voice.setup.trouble': 'Voice and video, needs attention',
 	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
