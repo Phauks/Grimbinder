@@ -81,7 +81,6 @@ import ph_plant from '~icons/ph/plant';
 import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
-import ph_question from '~icons/ph/question';
 import ph_rectangle from '~icons/ph/rectangle';
 import ph_scales from '~icons/ph/scales';
 import ph_scan from '~icons/ph/scan';
@@ -200,7 +199,6 @@ const icons: IconMap = {
 	'ph:plus-circle': ph_plus_circle,
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
-	'ph:question': ph_question,
 	'ph:rectangle': ph_rectangle,
 	'ph:scales': ph_scales,
 	'ph:scan': ph_scan,

@@ -15,8 +15,8 @@ export interface Downloaded {
 	version: number;
 	/**
 	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
-	 * art pack's, the background's, the achievements set's, the laurel's, the info token set's or
-	 * the theme's id.
+	 * art pack's, the background's, the achievements set's, the laurel's, the info token set's,
+	 * the theme's or the bundle's id.
 	 */
 	ref: string;
 	/**
@@ -51,6 +51,10 @@ class StoredRecord<T> {
 
 	set(id: string, value: T): void {
 		this.show({ ...this.#all, [id]: value });
+	}
+
+	delete(id: string): void {
+		this.show(Object.fromEntries(Object.entries(this.#all).filter(([other]) => other !== id)));
 	}
 
 	/** Holds exactly these. Storage blocked: they are remembered for this visit only. */

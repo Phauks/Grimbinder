@@ -38,9 +38,11 @@ import { pushToPhones } from './push.ts';
 import { remote } from './shared-data.ts';
 import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
 
-type Env = FriendsEnv;
+export type ScheduleEnv = FriendsEnv;
+type Env = ScheduleEnv;
 
-function game(env: Env, id: string): ScheduledGame | undefined {
+/** The scheduled game with this id, as its link's preview reads it too (link-preview.ts). */
+export function scheduledGame(env: Env, id: string): ScheduledGame | undefined {
 	return env.DATA ? remote<ScheduledGame>(env.DATA, 'schedule', id) : undefined;
 }
 
@@ -103,7 +105,7 @@ async function readList(
 	const now = Date.now();
 	const found = await Promise.all(
 		(await store.ids()).map(async (id) => {
-			const record = await game(env, id)?.get(now);
+			const record = await scheduledGame(env, id)?.get(now);
 			if (!record) {
 				await store.remove(id);
 				return undefined;
@@ -210,7 +212,7 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 	const { host, ...rest } = draft;
 	for (let tries = 0; tries < 5; tries++) {
 		const id = newId();
-		const made = await game(env, id)?.create(
+		const made = await scheduledGame(env, id)?.create(
 			{
 				draft: { ...rest, visibility },
 				poster,
@@ -232,7 +234,7 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	const now = Date.now();
 	const draft = parseDraft(raw, now);
 	if (!draft) return { ok: false, reason: 'invalid' };
-	const stub = game(env, id);
+	const stub = scheduledGame(env, id);
 	const before = await stub?.get(now);
 	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
 	const visibility = await checkVisibility(env, poster, draft, before.draft.visibility);
@@ -288,7 +290,7 @@ async function act(
 	body: Record<string, unknown> | undefined,
 	waitUntil: (promise: Promise<unknown>) => void
 ): Promise<Response> {
-	const stub = game(env, id);
+	const stub = scheduledGame(env, id);
 	if (!stub) return fail(503, 'Scheduled games are not available on this site.');
 	const now = Date.now();
 	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
@@ -350,7 +352,7 @@ export async function unlistFromGroup(env: Env, code: string, poster?: string): 
 	const now = Date.now();
 	await Promise.all(
 		(await shown.ids()).map(async (id) => {
-			const stub = game(env, id);
+			const stub = scheduledGame(env, id);
 			if (poster && (await stub?.get(now))?.poster !== poster) return;
 			await stub?.hideFrom(code);
 			await shown.remove(id);
@@ -364,7 +366,7 @@ export async function accountSchedule(env: Env, accountId: string): Promise<Sche
 	const now = Date.now();
 	const games = await Promise.all(
 		ids.map(async (id) => {
-			const record = await game(env, id)?.get(now);
+			const record = await scheduledGame(env, id)?.get(now);
 			return record && view(env, id, record, accountId);
 		})
 	);
@@ -379,7 +381,7 @@ export async function forgetSchedule(env: Env, accountId: string): Promise<void>
 		const ids = await mine.ids();
 		await Promise.all(
 			ids.map(async (id) => {
-				const gone = await game(env, id)?.forget(accountId);
+				const gone = await scheduledGame(env, id)?.forget(accountId);
 				if (gone?.deleted) await unlist(env, id, gone.people, gone.visibility);
 			})
 		);
@@ -413,7 +415,7 @@ export async function handleSchedule(
 	const target = parseSchedulePath(path);
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
-		const record = await game(env, target.id)?.get(Date.now());
+		const record = await scheduledGame(env, target.id)?.get(Date.now());
 		if (!record) return fail(404, 'This game is no longer scheduled.');
 		return json(await view(env, target.id, record, viewer));
 	}

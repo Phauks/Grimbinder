@@ -4,6 +4,7 @@ import {
 	DEFAULT_PREFERENCES,
 	parsePreferences,
 	preferencesFor,
+	resolveStyles,
 	withChange,
 	withGameReset,
 	type Preferences
@@ -33,6 +34,8 @@ class PreferencesStore {
 	game = $state(BOTC.id);
 	current = $derived(preferencesFor(this.#stored, this.game));
 	theme = $derived(themeById(this.current.themeId));
+	/** The button, tab and heading styles on screen. */
+	styles = $derived(resolveStyles(this.current, this.theme));
 
 	/** Everything saved, each game's own settings apart: what the account keeps. */
 	get stored(): Preferences {

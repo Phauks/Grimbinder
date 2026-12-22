@@ -3,16 +3,22 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { fontStack, loadFont } from '#lib/ui/fonts/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import { DEFAULT_STYLES } from '#lib/core/themes/styles.ts';
+	import { showLook } from '#lib/ui/themes/look.ts';
 	import { themeColours } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import { themeOfFile } from '#lib/ui/themes/shared-theme.ts';
 
 	/**
-	 * A theme on a small sample of the app, in its own colours and font, before anyone picks it
-	 * (Library pane and Workshop page): a page with its heading, a panel with text, a chosen row
-	 * and both kinds of button, a token and a sheet. Nothing in it can be pressed.
+	 * A theme on a small sample of the app, in its own colours, font and styles, before anyone
+	 * picks it (Library pane and Workshop page): a page with its tabs and heading, a panel with
+	 * text, a chosen row and both kinds of button, a token and a sheet. Nothing in it can be
+	 * pressed.
 	 */
 	let { file }: { file: ThemeFile } = $props();
 	const theme = $derived(themeOfFile(file));
+	showLook(() => ({ ...DEFAULT_STYLES, ...theme.styles }));
 	$effect(() => void loadFont(theme.fonts.body));
 </script>
 
@@ -27,10 +33,19 @@
 	style:color-scheme={theme.colorScheme}
 	inert
 >
-	<div class="head">
-		<strong class="heading">{t('themes.sampleHeading')}</strong>
-		<span class="token"></span>
-	</div>
+	<Tabs
+		tabs={[
+			{ value: 'one', label: t('themes.sampleTabOne') },
+			{ value: 'two', label: t('themes.sampleTabTwo') }
+		]}
+	/>
+	<Collapsible title={t('themes.sampleHeading')} pinned={false}>
+		{#snippet aside()}<span class="token"></span>{/snippet}
+		{@render page()}
+	</Collapsible>
+</div>
+
+{#snippet page()}
 	<div class="panel">
 		<span>{t('themes.sampleText')}</span>
 		<span class="muted">{t('themes.sampleMuted')}</span>
@@ -41,7 +56,7 @@
 		</div>
 	</div>
 	<div class="sheet">{t('themes.sampleSheet')}</div>
-</div>
+{/snippet}
 
 <style>
 	.sample {
@@ -52,15 +67,6 @@
 		border-radius: var(--card-radius);
 		background: var(--page-background);
 		color: var(--on-surface);
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.heading {
-		color: var(--heading);
-		font-size: 1.2rem;
 	}
 	.token {
 		width: 2.5em;
@@ -96,6 +102,7 @@
 		gap: var(--space-2);
 	}
 	.sheet {
+		margin-top: var(--space-3);
 		padding: var(--space-2) var(--space-3);
 		border-radius: var(--card-radius);
 		background: var(--sheet);

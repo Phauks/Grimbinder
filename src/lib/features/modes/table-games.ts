@@ -17,6 +17,7 @@ import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
+import { TABLE_GAME_NAMES, type NamedTableGame } from './table-game-names.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -74,17 +75,17 @@ export interface KeptSeats {
 
 type TeamOf = [id: string, key: PlainMessageKey, side?: 'good' | 'evil'];
 
-/** The parts of an entry written by hand; `make` adds the name and teams. */
-interface Written extends Omit<TableGame, 'name' | 'teams'> {
-	name: PlainMessageKey;
+/** The parts of an entry written by hand; `make` adds its name (table-game-names.ts) and teams. */
+interface Written extends Omit<TableGame, 'id' | 'name' | 'teams'> {
+	id: NamedTableGame;
 	teams?: readonly TeamOf[];
 }
 
-function make({ name, teams = [], ...rest }: Written): TableGame {
+function make({ teams = [], ...rest }: Written): TableGame {
 	return {
 		...rest,
 		get name() {
-			return t(name);
+			return t(TABLE_GAME_NAMES[rest.id]);
 		},
 		get teams() {
 			return teams.map(([id, key, side]) => ({ id, name: t(key), ...(side ? { side } : {}) }));
@@ -147,7 +148,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'imposter',
 		family: 'word',
-		name: 'word-games.imposter',
 		teams: [
 			['players', 'history.team.players', 'good'],
 			['imposter', 'history.team.imposter', 'evil']
@@ -159,7 +159,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'undercover',
 		family: 'word',
-		name: 'word-games.undercover',
 		teams: [
 			['civilians', 'history.team.civilians', 'good'],
 			['undercover', 'history.team.undercover', 'evil'],
@@ -174,7 +173,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'spyfall',
 		family: 'word',
-		name: 'word-games.spyfall',
 		teams: [
 			['players', 'history.team.players', 'good'],
 			['spy', 'history.team.spy', 'evil']
@@ -186,7 +184,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'insider',
 		family: 'word',
-		name: 'word-games.insider',
 		teams: [
 			['commons', 'history.team.commons', 'good'],
 			['insider', 'history.team.insider', 'evil']
@@ -199,7 +196,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'werewords',
 		family: 'word',
-		name: 'word-games.werewords',
 		teams: [
 			['village', 'history.team.village', 'good'],
 			['werewolves', 'history.team.werewolves', 'evil']
@@ -211,7 +207,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'fake-artist',
 		family: 'word',
-		name: 'word-games.fake-artist',
 		teams: [
 			['artists', 'history.team.artists', 'good'],
 			['fake', 'history.team.fake', 'evil']
@@ -223,7 +218,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'heads-up',
 		family: 'word',
-		name: 'word-games.heads-up',
 		// Everyone plays for themselves, so there is one team and no side to win.
 		teams: [['players', 'history.team.players']],
 		screen: () => resolve('/heads-up'),
@@ -233,7 +227,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'sounds-fishy',
 		family: 'word',
-		name: 'word-games.sounds-fishy',
 		teams: [['players', 'history.team.players']],
 		screen: () => resolve('/sounds-fishy'),
 		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy'),
@@ -244,7 +237,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'one-night',
 		family: 'one-night',
-		name: 'one-night.oneNight',
 		teams: [
 			['village', 'history.team.village', 'good'],
 			['werewolf', 'history.team.werewolves', 'evil'],
@@ -259,7 +251,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'cheese-thief',
 		family: 'one-night',
-		name: 'one-night.cheeseThief',
 		teams: [
 			['sleepyheads', 'history.team.sleepyheads', 'good'],
 			['thief', 'history.team.thief', 'evil'],
@@ -273,7 +264,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	make({
 		id: 'two-rooms',
 		family: 'party',
-		name: 'two-rooms.name',
 		screen: () => resolve('/two-rooms')
 	})
 ];

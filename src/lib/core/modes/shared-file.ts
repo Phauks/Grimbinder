@@ -19,6 +19,7 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
+import { readBundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { readGameContents, typeIdsOf } from './game-contents.ts';
 import {
 	readAnyGameFile,
@@ -27,26 +28,10 @@ import {
 	upgradeFile,
 	withRefreshHint
 } from './kept-files.ts';
+import { SHARED_KINDS, type SharedKind } from './shared-kinds.ts';
 import { checkFileFields, isElectionFile } from './validate.ts';
 
-/** Every kind of file people share, as the Workshop and the Library name them. */
-export const SHARED_KINDS = [
-	'game',
-	'game-mode',
-	'special-rule',
-	'script',
-	'character',
-	'collection',
-	'art-pack',
-	'background',
-	'sound-pack',
-	'achievements',
-	'laurel',
-	'info-tokens',
-	'theme',
-	'connector'
-] as const;
-export type SharedKind = (typeof SHARED_KINDS)[number];
+export { SHARED_KINDS, type SharedKind };
 
 /** The file as this build reads it (upgraded to the current revision), or every problem found. */
 export type SharedCheck = { ok: true; file: unknown } | { ok: false; issues: string[] };
@@ -114,6 +99,11 @@ export function checkSharedFile(
 				return failed('characters: must list at least one character');
 			const issues = checkCharacters(file.characters, data);
 			return issues.length ? { ok: false, issues } : { ok: true, file };
+		}
+		case 'bundle': {
+			// The ids of other Workshop items, each checked as its own kind when it downloads.
+			const read = readBundleFile(file);
+			return read.ok ? { ok: true, file: read.file } : failed(`${read.where}: ${read.problem}`);
 		}
 		case 'art-pack': {
 			// Pictures are links or image data, shown only as images; nothing in a pack is run.

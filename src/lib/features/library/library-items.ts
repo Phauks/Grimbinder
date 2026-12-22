@@ -12,6 +12,7 @@ export const ITEM_KINDS = [
 	'script',
 	'character',
 	'collection',
+	'bundle',
 	'game',
 	'mode',
 	'rule',
@@ -29,6 +30,8 @@ export type KindFilter = 'all' | ItemKind;
 export const characterKey = (savedId: string) => `character:${savedId}`;
 /** A character collection, by its id. */
 export const collectionKey = (id: string) => `collection:${id}`;
+/** A collection of Workshop items (Trevor, 2026-12-18), the user's own or one subscribed to, by id. */
+export const bundleKey = (id: string) => `bundle:${id}`;
 /** A game made or added on this device, by its id. */
 export const gameKey = (id: string) => `game:${id}`;
 /** A game mode added on this device (Trevor, 2026-11-01: mode files in the Library), by id. */

@@ -3,6 +3,7 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import { useLook } from '#lib/ui/themes/look.ts';
 
 	interface Props extends HTMLButtonAttributes {
 		icon: IconSlot;
@@ -39,6 +40,9 @@
 		outlined = false,
 		...rest
 	}: Props = $props();
+	const look = useLook();
+	/** The theme's button style, for one drawn as a button. */
+	const style = $derived(outlined ? look.current.buttons : undefined);
 </script>
 
 {#if href}
@@ -47,6 +51,7 @@
 	<a
 		class="icon-button"
 		data-outlined={outlined || undefined}
+		data-style={style}
 		{href}
 		target={inApp ? undefined : '_blank'}
 		rel={inApp ? undefined : rel}
@@ -62,6 +67,7 @@
 		bind:this={ref}
 		class="icon-button"
 		data-outlined={outlined || undefined}
+		data-style={style}
 		type="button"
 		aria-label={label}
 		title={label}
@@ -108,5 +114,32 @@
 	.icon-button:disabled {
 		opacity: 0.5;
 		cursor: default;
+	}
+	/* The theme's other button styles, as Button draws them. */
+	.icon-button[data-style='pill'] {
+		border-radius: var(--radius-full);
+	}
+	:where([data-style='plate']).icon-button {
+		position: relative;
+	}
+	.icon-button.icon-button[data-style='plate'] {
+		border-radius: 0;
+		box-shadow: none;
+		clip-path: var(--plate-shape);
+	}
+	.icon-button[data-style='plate']::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--button-edge);
+		clip-path: var(--plate-edge);
+		pointer-events: none;
+	}
+	.icon-button[data-style='plate'][aria-pressed='true']::after {
+		background: var(--heading);
+	}
+	.icon-button[data-style='plate']:focus-visible::after {
+		background: var(--focus);
+		clip-path: var(--plate-ring);
 	}
 </style>
