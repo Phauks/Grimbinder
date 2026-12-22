@@ -24,9 +24,14 @@
 	 */
 	const rows = $derived<[label: string, free: string | true, pro: string | true][]>([
 		[t('plans.games'), true, true],
+		[t('plans.run'), true, true],
 		[t('plans.rooms'), true, true],
 		[t('plans.make'), true, true],
+		[t('plans.workshop'), true, true],
+		[t('plans.groups'), true, true],
+		[t('plans.devices'), true, true],
 		[t('plans.video'), t('plans.video.free'), t('plans.video.pro')],
+		[t('plans.record'), t('plans.no'), t('plans.record.pro')],
 		[t('plans.files'), formatBytes(FILE_ROOM.free), formatBytes(FILE_ROOM.pro)],
 		[t('plans.mark'), t('plans.no'), t('plans.mark.pro')]
 	]);
@@ -115,7 +120,7 @@
 	}
 	tbody th {
 		padding-inline-start: var(--space-3);
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		text-align: start;
 	}
 	.name,
@@ -132,7 +137,7 @@
 	}
 	.per {
 		font-size: 0.85rem;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 	}
 	.pro {

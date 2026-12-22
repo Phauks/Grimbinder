@@ -79,20 +79,29 @@ export function onSale(
 	return providers.find(({ id }) => id === env.PAYMENT_PROVIDER);
 }
 
+/** Whether the account pays now; no while payments are switched off. */
+export async function paysNow(
+	env: PaymentEnv,
+	url: URL,
+	account: SubscriptionStore
+): Promise<boolean> {
+	const providers = paymentProviders(env, url);
+	if (!providers.length) return false;
+	const now = Date.now();
+	// A provider that isn't answering takes nothing away: what it said last still counts.
+	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
+		ofProviders(await account.subscriptions(), providers)
+	);
+	return mine.some((each) => pays(each, now));
+}
+
 /** How many bytes of pictures and sounds the account may keep, by the plan it has now. */
 export async function fileRoom(
 	env: PaymentEnv,
 	url: URL,
 	account: SubscriptionStore
 ): Promise<number> {
-	const providers = paymentProviders(env, url);
-	if (!providers.length) return FILE_ROOM.free;
-	const now = Date.now();
-	// A provider that isn't answering never stops an upload: what it said last still counts.
-	const mine = await currentSubscriptions(providers, account, now).catch(async () =>
-		ofProviders(await account.subscriptions(), providers)
-	);
-	return mine.some((each) => pays(each, now)) ? FILE_ROOM.pro : FILE_ROOM.free;
+	return (await paysNow(env, url, account)) ? FILE_ROOM.pro : FILE_ROOM.free;
 }
 
 /**

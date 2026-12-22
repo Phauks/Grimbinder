@@ -22,6 +22,7 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 		'Standard',
 		'HD for the whole game'
 	]);
+	await expect(row('Record your games').getByRole('cell')).toHaveText(['No', 'Kept for 30 days']);
 	await expect(row('Room for your pictures and sounds').getByRole('cell')).toHaveText([
 		'100 MB',
 		'5 GB'
