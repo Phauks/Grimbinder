@@ -122,6 +122,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'theme' }
 			},
 			{
+				// One font and how text is spaced, for players and Storytellers (2026-12-22).
+				id: 'reading',
+				icon: 'fonts',
+				title: 'showcase.reading',
+				line: 'showcase.readingLine',
+				target: { demo: 'day', view: 'theme' }
+			},
+			{
 				id: 'over',
 				icon: 'feedback',
 				title: 'showcase.over',

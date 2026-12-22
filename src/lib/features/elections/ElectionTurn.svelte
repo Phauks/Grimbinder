@@ -286,11 +286,11 @@
 	.ask {
 		margin: 0;
 		font-size: 1.15rem;
-		line-height: 1.6;
+		line-height: calc(1.6 * var(--line-spacing));
 	}
 	.lead {
 		margin: 0;
-		line-height: 1.6;
+		line-height: calc(1.6 * var(--line-spacing));
 	}
 	.muted {
 		margin: 0;

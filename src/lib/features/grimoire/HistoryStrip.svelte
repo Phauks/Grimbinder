@@ -73,7 +73,7 @@
 		max-height: 100%;
 		margin: 0;
 		overflow-y: auto;
-		line-height: 1.6;
+		line-height: calc(1.6 * var(--line-spacing));
 		scrollbar-width: none;
 	}
 	.line::-webkit-scrollbar {

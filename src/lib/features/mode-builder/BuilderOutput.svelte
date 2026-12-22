@@ -253,7 +253,7 @@
 	}
 	small {
 		color: var(--on-surface-muted);
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.value {
 		min-width: 0;

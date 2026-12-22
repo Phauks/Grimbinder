@@ -11,6 +11,7 @@
  *
  * - day and night sound recordings (about 2.7 MB, plan U3), which only a device with day and
  *   night sound turned on plays.
+ * - the fonts only some people or games choose (about 0.5 MB, `FONTS_ON_USE`).
  * - the photo text reader (`/ocr/`, about 6 MB, plan M54), which only reading a script from a
  *   photo needs.
  *
@@ -31,6 +32,20 @@ export interface KeepOfflineMessage {
 const ICONS = /^\/data\/icons\/(?!generic\/)[^/]+\//;
 /** Font subsets an English-language game does not show. */
 const OTHER_SUBSETS = /-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-[^/]*\.woff2$/;
+/** Fonts no theme uses, by catalogue id (ui/fonts/catalogue.ts): stored once text is set in one. */
+export const FONTS_ON_USE = [
+	'andika',
+	'opendyslexic',
+	'comic-neue',
+	'fraunces',
+	'special-elite',
+	'creepster',
+	'orbitron',
+	'caveat',
+	'pirata-one',
+	'bebas-neue'
+] as const;
+const CHOSEN_FONTS = new RegExp(`/(${FONTS_ON_USE.join('|')})-[^/]*\\.woff2$`);
 /** Sound recordings, stored once a device turns on what plays them. */
 const SOUNDS = '/sounds/';
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
@@ -42,6 +57,7 @@ export function precached(path: string): boolean {
 	if (path === '/_headers') return false;
 	if (ICONS.test(path)) return false;
 	if (path.endsWith('.woff')) return false;
+	if (CHOSEN_FONTS.test(path)) return false;
 	if (path.startsWith(SOUNDS)) return false;
 	if (path.startsWith(OCR)) return false;
 	return !OTHER_SUBSETS.test(path);
