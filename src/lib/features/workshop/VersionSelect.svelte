@@ -1,0 +1,53 @@
+<script lang="ts">
+	import { newestFor, type WorkshopPage } from '#lib/core/workshop/workshop.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Select from '#lib/ui/primitives/Select.svelte';
+
+	/**
+	 * Which version an item's page downloads and plays (Trevor, 2026-12-22, mockups-13): Latest,
+	 * or for a beta tester its beta. Anyone else may enter a beta code here.
+	 */
+	interface Props {
+		/** None until the item arrives; the control keeps its place. */
+		page: WorkshopPage | undefined;
+		beta: boolean;
+		onChange: (beta: boolean) => void;
+		onEnterCode: () => void;
+	}
+	let { page, beta, onChange, onEnterCode }: Props = $props();
+
+	type Channel = 'latest' | 'beta' | 'code';
+	const newestBeta = $derived(page && newestFor(page, true));
+	const options = $derived<{ value: Channel; label: string; description?: string }[]>([
+		{
+			value: 'latest',
+			label: page
+				? t('workshop.channel.latest', { version: page.item.version })
+				: t('workshop.latest')
+		},
+		...(page?.tester
+			? [
+					{
+						value: 'beta' as const,
+						label:
+							newestBeta === page.item.version
+								? t('workshop.channel.noBeta')
+								: t('workshop.channel.beta', { version: newestBeta ?? 0 }),
+						description: t('workshop.channel.betaNote')
+					}
+				]
+			: [])
+	]);
+</script>
+
+<Select
+	label={t('workshop.fact.version')}
+	testid="workshop-channel"
+	value={beta && page?.tester ? 'beta' : 'latest'}
+	{options}
+	disabled={!page || page.hidden}
+	action={page && !page.tester
+		? { value: 'code', label: t('workshop.beta.enter'), run: onEnterCode }
+		: undefined}
+	onChange={(channel) => onChange(channel === 'beta')}
+/>

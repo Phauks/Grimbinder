@@ -93,7 +93,7 @@
 		onChange={(value) => (picked = Number(value))}
 	/>
 	{#await files}
-		<NoneState>{t('workshop.loading')}</NoneState>
+		<NoneState text={t('workshop.loading')} />
 	{:then list}
 		<ul class="rows">
 			{#each list as file (file.name)}
@@ -119,7 +119,7 @@
 			{/each}
 		</ul>
 	{:catch e}
-		<NoneState>{errorMessage(e)}</NoneState>
+		<NoneState text={errorMessage(e)} />
 	{/await}
 </div>
 

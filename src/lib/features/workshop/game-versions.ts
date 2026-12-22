@@ -5,7 +5,14 @@
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { downloadItem, fetchItemPage } from './workshop-api.ts';
-import { addDownload, isKept, setKept, workshopItemOf } from './workshop-library.svelte.ts';
+import { newestFor } from '#lib/core/workshop/workshop.ts';
+import {
+	addDownload,
+	downloadedAs,
+	followsBeta,
+	isKept,
+	setKept
+} from './workshop-library.svelte.ts';
 
 /** The drop-down's value for following the newest version. */
 export const LATEST = 'latest';
@@ -17,7 +24,7 @@ export interface VersionOption {
 
 /** The Workshop item, and the version held, that the game of one's own `ref` came from. */
 export function downloadedGame(ref: string): { id: string; version: number } | undefined {
-	return workshopItemOf('game', ref);
+	return downloadedAs('game', ref);
 }
 
 /** What the device plays: Latest, or the version it keeps. */
@@ -55,8 +62,11 @@ export async function workshopVersions(id: string, held: number): Promise<Versio
 export async function chooseVersion(id: string, held: number, value: string): Promise<void> {
 	if (value === LATEST) {
 		setKept(id, false);
-		const newest = (await fetchItemPage(id))?.versions[0]?.version;
-		if (newest !== undefined && newest !== held) await addDownload('game', await downloadItem(id));
+		const page = await fetchItemPage(id);
+		const newest = page && newestFor(page, followsBeta(id));
+		if (newest !== undefined && newest !== held) {
+			await addDownload('game', await downloadItem(id, newest));
+		}
 		return;
 	}
 	const version = Number(value);

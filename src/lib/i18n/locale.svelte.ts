@@ -4,6 +4,7 @@ import {
 	type Message,
 	type MessageKey,
 	type ParamsArg,
+	type SourceCatalog,
 	type Translation
 } from '#lib/i18n/catalog.ts';
 import { TRANSLATIONS } from '#lib/i18n/catalogs.ts';
@@ -14,12 +15,16 @@ import {
 	SOURCE_LOCALE,
 	type LocaleId
 } from '#lib/i18n/locales.ts';
-import { en } from '#lib/i18n/messages/en.ts';
+import '#lib/i18n/english-at-start.ts';
+import { english, hasAllEnglish } from '#lib/i18n/english.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
 export const LOCALE_KEY = 'grim-games:locale:v1';
+
+/** Logged with a key whose words came late; the e2e tests of the deployed build look for it. */
+const WORDING_MISSED = 'No module of this screen names this wording';
 
 /** What the user picked: a locale, or "device" to follow the device's languages. */
 export type LocaleChoice = LocaleId | 'device';
@@ -55,7 +60,32 @@ class LocaleStore {
 	#translation = $state.raw<Translation>({});
 	/** The words of the game on screen (`{Host}` and the rest), or Blood on the Clocktower's. */
 	terms = $state.raw(termWords(MAIN_GAME));
-	translate = $derived(createTranslator(this.current, this.#translation, en, this.terms));
+	translate = $derived(
+		createTranslator(this.current, this.#translation, english as SourceCatalog, this.terms)
+	);
+
+	/** Goes up once the rest of the wording is here, to draw again what waited for it. */
+	#restArrived = $state(0);
+	#restAsked = false;
+
+	/**
+	 * Whether `key`'s words are still to come: the build gives each module the words it names, and
+	 * no module here names this one (one sent by another device, say). Loads the rest of them.
+	 */
+	awaits(key: string): boolean {
+		if (key in english || hasAllEnglish()) return false;
+		void this.#restArrived;
+		if (!this.#restAsked) {
+			this.#restAsked = true;
+			import('#lib/i18n/all-english.ts').then(
+				() => void this.#restArrived++,
+				// Offline before it was stored: the next one asks again.
+				() => void (this.#restAsked = false)
+			);
+		}
+		console.warn(`${WORDING_MISSED}: ${key}`);
+		return true;
+	}
 
 	/** Fills every message's game words from this game (`useGameWords`). */
 	useGame(ruleset: Ruleset): void {
@@ -89,11 +119,12 @@ export const locale = new LocaleStore();
 
 /** The interface text for a key in the current language; reactive in templates. */
 export function t<K extends MessageKey>(key: K, ...args: ParamsArg<K>): string {
-	return locale.translate(key, ...args);
+	return locale.awaits(key) ? '' : locale.translate(key, ...args);
 }
 
 /** Words for a `Message` returned by core. */
 export function say(message: Message): string {
+	if (locale.awaits(message.key)) return '';
 	const params = 'params' in message ? message.params : {};
 	return (locale.translate as (key: MessageKey, params: object) => string)(message.key, params);
 }

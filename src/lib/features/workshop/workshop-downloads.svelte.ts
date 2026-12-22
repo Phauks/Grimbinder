@@ -7,6 +7,8 @@ import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 export const DOWNLOADS_KEY = 'grim-games:workshop:downloads:v1';
+/** The beta code entered for an item, by its id: sent with every request about it. */
+export const CODES_KEY = 'grim-games:workshop:codes:v1';
 export const PUBLISHED_KEY = 'grim-games:workshop:published:v1';
 
 /** One downloaded item: its version and where it went. */
@@ -24,6 +26,10 @@ export interface Downloaded {
 	 * 'latest'"): Update all leaves it. Unset is Latest.
 	 */
 	kept?: boolean;
+	/** Follows its beta versions (Trevor, 2026-12-22): updates bring the newest beta too. */
+	beta?: boolean;
+	/** Not everyone may get it, so a room sends its file instead of naming it for a download. */
+	limited?: boolean;
 }
 
 function readRecord<T>(key: string): Record<string, T> {
@@ -68,6 +74,9 @@ class StoredRecord<T> {
 export const downloads = new StoredRecord<Downloaded>(DOWNLOADS_KEY);
 /** The Workshop item each Library item was published as, by the Library item's key. */
 export const published = new StoredRecord<string>(PUBLISHED_KEY);
+
+/** The beta codes this device entered, by Workshop item id. */
+export const betaCodes = new StoredRecord<string>(CODES_KEY);
 
 /** Whether the Library ever took a Workshop item. */
 export const hasWorkshopDownloads = (): boolean => Object.keys(downloads.all).length > 0;

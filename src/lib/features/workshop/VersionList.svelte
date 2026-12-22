@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { WorkshopVersion } from '#lib/core/workshop/workshop.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 
 	/**
 	 * Versions of a Workshop item with their dates and what's new in each, newest first: its
@@ -9,18 +10,26 @@
 	interface Props {
 		versions: readonly WorkshopVersion[];
 		testid: string;
-		/** Marks the first as the latest, and shows who published each and each kept one's checksum. */
-		full?: boolean;
+		/**
+		 * The version everyone gets, marked as the latest; then each also shows who published it
+		 * and, while its file is kept, its checksum.
+		 */
+		latest?: number;
+		/** Releases a beta version to everyone, for whoever works on the item. */
+		onRelease?: (version: number) => void;
 	}
-	let { versions, testid, full = false }: Props = $props();
+	let { versions, testid, latest, onRelease }: Props = $props();
+	const full = $derived(latest !== undefined);
 </script>
 
 <ol class="rows" data-testid={testid}>
-	{#each versions as version, index (version.version)}
+	{#each versions as version (version.version)}
 		<li class="version">
 			<span class="vname">
 				{t('workshop.versionName', { version: version.version })}
-				{#if full && index === 0}<span class="latest">{t('workshop.latest')}</span>{/if}
+				{#if version.beta}<span class="mark">{t('workshop.beta')}</span
+					>{:else if version.version === latest}<span class="mark">{t('workshop.latest')}</span
+					>{/if}
 			</span>
 			<span class="muted"
 				>{intl.date(version.at, { dateStyle: 'medium' })}{full && version.by
@@ -28,6 +37,13 @@
 					: ''}</span
 			>
 			<span class="notes">{version.notes}</span>
+			{#if onRelease && version.beta && version.kept && version.version > (latest ?? 0)}
+				<span class="release">
+					<Button icon="check" onclick={() => onRelease(version.version)}
+						>{t('workshop.release')}</Button
+					>
+				</span>
+			{/if}
 			{#if full && version.checksum}
 				<span class="muted checksum" data-testid="workshop-checksum">
 					{t('workshop.checksum')}
@@ -63,7 +79,7 @@
 		color: var(--on-surface-muted);
 		font-size: 0.9em;
 	}
-	.latest {
+	.mark {
 		padding: 0 0.5em;
 		border-radius: var(--radius-full);
 		border: var(--card-border);
@@ -73,8 +89,12 @@
 		letter-spacing: 0;
 	}
 	.notes,
+	.release,
 	.checksum {
 		grid-column: 1 / -1;
+	}
+	.release {
+		padding-block: var(--space-2);
 	}
 	.checksum code {
 		font-family: var(--font-code);
