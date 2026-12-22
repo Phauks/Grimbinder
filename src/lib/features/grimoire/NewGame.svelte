@@ -60,6 +60,7 @@
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
+		ownGameFileOf,
 		ownGameOf
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -251,6 +252,8 @@
 	const appCannotRun = $derived(host === 'app' && !chosenGame?.night.narrated);
 	/** The game the Game drop-down names, for its About rows (Imposter has none). */
 	const chosenRuleset = $derived(rulesetById(game));
+	/** A game of one's own says what it is in its file. */
+	const ownFile = $derived(ownGameFileOf(game));
 	/** A source link's words: the site it is on. */
 	const sourceTitle = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
 	// The script preview says the chosen game's own words (Villagers, not Townsfolk).
@@ -471,10 +474,11 @@
 		<!-- What the game is, as the Game mode card says what the mode is (Trevor, 2026-12-18,
 		     option A). -->
 		<AboutRows
-			description={chosenRuleset?.about}
+			description={chosenRuleset?.about ?? ownFile?.about}
+			authors={ownFile?.authors}
 			sources={chosenRuleset
 				? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
-				: []}
+				: (ownFile?.sources ?? [])}
 			compact
 			testid="game-about"
 		/>
