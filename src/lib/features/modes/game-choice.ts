@@ -98,6 +98,11 @@ export function gameOptions(category: string = ALL_GAMES): { value: string; labe
 		.map(({ value, label }) => ({ value, label }));
 }
 
+/** Whether the app can run the game itself, so nobody at the table has to (Trevor, 2026-12-22). */
+export function needsNoStoryteller(game: string): boolean {
+	return isScriptless(game) || (rulesetById(game) ?? ownGameOf(game))?.night.narrated === true;
+}
+
 /** The category New game shows for a game: Favourites when starred, its first, else Other games. */
 export function categoryOfGame(game: string): string {
 	if (favouriteGames.has(game)) return FAVOURITES;
