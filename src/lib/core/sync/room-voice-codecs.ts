@@ -134,7 +134,7 @@ export function selectPublisherVideoCodec(
 	roomCodec: VideoCodec,
 	assessments: readonly VideoEncoderAssessment[],
 	preference: readonly VideoCodec[] = ['av1', 'vp9', 'vp8']
-): VideoCodec {
+): VideoCodec | undefined {
 	const byCodec = new Map(assessments.map((assessment) => [assessment.codec, assessment]));
 	return preference.find((codec) => codec === roomCodec && byCodec.get(codec)?.suitable);
 }
