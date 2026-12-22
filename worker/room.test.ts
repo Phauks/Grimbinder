@@ -156,7 +156,9 @@ describe('what a phone may change', () => {
 		phone.send({ type: 'request', name: 'Done' });
 		await phone.until(() => view(phone)?.me.name === 'Done', 'its own change');
 		const now = view(phone)!;
-		expect(now).toMatchObject({ gameId: GAME, takenSeats: SEATS });
+		expect(now.gameId).toBe(GAME);
+		// In the order the phones reached the room, which is either one.
+		expect([...now.takenSeats].sort()).toEqual(SEATS);
 		expect(now.public?.seats[0].dead).toBe(false);
 		expect(now.grimView).toBeUndefined();
 		expect(now.ended).toBeUndefined();
