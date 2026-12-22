@@ -12,7 +12,7 @@ import {
 	type InfoTokenAsks,
 	type InfoTokenGroup,
 	type InfoTokenValue
-} from './info-tokens.ts';
+} from './info-token-format.ts';
 
 /** The longest a card's words may be. */
 export const MAX_CARD_TEXT = 200;
