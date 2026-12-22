@@ -67,9 +67,9 @@ import { sendText, type Attachment } from './room-sockets.ts';
 import {
 	deliverLine,
 	isListenSwitch,
+	noteCleanupRetry,
 	reconcileStreams,
 	tellTranscribing,
-	noteCleanupRetry,
 	transcribeMessage,
 	transcriptReaders,
 	type ListenSwitch,
