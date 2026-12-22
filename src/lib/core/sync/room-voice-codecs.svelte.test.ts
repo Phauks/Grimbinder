@@ -31,14 +31,14 @@ describe('live video sender orientation in Chromium', () => {
 
 			// Canvas capture is a real MediaStreamTrack. Changing the canvas dimensions changes
 			// the dimensions exposed by getSettings() without replacing that track.
-			canvas.width = 1080;
-			canvas.height = 1920;
+			canvas.width = 720;
+			canvas.height = 1280;
 			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 			const rotated = track.getSettings();
-			expect(rotated.width).toBe(1080);
-			expect(rotated.height).toBe(1920);
+			expect(rotated.width).toBe(720);
+			expect(rotated.height).toBe(1280);
 			await updateVideoSenderLayerScale(video.sender, rotated.width, rotated.height, layers);
-			expect(video.sender.getParameters().encodings.map((encoding) => encoding.scaleResolutionDownBy)).toEqual([3, 8]);
+			expect(video.sender.getParameters().encodings.map((encoding) => encoding.scaleResolutionDownBy)).toEqual([2, 1280 / 240]);
 
 			expect(track.readyState).toBe('live');
 			expect(audio.direction).toBe('sendonly');
