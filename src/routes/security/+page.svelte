@@ -98,7 +98,7 @@
 	h3 {
 		margin: 0 0 0.2em;
 		font-size: 1.05rem;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	p {
 		margin: 0;
