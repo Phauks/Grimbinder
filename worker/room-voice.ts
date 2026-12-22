@@ -175,6 +175,24 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 	);
 }
 
+/** Recalculates the common codec after a participant leaves; each room is independent. */
+async function refreshRoomCodec(ctx: DurableObjectState): Promise<void> {
+	const state = await loadSfu(ctx);
+	const participants: VideoCodecParticipant[] = Object.keys(state.pubs).map((speaker) => {
+		const capabilities = state.codecCapabilities?.[speaker] ?? {
+			send: ['vp8'] as VideoCodec[],
+			receive: ['vp8'] as VideoCodec[]
+		};
+		return { send: capabilities.send, receive: capabilities.receive };
+	});
+	const selected = selectRoomVideoCodec(participants) ?? 'vp8';
+	if (state.roomCodec === selected) return;
+	state.roomCodec = selected;
+	await ctx.storage.put(SFU_KEY, state);
+	for (const socket of voiceSockets(ctx))
+		send(socket.ws, { type: 'voice-codec', codec: selected });
+}
+
 /** Tells every voice socket what it may know of the voice room. */
 function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room: RoomState): void {
 	const roster = rosterOf(room);
@@ -538,7 +556,8 @@ async function drop(
 	host: VoiceHost,
 	sfu: Sfu | undefined,
 	room: RoomState,
-	speaker: string
+	speaker: string,
+	refreshCodec = false
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
 	const publication = state.pubs[speaker];
@@ -561,6 +580,7 @@ async function drop(
 	await host.ctx.storage.put(SFU_KEY, state);
 	if (wasMirrored) tellMirrors(host.ctx, state);
 	if (sfu) await syncAll(host, sfu, room);
+	if (refreshCodec) await refreshRoomCodec(host.ctx);
 }
 
 /** Changes the voice room (the Storyteller's controls and moves); `undefined` when not allowed. */
@@ -633,7 +653,7 @@ export function voiceMessage(
 				speaker,
 				moderation,
 				{
-					drop: (member) => drop(host, sfu, room, member),
+					drop: (member) => drop(host, sfu, room, member, true),
 					resync: async () => {
 						if (sfu) await syncAll(host, sfu, room);
 					}
@@ -881,7 +901,7 @@ async function voiceStep(
 				return;
 			}
 			if (message.type === 'voice-leave') {
-				await drop(host, sfu, room, speaker);
+				await drop(host, sfu, room, speaker, true);
 				return;
 			}
 			const next = changed(voice, rosterOf(room), speaker, message);
@@ -945,6 +965,6 @@ export function voiceSocketGone(
 		const still = voiceSockets(host.ctx).some(
 			(s) => s.speaker === speaker && s.ws !== ws && s.ws.readyState === WebSocket.OPEN
 		);
-		if (!still) await drop(host, sfuOf(host.env), room, speaker);
+		if (!still) await drop(host, sfuOf(host.env), room, speaker, true);
 	});
 }
