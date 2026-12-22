@@ -4,8 +4,7 @@
  * engine gains what it waits on.
  */
 import { describe, expect, it } from 'vitest';
-import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { BUNDLED_TESTS, bundledContext, electionOf } from './bundled.ts';
 import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import { parseItemTests, type ItemTestsFile, type ReadTests } from '#lib/core/item-tests/format.ts';
 import { runTestsFile, type TestResult } from '#lib/core/item-tests/run.ts';
@@ -16,7 +15,7 @@ it('finds the bundled tests files', () => {
 
 for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
 	const name = path.replace('/src/lib/core/data/', '');
-	const election = electionRules(/^ruleset\/(.+)\.tests\.json$/.exec(name)?.[1] ?? '');
+	const election = electionOf(path);
 	if (election)
 		runs(name, parseItemTests(json, ELECTION_KIT), (file) => runElectionTests(election, file));
 	else runs(name, parseItemTests(json), (file) => runTestsFile(file, bundledContext));
