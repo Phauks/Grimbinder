@@ -8,6 +8,7 @@ import { DurableObject } from 'cloudflare:workers';
 import {
 	isClosedStatus,
 	REPORT_OPTIONAL_FIELDS,
+	type MessageRef,
 	type Report,
 	type ReportDraft,
 	type ReportStatus
@@ -60,6 +61,13 @@ interface Row extends Record<string, SqlStorageValue> {
 	script_name: string | null;
 	has_script: number;
 	has_game: number;
+	message: string | null;
+}
+
+/** The message between accounts a report is about, with its words when the report came. */
+export interface ReportedMessage extends MessageRef {
+	text: string;
+	deleted?: true;
 }
 
 /** What a report says about who sent it, emptied when their account is gone. */
@@ -121,6 +129,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		if (!columns.some((c) => c.name === 'game')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN game TEXT');
 		}
+		// The message it is about (2026-12-22), as `ReportedMessage` JSON.
+		if (!columns.some((c) => c.name === 'message')) {
+			this.sql.exec('ALTER TABLE reports ADD COLUMN message TEXT');
+		}
 		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
 		if (!columns.some((c) => c.name === 'closed_at')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
@@ -133,7 +145,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		);
 	}
 
-	async add(draft: ReportDraft, now: number, userId?: string): Promise<number | undefined> {
+	async add(
+		draft: ReportDraft,
+		now: number,
+		userId?: string,
+		message?: ReportedMessage
+	): Promise<number | undefined> {
 		// Sent before, and the answer was lost on the way back: the same report, not a new one.
 		if (draft.sendId) {
 			const sent = this.sql
@@ -154,8 +171,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		return this.sql
 			.exec<{ id: number }>(
 				`INSERT INTO reports (kind, title, body, details, contact, page, build, device, created_at,
-				 user_id, script, script_name, send_id, game)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+				 user_id, script, script_name, send_id, game, message)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
 				draft.kind,
 				draft.title,
 				draft.body,
@@ -169,7 +186,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				draft.script ?? null,
 				draft.script ? (draft.scriptName ?? null) : null,
 				draft.sendId ?? null,
-				draft.game ?? null
+				draft.game ?? null,
+				message ? JSON.stringify(message) : null
 			)
 			.one().id;
 	}
@@ -180,13 +198,21 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	 * include whether each has one and its name; an app from before scripts doesn't ask, as it
 	 * wouldn't keep them from other readers (the data Worker deploys from beta before main).
 	 * `withGames`: include whether each has a game (`game`), asked for the same way.
+	 * `withMessages`: include the words of the message each is about, for the admins only.
 	 */
 	async list(
 		fromAccounts = false,
 		withScripts = false,
-		withGames = false
+		withGames = false,
+		withMessages = false
 	): Promise<(Report & { userId?: string })[]> {
-		return this.#rows(fromAccounts ? 'WHERE user_id IS NOT NULL' : '', [], withScripts, withGames);
+		return this.#rows(
+			fromAccounts ? 'WHERE user_id IS NOT NULL' : '',
+			[],
+			withScripts,
+			withGames,
+			withMessages
+		);
 	}
 
 	/** Every report the account sent, for "Download my data". */
@@ -215,12 +241,13 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		where: string,
 		values: SqlStorageValue[],
 		withScripts: boolean,
-		withGames: boolean
+		withGames: boolean,
+		withMessages = false
 	): (Report & { userId?: string })[] {
 		return this.sql
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
-				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game
+				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game, message
 				 FROM reports ${where} ORDER BY id DESC`,
 				...values
 			)
@@ -241,6 +268,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				}
 				if (withScripts && row.has_script) report.hasScript = true;
 				if (withGames && row.has_game) report.hasGame = true;
+				if (withMessages && row.message) {
+					const { text, deleted } = JSON.parse(row.message) as ReportedMessage;
+					report.message = { text, ...(deleted ? { deleted } : {}) };
+				}
 				if (row.user_id !== null) report.userId = row.user_id;
 				return report;
 			});
@@ -270,6 +301,25 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			.toArray()[0];
 		if (!row?.game) return undefined;
 		return row.user_id === null ? { game: row.game } : { game: row.game, userId: row.user_id };
+	}
+
+	/** The message a report is about; undefined when it is about none. */
+	async message(id: number): Promise<ReportedMessage | undefined> {
+		const row = this.sql
+			.exec<{ message: string | null }>('SELECT message FROM reports WHERE id = ?', id)
+			.toArray()[0];
+		return row?.message ? (JSON.parse(row.message) as ReportedMessage) : undefined;
+	}
+
+	/** An admin deleted the message a report is about. */
+	async messageDeleted(id: number): Promise<void> {
+		const message = await this.message(id);
+		if (!message) return;
+		this.sql.exec(
+			'UPDATE reports SET message = ? WHERE id = ?',
+			JSON.stringify({ ...message, deleted: true }),
+			id
+		);
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {

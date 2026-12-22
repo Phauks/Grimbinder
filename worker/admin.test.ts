@@ -102,6 +102,38 @@ describe('reports', () => {
 		expect((await admin.get(`/api/reports/${id}/game`)).status).toBe(200);
 	});
 
+	it('of a message let an admin delete that message, and only one the sender could read', async () => {
+		const [ann, ben, cat] = await Promise.all(
+			['ann', 'ben', 'cat'].map((name) => signedIn(`${name}-report@example.com`, `${name}report`))
+		);
+		await ann.post('/api/friends/requests', { username: 'benreport' });
+		await ben.post('/api/friends/accept', { id: ann.id });
+		const started = await ann.post('/api/messages/start', { ids: [ben.id] });
+		const { chat } = (await started.json()) as { chat: string };
+		await ann.post('/api/messages/send', { chat, text: 'Something vile' });
+		await ann.post('/api/messages/send', { chat, text: 'Something else' });
+		const message = { chat, line: '1' };
+
+		const fromCat = await send(cat, 'Not in the chat', { kind: 'removal', message });
+		const id = await send(ben, 'Vile', { kind: 'bug', message });
+		const admin = await signedIn(ADMIN_EMAIL);
+		const byId = async (who: Device, report: number) =>
+			(await list(who)).find((each) => each.id === report);
+		expect((await byId(admin, fromCat))?.message).toBeUndefined();
+		expect((await byId(admin, id))?.message).toEqual({ text: 'Something vile' });
+		// Sent as a bug, everyone signed in lists it, without the message.
+		expect(await byId(cat, id)).toMatchObject({ title: 'Vile' });
+		expect((await byId(cat, id))?.message).toBeUndefined();
+
+		expect((await ben.delete(`/api/reports/${id}/message`)).status).toBe(404);
+		expect((await admin.delete(`/api/reports/${fromCat}/message`)).status).toBe(404);
+		expect((await admin.delete(`/api/reports/${id}/message`)).status).toBe(204);
+		const left = await ben.post('/api/messages/open', { chat });
+		const { lines } = (await left.json()) as { lines: { text: string }[] };
+		expect(lines.map((line) => line.text)).toEqual(['Something else']);
+		expect((await byId(admin, id))?.message).toEqual({ text: 'Something vile', deleted: true });
+	});
+
 	it('are changed and deleted by admins only', async () => {
 		const sender = await signedIn('owner@example.com');
 		const id = await send(sender, 'Triage me');

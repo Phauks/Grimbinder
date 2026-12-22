@@ -8,8 +8,8 @@
 		onDelete: (line: ChatLine) => void;
 		/** Blocks who wrote it; asks first. */
 		onBlock: (line: ChatLine) => void;
-		/** Where the line is, for the admins, in a report of it. */
-		where: (line: ChatLine) => string;
+		/** The line, for the admins to delete, in a report of it. */
+		refOf: (line: ChatLine) => MessageRef;
 	}
 </script>
 
@@ -19,6 +19,7 @@
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import type { MessageRef } from '#lib/features/reports/reports-protocol.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
@@ -216,7 +217,7 @@
 			title: t('reports.about.message', { name: nameOf(line.from) }),
 			body: t('reports.about.messageText', { text: line.text }),
 			...(kept
-				? { details: kept.where(line) }
+				? { message: kept.refOf(line) }
 				: call.code
 					? { details: t('reports.about.room', { code: call.code }) }
 					: {})

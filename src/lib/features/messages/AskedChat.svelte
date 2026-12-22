@@ -36,7 +36,7 @@
 	/>
 	<div class="question">
 		<p class="ask">{by ? t('messages.asked', { name: nameOf(by) }) : t('messages.ask')}</p>
-		<p class="muted">{t('messages.asked.about')}</p>
+		<p class="muted">{t(group ? 'messages.ask.about' : 'messages.asked.about')}</p>
 		<div class="answers">
 			{#if !group}
 				<Button variant="quiet" disabled={busy} onclick={() => onAnswer(false)}

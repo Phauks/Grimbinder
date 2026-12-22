@@ -22,7 +22,7 @@ function lineOf(env: MessagesRoutesEnv, account: string): DurableObjectStub<Acco
 	return env.ACCOUNT_LINES.get(env.ACCOUNT_LINES.idFromName(account));
 }
 
-async function tellAll(env: MessagesRoutesEnv, { to, event }: Tell): Promise<void> {
+export async function tellAll(env: MessagesRoutesEnv, { to, event }: Tell): Promise<void> {
 	await Promise.allSettled([...new Set(to)].map((account) => lineOf(env, account).tell(event)));
 }
 

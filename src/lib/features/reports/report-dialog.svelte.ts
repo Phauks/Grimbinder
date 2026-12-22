@@ -1,4 +1,4 @@
-import type { ReportKind } from './reports-protocol.ts';
+import type { MessageRef, ReportKind } from './reports-protocol.ts';
 
 export interface ReportStart {
 	kind?: ReportKind;
@@ -7,6 +7,8 @@ export interface ReportStart {
 	body?: string;
 	/** Problem details or diagnostics, shown in the form and sent only if the person keeps them. */
 	details?: string;
+	/** The message between accounts it is about. */
+	message?: MessageRef;
 }
 
 /** Opens the one Report form (ReportDialog, mounted by errors/install.ts) from anywhere. */

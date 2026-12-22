@@ -298,7 +298,10 @@ async function noteFor(env: MessagesEnv, ids: string[], chat: string, now: numbe
 }
 
 /** Who an open app must be told about a line sent at `at`, `me`'s other devices included. */
-async function readersOf(place: Place, at: number): Promise<string[]> {
+async function readersOf(
+	place: Pick<Place, 'kind' | 'chat' | 'members'>,
+	at: number
+): Promise<string[]> {
 	const inside = place.members.filter((m) => m.state === 'in' && m.since <= at).map((m) => m.id);
 	if (place.kind !== 'group') return inside;
 	const recent = new Set(await place.chat.readers(Date.now() - RECENT_READER_MS));
@@ -362,7 +365,7 @@ export async function runMessages(
 			return add(env, me, place, body, now);
 		case 'block': {
 			const line = lineIn(body.line);
-			const writer = line === undefined ? undefined : await chat.writerOf(line, place.since);
+			const writer = line === undefined ? undefined : (await chat.wrote(line, place.since))?.from;
 			if (!writer || writer === me) return NOT_FOUND;
 			await blockAccount(env, me, writer);
 			return { ok: true, body: await listChats(env, me) };
@@ -503,6 +506,32 @@ export async function forgetMessages(env: MessagesEnv, me: string): Promise<void
 			} else await endIfEmpty(env, id, left);
 		})
 	);
+}
+
+/** The words of a line `me` can read, for a report of it (worker/reports.ts). */
+export async function messageSeenBy(
+	env: MessagesEnv,
+	me: string,
+	chat: string,
+	line: string
+): Promise<string | undefined> {
+	const place = await placeOf(env, me, chat);
+	const id = lineIn(line);
+	if (!place?.joined || id === undefined) return undefined;
+	return (await place.chat.wrote(id, place.since))?.text;
+}
+
+/** An admin takes down one reported line; nothing else in its chat is read. Who to tell. */
+export async function takeDownMessage(env: MessagesEnv, id: string, line: string): Promise<Tell> {
+	const chat = chatRoom(env, id);
+	const [info, number] = [await chat.info(), lineIn(line)];
+	if (!info || number === undefined || !(await chat.deleteLine('', number, true))) {
+		return { to: [], event: { type: 'list' } };
+	}
+	return {
+		to: await readersOf({ kind: info.kind, chat, members: info.members }, Date.now()),
+		event: { type: 'deleted', chat: id, line }
+	};
 }
 
 /** Someone left a group, or was removed: they are out of its chat too, and what they wrote stays. */

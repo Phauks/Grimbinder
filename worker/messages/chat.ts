@@ -304,10 +304,10 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(id);
 	}
 
-	/** Who wrote a line sent from `since` on. */
-	async writerOf(id: number, since: number): Promise<string | undefined> {
+	/** Who wrote a line sent from `since` on, and what it says. */
+	async wrote(id: number, since: number): Promise<{ from: string; text: string } | undefined> {
 		const line = this.line(id);
-		return line && line.at >= since ? line.from : undefined;
+		return line && line.at >= since ? { from: line.from, text: line.text } : undefined;
 	}
 
 	/** Deletes a line, `me`'s own unless they may delete `any`. False when there was none. */

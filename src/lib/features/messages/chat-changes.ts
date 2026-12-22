@@ -13,7 +13,7 @@ export function putLine(opened: OpenedChat, line: ChatLine, by: ChatPerson): Ope
 	const { lines } = opened;
 	const at = lines.findIndex((other) => other.id === line.id);
 	const last = lines.at(-1);
-	// One from before the earliest line shown: it is fetched with the lines around it.
+	// Older than what is shown, and not in it: it comes with the earlier page it is on.
 	if (at < 0 && last && order(line) < order(last)) return opened;
 	return {
 		...opened,

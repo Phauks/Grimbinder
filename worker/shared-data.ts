@@ -18,7 +18,7 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
-import type { MessagesAnswer } from './messages/messages.ts';
+import type { MessagesAnswer, Tell } from './messages/messages.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -59,6 +59,10 @@ export interface DataBinding {
 		body: Record<string, unknown>
 	): Promise<MessagesAnswer>;
 	forgetMessages(account: string): Promise<void>;
+	/** The words of a message `account` can read, for a report of it. */
+	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
+	/** Deletes a reported message; who to tell. */
+	takeDownMessage(chat: string, line: string): Promise<Tell>;
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;

@@ -4,6 +4,7 @@ import {
 	parseReportDraft,
 	parseReportGamePath,
 	parseReportIdPath,
+	parseReportMessagePath,
 	parseReportScriptPath,
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
@@ -15,11 +16,12 @@ import {
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
-import { reportBox, type ReportBox } from './report-box.ts';
+import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { reportBox, type ReportBox, type ReportedMessage } from './report-box.ts';
 
 export { ReportBox } from './report-box.ts';
 
-export interface ReportsEnv extends AccountEnv, AdminsEnv {
+export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv {
 	/** Per-address limit on sending, against floods (wrangler.jsonc). */
 	REPORT_CREATES: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS. */
@@ -39,7 +41,7 @@ async function reportList(
 ): Promise<ReportList> {
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
-	for (const { userId, ...report } of await box.list(!reader.admin, true, true)) {
+	for (const { userId, ...report } of await box.list(!reader.admin, true, true, reader.admin)) {
 		const own = userId !== undefined && userId === reader.userId;
 		if (!reader.admin && !own && PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
@@ -95,7 +97,16 @@ export async function handleReports(
 		if ('error' in draft) return text(draft.error, 400);
 		// Sent while signed in: stored with the account, so it shows under its user.
 		const sender = await getUser(request, env);
-		const id = await box.add(draft, Date.now(), sender?.userId);
+		// About a message they can read: with its words as they are now, so an admin who deletes it
+		// sees what goes. Not reached, the app sends the report again later.
+		let message: ReportedMessage | undefined;
+		if (draft.message && sender && env.DATA) {
+			const { chat, line } = draft.message;
+			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
+			if (words === null) return text('Not available yet', 503);
+			if (words !== undefined) message = { chat, line, text: words };
+		}
+		const id = await box.add(draft, Date.now(), sender?.userId, message);
 		if (id === undefined) return text('Full', 503);
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
@@ -147,6 +158,15 @@ export async function handleReports(
 			await reportList(env, box, { userId: auth.userId, admin: true, ownTrusted: true }),
 			{ headers: noStore }
 		);
+	}
+	const messageId = parseReportMessagePath(url.pathname);
+	if (messageId !== undefined && request.method === 'DELETE') {
+		const message = await box.message(messageId);
+		if (!message || !env.DATA) return text('Not found', 404);
+		const told = await env.DATA.takeDownMessage(message.chat, message.line);
+		await box.messageDeleted(messageId);
+		await tellAll(env, told);
+		return new Response(null, { status: 204, headers: noStore });
 	}
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);

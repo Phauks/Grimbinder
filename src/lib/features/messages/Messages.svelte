@@ -138,7 +138,7 @@
 			blocking = line;
 			confirmBlock = true;
 		},
-		where: (line) => t('messages.where', { chat: currentId ?? '', line: line.id })
+		refOf: (line) => ({ chat: currentId ?? '', line: line.id })
 	});
 </script>
 
@@ -146,36 +146,39 @@
 	<IconButton icon="info" label={t('messages.details')} onclick={() => (detailsOpen = true)} />
 {/snippet}
 
-<div class="messages" class:wide bind:clientWidth={width} data-testid="messages">
-	{#if wide || !shown}
-		<div class="list">
-			{#if messages.chats}
-				<ChatList
-					chats={list}
-					{names}
-					pictures={{}}
-					you={me}
-					current={currentId}
-					onOpen={(id) => messages.show(id)}
-				/>
-			{:else}
-				<p class="loading">{messages.error || t('friends.loading')}</p>
-			{/if}
-		</div>
-	{/if}
-	{#if shown && current?.notJoined}
-		<AskedChat
-			chat={shown}
-			by={current.askedBy}
-			group={current.kind === 'group'}
-			{busy}
-			{switcher}
-			end={current.owner ? end : undefined}
-			onAnswer={(join) => void run(() => messages.answer(current.id, join))}
-		/>
-	{:else if shown}
-		<ChatThread call={host} chat={shown} {wide} {switcher} {end} {kept} />
-	{/if}
+<!-- Measured outside .messages, whose margins depend on the answer. -->
+<div class="room" bind:clientWidth={width}>
+	<div class="messages" class:wide data-testid="messages">
+		{#if wide || !shown}
+			<div class="list">
+				{#if messages.chats}
+					<ChatList
+						chats={list}
+						{names}
+						pictures={{}}
+						you={me}
+						current={currentId}
+						onOpen={(id) => messages.show(id)}
+					/>
+				{:else}
+					<p class="loading">{messages.error || t('friends.loading')}</p>
+				{/if}
+			</div>
+		{/if}
+		{#if shown && current?.notJoined}
+			<AskedChat
+				chat={shown}
+				by={current.askedBy}
+				group={current.kind === 'group'}
+				{busy}
+				{switcher}
+				end={current.owner ? end : undefined}
+				onAnswer={(join) => void run(() => messages.answer(current.id, join))}
+			/>
+		{:else if shown}
+			<ChatThread call={host} chat={shown} {wide} {switcher} {end} {kept} />
+		{/if}
+	</div>
 </div>
 
 <NewChat bind:open={composing} {wide} />
@@ -227,6 +230,10 @@
 {/if}
 
 <style>
+	.room {
+		block-size: 100%;
+		min-block-size: 0;
+	}
 	/* A phone's chats reach its edges, as the game's chat does. */
 	.messages {
 		display: grid;

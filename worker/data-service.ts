@@ -141,6 +141,14 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
+	messageSeenBy(account: string, chat: string, line: string) {
+		return messages.messageSeenBy(this.env, account, chat, line);
+	}
+
+	takeDownMessage(chat: string, line: string) {
+		return messages.takeDownMessage(this.env, chat, line);
+	}
+
 	leaveGroupChat(code: string, account: string) {
 		return messages.leaveGroupChat(this.env, code, account);
 	}

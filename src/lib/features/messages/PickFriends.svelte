@@ -40,7 +40,11 @@
 	/>
 {/snippet}
 
-<SearchField label={t('messages.new.find')} bind:value={query} />
+<SearchField
+	label={t('messages.new.find')}
+	placeholder={t('messages.new.find')}
+	bind:value={query}
+/>
 <div class="friends">
 	<FriendRows
 		items={offered}

@@ -16,11 +16,13 @@ export const messages = {
 	'messages.ask': 'Join this chat?',
 	'messages.askedYou': 'Asked by {name}',
 	'messages.asked': '{name} asked you to join',
+	'messages.ask.about':
+		'New members can read earlier messages. You can leave the chat and stay in the group.',
 	'messages.asked.about': 'You can read messages after you join, and leave at any time.',
 	'messages.join': 'Join',
 	'messages.decline': 'No thanks',
 	'messages.closed.not-friends': 'You aren’t friends now',
-	'messages.closed.same-room': 'Paused while you’re in the same room',
+	'messages.closed.same-room': 'Paused in the same room',
 	'messages.closed.off': 'This chat is turned off',
 	'messages.details': 'Chat details',
 	'messages.people': 'People',
@@ -35,10 +37,10 @@ export const messages = {
 		'Your messages stay, and so do you in the group. You can join its chat again.',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',
+	'messages.groupHistory': 'New members can read earlier messages.',
 	'messages.kept': 'Messages are deleted after a year.',
 	'messages.delete.title': 'Delete this message?',
 	'messages.delete.text': 'It is deleted for everyone.',
 	'messages.block.text':
-		'You won’t see each other’s chats of two, and you won’t see their messages in shared chats. They won’t be told, and they stop being your friend.',
-	'messages.where': 'Chat {chat}, message {line}'
+		'You won’t see each other’s chats of two, and you won’t see their messages in shared chats. They won’t be told, and they stop being your friend.'
 } as const;

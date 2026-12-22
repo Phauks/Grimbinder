@@ -79,7 +79,10 @@
 				>{t('messages.leave')}</Button
 			>
 		{/if}
-		<p class="muted">{t('messages.kept')}</p>
+		<p class="muted">
+			{t('messages.kept')}
+			{#if group}{t('messages.groupHistory')}{/if}
+		</p>
 	</div>
 </MessagesPanel>
 
