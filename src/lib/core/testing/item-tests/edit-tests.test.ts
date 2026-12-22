@@ -128,15 +128,13 @@ describe('editing a tests file', () => {
 		expect(withPlayer({ name: 'x', steps: [] }, 'seer').cast).toEqual(['seer']);
 	});
 
-	it('names seats by place without changing what a test comes to', () => {
+	it.each(FILES)('names seats by place without changing what a test comes to: %s', (path, raw) => {
 		const contextOf = (script: TestScript | undefined) => bundledContext(script);
-		for (const [path, raw] of FILES) {
-			const file = raw as Record<string, unknown>;
-			const placed = parseItemTests({ ...file, tests: rawTests(file).map(byPlace) });
-			expect(placed.problems, path).toEqual([]);
-			const outcomes = runTestsFile(placed.file!, contextOf).map((r) => [r.name, r.outcome]);
-			const before = runTestsFile(parseItemTests(file).file!, contextOf);
-			expect(outcomes, path).toEqual(before.map((r) => [r.name, r.outcome]));
-		}
+		const file = raw as Record<string, unknown>;
+		const placed = parseItemTests({ ...file, tests: rawTests(file).map(byPlace) });
+		expect(placed.problems, path).toEqual([]);
+		const outcomes = runTestsFile(placed.file!, contextOf).map((r) => [r.name, r.outcome]);
+		const before = runTestsFile(parseItemTests(file).file!, contextOf);
+		expect(outcomes, path).toEqual(before.map((r) => [r.name, r.outcome]));
 	});
 });
