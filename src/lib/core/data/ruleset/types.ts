@@ -11,6 +11,7 @@
  * the value its spec reads, so a part's shape is written once.
  */
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
+import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { SetCard } from '#lib/core/data/info-token-cards.ts';
 import type { GAME_PARTS } from './parts/index.ts';
 
@@ -81,4 +82,9 @@ export type Ruleset = {
 	 * carries them, from its file (`modes/game-contents.ts`).
 	 */
 	infoTokens?: SetCard[];
+	/**
+	 * The fonts its creator chose (Trevor, 2026-12-22); a script's own, and a reader's, win. Only
+	 * a game of one's own carries them.
+	 */
+	fonts?: MadeFonts;
 } & GameParts;

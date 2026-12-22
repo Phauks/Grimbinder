@@ -185,7 +185,7 @@ test('each player plays on their own device: the night at once, then everyone vo
 	for (const phone of phones) {
 		// In the bottom bar on a phone, and in the top bar where the pane is beside the table.
 		const table = phone.getByTestId('one-night');
-		for (const button of ['call-mic', 'call-camera', 'call-views'])
+		for (const button of ['call-mic', 'call-camera'])
 			await expect(table.getByTestId(button)).toBeInViewport({ ratio: 1 });
 	}
 

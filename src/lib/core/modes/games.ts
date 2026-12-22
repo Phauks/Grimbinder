@@ -88,7 +88,7 @@ export function checkGames(
 
 /**
  * A game of one's own (`GameFile`, made in the Mode builder) as the ruleset a script carries
- * (`_meta.game`) and play reads: its header, every part and its info token cards. Where its rules come from is its
+ * (`_meta.game`) and play reads: its header, every part, its info token cards and its fonts. Where its rules come from is its
  * first source, or nothing when no page describes it.
  */
 export function gameFileRuleset(file: GameFile): Ruleset {
@@ -96,6 +96,7 @@ export function gameFileRuleset(file: GameFile): Ruleset {
 	return {
 		...headerOf(file),
 		...(cards.length ? { infoTokens: cards } : {}),
+		...(file.fonts ? { fonts: file.fonts } : {}),
 		...file.game
 	};
 }

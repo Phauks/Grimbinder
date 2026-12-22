@@ -1,9 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import CallSwitch from '#lib/features/voice/CallSwitch.svelte';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import type { Snippet } from 'svelte';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -64,7 +61,6 @@
 	}
 
 	const host = roomHost();
-	const gameCall = gameCallOf();
 	const gameId = $derived(gameSettings.gameId);
 	/** Opens the transfer's codes, starting a transfer when none is open. */
 	async function openTransfer() {
@@ -100,11 +96,6 @@
 	{#if gameInfo}
 		<Button variant="quiet" icon="info" onclick={() => act(onGameInfo)}>Game info</Button>
 	{/if}
-	<!-- Online play's call, while the room is connected: on, the phones get the call. -->
-	{#if host.status === 'open' && gameCall?.call}<CallSwitch
-			call={gameCall.call}
-			nominations={phoneVotesOn(gameId, gameCall)}
-		/>{/if}
 	{#if onCharacterSelection}
 		<Button variant="quiet" icon="bag" onclick={() => act(onCharacterSelection)}>
 			{t('setup.characterSelection')}

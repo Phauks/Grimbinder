@@ -6,7 +6,7 @@ import { openTab } from './tabs.ts';
 
 // The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
 // Leave; his pick "A: Faces on the seats", with Beside the board as another view). The
-// Storyteller starts it from More's Session, and each phone in the room is in it over its own
+// Storyteller starts it from the pane's Call view, and each phone in the room is in it over its own
 // room connection. CI has no Realtime SFU, so the call says it is not set up and the microphone
 // and camera stay off; media itself is tested in Cloudflare.
 
@@ -32,9 +32,8 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	// No call until the Storyteller starts one: the board is as it always was.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
-	await expect(phone.getByTestId('call-views')).toBeVisible();
 
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	// Voice and video apart (Trevor, 2026-12-17: "a game can have one but not the other"):
 	// either one starts the call.
 	const voice = session.getByRole('checkbox', { name: 'Voice', exact: true });
@@ -61,10 +60,16 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(phone.getByTestId('grim-seat').first()).toBeVisible();
 	await expect(page.getByTestId('board-centre-call')).toBeVisible();
 
-	// Faces opens this phone's voice and video set-up, and warns while something is wrong; there is no first-call set-up in the way here, as the call can't start.
+	// The Call view opens this phone's voice and video set-up, and is marked while something is
+	// wrong; there is no first-call set-up in the way here, as the call can't start.
 	await expect(phone.getByTestId('call-setup')).toHaveCount(0);
-	await phone.getByRole('button', { name: 'Faces, needs attention' }).tap();
-	await phone.getByRole('button', { name: 'Microphone and camera' }).tap();
+	await openTab(phone, 'Call');
+	const own = phone.getByTestId('call-view');
+	await expect(phone.getByRole('tab', { name: 'Call 1' })).toBeVisible();
+	// Only the Storyteller's has what is on for everyone.
+	await expect(own.getByRole('heading')).toHaveText(['Only for you']);
+	await expect(own.getByTestId('call-switch')).toHaveCount(0);
+	await own.getByRole('button', { name: 'Microphone and camera, needs attention' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
 	await expect(setup.getByTestId('call-check')).toBeEnabled();
@@ -80,30 +85,27 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(chat.getByTestId('chat-panel')).toBeVisible();
 	await closePane(page);
 
-	// The Faces panel: the frame's shape and a big face on the seat, kept on this phone.
-	await phone.getByTestId('call-views').tap();
-	const panel = phone.getByTestId('call-faces-panel');
-	await expect(panel).toBeVisible();
-	// Its choices fit the popover: none is cut at its right edge (tester report, 2026-12-20).
+	// The Call view's own half: the frame's shape and a big face on the seat, kept on this phone.
+	await openTab(phone, 'Call');
+	// Its choices fit the pane: none is cut at its right edge (tester report, 2026-12-20).
 	expect(
-		await panel.evaluate(({ parentElement: box }) => box!.scrollWidth - box!.clientWidth)
+		await own.evaluate(({ parentElement: box }) => box!.scrollWidth - box!.clientWidth)
 	).toBeLessThanOrEqual(0);
-	await panel.getByText('Square', { exact: true }).tap();
-	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
+	await own.getByText('Square', { exact: true }).tap();
 	await expect(
-		panel.getByRole('radio', { name: 'Big, token small', includeHidden: true })
+		own.getByRole('radio', { name: 'Big, token small', includeHidden: true })
 	).toBeEnabled();
+	await openTab(phone, 'Grim');
+	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
 
 	// Beside the board: the faces move to a column, which says why there is no call here, and
 	// the seats' size is off, as only the seats have a token to make room on.
-	await panel.getByText('Beside the board', { exact: true }).tap();
-	// The board moves into the column, and its panel closes with it.
-	await expect(panel).toHaveCount(0);
-	await phone.getByTestId('call-views').tap();
+	await openTab(phone, 'Call');
+	await own.getByText('Beside the board', { exact: true }).tap();
 	await expect(
-		panel.getByRole('radio', { name: 'Big, token small', includeHidden: true })
+		own.getByRole('radio', { name: 'Big, token small', includeHidden: true })
 	).toBeDisabled();
-	await phone.keyboard.press('Escape');
+	await openTab(phone, 'Grim');
 	const beside = phone.getByTestId('call-beside');
 	await expect(beside).toBeVisible();
 	await expect(beside.getByTestId('call-problem')).toHaveText(
@@ -113,7 +115,7 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(beside.getByTestId('grim-seat').first()).toBeVisible();
 
 	// Both off again: the call goes from every screen.
-	const again = await openPane(page, 'Session');
+	const again = await openPane(page, 'Call');
 	await again.getByText('Voice', { exact: true }).tap();
 	await expect(phone.getByTestId('call-beside')).toBeVisible();
 	await again.getByText('Video', { exact: true }).tap();
@@ -155,7 +157,7 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	const chatSwitch = session.getByRole('checkbox', { name: 'Chat', exact: true });
 	await expect(chatSwitch).not.toBeChecked();
 	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
@@ -184,7 +186,7 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	await closePane(page);
 
 	// Chat off: nobody can type.
-	const again = await openPane(page, 'Session');
+	const again = await openPane(page, 'Call');
 	await again.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
 	await expect(again.getByRole('checkbox', { name: 'Chat', exact: true })).not.toBeChecked();
 	await closePane(page);

@@ -11,10 +11,13 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import AskedChat from './AskedChat.svelte';
+	import ChannelName from './ChannelName.svelte';
+	import ChannelsNotice from './ChannelsNotice.svelte';
+	import { chatOf } from './chat-changes.ts';
 	import ChatDetails from './ChatDetails.svelte';
-	import { chatTitle, conversationOf, nameOf } from './chat-view.ts';
+	import { chatTitle, conversationOf, nameOf, openConversation, switchable } from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
-	import type { ChatPerson } from './messages-protocol.ts';
+	import type { ChatChannel, ChatPerson } from './messages-protocol.ts';
 	import NewChat from './NewChat.svelte';
 
 	/**
@@ -32,10 +35,10 @@
 	const me = $derived(account.user?.id);
 	const chats = $derived(messages.chats ?? []);
 	// Beside the list there is always a chat: the newest, until another is opened.
-	const current = $derived(
-		chats.find((chat) => chat.id === messages.shown) ?? (wide ? chats[0] : undefined)
-	);
-	const currentId = $derived(current?.id);
+	const picked = $derived(messages.shown ? chatOf(chats, messages.shown) : undefined);
+	const current = $derived(picked ?? (wide ? chats[0] : undefined));
+	/** The open chat's id, or its channel's: what its lines are kept and sent by. */
+	const currentId = $derived(picked ? messages.shown : (current?.lastIn ?? current?.id));
 	const joined = $derived(!!current && !current.notJoined);
 	$effect(() => {
 		messages.show(currentId);
@@ -46,7 +49,9 @@
 
 	const list = $derived(chats.map((chat) => conversationOf(chat, me)));
 	const opened = $derived(currentId ? messages.lines(currentId) : undefined);
-	const shown = $derived(current && conversationOf(current, me, opened?.lines ?? []));
+	const shown = $derived(
+		current && currentId ? openConversation(current, currentId, me, opened?.lines ?? []) : undefined
+	);
 	const people = $derived<ChatPerson[]>([
 		...chats.flatMap((chat) => [...chat.people, ...(chat.lastFrom ? [chat.lastFrom] : [])]),
 		...(opened?.people ?? []),
@@ -57,7 +62,11 @@
 	const switcher = $derived(
 		wide
 			? undefined
-			: { chats: list, current: currentId ?? '', onOpen: (id?: string) => messages.show(id) }
+			: {
+					chats: switchable(list),
+					current: currentId ?? '',
+					onOpen: (id?: string) => messages.show(id)
+				}
 	);
 
 	let busy = $state(false);
@@ -65,6 +74,9 @@
 	let changeRefused = $state(false);
 	let detailsOpen = $state(false);
 	let adding = $state(false);
+	let naming = $state(false);
+	/** The channel being renamed; none while adding one. */
+	let renamed = $state<ChatChannel>();
 	let leaving = $state(false);
 	let blocking = $state<ChatLine>();
 	let confirmBlock = $state(false);
@@ -182,8 +194,9 @@
 </div>
 
 <NewChat bind:open={composing} {wide} />
-{#if current && (joined || current.owner)}
+{#if current && currentId && (joined || current.owner)}
 	{@const chat = current}
+	{@const thread = currentId}
 	<ChatDetails
 		bind:open={detailsOpen}
 		{wide}
@@ -198,7 +211,23 @@
 			leaving = true;
 		}}
 		onSwitch={(off) => void run(() => messages.switchGroup(chat.id, off))}
+		{run}
+		onName={(channel) => {
+			detailsOpen = false;
+			renamed = channel;
+			naming = true;
+		}}
 	/>
+	<ChannelName
+		bind:open={naming}
+		{wide}
+		{chat}
+		channel={renamed}
+		{busy}
+		{run}
+		onClose={() => (detailsOpen = true)}
+	/>
+	<ChannelsNotice {chat} {wide} onLeave={() => (leaving = true)} />
 	<NewChat bind:open={adding} {wide} to={chat} />
 	<ConfirmDialog
 		bind:open={leaving}
@@ -214,7 +243,7 @@
 		description={t('messages.block.text')}
 		onConfirm={() => {
 			const line = blocking;
-			if (line) void run(() => messages.block(chat.id, line.id));
+			if (line) void run(() => messages.block(thread, line.id));
 		}}
 	/>
 	<ConfirmDialog
@@ -224,7 +253,7 @@
 		description={t('messages.delete.text')}
 		onConfirm={() => {
 			const line = deleting;
-			if (line) void run(() => messages.delete(chat.id, line.id));
+			if (line) void run(() => messages.delete(thread, line.id));
 		}}
 	/>
 {/if}

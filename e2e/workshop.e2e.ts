@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { sayNoAi } from './publish-dialog.ts';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
@@ -19,10 +20,12 @@ function origin(page: Page): string {
 }
 
 async function post(page: Page, path: string, data: Record<string, unknown> = {}) {
-	// A publish carries its checksum, as the app sends it, unless the test gives its own.
+	// A publish carries its checksum and what it says about AI, as the app sends them, unless the
+	// test gives its own.
 	if (path === '/api/workshop/publish' && !('checksum' in data)) {
 		data = { ...data, checksum: await workshopChecksum(data.file, data.tests) };
 	}
+	if (path === '/api/workshop/publish') data = { ai: [], ...data };
 	const response = await page.request.post(path, { data, headers: { Origin: origin(page) } });
 	return { status: response.status(), body: await response.json() };
 }
@@ -285,6 +288,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	let publish = page.getByRole('dialog', { name: 'Publish Quiet Night' });
 	await publish.getByRole('button', { name: 'Beginner friendly' }).tap();
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
@@ -303,6 +307,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	publish = page.getByRole('dialog', { name: 'Publish a new version of Quiet Night' });
 	await expect(publish).toContainText('Version 2 (was 1)');
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('Whispers allowed.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
@@ -507,6 +512,7 @@ test('an art pack is published from the Library and downloaded into another Libr
 	await expect(opened).toBeVisible();
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -563,6 +569,7 @@ test('an achievements set is published, lists its achievements and downloads', a
 		.or(author.page.getByRole('region', { name }));
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -600,6 +607,7 @@ test('a laurel is published, tried on its page and worn', async ({ browser }) =>
 	await expect(opened.getByTestId('laurel-seat').locator('svg[data-frame]')).toBeAttached();
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -650,6 +658,7 @@ test('own colours are saved as a theme, published and used by someone else', asy
 	await expect(opened.getByTestId('theme-preview')).toBeVisible();
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = author.page.getByRole('dialog', { name: `Publish ${name}` });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -750,6 +759,7 @@ test('a background is tried on its page, then used on the board from the Library
 		.getByRole('button', { name: 'Publish to the Workshop' })
 		.tap();
 	const publish = page.getByRole('dialog', { name: 'Publish Fire' });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -1180,7 +1190,7 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	};
 	const publish = async (name: string, id?: string) => {
 		const item = { ...quietRule(name.toLowerCase().replace(' ', '-'), name, []), id };
-		return { ...item, checksum: await workshopChecksum(item.file) };
+		return { ...item, ai: [], checksum: await workshopChecksum(item.file) };
 	};
 
 	const writer = await makeKey(['workshop.items:write']);
@@ -1549,6 +1559,7 @@ test('a collection is made, published and subscribed to, and brings what is adde
 			.or(author.page.getByRole('region', { name: title }));
 		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
+		await sayNoAi(dialog);
 		await dialog.getByLabel("What's new").fill(notes);
 		await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
 		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -1854,6 +1865,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	// The first version is there for everyone who can see it.
 	await expect(publish.getByRole('combobox', { name: 'Release to' })).toBeDisabled();
 	await pickNoted(publish, 'Who can see it', 'Anyone with the link');
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page.getByTestId('workshop-access')).toHaveText('Anyone with the link');
@@ -1869,6 +1881,7 @@ test('Publish sets who can see an item, and sends a new version to testers only'
 	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	publish = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
 	await pickNoted(publish, 'Release to', 'Beta testers only');
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('For testers.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await openTab(page, 'Versions');
@@ -1914,6 +1927,7 @@ test('a team member publishes as the team, and manages what it published', async
 	const as = publish.getByRole('combobox', { name: 'Publish as' });
 	await expect(as).toHaveText(new RegExp(username));
 	await pickOption(page, as, team.username);
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 
@@ -2023,6 +2037,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await page.goto(`/u/${username}`);
 	await page.getByRole('button', { name: `Publish ${friday} to the Workshop` }).tap();
 	const publish = page.getByRole('dialog', { name: `Publish ${friday}` });
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
@@ -2031,4 +2046,85 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await expect(mine).toHaveCount(2);
 	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
 	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
+});
+
+// Trevor (2026-12-22): "Allow users to set if AI was used in the creation of a workshop item, or
+// perhaps an inverse, no ai was used statement?" (mockups-14 A: both answers, required).
+test('Publish asks whether AI was used, the page says it, Search filters by it, an admin corrects it', async ({
+	browser
+}, testInfo) => {
+	const name = runName('Lantern Rule', testInfo);
+	const { page } = await signedIn(browser, 'lantern');
+	await page.goto('/library');
+	await page.getByLabel('Script file').setInputFiles({
+		name: 'lantern-rule.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from(JSON.stringify(quietRule('lantern-rule', name, []).file))
+	});
+	const opened = page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${name}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	// It waits for an answer, and AI used for what AI made.
+	const send = publish.getByRole('button', { name: 'Publish', exact: true });
+	const words = publish.getByRole('button', { name: 'Words', exact: true });
+	await expect(send).toBeDisabled();
+	await expect(words).toBeDisabled();
+	await pickOption(page, publish.getByRole('combobox', { name: 'AI use' }), 'AI used');
+	await expect(send).toBeDisabled();
+	await words.tap();
+	await publish.getByRole('button', { name: 'Pictures', exact: true }).tap();
+	await send.tap();
+
+	const said = page.getByTestId('workshop-ai');
+	await expect(said).toContainText('AI used: words, pictures');
+	await expect(said).toContainText('Stated by the author');
+	const itemUrl = page.url();
+
+	// Search finds it under AI used, and not under No AI used.
+	const reader = (await signedIn(browser, 'chooser')).page;
+	await reader.goto('/scripts');
+	await reader.getByRole('searchbox').fill(name);
+	const row = reader.getByTestId('workshop-table').getByRole('link', { name: new RegExp(name) });
+	const filter = reader.getByRole('combobox', { name: 'AI use' });
+	await pickOption(reader, filter, 'No AI used');
+	await expect(row).toHaveCount(0);
+	await pickOption(reader, filter, 'AI used');
+	await expect(row).toBeVisible();
+
+	// Only who works on it changes it, from its page.
+	await reader.goto(itemUrl);
+	await expect(reader.getByTestId('workshop-ai')).toContainText('AI used');
+	await expect(reader.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	const change = async (on: Page, use: string) => {
+		await on.getByRole('button', { name: 'Change AI use' }).tap();
+		const dialog = on.getByRole('dialog', { name: 'AI use' });
+		await pickOption(on, dialog.getByRole('combobox', { name: 'AI use' }), use);
+		return dialog;
+	};
+	await (await change(page, 'No AI used')).getByRole('button', { name: 'Confirm' }).tap();
+	await expect(said).toContainText('No AI used');
+
+	// An admin's correction stays: its author can't change it, on the page or with a new version.
+	const adminContext = await browser.newContext(testInfo.project.use);
+	const admin = await adminContext.newPage();
+	await signIn(admin, listedAdmin(testInfo, 9));
+	await admin.goto(itemUrl);
+	const correct = await change(admin, 'AI used');
+	await correct.getByRole('button', { name: 'Rules', exact: true }).tap();
+	await correct.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(admin.getByTestId('workshop-ai')).toContainText('Corrected by an admin');
+	await adminContext.close();
+	await page.reload();
+	await expect(said).toContainText('AI used: rules');
+	await expect(page.getByRole('button', { name: 'Change AI use' })).toHaveCount(0);
+	await page.goto('/library');
+	await page
+		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.first()
+		.dblclick();
+	await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+	const again = page.getByRole('dialog', { name: `Publish a new version of ${name}` });
+	await expect(again.getByRole('combobox', { name: 'AI use' })).toBeDisabled();
+	await expect(again).toContainText('Corrected by an admin');
 });
