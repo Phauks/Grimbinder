@@ -7,7 +7,8 @@
 import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
+import { intl, t } from '#lib/i18n/locale.svelte.ts';
+import type { VoiceCall } from '../voice-call.svelte.ts';
 
 /** The room chat's id in the list. */
 export const ROOM_CHAT = 'room';
@@ -42,6 +43,45 @@ export interface Conversation {
 	people: readonly string[];
 	/** The other person, for a private chat's face. */
 	with?: string;
+	/** Account chats (features/messages): the profile icons of the people in it, for its face. */
+	profiles?: readonly (string | null)[];
+	/** Why this device can't write in it, in place of "Chat is closed now". */
+	closed?: string;
+}
+
+/**
+ * What one open chat needs from where its lines are: a game's call (VoiceCall), or the
+ * account's messages (features/messages/messages.svelte.ts). A send that answers `false`
+ * didn't go, and its words come back to the field.
+ */
+export type ChatHost = Pick<
+	VoiceCall,
+	| 'you'
+	| 'names'
+	| 'pictures'
+	| 'code'
+	| 'desk'
+	| 'changeRefused'
+	| 'chatRefused'
+	| 'spectatorChatRefused'
+	| 'privateRefused'
+	| 'markRead'
+	| 'react'
+	| 'edit'
+	| 'sayToSpectators'
+> & {
+	say(text: string, replyTo?: string): void | Promise<boolean>;
+	message(to: string, text: string, replyTo?: string, consult?: boolean): void | Promise<boolean>;
+};
+
+/** When a line was sent: its time today, and the day too for one from before (account chats). */
+export function chatTime(at: number, now = Date.now()): string {
+	const today = new Date(now).toDateString() === new Date(at).toDateString();
+	return intl.date(at, {
+		...(today ? {} : { day: 'numeric', month: 'short' }),
+		hour: 'numeric',
+		minute: '2-digit'
+	});
 }
 
 /** What the chat list is built from: the call's own state. */

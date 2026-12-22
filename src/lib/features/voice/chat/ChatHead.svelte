@@ -12,6 +12,7 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
@@ -26,8 +27,12 @@
 		group?: boolean;
 		icon?: IconSlot;
 		switcher?: ChatSwitcher;
+		/** Its people's profile icons, for an account's chat (ChatFace). */
+		profiles?: readonly (string | null)[];
+		/** Its own button at the end, such as Chat details. */
+		end?: Snippet;
 	}
-	let { title, subtitle, picture, group = false, icon, switcher }: Props = $props();
+	let { title, subtitle, picture, group = false, icon, switcher, profiles, end }: Props = $props();
 </script>
 
 <header class="head">
@@ -54,10 +59,11 @@
 	{:else}
 		{@render heading()}
 	{/if}
+	{#if end}<span class="end">{@render end()}</span>{/if}
 </header>
 
 {#snippet heading()}
-	<ChatFace name={title} {picture} {group} {icon} />
+	<ChatFace name={title} {picture} {group} {icon} {profiles} />
 	<span class="title">
 		<span class="name">{title}</span>
 		<span class="who">{subtitle}</span>
@@ -79,6 +85,10 @@
 		padding-inline-end: var(--space-2);
 		border-radius: var(--radius-md);
 		text-align: start;
+	}
+	.end {
+		flex: none;
+		margin-inline-start: auto;
 	}
 	.title {
 		display: grid;

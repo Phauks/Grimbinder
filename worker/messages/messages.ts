@@ -31,6 +31,7 @@ import {
 	type SentLine,
 	type StartedChat
 } from '../../src/lib/features/messages/messages-protocol.ts';
+import { withoutBlocked } from '../../src/lib/features/messages/blocked.ts';
 import { userStub, type AccountEnv } from '../account/objects.ts';
 import type { FriendBook } from '../friends/book.ts';
 import type { FriendGroup } from '../friends/group.ts';
@@ -162,17 +163,6 @@ function peopleOf(env: MessagesEnv, ids: Iterable<string>): Promise<ChatPerson[]
 	return Promise.all([...new Set(ids)].map((id) => person(env, id)));
 }
 
-/** A line without what the people `me` blocks did to it. */
-function seenBy(line: ChatLine, hidden: ReadonlySet<string>): ChatLine {
-	if (!line.reactions || !hidden.size) return line;
-	const reactions = Object.fromEntries(
-		Object.entries(line.reactions)
-			.map(([emoji, who]) => [emoji, who.filter((id) => !hidden.has(id))])
-			.filter(([, who]) => who.length)
-	);
-	return { ...line, reactions };
-}
-
 const blockedBy = async (env: MessagesEnv, me: string): Promise<Set<string>> =>
 	new Set((await friendBook(env, me).contents(Date.now())).blocked.map(({ id }) => id));
 
@@ -227,7 +217,9 @@ export async function listChats(env: MessagesEnv, me: string): Promise<MessagesR
 				members: place.members.length - waiting.length,
 				...(waiting.length ? { waiting } : {}),
 				...(asked ? { askedBy: await person(env, place.askedBy!) } : {}),
-				...(last ? { last: seenBy(last, hidden), lastFrom: await person(env, last.from) } : {}),
+				...(last
+					? { last: withoutBlocked([last], hidden)[0], lastFrom: await person(env, last.from) }
+					: {}),
 				unread: summary.unread,
 				...(closed ? { closed } : {}),
 				...(place.owner ? { owner: true as const } : {})
@@ -342,9 +334,7 @@ export async function runMessages(
 				chat.lines(place.since, before)
 			]);
 			if (before === undefined) await chat.read(me, now);
-			const lines = page.lines
-				.filter((line) => !hidden.has(line.from))
-				.map((line) => seenBy(line, hidden));
+			const lines = withoutBlocked(page.lines, hidden);
 			const people = await peopleOf(
 				env,
 				lines.flatMap((line) => [line.from, ...Object.values(line.reactions ?? {}).flat()])

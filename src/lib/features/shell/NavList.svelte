@@ -11,12 +11,14 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
+	import { messages } from '#lib/features/messages/messages.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import {
 		PROFILE_ITEM,
 		ACCOUNTS_ITEM,
 		APP_ITEMS,
 		FRIENDS_ITEM,
+		MESSAGES_ITEM,
 		GAME_HISTORY_ITEM,
 		HISTORY_ITEM,
 		HOME_ITEM,
@@ -110,6 +112,11 @@
 					count={friends.waiting}
 					testid="friend-requests-count"
 				/>{/if}
+			{#if item === MESSAGES_ITEM && messages.waiting > 0}<CountBadge
+					count={messages.waiting}
+					warn
+					testid="messages-count"
+				/>{/if}
 		</a>
 	</li>
 {/snippet}
@@ -148,13 +155,14 @@
 			{/snippet}
 			{@render section('spikes', t('shell.navSectionSpikes'), SPIKE_ITEMS.length, spikeItems)}
 		{/if}
-		<!-- Profile, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
+		<!-- Profile, Messages, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
 		{#snippet youItems()}
 			{@render link(PROFILE_ITEM)}
+			{@render link(MESSAGES_ITEM)}
 			{@render link(FRIENDS_ITEM)}
 			{@render link(HISTORY_ITEM)}
 		{/snippet}
-		{@render section('you', t('shell.navSectionYou'), 3, youItems)}
+		{@render section('you', t('shell.navSectionYou'), 4, youItems)}
 		<!-- The app's own pages, where the footer had them (2026-10-23). -->
 		{#snippet appItems()}
 			{#each APP_ITEMS as item (item.id)}{@render link(item)}{/each}

@@ -160,8 +160,10 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
+	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

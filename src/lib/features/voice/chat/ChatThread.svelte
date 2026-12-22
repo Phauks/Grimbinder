@@ -1,23 +1,36 @@
+<script lang="ts" module>
+	export interface KeptChat {
+		/** Each person's profile icon. */
+		profileOf: (id: string) => string | null;
+		/** Fetches the lines before the first; none when there are no more. */
+		earlier?: () => Promise<void>;
+		mayDelete: (line: ChatLine) => boolean;
+		onDelete: (line: ChatLine) => void;
+		/** Where the line is, for the admins, in a report of it. */
+		where: (line: ChatLine) => string;
+	}
+</script>
+
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
-	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
 	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
-	import { speakerName, type Conversation } from './conversations.ts';
+	import { chatTime, speakerName, type ChatHost, type Conversation } from './conversations.ts';
 	import ReactionRow from './ReactionRow.svelte';
 
 	/**
@@ -27,13 +40,17 @@
 	 * as the line (room-chat.ts).
 	 */
 	interface Props {
-		call: VoiceCall;
+		call: ChatHost;
 		chat: Conversation;
 		wide: boolean;
 		/** On a phone, the other chats, from this one's name (ChatHead). */
 		switcher?: ChatSwitcher;
+		/** A button at the end of its head, such as Chat details. */
+		end?: Snippet;
+		/** What an account's chat has and a game's hasn't: its lines are kept (features/messages). */
+		kept?: KeptChat;
 	}
-	let { call, chat, wide, switcher }: Props = $props();
+	let { call, chat, wide, switcher, end, kept }: Props = $props();
 
 	let text = $state('');
 	/**
@@ -107,12 +124,14 @@
 			selected = undefined;
 		});
 	});
-	// The newest line in view as lines come in, and the chat read up to it.
+	// The newest line in view as lines come in, and the chat read up to it. Only a new line moves
+	// the view: a reaction, or earlier lines, leaves it where it is.
+	const newest = $derived(chat.lines.at(-1)?.id);
 	$effect(() => {
-		const last = chat.lines.at(-1);
-		if (!last) return;
+		void chatId;
+		if (newest === undefined) return;
 		untrack(() => {
-			call.markRead(chat.id, last.at);
+			call.markRead(chat.id, chat.lines.at(-1)!.at);
 			requestAnimationFrame(() => list?.scrollTo({ top: list.scrollHeight }));
 		});
 	});
@@ -122,10 +141,33 @@
 		const asks = consultable && consult && !editing;
 		if (!words && !asks) return;
 		if (editing) call.edit(editing.id, words);
-		else if (chat.kind === 'room') call.say(words, replyTo?.id);
 		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
-		else call.message(chat.id, words, replyTo?.id, asks);
+		else {
+			const sent =
+				chat.kind === 'room'
+					? call.say(words, replyTo?.id)
+					: call.message(chat.id, words, replyTo?.id, asks);
+			const from = chat.id;
+			void Promise.resolve(sent).then((went) => {
+				if (went === false && chat.id === from && !text) text = words;
+			});
+		}
 		cancel();
+	}
+	let loadingEarlier = $state(false);
+	/** The lines before the first, with the view kept on the line it was on. */
+	async function earlier(): Promise<void> {
+		if (!list || !kept?.earlier) return;
+		loadingEarlier = true;
+		const below = list.scrollHeight - list.scrollTop;
+		await kept.earlier();
+		loadingEarlier = false;
+		await tick();
+		list.scrollTop = list.scrollHeight - below;
+	}
+	function remove(line: ChatLine): void {
+		actionsOpen = false;
+		kept?.onDelete(line);
 	}
 	function cancel(): void {
 		text = '';
@@ -160,14 +202,18 @@
 		historyFor = line;
 		historyOpen = true;
 	}
-	/** To the site's admins, with the words quoted: chat is stored nowhere (Trevor, 2026-12-22). */
+	/** To the site's admins, with the words quoted: they can't read any chat (Trevor, 2026-12-22). */
 	function report(line: ChatLine): void {
 		actionsOpen = false;
 		reportDialog.show({
 			kind: 'removal',
 			title: t('reports.about.message', { name: nameOf(line.from) }),
 			body: t('reports.about.messageText', { text: line.text }),
-			...(call.code ? { details: t('reports.about.room', { code: call.code }) } : {})
+			...(kept
+				? { details: kept.where(line) }
+				: call.code
+					? { details: t('reports.about.room', { code: call.code }) }
+					: {})
 		});
 	}
 	function react(line: ChatLine, emoji: Reaction, on: boolean): void {
@@ -185,7 +231,6 @@
 			if (found === id) found = undefined;
 		}, 1500);
 	}
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 </script>
 
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
@@ -195,8 +240,17 @@
 		picture={chat.with ? call.pictures[chat.with] : undefined}
 		group={chat.kind !== 'private'}
 		{switcher}
+		profiles={chat.profiles}
+		{end}
 	/>
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
+		{#if kept?.earlier}
+			<li class="earlier">
+				<Button variant="quiet" disabled={loadingEarlier} onclick={() => void earlier()}
+					>{t('voice.chat.earlier')}</Button
+				>
+			</li>
+		{/if}
 		{#each chat.lines as line, i (line.id)}
 			{#if line.report && call.desk?.judge}
 				{@const pictureReport = line.report}
@@ -213,6 +267,7 @@
 					people={named}
 					{nameOf}
 					picture={call.pictures[line.from]}
+					profile={kept?.profileOf(line.from)}
 					quoted={line.replyTo ? byId.get(line.replyTo) : undefined}
 					{wide}
 					marked={line.id === found ||
@@ -230,6 +285,7 @@
 					onEdit={edit}
 					onHistory={history}
 					onReport={report}
+					onDelete={kept?.mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
 				/>{/if}
 		{:else}
@@ -240,6 +296,7 @@
 		bind:value={text}
 		to={chat.title}
 		canSend={chat.canSend}
+		closed={chat.closed}
 		{people}
 		{about}
 		{problem}
@@ -256,8 +313,8 @@
 	<BottomSheet
 		bind:open={actionsOpen}
 		title={line.from === call.you
-			? t('voice.chat.ownLine', { time: time(line.at) })
-			: t('voice.chat.line', { name: nameOf(line.from), time: time(line.at) })}
+			? t('voice.chat.ownLine', { time: chatTime(line.at) })
+			: t('voice.chat.line', { name: nameOf(line.from), time: chatTime(line.at) })}
 		description={line.text}
 	>
 		<div class="actions" data-testid="chat-line-actions">
@@ -280,6 +337,9 @@
 				<Button icon="report" align="start" onclick={() => report(line)}
 					>{t('reports.content')}</Button
 				>
+			{/if}
+			{#if kept?.mayDelete(line)}
+				<DeleteButton label={t('voice.chat.delete')} onclick={() => remove(line)} />
 			{/if}
 		</div>
 	</BottomSheet>
@@ -320,6 +380,9 @@
 		padding: var(--space-4) var(--space-3) var(--space-3);
 		overflow: auto;
 		min-block-size: 0;
+	}
+	.earlier {
+		align-self: center;
 	}
 	.actions {
 		display: grid;
