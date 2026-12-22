@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
+import { withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { openPane } from './players.ts';
@@ -14,35 +15,13 @@ test.use({
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
 });
 
-/** The room as a server with a call service: `page` can join, and is told it has. */
-async function withCallService(page: Page): Promise<void> {
-	await page.routeWebSocket(/\/api\/room/, (phone) => {
-		const room = phone.connectToServer();
-		room.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-unavailable')
-				phone.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-			else if (type !== 'voice-error') phone.send(data);
-		});
-		phone.onMessage((data) => {
-			const { type } = JSON.parse(String(data)) as { type: string };
-			if (type === 'voice-join') phone.send(JSON.stringify({ type: 'voice-joined' }));
-			else room.send(data);
-		});
-	});
-	// The microphone the app opened, to see when it lets sound through.
-	await page.addInitScript(() => {
-		const devices = navigator.mediaDevices;
-		const open = devices.getUserMedia.bind(devices);
-		devices.getUserMedia = async (wanted) => {
-			const stream = await open(wanted);
-			Object.assign(window, { mic: stream.getAudioTracks()[0] });
-			return stream;
-		};
-	});
-}
 const heard = (page: Page) =>
 	page.evaluate(() => (window as unknown as { mic?: MediaStreamTrack }).mic?.enabled);
+
+async function openSetup(page: Page): Promise<void> {
+	await page.getByTestId('call-views').tap();
+	await page.getByRole('button', { name: 'Microphone and camera' }).tap();
+}
 
 test('Talk is held to be heard, and each person has a volume on this device', async ({
 	page,
@@ -88,30 +67,12 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	await setup.getByRole('button', { name: 'Join the call' }).tap();
 	await expect(setup).toHaveCount(0);
 	await openTab(phone, 'Grim');
-	const face = phone.getByTestId('board-centre-call');
-	await expect(face.getByTestId('call-mic')).toBeEnabled();
+	// The microphone itself is held: in a phone's bottom bar, in a tablet's top bar.
+	const button = phone.getByTestId('call-mic');
+	await expect(button).toBeEnabled();
+	await expect(button).toHaveAccessibleName('Hold to talk');
 	expect(await heard(phone)).toBe(false);
-
-	// On a phone in the middle of the bar, on every tab; a tablet, with no bar, holds the
-	// microphone on its own face.
-	const bar = phone.getByTestId('talk-button');
-	const onPhone = testInfo.project.name === 'phone';
-	await expect(bar).toHaveCount(onPhone ? 1 : 0);
-	if (onPhone) {
-		await openTab(phone, 'Script');
-		const box = (await bar.boundingBox())!;
-		expect(box.height).toBeGreaterThanOrEqual(44);
-		expect(box.width).toBeGreaterThanOrEqual(44);
-		// Between two tabs, over neither.
-		for (const tab of await phone
-			.getByTestId('player-screen-bar')
-			.locator('[data-part="trigger"]')
-			.all()) {
-			const other = (await tab.boundingBox())!;
-			expect(other.x + other.width <= box.x + 1 || other.x >= box.x + box.width - 1).toBe(true);
-		}
-	}
-	const button = onPhone ? bar : face.getByTestId('call-mic');
+	if (testInfo.project.name === 'phone') await openTab(phone, 'Script');
 	await expect(button).toHaveAttribute('aria-pressed', 'false');
 	await button.hover();
 	await phone.mouse.down();
@@ -123,7 +84,7 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 
 	// Everyone else's volume, in the same set-up, kept on this device.
 	await openTab(phone, 'Grim');
-	await face.getByTestId('call-setup-open').tap();
+	await openSetup(phone);
 	const row = setup.getByTestId('volume-row').filter({ hasText: 'Storyteller' });
 	const volume = row.getByRole('slider', { name: "Storyteller's volume" });
 	await expect(volume).toHaveValue('1');
@@ -134,13 +95,14 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	expect(await setup.evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(0);
 	await phone.reload();
 	await openTab(phone, 'Grim');
-	await face.getByTestId('call-setup-open').tap();
+	await openSetup(phone);
 	await expect(volume).toHaveValue('1.5');
 
-	// Open again: heard without holding, and the bar is as it was.
+	// Open again: heard without holding.
 	await setup.getByText('Open microphone', { exact: true }).tap();
 	await expect.poll(() => heard(phone)).toBe(true);
 	await setup.getByRole('button', { name: 'Close' }).tap();
-	await expect(bar).toHaveCount(0);
+	await expect(setup).toHaveCount(0);
+	await expect(button).toHaveAccessibleName('Turn microphone off');
 	await context.close();
 });

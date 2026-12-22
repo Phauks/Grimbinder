@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { alignmentLabel, typeLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { trueCharacter, type SeatId } from '#lib/core/model/index.ts';
@@ -22,17 +23,6 @@
 
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
-
-	const TYPE: Record<string, string> = {
-		townsfolk: 'Townsfolk',
-		outsider: 'Outsider',
-		minion: 'Minion',
-		demon: 'Demon',
-		traveller: 'Traveller',
-		fabled: 'Fabled',
-		loric: 'Loric'
-	};
-	const ALIGNMENT: Record<string, string> = { good: 'Good', evil: 'Evil' };
 </script>
 
 <!-- A player as the badge with its player: their true character and name (Trevor, 2026-10-17;
@@ -61,8 +51,8 @@
 			{#each why.facts as f, i (i)}
 				<li>
 					{@render player(f.seatId, f.characterId)}
-					{#if f.type}<span class="fact">{TYPE[f.type] ?? f.type}</span>{/if}
-					{#if f.alignment}<span class="fact">{ALIGNMENT[f.alignment]}</span>{/if}
+					{#if f.type}<span class="fact">{typeLabel(f.type)}</span>{/if}
+					{#if f.alignment}<span class="fact">{alignmentLabel(f.alignment)}</span>{/if}
 					{#if f.dead}<span class="fact">Dead</span>{/if}
 					{#if f.redHerring}<span class="fact">Red herring</span>{/if}
 					{#if f.guess}<span class="fact"
@@ -85,7 +75,7 @@
 					<li>
 						{@render player(alt.seatId, alt.source)}
 						<span class="fact"
-							>as {[way.alignment && ALIGNMENT[way.alignment], way.type && TYPE[way.type]]
+							>as {[way.alignment && alignmentLabel(way.alignment), way.type && typeLabel(way.type)]
 								.filter(Boolean)
 								.join(' ')}</span
 						>

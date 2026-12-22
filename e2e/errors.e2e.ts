@@ -199,13 +199,20 @@ test.describe(() => {
 test('if the app cannot start, a plain screen shows the error with Reload and Report', async ({
 	page
 }) => {
-	// Simulates a broken deploy: the app's entry chunk fails to load.
+	// Simulates a broken deploy: the app's entry chunk fails to load, each time it tries again.
+	test.setTimeout(60_000);
 	await page.route('**/_app/immutable/entry/**', (route) => route.abort());
+	const counted = page.waitForRequest('**/api/counts');
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');
-	await expect(screen).toBeVisible({ timeout: 15_000 });
+	await expect(screen).toBeVisible({ timeout: 40_000 });
 	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
 	await expect(screen).toContainText('v0.0.1 · ');
+	// Counted by its kind only, so a build that can't start shows on the admins' Server page.
+	expect((await counted).postDataJSON()).toMatchObject({
+		kind: 'error',
+		error: { area: 'boot', name: 'FileNotLoaded', place: '', handled: false }
+	});
 	for (const name of ['Reload', 'Load the latest version']) {
 		const button = screen.getByRole('button', { name });
 		expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -287,6 +294,23 @@ test('the boot-failure screen goes away once a slow app starts', async ({ page }
 	await page.goto('/');
 	await expect(page.locator('#boot-failure')).toBeVisible({ timeout: 10_000 });
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 15_000 });
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+});
+
+test('a slow connection shows the loading sign, not the boot-failure screen, until the app starts', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	// The app's pages arrive 14 seconds after the load event, with other files still arriving.
+	await startLate(page, 14_000);
+	await page.goto('/');
+	const sign = page.getByRole('status', { name: 'Loading' });
+	await expect(sign).toBeVisible();
+	await page.waitForTimeout(11_500);
+	await expect(sign).toBeVisible();
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 15_000 });
+	await expect(sign).toHaveCount(0);
 	await expect(page.locator('#boot-failure')).toHaveCount(0);
 });
 

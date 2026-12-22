@@ -54,8 +54,9 @@ describe('reading a game file', () => {
 		});
 		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
 		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([]);
-		const wrong = 'rounds.phases: must be one phase run as a night and one run as a day, for now';
-		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a day, with one run as a night or none';
+		expect(problems({ ...werewolf, rounds: phases('night') })).toEqual([wrong]);
 		expect(problems({ ...werewolf, rounds: phases('night', 'night') })).toEqual([wrong]);
 	});
 

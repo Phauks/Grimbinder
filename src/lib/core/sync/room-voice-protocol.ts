@@ -66,7 +66,9 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
-	/** Transcribe this device's own voice, while the Storyteller has transcription on (spike). */
+	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
+	| { type: 'voice-captions'; on: boolean }
+	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
 	| { type: 'voice-record-me'; on: boolean }
@@ -99,9 +101,9 @@ export type VoiceClientMessage =
 			deadSpeak?: boolean;
 			silentSeats?: string[];
 	  }
-	/** Transcription for the game, with names a model should spell right (spike). */
-	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
+	/** The game's names captions should spell right, such as its script's characters. */
+	| { type: 'voice-caption-words'; words: string[] }
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
@@ -182,13 +184,14 @@ export type VoiceServerMessage =
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
-	 * Transcription (spike): whether this server can (`available`), whether the Storyteller
-	 * turned it on, whether this device opted in, and whose voices are transcribed now.
+	 * Captions: whether this server can (`available`), whether this device reads them and has
+	 * its own voice captioned (`me`), and everyone who agreed to theirs being. That is their
+	 * choice and nothing of the game, so it never tells who talks to whom.
 	 */
 	| {
 			type: 'voice-transcribing';
 			available: boolean;
-			on: boolean;
+			reading: boolean;
 			/** Each device keeps the lines it heard after the game. */
 			kept: boolean;
 			me: boolean;
@@ -228,7 +231,8 @@ const CLIENT_TYPES = new Set([
 	'voice-movement',
 	'voice-listen',
 	'voice-communication',
-	'voice-transcribe',
+	'voice-captions',
+	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -431,11 +435,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				: null;
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
-		case 'voice-transcribe':
-			if (typeof m.on !== 'boolean') return null;
-			return m.words === undefined
-				? { type: 'voice-transcribe', on: m.on }
-				: { type: 'voice-transcribe', on: m.on, words: cleanVocabulary(m.words) };
+		case 'voice-caption-words':
+			return Array.isArray(m.words)
+				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }
+				: null;
 		case 'voice-call':
 			return Array.isArray(m.members) && m.members.every((id) => typeof id === 'string')
 				? { type: 'voice-call', members: (m.members as string[]).slice(0, 40) }
@@ -461,6 +464,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-unseen',
 		'voice-camera',
 		'voice-mic',
+		'voice-captions',
 		'voice-transcribe-me',
 		'voice-record-me',
 		'voice-mirror'

@@ -1,15 +1,17 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { FontId } from '#lib/core/data/fonts.ts';
 	import {
 		FONT_ROLE_INFO,
 		FONT_ROLES,
 		fontVariable,
 		fontWeightVariable,
-		type FontId,
 		type FontRole
 	} from '#lib/ui/fonts/catalogue.ts';
 	import FontSelect from '#lib/ui/fonts/FontSelect.svelte';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
+	import { resolveFonts } from '#lib/ui/preferences.ts';
 
 	interface Props {
 		/**
@@ -22,6 +24,12 @@
 
 	let { roles = FONT_ROLES, testid = 'font-preview' }: Props = $props();
 	const id = $props.id();
+	/** What each part shows with nothing picked. */
+	const inherited = $derived(
+		resolveFonts({ ...preferences.current, fonts: {} }, preferences.theme, madeFonts.current)
+	);
+	const fromScript = (role: FontRole) =>
+		inherited[role] !== preferences.theme.fonts[role] && !!madeFonts.current;
 
 	/** A font picked here stays, even the theme's own; "Theme's font" goes back to the theme's. */
 	function choose(role: FontRole, font: FontId | undefined) {
@@ -59,8 +67,8 @@
 						labelledBy="{id}-{role}"
 						{role}
 						value={preferences.current.fonts[role]}
-						none={t('settings.fontTheme')}
-						inherited={preferences.theme.fonts[role]}
+						none={t(fromScript(role) ? 'settings.fontScript' : 'settings.fontTheme')}
+						inherited={inherited[role]}
 						onChange={(font) => choose(role, font)}
 					/>
 				</dd>

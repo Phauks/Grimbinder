@@ -11,6 +11,7 @@
  * the value its spec reads, so a part's shape is written once.
  */
 import type { SpecValue } from '#lib/core/data/field-spec.ts';
+import type { SetCard } from '#lib/core/data/info-token-cards.ts';
 import type { GAME_PARTS } from './parts/index.ts';
 
 type PartValue<K extends keyof typeof GAME_PARTS> = SpecValue<(typeof GAME_PARTS)[K]['spec']>;
@@ -59,7 +60,10 @@ export type Ruleset = {
 	 * or special rule names the versions it was written for (`modes/games.ts`).
 	 */
 	version: number;
-	/** Where the rules come from. */
+	/**
+	 * The page the rules come from, linked on New game; empty when the app has none to link (the
+	 * Clocktower wiki is never linked, Trevor 2026-12-17).
+	 */
 	source: string;
 	/**
 	 * What the game is, in a line or two: New game shows it under the Game drop-down (Trevor,
@@ -71,4 +75,10 @@ export type Ruleset = {
 	 * 2026-12-17). Not part of its rules: changing them needs no new version.
 	 */
 	categories: string[];
+	/**
+	 * Info token cards of the game's own, listed with the cards every game has (Trevor,
+	 * 2026-12-18: "Designating what info tokens could be in play"). Only a game of one's own
+	 * carries them, from its file (`modes/game-contents.ts`).
+	 */
+	infoTokens?: SetCard[];
 } & GameParts;

@@ -4,32 +4,31 @@
  */
 import type { Power } from '#lib/core/elections/rules.ts';
 import type { TableView } from '#lib/core/elections/game.ts';
+import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { cardsOf, roleOf, teamOf, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-export const roleName = (rules: ElectionRules, id: string): string => roleOf(rules, id)?.name ?? id;
+export const roleName = (rules: ElectionRules, id: string): string => roleOf(rules, id)?.one ?? id;
 
 export const teamName = (rules: ElectionRules, id: string): string => teamOf(rules, id)?.name ?? id;
 
 export const cardName = (rules: ElectionRules, id: string): string =>
 	cardsOf(rules).find((c) => c.id === id)?.name ?? id;
 
-/** A card's or role's side, for its colour: good or evil. */
-export function sideOfCard(rules: ElectionRules, card: string): 'good' | 'evil' | undefined {
-	const team = cardsOf(rules).find((c) => c.id === card)?.team;
-	return team ? teamOf(rules, team)?.side : undefined;
+/** The colour of the side a card or role is on. */
+export function sideOfCard(rules: ElectionRules, card: string): TeamTone | undefined {
+	return teamTone(cardsOf(rules).find((c) => c.id === card)?.alignment, rules);
 }
 
-export function sideOfRole(rules: ElectionRules, role: string): 'good' | 'evil' | undefined {
-	const team = roleOf(rules, role)?.team;
-	return team ? teamOf(rules, team)?.side : undefined;
+export function sideOfRole(rules: ElectionRules, role: string): TeamTone | undefined {
+	return teamTone(roleOf(rules, role)?.alignment, rules);
 }
 
 /** The round's name: the quest being played, or the government's number. */
 export function roundName(rules: ElectionRules, table: TableView): string {
 	const played = table.quests.filter((q) => q.result).length;
 	const number = table.quests.length ? Math.min(played + 1, table.quests.length) : table.round;
-	return rules.words.round.replace('{number}', String(number));
+	return rules.election.words.round.replace('{number}', String(number));
 }
 
 export const powerName = (power: Power): string => t(`elections.power.${power}`);

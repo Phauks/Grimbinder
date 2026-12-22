@@ -2,8 +2,10 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { Action, SeatView, TableView } from '#lib/core/elections/game.ts';
 	import { electionRules } from '#lib/core/elections/rules.ts';
+	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -29,17 +31,19 @@
 
 	let { game, joined, playOn }: Props = $props();
 
-	const rules = $derived(electionRules(game));
 	// Each game has its own page, so the room's game is fixed for this screen's life.
 	const room = partyRoom<TableView, SeatView>(
 		untrack(() => game),
-		() => joined
+		() => joined,
+		// A game the app doesn't bring goes to the room as its file, for every phone to play from.
+		() => (electionRules(game) ? undefined : electionGame(game))
 	);
+	const rules = $derived(room.file ?? electionGame(game));
 
 	const problem = $derived.by(() => {
 		if (room.offline) return t('room.party.offline');
 		if (!rules) return undefined;
-		const { min, max } = rules.players;
+		const { min, max } = rules.setup;
 		return room.lobby.length < min || room.lobby.length > max
 			? t('elections.problem.players', { game: rules.name, least: min, most: max })
 			: undefined;
@@ -71,6 +75,7 @@
 	{/if}
 {/snippet}
 
+<GameCallSound />
 {#if rules && table}
 	<ElectionScreen {rules} {table} {turn} />
 {:else if rules}
@@ -82,6 +87,13 @@
 		{:else}
 			<p class="line">{t('elections.lobbyWait')}</p>
 		{/if}
+	</Page>
+{:else}
+	<!-- A phone waits here for the room to send the game's file; without a room, there is none. -->
+	<Page title={t('modes.game.electionGames')} gameMenu>
+		<p class="line" data-testid="election-missing">
+			{joined ? t('elections.lobbyWait') : t('elections.missing')}
+		</p>
 	</Page>
 {/if}
 

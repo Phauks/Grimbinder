@@ -1,7 +1,11 @@
 <script lang="ts">
-	import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		alignmentLabel,
+		startsOn,
+		gameTeamTone
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { defaultAlignment, type Character, type PlayerName } from '#lib/core/data/index.ts';
+	import { type Character, type PlayerName } from '#lib/core/data/index.ts';
 	import type { SeatRole } from '#lib/core/sync/seat-roles.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
@@ -41,9 +45,7 @@
 	});
 	/** Only an alignment: "You are Evil" (a Traveller with no character to draw). */
 	const alignmentOnly = $derived(!!role && !role.characterId);
-	const alignment = $derived(
-		role?.alignment ?? (character ? defaultAlignment(character.type) : undefined)
-	);
+	const alignment = $derived(role?.alignment ?? (character ? startsOn(character) : undefined));
 
 	let held = $state(false);
 	let told = '';
@@ -76,7 +78,7 @@
 			{#if character}
 				<CharacterToken {character} size={160} />
 			{:else}
-				<span class="alignment-face" data-alignment={alignment}
+				<span class="alignment-face" data-alignment={gameTeamTone(alignment) ?? alignment}
 					>{t('room.role.team', { team: alignmentLabel(alignment ?? 'good') })}</span
 				>
 			{/if}
@@ -135,6 +137,10 @@
 	.alignment-face[data-alignment='evil'] {
 		background: var(--evil);
 		color: var(--on-evil);
+	}
+	.alignment-face[data-alignment^='team-'] {
+		background: var(--team);
+		color: var(--on-team);
 	}
 	.name {
 		display: grid;

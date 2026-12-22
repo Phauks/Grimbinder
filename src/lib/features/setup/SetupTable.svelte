@@ -137,6 +137,9 @@
 	tbody tr[data-tone='evil'] th {
 		color: var(--evil-text);
 	}
+	tbody tr[data-tone^='team-'] th {
+		color: var(--team-text);
+	}
 	button {
 		width: 100%;
 		min-height: var(--tap-target);
@@ -203,6 +206,13 @@
 	}
 	.printed tbody tr[data-tone='evil'] td {
 		background: var(--print-evil-tint);
+	}
+	/* On white paper a light team colour is deepened to read as a number. */
+	.printed tbody tr[data-tone^='team-'] > * {
+		color: var(--team-deep);
+	}
+	.printed tbody tr[data-tone^='team-'] td {
+		background: var(--team-tint);
 	}
 	/* The chosen total in gold; its counts below stay red (Trevor, 2026-10-18). */
 	thead [data-current] {

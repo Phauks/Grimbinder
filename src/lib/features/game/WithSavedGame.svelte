@@ -16,7 +16,9 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { offerGameToReports } from '#lib/features/reports/report-game.svelte.ts';
 	import { OpenGame } from './session.svelte.ts';
+	import { arrivedGames } from './sync/arrived-games.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { useMadeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 
 	/**
@@ -49,9 +51,12 @@
 	offerGameToReports(() => opened);
 	// The game's own words on every screen of it (a Werewolf game says Villagers, not Townsfolk).
 	useGameWords(() => opened && rulesetOf(opened.game.script));
+	useMadeFonts(() => opened?.game.script.meta?.fonts);
 
 	$effect(() => {
 		const id = gameId;
+		// Another device's play arrived for it: open that.
+		arrivedGames.of(id);
 		// Untracked: the loading words name the game's host, and opening the game changes them,
 		// which would open it again.
 		view = untrack(loading);

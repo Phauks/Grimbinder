@@ -163,6 +163,10 @@ export function seen(game: UndercoverGame): UndercoverGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'clues' } : {}) });
 }
 
+/** Each player's own device: all have looked at their card, so the clues begin. */
+export const allSeen = (game: UndercoverGame): UndercoverGame =>
+	withRound(game, { dealt: game.players.length, phase: 'clues' });
+
 /** The seats still in, in clue order: from the first clue giver round the table. */
 export function stillIn(game: UndercoverGame): number[] {
 	const { round, players } = game;

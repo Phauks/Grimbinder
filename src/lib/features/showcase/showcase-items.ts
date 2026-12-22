@@ -66,6 +66,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'step-talk',
+				icon: 'mic',
+				title: 'showcase.stepTalk',
+				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -220,6 +227,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/fake-artist' }
 			},
 			{
+				id: 'heads-up',
+				icon: 'players',
+				title: 'showcase.headsUp',
+				line: 'showcase.headsUpLine',
+				target: { page: '/heads-up' }
+			},
+			{
+				id: 'sounds-fishy',
+				icon: 'players',
+				title: 'showcase.soundsFishy',
+				line: 'showcase.soundsFishyLine',
+				target: { page: '/sounds-fishy' }
+			},
+			{
 				id: 'one-night',
 				icon: 'players',
 				title: 'showcase.oneNight',
@@ -284,6 +305,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.import',
 				line: 'showcase.importLine',
 				target: { page: '/new' }
+			},
+			{
+				// Rules inside a script, on with it (2026-12-22).
+				id: 'script-rules',
+				icon: 'fabled',
+				title: 'showcase.scriptRules',
+				line: 'showcase.scriptRulesLine',
+				target: { page: '/build-script' }
 			},
 			{
 				// Version locking: each item on Latest or kept (2026-12-18).
@@ -359,6 +388,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-script' }
 			},
 			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
+				target: { page: '/build-script' }
+			},
+			{
 				id: 'build-character',
 				icon: 'buildCharacter',
 				title: 'showcase.buildCharacter',
@@ -370,6 +407,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildMode',
 				title: 'showcase.buildMode',
 				line: 'showcase.buildModeLine',
+				target: { page: '/build-mode' }
+			},
+			{
+				// What a game holds, in the Game designer (M136).
+				id: 'game-contents',
+				icon: 'players',
+				title: 'showcase.gameContents',
+				line: 'showcase.gameContentsLine',
 				target: { page: '/build-mode' }
 			},
 			{

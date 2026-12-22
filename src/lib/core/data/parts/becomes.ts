@@ -6,7 +6,9 @@ import { specPart, partWords } from './part.ts';
  * character or alignment, so the board offers to make that change (`rules/abilities/becomes.ts`). It
  * names a behaviour, never a character:
  * - `demon`: the carrier becomes the Demon in play, the dead one first, and is evil (the
- *   Scarlet Woman's Is The Demon, https://wiki.bloodontheclocktower.com/Scarlet_Woman);
+ *   Scarlet Woman's Is The Demon, https://wiki.bloodontheclocktower.com/Scarlet_Woman). A
+ *   token named after a character of the Demon's type on the script makes them that one
+ *   (Ultimate Werewolf's Werewolf, on the Cursed);
  * - `evil`: the carrier turns evil (the Mezepheles's Turns Evil, taken off on the night they
  *   turn, https://wiki.bloodontheclocktower.com/Mezepheles);
  * - `swap`: a Demon carrier swaps characters and alignments with this character's player (the
@@ -58,9 +60,9 @@ export const becomes = partWords(
 		into: {
 			label: 'What changes',
 			names: {
-				demon: 'The marked player becomes the Demon',
+				demon: 'The marked player becomes the {demon_one}',
 				evil: 'The marked player turns evil',
-				swap: 'A marked Demon swaps with its player',
+				swap: 'A marked {demon_one} swaps with its player',
 				'carrier-alignment': 'Its player takes the marked player’s alignment',
 				'carrier-character': 'Its player becomes the marked player’s character when they die'
 			}

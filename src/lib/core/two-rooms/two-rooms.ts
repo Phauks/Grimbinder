@@ -520,5 +520,7 @@ export const TWO_ROOMS: PartyRules<
 	act: (state, by, action, _random, now) => act(state, by, action, now),
 	seatView: (state, seat) => seatView(state, seat),
 	tableView: (state, now) => tableView(state, now),
-	waitingOn: (state) => waitingOn(state)
+	waitingOn: (state) => waitingOn(state),
+	// Two real rooms, out of each other's hearing, until every card is shown.
+	places: (state) => (state.phase === 'done' ? undefined : state.rooms)
 };

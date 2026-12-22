@@ -9,10 +9,13 @@
  * Election games are data (core/elections), so their names and teams come from their files; only
  * their screens are named here.
  */
+import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
-import { electionRules } from '#lib/core/elections/rules.ts';
+import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
+import { electionFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -25,11 +28,11 @@ export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
 	party: 'modes.game.partyGames'
 };
 
-/** A team in its game's words, in the good or evil colour when it is one of those sides. */
+/** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
 	id: string;
 	name: string;
-	side?: 'good' | 'evil';
+	side?: TeamTone;
 }
 
 export interface TableGame {
@@ -45,8 +48,6 @@ export interface TableGame {
 	deaths?: boolean;
 	/** A round can end with no one winning (Insider's word not found). */
 	nobody?: boolean;
-	/** It can be played in a room, each player on their own device, not only on one passed round. */
-	room?: boolean;
 	/** Its own screen. */
 	screen(): string;
 	/**
@@ -85,9 +86,15 @@ function make({ name, teams = [], ...rest }: Written): TableGame {
 	};
 }
 
+/** The rules of an election game this device can start: a bundled one, or one in its Library. */
+export function electionGame(id: string): ElectionRules | undefined {
+	const own = customGames.elections.find((game) => game.id === id);
+	return electionRules(id) ?? (own && electionFileRules(own));
+}
+
 /** An election game's entry, its name and teams read from its file. */
 function election(id: string, screen: () => string): TableGame {
-	const rules = () => electionRules(id);
+	const rules = () => electionGame(id);
 	const store = async () =>
 		(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id);
 	return {
@@ -97,11 +104,15 @@ function election(id: string, screen: () => string): TableGame {
 			return rules()?.name ?? id;
 		},
 		get teams() {
-			return (rules()?.teams ?? []).map(({ id, name, side }) => ({ id, name, side }));
+			const game = rules();
+			return (game?.alignments ?? []).map(({ id, name }) => ({
+				id,
+				name,
+				side: teamTone(id, game!)
+			}));
 		},
 		rounds: true,
 		deaths: true,
-		room: true,
 		screen,
 		clear: async () => (await store()).clear(),
 		seats: store
@@ -191,6 +202,23 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		screen: () => resolve('/fake-artist'),
 		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist')
 	}),
+	make({
+		id: 'heads-up',
+		family: 'word',
+		name: 'word-games.heads-up',
+		// Everyone plays for themselves, so there is one team and no side to win.
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/heads-up'),
+		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp')
+	}),
+	make({
+		id: 'sounds-fishy',
+		family: 'word',
+		name: 'word-games.sounds-fishy',
+		teams: [['players', 'history.team.players']],
+		screen: () => resolve('/sounds-fishy'),
+		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy')
+	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
 	make({
@@ -204,7 +232,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		],
 		deaths: true,
 		nobody: true,
-		room: true,
 		screen: () => resolve('/one-night'),
 		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
 	}),
@@ -217,7 +244,6 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['thief', 'history.team.thief', 'evil'],
 			['fallmouse', 'history.team.fallMouse']
 		],
-		room: true,
 		screen: () => resolve('/cheese-thief'),
 		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
 	}),
@@ -226,12 +252,23 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		id: 'two-rooms',
 		family: 'party',
 		name: 'two-rooms.name',
-		room: true,
 		screen: () => resolve('/two-rooms')
 	})
 ];
 
 const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
 
-/** The game played on its own screen with this id; none for any other game. */
-export const tableGame = (id: string): TableGame | undefined => BY_ID.get(id);
+/** Where a game of elections the app doesn't bring is played. */
+export const electionPage = (id: string): string => resolve('/elections/[game]', { game: id });
+
+/**
+ * The game played on its own screen with this id, or this New game value (`own:<id>`): one of
+ * the app's, else a game of elections in this device's Library; none for any other game.
+ */
+export function tableGame(id: string): TableGame | undefined {
+	const ownId = id.startsWith(OWN_GAME) ? id.slice(OWN_GAME.length) : undefined;
+	const bundled = ownId === undefined ? BY_ID.get(id) : undefined;
+	if (bundled) return bundled;
+	const own = customGames.elections.find((game) => game.id === (ownId ?? id));
+	return own && election(own.id, () => electionPage(own.id));
+}

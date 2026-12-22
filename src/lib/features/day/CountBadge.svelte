@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { TeamTone } from '#lib/core/data/character-type.ts';
 
 	/**
 	 * One of the day's counts as a filled badge, the number on top (Trevor, 2026-10-19), shared by
@@ -7,7 +8,9 @@
 	 * `onclick` it opens how the count was worked out; without, it only shows.
 	 */
 	interface Props {
-		kind: 'alive' | 'good' | 'evil' | 'ghost' | 'votes';
+		kind: 'alive' | 'good' | 'evil' | 'team' | 'ghost' | 'votes';
+		/** For `team`, a team in a game of more than two: the colour its file gives it. */
+		tone?: TeamTone;
 		/** The count in words: its accessible name and tooltip. */
 		label: string;
 		testid?: string;
@@ -17,13 +20,14 @@
 		children: Snippet;
 	}
 
-	let { kind, label, testid, onclick, pressed, children }: Props = $props();
+	let { kind, tone, label, testid, onclick, pressed, children }: Props = $props();
 </script>
 
 {#if onclick}
 	<button
 		type="button"
 		class="badge {kind}"
+		data-team={tone}
 		data-testid={testid}
 		aria-label={label}
 		title={label}
@@ -31,8 +35,13 @@
 		{onclick}>{@render children()}</button
 	>
 {:else}
-	<span class="badge {kind}" data-testid={testid} role="img" aria-label={label} title={label}
-		>{@render children()}</span
+	<span
+		class="badge {kind}"
+		data-team={tone}
+		data-testid={testid}
+		role="img"
+		aria-label={label}
+		title={label}>{@render children()}</span
 	>
 {/if}
 
@@ -76,6 +85,18 @@
 		border-color: var(--evil-text);
 		background: var(--evil);
 		color: var(--on-good);
+	}
+	.badge.team[data-team='good'] {
+		background: var(--good);
+		color: var(--on-good);
+	}
+	.badge.team[data-team='evil'] {
+		background: var(--evil);
+		color: var(--on-evil);
+	}
+	.badge.team[data-team^='team-'] {
+		background: var(--team);
+		color: var(--on-team);
 	}
 	/* Each count in its own colour (Trevor, 2026-10-20: L21). The living are both teams, so
 	   half blue, half red; --on-good reads on both halves. */

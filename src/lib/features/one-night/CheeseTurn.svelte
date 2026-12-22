@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { CheeseAction, CheeseSeatView } from '#lib/core/one-night/cheese-party.ts';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
-	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import { cheeseLines } from './learned-lines.ts';
 	import RoleCard from './RoleCard.svelte';
 
@@ -11,41 +12,45 @@
 	 * One player's turn in Cheese Thief's night: the same on one phone passed round and on each
 	 * player's own device (Trevor, 2026-12-18: "Design for multiple options"). The first round
 	 * shows their role and dice and takes their choice (the hour to wake with two dice, the
-	 * Thief's Followers, a lone Sleepyhead's peek); the second shows what they saw.
+	 * Thief's Followers, a lone Sleepyhead's peek, both tapped round the table with `picks`); the
+	 * second shows what they saw.
 	 */
 	interface Props {
 		view: CheeseSeatView;
 		players: readonly string[];
+		picks: SeatPicks;
 		act: (action: CheeseAction) => void;
 		doneLabel: string;
 	}
 
-	let { view, players, act, doneLabel }: Props = $props();
-	const name = (seat: number) => players[seat] ?? '';
+	let { view, players, picks, act, doneLabel }: Props = $props();
 	const hourText = (h: number) => t('one-night.hour', { hour: h });
 
-	let seats = $state<number[]>([]);
 	let hour = $state('');
 	const step = $derived(`${view.seat}:${view.learned ? 'learn' : 'night'}`);
 	$effect.pre(() => {
 		void step;
-		seats = [];
 		hour = '';
+		return untrack(() => {
+			if (view.learned) return;
+			if (view.followers) return picks.offer(view.followers.seats, view.followers.count);
+			if (view.peek) return picks.offer(view.peek);
+		});
 	});
 
 	const ready = $derived(
-		view.chooseHour ? !!hour : !view.followers || seats.length === view.followers.count
+		view.chooseHour ? !!hour : !view.followers || picks.chosen.length === view.followers.count
 	);
 	function finishNight() {
 		const action: CheeseAction = { type: 'night' };
 		if (view.chooseHour) action.hour = Number(hour);
-		if (view.followers) action.followers = seats;
-		else if (view.peek && seats.length) action.peek = seats[0];
+		if (view.followers) action.followers = [...picks.chosen];
+		else if (view.peek && picks.chosen.length) action.peek = picks.chosen[0];
 		act(action);
 	}
 </script>
 
-<RoleCard game="cheese-thief" role={view.role} lead={t('one-night.yourCard')} />
+<RoleCard game="cheese-thief" role={view.role} />
 <p class="dice" data-testid="dice">
 	<span class="kind">{view.dice.length > 1 ? t('one-night.yourDice') : t('one-night.yourDie')}</span
 	>
@@ -74,27 +79,9 @@
 						? t('one-night.chooseFollowers')
 						: t('one-night.chooseFollower')}
 			</p>
-			<div class="chips" role="group" aria-label={t('one-night.followerTag')}>
-				{#each picking.seats as at (at)}
-					<Chip
-						pressed={seats.includes(at)}
-						onclick={() =>
-							(seats = seats.includes(at)
-								? seats.filter((s) => s !== at)
-								: [...seats, at].slice(-picking.count))}>{name(at)}</Chip
-					>
-				{/each}
-			</div>
 		{/if}
 	{:else if view.peek}
 		<p class="lead">{t('one-night.peekTask', { hour: hourText(view.dice[0]) })}</p>
-		<ChoiceGroup
-			label={t('one-night.peek')}
-			hideLabel
-			value={seats.length ? String(seats[0]) : ''}
-			options={view.peek.map((s) => ({ value: String(s), label: name(s) }))}
-			onChange={(v) => (seats = v ? [Number(v)] : [])}
-		/>
 	{:else}
 		<p class="lead">{t('one-night.wakeAt', { hour: hourText(view.dice[0]) })}</p>
 	{/if}
@@ -117,11 +104,6 @@
 {/if}
 
 <style>
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 	.dice {
 		display: flex;
 		align-items: baseline;

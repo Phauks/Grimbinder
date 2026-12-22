@@ -29,9 +29,7 @@ import { seatChanges } from '#lib/core/sync/room-seating.ts';
 import { seatPictures } from '#lib/core/sync/room-pictures.ts';
 import { watchedParts } from '#lib/core/sync/watched-table.ts';
 import {
-	isNewerBuild,
 	MAX_GRIMOIRE_BYTES,
-	ROOM_PROTOCOL,
 	type ClientMessage,
 	type CountOffView,
 	type NominationVote,
@@ -47,6 +45,7 @@ import {
 	type TravellerPickHostView,
 	type VoteTally
 } from '#lib/core/sync/room.ts';
+import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import type {
 	ScriptVoteKind,
@@ -759,10 +758,9 @@ export class RoomHost {
 		this.countOff = this.travellerPick = this.party = undefined;
 		this.vote = this.scriptVote = this.nominationVote = undefined;
 		this.grimViewers = [];
-		this.revealed = undefined;
+		this.revealed = this.transfer = undefined;
 		this.rolesShown.stop();
 		this.rolesSeen = [];
-		this.transfer = undefined;
 		this.sendingGame = false;
 		this.inbox.clear();
 		this.listing.clear();

@@ -11,7 +11,7 @@ import type { ModeSection, RuleOnlySection } from './types.ts';
  * for in `revision`; from `KEPT_FROM_REVISION` on it is upgraded as it is read (kept-files.ts),
  * so raising this needs that file's step too.
  */
-export const GAME_MODE_REVISION = 38;
+export const GAME_MODE_REVISION = 43;
 
 /** The first revision whose files every later build reads (kept-files.ts, Trevor 2026-12-17). */
 export const KEPT_FROM_REVISION = 22;

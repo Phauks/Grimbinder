@@ -119,8 +119,9 @@
 		display: grid;
 		gap: var(--space-4);
 	}
+	/* --pane-width: a host's own, where its pane holds more than one column (PaneScreen). */
 	.beside[data-beside='side'] {
-		grid-template-columns: minmax(0, 1fr) minmax(18rem, 30%);
+		grid-template-columns: minmax(0, 1fr) var(--pane-width, minmax(18rem, 30%));
 		align-items: start;
 	}
 	.pane {

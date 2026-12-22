@@ -16,7 +16,7 @@
 	import { optionalRuleChoices } from '#lib/core/rules/optional-rules.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
-	import { editionWikiUrl, fromScript, scriptEdition, scriptToJson } from '#lib/core/data/index.ts';
+	import { fromScript, scriptToJson } from '#lib/core/data/index.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
@@ -29,6 +29,8 @@
 	import { picksOf } from './game-mode.ts';
 	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { seedInPlay } from './in-play.ts';
+	import { scriptCharacters } from './script-characters.ts';
+	import TokenNumbersDialog from './TokenNumbersDialog.svelte';
 	import GameInfoSheet, { type GameInfoRow } from './GameInfoSheet.svelte';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import { hasSpectatorVote } from './specters.ts';
@@ -105,10 +107,7 @@
 	// The saved script the game started from: its name links its source page, and its version
 	// shows when the game's own script names none (Trevor, backlog L14).
 	const savedChoice = $derived(savedChoiceFor(game.script));
-	const scriptPage = $derived(
-		(savedChoice?.source && sourcePage(savedChoice.source)) ??
-			editionWikiUrl(scriptEdition(game.script)?.id)
-	);
+	const scriptPage = $derived(savedChoice?.source && sourcePage(savedChoice.source));
 	const roomCode = $derived(roomHost().code);
 	/** Game time ticks while the sheet is open, as the corner's does. */
 	let clockNow = $state(Date.now());
@@ -137,6 +136,8 @@
 			off: named.filter((r) => !r.on).map((r) => r.name)
 		};
 	});
+	const tokenLook = $derived(preferences.current.tokenAppearance);
+	let numbersOpen = $state(false);
 	const info = $derived<GameInfoRow[]>([
 		// The game being played, now that there is more than one (Trevor, 2026-12-17).
 		{ key: 'game', label: t('modes.info.game'), value: rulesetOf(game.script).name },
@@ -207,7 +208,19 @@
 			key: 'watchers',
 			label: t('modes.info.watchers'),
 			value: watcherCount > 0 ? String(watcherCount) : undefined
-		}
+		},
+		// What the numbers on the tokens mean, while Theme shows any (Trevor, 2026-12-22).
+		...(tokenLook.nightBadges || tokenLook.reminderCount
+			? [
+					{
+						key: 'tokens',
+						label: t('modes.info.tokens'),
+						value: t('modes.info.tokensAction'),
+						action: () => (numbersOpen = true),
+						actionTestId: 'info-tokens'
+					}
+				]
+			: [])
 	]);
 	/** A row's eye, when it has one: every row but the script's name, which opens Game info. */
 	const lineOf = (key: string) =>
@@ -384,6 +397,10 @@
 	lead={editable ? eye : undefined}
 	{after}
 	footer={actions}
+/>
+<TokenNumbersDialog
+	bind:open={numbersOpen}
+	characters={numbersOpen ? scriptCharacters(game.script, characters?.()) : []}
 />
 {#if inspected}<ModeInspectDialog bind:open={inspecting} mode={inspected} />{/if}
 {#if specters && mode}<SpectersSheet bind:open={spectating} {game} {mode} />{/if}

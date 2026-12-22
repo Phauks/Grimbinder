@@ -13,8 +13,8 @@ import { specPart, type PartValue, partWords } from './part.ts';
 export const reincarnates = partWords(
 	specPart(
 		'deaths',
-		'Reborn as Travellers',
-		'The first players to die are reborn as Travellers.',
+		'Reborn as {traveller_many}',
+		'The first players to die are reborn as {traveller_many}.',
 		obj({ first: COUNT, demonTo: opt(typeOf(SEATED_TYPES)) })
 	),
 	{
@@ -22,8 +22,8 @@ export const reincarnates = partWords(
 			label: 'First players to die'
 		},
 		demonTo: {
-			label: 'A reborn Demon passes to',
-			about: 'Left empty, a Demon is not reborn.'
+			label: 'A reborn {demon_one} passes to',
+			about: 'Left empty, {demon_a} is not reborn.'
 		}
 	}
 );

@@ -42,6 +42,24 @@ export function nightOrderHeading(ruleset: Ruleset, night: 'first' | 'other'): s
 	return ruleset.rounds.nightOrder[night];
 }
 
+/**
+ * What the game calls every phase run as `runs`, without its number ("Night", "Round"): a
+ * pane's tab, or a heading over all of them.
+ */
+export function phaseTitle(ruleset: Ruleset, runs: PhaseRuns): string {
+	return withoutNumber(phaseOf(ruleset, runs).name);
+}
+
+/** A phase's name without its number: "Night {number}" is "Night". */
+export function withoutNumber(name: string): string {
+	return name.replace('{number}', '').replace(/\s+/g, ' ').trim();
+}
+
+/** Whether the game's rounds have a night (Avalon's kind of round has none). */
+export function hasNights(ruleset: Ruleset): boolean {
+	return ruleset.rounds.phases.some((p) => p.runs === 'night');
+}
+
 /** Whether the game's rounds open with a day, so Start game begins Day 1 (Mafia's way). */
 export function startsWithDay(ruleset: Ruleset): boolean {
 	return ruleset.rounds.phases[0]?.runs === 'day';

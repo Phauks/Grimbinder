@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import TableCall from '#lib/features/voice/TableCall.svelte';
 
 	/**
 	 * The screen every secret word game plays on: its pills (the category, the round) above the
@@ -20,6 +21,8 @@
 	<div class="pills">
 		{#each pills as pill, i (i)}<span class="pill">{pill}</span>{/each}
 	</div>
+	<!-- The room's call; a lobby has it with its players. -->
+	{#if phase !== 'lobby'}<TableCall />{/if}
 	{@render children()}
 </div>
 

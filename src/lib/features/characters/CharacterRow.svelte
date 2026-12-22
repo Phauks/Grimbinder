@@ -1,19 +1,14 @@
 <script lang="ts">
+	import { characterTone, startsOn } from '#lib/features/reference/game-words.svelte.ts';
 	import { splitSetupNote } from '#lib/core/text/setup-note.ts';
 	import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 	import SetupNote from './SetupNote.svelte';
 	import type { Snippet } from 'svelte';
-	import {
-		defaultAlignment,
-		type Alignment,
-		type Character,
-		type PlayerName
-	} from '#lib/core/data/index.ts';
+	import { type Alignment, type Character, type PlayerName } from '#lib/core/data/index.ts';
 	import PlayerHalf from './PlayerHalf.svelte';
 	import type { RowMarker } from './character-templates.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import CharacterDialog from './CharacterDialog.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 
@@ -128,13 +123,11 @@
 		onclick
 	}: Props = $props();
 
-	const tokenAlignment = $derived(
-		character ? (alignment ?? defaultAlignment(character.type)) : undefined
-	);
+	const tokenAlignment = $derived(character ? (alignment ?? startsOn(character)) : undefined);
 	const chosen = $derived(pressed === true || current === true);
 	// The ring and band's colour, as the character's badge has it.
 	const team = $derived(
-		character ? (tokenAlignment ?? character.type) : (marker?.team ?? 'neutral')
+		(character ? characterTone(character, alignment) : marker?.team) ?? 'neutral'
 	);
 	const icon = $derived(character ? iconUrl(character, tokenAlignment) : undefined);
 	const name = $derived(character?.name ?? marker?.name ?? '');
@@ -144,7 +137,7 @@
 	/** The band controls' width, kept free on the band, and the marks' width they sit before. */
 	let bandControlsWidth = $state(0);
 	let marksWidth = $state(0);
-	// The character's page, made on first use.
+	// The character's page, downloaded and made on first use.
 	let infoUsed = $state(false);
 	let infoOpen = $state(false);
 	function openInfo() {
@@ -240,11 +233,11 @@
 	{#if end}<span class="end" bind:offsetWidth={endWidth}>{@render end()}</span>{/if}
 	{#if aside}<span class="aside">{@render aside()}</span>{/if}
 </div>
-{#if infoUsed && character}<CharacterDialog
-		bind:open={infoOpen}
-		{character}
-		alignment={tokenAlignment}
-	/>{/if}
+{#if infoUsed && character}{#await import('./CharacterDialog.svelte') then { default: CharacterDialog }}<CharacterDialog
+			bind:open={infoOpen}
+			{character}
+			alignment={tokenAlignment}
+		/>{/await}{/if}
 
 <style>
 	/*

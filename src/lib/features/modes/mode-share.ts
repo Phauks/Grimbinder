@@ -5,7 +5,7 @@
  * it works offline and nothing lands in a query string or a Worker log (CLAUDE.md). The link
  * opens New game with Import holding the file, to be checked and confirmed like a pasted one.
  */
-import type { GameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 import { decodeSharedScript, encodeSharedScript } from '#lib/features/scripts/share.ts';
 
 /** Where a mode link opens: New game, which has Import. */
@@ -13,7 +13,7 @@ export const MODE_SHARE_PATH = '/new';
 const KEY = 'm';
 
 /** A mode file as it is downloaded and shared: tab-indented JSON. */
-export function modeFileText(mode: GameMode | SpecialRule | GameFile): string {
+export function modeFileText(mode: GameMode | SpecialRule | AnyGameFile): string {
 	return JSON.stringify(mode, null, '\t');
 }
 

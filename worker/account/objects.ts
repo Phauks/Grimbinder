@@ -38,6 +38,10 @@ export interface AccountEnv {
 	 * reaches it through `DATA`, so previews add no Durable Object namespace for it.
 	 */
 	ACCOUNT_DIRECTORY?: DurableObjectNamespace<AccountDirectory>;
+	/** Where accounts are copied every night (worker/copies/); only the shared data Worker binds it. */
+	COPIES?: R2Bucket;
+	/** Accounts' pictures and sounds (objects/files.ts), bound to the shared data Worker alone. */
+	ACCOUNT_FILES?: R2Bucket;
 	DATA?: DataBinding;
 }
 

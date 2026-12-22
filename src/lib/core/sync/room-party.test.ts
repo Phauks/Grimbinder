@@ -1,6 +1,17 @@
+import { rosterOf, seatsOf } from '../../../../worker/room-voice-roster.ts';
+import { newVoiceState, receives } from './room-voice.ts';
 import { describe, expect, it } from 'vitest';
+import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import { hostView, join, newRoom, playerView, setName, type RoomState } from './room.ts';
-import { closeParty, openParty, partyAct, partyHostMessage, startParty } from './room-party.ts';
+import {
+	closeParty,
+	openParty,
+	partyAct,
+	partyHostMessage,
+	partySeats,
+	PARTY_COMMUNICATION,
+	startParty
+} from './room-party.ts';
 
 // A game with no Storyteller keeps its hidden state on the room server (Trevor, 2026-12-17):
 // each phone is sent its own seat's card and the table, never another seat's card.
@@ -73,5 +84,103 @@ describe('party games in the room', () => {
 		expect(r.party).toBeUndefined();
 		expect(playerView(r, 'm0').party).toBeUndefined();
 		expect(closeParty(r)).toBe(r);
+	});
+});
+
+describe('a game played from its own file', () => {
+	// Another game of Avalon's shape: the app brings no game with this id.
+	const file = { ...structuredClone(avalon), id: 'my-quests', name: 'My quests' };
+	const open = (sent: unknown) => {
+		let r = openParty(newRoom('hash'), undefined, sent);
+		IDS.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
+		return r;
+	};
+
+	it('opens, deals and plays, sending each phone the file it needs to show it', () => {
+		const r = open(file);
+		expect(playerView(r, 'm0').party).toMatchObject({
+			kind: 'my-quests',
+			file: { name: 'My quests' }
+		});
+		const started = startParty(r, { setup: undefined, members: IDS }, 'g1', random, 0);
+		const state = started.party?.game?.state as { leader: number; roles: string[] };
+		const seat = state.roles.indexOf('servant');
+		const view = playerView(started, IDS[seat]!).party;
+		expect(view).toMatchObject({ kind: 'my-quests', file: { id: 'my-quests' }, seat });
+		expect(view?.mine).toMatchObject({ role: 'servant', knows: [] });
+		// No phone is told another seat's role by the table.
+		expect(view?.table).not.toHaveProperty('roles');
+		const nominate = { kind: 'nominate', seats: [0, 1] };
+		const next = partyAct(started, { memberId: IDS[state.leader]! }, nominate, random, 0);
+		expect(playerView(next, 'm0').party?.table).toMatchObject({ phase: 'vote', nominated: [0, 1] });
+		expect(next.party?.file?.id).toBe('my-quests');
+	});
+
+	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {
+		const empty = newRoom('hash');
+		const refused = [
+			{ ...file, election: undefined },
+			{ ...file, setup: { ...file.setup, max: 1e9 } },
+			{ ...file, about: 'x'.repeat(40_000) },
+			avalon,
+			'avalon',
+			null
+		];
+		for (const sent of refused) expect(openParty(empty, 'avalon', sent)).toBe(empty);
+	});
+
+	it('keeps its game when the same file is opened again, and ends it for a changed one', () => {
+		const r = startParty(open(file), { setup: undefined, members: IDS }, 'g1', random, 0);
+		expect(openParty(r, undefined, structuredClone(file))).toBe(r);
+		expect(openParty(r, undefined, { ...file, version: 2 }).party?.game).toBeUndefined();
+	});
+});
+
+// Trevor, 2026-12-22: "We want video and Audio for all games", so a party game's players are in
+// the room's call as a board game's are.
+describe('the room’s call in a party game', () => {
+	const hears = (room: RoomState, a: string, b: string) =>
+		receives(newVoiceState(), rosterOf(room), a, b, 'audio');
+
+	it('has everyone named in the lobby, with no seat yet', () => {
+		const r = join(lobby(), 'watcher')!;
+		expect(partySeats(r)?.get('m1')).toEqual({});
+		expect(seatsOf(r)).toEqual({});
+		expect(rosterOf(r).find((m) => m.memberId === 'm1')?.seated).toBe(true);
+		expect(rosterOf(r).find((m) => m.memberId === 'watcher')?.seated).toBe(false);
+		expect(hears(r, 'm0', 'm5')).toBe(true);
+	});
+
+	it('gives each player’s seat number once the game is on', () => {
+		expect(seatsOf(started())).toEqual({ m0: '0', m1: '1', m2: '2', m3: '3', m4: '4', m5: '5' });
+	});
+
+	it('keeps the two rooms of Two Rooms out of each other’s hearing until the end', () => {
+		const r = started();
+		const rooms = (r.party!.game!.state as { rooms: number[] }).rooms;
+		const other = rooms.findIndex((room) => room !== rooms[0]);
+		const same = rooms.findIndex((room, i) => i > 0 && room === rooms[0]);
+		expect(hears(r, 'm0', `m${other}`)).toBe(false);
+		expect(hears(r, 'm0', `m${same}`)).toBe(true);
+		const game = r.party!.game!;
+		const done = {
+			...r,
+			party: { ...r.party!, game: { ...game, state: { ...(game.state as object), phase: 'done' } } }
+		} as RoomState;
+		expect(hears(done, 'm0', `m${other}`)).toBe(true);
+	});
+
+	it('is the board’s call again when the party closes', () => {
+		expect(partySeats(closeParty(started()))).toBeUndefined();
+	});
+
+	it('has voice, video and chat all through, and no private messages', () => {
+		for (const phase of ['day', 'night'] as const)
+			expect(PARTY_COMMUNICATION[phase]).toEqual({
+				voice: 'open',
+				video: 'open',
+				chat: 'open',
+				private: 'none'
+			});
 	});
 });

@@ -9,5 +9,5 @@ import { truePart } from './part.ts';
 export const pretendTeam = truePart(
 	'setup',
 	'Pretend evil team',
-	'While it is in play the Storyteller may pretend some players are Minions and a Demon.'
+	'While it is in play the Storyteller may pretend some players are {minion_many} and {demon_a}.'
 );

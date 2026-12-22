@@ -10,6 +10,7 @@
  * the Blood on the Clocktower ruleset's setup port (`data/ruleset/botc.json`).
  */
 
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
@@ -98,12 +99,18 @@ export function splitPlayers(
 	const dealt = total - extra;
 	if (dealt > max) {
 		warnings.push(
-			`${dealt} players are taking characters from the bag; the setup sheet stops at ${max}, so the extra players are usually Travellers.`
+			inTypeWords(
+				`${dealt} players are taking characters from the bag; the setup sheet stops at ${max}, so the extra players are usually {traveller_many}.`,
+				ruleset
+			)
 		);
 	}
 	if (dealt < min) {
 		warnings.push(
-			`${ruleset.name} needs at least ${min} players who are not Travellers; ${dealt} ${dealt === 1 ? 'is' : 'are'} not enough for a standard game.`
+			inTypeWords(
+				`${ruleset.name} needs at least ${min} players who are not {traveller_many}; ${dealt} ${dealt === 1 ? 'is' : 'are'} not enough for a standard game.`,
+				ruleset
+			)
 		);
 	}
 	return { dealt, travellers: extra, counts: { ...baseCounts(dealt, ruleset) }, warnings };

@@ -17,7 +17,7 @@ const set = {
 	game: 'botc',
 	author: 'Wildheart',
 	cards: [
-		{ id: 'sure', text: 'Are you sure?', group: 'questions' },
+		{ id: 'sure', text: 'Are you sure?', group: 'questions', font: 'special-elite' },
 		{
 			id: 'pick',
 			text: 'Pick one',
@@ -36,6 +36,21 @@ describe('info token sets', () => {
 		expect(read.set.cards.map((c) => c.group)).toEqual(['questions', 'actions']);
 		expect(read.set.cards[1]?.asks?.value).toEqual({ kind: 'choices', options: ['Red', 'Blue'] });
 		expect(infoTokenSetFile(read.set)).toEqual(set);
+	});
+
+	it("leaves out a card's font this build doesn't have, and keeps the card", () => {
+		const read = readInfoTokenSet({
+			...set,
+			cards: [
+				{ id: 'sure', text: 'Are you sure?', group: 'info', font: 'https://example.com/font.woff2' }
+			]
+		});
+		expect(read.ok && read.set.cards[0]).toEqual({
+			id: 'sure',
+			text: 'Are you sure?',
+			source: 'custom',
+			group: 'info'
+		});
 	});
 
 	it('routes only files that say they are sets', () => {
@@ -73,6 +88,7 @@ describe('info token sets', () => {
 		const odd = { ...set, cards: [{ ...set.cards[0], run: 'alert(1)', onShow: 'x' }] };
 		const read = readInfoTokenSet(odd);
 		expect(read.ok && Object.keys(read.set.cards[0] ?? {}).sort()).toEqual([
+			'font',
 			'group',
 			'id',
 			'source',

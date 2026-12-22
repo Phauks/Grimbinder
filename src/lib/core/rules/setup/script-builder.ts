@@ -8,6 +8,7 @@
  */
 import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
+import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
 import { sortByStandardOrder } from '#lib/core/data/sort-order.ts';
 import {
@@ -16,6 +17,7 @@ import {
 	type CharacterType,
 	type ScriptMeta
 } from '#lib/core/data/types.ts';
+import { scriptRules } from '#lib/core/data/script-rules.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { GameMode } from '#lib/core/modes/types.ts';
 
@@ -68,12 +70,16 @@ export interface BuiltScriptDetails {
 	version?: string;
 	/** What the script is about (`ScriptMeta.description`); left out of `_meta` when empty. */
 	description?: string;
+	/** The fonts chosen for it (`ScriptMeta.fonts`); left out of `_meta` when there are none. */
+	fonts?: MadeFonts;
 	/**
 	 * The game the script plays (`ScriptMeta.ruleset`, Trevor 2026-12-18: the builder chooses
 	 * the game it is built for); left out for Blood on the Clocktower, the game a script with
 	 * none plays.
 	 */
 	game?: string;
+	/** The rules the script brings, each left out of `_meta` when it has none. */
+	rules?: Pick<ScriptMeta, 'bootlegger' | 'bootleggerRules' | 'specialRules'>;
 }
 
 /**
@@ -93,7 +99,15 @@ export function builtScriptJson(
 	if (version) meta.version = version;
 	const description = details.description?.trim();
 	if (description) meta.description = description;
+	if (details.fonts && Object.keys(details.fonts).length) meta.fonts = details.fonts;
 	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
+	const lines = scriptRules(details.rules);
+	if (lines.length) {
+		meta.bootlegger = lines;
+		// What the lines do means nothing without them.
+		if (details.rules?.bootleggerRules) meta.bootleggerRules = details.rules.bootleggerRules;
+	}
+	if (details.rules?.specialRules?.length) meta.specialRules = details.rules.specialRules;
 	return [
 		meta,
 		...scriptOrder(ids, data, homebrew, typeOrder(builderRuleset(details.game))).map((id) =>

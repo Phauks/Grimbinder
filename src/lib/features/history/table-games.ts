@@ -4,8 +4,8 @@
  * game as a `TableResult` (`table-records.ts`). Each game's name and teams are its entry in
  * `modes/table-games.ts`.
  */
-import { electionRules, roleOf } from '#lib/core/elections/rules.ts';
-import type { ElectionGame } from '#lib/core/elections/game.ts';
+import { roleOf } from '#lib/core/elections/rules.ts';
+import { rulesOf, type ElectionGame } from '#lib/core/elections/game.ts';
 import {
 	followers,
 	result as cheeseResult,
@@ -20,6 +20,8 @@ import {
 } from '#lib/core/one-night/one-night.ts';
 import type { TableResult, TableSeat } from '#lib/core/stats/index.ts';
 import type { FakeArtistGame } from '#lib/core/word-games/fake-artist.ts';
+import { leaders, type HeadsUpGame } from '#lib/core/word-games/heads-up.ts';
+import { isOver, winners, type SoundsFishyGame } from '#lib/core/word-games/sounds-fishy.ts';
 import type { ImposterGame } from '#lib/core/word-games/imposter.ts';
 import { roleOf as insiderRole, type InsiderGame } from '#lib/core/word-games/insider.ts';
 import type { SpyfallGame } from '#lib/core/word-games/spyfall.ts';
@@ -192,6 +194,27 @@ export function fakeArtistResult(game: FakeArtistGame): TableResult | undefined 
 	};
 }
 
+/** Everyone for themselves: `won` has the most points, and no side wins. */
+const mostPoints = (game: string, players: readonly string[], won: number[]): TableResult => ({
+	game,
+	rounds: 0,
+	seats: players.map((name, seat) => ({
+		name,
+		role: PLAYER.role,
+		roleName: t(PLAYER.name),
+		team: PLAYER.team,
+		won: won.includes(seat)
+	}))
+});
+
+/** Whoever leads once the round is over won. */
+export const headsUpResult = (game: HeadsUpGame): TableResult | undefined =>
+	game.turn.phase === 'done' ? mostPoints('heads-up', game.players, leaders(game)) : undefined;
+
+/** Whoever has the most points once everyone has guessed as often as agreed won. */
+export const soundsFishyResult = (game: SoundsFishyGame): TableResult | undefined =>
+	isOver(game) ? mostPoints('sounds-fishy', game.players, winners(game)) : undefined;
+
 export function oneNightResult(game: OneNightGame): TableResult | undefined {
 	if (game.phase !== 'done') return undefined;
 	const { sides, winners } = nightResult(game);
@@ -245,8 +268,8 @@ export function cheeseThiefResult(game: CheeseGame): TableResult | undefined {
 }
 
 export function electionResult(game: ElectionGame): TableResult | undefined {
-	const rules = electionRules(game.game);
-	if (game.phase !== 'over' || !game.winner || !rules) return undefined;
+	if (game.phase !== 'over' || !game.winner) return undefined;
+	const rules = rulesOf(game);
 	const winner = game.winner.team;
 	return {
 		game: game.game,
@@ -254,11 +277,11 @@ export function electionResult(game: ElectionGame): TableResult | undefined {
 		rounds: game.round,
 		seats: game.names.map((name, seat) => {
 			const role = roleOf(rules, game.roles[seat]);
-			const side = role?.team ?? '';
+			const side = role?.alignment ?? '';
 			return {
 				name,
 				role: game.roles[seat],
-				roleName: role?.name ?? game.roles[seat],
+				roleName: role?.one ?? game.roles[seat],
 				team: side,
 				won: side === winner,
 				dead: game.dead[seat]

@@ -2098,6 +2098,314 @@
 						"reminders": ["Double"]
 					},
 					{
+						"id": "beholder",
+						"name": "Beholder",
+						"team": "villager",
+						"ability": "On the first night, you learn who the Seer is.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "uwfortuneteller"
+								}
+							}
+						},
+						"firstNightReminder": "The Beholder wakes. Point to the Seer."
+					},
+					{
+						"id": "uwfortuneteller",
+						"name": "Fortune Teller",
+						"team": "villager",
+						"ability": "Each night, point to a player: the Moderator shows you their exact role, though a Lycan looks like a Werewolf. That player does not know you looked.",
+						"rules": {
+							"learns": {
+								"measure": "character",
+								"choose": 1
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "troublemaker"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "troublemaker"
+								}
+							},
+							"reminderTargets": {
+								"Seen": {
+									"seat": "other",
+									"note": "The player the Fortune Teller points to tonight."
+								}
+							},
+							"marksChoice": ["Seen"]
+						},
+						"firstNightReminder": "The Fortune Teller points to a player. Place the Seen token beside them, and show the Fortune Teller that player's role. A Lycan is shown as a Werewolf. The player does not learn that they were seen.",
+						"otherNightReminder": "The Fortune Teller points to a player. Place the Seen token beside them, and show the Fortune Teller that player's role. A Lycan is shown as a Werewolf. The player does not learn that they were seen.",
+						"reminders": ["Seen"]
+					},
+					{
+						"id": "insomniac",
+						"name": "Insomniac",
+						"team": "villager",
+						"ability": "Each night, you learn whether at least one of your neighbors woke during the night.",
+						"rules": {
+							"learns": {
+								"measure": "count",
+								"scope": "alive-neighbours",
+								"woke": true
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "thing"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "thing"
+								}
+							}
+						},
+						"firstNightReminder": "The Insomniac wakes. Thumbs-up if at least one of the living players beside them woke tonight; shake your head if not.",
+						"otherNightReminder": "The Insomniac wakes. Thumbs-up if at least one of the living players beside them woke tonight; shake your head if not."
+					},
+					{
+						"id": "thecount",
+						"name": "The Count",
+						"team": "villager",
+						"ability": "On the first night, you learn how many Werewolves there are in each half of the village.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "beholder"
+								}
+							}
+						},
+						"firstNightReminder": "The Count wakes. Split the circle into two halves, starting from the Count. Show with your fingers how many Werewolves are in one half, then in the other."
+					},
+					{
+						"id": "thing",
+						"name": "Thing",
+						"team": "villager",
+						"ability": "Each night, tap a player sitting immediately next to you.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "learns",
+									"after": "thecount"
+								},
+								"other": {
+									"stage": "learns",
+									"after": "uwfortuneteller"
+								}
+							},
+							"reminderTargets": {
+								"Tapped": {
+									"seat": "other",
+									"neighbour": {
+										"of": "self"
+									},
+									"note": "The neighbor the Thing taps tonight."
+								}
+							},
+							"marksChoice": ["Tapped"]
+						},
+						"firstNightReminder": "The Thing taps a player sitting right beside them. Place the Tapped token beside that player.",
+						"otherNightReminder": "The Thing taps a player sitting right beside them. Place the Tapped token beside that player.",
+						"reminders": ["Tapped"]
+					},
+					{
+						"id": "littlegirl",
+						"name": "Little Girl",
+						"team": "villager",
+						"ability": "You may peek while the Werewolves are awake. If they notice, they may signal to the Moderator who they think the Little Girl is: if they are right, you are eliminated.",
+						"rules": {
+							"deathCause": {
+								"kind": "own-death"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "reacts"
+								},
+								"other": {
+									"stage": "reacts"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "self",
+									"note": "On the Little Girl when the Werewolves accuse her and are right."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "The Little Girl may have peeked while the Werewolves were awake. If the Werewolves signaled that they know who the Little Girl is, and they are right, place Dead beside her.",
+						"otherNightReminder": "The Little Girl may have peeked while the Werewolves were awake. If the Werewolves signaled that they know who the Little Girl is, and they are right, place Dead beside her.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "bloodymary",
+						"name": "Bloody Mary",
+						"team": "villager",
+						"ability": "Once you are eliminated, each night you eliminate a player from the team that eliminated you.",
+						"rules": {
+							"actsWhenDead": true,
+							"kills": {
+								"by": "other"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "kills",
+									"after": "uwsorcerer"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "other",
+									"life": "alive",
+									"note": "A player on the team that eliminated Bloody Mary."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"otherNightReminder": "If Bloody Mary is dead, they point to a player. If that player is on the team that eliminated Bloody Mary, place Dead beside them.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "chupacabra",
+						"name": "Chupacabra",
+						"team": "villager",
+						"ability": "Each night, choose a player: if they are a Werewolf, they are eliminated. Once every Werewolf is dead, the player you choose is eliminated whoever they are.",
+						"rules": {
+							"kills": {
+								"by": "other"
+							},
+							"deathCause": {
+								"kind": "kills"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "kills",
+									"after": "uwsorcerer"
+								},
+								"other": {
+									"stage": "kills",
+									"after": "uwsorcerer"
+								}
+							},
+							"reminderTargets": {
+								"Dead": {
+									"seat": "other",
+									"life": "alive",
+									"note": "The player the Chupacabra eliminates tonight."
+								}
+							},
+							"reminderPrompts": {
+								"Dead": "markDead"
+							}
+						},
+						"firstNightReminder": "The Chupacabra points to a player. If that player is a Werewolf, or if every Werewolf is dead, place Dead beside them. If not, nothing happens.",
+						"otherNightReminder": "The Chupacabra points to a player. If that player is a Werewolf, or if every Werewolf is dead, place Dead beside them. If not, nothing happens.",
+						"reminders": ["Dead"]
+					},
+					{
+						"id": "leprechaun",
+						"name": "Leprechaun",
+						"team": "villager",
+						"ability": "Each night, you may move the Werewolves' attack to a player beside the one they chose. You do not have to.",
+						"rules": {
+							"nightOrder": {
+								"first": {
+									"stage": "demon-kills",
+									"after": "werewolf"
+								},
+								"other": {
+									"stage": "demon-kills",
+									"after": "werewolf"
+								}
+							}
+						},
+						"firstNightReminder": "Point to the player the Werewolves chose. The Leprechaun may point to a player beside them instead. If they do, the first player lives after all: move the Dead token to the new player.",
+						"otherNightReminder": "Point to the player the Werewolves chose. The Leprechaun may point to a player beside them instead. If they do, the first player lives after all: move the Dead token to the new player."
+					},
+					{
+						"id": "wildchild",
+						"name": "Wild Child",
+						"team": "villager",
+						"ability": "On the first night, choose a player as your role model. You are a Villager until your role model is eliminated: then you become a Werewolf.",
+						"rules": {
+							"becomes": {
+								"token": "Werewolf",
+								"into": "demon",
+								"when": "placed"
+							},
+							"wakesWhen": {
+								"markedDied": "Role Model"
+							},
+							"nightOrder": {
+								"first": {
+									"stage": "team-setup",
+									"after": "doppelganger"
+								},
+								"other": {
+									"stage": "changes"
+								}
+							},
+							"reminderTargets": {
+								"Role Model": {
+									"seat": "other",
+									"note": "The player the Wild Child chose on the first night."
+								},
+								"Werewolf": {
+									"seat": "self",
+									"note": "On the Wild Child once their role model has died."
+								}
+							},
+							"marksChoice": ["Role Model"]
+						},
+						"firstNightReminder": "The Wild Child points to a player. Place the Role Model token beside them.",
+						"otherNightReminder": "If the player marked Role Model is dead, place Werewolf beside the Wild Child: they become a Werewolf and wake with them from tonight.",
+						"reminders": ["Role Model", "Werewolf"]
+					},
+					{
+						"id": "sasquatch",
+						"name": "Sasquatch",
+						"team": "villager",
+						"ability": "You are a Villager until a day ends with nobody executed: then you become a Werewolf.",
+						"rules": {
+							"becomes": {
+								"token": "Werewolf",
+								"into": "demon",
+								"when": "placed"
+							},
+							"wakesWhen": {
+								"nobodyDiedToday": true
+							},
+							"nightOrder": {
+								"other": {
+									"stage": "changes",
+									"after": "wildchild"
+								}
+							},
+							"reminderTargets": {
+								"Werewolf": {
+									"seat": "self",
+									"note": "On the Sasquatch once a day has ended with nobody executed."
+								}
+							}
+						},
+						"otherNightReminder": "If nobody was executed today, place Werewolf beside the Sasquatch: they become a Werewolf and wake with them from tonight.",
+						"reminders": ["Werewolf"]
+					},
+					{
 						"id": "uwmayor",
 						"name": "Mayor",
 						"team": "villager",
