@@ -66,7 +66,8 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'Changelog',
 		'Roadmap',
 		'Privacy',
-		'Terms'
+		'Terms',
+		'Security and rules'
 	]);
 	const build = menu.getByTestId('build-info');
 	await expect(build).toContainText(/v\d+\.\d+\.\d+ · [0-9a-f]{7}/);
