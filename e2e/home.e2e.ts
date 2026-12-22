@@ -30,7 +30,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 		'Character builder',
 		'Game designer',
 		'Info tokens',
-		'Room map',
+		'Rooms',
 		'Character Analyzer'
 	]);
 	for (const box of await Promise.all((await places.all()).map((l) => l.boundingBox()))) {

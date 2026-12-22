@@ -111,8 +111,8 @@
 		 * Public games listing, until the Storyteller signs in or names it). `go` tries again.
 		 */
 		beforeStart?: (players: number, go: () => void) => boolean;
-		/** False starts the game with no room map (New game's Room map, off). */
-		roomKept?: boolean;
+		/** The room the game starts in: a room's id, or false for None (New game's Room). */
+		room?: string | false;
 	}
 
 	let {
@@ -125,7 +125,7 @@
 		local,
 		ownGame,
 		beforeStart,
-		roomKept = true
+		room
 	}: Props = $props();
 	/**
 	 * Starts the game. Modes and special rules are picked here in one dialog (Trevor, 2026-12-17:
@@ -415,7 +415,7 @@
 		try {
 			const data = await loadOfficialData();
 			const create = (s: Script, n: number) =>
-				OpenGame.create(data, s, n, undefined, undefined, storyteller, { map: roomKept });
+				OpenGame.create(data, s, n, undefined, undefined, storyteller, { room });
 			const script = continuing?.games[Number(versionValue)]?.script;
 			if (continuing && script) {
 				const latest = continuing.games.at(-1);

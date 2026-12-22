@@ -48,7 +48,9 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import { roomMaps } from '#lib/features/board/device-notes.ts';
+	import { rooms } from '#lib/features/board/device-notes.ts';
+	import type { Room } from '#lib/ui/seating/rooms.ts';
+	import { roomName, spotsText } from '#lib/features/room-map/room-labels.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -87,7 +89,7 @@
 		 */
 		onRoomVote?: () => void;
 		/** Chosen in the Room (features/lobby), over the people in it. */
-		room?: {
+		gathered?: {
 			/** The people to seat, in order; none keeps the last game's seats. */
 			names: (appRuns: boolean) => string[] | undefined;
 			/** Everyone here has their own device. */
@@ -100,7 +102,7 @@
 			ready: (runs: 'storyteller' | 'app', go: () => void) => boolean;
 		};
 	}
-	let { compact = false, onRoomVote, room }: Props = $props();
+	let { compact = false, onRoomVote, gathered }: Props = $props();
 
 	/** Whether the vote played a script, which New game keeps over its draft. */
 	function votedScript(voted: VotePick | undefined): boolean {
@@ -140,7 +142,9 @@
 		// New game's own screen offers the last game's seats (Trevor, 2026-12-13).
 		if (compact) carriedNames = readNextGame()?.names;
 		else void findLastSeats();
-		hasRoom = !!roomMaps.read();
+		const list = rooms.read();
+		roomOptions = list.rooms;
+		roomId = rooms.chosen()?.id ?? NO_ROOM;
 		// A scheduled game's host pressed Open the game (plan M117): its room opens now, so
 		// everyone going can join while the game is chosen.
 		const scheduled = compact ? undefined : takeScheduledHash();
@@ -292,15 +296,20 @@
 	const seatsKept = $derived(keepSeats && canKeep);
 
 	/**
-	 * Room map (Trevor, 2026-12-18: "keep seats can interact with setting up a room"): the new
-	 * game starts in the room last arranged on this device, its couches and chairs, with each
-	 * kept player back in their place. Off, it starts with none. Local has no room map, so
-	 * there it stays in place, off and disabled, as it does with no room to start in.
+	 * Room (Trevor, 2026-12-19: several rooms): the new game starts in the room picked here,
+	 * its seat spots and blockers, with each kept player back in their place, or in none.
+	 * Picking one makes it the room offered first next time. Local has no room map, so there
+	 * it stays in place, None and disabled, as it does with no room built.
 	 */
-	let roomMap = $state(true);
-	let hasRoom = $state(false);
-	const canRoom = $derived(hasRoom && host !== 'local');
-	const roomKept = $derived(roomMap && canRoom);
+	const NO_ROOM = 'none';
+	let roomOptions = $state.raw<readonly Room[]>([]);
+	let roomId = $state(NO_ROOM);
+	const canRoom = $derived(roomOptions.length > 0 && host !== 'local');
+	const room = $derived<string | false>(canRoom && roomId !== NO_ROOM ? roomId : false);
+	function pickRoom(id: string) {
+		roomId = id;
+		rooms.choose(id === NO_ROOM ? null : id);
+	}
 
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
@@ -318,7 +327,7 @@
 			if (next && !seatsKept) setNextGame(withoutNames(next));
 			return undefined;
 		}
-		const here = room?.names(host === 'app');
+		const here = gathered?.names(host === 'app');
 		if (here?.length) {
 			setNextGame({ drop: false, names: here, at: Date.now() });
 			return Math.max(MIN_PLAYERS, here.length);
@@ -364,10 +373,10 @@
 
 	/** Create game, standard or a mode's: whether it may start now with `count` players. */
 	function mayStart(count: number, go: () => void): boolean {
-		if (room && host !== 'local' && !room.ready(host, go)) return false;
+		if (gathered && host !== 'local' && !gathered.ready(host, go)) return false;
 		if (publicSection && !publicSection.start(count)) return false;
 		// A mode's game takes the people in the Room too; a standard one does as it starts.
-		if (room && modeId !== STANDARD.id) carrySeats();
+		if (gathered && modeId !== STANDARD.id) carrySeats();
 		return true;
 	}
 
@@ -391,7 +400,7 @@
 					data,
 					loaded,
 					create: (s) =>
-						OpenGame.create(data, s, count, undefined, undefined, storyteller, { map: roomKept })
+						OpenGame.create(data, s, count, undefined, undefined, storyteller, { room })
 				});
 				saveDraft({ gameId: open.game.gameId });
 				await goto(setupHref(open.game.gameId));
@@ -404,7 +413,7 @@
 				undefined,
 				undefined,
 				storyteller,
-				{ map: roomKept }
+				{ room }
 			);
 			saveDraft({ gameId: open.game.gameId });
 			// The app runs it: its board is the narrator, never the grimoire.
@@ -483,7 +492,7 @@
 		<!-- New game only picks the game; who plays and on what comes on its own screen (Trevor,
 		     2026-12-18: "select what game to [play], not the details yet"). -->
 		<PageSection title={t('modes.game')} card aside={gameStar}>{@render gameSelect()}</PageSection>
-		<TableGameCreate game={table} ownDevices={room?.devices} />
+		<TableGameCreate game={table} ownDevices={gathered?.devices} />
 	{:else}
 		<!-- One screen: Standard or a game mode from one drop-down (Trevor, 2026-10-18). -->
 		<GameModesPanel
@@ -496,7 +505,7 @@
 			local={host === 'local' ? (choice) => void startPlayersOnly(choice) : undefined}
 			{ownGame}
 			beforeStart={mayStart}
-			{roomKept}
+			{room}
 		>
 			{#snippet top()}
 				<!-- Each group of settings is one card, its heading inside (Trevor, 2026-12-17:
@@ -543,11 +552,19 @@
 						disabled={!canKeep}
 						onChange={(on) => (keepSeats = on)}
 					/>
-					<Toggle
-						label={t('modes.newGame.roomMap')}
-						checked={roomKept}
+					<Select
+						label={t('modes.newGame.room')}
+						value={room || NO_ROOM}
+						options={[
+							{ value: NO_ROOM, label: t('modes.newGame.noRoom') },
+							...roomOptions.map((r) => ({
+								value: r.id,
+								label: roomName(r),
+								description: spotsText(r)
+							}))
+						]}
 						disabled={!canRoom}
-						onChange={(on) => (roomMap = on)}
+						onChange={pickRoom}
 					/>
 				</PageSection>
 				{#if !compact}<NewGamePublic bind:this={publicSection} disabled={host === 'local'} />{/if}

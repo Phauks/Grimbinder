@@ -75,7 +75,7 @@
 	{#if open}<NewGame
 			bind:this={newGame}
 			onRoomVote={() => (voting = true)}
-			room={{ names, devices, ready }}
+			gathered={{ names, devices, ready }}
 		/>{/if}
 </Dialog>
 <RoomVoteSheet bind:open={voting} onPlay={play} />
