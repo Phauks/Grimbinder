@@ -568,14 +568,10 @@ async function drop(
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
 	const publication = state.pubs[speaker];
-	if (refreshCodec) {
-		for (const socket of voiceSockets(host.ctx)) {
-			if (socket.speaker !== speaker) continue;
-			const attachment = socket.ws.deserializeAttachment() as Attachment | null;
-			if (attachment) socket.ws.serializeAttachment({ ...attachment, voice: false } satisfies Attachment);
-		}
+	// A normal voice-leave keeps the room socket and codec advertisement alive so the person
+	// can rejoin without reconnecting. Forget capabilities only after their last socket is gone.
+	if (refreshCodec && !voiceSockets(host.ctx).some((socket) => socket.speaker === speaker))
 		delete state.codecCapabilities?.[speaker];
-	}
 	if (!publication) {
 		if (refreshCodec) {
 			await host.ctx.storage.put(SFU_KEY, state);
