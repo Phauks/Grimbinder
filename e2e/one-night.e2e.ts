@@ -146,7 +146,17 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await page.getByRole('button', { name: 'Add another Villager' }).tap();
 	await page.getByRole('button', { name: 'Add another Villager' }).tap();
 	await expect(page.getByTestId('card-count')).toHaveText('6 of 6');
+	// The room's call goes on in the game (Trevor, 2026-12-22: "We want video and Audio for all
+	// games"). CI has no call service, so nobody's camera shows.
+	await expect(page.getByTestId('call-mic')).toHaveCount(0);
+	await page.getByTestId('call-switch').getByText('Voice', { exact: true }).tap();
+	await page.getByTestId('call-switch').getByText('Video', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
+	for (const phone of phones) {
+		const bar = phone.getByTestId('one-night').getByRole('toolbar', { name: 'Game' });
+		for (const button of ['call-mic', 'call-camera', 'call-setup-open', 'call-views'])
+			await expect(bar.getByTestId(button)).toBeInViewport({ ratio: 1 });
+	}
 
 	// Everyone sees their own card at once, and finishes the first round on their own phone.
 	for (const phone of phones) {

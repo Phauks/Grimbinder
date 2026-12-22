@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 
 	/** A view a game adds to its Game subject, after its turn (points, a list of places). */
 	export interface TableView {
@@ -10,6 +11,15 @@
 		/** Only beside a wide table; a phone shows it under the ring instead. */
 		wideOnly?: boolean;
 	}
+
+	/** A player in the ring. */
+	export interface TableSeat extends RingSeat {
+		/**
+		 * Whose face goes on it in a call (SeatCamera's seat), where that isn't its place in the
+		 * ring: their seat's number in Two Rooms, whose ring shows one room's players.
+		 */
+		seat?: number | string;
+	}
 </script>
 
 <script lang="ts">
@@ -19,13 +29,19 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
+	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import SeatRing, { type RingSeat } from '#lib/ui/seating/SeatRing.svelte';
+	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 
 	/**
 	 * The screen of a game with no grim, on the one game screen every game has (Trevor,
@@ -44,7 +60,7 @@
 		status: string;
 		/** The game's phase: a new one brings the pane back to the turn. */
 		phase: string;
-		seats: readonly RingSeat[];
+		seats: readonly TableSeat[];
 		/** Tapping a seat answers what the turn asks; none while seats only show. */
 		onseat?: (seat: number) => void;
 		/** The middle of the table; told whether it has a wide table's room. */
@@ -52,23 +68,10 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
-		/** What goes over a seat's token: the player's face, in a room's call (SeatCamera). */
-		face?: Snippet<[seat: number, covers: boolean]>;
 		testid: string;
 	}
 
-	let {
-		name,
-		status,
-		phase,
-		seats,
-		onseat,
-		centre,
-		turn,
-		views = [],
-		face,
-		testid
-	}: Props = $props();
+	let { name, status, phase, seats, onseat, centre, turn, views = [], testid }: Props = $props();
 
 	type Subject = 'game' | 'more';
 	// A game's views never change while it is played.
@@ -89,6 +92,13 @@
 		void phase;
 		untrack(() => choice.turnTo('turn'));
 	});
+
+	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
+	// device passed round. Everyone's face is on their seat, yours too, so your microphone and
+	// camera are in the top bar. The seats grow for faces only while there is a call to show.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
@@ -116,6 +126,11 @@
 </script>
 
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
+
+{#snippet seatFace(at: number, covers: boolean)}<SeatCamera
+		seatId={String(seats[at]?.seat ?? at)}
+		{covers}
+	/>{/snippet}
 
 {#snippet pane()}
 	<div class="pane">
@@ -167,14 +182,21 @@
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
+				{#if call}
+					<CallControls {call} />
+					<CallSetupButton />
+					<CameraViewMenu />
+				{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
 					<div class="ring" style:--seats={seats.length}>
-						<SeatRing {seats} {onseat} {face} testid="table-seat">
-							{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
-						</SeatRing>
+						<CallBeside>
+							<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
+								{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
+							</SeatRing>
+						</CallBeside>
 					</div>
 					{#if !wide}<div class="turn under">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
@@ -223,6 +245,7 @@
 	/* The ring takes the room the turn leaves, never less than its seats need. Under it is room
 	   for the foot seat's own name and mark. */
 	.ring {
+		display: grid;
 		position: relative;
 		flex: 1;
 		min-height: max(16rem, calc(var(--seats) * 1.4rem));
