@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	assessOutboundVideoHealth,
 	reduceVideoEncodingProfile,
+	updateCodecRecoveryState,
 	summarizeVideoCodecStats,
 	updateEncoderOverloadState
 } from './room-voice-codec-metrics.ts';
@@ -143,5 +144,24 @@ describe('adaptive video encoding profile', () => {
 		expect(reduceVideoEncodingProfile([{ rid: 'h' }], 1)).toEqual([
 			{ rid: 'h', maxFramerate: 12, scaleResolutionDownBy: 1.5 }
 		]);
+	});
+});
+
+
+describe('runtime codec recovery hysteresis', () => {
+	it('requires 120 consecutive healthy VP8 samples before probing', () => {
+		const first = updateCodecRecoveryState(0, true);
+		const beforeThreshold = updateCodecRecoveryState(118, true);
+		const atThreshold = updateCodecRecoveryState(119, true);
+		expect(first).toEqual({ stableSamples: 1, shouldAttempt: false });
+		expect(beforeThreshold).toEqual({ stableSamples: 119, shouldAttempt: false });
+		expect(atThreshold).toEqual({ stableSamples: 120, shouldAttempt: true });
+	});
+
+	it('resets the healthy period when VP8 stability is interrupted', () => {
+		expect(updateCodecRecoveryState(90, false)).toEqual({
+			stableSamples: 0,
+			shouldAttempt: false
+		});
 	});
 });
