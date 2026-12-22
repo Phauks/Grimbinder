@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import type { Character } from '#lib/core/data/index.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import type { FlowNote } from './flow-notes.ts';
 
 	/** One step of the game. */
 	export interface FlowStep {
@@ -12,7 +13,7 @@
 		title: string;
 		line: string;
 		/** A second line on what changes this step, such as the mode that does. */
-		note?: string;
+		note?: FlowNote;
 	}
 
 	/** One team's card. */
@@ -33,7 +34,11 @@
 		id: string;
 		icon: IconSlot;
 		text: string;
+		/** What the line names, after its text. */
+		names?: string;
 		failing?: boolean;
+		/** Worth a look, not wrong: two of the names change the same part. */
+		warn?: boolean;
 	}
 </script>
 
@@ -66,6 +71,8 @@
 		next?: string;
 		/** Each team's way to win. */
 		wins: readonly { id: string; name: string; line: string }[];
+		/** What changes how a team wins, on the end. */
+		winNote?: FlowNote;
 		/** Parts the file changes from its game, marked. */
 		changed?: ReadonlySet<string>;
 		/** The part whose settings are in view, outlined. */
@@ -87,6 +94,7 @@
 		won,
 		next,
 		wins,
+		winNote,
 		changed = new Set(),
 		current,
 		onPick,
@@ -94,6 +102,15 @@
 		failed = new Set()
 	}: Props = $props();
 </script>
+
+{#snippet noted(id: string, note: FlowNote | undefined)}
+	{#if note}
+		<span class="note" data-warn={note.warn || undefined} data-testid="flow-note-{id}">
+			{#if note.warn}<Icon name="warning" />{/if}
+			<span>{note.text}</span>
+		</span>
+	{/if}
+{/snippet}
 
 {#snippet node({ part, id, icon, title, line, note }: FlowStep)}
 	<button
@@ -109,7 +126,7 @@
 		<Icon name={icon} />
 		<span class="node-title">{title}</span>
 		<span class="node-line">{line}</span>
-		{#if note}<span class="node-line"><b>{note}</b></span>{/if}
+		{@render noted(id, note)}
 	</button>
 {/snippet}
 
@@ -132,9 +149,16 @@
 	</header>
 
 	{#each lines as line (line.id)}
-		<p class="line" data-failing={line.failing || undefined} data-testid="flow-{line.id}">
+		<p
+			class="line"
+			data-failing={line.failing || undefined}
+			data-warn={line.warn || undefined}
+			data-testid="flow-{line.id}"
+		>
 			<Icon name={line.icon} />
-			<span>{line.text}</span>
+			<span
+				>{line.names ? `${line.text} ` : line.text}{#if line.names}<b>{line.names}</b>{/if}</span
+			>
 		</p>
 	{/each}
 	{#if teams.length}
@@ -207,6 +231,7 @@
 			type="button"
 			class="node end"
 			data-testid="flow-over"
+			data-changed={changed.has(winPart) || undefined}
 			data-tested={tested.has(winPart) || undefined}
 			data-failed={failed.has(winPart) || undefined}
 			aria-current={current === winPart || undefined}
@@ -217,6 +242,7 @@
 			{#each wins as win (win.id)}
 				<span class="node-line"><b>{win.name}</b> {win.line}</span>
 			{/each}
+			{@render noted('over', winNote)}
 		</button>
 	</div>
 </section>
@@ -343,6 +369,19 @@
 	}
 	.node-line b {
 		color: var(--on-surface);
+	}
+	.note {
+		grid-column: 2;
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		color: var(--heading);
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+	.line[data-warn],
+	.note[data-warn] {
+		color: var(--evil-text);
 	}
 	.node[data-changed] {
 		border-color: var(--accent);

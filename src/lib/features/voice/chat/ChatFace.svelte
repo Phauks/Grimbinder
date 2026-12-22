@@ -1,13 +1,14 @@
 <script lang="ts">
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
+	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 
 	/**
 	 * A chat's or a speaker's face in chat: a person's picture or initial, or the room icon for a
 	 * chat many people read, or `icon` for what isn't a chat (the room's rules). An account's chat
-	 * shows its people's profile icons instead: one, or the first two of several.
+	 * shows its people's avatars instead: one, or the first two of several.
 	 */
 	interface Props {
 		name: string;
@@ -16,7 +17,7 @@
 		group?: boolean;
 		icon?: IconSlot;
 		size?: 'small' | 'medium';
-		profiles?: readonly (string | null)[];
+		profiles?: readonly (RowPerson | null)[];
 	}
 	let { name, picture, group = false, icon, size = 'medium', profiles }: Props = $props();
 </script>
@@ -29,7 +30,7 @@
 	aria-hidden="true"
 >
 	{#if profiles?.length}{#each profiles.slice(0, 2) as profile, i (i)}<span class="profile"
-				><ProfileIcon icon={profile} /></span
+				><PersonAvatar person={profile} /></span
 			>{/each}{:else if group || icon}<Icon name={icon ?? 'players'} />{:else}<AvatarFace
 			avatar="initials"
 			{name}
@@ -62,7 +63,6 @@
 		box-sizing: border-box;
 		inline-size: 100%;
 		block-size: 100%;
-		padding: 8%;
 		border-radius: 50%;
 		background: var(--chat-bubble);
 	}

@@ -42,7 +42,7 @@ export function conversationOf(
 		unread: chat.askedBy ? 1 : chat.unread,
 		people: chat.kind === 'group' ? [...new Set(writers)] : chat.people.map((person) => person.id),
 		// A group keeps the group symbol, as its page has.
-		...(chat.kind === 'group' ? {} : { profiles: chat.people.map((person) => person.icon) }),
+		...(chat.kind === 'group' ? {} : { profiles: chat.people }),
 		...(chat.closed ? { closed: t(`messages.closed.${chat.closed}`) } : {})
 	};
 }

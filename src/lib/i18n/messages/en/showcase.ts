@@ -160,7 +160,7 @@ export const showcase = {
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
-		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
+		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
@@ -176,8 +176,9 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
-	'showcase.profileLine': 'Your laurel, picture and words at every table, with your account.',
 	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
+	'showcase.profileLine':
+		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

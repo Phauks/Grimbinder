@@ -84,6 +84,7 @@ import {
 	type ChangeResult,
 	type PutResult
 } from './objects.ts';
+import { claimUsername } from './usernames.ts';
 
 export type Env = AccountEnv &
 	EmailEnv &
@@ -636,21 +637,6 @@ async function verifyEmailChange(
 	return json({ user: changed.user! } satisfies UserResponse);
 }
 
-/** Claims a username for an account, then frees its old one. Undefined when it is taken. */
-async function claimUsername(
-	env: Env,
-	userId: string,
-	name: string,
-	old: string | null
-): Promise<AccountUserProfile | undefined> {
-	const key = usernameKey(name);
-	const oldKey = old === null ? undefined : usernameKey(old);
-	if (key !== oldKey && !(await nameStub(env, key).claim(userId))) return undefined;
-	const changed = await userStub(env, userId).setUsername(name);
-	if (oldKey !== undefined && oldKey !== key) await nameStub(env, oldKey).release(userId);
-	return changed.user;
-}
-
 /** `PUT /api/account/username`. */
 async function setUsername(
 	request: Request,
@@ -678,11 +664,11 @@ export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	await forgetSchedule(env, userId);
 	// What it published in the Workshop goes too, and its favourites stop counting.
 	await workshop(env)?.forget(userId);
-	const { email, username } = await userStub(env, userId).deleteAccount();
+	const { email, usernames } = await userStub(env, userId).deleteAccount();
 	if (email) {
 		await emailStub(env, email).forget(userId);
 	}
-	if (username) {
+	for (const username of usernames) {
 		await nameStub(env, usernameKey(username)).release(userId);
 	}
 }

@@ -211,6 +211,7 @@
 				maxlength={MAX_DETAIL_TEXT}
 				enterkeyhint="done"
 			/>
+			<p class="seen-by">{t('player.seenBy')} {t('player.details.private')}</p>
 		{/if}
 		<ModalActions
 			onCancel={() => (open = false)}
@@ -273,6 +274,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.seen-by {
+		margin: 0;
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 	.pick {
 		display: flex;

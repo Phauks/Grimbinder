@@ -37,7 +37,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'revision',
 		type: 'whole number',
 		required: false,
-		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is.`
+		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is. It goes up only when older files must be converted, so a new optional field doesn’t change it.`
 	},
 	{
 		name: 'id',
@@ -135,6 +135,13 @@ export const GUIDE_TOP: GuideField[] = [
 		required: false,
 		about:
 			'A game of your own only: its info token cards, each written as in an info token set: { "id": …, "text": …, "group": "questions", "actions" or "info", "asks": … }.'
+	},
+	{
+		name: 'modesAndRules',
+		type: 'list of modes and rules',
+		required: false,
+		about:
+			'A game of your own only: the game modes and special rules it comes with, each a file like this one without games, since it belongs to the game. New game lists them under the game.'
 	},
 	{
 		name: 'game',

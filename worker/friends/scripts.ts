@@ -6,6 +6,7 @@ import {
 	DISMISS_SCRIPT_API,
 	FRIEND_SCRIPTS_API,
 	parseProfilePath,
+	parseProfilePicturePath,
 	PUBLISH_SCRIPT_API,
 	isLastingHash,
 	readFriendScript,
@@ -20,6 +21,7 @@ import { readBody } from '../account/routes.ts';
 import { nameStub, userStub } from '../account/objects.ts';
 import { allowed } from '../rate-limits.ts';
 import type { ShareEnv } from '../share.ts';
+import { publicLook, publicPicture } from './looks.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
 async function contents(env: FriendsEnv, accountId: string): Promise<FriendScriptsResponse> {
@@ -93,7 +95,8 @@ export async function handleFriendScripts(
 export type ProfilesEnv = FriendsEnv & Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_LIMITS'>;
 
 /**
- * `GET /api/profiles/<username>`: the account's username, icon and published scripts. No
+ * `GET /api/profiles/<username>`: the account's username, icon and published scripts, with its
+ * picture (at `/picture/<rev>` below it) and words once it opens the page to everyone. No
  * sign-in needed (Trevor, 2026-10-30: "instead of having to login ... point at their
  * profile"). Lookups are limited per address, as share codes are, so names can't be tried
  * one after another. Undefined for any other path.
@@ -103,7 +106,8 @@ export async function handleProfiles(
 	env: ProfilesEnv,
 	url: URL
 ): Promise<Response | undefined> {
-	const typed = parseProfilePath(url.pathname);
+	const pictured = parseProfilePicturePath(url.pathname);
+	const typed = parseProfilePath(pictured?.profile ?? url.pathname);
 	if (typed === undefined) return undefined;
 	if (request.method !== 'GET') return fail(405, 'Method not allowed');
 	// Rate limits key on the caller's address; it is not stored or logged by us.
@@ -121,11 +125,16 @@ export async function handleProfiles(
 	const book = friendBook(env, holder);
 	const user = await userStub(env, holder).profile();
 	if (!user?.username) return notFound;
-	const games = await book.gamesPlayed().catch(() => undefined);
+	if (pictured) return publicPicture(env, holder, pictured.rev);
+	const [games, look] = await Promise.all([
+		book.gamesPlayed().catch(() => undefined),
+		publicLook(env, holder, user.username)
+	]);
 	return json({
 		username: user.username,
 		icon: user.icon,
 		scripts: await book.published(),
-		...(games === undefined ? {} : { games })
+		...(games === undefined ? {} : { games }),
+		...(look ? { look } : {})
 	} satisfies ProfileResponse);
 }

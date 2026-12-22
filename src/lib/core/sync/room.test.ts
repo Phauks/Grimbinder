@@ -210,6 +210,16 @@ describe('the live room', () => {
 		expect(seat(room, 'alex', 'c').members[0]).toMatchObject(words);
 	});
 
+	it('shares pronouns with the table, and takes them away when they are cleared (2026-12-22)', () => {
+		let room = roomWith('alex', 'sam');
+		room = setLook(room, 'alex', { avatar: 'initials', pronouns: '  they /  them ' });
+		room = seated(room, 'alex', 'Alex', 'a');
+		expect(playerView(room, 'sam').profiles).toEqual({ a: { pronouns: 'they / them' } });
+		expect(townView(room).profiles).toEqual({ a: { pronouns: 'they / them' } });
+		room = setLook(room, 'alex', { avatar: 'initials', pronouns: ' ' });
+		expect(playerView(room, 'sam').profiles).toBeUndefined();
+	});
+
 	it('shares the achievements a seated player shows on their profile (2026-12-18)', () => {
 		const shown = { name: 'Good listener', set: 'Firsts', game: 'botc', character: 'empath' };
 		let room = roomWith('alex', 'sam');

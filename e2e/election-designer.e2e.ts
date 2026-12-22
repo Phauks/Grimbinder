@@ -87,3 +87,57 @@ test('a quest is changed on the board, and days and nights come back as they wer
 	await way.getByText('Elections', { exact: true }).tap();
 	await expect(quests.nth(1)).toContainText(String(before + 1));
 });
+
+// Its tests, written the way a board game's are (M100): players by role, then what happens and
+// what must be so in the game's own offices, cards and teams.
+test('writes a test of the game from its own roles, elections and cards', async ({ page }) => {
+	await openElections(page, 'Secret Hitler');
+	const tests = page.getByTestId('designer-tests');
+	const status = tests.getByTestId('tests-status');
+	await tests.getByRole('button', { name: 'Add a test' }).tap();
+	await expect(tests.getByTestId('tests-checks')).toContainText('5 players');
+	await tests.getByTestId('tests-run').tap();
+	await expect(status).toHaveText('1 of 1 pass on this version');
+
+	// The picker stays open: a tap for each player.
+	await tests.getByRole('button', { name: 'Add a player' }).tap();
+	const picker = page.getByRole('dialog', { name: 'Add a player' });
+	const role = (name: string) => picker.getByRole('button', { name: new RegExp(`^${name}`) });
+	for (const count of [1, 2, 3]) {
+		await role('Liberal').tap();
+		await expect(role('Liberal')).toContainText(String(count));
+	}
+	await role('Fascist').tap();
+	await role('Hitler').tap();
+	await picker.getByRole('button', { name: 'Close' }).tap();
+
+	const entry = page.getByTestId('test-entry');
+	const form = entry.getByTestId('test-entry-form');
+	const confirm = page.getByRole('button', { name: 'Confirm' });
+	await tests.getByRole('button', { name: 'Add a step' }).tap();
+	await pickOption(page, form, 'Cards already on their tracks');
+	await pickOption(page, entry.getByRole('combobox', { name: 'Fascist' }), '3');
+	await confirm.tap();
+	await tests.getByRole('button', { name: 'Add a step' }).tap();
+	await pickOption(page, form, 'Nominated and elected');
+	await entry.getByRole('combobox', { name: 'Elected' }).tap();
+	await page.getByRole('option', { name: /Eve/ }).tap();
+	await page.keyboard.press('Escape');
+	await confirm.tap();
+	await expect(tests).toContainText('Eve nominated and elected');
+
+	await tests.getByRole('button', { name: 'Add a check' }).tap();
+	await pickOption(page, form, 'A team wins');
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Liberals');
+	await confirm.tap();
+	await tests.getByTestId('tests-run').tap();
+	await expect(status).toHaveText('0 of 1 pass on this version');
+
+	// Tapped, the check opens to be put right.
+	await tests.getByRole('button', { name: /Liberals win/ }).tap();
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Fascists');
+	await confirm.tap();
+	await tests.getByTestId('tests-run').tap();
+	await expect(status).toHaveText('1 of 1 pass on this version');
+	expect(await readJson(page)).toContain('"id": "my-game"');
+});

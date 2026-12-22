@@ -284,6 +284,26 @@ describe("a group's chat", () => {
 		expect((await act(cat, 'send', { chat, text: 'Hi' })).status).toBe(404);
 	});
 
+	it('stays with the group when its owner leaves, and goes with a deleted group', async () => {
+		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
+		const chat = await groupChat(ann, [ben]);
+		const { id: anns } = await say(ann, chat, 'I am off');
+		const code = chat.slice(groupChatId('').length);
+		await ann.post('/api/friends/groups/leave', { code });
+		expect((await act(ann, 'open', { chat })).status).toBe(404);
+		// Ben owns the group now, and with it the chat.
+		await done(ben, 'delete', { chat, line: anns });
+		expect(await texts(ben, chat)).toEqual([]);
+		await say(ben, chat, 'Just me');
+		await ben.post('/api/friends/groups/leave', { code });
+		expect((await act(ben, 'open', { chat })).status).toBe(404);
+		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
+		const left = await runInDurableObject(stub, (_room: AccountChatRoom, state) =>
+			state.storage.sql.exec('SELECT id FROM line').toArray()
+		);
+		expect(left).toEqual([]);
+	});
+
 	it('lets its owner delete any line and turn the chat off', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
 		const chat = await groupChat(ann, [ben]);
@@ -298,7 +318,7 @@ describe("a group's chat", () => {
 		expect((await list(ben))[0].closed).toBe('off');
 	});
 
-	it('is closed to someone removed, and goes with the group', async () => {
+	it('is closed to someone removed, who says yes to it again on coming back', async () => {
 		const [ann, ben] = await Promise.all([newPerson(), newPerson()]);
 		const chat = await groupChat(ann, [ben]);
 		const code = groupOfChat(chat)!;
@@ -311,9 +331,6 @@ describe("a group's chat", () => {
 		await ann.post('/api/friends/groups/approve', { code, id: ben.id });
 		await ben.get('/api/friends/groups');
 		expect((await list(ben))[0].notJoined).toBe(true);
-		await ann.post('/api/friends/groups/leave', { code });
-		const stub = testEnv.ACCOUNT_CHATS.get(testEnv.ACCOUNT_CHATS.idFromName(chat));
-		expect((await stub.lines(0)).lines).toEqual([]);
 	});
 });
 

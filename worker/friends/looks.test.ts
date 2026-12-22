@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
+import type { FriendsResponse } from '../../src/lib/features/friends/friends-protocol.ts';
+import type { ProfileResponse } from '../../src/lib/features/friends/friend-scripts-protocol.ts';
+import { Device, signedIn } from '../testing/client.ts';
+
+const PNG =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const PROFILE = {
+	pronouns: 'they/them',
+	flavour: 'Always the quiet one.',
+	details: [{ label: 'Playing since', text: '2023' }],
+	avatar: 'initials'
+};
+
+const listOf = async (device: Device): Promise<FriendsResponse> =>
+	(await device.get('/api/friends')).json();
+const pageOf = async (username: string): Promise<ProfileResponse> =>
+	(await new Device().get(`/api/profiles/${username}`)).json();
+
+let rev = 0;
+/** Keeps a Profile on the account, as a signed-in device's sync does. */
+async function profile(device: Device, item: object, baseRev = 0): Promise<void> {
+	const body = { store: 'player', item };
+	const answer = await device.put('/api/account/docs/profile/player', { baseRev, body });
+	expect(answer.status).toBe(200);
+}
+async function picture(device: Device, kept: object, baseRev = 0): Promise<void> {
+	const text = JSON.stringify(kept);
+	const body = { ref: 'picture:player', type: 'application/json', text };
+	const id = `picture-${(await sha256Hex(new TextEncoder().encode(`${rev++}`))).slice(0, 8)}`;
+	expect((await device.put(`/api/account/docs/media/${id}`, { baseRev, body })).status).toBe(200);
+}
+async function befriend(
+	one: Device & { id: string },
+	other: Device & { id: string },
+	name: string
+) {
+	await one.post('/api/friends/requests', { username: name });
+	expect((await other.post('/api/friends/accept', { id: one.id })).status).toBe(200);
+}
+
+describe("an account's Profile outside games", () => {
+	it('shows friends its picture, tag-line and details, and its pronouns only once shared', async () => {
+		const ann = await signedIn('ann-look@example.com', 'AnnLook');
+		const bob = await signedIn('bob-look@example.com', 'BobLook');
+		await profile(bob, PROFILE);
+		await picture(bob, { picture: PNG, original: 'data:image/png;base64,V0hPTEU=' });
+		expect((await listOf(ann)).looks).toEqual({});
+
+		await befriend(ann, bob, 'BobLook');
+		const look = (await listOf(ann)).looks?.[bob.id];
+		expect(look).toEqual({
+			avatar: 'initials',
+			tagline: 'Always the quiet one.',
+			details: PROFILE.details,
+			picture: `/api/friends/picture/${bob.id}/1`
+		});
+
+		await profile(bob, { ...PROFILE, sharePronouns: true }, 1);
+		expect((await listOf(ann)).looks?.[bob.id].pronouns).toBe('they/them');
+		// Cleared, they are gone at once.
+		await profile(bob, { ...PROFILE, pronouns: undefined, sharePronouns: true }, 2);
+		expect((await listOf(ann)).looks?.[bob.id].pronouns).toBeUndefined();
+	});
+
+	it('sends the cut picture to friends alone, never the whole one', async () => {
+		const ann = await signedIn('ann-picture@example.com', 'AnnPicture');
+		const bob = await signedIn('bob-picture@example.com', 'BobPicture');
+		await picture(bob, { picture: PNG, original: 'data:image/png;base64,V0hPTEU=' });
+		const path = `/api/friends/picture/${bob.id}/1`;
+		expect((await ann.get(path)).status).toBe(404);
+		expect((await new Device().get(path)).status).toBe(401);
+
+		await befriend(ann, bob, 'BobPicture');
+		const answer = await ann.get(path);
+		expect(answer.headers.get('Content-Type')).toBe('image/png');
+		const bytes = new Uint8Array(await answer.arrayBuffer());
+		expect(btoa(String.fromCharCode(...bytes))).toBe(PNG.split(',')[1]);
+		expect((await ann.get(`/api/friends/picture/${bob.id}/2`)).status).toBe(404);
+
+		// No longer friends, no longer theirs to see.
+		await bob.post('/api/friends/block', { id: ann.id });
+		expect((await ann.get(path)).status).toBe(404);
+		expect((await listOf(ann)).looks).toEqual({});
+	});
+
+	it('never sends a picture that is a drawing with code, or not a picture', async () => {
+		const ann = await signedIn('ann-svg@example.com', 'AnnSvg');
+		const bob = await signedIn('bob-svg@example.com', 'BobSvg');
+		await picture(bob, { picture: `data:image/svg+xml;base64,${btoa('<svg/>')}` });
+		await befriend(ann, bob, 'BobSvg');
+		expect((await ann.get(`/api/friends/picture/${bob.id}/1`)).status).toBe(404);
+	});
+
+	it('shows everyone the profile page only once it says so', async () => {
+		const bob = await signedIn('bob-page@example.com', 'BobPage');
+		await profile(bob, { ...PROFILE, sharePronouns: true });
+		await picture(bob, { picture: PNG });
+		const path = '/api/profiles/BobPage/picture/1';
+		expect((await pageOf('BobPage')).look).toBeUndefined();
+		expect((await new Device().get(path)).status).toBe(404);
+
+		await profile(bob, { ...PROFILE, publicProfile: true }, 1);
+		expect((await pageOf('bobpage')).look).toEqual({
+			avatar: 'initials',
+			tagline: 'Always the quiet one.',
+			details: PROFILE.details,
+			picture: path
+		});
+		expect((await new Device().get(path)).status).toBe(200);
+		await profile(bob, { ...PROFILE, publicProfile: true, sharePronouns: true }, 2);
+		expect((await pageOf('BobPage')).look?.pronouns).toBe('they/them');
+
+		await profile(bob, PROFILE, 3);
+		expect((await pageOf('BobPage')).look).toBeUndefined();
+		expect((await new Device().get(path)).status).toBe(404);
+	});
+});

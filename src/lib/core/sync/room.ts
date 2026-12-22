@@ -83,6 +83,8 @@ export interface RoomMember {
 	frame?: FrameId;
 	/** Their own picture in the room (room-pictures.ts), by its hash; initials when absent. */
 	picture?: string;
+	/** Their pronouns, as they wrote them (Trevor, 2026-12-22); absent when they wrote none. */
+	pronouns?: string;
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
 	tagline?: string;
 	details?: ProfileDetail[];

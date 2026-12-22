@@ -62,7 +62,7 @@
 				items={people}
 				key={(person) => person.id}
 				testid="chat-people"
-				icon={(person) => person.icon}
+				person={(person) => person}
 				{label}
 			/>
 			{#if chat.kind === 'several'}

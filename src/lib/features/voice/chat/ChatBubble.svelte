@@ -8,6 +8,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
 	import { chatTime } from './conversations.ts';
 
@@ -27,8 +28,8 @@
 		people: readonly Mentionable[];
 		nameOf: (id: string) => string;
 		picture?: string;
-		/** Their profile icon, in an account's chat. */
-		profile?: string | null;
+		/** Who they are, for their avatar in an account's chat. */
+		profile?: RowPerson | null;
 		/** The line it answers, when this device has it. */
 		quoted?: ChatLine;
 		wide: boolean;

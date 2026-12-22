@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	export interface KeptChat {
-		/** Each person's profile icon. */
-		profileOf: (id: string) => string | null;
+		/** Each person, for their avatar. */
+		profileOf: (id: string) => RowPerson | null;
 		/** Fetches the lines before the first; none when there are no more. */
 		earlier?: () => Promise<void>;
 		mayDelete: (line: ChatLine) => boolean;
@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';

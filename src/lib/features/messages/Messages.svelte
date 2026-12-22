@@ -53,7 +53,7 @@
 		...(account.user ? [account.user] : [])
 	]);
 	const names = $derived(Object.fromEntries(people.map((person) => [person.id, nameOf(person)])));
-	const icons = $derived(new Map(people.map((person) => [person.id, person.icon])));
+	const byId = $derived(new Map(people.map((person) => [person.id, person])));
 	const switcher = $derived(
 		wide
 			? undefined
@@ -127,7 +127,7 @@
 		sayToSpectators: () => {}
 	});
 	const kept = $derived<KeptChat>({
-		profileOf: (id) => icons.get(id) ?? null,
+		profileOf: (id) => byId.get(id) ?? null,
 		earlier: opened?.more ? () => messages.earlier(currentId!).catch(failed) : undefined,
 		mayDelete: (line) => line.from === me || !!current?.owner,
 		onDelete: (line) => {

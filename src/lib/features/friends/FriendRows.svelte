@@ -1,12 +1,13 @@
 <script lang="ts" generics="T">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
-	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { RowPerson } from './friends-protocol.ts';
+	import PersonAvatar from './PersonAvatar.svelte';
 
 	/**
 	 * A list of rows about accounts (plan F1, F9, F10): the Friends page's lists, Send to a
-	 * friend and a profile's scripts. Each row is an account's profile icon (when it has one),
+	 * friend and a profile's scripts. Each row is an account's avatar (when it is about one),
 	 * its text and its actions at the end; an empty list says "None" (Trevor's UI rules). Still
 	 * loading, it says so on a line as tall as "None", so the buttons under it don't move from
 	 * under a finger as the lists arrive.
@@ -18,13 +19,13 @@
 		problem?: string;
 		key: (item: T) => string | number;
 		testid: string;
-		/** The account whose profile icon leads the row; none for a row with no icon. */
-		icon?: (item: T) => string | null;
+		/** The account whose avatar leads the row; none for a row about something else. */
+		person?: (item: T) => RowPerson | null;
 		label: Snippet<[T]>;
 		actions?: Snippet<[T]>;
 	}
 
-	let { items, problem, key, testid, icon, label, actions }: Props = $props();
+	let { items, problem, key, testid, person, label, actions }: Props = $props();
 </script>
 
 {#if !items}
@@ -35,7 +36,7 @@
 	<ul class="rows" data-testid={testid}>
 		{#each items as item (key(item))}
 			<li>
-				{#if icon}<span class="icon"><ProfileIcon icon={icon(item)} /></span>{/if}
+				{#if person}<span class="icon"><PersonAvatar person={person(item)} /></span>{/if}
 				<span class="label">{@render label(item)}</span>
 				{#if actions}<span class="actions">{@render actions(item)}</span>{/if}
 			</li>

@@ -314,7 +314,7 @@ async function nameSeat(page: Page, number: number, name: string) {
 	await expect(sheet).toBeHidden();
 }
 
-test('a player in a live game is added from their profile', async ({ browser }) => {
+test('a player in a live game is added, or blocked, from their profile', async ({ browser }) => {
 	// Plan F2 (Trevor, 2026-10-29): a signed-in player's account is always linked to the room;
 	// no phone ever learns another's account, only whether Add friend can be offered.
 	test.slow();
@@ -356,6 +356,14 @@ test('a player in a live game is added from their profile', async ({ browser }) 
 	await expect(own).toHaveAccessibleName('You');
 	await bob.page.goto('/friends');
 	await expect(waiting(bob.page)).toContainText(ann.username);
+
+	// Blocked from the same profile, Bob is on her Blocked list and can't be asked again.
+	await profile.getByTestId('seat-more').tap();
+	await ann.page.getByRole('menuitem', { name: 'Block' }).tap();
+	await ann.page.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(add).toHaveAttribute('data-state', 'unavailable');
+	await ann.page.goto('/friends');
+	await expect(await friendSettings(ann.page)).toContainText(bob.username);
 });
 
 test('a player adds the Storyteller from Game info', async ({ browser }) => {
@@ -634,6 +642,62 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 	await expect(annRow.getByRole('link', { name: 'Join' })).toHaveCount(0);
 });
 
+// Trevor, 2026-12-22: pronouns and the profile look, "As in the mockups".
+test('pronouns and a profile look show to friends, and to everyone once opened', async ({
+	browser
+}) => {
+	const ann = await signedIn(browser, 'ann');
+	const bob = await signedIn(browser, 'bob');
+	await befriend(ann, bob);
+
+	// Bob writes his pronouns, which only his games see at first, and his tag-line.
+	await bob.page.goto('/profile');
+	await bob.page.getByRole('button', { name: 'Edit pronouns' }).tap();
+	const dialog = bob.page.getByRole('dialog', { name: 'Pronouns', exact: true });
+	await expect(dialog).toContainText('People in your games see this, public games included.');
+	await dialog.getByRole('button', { name: 'they/them' }).tap();
+	await expect(dialog.getByLabel('Your pronouns')).toHaveValue('they/them');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(bob.page.getByTestId('pronouns-text')).toHaveText('they/them');
+	await bob.page.getByRole('button', { name: 'Edit tag-line' }).tap();
+	const tagline = bob.page.getByRole('dialog', { name: 'Tag-line', exact: true });
+	await tagline.getByRole('textbox').fill('Never the Demon.');
+	await tagline.getByRole('button', { name: 'Save' }).tap();
+
+	// Ann, a friend, sees the tag-line on his page, and no pronouns.
+	const look = ann.page.getByTestId('profile-look');
+	await expect(async () => {
+		await ann.page.goto(`/u/${bob.username}`);
+		await expect(look).toContainText('Never the Demon.', { timeout: 3000 });
+	}).toPass();
+	await expect(ann.page.getByTestId('profile-games')).not.toContainText('they/them');
+
+	// Shared with friends, they sit beside his name on Friends too.
+	await bob.page.getByRole('button', { name: 'Edit pronouns' }).tap();
+	await dialog.getByText('Also show to friends and on my profile page').tap();
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(async () => {
+		await ann.page.goto('/friends');
+		await expect(ann.page.getByTestId('friend-pronouns')).toHaveText('they/them', {
+			timeout: 3000
+		});
+	}).toPass();
+
+	// A stranger sees none of it until Bob opens his profile to everyone.
+	const stranger = await (await browser.newContext(test.info().project.use)).newPage();
+	await stranger.goto(`/u/${bob.username}`);
+	await expect(stranger.getByTestId('profile-items-none')).toBeVisible();
+	await expect(stranger.getByTestId('profile-look')).toHaveCount(0);
+	await bob.page.getByText('Show my profile to everyone', { exact: true }).tap();
+	await expect(async () => {
+		await stranger.reload();
+		await expect(stranger.getByTestId('profile-look')).toContainText('Never the Demon.', {
+			timeout: 3000
+		});
+	}).toPass();
+	await expect(stranger.getByTestId('profile-games')).toContainText('they/them');
+});
+
 // Trevor, 2026-10-30: "hey, use this script to a friend. Or instead of having to login, they
 // can just point at their profile" (plan F9, F10).
 test('a script sent to a friend, and one shown on a profile anyone can open', async ({
@@ -686,13 +750,13 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await bob.page.getByTestId('friend-list').getByRole('link', { name: ann.username }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/u/${ann.username}$`));
 	await expect(bob.page.getByRole('heading', { name: ann.username, level: 1 })).toBeVisible();
-	await expect(bob.page.getByTestId('profile-page-scripts')).toContainText('Friend Night');
+	await expect(bob.page.getByTestId('profile-items')).toContainText('Friend Night');
 	await expect(bob.page.getByRole('button', { name: 'Add friend' })).toBeDisabled();
 
 	// Signed out, the same link opens it, with no Add friend.
 	const stranger = await (await browser.newContext(test.info().project.use)).newPage();
 	await stranger.goto(`/u/${ann.username.toUpperCase()}`);
-	const scripts = stranger.getByTestId('profile-page-scripts');
+	const scripts = stranger.getByTestId('profile-items');
 	await expect(scripts).toContainText('Friend Night');
 	await expect(stranger.getByRole('button', { name: 'Add friend' })).toHaveCount(0);
 	await scripts.getByRole('link', { name: 'Open' }).tap();
@@ -706,7 +770,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 		ann.page.getByRole('checkbox', { name: 'Let people find me by username', includeHidden: true })
 	).not.toBeChecked();
 	await stranger.goto(`/u/${ann.username}`);
-	await expect(stranger.getByTestId('profile-page-scripts')).toContainText('Friend Night');
+	await expect(stranger.getByTestId('profile-items')).toContainText('Friend Night');
 
 	// Ann takes it off her profile in Friend settings.
 	await ann.page
@@ -715,7 +779,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 		.tap();
 	await expect(ann.page.getByTestId('profile-scripts-none')).toBeVisible();
 	await stranger.goto(`/u/${ann.username}`);
-	await expect(stranger.getByTestId('profile-page-scripts-none')).toBeVisible();
+	await expect(stranger.getByTestId('profile-items-none')).toBeVisible();
 	await stranger.goto(`/u/${unique('nobody')}`);
 	await expect(stranger.getByRole('status')).toHaveText('No one can be found with that username.');
 });

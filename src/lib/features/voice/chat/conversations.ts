@@ -8,6 +8,7 @@ import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
+import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 import { watchedTalk } from '../talks/talk-now.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 
@@ -44,8 +45,8 @@ export interface Conversation {
 	people: readonly string[];
 	/** The other person, for a private chat's face. */
 	with?: string;
-	/** Account chats (features/messages): the profile icons of the people in it, for its face. */
-	profiles?: readonly (string | null)[];
+	/** Account chats (features/messages): the people in it, for its face. */
+	profiles?: readonly (RowPerson | null)[];
 	/** Why this device can't write in it, in place of "Chat is closed now". */
 	closed?: string;
 }

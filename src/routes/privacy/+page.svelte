@@ -193,6 +193,11 @@
 			with the room code and a pack's long name can load, and deletes them with the room.
 		</p>
 		<p>
+			A player's phone, and the Storyteller's, also sends the room what they wrote about themselves
+			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
+			show. Everyone in the room can open it from their seat, and it is deleted with the room.
+		</p>
+		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
 			each room they join, one per phone; choosing another replaces it. Anyone with the room code
 			and its long name can load it, and the room deletes it with the room. Other players can report
@@ -363,14 +368,26 @@
 			</li>
 			<li>
 				Other people see only your username and profile icon, the scripts you chose to show on your
-				profile and how many games you've played; never your email address.
+				profile and how many games you've played; never your email address. Your friends also see
+				the picture, laurel, tag-line and details in your Profile.
+			</li>
+			<li>
+				Your pronouns, if you add them, show to the people in your games. Your friends and your
+				profile page show them only if you turn on "Also show to friends and on my profile page".
+				Clearing them takes them away from your profile and your friends at once, and from a game
+				you are in as soon as your phone is connected to it. We never use them for anything else.
+			</li>
+			<li>
+				If someone reports a profile, an admin can clear its picture, pronouns, tag-line and
+				details, on the account and on its devices.
 			</li>
 			<li>
 				Your profile page shows your username, profile icon, the scripts you chose to show on it and
 				how many games you've finished in a live room with someone else signed in, to anyone with
-				its link, even without an account, whether or not people can find you by username. A script
-				you send a friend is kept on their account until they dismiss it; only the newest 50 are
-				kept.
+				its link, even without an account, whether or not people can find you by username. If you
+				turn on "Show my profile to everyone", it also shows the picture, laurel, tag-line and
+				details in your Profile. A script you send a friend is kept on their account until they
+				dismiss it; only the newest 50 are kept.
 			</li>
 			<li>
 				Someone can find you only by typing your exact username, and you can turn that off on the
@@ -405,15 +422,17 @@
 				Turn off "Let friends see when I'm on" on Friends and they see none of this.
 			</li>
 			<li>
-				A group keeps its name, its join code, who started it, who is in it and who asked to join,
-				until its starter deletes it. Only the starter sees the members' and askers' usernames;
-				others see how many members there are. Asking to join waits for the starter, who approves or
-				declines it; cancelling or leaving removes it. When a Storyteller shows their live game in a
-				group, the group keeps the room's code, the script's name and the Storyteller's username for
-				up to 12 hours, and its members can see them and join the game.
+				A group keeps its name, its join code, who owns it, who is in it and who asked to join,
+				until its owner deletes it or its last member leaves. An owner who leaves, or deletes their
+				account, hands it to a member they chose or the one in it longest. Only the owner sees the
+				members' and askers' usernames; others see how many members there are. Asking to join waits
+				for the owner, who approves or declines it; cancelling or leaving removes it. When a
+				Storyteller shows their live game in a group, the group keeps the room's code, the script's
+				name and the Storyteller's username for up to 12 hours, and its members can see them and
+				join the game.
 			</li>
 			<li>
-				A group keeps the rules its starter writes, and a listed public game keeps its host's rules
+				A group keeps the rules its owner writes, and a listed public game keeps its host's rules
 				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
 				first; the server checks that what they accepted is the current version and keeps no record
 				of who accepted.
@@ -631,7 +650,8 @@
 			</li>
 			<li>
 				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, transcription
-				and recording. You can turn each off at any time, which doesn't change what was done before.
+				and recording, your pronouns, and showing your profile to everyone. You can turn each off at any
+				time, which doesn't change what was done before.
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits

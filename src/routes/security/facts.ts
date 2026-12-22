@@ -42,7 +42,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'mic',
 		name: 'Calls and chat',
-		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site or keep room chat. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either."
+		text: "Voice and video are encrypted between you and Cloudflare, which passes them on to the people in your room. That isn't end-to-end encryption. We don't record calls on this site or keep room chat. Messages to friends and groups are kept for a year. They are encrypted on the way and in storage, but not end to end either. If your room holds its call on Discord instead, Discord's own terms and privacy policy apply there."
 	},
 	{
 		icon: 'check',

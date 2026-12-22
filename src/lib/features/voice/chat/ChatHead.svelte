@@ -17,6 +17,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/** The top of an open chat, and of the room's rules under them: its face, name and who reads it. */
@@ -27,8 +28,8 @@
 		group?: boolean;
 		icon?: IconSlot;
 		switcher?: ChatSwitcher;
-		/** Its people's profile icons, for an account's chat (ChatFace). */
-		profiles?: readonly (string | null)[];
+		/** Its people's avatars, for an account's chat (ChatFace). */
+		profiles?: readonly (RowPerson | null)[];
 		/** Its own button at the end, such as Chat details. */
 		end?: Snippet;
 	}

@@ -17,6 +17,7 @@ describe('admin routes', () => {
 				visitor.delete(`/api/admin/accounts/${target.id}`),
 				visitor.post(`/api/admin/accounts/${target.id}/sign-out`),
 				visitor.post(`/api/admin/accounts/${target.id}/remove-username`),
+				visitor.post(`/api/admin/accounts/${target.id}/clear-profile`),
 				visitor.get('/api/admin/games'),
 				visitor.get('/api/admin/history'),
 				visitor.get(`/api/admin/games/${code}`, { Upgrade: 'websocket' })
@@ -35,6 +36,7 @@ describe('admin routes', () => {
 			email: 'target@example.com',
 			username: 'Target',
 			devices: 1,
+			hasProfile: false,
 			admin: false
 		});
 		expect((await list()).find((a) => a.id === admin.id)?.admin).toBe(true);
@@ -45,6 +47,39 @@ describe('admin routes', () => {
 		await signedIn('next@example.com', 'Target');
 		expect((await admin.delete(`/api/admin/accounts/${target.id}`)).status).toBe(204);
 		expect((await list()).some((a) => a.id === target.id)).toBe(false);
+	});
+
+	it('clear a reported profile, which its devices then hear of', async () => {
+		const admin = await signedIn(ADMIN_EMAIL);
+		const target = await signedIn('reported@example.com', 'Reported');
+		const profile = (item: object, baseRev: number) =>
+			target.put('/api/account/docs/profile/player', { baseRev, body: { store: 'player', item } });
+		const words = {
+			pronouns: 'they/them',
+			flavour: 'Something cruel',
+			details: [{ label: 'Playing since', text: '2023' }]
+		};
+		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);
+		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };
+		await target.put('/api/account/docs/media/picture-1', { baseRev: 0, body: picture });
+
+		const answer = await admin.post(`/api/admin/accounts/${target.id}/clear-profile`);
+		expect(((await answer.json()) as { account: object }).account).toMatchObject({
+			hasProfile: false,
+			username: 'Reported'
+		});
+		// Both documents move on a revision, so a device that changed nothing takes them as they are.
+		const synced = await target.post('/api/account/sync', {
+			since: 0,
+			kinds: ['profile', 'media'],
+			changes: []
+		});
+		const { changes } = (await synced.json()) as { changes: object[] };
+		expect(changes).toMatchObject([
+			{ kind: 'profile', rev: 2, body: { item: { avatar: 'initials', publicProfile: true } } },
+			{ kind: 'media', rev: 2, deleted: true }
+		]);
+		expect(JSON.stringify(changes)).not.toMatch(/they|cruel|2023/);
 	});
 
 	it('refuse a request another site makes with the cookie of an admin', async () => {

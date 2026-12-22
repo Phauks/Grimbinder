@@ -16,6 +16,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { customRules, findRule } from './custom-rules.svelte.ts';
 	import { findMode } from './custom-modes.svelte.ts';
+	import { heldRules } from './held-picks.ts';
 	import { forGame } from './game-fit.ts';
 	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { specialRulesOf } from './game-mode.ts';
@@ -45,7 +46,7 @@
 	const ids = $derived(inPlay.map((r) => r.id));
 	// The rules for the game from this device, then any the game keeps that it hasn't (a room's).
 	const listed = $derived.by(() => {
-		const mine = [...forGame(SPECIAL_RULES, ruleset), ...forGame(customRules.list, ruleset)];
+		const mine = forGame([...SPECIAL_RULES, ...heldRules(), ...customRules.list], ruleset);
 		// The script's own that are off can go on too (Trevor, 2026-12-22).
 		for (const rule of [...inPlay, ...scriptSpecialRules(game.script.meta)])
 			if (!mine.some((m) => m.id === rule.id)) mine.push(rule);
