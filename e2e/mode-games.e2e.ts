@@ -262,14 +262,16 @@ test('a game with no nights shows Round and History, and End Round starts the ne
 }) => {
 	const { bank, phase } = await startOwnGame(page, 'Round Table', {
 		rounds: roundsOnly,
-		day: { kind: 'none' }
+		day: { kind: 'none' },
+		night: { kind: 'host' }
 	});
 	await expect(phase).toHaveText('Round 1');
 	const pane = page.getByTestId('storyteller-pane');
 	await expect(pane.getByTestId('pane-day')).toBeVisible();
-	await expect(pane.getByRole('tab', { name: 'Round', exact: true })).toBeVisible();
-	await expect(pane.getByRole('tab', { name: 'History', exact: true })).toBeVisible();
-	await expect(pane.getByRole('tab', { name: /^(Day|Night)$/ })).toHaveCount(0);
+	// A phone's bar picks Game itself; beside the board Game is one of the pane's own tabs.
+	for (const name of ['Round', 'History'])
+		await expect(pane.getByRole('tab', { name, exact: true })).toBeVisible();
+	await expect(pane.getByRole('tab', { name: /^(Day|Night|Bluffs)$/ })).toHaveCount(0);
 	const endRound = async (round: string) => {
 		await closePane(page);
 		await bank.getByRole('button', { name: `End ${round}`, exact: true }).tap();

@@ -17,6 +17,7 @@ import {
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { readGameModeFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { betaName } from './game-fit.ts';
+import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-modes:v1';
 
@@ -67,6 +68,7 @@ export const customModes = {
 	},
 	remove(id: string): void {
 		write(list.filter((m) => m.id !== id));
+		itemTests.set(id, undefined);
 	},
 	/** Shows the account's modes here (account sync); never sent back. */
 	show(next: GameMode[]): void {

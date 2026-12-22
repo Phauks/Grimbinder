@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame, pickOption } from './new-game.ts';
+import { hostRoom, phoneJoins } from './table-rooms.ts';
 
 /**
  * A Fake Artist Goes to New York (Trevor, 2026-12-18), on one device passed round the table:
@@ -27,8 +28,11 @@ async function create(page: Page, master: boolean): Promise<void> {
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 }
 
-/** Draws one short line across the middle of the drawing with a finger. */
-async function drawLine(page: Page, at: number): Promise<void> {
+/**
+ * Draws one short line across the middle of the drawing with a finger; `during` runs before the
+ * finger lifts.
+ */
+async function drawLine(page: Page, at: number, during?: () => Promise<void>): Promise<void> {
 	const canvas = page.getByTestId('scratch-canvas');
 	const box = (await canvas.boundingBox())!;
 	const y = box.y + box.height * (0.2 + at * 0.06);
@@ -40,12 +44,17 @@ async function drawLine(page: Page, at: number): Promise<void> {
 			clientX: box.x + box.width * step,
 			clientY: y
 		});
+	await during?.();
 	await canvas.dispatchEvent('pointerup', {
 		...event,
 		clientX: box.x + box.width * 0.7,
 		clientY: y
 	});
 }
+
+/** What a device's drawing shows, to tell when it changes. */
+const drawing = (page: Page) =>
+	page.getByTestId('scratch-canvas').evaluate((el) => (el as HTMLCanvasElement).toDataURL());
 
 async function deal(page: Page): Promise<Saved['round']> {
 	const { round } = await saved(page);
@@ -134,4 +143,74 @@ test('a caught Fake Artist names the drawing aloud, then the word shows', async 
 	await expect(page.getByTestId('fake-artist-outcome')).toHaveText(
 		`${fake} was caught. The artists win.`
 	);
+});
+
+test('each player plays on their own device: the others watch the line, each points, the Fake Artist guesses', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const code = await hostRoom(page, 'A Fake Artist Goes to New York (Beta)', 'fake-artist');
+	const names = ['Alex', 'Bea', 'Cal'];
+	const phones = [page];
+	for (const name of names.slice(1))
+		phones.push(await phoneJoins(browser, testInfo, 'fake-artist', code, name));
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+
+	// Each sees their own card: two the word, one that they are the Fake Artist.
+	const cards: string[] = [];
+	for (const phone of phones) {
+		const hold = phone.getByTestId('word-game-card');
+		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
+		cards.push((await phone.getByTestId('word-game-secret').textContent())!);
+		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
+		await phone.getByRole('button', { name: 'Seen it' }).tap();
+	}
+	const fake = cards.findIndex((card) => card.includes('Fake Artist'));
+	expect(cards.filter((card) => card.includes('Your secret word'))).toHaveLength(2);
+
+	// Two laps: only whoever's turn it is can draw, and Done passes it on everywhere.
+	const turnOf = async () => {
+		await expect(async () => {
+			const mine = await Promise.all(
+				phones.map((p) => p.getByText('Your turn', { exact: true }).isVisible())
+			);
+			expect(mine.filter(Boolean)).toHaveLength(1);
+		}).toPass();
+		for (const [i, phone] of phones.entries())
+			if (await phone.getByText('Your turn', { exact: true }).isVisible()) return i;
+		return -1;
+	};
+	let last = -1;
+	for (let line = 0; line < 6; line++) {
+		await expect.poll(turnOf).not.toBe(last);
+		last = await turnOf();
+		const watcher = phones[(last + 1) % 3];
+		await expect(watcher.getByTestId('fake-artist-turn')).toHaveText(`${names[last]} is drawing`);
+		// The line shows on the others' devices while the finger is still down.
+		const before = await drawing(watcher);
+		await drawLine(phones[last], line, () => expect.poll(() => drawing(watcher)).not.toBe(before));
+		await phones[last].getByRole('button', { name: 'Done', exact: true }).tap();
+	}
+
+	// The two artists point at the Fake Artist, who names the drawing wrongly.
+	for (const [i, phone] of phones.entries()) {
+		await expect(phone.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'vote');
+		const target = names[i === fake ? (fake + 1) % 3 : fake];
+		await phone.getByRole('radiogroup').getByText(target, { exact: true }).tap();
+		await phone.getByTestId('vote').tap();
+	}
+	await phones[fake].getByTestId('fake-artist-my-guess').fill('Submarine sandwich');
+	await phones[fake].getByRole('button', { name: 'Guess', exact: true }).tap();
+	const artist = phones[(fake + 1) % 3];
+	await expect(artist.getByTestId('fake-artist-guess')).toContainText('said Submarine sandwich');
+	await expect(phones[fake].getByRole('button', { name: 'Wrong guess' })).toHaveCount(0);
+	await artist.getByRole('button', { name: 'Wrong guess' }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('fake-artist-outcome')).toHaveText(
+			`${names[fake]} was caught. The artists win.`
+		);
+	await page.getByRole('button', { name: 'Next round' }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'deal');
 });

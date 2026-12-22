@@ -37,6 +37,20 @@ export interface ChosenPlayers {
 	anyOther?: ValidReason;
 }
 
+/** What tells one row from every other, for a keyed list (`learnedRoleKey`). */
+export const chosenPlayersKey = (
+	picker: Pick<InfoPicker, 'seatId'>,
+	row: ChosenPlayersRow
+): string =>
+	JSON.stringify([
+		picker.seatId,
+		row.target,
+		row.seats,
+		row.registered ?? [],
+		row.reason,
+		row.exact ?? false
+	]);
+
 /** The seats carrying the picker's `each` reminder (the Steward's and Noble's Know). */
 function markedSeats(game: Game, picker: InfoPicker): SeatId[] {
 	const label = picker.reminders.each;
