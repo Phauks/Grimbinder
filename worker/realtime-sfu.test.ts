@@ -21,6 +21,18 @@ describe('SFU close result handling', () => {
 		});
 	});
 
+	it('treats an already-closed track as successful cleanup', async () => {
+		const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+			response([{ mid: 'a', errorCode: 'close_track_error' }, { mid: 'b' }])
+		);
+		const sfu = new Sfu('app', 'secret', fetcher);
+
+		await expect(sfu.close('session', ['a', 'b'])).resolves.toEqual({
+			closed: ['a', 'b'],
+			failed: []
+		});
+	});
+
 	it('treats a missing per-track result as a failure', async () => {
 		const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response([{ mid: 'a' }]));
 		const sfu = new Sfu('app', 'secret', fetcher);
