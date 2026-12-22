@@ -653,6 +653,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
 	#closeConnection(keep?: MediaStream): void {
 		this.#stopEncoderMonitoring();
+		this.#encoderProfileReduced = false;
 		this.#pc?.close();
 		this.#pc = undefined;
 		if (!keep) {
@@ -670,7 +671,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
 		this.#encoderStatsTimer = undefined;
 		this.#cpuLimitedSamples = 0;
-		this.#encoderProfileReduced = false;
 	}
 
 	#startEncoderMonitoring(pc: RTCPeerConnection): void {
