@@ -1,11 +1,11 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import { signInWithCode } from './sign-in.ts';
+import { newUsername, signInWithCode } from './sign-in.ts';
 
-/** Signs in with a code, as the local server shows it on screen. */
-export async function signIn(page: Page, email: string) {
+/** Signs in with a code, as the local server shows it on screen; a new account is called `username`. */
+export async function signIn(page: Page, email: string, username = newUsername()) {
 	await page.goto('/account');
 	// A local server reused between runs already has the admin accounts.
-	await signInWithCode(page, email);
+	await signInWithCode(page, email, page, username);
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 }
 

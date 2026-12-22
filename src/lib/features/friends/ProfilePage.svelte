@@ -11,6 +11,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { fetchJson } from '#lib/ui/fetch.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
+	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
 	import FriendRows from './FriendRows.svelte';
 	import { scriptOpenHref } from './friend-links.ts';
 	import {
@@ -31,6 +32,8 @@
 	/** Why the profile can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	let adding = $state(false);
+	let asked = $state<Asked | undefined>();
+	let asking = $state(false);
 
 	onMount(() => {
 		void friends.load();
@@ -57,6 +60,13 @@
 				(other) => other.username?.toLowerCase() === key
 			)
 	);
+	/** The account behind the profile, when it is a friend or a request waits between you. */
+	const met = $derived(
+		friends.data &&
+			[...friends.data.friends, ...friends.data.incoming, ...friends.data.outgoing].find(
+				(other) => other.username?.toLowerCase() === key
+			)
+	);
 </script>
 
 {#snippet scriptLabel(script: PublishedScript)}{script.name}{/snippet}
@@ -65,7 +75,32 @@
 	<Button variant="accent" href={scriptOpenHref(script.hash)}>{t('friends.scripts.open')}</Button>
 {/snippet}
 
-<Page title={profile?.username ?? username}>
+<Page
+	title={profile?.username ?? username}
+	more={[
+		{
+			value: 'block',
+			label: t('friends.block'),
+			disabled: !met,
+			onSelect: () => {
+				if (!met) return;
+				asked = { action: 'block', other: met };
+				asking = true;
+			}
+		},
+		// A username or script that breaks the Terms (Trevor, 2026-12-22).
+		{
+			value: 'report',
+			label: t('reports.content'),
+			disabled: !profile || own,
+			onSelect: () =>
+				reportDialog.show({
+					kind: 'removal',
+					title: t('reports.about.profile', { name: profile?.username ?? username })
+				})
+		}
+	]}
+>
 	<!-- Always there, so the page doesn't move when the count arrives (plan F11). -->
 	{#snippet subtitle()}<span data-testid="profile-games"
 			>{profile?.games === undefined
@@ -74,17 +109,6 @@
 		>{/snippet}
 	{#snippet lead()}<span class="icon"><ProfileIcon icon={profile?.icon} /></span>{/snippet}
 	{#snippet actions()}
-		<!-- A username or script that breaks the Terms (Trevor, 2026-12-22). -->
-		<IconButton
-			icon="report"
-			label={t('reports.content')}
-			disabled={!profile || own}
-			onclick={() =>
-				reportDialog.show({
-					kind: 'removal',
-					title: t('reports.about.profile', { name: profile?.username ?? username })
-				})}
-		/>
 		{#if account.status === 'signed-in'}
 			<!-- Kept in place, disabled, for yourself and friends, so nothing moves once they load. -->
 			<IconButton
@@ -113,6 +137,7 @@
 </Page>
 
 <AddFriendDialog bind:open={adding} initial={profile?.username ?? username} />
+<FriendConfirm {asked} bind:open={asking} />
 
 <style>
 	.icon {

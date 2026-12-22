@@ -125,6 +125,45 @@ describe('signing in with a code', () => {
 	});
 });
 
+describe('the username a new account asks for', () => {
+	const ask = (email: string, username: string) =>
+		new Device().post('/api/auth/start', { email, username });
+	const codeOf = async (answer: Response) =>
+		((await answer.json()) as { preview: { code: string } }).preview.code;
+	const nameAfter = async (email: string, code: string) => {
+		const answer = await verify(new Device(), email, code);
+		return ((await answer.json()) as { user: { username: string | null } }).user.username;
+	};
+
+	it('is the account’s once its code is used', async () => {
+		const code = await codeOf(await ask('dana@example.com', 'Dana'));
+		expect(await nameAfter('dana@example.com', code)).toBe('Dana');
+		// Taken from then on, whatever its capitals, and said before a code is sent.
+		const refused = await ask('other-dana@example.com', 'dANA');
+		expect(refused.status).toBe(409);
+		expect(await refused.json()).toEqual({ error: 'That username is taken.' });
+	});
+
+	it('must be a username', async () => {
+		expect((await ask('rude@example.com', 'a b')).status).toBe(400);
+	});
+
+	it('goes to the first to finish, and the other account starts without one', async () => {
+		const first = await codeOf(await ask('race-1@example.com', 'Racer'));
+		const second = await codeOf(await ask('race-2@example.com', 'racer'));
+		expect(await nameAfter('race-2@example.com', second)).toBe('racer');
+		expect(await nameAfter('race-1@example.com', first)).toBeNull();
+	});
+
+	it('is only for the code it was asked with, and never renames an account', async () => {
+		await ask('twice@example.com', 'Forgotten');
+		const plain = await new Device().askCode('twice@example.com');
+		expect(await nameAfter('twice@example.com', plain)).toBeNull();
+		const later = await codeOf(await ask('twice@example.com', 'Renamed'));
+		expect(await nameAfter('twice@example.com', later)).toBeNull();
+	});
+});
+
 describe('the session cookie', () => {
 	it("can't be read by pages or sent over plain HTTP or to other paths", async () => {
 		const device = new Device();
