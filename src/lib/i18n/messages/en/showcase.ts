@@ -37,6 +37,12 @@ export const showcase = {
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+	'showcase.captions': 'Captions in calls',
+	'showcase.captionsLine':
+		'Read what people say in the call as text, in Voice and video. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.signing': 'Signing in calls',
+	'showcase.signingLine':
+		'Turn on I sign in Voice and video, and your camera stays smooth while your microphone is quiet.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',

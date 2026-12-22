@@ -32,6 +32,7 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
@@ -227,6 +228,7 @@
 	</div>
 {/snippet}
 
+{#snippet captions()}{#if call}<CaptionsStrip {call} />{/if}{/snippet}
 {#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
 <main class="screen" data-testid={testid} data-phase={phase}>
@@ -240,6 +242,7 @@
 		overTop="var(--board-toolbar-height)"
 		scroll
 		{pane}
+		foot={gameCall?.captioned ? captions : undefined}
 		barMiddle={call?.reachable ? callButtons : undefined}
 		testid="{testid}-screen"
 	>
