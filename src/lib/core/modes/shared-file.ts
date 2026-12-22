@@ -18,6 +18,7 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
+import { readGameContents, typeIdsOf } from './game-contents.ts';
 import { readGameModeFile, readSpecialRuleFile, upgradeFile } from './kept-files.ts';
 
 /** Every kind of file people share, as the Workshop and the Library name them. */
@@ -76,6 +77,10 @@ export function checkSharedFile(
 				return failed('(file): a game has an id and its game parts');
 			const issues = new Issues();
 			readGameParts(up.file.game, 'game', issues, false);
+			// What it holds: characters as a script writes them, scripts by id, cards as words.
+			readGameContents(up.file, typeIdsOf(up.file.game.types), (path, message) =>
+				issues.add(path, message)
+			);
 			return issues.list.length ? { ok: false, issues: [...issues.list] } : up;
 		}
 		case 'script': {

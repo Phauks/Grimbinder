@@ -33,6 +33,7 @@
 	import { MAX_CARD_TEXT } from '#lib/core/data/info-token-cards.ts';
 	import type { CustomInfoToken } from './custom-tokens.ts';
 	import { customInfoTokens } from './custom-tokens.svelte.ts';
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import { infoTokenSets } from './info-token-sets.svelte.ts';
 	import InfoTokenText from './InfoTokenText.svelte';
 	import CustomTokenEditor from './CustomTokenEditor.svelte';
@@ -109,10 +110,14 @@
 			.inPlay(game)
 			.flatMap((set) => set.cards.map((card): SetCard => ({ ...card, id: `${set.id}:${card.id}` })))
 	);
+	/** The cards a game of one's own holds in its file (M136), while that game is the one open. */
+	const gameCards = $derived(gameRuleset().id === game ? (gameRuleset().infoTokens ?? []) : []);
+	/** Every card someone made that comes with the game: its own, then its sets'. */
+	const madeCards = $derived([...gameCards, ...setCards]);
 	// A card that belongs to characters sits under Character-Specific instead.
 	const shared = $derived([
 		...builtIn.filter((token) => !token.characterId),
-		...setCards.filter((card) => !card.characterIds?.length)
+		...madeCards.filter((card) => !card.characterIds?.length)
 	]);
 	// Questions, Actions and Info, by what each card does (Trevor, 2026-12-16).
 	const groups = $derived(
@@ -214,7 +219,7 @@
 	);
 	/** Set cards of characters, while one of them is in play, as the Storyteller's own are. */
 	const tiedSetCards = $derived(
-		setCards.filter(
+		madeCards.filter(
 			(card) =>
 				card.characterIds?.length &&
 				(!activeCharacters || card.characterIds.some((id) => activeCharacters.has(id)))
