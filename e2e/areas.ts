@@ -167,6 +167,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
 			'offline-share.e2e.ts',
+			'payments.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'player-status.e2e.ts',
