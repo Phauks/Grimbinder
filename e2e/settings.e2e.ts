@@ -108,6 +108,66 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	);
 });
 
+test('one Font sets the whole app, and stays when picked on purpose', async ({ page }) => {
+	await page.goto('/');
+	const dialog = await openSettings(page, 'Text');
+	const font = dialog.getByRole('combobox', { name: 'Font', exact: true });
+	const pickFont = async (name: RegExp) => {
+		await font.tap();
+		await page.getByRole('option', { name }).tap();
+		await expect(page.getByRole('listbox')).toBeHidden();
+	};
+	await pickFont(/^Andika/);
+	for (const role of ['heading', 'character', 'reminder', 'ability', 'player', 'control', 'body']) {
+		expect(await rootStyle(page, `--font-${role}`)).toContain('Andika');
+	}
+	// One part changed: Font says so, and the other parts keep theirs.
+	await chooseFont(page, 'Headings', /^Creepster/);
+	await expect(font).toContainText('Different for each part');
+	expect(await rootStyle(page, '--font-body')).toContain('Andika');
+
+	const saved = () =>
+		page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:preferences:v1')!).fonts);
+	await pickFont(/^Atkinson Hyperlegible Next/);
+	expect((await saved()).body).toBe('atkinson-hyperlegible-next');
+	await pickFont(/^Theme's font/);
+	expect(await saved()).toEqual({});
+	await expect(font).toContainText('Atkinson Hyperlegible Next');
+});
+
+test('letter spacing, line spacing and bolder text change the text and stay after a reload', async ({
+	page
+}) => {
+	await page.goto('/');
+	const dialog = await openSettings(page, 'Text');
+	const hint = dialog.getByText('Changes the size of text only', { exact: false });
+	const look = () =>
+		hint.evaluate((el) => {
+			const { letterSpacing, lineHeight, fontSize, fontWeight } = getComputedStyle(el);
+			const size = parseFloat(fontSize);
+			return {
+				letters: Math.round((parseFloat(letterSpacing) / size || 0) * 100) / 100,
+				line: Math.round((parseFloat(lineHeight) / size) * 100) / 100,
+				weight: fontWeight
+			};
+		});
+	const plain = await look();
+	expect(plain).toMatchObject({ letters: 0, weight: '400' });
+	const letters = dialog.getByRole('slider', { name: 'Letter spacing' });
+	await letters.fill('0.12');
+	await expect(letters).toHaveAttribute('aria-valuetext', '+12%');
+	await slide(page, 'Line spacing', 1.5);
+	await dialog.getByText('Bolder text', { exact: true }).tap();
+	await expect.poll(look).toEqual({
+		letters: 0.12,
+		line: Math.round(plain.line * 1.5 * 100) / 100,
+		weight: '600'
+	});
+	await page.reload();
+	await openSettings(page, 'Text');
+	expect((await look()).letters).toBe(0.12);
+});
+
 test("a game's settings are a list of switches, saved on the device", async ({ page }) => {
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Blood on the Clocktower');
@@ -471,17 +531,17 @@ test('each settings section opens at its top, wherever the last one was scrolled
 	expect(await content.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
-// Trevor (2026-10-18): each font sits beside its own sample, so the font list is no longer
+// Trevor (2026-10-18): each font sits beside its own sample, so nothing above the font list is
 // pinned; the section's name row still stays at the top while the section scrolls.
 test('the font list scrolls with the Text section, under its sticky name row', async ({ page }) => {
 	await page.setViewportSize({ width: page.viewportSize()!.width, height: 480 });
 	await page.goto('/');
 	const dialog = await openSettings(page, 'Text');
-	const fonts = dialog.getByTestId('font-preview');
+	const first = dialog.getByRole('combobox', { name: 'Font', exact: true });
 	const content = dialog.locator('section.content');
 	await content.evaluate((el) => el.scrollTo(0, el.scrollHeight));
 	expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-	await expect(fonts.locator('.line').first()).not.toBeInViewport();
+	await expect(first).not.toBeInViewport();
 	const heading = dialog.getByRole('heading', { name: 'Text', exact: true, level: 2 });
 	await expect(heading).toBeInViewport();
 	const row = (await heading.locator('..').boundingBox())!;

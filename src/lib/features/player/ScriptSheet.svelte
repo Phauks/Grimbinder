@@ -281,7 +281,7 @@
 		margin: 0;
 		padding-left: var(--space-1);
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}
@@ -289,7 +289,7 @@
 		margin: 0;
 		padding-left: var(--space-1);
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 	/* A rule has no badge: its name at the badge's height keeps the rows even. */
 	.rule-name {
@@ -341,7 +341,7 @@
 	[data-density='compact'] .ability,
 	[data-density='compact'] :global(.jinx-note .jinx-text) {
 		font-size: 0.9rem;
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--line-spacing));
 		padding-left: 0;
 	}
 	/* Super-compact: smaller text, tighter rows, so a long script fits a phone or a page. */

@@ -589,9 +589,9 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 // 2026-10-17: Fall of Rome's Spartacus read as "spartacusfallofrome").
 test('the day view names a homebrew character by its script name', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
 			{ id: '_meta', name: 'Homebrew Day' },
 			{
@@ -1436,10 +1436,10 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
 					{ id: '_meta', name: 'Ferry Crossing' },

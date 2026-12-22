@@ -45,6 +45,9 @@ describe('parsePreferences', () => {
 			themeId: 'grimoire',
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
 			textScale: 1.25,
+			letterSpacing: 0.06,
+			lineSpacing: 1.3,
+			boldText: true,
 			iconScale: 1.5,
 			characterIconScale: 0.8,
 			textAlign: 'justify',
@@ -209,6 +212,26 @@ describe('size sliders', () => {
 	});
 });
 
+describe('spacing and bolder text', () => {
+	it('keeps to the sliders, up to the WCAG 1.4.12 values', () => {
+		const read = (input: object) => {
+			const { letterSpacing, lineSpacing, boldText } = parsePreferences(input);
+			return { letterSpacing, lineSpacing, boldText };
+		};
+		expect(read({})).toEqual({ letterSpacing: 0, lineSpacing: 1, boldText: false });
+		expect(read({ letterSpacing: 0.12, lineSpacing: 1.5, boldText: true })).toEqual({
+			letterSpacing: 0.12,
+			lineSpacing: 1.5,
+			boldText: true
+		});
+		expect(read({ letterSpacing: 3, lineSpacing: 0.2, boldText: 'yes' })).toEqual({
+			letterSpacing: 0.12,
+			lineSpacing: 1,
+			boldText: false
+		});
+	});
+});
+
 describe('font roles in saved preferences', () => {
 	it('reads only the per-role fonts', () => {
 		expect(
@@ -223,6 +246,11 @@ describe('font roles in saved preferences', () => {
 				fonts: { ability: 'cinzel', body: 'comic-sans', nope: 'inter', player: 'cinzel' }
 			}).fonts
 		).toEqual({ player: 'cinzel' });
+	});
+
+	it("keeps a pick of the theme's own font, so nothing else replaces it", () => {
+		const { body } = grimoire.fonts;
+		expect(parsePreferences({ fonts: { body } }).fonts).toEqual({ body });
 	});
 
 	it('survives a save and reload', () => {

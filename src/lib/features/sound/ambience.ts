@@ -1,12 +1,8 @@
-import {
-	ambienceMix,
-	ambienceUrl,
-	loopOffset,
-	type AmbienceMix
-} from '#lib/core/sound/ambience.ts';
+import { ambienceMix, ambienceUrl, loopOffset } from '#lib/core/sound/ambience.ts';
 import { keepOffline } from '#lib/features/offline/keep-offline.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { recording } from './recording.ts';
+import { soundPacks } from './sound-packs.svelte.ts';
 import { audio, claimSpeaker, unlockOnFirstTap } from './sound.ts';
 
 /**
@@ -27,9 +23,10 @@ interface Playing {
 	source?: AudioBufferSourceNode;
 }
 
-/** A recording, decoded once per page; undefined when it can't be fetched or decoded. */
-function buffer(ctx: AudioContext, mix: AmbienceMix): Promise<AudioBuffer | undefined> {
-	return recording(ctx, ambienceUrl(mix));
+/** Where a scene's sound is: a recording's file, or a sound pack's music while it is here. */
+function urlOf(id: string): string | undefined {
+	const mix = ambienceMix(id);
+	return mix ? ambienceUrl(mix) : soundPacks.sound(id)?.sound.audio;
 }
 
 /** The level day and night sound previews at, under the device's volume. */
@@ -71,40 +68,39 @@ class Ambience {
 	 */
 	follow(cue: AmbienceCue | undefined): void {
 		this.#cue = cue;
-		const mix = cue && ambienceMix(cue.id);
+		const url = cue && urlOf(cue.id);
 		const level = this.#paused || !cue ? 0 : cue.level * preferences.current.soundVolume;
-		if (this.#playing && this.#playing.id !== mix?.id) this.#fadeOut(this.#playing);
-		if (!mix) return;
+		if (this.#playing && this.#playing.id !== cue?.id) this.#fadeOut(this.#playing);
+		if (!cue || !url) return;
 		const ctx = audio();
 		if (!ctx) return;
 		// A phone or the town may get it before any tap, as after a reload.
 		if (ctx.state === 'suspended') unlockOnFirstTap();
-		this.#keepOffline(mix);
+		this.#keepOffline(url);
 		if (!this.#bus) {
 			this.#bus = ctx.createGain();
 			this.#bus.connect(ctx.destination);
 		}
 		this.#bus.gain.setTargetAtTime(level, ctx.currentTime, 0.1);
-		if (this.#playing?.id !== mix.id) this.#start(ctx, this.#bus, mix);
+		if (this.#playing?.id !== cue.id) this.#start(ctx, this.#bus, cue.id, url);
 	}
 
 	/** Stores the recording, so it plays again later on with no signal. */
-	#keepOffline(mix: AmbienceMix): void {
-		const url = ambienceUrl(mix);
-		if (this.#kept.has(url)) return;
+	#keepOffline(url: string): void {
+		if (this.#kept.has(url) || url.startsWith('data:')) return;
 		this.#kept.add(url);
 		keepOffline([url]);
 	}
 
-	#start(ctx: AudioContext, bus: GainNode, mix: AmbienceMix): void {
+	#start(ctx: AudioContext, bus: GainNode, id: string, url: string): void {
 		claimSpeaker();
 		const gain = ctx.createGain();
 		gain.connect(bus);
-		const playing: Playing = { id: mix.id, gain };
+		const playing: Playing = { id, gain };
 		this.#playing = playing;
 		gain.gain.setValueAtTime(0, ctx.currentTime);
 		gain.gain.linearRampToValueAtTime(1, ctx.currentTime + FADE);
-		void buffer(ctx, mix).then((data) => {
+		void recording(ctx, url).then((data) => {
 			if (!data || this.#playing !== playing) return;
 			const source = ctx.createBufferSource();
 			source.buffer = data;
@@ -140,12 +136,12 @@ let preview: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
  */
 export async function previewAmbience(id: string): Promise<void> {
 	stopPreview();
-	const mix = ambienceMix(id);
+	const url = urlOf(id);
 	const ctx = audio();
-	if (!mix || !ctx) return;
+	if (!url || !ctx) return;
 	claimSpeaker();
 	if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
-	const data = await buffer(ctx, mix);
+	const data = await recording(ctx, url);
 	if (!data) return;
 	stopPreview();
 	const source = ctx.createBufferSource();

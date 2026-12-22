@@ -25,3 +25,15 @@ export function startDay(game: Game, at: number): Game {
 		pastDays: [...game.pastDays, { ...ended, closedAt: at }]
 	};
 }
+
+/**
+ * Back to when `days` days had begun, the players and reminders as they are now: that day's log
+ * is today's again, and the logs after it go.
+ */
+export function reopenDay(game: Game, days: number): Game {
+	const log = game.pastDays[days];
+	if (!log) return game;
+	const today = { ...log };
+	delete today.closedAt;
+	return { ...game, today, pastDays: game.pastDays.slice(0, days) };
+}

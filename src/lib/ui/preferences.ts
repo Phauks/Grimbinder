@@ -50,9 +50,18 @@ export interface Preferences {
 	themeId: string;
 	/** Theme colours the user changed one by one; the rest come from the theme. */
 	colors: CustomColors;
-	/** The user's font for each role; a missing role uses the theme's font. */
+	/**
+	 * The user's font for each role; a missing role uses the theme's font. A font picked on
+	 * purpose is kept even when it is the theme's own, so nothing else can replace it.
+	 */
 	fonts: Partial<Record<FontRole, FontId>>;
 	textScale: TextScale;
+	/** Extra room between letters, in em; words get a little more (WCAG 1.4.12's ratio). */
+	letterSpacing: number;
+	/** Multiplies the height of every line of running text. */
+	lineSpacing: number;
+	/** Running text in a heavier weight, and names and titles where their font has one. */
+	boldText: boolean;
 	/** Multiplies the size of interface icons; independent of text size. */
 	iconScale: IconScale;
 	/** Multiplies the size of character art in badges and lists (Trevor, 2026-10-16), not tokens. */
@@ -325,6 +334,12 @@ export interface ScaleRange {
 
 /** Text size: 75% to 150% in 5% steps; 150% is the largest the layouts are tested at. */
 export const TEXT_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
+/**
+ * Letter and line spacing go up to WCAG 1.4.12's values: 0.12em between letters, and lines
+ * 1.5 times the text's size or more (w3.org/WAI/WCAG22/Understanding/text-spacing).
+ */
+export const LETTER_SPACING: ScaleRange = { min: 0, max: 0.12, step: 0.02 };
+export const LINE_SPACING: ScaleRange = { min: 1, max: 1.5, step: 0.1 };
 /** Icon size, same range as text. */
 export const ICON_SCALE: ScaleRange = { min: 0.75, max: 1.5, step: 0.05 };
 /** Sound volume: silent to full in 5% steps (plan U1). */
@@ -354,6 +369,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	colors: {},
 	fonts: {},
 	textScale: 1,
+	letterSpacing: 0,
+	lineSpacing: 1,
+	boldText: false,
 	iconScale: 1,
 	characterIconScale: 1,
 	textAlign: 'left',
@@ -418,6 +436,13 @@ export function parsePreferences(raw: unknown): Preferences {
 		colors: parseColors(input.colors),
 		fonts: parseFonts(input),
 		textScale: parseScale(input.textScale, TEXT_SCALE, DEFAULT_PREFERENCES.textScale),
+		letterSpacing: parseScale(
+			input.letterSpacing,
+			LETTER_SPACING,
+			DEFAULT_PREFERENCES.letterSpacing
+		),
+		lineSpacing: parseScale(input.lineSpacing, LINE_SPACING, DEFAULT_PREFERENCES.lineSpacing),
+		boldText: input.boldText === true,
 		iconScale,
 		characterIconScale: parseScale(
 			input.characterIconScale,

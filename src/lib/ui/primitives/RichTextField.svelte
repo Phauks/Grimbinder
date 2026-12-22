@@ -611,7 +611,7 @@
 		/* iOS zooms into fields under 16px. */
 		font-size: max(1rem, 16px); /* px-ok: iOS zooms into fields under 16px */
 		/* A textarea's own line height, so a note is no taller than it was. */
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}
@@ -619,7 +619,7 @@
 	.display .field {
 		font-family: var(--font-heading);
 		font-size: 1.1rem;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.field:focus-visible {
 		outline: 2px solid var(--focus);

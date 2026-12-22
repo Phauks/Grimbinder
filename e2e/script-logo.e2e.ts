@@ -124,10 +124,10 @@ test("without a logo, the board shows the script's name in its place", async ({ 
 	// the script in the background with appropriate font".
 	const name = 'The Exceptionally Long Night Of The Whispering Lanterns';
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
@@ -188,10 +188,10 @@ test('a script that hides its title still shows its name on the grim cover when 
 	const name = 'Lanterns Unlit';
 	await page.route(LOGO, (route) => route.abort());
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(
 			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
 		);
@@ -216,10 +216,10 @@ test('a script that hides its title shows only its logo on the grim cover', asyn
 		route.fulfill({ status: 200, contentType: 'image/png', body: PNG })
 	);
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(
 			JSON.stringify([{ id: '_meta', name, hideTitle: true, logo: LOGO }, 'chef', 'saint', 'imp'])
 		);
