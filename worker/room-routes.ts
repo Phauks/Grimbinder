@@ -10,6 +10,7 @@ import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts
 import type { AccountEnv } from './account/objects.ts';
 import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room.ts';
+import { allowed, type LimitsEnv } from './rate-limits.ts';
 
 const clientAddress = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'local';
 
@@ -23,13 +24,13 @@ const clientAddress = (request: Request) => request.headers.get('CF-Connecting-I
  */
 export async function handleRoom(
 	request: Request,
-	env: RoomEnv & AccountEnv,
+	env: RoomEnv & AccountEnv & LimitsEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	if (url.pathname === '/api/rooms') {
 		if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-		const limit = await env.ROOM_CREATES.limit({ key: clientAddress(request) });
-		if (!limit.success) return new Response('Too many rooms', { status: 429 });
+		if (!(await allowed(env, env.ROOM_CREATES, clientAddress(request))))
+			return new Response('Too many rooms', { status: 429 });
 		const body = (await request.json().catch(() => null)) as { hostKeyHash?: unknown } | null;
 		const hash = body?.hostKeyHash;
 		if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) {
@@ -55,9 +56,11 @@ export async function handleRoom(
 		const code = normaliseRoomCode(image.code);
 		if (!code) return new Response('Invalid room code', { status: 400 });
 		// Uploads count as opening rooms; loading needs the picture's hash, which can't be guessed.
-		if (request.method === 'PUT') {
-			const limit = await env.ROOM_CREATES.limit({ key: clientAddress(request) });
-			if (!limit.success) return new Response('Too many pictures', { status: 429 });
+		if (
+			request.method === 'PUT' &&
+			!(await allowed(env, env.ROOM_CREATES, clientAddress(request)))
+		) {
+			return new Response('Too many pictures', { status: 429 });
 		}
 		return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(request);
 	}
@@ -67,7 +70,7 @@ export async function handleRoom(
 	if (!code) return new Response('Invalid room code', { status: 400 });
 	if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
 	// Limits guessing codes: a room shows only names and seats, but strangers shouldn't browse.
-	const limit = await env.ROOM_JOINS.limit({ key: clientAddress(request) });
-	if (!limit.success) return new Response('Too many tries', { status: 429 });
+	if (!(await allowed(env, env.ROOM_JOINS, clientAddress(request))))
+		return new Response('Too many tries', { status: 429 });
 	return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(await withAccount(request, env));
 }

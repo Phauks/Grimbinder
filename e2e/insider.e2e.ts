@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addPlayers, createGame, pickOption } from './new-game.ts';
+import { addPlayers, createGame } from './new-game.ts';
 
 /**
  * Insider (Trevor, 2026-12-17, the fourth of the secret word family), on one phone passed round
@@ -8,6 +8,8 @@ import { addPlayers, createGame, pickOption } from './new-game.ts';
  * word the phone records the vote on them, then who the table points at.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
+
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
 
 interface Saved {
 	round: { master: number; insider: number; word: string };
@@ -51,13 +53,15 @@ test('a Common finds the word, is cleared, and the table points at the Insider',
 	await expect(page.getByTestId('insider-clock')).toHaveText('5:00');
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
 	const finder = PLAYERS.find((_, seat) => seat !== round.master && seat !== round.insider)!;
-	await pickOption(page, page.getByTestId('insider-finder'), finder);
+	await expect(seat(page, round.master)).toBeDisabled();
+	await seat(page, PLAYERS.indexOf(finder)).tap();
 	await page.getByRole('button', { name: 'Found it' }).tap();
 	await expect(page.getByText(`${finder} found the word.`, { exact: false })).toBeVisible();
 	await page.getByRole('button', { name: 'No', exact: true }).tap();
 	await expect(page.getByText(`On a tie, ${finder} decides.`)).toBeVisible();
 	const insider = PLAYERS[round.insider];
-	await page.getByRole('radiogroup').getByText(insider, { exact: true }).tap();
+	await expect(seat(page, PLAYERS.indexOf(finder))).toBeDisabled();
+	await seat(page, round.insider).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('insider-outcome')).toHaveText(
 		`${insider} was the Insider, and was caught.`
