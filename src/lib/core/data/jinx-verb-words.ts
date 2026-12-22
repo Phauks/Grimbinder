@@ -26,11 +26,14 @@ export const VERB_WORDS: {
 		fields: {
 			instead: {
 				label: 'Instead',
-				names: { 'a-minion': 'A Minion holds it', becomes: 'A player becomes it' }
+				names: { 'a-minion': '{minion_A} holds it', becomes: 'A player becomes it' }
 			},
 			type: { label: 'Or a character of type' },
 			upTo: { label: 'Up to this many players' },
-			where: { label: 'Only', names: { 'demon-good-neighbour': 'A good neighbour of the Demon' } }
+			where: {
+				label: 'Only',
+				names: { 'demon-good-neighbour': 'A good neighbour of the {demon_one}' }
+			}
 		}
 	},
 	noTurnGood: { label: 'Can’t turn good', about: 'A player it gives the partner to stays evil.' },
@@ -51,7 +54,10 @@ export const VERB_WORDS: {
 			},
 			via: {
 				label: 'For',
-				names: { changesCharacter: 'Changing a character', carrierIsDemon: 'Who carries the Demon' }
+				names: {
+					changesCharacter: 'Changing a character',
+					carrierIsDemon: 'Who carries the {demon_one}'
+				}
 			},
 			creating: { label: 'Only when making', names: { partner: 'The partner' } }
 		}
@@ -73,7 +79,7 @@ export const VERB_WORDS: {
 	},
 	carriedBy: {
 		label: 'Carried only by',
-		about: 'Who may carry its Demon reminder.',
+		about: 'Who may carry its {demon_one} reminder.',
 		fields: {
 			type: { label: 'A player of type' },
 			marked: { label: 'Or the player with the partner’s' }
@@ -108,7 +114,7 @@ export const VERB_WORDS: {
 					chosen: 'The partner chose its player'
 				}
 			},
-			killer: { label: 'Or no kill by', names: { demon: 'Any Demon' } },
+			killer: { label: 'Or no kill by', names: { demon: 'Any {demon_one}' } },
 			token: { label: 'Partner’s reminder' }
 		}
 	},
@@ -118,7 +124,7 @@ export const VERB_WORDS: {
 			from: {
 				label: 'Against',
 				names: {
-					demon: 'The Demon’s kill',
+					demon: 'The {demon_one}’s kill',
 					any: 'Any death',
 					execution: 'Only an execution',
 					'not-execution': 'Any death but an execution',
@@ -157,7 +163,7 @@ export const VERB_WORDS: {
 			winner: { label: 'Winning team' },
 			end: {
 				label: 'Partner’s game end',
-				names: { 'dead-without-demon': 'No Demon and its players dead' }
+				names: { 'dead-without-demon': 'No {demon_one} and its players dead' }
 			},
 			chooser: { label: 'Chosen by', names: { self: 'This character', partner: 'The partner' } },
 			token: { label: 'Partner’s reminder' },
@@ -268,7 +274,7 @@ export const VERB_WORDS: {
 			}
 		}
 	},
-	notSecondDemon: { label: 'Never a second Demon' },
+	notSecondDemon: { label: 'Never a second {demon_one}' },
 	keepsAbility: {
 		label: 'Keeps the ability',
 		fields: { afterDeath: { label: 'Even after that player dies' } }
@@ -293,7 +299,7 @@ export const VERB_WORDS: {
 				label: 'When',
 				names: {
 					'self-caused': 'Caused by the partner itself',
-					'unlike-demon': 'Not chosen like a Demon'
+					'unlike-demon': 'Not chosen like {demon_a}'
 				}
 			}
 		}

@@ -33,9 +33,9 @@ export type NamedStep = Pick<
 >;
 
 export function stepName(step: NamedStep): string {
-	// A game's own team info step carries its name (team-info.ts).
+	// A team info step carries its name in the game's words (team-info.ts).
 	if (step.kind === 'marker')
-		return isNightMarker(step.id) ? MARKER_TEXT[step.id].name : (step.title ?? step.id);
+		return step.title ?? (isNightMarker(step.id) ? MARKER_TEXT[step.id].name : step.id);
 	// A second wake for a player who acts twice (`withActsTwiceSteps`) says "again".
 	const again = step.again ? ' again' : '';
 	// A step the pretend evil team acts out says so (Trevor, 2026-11-02: "Fake").

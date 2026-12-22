@@ -10,8 +10,9 @@ export type PhaseRuns = (typeof PHASE_RUNS)[number];
  * "Allow setting specific names to a first night (Night 0, Prologue, etc.) or other nights", and
  * picked "A list of named phases": each round is the game's own phases in order, each run like a
  * night or like a day). The engine plays one phase run as a night and one run as a day each
- * round, either first, for now (`checkGame`): a game whose rounds open with a day starts on Day 1,
- * and each night shares the number of the day before it. A game that leaves it out plays as Blood
+ * round, either first, or one run as a day alone (`checkGame`): a game whose rounds open with a day
+ * starts on Day 1, and each night shares the number of the day before it. With no night there is no
+ * night order, and ending a round starts the next (Trevor, 2026-12-22). A game that leaves it out plays as Blood
  * on the Clocktower: Night 1, Day 1, Night 2, and its night order headed First night and Other
  * nights.
  */

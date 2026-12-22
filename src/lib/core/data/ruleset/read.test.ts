@@ -54,8 +54,9 @@ describe('reading a game file', () => {
 		});
 		expect(problems({ ...werewolf, rounds: phases('night', 'day') })).toEqual([]);
 		expect(problems({ ...werewolf, rounds: phases('day', 'night') })).toEqual([]);
-		const wrong = 'rounds.phases: must be one phase run as a night and one run as a day, for now';
-		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([wrong]);
+		expect(problems({ ...werewolf, rounds: phases('day') })).toEqual([]);
+		const wrong = 'rounds.phases: must be one phase run as a day, with one run as a night or none';
+		expect(problems({ ...werewolf, rounds: phases('night') })).toEqual([wrong]);
 		expect(problems({ ...werewolf, rounds: phases('night', 'night') })).toEqual([wrong]);
 	});
 
@@ -77,8 +78,12 @@ describe('reading a game file', () => {
 		expect(plain.ruleset.communication).toEqual({
 			day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
+			talksDay: 'shown',
+			talksNight: 'off',
 			chatOnMove: 'forget',
 			spectatorChat: true,
+			spectatorVoice: false,
+			spectatorVideo: false,
 			storyteller: { inPerson: 'one-way', online: 'two-way' }
 		});
 		const quiet = {
@@ -86,6 +91,8 @@ describe('reading a game file', () => {
 			night: { voice: 'off', video: 'off', chat: 'off', private: 'none' },
 			chatOnMove: 'keep',
 			spectatorChat: false,
+			spectatorVoice: true,
+			spectatorVideo: false,
 			storyteller: { inPerson: 'two-way', online: 'two-way' }
 		};
 		const read = readGame({ ...werewolf, communication: quiet });

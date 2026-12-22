@@ -1,4 +1,4 @@
-import { FIXED_COLORS, TEAM_TEXT } from '../team-colors.ts';
+import { FIXED_COLORS, TEAM_TEXT } from '#lib/core/themes/team-colors.ts';
 import type { Theme } from '../types.ts';
 
 /**

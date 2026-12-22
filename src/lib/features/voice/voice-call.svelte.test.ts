@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FULL_OFFER, type VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import type { ModerationServerMessage } from '#lib/core/sync/room-voice-moderation.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 
 /** Every camera track opened, to see which are still on. */
 let cameras: MediaStreamTrack[] = [];
 let call: VoiceCall;
 let sent: { type: string }[] = [];
-let say: (message: VoiceServerMessage) => void;
+let say: (message: VoiceServerMessage | ModerationServerMessage) => void;
 
 beforeEach(() => {
 	cameras = [];
@@ -78,6 +79,41 @@ describe('the camera at the month’s data limit', () => {
 		expect(cameras).toHaveLength(0);
 		say({ type: 'voice-cameras-on' });
 		await expect.poll(live).toBe(1);
+	});
+});
+
+describe('the microphone while others are muted for a nomination', () => {
+	const quiet = (on: boolean, more = {}) =>
+		say({ type: 'voice-moderation', view: on ? { heard: [], quiet: true, ...more } : more });
+
+	it('goes off, stays off, and comes back when the nomination is over', async () => {
+		await call.join({ mic: true, camera: false });
+		quiet(true);
+		expect(call.muted.audio).toBe(true);
+		expect(call.canTalk).toBe(false);
+		call.mute('audio', false);
+		expect(call.muted.audio).toBe(true);
+		quiet(false);
+		expect(call.muted.audio).toBe(false);
+	});
+
+	it('stays off for someone who had it off, or whom the Storyteller muted meanwhile', async () => {
+		await call.join({ mic: false, camera: false });
+		quiet(true);
+		quiet(false);
+		expect(call.muted.audio).toBe(true);
+		call.mute('audio', false);
+		quiet(true);
+		quiet(false, { muted: true });
+		expect(call.muted.audio).toBe(true);
+	});
+
+	it('comes on after it for someone who joined during it', async () => {
+		quiet(true);
+		await call.join({ mic: true, camera: false });
+		expect(call.muted.audio).toBe(true);
+		quiet(false);
+		expect(call.muted.audio).toBe(false);
 	});
 });
 

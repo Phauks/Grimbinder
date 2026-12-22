@@ -118,9 +118,9 @@
 		ownGame?: Ruleset;
 		/**
 		 * Just before any game starts, given its player count: false holds the start (New game's
-		 * Public games listing, until the Storyteller signs in or names it).
+		 * Public games listing, until the Storyteller signs in or names it). `go` tries again.
 		 */
-		beforeStart?: (players: number) => boolean;
+		beforeStart?: (players: number, go: () => void) => boolean;
 		/** The room the game starts in: a room's id, or false for None (New game's Room). */
 		room?: string | false;
 	}
@@ -145,7 +145,7 @@
 	 */
 	function startKeepingDraft(go: () => void) {
 		const count = modeId === STANDARD.id ? standardPlayers : players;
-		if (beforeStart && !beforeStart(count)) return;
+		if (beforeStart && !beforeStart(count, () => startKeepingDraft(go))) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
 			{

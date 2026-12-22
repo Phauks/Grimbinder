@@ -7,11 +7,18 @@ import type { GameData, Script } from '#lib/core/data/index.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { castScenario, type Scenario } from './table.ts';
 import { meets } from './compare.ts';
-import { isCheck, type ItemTest, type ItemTestsFile, type TestScript } from './format.ts';
-import type { ArgSpec } from './format.ts';
-import { PROBES } from './probes/index.ts';
+import {
+	isCheck,
+	type ArgSpec,
+	type Check,
+	type ItemTest,
+	type ItemTestsFile,
+	type Step,
+	type TestScript
+} from './format.ts';
+import { PROBES, type ProbeId } from './probes/index.ts';
 import { answerSeats, expectedSeats, withSeatIds } from './seats.ts';
-import { STEPS } from './steps.ts';
+import { STEPS, type StepId } from './steps.ts';
 
 /** What every test of one tests file plays on. */
 export interface ItemTestContext {
@@ -38,15 +45,38 @@ export interface TestResult {
 	failures: TestFailure[];
 }
 
+/**
+ * How one kind of game plays a test: `At` is its game so far. A board game's is made from the
+ * script (`boardEngine`); a game of elections has its own (`elections.ts`).
+ */
+export interface TestEngine<At, S extends string, P extends string> {
+	/** The game with the test's cast seated. */
+	seat(cast: string[]): At;
+	/** What happens next; throws when the engine refuses it. */
+	step(at: At, step: Step<S>): At;
+	/** The engine's answer to a check's question, its seats written as a tests file writes them. */
+	ask(at: At | undefined, check: Check<P>): unknown;
+	/** An expected value or a path's part, with the seats it names written the same way. */
+	expected(value: unknown, at: At | undefined): unknown;
+}
+
 /** Every test of a tests file, each on the context its script names. */
 export function runTestsFile(
 	file: ItemTestsFile,
 	contextOf: (script: TestScript | undefined) => ItemTestContext
 ): TestResult[] {
+	return runTests(file, (test) => boardEngine(contextOf(test.script ?? file.script)));
+}
+
+/** Every test of a tests file, each on the engine it plays on. */
+export function runTests<At, S extends string, P extends string>(
+	file: ItemTestsFile<S, P>,
+	engineOf: (test: ItemTest<S, P>) => TestEngine<At, S, P>
+): TestResult[] {
 	return file.tests.map((test) => {
 		let failures: TestFailure[];
 		try {
-			failures = testFailures(test, contextOf(test.script ?? file.script));
+			failures = testFailures(test, engineOf(test));
 		} catch (error) {
 			failures = [{ message: message(error) }];
 		}
@@ -56,37 +86,35 @@ export function runTestsFile(
 	});
 }
 
-function testFailures(test: ItemTest, context: ItemTestContext): TestFailure[] {
-	let at: Scenario | undefined;
+function testFailures<At, S extends string, P extends string>(
+	test: ItemTest<S, P>,
+	engine: TestEngine<At, S, P>
+): TestFailure[] {
+	let at: At | undefined;
 	try {
-		at = test.cast
-			? castScenario(test.cast, context.script, characterLookup(context.data, context.script))
-			: undefined;
+		at = test.cast ? engine.seat(test.cast) : undefined;
 	} catch (error) {
 		return [{ message: `the cast could not be seated: ${message(error)}` }];
 	}
 	const failures: TestFailure[] = [];
-	let warnings: string[] = [];
 	for (const [i, entry] of test.steps.entries()) {
 		if (!isCheck(entry)) {
 			try {
-				at = STEPS[entry.step].run(at!, entry.value);
-				warnings = warningCodes(at);
+				at = engine.step(at!, entry);
 			} catch (error) {
 				return [...failures, { step: i, message: `steps[${i}] ${entry.step}: ${message(error)}` }];
 			}
 			continue;
 		}
-		const probe = PROBES[entry.probe];
 		let actual: unknown;
 		let expected: unknown;
 		try {
-			const args = Object.fromEntries(
-				Object.entries(entry.args).map(([k, v]) => [k, resolveArg(probe.args[k], v, at)])
-			);
-			const answer = answerSeats(probe.run({ ...context, at, warnings }, args), at);
-			actual = entry.at === undefined ? answer : partAt(answer, entry.at, at);
-			expected = expectedSeats(entry.value, at);
+			const answer = engine.ask(at, entry);
+			actual =
+				entry.at === undefined
+					? answer
+					: partAt(answer, entry.at, (part) => String(engine.expected(part, at)));
+			expected = engine.expected(entry.value, at);
 		} catch (error) {
 			failures.push({ step: i, message: `steps[${i}] ${entry.probe}: ${message(error)}` });
 			continue;
@@ -101,6 +129,28 @@ function testFailures(test: ItemTest, context: ItemTestContext): TestFailure[] {
 		}
 	}
 	return failures;
+}
+
+/** A game on the board, played on the script of `context`. */
+function boardEngine(context: ItemTestContext): TestEngine<Scenario, StepId, ProbeId> {
+	let warnings: string[] = [];
+	return {
+		seat: (cast) =>
+			castScenario(cast, context.script, characterLookup(context.data, context.script)),
+		step(at, { step, value }) {
+			const next = STEPS[step].run(at, value);
+			warnings = warningCodes(next);
+			return next;
+		},
+		ask(at, check) {
+			const probe = PROBES[check.probe];
+			const args = Object.fromEntries(
+				Object.entries(check.args).map(([k, v]) => [k, resolveArg(probe.args[k], v, at)])
+			);
+			return answerSeats(probe.run({ ...context, at, warnings }, args), at);
+		},
+		expected: expectedSeats
+	};
 }
 
 /** A seat argument as its seat id, an `any` argument with its "@seat" texts as seat ids. */
@@ -121,13 +171,13 @@ function resolveArg(spec: ArgSpec, value: unknown, at: Scenario | undefined): un
 	}
 }
 
-/** The part of an answer at a path; a seat in the path as "@2" or "@imp". */
-function partAt(answer: unknown, path: string, at: Scenario | undefined): unknown {
+/** The part of an answer at a path, each step of it read by `key` (a seat as "@2" or "@imp"). */
+function partAt(answer: unknown, path: string, key: (part: string) => string): unknown {
 	return path.split('.').reduce<unknown>((value, part) => {
-		const key = expectedSeats(part, at) as string;
+		const k = key(part);
 		if (typeof value !== 'object' || value === null) return null;
-		if (Array.isArray(value) && /^-\d+$/.test(key)) return value.at(Number(key)) ?? null;
-		return (value as Record<string, unknown>)[key] ?? null;
+		if (Array.isArray(value) && /^-\d+$/.test(k)) return value.at(Number(k)) ?? null;
+		return (value as Record<string, unknown>)[k] ?? null;
 	}, answer);
 }
 

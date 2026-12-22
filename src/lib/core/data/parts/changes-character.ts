@@ -83,7 +83,7 @@ export const changesCharacter = partWords(
 			label: 'Only characters not in play'
 		},
 		notTravellers: {
-			label: 'Never a Traveller'
+			label: 'Never {traveller_a}'
 		},
 		alignment: {
 			label: 'New alignment',
@@ -122,15 +122,15 @@ export const changesCharacter = partWords(
 		upTo: {
 			label: 'One after another until',
 			names: {
-				minions: 'The usual number of Minions'
+				minions: 'The usual number of {minion_many}'
 			}
 		},
 		extraMinions: {
-			label: 'Minions more than usual'
+			label: '{minion_many} more than usual'
 		},
 		minMinions: {
-			label: 'Only with at least this many Minions',
-			about: 'The usual number of Minions for the player count.'
+			label: 'Only with at least this many {minion_many}',
+			about: 'The usual number of {minion_many} for the player count.'
 		},
 		outward: {
 			label: 'Outward from its player',

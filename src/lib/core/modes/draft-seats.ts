@@ -28,7 +28,7 @@
  * (`draftedTurned` lists such characters, which a draft offers too).
  */
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 import { isReplacedAfterDraw, replacementReminder } from '#lib/core/rules/setup/bag-characters.ts';
 import type { TurnsPlayersInto } from '#lib/core/data/parts/turns-players-into.ts';

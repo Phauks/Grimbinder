@@ -70,6 +70,27 @@ test('a Storyteller with no internet shares an offline code, and a phone with no
 	await phoneContext.close();
 });
 
+test('Join game opens though the connection dropped as it loaded', async ({ page, context }) => {
+	// The page asks for the character data itself until the service worker, which has it stored,
+	// answers for the page: a connection lost in between left "Could not load the script" for good.
+	// The worker's own copy waits for that, or a quick worker answers before the page ever asks.
+	let failed = 0;
+	let dropped = () => {};
+	const lost = new Promise<void>((resolve) => (dropped = resolve));
+	await context.route('**/data/roles.json', async (route) => {
+		if (route.request().serviceWorker()) {
+			await lost;
+			return route.fallback();
+		}
+		failed++;
+		await route.abort('internetdisconnected');
+		dropped();
+	});
+	await page.goto('/join');
+	await expect(page.getByRole('button', { name: 'Scan a code' })).toBeVisible({ timeout: 20_000 });
+	expect(failed).toBeGreaterThan(0);
+});
+
 test('a script built into the app goes across as its short name', async ({
 	page,
 	browser

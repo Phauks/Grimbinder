@@ -4,8 +4,8 @@ import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { loadScript, toScript } from '#lib/core/data/script.ts';
 import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
 import type { ReminderLabel } from '#lib/core/data/types.ts';
-import type { ReminderId } from '#lib/core/model/types.ts';
-import { phoneVote } from './phone-vote.ts';
+import type { Game, ReminderId } from '#lib/core/model/types.ts';
+import { nominationOffer, phoneVote } from './phone-vote.ts';
 import { publicProjection } from './public-projection.ts';
 
 const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
@@ -14,6 +14,20 @@ const vote = (s: Scenario, nominee: SeatRef, game = s.game) => {
 	return phoneVote(game, seats, s.seat(nominee), s.characters)!;
 };
 const seats = (s: Scenario, ...who: SeatRef[]) => who.map((w) => s.seat(w));
+
+/** `s` with `seat` sent out of the village by Ultimate Werewolf's Old Hag. */
+function sentAway(s: Scenario, seat: SeatRef) {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
+	const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
+	const characters = new Map(script!.characters.map((c) => [c.id, c]));
+	const game = structuredClone({ ...s.game, script: toScript(script!) });
+	game.seats[s.seat(seat)].reminders.push({
+		reminderId: 'r1' as ReminderId,
+		characterId: 'oldhag',
+		label: 'Banished' as ReminderLabel
+	});
+	return { game, characters };
+}
 
 describe('opening a vote on players’ phones', () => {
 	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
@@ -79,17 +93,76 @@ describe('opening a vote on players’ phones', () => {
 	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
 	// away can't vote that day.
 	it('bars a living player sent away for the day, as the Moderator told the town', () => {
-		const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
-		const { script } = loadScript(collectionScripts(collection)[0].json, committedGameData());
-		const characters = new Map(script!.characters.map((c) => [c.id, c]));
 		const s = scenario(cast);
-		const game = structuredClone({ ...s.game, script: toScript(script!) });
-		game.seats[s.seat('empath')].reminders.push({
-			reminderId: 'r1' as ReminderId,
-			characterId: 'oldhag',
-			label: 'Banished' as ReminderLabel
-		});
+		const { game, characters } = sentAway(s, 'empath');
 		const { seats: town } = publicProjection(game, () => false, undefined, undefined, characters);
 		expect(phoneVote(game, town, s.seat('imp'), characters)?.barred).toEqual(seats(s, 'empath'));
+	});
+});
+
+// Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller".
+describe('whom players may nominate from their own devices', () => {
+	const cast = ['chef', 'empath', 'monk', 'saint', 'imp'];
+	const offer = (s: Scenario, game = s.game, day = true) => {
+		const traveller = (id: string) => s.characters.get(id)?.type === 'traveller';
+		const { seats } = publicProjection(game, traveller, undefined, undefined, s.characters);
+		return nominationOffer(game, seats, day, s.characters);
+	};
+
+	it('lets each living player nominate once a day, and each player be nominated once', () => {
+		// Each player nominates once a day and is nominated once a day
+		// (https://wiki.bloodontheclocktower.com/Rules_Explanation).
+		const s = scenario(cast).dies('chef', 'imp').nominate('empath', 'chef');
+		expect(offer(s)).toMatchObject({
+			by: seats(s, 'monk', 'saint', 'imp'),
+			of: seats(s, 'empath', 'monk', 'saint', 'imp'),
+			seats: seats(s, ...cast),
+			counting: 'sequence',
+			needed: 2
+		});
+	});
+
+	it('lets nobody nominate out of the day', () => {
+		const s = scenario(cast);
+		expect(offer(s, s.game, false)?.by).toEqual([]);
+	});
+
+	it('leaves nominating to the Storyteller while a Bishop the town knows is alive', () => {
+		// https://wiki.bloodontheclocktower.com/Bishop: "Only the Storyteller can nominate."
+		const s = scenario(['bishop', ...cast]);
+		expect(offer(s)?.by).toEqual([]);
+		expect(offer(s.dies('bishop', 'imp'))?.by).toEqual(seats(s, ...cast));
+	});
+
+	it('lets a Traveller nominate, but not be nominated, as they are exiled instead', () => {
+		const s = scenario(['beggar', ...cast]);
+		expect(offer(s)).toMatchObject({ by: seats(s, 'beggar', ...cast), of: seats(s, ...cast) });
+	});
+
+	// https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook, Old Hag: the player sent
+	// away takes no part in the day.
+	it('leaves out a player sent away for the day, both ways', () => {
+		const s = scenario(cast);
+		const { game, characters } = sentAway(s, 'empath');
+		const meta = { ...game.script.meta, ruleset: undefined };
+		const byPlayers = { ...game, script: { ...game.script, meta } } as Game;
+		const { seats: town } = publicProjection(
+			byPlayers,
+			() => false,
+			undefined,
+			undefined,
+			characters
+		);
+		const others = seats(s, 'chef', 'monk', 'saint', 'imp');
+		expect(nominationOffer(byPlayers, town, true, characters)).toMatchObject({
+			by: others,
+			of: others
+		});
+	});
+
+	it('is not offered in a game whose host records nominations', () => {
+		const s = scenario(cast);
+		const meta = { name: 'Classic', ruleset: 'werewolf' };
+		expect(offer(s, { ...s.game, script: { ...s.game.script, meta } })).toBeUndefined();
 	});
 });

@@ -4,6 +4,7 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { votesShown, type DialPress, type ShownVote } from './vote-clock.ts';
@@ -66,6 +67,7 @@
 				/>{/if}
 		{/each}
 	</svg>
+	<div class="talk"><TalkLeave /></div>
 	{#if nominee}<span class="nominee"><PlayerBadge name={nominee} /></span>{/if}
 	<span
 		class="count"
@@ -210,7 +212,14 @@
 		font-weight: 600;
 		opacity: 0.8;
 	}
-	/* Above the name on the clock's top: a vote takes the middle from the call's faces. */
+	/* Above the name on the clock's top: a vote takes the middle from a private talk. */
+	.talk {
+		position: absolute;
+		inset-block-end: calc(100% + 0.75 * var(--u));
+		border-radius: var(--radius-full);
+		background: var(--surface-raised);
+		--button-radius: var(--radius-full);
+	}
 	.controls {
 		position: absolute;
 		inset-block-start: calc(100% - 0.75 * var(--u));

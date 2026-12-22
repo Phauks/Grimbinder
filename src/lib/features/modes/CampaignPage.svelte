@@ -22,7 +22,8 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore } from '#lib/features/game/game-store.ts';
+	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { endedGames } from '#lib/features/board/device-notes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';

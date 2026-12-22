@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { saveTheme } from './theme.ts';
 import { openModesAndRules } from './new-game.ts';
 import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
@@ -212,5 +213,31 @@ test('a game mode added on one device is offered on the other', async ({
 	// Added after signing in: it goes to the account at once.
 	await addMode(second, 'rain-buffet', 'Rain Buffet');
 	await modeOffered(page, 'Rain Buffet');
+	await other.close();
+});
+
+// A saved theme takes the person's own colours out of their settings, so it has to follow the
+// account as they did, or their other devices would show the app's own theme (2026-12-22).
+test('a theme saved on one device is the look of the other', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const email = `themes-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+	const other = await browser.newContext({ ...testInfo.project.use });
+	const second = await other.newPage();
+	await second.setExtraHTTPHeaders({ 'CF-Connecting-IP': ip() });
+	const accent = (on: Page) =>
+		on.evaluate(() => document.documentElement.style.getPropertyValue('--accent').trim());
+
+	await signIn(page, email, true);
+	await signIn(second, email, false);
+	await saveTheme(page, 'Harbour', { group: 'Accents and buttons', name: 'Accent', to: '#7fd1c4' });
+	await expect.poll(() => accent(page)).toBe('#7fd1c4');
+	await expect(async () => {
+		await second.goto('/');
+		await expect.poll(() => accent(second), { timeout: 4000 }).toBe('#7fd1c4');
+	}).toPass({ timeout: 30_000 });
+	await expect(second.locator('html')).toHaveAttribute('data-theme', /^library:theme-/);
 	await other.close();
 });

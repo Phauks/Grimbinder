@@ -4,9 +4,8 @@
  */
 import type { FontId } from '#lib/core/data/fonts.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { cleanChoices } from '#lib/core/data/info-token-cards.ts';
+import { cleanChoices, type MadeCard } from '#lib/core/data/info-token-cards.ts';
 import type { InfoTokenAsks, InfoTokenGroup, InfoTokenValue } from '#lib/core/data/info-tokens.ts';
-import type { CustomInfoToken } from './custom-tokens.ts';
 
 export type InputKind = 'none' | InfoTokenValue['kind'];
 /** How many characters a card shows: none, an exact count, or a range (Trevor, 2026-10-18). */
@@ -51,7 +50,7 @@ export function blankEditor(): EditorFields {
 }
 
 /** The editor's fields for a card, or blank for a new one. */
-export function editorFor(token?: CustomInfoToken): EditorFields {
+export function editorFor(token?: MadeCard): EditorFields {
 	const value = token?.asks?.value;
 	return {
 		...blankEditor(),

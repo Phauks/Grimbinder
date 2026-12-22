@@ -31,15 +31,15 @@ export const SEAT_FILTER_NAMES = {
 	any: 'Any player',
 	good: 'A good player',
 	evil: 'An evil player',
-	townsfolk: 'A Townsfolk',
-	outsider: 'An Outsider',
-	minion: 'A Minion',
-	demon: 'A Demon',
-	'not-demon': 'Anyone but a Demon',
+	townsfolk: '{townsfolk_A}',
+	outsider: '{outsider_A}',
+	minion: '{minion_A}',
+	demon: '{demon_A}',
+	'not-demon': 'Anyone but {demon_a}',
 	'same-alignment': 'A player of its alignment',
 	copies: 'A player with this character',
-	'nearest-townsfolk-anticlockwise': 'Nearest Townsfolk anticlockwise',
-	'nearest-townsfolk-clockwise': 'Nearest Townsfolk clockwise'
+	'nearest-townsfolk-anticlockwise': 'Nearest {townsfolk_one} anticlockwise',
+	'nearest-townsfolk-clockwise': 'Nearest {townsfolk_one} clockwise'
 } as const;
 
 const SEAT_FILTER = worded(
@@ -91,8 +91,8 @@ export type SetupTarget = SpecValue<typeof TARGET>;
 const CONDITION = worded(
 	{ label: 'Only if', about: 'Placed only when these counts hold.' },
 	optObj({
-		minOutsiders: worded({ label: 'At least this many Outsiders' }, NUM),
-		exactOutsiders: worded({ label: 'Exactly this many Outsiders' }, NUM),
+		minOutsiders: worded({ label: 'At least this many {outsider_many}' }, NUM),
+		exactOutsiders: worded({ label: 'Exactly this many {outsider_many}' }, NUM),
 		minCopies: worded({ label: 'At least this many copies of it' }, NUM)
 	})
 );

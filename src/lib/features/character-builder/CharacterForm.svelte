@@ -28,7 +28,7 @@
 	import RulesField from './RulesField.svelte';
 	import type { SavedCharacter } from './saved-characters.ts';
 	import { savedCharacters, type CharacterBuilderDraft } from './stores.svelte.ts';
-	import { gameTypes, type CharacterFormTab } from './draft.ts';
+	import type { CharacterFormTab, OwnGame } from './draft.ts';
 
 	/**
 	 * The Character builder's fields, the same on its page and in the builder opened over
@@ -44,9 +44,11 @@
 		tab?: CharacterFormTab;
 		/** The character goes on a script of its game, so the game can't change here. */
 		gameFixed?: boolean;
+		/** The game of one's own it is for, in place of the draft's game (M136). */
+		own?: OwnGame;
 	}
 
-	let { draft, data, tab = $bindable('character'), gameFixed = false }: Props = $props();
+	let { draft, data, tab = $bindable('character'), gameFixed = false, own }: Props = $props();
 
 	const savedPreview = (saved: SavedCharacter) => previewCharacter(fieldsFromEntry(saved.entry));
 
@@ -55,14 +57,23 @@
 	 * The game the character is built for (Trevor picked a Game drop-down first in the form,
 	 * 2026-12-18): its types, in its own words, and its characters to name.
 	 */
-	const game = $derived(draft.current.game ?? DEFAULT_GAME);
-	const ruleset = $derived(builderRuleset(game));
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const game = $derived(own?.ruleset.id ?? draft.current.game ?? DEFAULT_GAME);
+	const ruleset = $derived(own?.ruleset ?? builderRuleset(game));
+	const gameOptions = $derived(
+		(own ? [own.ruleset] : ALL_RULESETS).map((r) => ({
+			value: r.id,
+			label: r.name || t('common.none')
+		}))
+	);
 	/** The game's characters and this device's saved ones for it. */
-	const gameOwn = $derived([
-		...(data ? gameCharacters(game, data) : []),
-		...savedCharacters.list.filter((c) => (c.game ?? DEFAULT_GAME) === game).map(savedPreview)
-	]);
+	const gameOwn = $derived(
+		own
+			? own.characters
+			: [
+					...(data ? gameCharacters(game, data) : []),
+					...savedCharacters.list.filter((c) => (c.game ?? DEFAULT_GAME) === game).map(savedPreview)
+				]
+	);
 	const id = $derived(fieldsId(f));
 
 	const preview = $derived(previewCharacter(f));
@@ -92,7 +103,7 @@
 	]);
 
 	const typeOptions = $derived(
-		gameTypes(game).map((value) => ({ value, label: typeWord(ruleset, value).one }))
+		ruleset.types.map((type) => ({ value: type.id, label: typeWord(ruleset, type.id).one }))
 	);
 </script>
 
@@ -215,6 +226,7 @@
 				</PageSection>
 			{:else}
 				<RulesField
+					{ruleset}
 					fields={f}
 					characters={namable}
 					onchange={(rules) => (rules ? draft.update({ rules }) : draft.unset('rules'))}

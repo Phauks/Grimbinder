@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { theMenu } from './shell.ts';
-import { signInWithCode } from './sign-in.ts';
+import { accountWithoutUsername, signInWithCode } from './sign-in.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
@@ -115,7 +115,9 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	await expect(bob.page.getByTestId('groups-none')).toBeVisible();
 });
 
-test('a group link asks a new account for a username before it joins', async ({ browser }) => {
+test('a group link asks an account without a username for one before it joins', async ({
+	browser
+}) => {
 	const ann = await signedIn(browser, 'ann');
 	await ann.page.goto('/groups');
 	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
@@ -131,7 +133,9 @@ test('a group link asks a new account for a username before it joins', async ({ 
 	const part = () => Math.floor(Math.random() * 254) + 1;
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 	await page.goto(`/groups#group=${code}`);
-	await signInWithCode(page, `${unique('cat')}@example.com`);
+	const email = `${unique('cat')}@example.com`;
+	await accountWithoutUsername(page, email);
+	await signInWithCode(page, email);
 
 	// Cancelling the username leaves the group alone; Join a group asks again.
 	const naming = page.getByRole('dialog', { name: 'Change username' });

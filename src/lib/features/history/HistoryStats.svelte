@@ -59,7 +59,9 @@
 	const ruleset = $derived(all ? undefined : rulesetById(game));
 	/** A game played without a board: its teams, and whether it counts rounds and deaths. */
 	const table = $derived(all || ruleset ? undefined : tableGame(game));
-	const teams = $derived(all ? [] : gameTeams(game));
+	const allTeams = $derived(all ? [] : gameTeams(game));
+	/** The game's sides; none where everyone plays for themselves (Heads Up!'s one team). */
+	const teams = $derived(allTeams.length > 1 ? allTeams : []);
 	/** Kinds of {Role}: the game's character types, or its teams in a game without them. */
 	const types = $derived(
 		ruleset ? ruleset.types.map((type) => type.id) : teams.map((team) => team.id)
@@ -520,7 +522,8 @@
 				{:else if column.id === 'most'}
 					{@const most = mostWins(g)}
 					{#if most}<AlignmentPill
-							alignment={teamSide(g.game, most.team)}
+							alignment={most.team}
+							tone={teamSide(g.game, most.team)}
 							text={t('history.teamShare', {
 								team: teamName(g.game, most.team),
 								share: most.share

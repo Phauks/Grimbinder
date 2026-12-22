@@ -35,7 +35,7 @@
 		<JoinPanel>
 			{#snippet lead()}
 				<LastGameRow />
-				<Button icon="add" variant="accent" href={resolve('/new')}>{t('shell.navNewGame')}</Button>
+				<Button icon="add" variant="accent" href={resolve('/room')}>{t('shell.navNewGame')}</Button>
 			{/snippet}
 			{#snippet aside()}<HomeProfile />{/snippet}
 		</JoinPanel>

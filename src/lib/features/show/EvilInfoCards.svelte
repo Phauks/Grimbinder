@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { STANDARD_INFO_TOKENS, type CharacterId } from '#lib/core/data/index.ts';
+	import { standardInfoTokens, type CharacterId } from '#lib/core/data/index.ts';
 	import {
 		trueCharacter,
 		type CharacterLookup,
@@ -96,7 +97,8 @@
 		shownRows = [];
 	});
 
-	const text = (id: string) => STANDARD_INFO_TOKENS.find((t) => t.id === id)?.text ?? '';
+	const text = (id: string) =>
+		standardInfoTokens(gameRuleset()).find((t) => t.id === id)?.text ?? '';
 	const seatsOf = (type: 'minion' | 'demon') =>
 		game.seating.filter((s) => {
 			const id = trueCharacter(game, s, characters);

@@ -1,13 +1,15 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens, rooms,
- * achievements sets, backgrounds, laurels and connectors, and which items came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
- * Data. Loaded once someone is signed in (account/start.ts).
+ * achievements sets, backgrounds, laurels, themes and connectors, and which items came from or
+ * went to the Workshop. One kind, `library-item`, with one switch in Settings, Data. Loaded once
+ * someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
+import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -49,6 +51,7 @@ import {
 	type Downloaded
 } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { parseRooms, type Room } from '#lib/ui/seating/rooms.ts';
+import { libraryThemes, THEMES_KEY } from '#lib/ui/themes/library-themes.svelte.ts';
 
 type Entry<T> = readonly [id: string, value: T];
 
@@ -131,6 +134,18 @@ export const libraryItemsSync = syncedStores({
 				return read.ok ? read.laurel : undefined;
 			},
 			show: (list) => libraryLaurels.show(list)
+		}),
+		// Settings' choice of one follows the account too (synced-values.ts), so its colours must.
+		theme: store({
+			key: THEMES_KEY,
+			asked: true,
+			id: (theme) => theme.id,
+			read: () => libraryThemes.list,
+			fromBody(raw) {
+				const read = readThemeFile(raw);
+				return read.ok ? read.theme : undefined;
+			},
+			show: (list) => libraryThemes.show(list)
 		}),
 		connector: store<LibraryConnector>({
 			key: CONNECTORS_KEY,

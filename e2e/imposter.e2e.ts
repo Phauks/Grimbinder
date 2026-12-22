@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
+import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
 /**
  * Imposter, the secret word game (Trevor, 2026-12-17: "Let's start with easy games like the
@@ -138,8 +139,6 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 
 test('the setup seats each player as a disc, tapped to rename or remove them', async ({ page }) => {
 	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
-	// One device for now; each player's own device and online are listed, switched off.
-	await expect(page.getByTestId('played-on')).toBeVisible();
 	await expect(page.getByTestId('word-game-players')).toContainText('None');
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee']);
 	const discs = page.getByTestId('word-game-player');
@@ -159,6 +158,108 @@ test('the setup seats each player as a disc, tapped to rename or remove them', a
 	// The names stay for the next game of Imposter.
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	await expect(page.getByTestId('imposter')).toBeVisible();
+});
+
+test('each player plays on their own device: cards, clues, votes, and the caught Imposter taps the grid', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(120_000);
+	const code = await hostRoom(page, 'Imposter (Beta)', 'imposter');
+	const phones = [page];
+	for (const name of PLAYERS.slice(1))
+		phones.push(await phoneJoins(browser, testInfo, 'imposter', code, name));
+	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"). CI has no
+	// call service, so the microphone and camera stay off.
+	const calls = page.getByTestId('call-switch');
+	await calls.getByText('Voice', { exact: true }).tap();
+	await calls.getByText('Video', { exact: true }).tap();
+	await calls.getByText('Chat', { exact: true }).tap();
+	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
+	await page.getByText('Word grid', { exact: true }).tap();
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	// Everyone has their microphone and camera in reach while the game is played.
+	for (const phone of phones) {
+		await expect(phone.getByTestId('imposter').getByTestId('call-mic')).toBeVisible();
+	}
+	// The people and the room's chat are beside the game, as on every game screen (Trevor,
+	// 2026-12-22: "make all game screens children like storyteller").
+	const pane = async (on: Page, view: 'Players' | 'Chat') => {
+		const tab = on.getByRole('tab', { name: new RegExp(`^${view}`) });
+		await on
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+		if (view === 'Chat') await tab.first().tap();
+	};
+	for (const phone of phones) {
+		await pane(phone, 'Players');
+		const people = phone.getByTestId('table-person');
+		await expect(people).toHaveCount(3);
+		for (const [i, name] of PLAYERS.entries()) await expect(people.nth(i)).toContainText(name);
+	}
+	// Only the device that opened the room can mute or block someone.
+	await expect(page.getByRole('button', { name: 'More for Bea' })).toBeVisible();
+	await expect(phones[1].getByRole('button', { name: /^More for/ })).toHaveCount(0);
+	for (const phone of phones.slice(0, 2)) {
+		await pane(phone, 'Chat');
+		await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
+	}
+	// A word game has no Town: the chat is the room's.
+	await expect(phones[1].getByTestId('chat-panel')).not.toContainText('Town');
+	await phones[1].getByTestId('chat-thread').getByRole('textbox').fill('Who starts?');
+	await phones[1].getByTestId('chat-thread').getByRole('textbox').press('Enter');
+	await expect(page.getByTestId('chat-line-text').filter({ hasText: 'Who starts?' })).toBeVisible();
+	// Back to the table: a phone's own tab, or the pane's Turn beside a wide one.
+	for (const phone of phones) {
+		await phone
+			.getByRole('tab', { name: /^(Table|Turn)$/ })
+			.first()
+			.tap();
+	}
+
+	// Each sees their own card: two the word, one that they are the Imposter.
+	const cards = await lookAtCards(phones);
+	const imposter = cards.findIndex((card) => card.includes('Imposter'));
+	expect(cards.filter((card) => card.includes('Your secret word'))).toHaveLength(2);
+
+	// Two clue rounds: only whoever's turn it is can pass it on, and the grid is on every device.
+	let last = -1;
+	for (let clue = 0; clue < 6; clue++) {
+		const said = phones.map((p) => p.getByRole('button', { name: 'I’ve said it' }));
+		const turn = async () => (await Promise.all(said.map((b) => b.isEnabled()))).indexOf(true);
+		await expect.poll(turn).not.toBe(last);
+		await expect.poll(turn).toBeGreaterThanOrEqual(0);
+		last = await turn();
+		const watcher = phones[(last + 1) % 3];
+		await expect(watcher.getByTestId('imposter-now')).toHaveText(PLAYERS[last]);
+		await expect(watcher.getByTestId('imposter-grid').locator('li')).toHaveCount(16);
+		await expect(watcher.getByTestId('imposter-grid').getByRole('button')).toHaveCount(0);
+		await said[last].tap();
+	}
+
+	for (const [i, phone] of phones.entries()) {
+		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'vote');
+		// No one can vote for themselves.
+		await expect(seat(phone, i)).toBeDisabled();
+		await seat(phone, i === imposter ? (imposter + 1) % 3 : imposter).tap();
+	}
+	// The seat each has tapped stays picked while the others' votes come in.
+	for (const phone of phones) await phone.getByTestId('vote').tap();
+	const other = phones[(imposter + 1) % 3];
+	await expect(other.getByText('is guessing the word')).toBeVisible();
+	const word = cards[(imposter + 1) % 3].replace('Your secret word', '').trim();
+	const cells = phones[imposter].getByTestId('imposter-grid').getByRole('button');
+	await expect(cells).toHaveCount(16);
+	await cells.filter({ hasText: new RegExp(`\\d${word}$`) }).tap();
+	await phones[imposter].getByRole('button', { name: 'Guess', exact: true }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('imposter-outcome')).toHaveText(
+			`${PLAYERS[imposter]} was caught, but guessed the word.`
+		);
+	await page.getByRole('button', { name: 'Next round' }).tap();
+	for (const phone of phones)
+		await expect(phone.getByTestId('imposter')).toHaveAttribute('data-phase', 'deal');
 });
 
 test("History counts an ended round in Imposter's own teams and roles", async ({ page }) => {

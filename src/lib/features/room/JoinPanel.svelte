@@ -9,24 +9,21 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import TransferClaimDialog from './TransferClaimDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
-	import QrScanner from '#lib/ui/share/QrScanner.svelte';
 	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
 	import { offlineHash, offlineRoomFrom, scannedScriptHash } from '#lib/features/scripts/share.ts';
 	import { avatarPicture } from '#lib/features/player/avatar-picture.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
-	import ScriptBallot from './ScriptBallot.svelte';
-	import FeedbackSheet from './FeedbackSheet.svelte';
+	import type RoomRow from './RoomRow.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
-	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
-	import { partyHref } from './party-route.ts';
-	import { followRoomScript, roomScript, unfollowRoom } from './room-script.svelte.ts';
+	import { roomPlace } from './party-route.ts';
+	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { rememberRoom } from './recent-rooms.ts';
@@ -34,14 +31,10 @@
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
 	import PlayersOnlyGames from '#lib/features/player/PlayersOnlyGames.svelte';
 	import SavedGamesSection from '#lib/features/game/SavedGamesSection.svelte';
-	import YourCharacter from './YourCharacter.svelte';
-	import PlayerCountOff from './PlayerCountOff.svelte';
-	import PlayerTravellerPick from './PlayerTravellerPick.svelte';
+	import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 	import { finalGrimoire } from './final-grimoire.svelte.ts';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import ScriptByline from '#lib/features/player/ScriptByline.svelte';
-	import PlayerStatusRow from '#lib/features/player/PlayerStatusRow.svelte';
-	import { parseSeatPresence } from '#lib/core/sync/seat-presence.ts';
 	import { seatToPick } from '#lib/core/sync/room-seating-open.ts';
 
 	/**
@@ -78,6 +71,11 @@
 		 * (Trevor, 2026-11-16: away from the Grim tab, where seats are picked).
 		 */
 		selectSeat?: () => void;
+		/**
+		 * What shows once the phone is in a room. The page brings it, as Home only ever shows the
+		 * code form and shouldn't download it.
+		 */
+		Room?: typeof RoomRow;
 		/** Above the code form, in its column (Home's last game and New game, plan M69). */
 		lead?: Snippet;
 		/** Above the games to resume, in their column (Home's player card, Trevor 2026-11-06). */
@@ -94,6 +92,7 @@
 		onSeatToPick,
 		selectSeat,
 		entry = true,
+		Room,
 		lead,
 		aside
 	}: Props = $props();
@@ -151,14 +150,13 @@
 	});
 
 	const view = $derived(player?.view);
-	// A party game's lobby or table (core/party) plays on its own screen.
+	// A party game (core/party), and the Room before a game, have screens of their own.
 	$effect(() => {
-		const kind = view?.party?.kind;
-		const href = kind && valid ? partyHref(kind, valid) : undefined;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- partyHref resolves it
-		if (href) void goto(href);
+		if (!view || !valid) return;
+		const to = roomPlace(view, valid);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+		if (to !== resolve('/join/[code]', { code: valid })) leaveWithoutAsking(() => void goto(to));
 	});
-	let yourCharacter = $state<ReturnType<typeof YourCharacter>>();
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */
 	const inRoom = $derived(!!valid && status !== 'refused' && status !== 'closed');
@@ -258,6 +256,7 @@
 						: ''
 	);
 
+	const transferDialog = () => import('./TransferClaimDialog.svelte');
 	let transferOpen = $state(false);
 	/**
 	 * The Storyteller handed this phone's account the room (plan F14): Room transfer opens with
@@ -543,39 +542,28 @@
 		</div>
 	</div>
 	<Dialog bind:open={scanning} title={t('share.scan')}>
-		{#if scanning}<QrScanner
-				onRead={scanned}
-				problem={scanProblem}
-				progress={scanProgress}
-				pieces={scanPieces}
-			/>{/if}
+		{#if scanning}{#await import('#lib/ui/share/QrScanner.svelte') then { default: QrScanner }}<QrScanner
+					onRead={scanned}
+					problem={scanProblem}
+					progress={scanProgress}
+					pieces={scanPieces}
+				/>{/await}{/if}
 	</Dialog>
-	{#if lookup}<TransferClaimDialog bind:open={transferOpen} roomCode={lookup.code} />{/if}
-{:else if inRoom}
-	<!-- The row the Storyteller's player view shows too (PlayerStatusRow): anything drawn from
-	     the table's public state goes in it, never here. -->
-	<PlayerStatusRow
-		table={view?.public}
+	{#if lookup}<LazyDialog
+			load={transferDialog}
+			bind:open={transferOpen}
+			roomCode={lookup.code}
+		/>{/if}
+{:else if inRoom && player && Room}
+	<Room
+		{player}
 		{link}
-		choosing={!!view?.choosing}
-		over={view?.ended}
-		rate={view?.endedGameId ? () => (rating = true) : undefined}
-		character={view?.role ? () => yourCharacter?.show() : undefined}
-		characterUntil={view?.roleUntil}
 		selectSeat={askSeat}
-		presence={parseSeatPresence(view?.presence)}
 		mySeat={mine}
 		seatNumber={mySeat}
+		{balloting}
+		onRate={() => (rating = true)}
 	/>
-	{#if player}<YourCharacter
-			bind:this={yourCharacter}
-			role={view?.role}
-			characters={roomScript(player.code)?.characters}
-			onSeen={() => player?.roleSeen()}
-		/>{/if}
-	{#if player}<PlayerCountOff {player} />{/if}
-	{#if player}<PlayerTravellerPick {player} />{/if}
-	{#if player && balloting}<ScriptBallot {player} />{/if}
 {/if}
 
 <Dialog bind:open={voting} title={t('room.vote.title')}>
@@ -599,10 +587,20 @@
 	</ul>
 </Dialog>
 
-{#if player}<FeedbackSheet {player} bind:open={rating} />{/if}
-{#if player}<TransferClaimDialog bind:open={offerOpen} roomCode={player.code} offered />{/if}
+{#if player}<LazyDialog
+		load={() => import('./FeedbackSheet.svelte')}
+		{player}
+		bind:open={rating}
+	/>{/if}
+{#if player}<LazyDialog
+		load={transferDialog}
+		bind:open={offerOpen}
+		roomCode={player.code}
+		offered
+	/>{/if}
 
-<AcceptRulesSheet
+<LazyDialog
+	load={() => import('#lib/features/join-rules/AcceptRulesSheet.svelte')}
 	bind:open={acceptingRules}
 	name={rulesGate?.name ?? ''}
 	rules={rulesGate?.rules}

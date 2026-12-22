@@ -29,7 +29,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2026-12-24';
+export const PRIVACY_VERSION = '2026-12-25';
 /** Name of the HttpOnly session cookie. */
 export const SESSION_COOKIE = 'gg_session';
 
@@ -145,6 +145,11 @@ export interface SessionInfo {
 /** `POST /api/auth/start` body. */
 export interface StartRequest {
 	email: string;
+	/**
+	 * What the account this code makes is to be called (Trevor, 2026-12-22: "a username at
+	 * sign-up"); refused with a 409 when it is taken, before anything is sent.
+	 */
+	username?: string;
 }
 /** `POST /api/auth/start` answer. `preview` is only set when `delivery` is `preview`. */
 /**

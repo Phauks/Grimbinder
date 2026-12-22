@@ -62,7 +62,7 @@ export const givesAbility = partWords(
 		to: {
 			label: 'Given to',
 			names: {
-				demon: 'The Demon',
+				demon: 'The {demon_one}',
 				storyteller: 'The Storyteller',
 				self: 'Its own player'
 			}

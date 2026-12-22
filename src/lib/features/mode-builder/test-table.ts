@@ -44,7 +44,10 @@ interface BundledScript {
 const fieldOf = (entry: unknown, key: string): unknown =>
 	typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>)[key] : undefined;
 
-/** The bundled scripts a test can play on, by the key a tests file names them with. */
+/**
+ * The bundled scripts a test can play on, by the key a tests file names them with. A script in
+ * two collections is listed once, as the first, which is the one a test plays.
+ */
 export const BUNDLED_SCRIPTS: readonly BundledScript[] = SCRIPT_COLLECTIONS.flatMap((collection) =>
 	collectionScripts(collection).map((script) => {
 		const meta = script.json.find((e) => fieldOf(e, 'id') === '_meta');
@@ -61,7 +64,7 @@ export const BUNDLED_SCRIPTS: readonly BundledScript[] = SCRIPT_COLLECTIONS.flat
 			)
 		};
 	})
-);
+).filter((script, at, all) => all.findIndex((s) => s.key === script.key) === at);
 
 /** The name of the game a bundled script plays, its heading in the Script drop-down. */
 export function scriptGameName(script: BundledScript): string {

@@ -11,7 +11,7 @@ export interface NavItem {
 	id: string;
 	path:
 		| '/'
-		| '/new'
+		| '/room'
 		| '/join'
 		| '/history'
 		| '/scripts'
@@ -70,7 +70,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		id: 'games',
 		label: 'shell.navSectionGames',
 		items: [
-			{ id: 'new', path: '/new', label: 'shell.navNewGame', icon: 'add' },
+			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22).
+			{ id: 'new', path: '/room', label: 'shell.navNewGame', icon: 'add' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).

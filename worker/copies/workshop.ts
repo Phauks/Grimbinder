@@ -7,7 +7,12 @@ import { COPY_KEPT_MS } from '../../src/lib/features/account/admin-copies-protoc
 import { addRows, rowsOf, type Row } from './rows.ts';
 import { readFile, writeFile } from './files.ts';
 
-type WorkshopCopy = Record<'item' | 'version' | 'favourite', Row[]>;
+/** What accounts did with an item, each row naming its `item` and `account`. */
+const DONE_TABLES = ['favourite', 'review', 'issue', 'reply'] as const;
+
+/** A copy made before a table was added has no rows for it. */
+type WorkshopCopy = Record<'item' | 'version', Row[]> &
+	Partial<Record<(typeof DONE_TABLES)[number], Row[]>>;
 
 export interface ItemSummary {
 	id: string;
@@ -101,9 +106,9 @@ export async function saveWorkshop(
 ): Promise<ItemSummary[]> {
 	const copy: WorkshopCopy = {
 		item: rowsOf(sql, 'item'),
-		version: rowsOf(sql, 'version'),
-		favourite: rowsOf(sql, 'favourite')
+		version: rowsOf(sql, 'version')
 	};
+	for (const table of DONE_TABLES) copy[table] = rowsOf(sql, table);
 	await writeFile(copies, path, copy);
 	return copy.item.map((row) => ({
 		id: String(row.id),
@@ -114,8 +119,8 @@ export async function saveWorkshop(
 }
 
 /**
- * Puts back items that are gone, with the versions whose files are still kept and the favourites
- * of `accounts`, the accounts there are now. Returns the items put back; one still here, or
+ * Puts back items that are gone, with the versions whose files are still kept, and the
+ * favourites, reviews, issues and replies of `accounts`, the accounts there are now. Returns the items put back; one still here, or
  * whose newest file is gone, is left alone.
  */
 export async function putBackItems(
@@ -139,12 +144,22 @@ export async function putBackItems(
 			versions.push(there ? row : { ...row, kept: 0, bytes: 0, checksum: null });
 		}
 		if (!versions.some((v) => v.version === item.version && v.kept === 1)) continue;
-		const favourites = copy.favourite.filter(
-			(row) => row.item === id && accounts.includes(String(row.account))
-		);
-		addRows(sql, 'item', [{ ...item, favourites: favourites.length }]);
+		const done = (table: (typeof DONE_TABLES)[number]) =>
+			(copy[table] ?? []).filter(
+				(row) => row.item === id && accounts.includes(String(row.account))
+			);
+		const issues = new Set(done('issue').map((row) => row.n));
+		addRows(sql, 'item', [{ ...item, favourites: done('favourite').length }]);
 		addRows(sql, 'version', versions);
-		addRows(sql, 'favourite', favourites);
+		addRows(sql, 'favourite', done('favourite'));
+		addRows(sql, 'review', done('review'));
+		addRows(sql, 'issue', done('issue'));
+		// A reply to an issue whose writer has no account any more goes with it.
+		addRows(
+			sql,
+			'reply',
+			done('reply').filter((row) => issues.has(row.issue))
+		);
 		for (const { version } of versions) {
 			sql.exec('DELETE FROM retired_file WHERE key = ?', fileKey(id, Number(version)));
 		}

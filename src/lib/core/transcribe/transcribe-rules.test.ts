@@ -3,12 +3,14 @@ import {
 	lineReaders,
 	newTranscribeState,
 	optIn,
+	readCaptions,
 	readersOfLine,
 	transcribedSpeakers,
 	type InCall,
 	type TranscribeState
 } from './transcribe-rules.ts';
 import {
+	DEFAULT_COMMUNICATION,
 	moveTo,
 	newVoiceState,
 	openRoom,
@@ -28,10 +30,9 @@ const members: VoiceMember[] = [
 const everyone = [STORYTELLER, 'ann', 'bob', 'cat', 'dan'];
 const inCall: InCall[] = everyone.map((speaker) => ({ speaker, audio: true }));
 
+/** `who` let their voice be captioned, and everyone reads captions. */
 function on(...who: string[]): TranscribeState {
-	let state = { ...newTranscribeState(), on: true };
-	for (const id of who) state = optIn(state, id, true);
-	return state;
+	return { ...newTranscribeState(), reading: everyone, optedIn: who };
 }
 
 function annAndBobInLibrary(): VoiceState {
@@ -41,9 +42,18 @@ function annAndBobInLibrary(): VoiceState {
 }
 
 describe('who is transcribed', () => {
-	it('is nobody until the Storyteller turns it on', () => {
-		const state = optIn(newTranscribeState(), 'ann', true);
-		expect(transcribedSpeakers(state, newVoiceState(), members, inCall)).toEqual([]);
+	it('is nobody until someone else who hears them reads captions', () => {
+		const spoken = optIn(newTranscribeState(), 'ann', true);
+		expect(transcribedSpeakers(spoken, newVoiceState(), members, inCall)).toEqual([]);
+		const alone = readCaptions(spoken, 'ann', true);
+		expect(transcribedSpeakers(alone, newVoiceState(), members, inCall)).toEqual([]);
+		const read = readCaptions(spoken, 'bob', true);
+		expect(transcribedSpeakers(read, newVoiceState(), members, inCall)).toEqual(['ann']);
+	});
+
+	it('is nobody whose only reader is in another room', () => {
+		const state = readCaptions(optIn(newTranscribeState(), 'ann', true), 'cat', true);
+		expect(transcribedSpeakers(state, annAndBobInLibrary(), members, inCall)).toEqual([]);
 	});
 
 	it('is only the people who opted in for their own voice', () => {
@@ -105,8 +115,27 @@ describe('who reads a line', () => {
 		expect(lineReaders(night, members, 'dan', everyone)).toEqual([STORYTELLER, 'dan']);
 	});
 
+	it('that was signed is whoever sees the signer, voices or not', () => {
+		const { day } = DEFAULT_COMMUNICATION;
+		const silent: VoiceState = {
+			...newVoiceState(),
+			communication: { ...DEFAULT_COMMUNICATION, day: { ...day, voice: 'off' } }
+		};
+		expect(lineReaders(silent, members, 'ann', everyone)).toEqual(['ann']);
+		expect(lineReaders(silent, members, 'ann', everyone, 'video')).toEqual(everyone);
+	});
+
 	it('goes only to those who heard it from start to end', () => {
 		expect(readersOfLine(['ann', 'bob', 'cat'], ['bob', 'cat', 'dan'])).toEqual(['bob', 'cat']);
+	});
+});
+
+describe('reading captions', () => {
+	it('is each reader on their own, and the same state when nothing changes', () => {
+		const state = readCaptions(newTranscribeState(), 'ann', true);
+		expect(state.reading).toEqual(['ann']);
+		expect(readCaptions(state, 'ann', true)).toBe(state);
+		expect(readCaptions(state, 'ann', false).reading).toEqual([]);
 	});
 });
 

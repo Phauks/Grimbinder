@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
@@ -11,7 +12,6 @@
 	import { liveDayTimer, timerFacts } from '#lib/features/day/day-timer.svelte.ts';
 	import AlignmentDraw from '#lib/features/grimoire/seats/AlignmentDraw.svelte';
 	import { endedGames, type EndedGame } from '#lib/features/board/device-notes.ts';
-	import { teamWonLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomPanel from '#lib/features/room/RoomPanel.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -133,6 +133,7 @@
 		NightWalk,
 		type NightWalkContext
 	} from '#lib/features/grimoire/night/night-walk.svelte.ts';
+	import { callFollowsNight } from '#lib/features/grimoire/night/step-talk.svelte.ts';
 	import { PhaseFlow } from './phase-flow.svelte.ts';
 	import { SeatHints } from '#lib/features/grimoire/seats/seat-hints.svelte.ts';
 	import GrimCoverActions from './GrimCoverActions.svelte';
@@ -289,7 +290,8 @@
 		stepWakes(game, step, characters, { abilitiesRule, ...sinceNewDay });
 	const nightNumbers = $derived.by(() => {
 		const data = officialData.current;
-		if (!data || !preferences.current.tokenAppearance.nightBadges) return undefined;
+		if (!data || !preferences.current.tokenAppearance.nightBadges || !gameHasNights())
+			return undefined;
 		const counts = wakes;
 		return {
 			first: stepNightNumbers(
@@ -584,7 +586,7 @@
 	};
 	// Reopening puts it back in Join game.
 	let reopenOpen = $state(false);
-	const endedText = $derived(ended?.winner ? teamWonLabel(ended.winner) : 'Winner not recorded');
+	const endedText = $derived(winnerText(ended?.winner));
 	/** Share grim (R5) while the room is connected, and changing or stopping it (2026-11-16). */
 	const shareGrim = $derived(
 		!watching && roomHost().status === 'open' && roomHost().ended?.gameId === game.gameId
@@ -663,6 +665,7 @@
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
+	callFollowsNight(nw, () => phaseNow.kind === 'night' && !ended && !watching);
 	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;
@@ -746,7 +749,7 @@
 		hidden={showingGrim}
 		bind:beside={paneAt}
 		day={dayPane}
-		night={watching ? undefined : nightPane}
+		night={watching || !gameHasNights() ? undefined : nightPane}
 		bluffs={gameHasDemonBluffs(game, characters)}
 		{playerView}
 		seats={watching ? undefined : seatsView}

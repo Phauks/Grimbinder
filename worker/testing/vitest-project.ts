@@ -43,7 +43,7 @@ export const workerTests: TestProjectConfiguration = {
 						{ className: b.class_name, useSQLite: true }
 					])
 				),
-				r2Buckets: (data.r2_buckets ?? []).map((b) => b.binding),
+				r2Buckets: [...(app.r2_buckets ?? []), ...(data.r2_buckets ?? [])].map((b) => b.binding),
 				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
 				serviceBindings: {
 					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
