@@ -1,9 +1,16 @@
 <script lang="ts">
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import { FONT_ROLES, type FontId } from '#lib/ui/fonts/catalogue.ts';
+	import type { FontId } from '#lib/core/data/fonts.ts';
+	import { FONT_ROLES } from '#lib/ui/fonts/catalogue.ts';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import FontSelect from '#lib/ui/fonts/FontSelect.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { DEFAULT_PREFERENCES, LETTER_SPACING, LINE_SPACING } from '#lib/ui/preferences.ts';
+	import {
+		DEFAULT_PREFERENCES,
+		LETTER_SPACING,
+		LINE_SPACING,
+		resolveFonts
+	} from '#lib/ui/preferences.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
@@ -16,7 +23,11 @@
 	 */
 
 	const chosen = $derived(preferences.current.fonts);
-	const themeFonts = $derived(preferences.theme.fonts);
+	/** What shows with nothing picked: the creator's fonts on a script that has them. */
+	const inherited = $derived(
+		resolveFonts({ ...preferences.current, fonts: {} }, preferences.theme, madeFonts.current)
+	);
+	const made = $derived(!!madeFonts.current && preferences.current.creatorFonts);
 	/** One font when every part has it, else undefined. */
 	const only = (fonts: (FontId | undefined)[]) =>
 		fonts.every((font) => font === fonts[0]) ? fonts[0] : undefined;
@@ -37,8 +48,8 @@
 			labelledBy={labelId}
 			role="body"
 			{value}
-			none={t('settings.fontTheme')}
-			inherited={only(Object.values(themeFonts))}
+			none={t(made ? 'settings.fontScript' : 'settings.fontTheme')}
+			inherited={only(Object.values(inherited))}
 			mixed={mixed ? t('settings.fontMixed') : undefined}
 			onChange={setAll}
 		/>
@@ -65,4 +76,11 @@
 	label={t('settings.boldText')}
 	checked={preferences.current.boldText}
 	onChange={(boldText) => preferences.update({ boldText })}
+/>
+<!-- A font picked above always wins; off, a script's own fonts never show (Trevor, 2026-12-22). -->
+<SettingToggle
+	label={t('settings.creatorFonts')}
+	description={t('settings.creatorFontsHelp')}
+	checked={preferences.current.creatorFonts}
+	onChange={(creatorFonts) => preferences.update({ creatorFonts })}
 />

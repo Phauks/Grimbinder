@@ -277,6 +277,9 @@ export const day = {
 	'day.hostAbilityRemove': "Remove the {Host}'s ability",
 	'day.hostAbilityRemoveAsk': "Remove the {Host}'s ability?",
 	'day.showBoard': 'Show the {Board}',
+	'day.stepMessage': 'Message',
+	'day.stepTalk': 'Private talk',
+	'day.stepEndTalk': 'End talk',
 	// Why a reminder can't go on a seat, by an Interaction Override (a jinx in Clocktower).
 	'day.miss.override': 'its {override} says who carries it',
 	'day.miss.overrideChoice': "its {override} says its character can't choose this player",
@@ -338,6 +341,9 @@ export const day = {
 	'day.nightChecklist': 'All steps',
 	'day.nightStepDone': '{step} done',
 	'day.endNight': 'End night',
+	// A Dead reminder just marked a player dead (ReminderAsk).
+	'day.markedDead': '{player} is dead',
+	'day.markedDeadBy': '{player} is dead: {cause}',
 	// A death that takes other players with it (Cupid's Lovers, `linkedDeath`).
 	'day.linkedDeath.title': 'Mark them dead too?',
 	'day.linkedDeath.died': 'Died',

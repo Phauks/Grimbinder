@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import FontSelect from '#lib/ui/fonts/FontSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
@@ -99,7 +100,8 @@
 			characterIds: editing.characterIds,
 			asks: editorAsks(editing),
 			answerOnly: editing.answerOnly,
-			group: editing.group
+			group: editing.group,
+			font: editing.font
 		});
 		open = false;
 	}
@@ -136,6 +138,7 @@
 					? editing.text
 					: t('info-tokens.text')}
 			detail={editorDetail}
+			font={editing.font}
 		>
 			<RichTextField
 				bind:value={editing.text}
@@ -144,6 +147,14 @@
 				multiline
 				lists
 				display
+			/>
+			<!-- The font of its words (Trevor, 2026-12-22). -->
+			<FontSelect
+				label={t('info-tokens.font')}
+				role="heading"
+				value={editing.font}
+				none={t('info-tokens.gameFont')}
+				onChange={(font) => (editing.font = font)}
 			/>
 			<!-- Its section (Trevor, 2026-12-16) once shared in an info token set. -->
 			<Select

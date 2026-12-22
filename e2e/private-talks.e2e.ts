@@ -6,7 +6,9 @@ import {
 	type Page,
 	type TestInfo
 } from '@playwright/test';
+import { firstNight } from './first-night.ts';
 import { chooseScript, toBoard } from './new-game.ts';
+import { nightChecklist } from './night-step.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane, openPlayers } from './players.ts';
 import { openTab } from './tabs.ts';
@@ -17,11 +19,8 @@ import { openTab } from './tabs.ts';
 // keeps the talks with no SFU, which CI has none of; who may know of one is unit tested
 // (core/sync/room-voice-talks.test.ts).
 
+/** Voice on in the room of the game on the board; its code. */
 async function hostCall(page: Page): Promise<string> {
-	await page.goto('/new');
-	await chooseScript(page, 'Trouble Brewing');
-	await page.getByRole('button', { name: 'Create game' }).tap();
-	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -57,7 +56,7 @@ async function sit(
 			.tap();
 		await expect(phone.getByRole('alertdialog')).toHaveCount(0);
 	}
-	await expect(phone.getByTestId('board-centre-call')).toBeVisible();
+	await expect(phone.getByTestId('call-controls')).toBeVisible();
 	return { phone, context };
 }
 
@@ -76,6 +75,10 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	browser
 }, testInfo) => {
 	test.setTimeout(150_000);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
 	const code = await hostCall(page);
 	const [ann, bea, cal, dot] = await Promise.all([
 		sit(browser, testInfo, code, 'Ann', 1),
@@ -149,7 +152,32 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	await expect(talks).toContainText('None');
 	for (const { phone } of [bea, cal]) {
 		await expect(centre(phone)).toHaveCount(0);
-		await expect(phone.getByTestId('board-centre-call')).toBeVisible();
+		await expect(phone.getByTestId('talk-outside')).toHaveCount(0);
 	}
 	await Promise.all([ann, bea, cal, dot].map(({ context }) => context.close()));
 });
+
+test(
+	'Clocktower has private talks by day and none at night',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		test.setTimeout(120_000);
+		await firstNight(page);
+		await closePane(page);
+		const code = await hostCall(page);
+		const { phone, context } = await sit(browser, testInfo, code, 'Ann', 1);
+		const row = phone.getByTestId('talk-row');
+		const sheet = phone.getByTestId('seat-guesses');
+		await seatOf(phone, 2).tap();
+		await expect(sheet).toBeVisible();
+		await expect(row).toHaveCount(0);
+		await openPane(page, 'Night');
+		await nightChecklist(page).getByRole('button', { name: 'End night' }).tap();
+		await page
+			.getByRole('alertdialog', { name: 'End the night?' })
+			.getByRole('button', { name: 'Confirm' })
+			.tap();
+		await expect(row).toBeVisible();
+		await context.close();
+	}
+);

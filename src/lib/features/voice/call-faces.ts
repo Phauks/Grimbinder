@@ -96,7 +96,7 @@ export function facesFor(call: FacesOf, ids: readonly string[]): CallFace[] {
 
 /**
  * This device's own face, by its name and picture in the room: always there, joined or not,
- * as it carries this device's microphone and camera (OwnFace).
+ * so a phone sees itself as the others will (OwnFace, SeatCamera).
  */
 export function ownFace(call: FacesOf): CallFace {
 	const own: CallFace = {
@@ -110,16 +110,11 @@ export function ownFace(call: FacesOf): CallFace {
 
 /**
  * The faces on the board's seats (the On the seats view, Trevor's pick 2026-12-17: "A"), by
- * seat id: everyone else seated. Your own face, with your microphone and camera on it, and the
- * Storyteller's, who has no seat, sit in the middle of the board instead (BoardCentreCall). With
- * `own` (a game with no Storyteller) yours is on your seat too.
+ * seat id: everyone seated, you too, so the middle covers nobody's seat on a phone (Trevor,
+ * 2026-12-22). Whoever has no seat, the Storyteller first, is in the middle (BoardCentreCall).
  */
-export function seatFaces(faces: readonly CallFace[], own = false): ReadonlyMap<string, CallFace> {
-	return new Map(
-		faces.flatMap((face) =>
-			face.seatId && (own || !face.you) ? [[face.seatId, face] as const] : []
-		)
-	);
+export function seatFaces(faces: readonly CallFace[]): ReadonlyMap<string, CallFace> {
+	return new Map(faces.flatMap((face) => (face.seatId ? [[face.seatId, face] as const] : [])));
 }
 
 /**

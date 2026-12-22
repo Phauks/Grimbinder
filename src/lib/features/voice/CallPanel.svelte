@@ -15,7 +15,7 @@
 
 	/**
 	 * The Beside the board view (Trevor, 2026-12-17: "videos on the right side"): a column of
-	 * faces beside the board, your own last with your microphone and camera on it, and a tap
+	 * faces beside the board, your own last, and a tap
 	 * shows one big above them, with Back to small (on a phone, over the board: SpotlightFace). `column` where there is room, two across;
 	 * `narrow` on a phone, one across, scrolling.
 	 *

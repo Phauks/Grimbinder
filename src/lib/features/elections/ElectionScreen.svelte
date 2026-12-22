@@ -10,7 +10,6 @@
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
-	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ElectionBoard from './ElectionBoard.svelte';
@@ -38,8 +37,8 @@
 	const choice = new PaneChoice<'game', 'turn' | 'history'>(PANE);
 
 	// The room's call (Trevor, 2026-12-22: video and audio for all games); none on one device
-	// passed round. Everyone's face is on their seat, yours too, so your microphone and camera
-	// are in the top bar.
+	// passed round. Your microphone and camera are in the top bar beside the pane, and in the
+	// middle of a phone's bottom bar, as on every game screen.
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 
@@ -57,12 +56,13 @@
 	<GameLead />
 	{#if call}
 		<span class="call">
-			<CallControls {call} />
-			<CallSetupButton />
+			{#if placement && call.on}<CallControls {call} />{/if}
 			<CameraViewMenu />
 		</span>
 	{/if}
 {/snippet}
+
+{#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
 {#snippet corner()}
 	<span class="corner-name">{rules.name}</span>
@@ -124,6 +124,7 @@
 		]}
 		value={choice.tab}
 		onChoose={(v) => choice.choose(v)}
+		barMiddle={call?.on ? callButtons : undefined}
 		scroll
 		{pane}
 		testid="{testid}-screen"

@@ -11,9 +11,9 @@
 
 	/**
 	 * A private talk on the grim (Trevor's pick, 2026-12-22: "A: on the grim"): in the middle of
-	 * the board, your own face, that this is private and with whom, and the talk's controls. The
-	 * others in it are on their seats, and every other seat is dimmed (SeatCamera). `faces` are
-	 * those with no seat to be on; none where the faces show beside the board instead.
+	 * the board, that this is private and with whom, and the talk's controls. The people in it are
+	 * on their seats, you too, and every other seat is dimmed (SeatCamera). `faces` are those
+	 * with no seat to be on; none where the faces show beside the board instead.
 	 */
 	interface Props {
 		call: VoiceCall;
