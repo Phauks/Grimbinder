@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-	import { TOWN_NAME_MAX, type TownEntry } from '#lib/core/sync/room.ts';
+	import type { TownEntry } from '#lib/core/sync/room.ts';
+	import { TOWN_NAME_MAX } from '#lib/core/sync/room-towns.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';

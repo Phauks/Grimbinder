@@ -290,6 +290,23 @@ test('the boot-failure screen goes away once a slow app starts', async ({ page }
 	await expect(page.locator('#boot-failure')).toHaveCount(0);
 });
 
+test('a slow connection shows the loading sign, not the boot-failure screen, until the app starts', async ({
+	page
+}) => {
+	test.setTimeout(60_000);
+	// The app's pages arrive 14 seconds after the load event, with other files still arriving.
+	await startLate(page, 14_000);
+	await page.goto('/');
+	const sign = page.getByRole('status', { name: 'Loading' });
+	await expect(sign).toBeVisible();
+	await page.waitForTimeout(11_500);
+	await expect(sign).toBeVisible();
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 15_000 });
+	await expect(sign).toHaveCount(0);
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+});
+
 test('Diagnostics gathers build, device and problems on the device, without game data', async ({
 	page
 }) => {

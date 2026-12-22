@@ -20,7 +20,8 @@ import {
 } from '#lib/core/model/fixtures.test-support.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import { Issues } from '#lib/core/data/validate.ts';
-import { OFFICIAL_RULES, rulesOf } from '#lib/core/data/rules/index.ts';
+import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { isSeatable } from '#lib/core/data/index.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { abilityState, impairmentOfLabel } from './ability.ts';

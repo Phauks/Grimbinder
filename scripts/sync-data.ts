@@ -17,12 +17,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-	CHARACTER_TYPES,
-	checkScriptSchema,
-	loadGameData,
-	type CharacterType
-} from '../src/lib/core/data/index.ts';
+import { checkScriptSchema, loadGameData } from '../src/lib/core/data/game-data.ts';
+import { CHARACTER_TYPES, type CharacterType } from '../src/lib/core/data/index.ts';
 import {
 	checkout,
 	git,

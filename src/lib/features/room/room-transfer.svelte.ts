@@ -12,14 +12,13 @@ import { resolve } from '$app/paths';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { GameId } from '#lib/core/model/index.ts';
+import type { ServerMessage, TransferDetails } from '#lib/core/sync/room.ts';
 import {
 	makeTransferCode,
-	ROOM_PROTOCOL,
 	transferCheck,
-	TRANSFER_CODE_LENGTH,
-	type ServerMessage,
-	type TransferDetails
-} from '#lib/core/sync/room.ts';
+	TRANSFER_CODE_LENGTH
+} from '#lib/core/sync/room-transfer.ts';
+import { ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';

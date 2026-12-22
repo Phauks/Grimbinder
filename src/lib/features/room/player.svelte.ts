@@ -12,17 +12,11 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import {
-	isNewerBuild,
-	ROOM_PROTOCOL,
-	parseTownSound,
-	removedProbe,
-	type ClientMessage,
-	type PlayerView,
-	type ServerMessage,
-	type SharedGrimoire
-} from '#lib/core/sync/room.ts';
-import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
+import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import { removedProbe } from '#lib/core/sync/room-removed.ts';
+import { parseTownSound } from '#lib/core/sync/room-sound.ts';
+import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
+import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';

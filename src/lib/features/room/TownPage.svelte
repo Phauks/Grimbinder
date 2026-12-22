@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ThemeSheet from '#lib/features/settings/ThemeSheet.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fromScript, type LoadedScript } from '#lib/core/data/index.ts';
@@ -259,7 +259,7 @@
 	</Page>
 {/if}
 
-<ThemeSheet bind:open={themeOpen} />
+<LazyDialog load={() => import('#lib/features/settings/ThemeSheet.svelte')} bind:open={themeOpen} />
 
 <style>
 	.status-line {
