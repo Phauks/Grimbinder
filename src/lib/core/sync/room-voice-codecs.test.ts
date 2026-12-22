@@ -8,7 +8,8 @@ import {
 	setVideoCodecPreference,
 	selectRoomVideoCodec,
 	supportedVideoCodecs,
-	type VideoCodecParticipant
+	type VideoCodecParticipant,
+	type VideoCodecTransceiver
 } from './room-voice-codecs.ts';
 
 
@@ -199,7 +200,7 @@ describe('browser codec preference application', () => {
 		];
 		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs }) });
 		const setCodecPreferences = vi.fn();
-		const transceiver = { setCodecPreferences } as unknown as RTCRtpTransceiver;
+		const transceiver = { setCodecPreferences } as unknown as VideoCodecTransceiver;
 		expect(setVideoCodecPreference(transceiver, 'vp9', 'send')).toBe(true);
 		expect(setCodecPreferences).toHaveBeenCalledWith([codecs[2]]);
 	});
