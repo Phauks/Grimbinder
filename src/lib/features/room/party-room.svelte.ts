@@ -5,6 +5,7 @@
  * connects as a player, names itself, and gets its own seat's view once the game starts. Call
  * it while a component starts, as it runs effects for as long as that component is shown.
  */
+import { countGame } from '#lib/features/errors/counts.ts';
 import { untrack } from 'svelte';
 import { PARTY_COMMUNICATION, type PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
@@ -88,8 +89,7 @@ export function partyRoom<Table, Mine>(
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
 			const kept = code && acceptedRoomRules(code);
 			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
-		},
-		true
+		}
 	);
 	watchModeration(() => gameCall.call);
 	// The call talks as a party game does, whatever a game in this room before it left behind
@@ -154,6 +154,7 @@ export function partyRoom<Table, Mine>(
 		},
 		start(setup) {
 			host.send({ type: 'party-start', setup, members: lobby.map((m) => m.memberId) });
+			countGame('game-started');
 		},
 		newGame() {
 			host.send({ type: 'party-close' });

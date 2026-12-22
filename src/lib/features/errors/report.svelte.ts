@@ -8,6 +8,7 @@ import {
 	recordError,
 	type AppError
 } from './app-error.ts';
+import { countError } from './counts.ts';
 import { hasBuiltFrames, resolveBuiltStack } from './source-stack.ts';
 
 const STORAGE_KEY = 'grim-games:error-log:v1';
@@ -42,8 +43,9 @@ function currentPage(): string {
 }
 
 /**
- * The device's error log, newest first. It never leaves the device: reporting is a
- * prefilled GitHub issue the person chooses to open from the details dialog.
+ * The device's error log, newest first. It never leaves the device, apart from an anonymous
+ * count of each problem's kind and place (counts.ts): reporting is a form the person chooses to
+ * send from the details dialog.
  */
 class ErrorLog {
 	/** Kept across reloads, so a crash can still be reported after reopening the app. */
@@ -69,6 +71,7 @@ class ErrorLog {
 		if (notify && !this.unseen.includes(entry.key)) this.unseen = [entry.key, ...this.unseen];
 		write($state.snapshot(this.entries));
 		void this.resolveStacks();
+		void countError(entry);
 		return entry;
 	}
 

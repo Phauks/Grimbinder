@@ -7,6 +7,8 @@
 	var APP_NAME = 'The Midnight Saloon'; // brand: name
 	var REPOSITORY_URL = 'https://github.com/Phauks/Grimbinder'; // brand: repository
 	var errors = [];
+	/** The first error's kind, for the count. */
+	var firstName = '';
 	var BUILD = (document.currentScript && document.currentScript.dataset.build) || '';
 	// Games and settings live on the device, so the app can't run where the browser
 	// refuses this site storage (Brave Shields or a browser set to block all cookies):
@@ -34,6 +36,7 @@
 	}
 	function remember(error, fallback) {
 		if (errors.length >= 5) return;
+		if (!errors.length) firstName = error instanceof Error ? error.name : 'FileNotLoaded';
 		if (error instanceof Error) {
 			var stack = (error.stack || '').split('\n').slice(0, 6).join('\n');
 			errors.push(scrub(error.name + ': ' + error.message + (stack ? '\n' + stack : '')));
@@ -99,6 +102,24 @@
 		}
 		location.reload();
 	}
+	// Adds one to the server's anonymous count of errors (src/lib/features/errors/counts-protocol.ts):
+	// the version and the error's kind, never its message.
+	function count() {
+		var build = / · ([0-9a-f]{7}) · /.exec(BUILD);
+		if (!build || storageBlocked || navigator.onLine === false) return;
+		// Turned off in Settings, Data (src/lib/features/errors/counts-switch.svelte.ts).
+		if (window.localStorage.getItem('grim-games:counts-off:v1') === 'off') return;
+		fetch('/api/counts', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			credentials: 'omit',
+			body: JSON.stringify({
+				kind: 'error',
+				build: build[1],
+				error: { area: 'boot', name: firstName || 'NeverStarted', place: '', handled: false }
+			})
+		}).catch(function () {});
+	}
 	function show() {
 		if (document.getElementById('boot-failure')) return;
 		// With storage blocked the app may draw a page and then fail, so don't wait for that.
@@ -155,6 +176,7 @@
 		if (storageBlocked) box.append(reload);
 		else box.append(reload, latest, report);
 		document.body.appendChild(box);
+		count();
 		// A slow start isn't a failed one: once the app draws, it works, so take the screen down.
 		// Not for blocked storage, where the app can draw and then fail.
 		if (storageBlocked) return;

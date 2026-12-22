@@ -1,0 +1,14 @@
+import { t } from '#lib/i18n/locale.svelte.ts';
+import type { VoiceCall } from './voice-call.svelte.ts';
+
+/** Said until this device is in the call, so one that takes a moment never looks stuck. */
+export function callWaiting(call: VoiceCall): string | undefined {
+	if (!call.on || call.moderation.removed) return undefined;
+	if (call.status === 'connecting' || call.status === 'joining') return t('voice.call.joining');
+	return call.keeper.reconnecting ? t('voice.health.reconnecting') : undefined;
+}
+
+/** Something stops this device from being heard or seen: Faces and its set-up warn. */
+export function callTrouble(call: VoiceCall): boolean {
+	return call.on && (!!(call.problem ?? call.keeper.problem) || call.keeper.silent > 0);
+}

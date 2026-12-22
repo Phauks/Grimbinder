@@ -61,7 +61,9 @@ import {
 	putReminder,
 	placeFromStep,
 	putRunReminder,
-	tapToSeat
+	tapToSeat,
+	undoDead,
+	deadToast
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat, distributeButton, seatingTools } from './seating.ts';
@@ -2429,13 +2431,10 @@ test('copies of a reminder are in the bank one by one, or stacked with a count',
 	await openBin(page);
 	await expect(dead).toHaveCount(1);
 	await expect(bin.getByLabel('2 copies')).toBeVisible();
-	await dragToSeat(page, dead, 1);
-	// A Dead token on a living player asks whether to mark them dead; not here.
-	await page
-		.getByRole('alertdialog', { name: /^Mark .* dead\?$/ })
-		.getByRole('button', { name: 'Cancel', exact: true })
-		.tap();
-	await expect(seatLabelled(page, 'Seat 1: no name, Shabaloth, 1 reminder')).toBeAttached();
+	await dragToSeat(page, dead, 2);
+	// A Dead token on a living player marks them dead; not here.
+	await undoDead(page, 2);
+	await expect(seatLabelled(page, 'Seat 2: no name, no character, 1 reminder')).toBeAttached();
 	// One left, so no count.
 	await openBin(page);
 	await expect(dead).toHaveCount(1);
@@ -7265,9 +7264,9 @@ test(
 	}
 );
 
-test('a Dead reminder put on a living player asks whether to mark them dead', async ({ page }) => {
-	// Trevor (2026-10-19): placing a death reminder offers to mark the player dead; a help
-	// switch turns the question off. The Imp's "Dead" (https://wiki.bloodontheclocktower.com/Imp).
+test('a Dead reminder put on a living player marks them dead', async ({ page }) => {
+	// Trevor (2026-12-22, "C: The Demon's Dead reminder does it"): placing a death reminder marks
+	// the player dead at once, with Undo; a switch in Settings turns it off. The Imp's "Dead" (https://wiki.bloodontheclocktower.com/Imp).
 	await startGame(page);
 	const sheet = await openSeat(page, 1);
 	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -7290,9 +7289,8 @@ test('a Dead reminder put on a living player asks whether to mark them dead', as
 		await putReminder(page, 'Dead', seat);
 	};
 	await addDead(2);
-	const ask = page.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' });
-	await expect(ask).toBeVisible();
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(deadToast(page, 2)).toContainText('Imp');
+	await expect(page.getByRole('alertdialog')).toHaveCount(0);
 	await expect(seatLabelled(page, 'Seat 2: no name, no character, dead')).toBeAttached();
 	await closeBin(page);
 	await openSeat(page, 2);
@@ -7305,16 +7303,17 @@ test('a Dead reminder put on a living player asks whether to mark them dead', as
 	).toBeVisible();
 	await closeSheet(page);
 
-	// Cancel leaves them alive; switched off, it never asks.
+	// Undo leaves them alive, with the reminder; switched off, it marks nobody.
 	await addDead(3, 2);
-	const again = page.getByRole('alertdialog', { name: 'Mark Seat 3 dead?' });
-	const settings = await aidInSettings(page, again, 'Ask to mark dead');
-	await settings.getByText('Ask to mark dead', { exact: true }).tap();
-	await expect(settings.getByRole('checkbox', { name: 'Ask to mark dead' })).not.toBeChecked();
-	await closeSettings(settings);
-	await again.getByRole('button', { name: 'Cancel', exact: true }).tap();
+	await undoDead(page, 3);
 	await expect(seatLabelled(page, 'Seat 3: no name, no character, 1 reminder')).toBeAttached();
 	await closeBin(page);
+	await boardSettings(page, 'Blood on the Clocktower');
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	const aid = 'Dead reminders mark players dead';
+	await settings.getByText(aid, { exact: true }).tap();
+	await expect(settings.getByRole('checkbox', { name: aid })).not.toBeChecked();
+	await closeSettings(settings);
 	await addDead(4, 3);
 	await expect(seatLabelled(page, 'Seat 4: no name, no character, 1 reminder')).toBeAttached();
 	await expect(seatLabelled(page, 'Seat 4: no name, no character, 1 reminder')).not.toHaveAttribute(
@@ -7509,10 +7508,6 @@ test('an Alive reminder put on a dead player asks whether to revive them', async
 
 	const add = (seat: number, label: 'Dead' | 'Alive') => putReminder(page, label, seat);
 	await add(2, 'Dead');
-	await page
-		.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' })
-		.getByRole('button', { name: 'Confirm', exact: true })
-		.tap();
 	await expect(seatLabelled(page, 'Seat 2: no name, no character, dead')).toBeAttached();
 	// Gone, not still fading over the board, before the next token is picked up.
 	await expect(page.locator('[data-part="backdrop"]')).toHaveCount(0);
@@ -7526,7 +7521,7 @@ test('an Alive reminder put on a dead player asks whether to revive them', async
 		.getByRole('alertdialog', { name: 'Take Dead off?' })
 		.getByRole('button', { name: 'Cancel', exact: true })
 		.tap();
-	const ask = page.getByRole('alertdialog', { name: 'Revive Seat 2?' });
+	const ask = page.getByRole('alertdialog', { name: /^Revive Seat 2 ?\?$/ });
 	await expect(ask).toBeVisible();
 	await closeSettings(await aidInSettings(page, ask, 'Ask to revive'));
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
@@ -7571,11 +7566,8 @@ test('two copies of a character each have their own reminders, in their own colo
 
 	// The good Imp's token keeps its colour on the board; the evil Imp's stays in the bank.
 	await tapToSeat(page, dead.nth(1), 2);
-	// A Dead reminder asks whether to mark the player dead; not this time.
-	await page
-		.getByRole('alertdialog', { name: 'Mark Seat 2 dead?' })
-		.getByRole('button', { name: 'Cancel' })
-		.tap();
+	// A Dead reminder marks the player dead; not this time.
+	await undoDead(page, 2);
 	await expect(dead).toHaveCount(1);
 	await expect(dead).toHaveAttribute('data-alignment', 'evil');
 	const all = page.locator('[data-testid="board-reminder"][aria-label="Dead reminder"]');
@@ -7669,11 +7661,12 @@ test("a dragged seat's reminders go along with it, and fit around it again once 
 		.first()
 		.tap();
 	await boardSeat(page, 1).tap();
+	// The Demon died, so the game may be over: not this time, and Undo is still there after it.
 	await page
-		.getByRole('alertdialog', { name: /^Mark .*dead\?$/ })
+		.getByRole('alertdialog', { name: 'End game?' })
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
-	await expect(page.getByRole('alertdialog')).toBeHidden();
+	await undoDead(page, 1);
 	const chip = page.locator('.chip-slot[data-seat="1"]');
 	await expect(chip).toHaveCount(1);
 

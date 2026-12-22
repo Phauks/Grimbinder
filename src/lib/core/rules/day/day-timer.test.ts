@@ -29,6 +29,9 @@ describe('day timer', () => {
 		expect(dayTimer(7).durationMs).toBe(210_000);
 		expect(formatClock(dayTimer(7).durationMs)).toBe('3:30');
 		expect(dayTimer(0).durationMs).toBe(30_000);
+		// A fixed length stays the same however many live (Trevor, 2026-12-22).
+		expect(dayTimer(7, 30, 5).durationMs).toBe(300_000);
+		expect(dayTimer(3, 30, 5).durationMs).toBe(300_000);
 	});
 
 	it('starts at the chosen time per living player (Trevor, 2026-10-19)', () => {

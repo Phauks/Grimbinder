@@ -27,6 +27,8 @@
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
@@ -37,8 +39,6 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
-	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -100,11 +100,6 @@
 		tab = $bindable('script')
 	}: Props = $props();
 
-	/** This phone's call in the room, for its captions. */
-	const gameCall = gameCallOf();
-	/** Push to talk in this game's call, held from the bar on a phone. */
-	const talk = gameCall?.talk;
-
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const me = $derived(joinedRoom.player?.view?.me.name);
 
@@ -115,6 +110,7 @@
 	let width = $state(0);
 	let height = $state(0);
 	/** Inside a dialog (the Storyteller's player view), which keeps clear of the safe area. */
+	const gameCall = gameCallOf();
 	const inDialog = $derived(!!screen?.closest('[role="dialog"]'));
 	// A dialog's room under its header is too short to share between the grim and a pane under
 	// it, so there the grim keeps the whole room, with the bar along the bottom.
@@ -217,7 +213,7 @@
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
 		foot={gameCall?.captioned && !inDialog ? captions : undefined}
-		barMiddle={talk?.inBar ? talkButton : undefined}
+		barMiddle={!inDialog && gameCall?.call?.on ? callButtons : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -228,6 +224,11 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead />{/if}
 					<span class="status">{@render status?.()}</span>
+					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
+					     Storyteller's look at a player's screen has its own on the board. -->
+					{#if placement && !inDialog && gameCall?.call?.on}<CallControls
+							call={gameCall.call}
+						/>{/if}
 					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
 					<HideGuessesButton />
 					{@render actions?.()}
@@ -249,7 +250,7 @@
 </div>
 
 {#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
-{#snippet talkButton()}{#if talk}<TalkButton {talk} />{/if}{/snippet}
+{#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>

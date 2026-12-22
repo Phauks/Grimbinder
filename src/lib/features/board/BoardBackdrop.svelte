@@ -32,6 +32,7 @@
 {#if url}
 	<div
 		class="backdrop"
+		data-board-picture
 		class:contained
 		data-testid={contained ? 'preview-background' : 'board-background'}
 		style:background-image={`url("${url}")`}
@@ -39,6 +40,7 @@
 {:else if preset}
 	<div
 		class="backdrop preset"
+		data-board-picture
 		class:contained
 		data-testid={contained ? 'preview-background' : 'board-background'}
 		data-preset={preset.id}
@@ -57,6 +59,7 @@
 {#if vignette !== undefined}
 	<div
 		class="vignette"
+		class:over-picture={url || preset || moving}
 		class:contained
 		data-testid={contained ? 'preview-vignette' : 'vignette'}
 		style:--vignette={vignette}
@@ -92,9 +95,9 @@
 		inset: 0 var(--beside-end, 0rem) var(--beside-bottom, 0rem) 0;
 		z-index: var(--z-backdrop);
 		/* Clear in the middle, darkening to the strength at the corners. */
-		/* The two shades are darkness, not theme colours. */
-		--vignette-mid: rgb(0 0 0 / calc(var(--vignette) * 0.6)); /* colour-ok: shadow */
-		--vignette-edge: rgb(0 0 0 / var(--vignette)); /* colour-ok: shadow */
+		--vignette-part: calc(var(--vignette) * 0.6);
+		--vignette-mid: rgb(var(--vignette-rgb) / var(--vignette-part)); /* colour-ok: theme's shade */
+		--vignette-edge: rgb(var(--vignette-rgb) / var(--vignette)); /* colour-ok: the theme's shade */
 		background: radial-gradient(
 			ellipse 75% 75% at center,
 			transparent 40%,
@@ -102,6 +105,10 @@
 			var(--vignette-edge) 100%
 		);
 		pointer-events: none;
+	}
+	/* A picture is always dimmed towards black, whatever the theme. */
+	.over-picture {
+		--vignette-rgb: 0 0 0;
 	}
 	/* Under the preview's seats: the preview isolates its own stacking. */
 	.contained {

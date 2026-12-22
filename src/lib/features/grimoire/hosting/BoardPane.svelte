@@ -12,7 +12,7 @@
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
-	import TalkButton from '#lib/features/voice/TalkButton.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import { playersWaiting } from './players-waiting.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
@@ -101,7 +101,7 @@
 		onChoose={(chosen) => sidePane.choose(chosen)}
 		locked={hidden}
 		foot={gameCall?.captioned ? captions : undefined}
-		barMiddle={gameCall?.talk.inBar ? talkButton : undefined}
+		barMiddle={!watching && gameCall?.call?.on ? callButtons : undefined}
 		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
 	>
 </div>
@@ -138,7 +138,7 @@
 {#snippet scriptView()}<ScriptPane source={playerView} />{/snippet}
 {#snippet historyView()}<HistoryDialog inline {grimoire} />{/snippet}
 
-{#snippet talkButton()}{#if gameCall}<TalkButton talk={gameCall.talk} />{/if}{/snippet}
+{#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={beside ?? 'over'} inert={hidden}>

@@ -4,6 +4,10 @@
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
+	import type { Character } from '#lib/core/data/types.ts';
+	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';
+	import { styleOf } from '#lib/features/fonts/font-styles.ts';
+	import { FONTS } from '#lib/ui/fonts/catalogue.ts';
 	import ScriptNameFields from '#lib/features/scripts/ScriptNameFields.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -25,9 +29,11 @@
 		expected: Readonly<Record<string, number>>;
 		/** After the game changes. */
 		onGame: (game: string) => void;
+		/** The script's characters, for the fonts' preview. */
+		characters: readonly Character[];
 	}
 
-	let { expected, onGame }: Props = $props();
+	let { expected, onGame, characters }: Props = $props();
 
 	const d = $derived(draft.current);
 	const game = $derived(d.game ?? DEFAULT_GAME);
@@ -40,7 +46,15 @@
 	const types = $derived(Object.keys(expected));
 	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
 	let expectedOpen = $state(false);
-
+	let fontsOpen = $state(false);
+	/** The fonts' style, or a mix's fonts by name. */
+	const fontNames = $derived.by(() => {
+		const fonts = d.fonts ?? {};
+		const names = [...new Set(Object.values(fonts))].map((font) => FONTS[font].family);
+		if (!names.length) return t('fonts.reader');
+		const style = styleOf(fonts);
+		return style ? t(style.label) : names.join(', ');
+	});
 	/** A game picked while characters are on the script, waiting to be confirmed. */
 	let gameChange = $state<string>();
 	let gameChangeOpen = $state(false);
@@ -111,6 +125,17 @@
 			>
 		</div>
 	{/if}
+	<!-- Trevor picked a style, then any part of it changed (2026-12-22). -->
+	<div class="expected">
+		<span id="builder-fonts-label">{t('fonts.title')}</span>
+		<Button
+			variant="field"
+			aria-labelledby="builder-fonts-label builder-fonts"
+			id="builder-fonts"
+			data-testid="builder-fonts"
+			onclick={() => (fontsOpen = true)}>{fontNames}</Button
+		>
+	</div>
 	<!-- Always shown, so opening a script never moves the page. -->
 	<p class="variation" data-testid="variation-of">
 		<span>{t('script-builder.variationOf')}</span>
@@ -118,6 +143,13 @@
 	</p>
 </section>
 
+<MadeFontsDialog
+	bind:open={fontsOpen}
+	fonts={d.fonts ?? {}}
+	title={d.name.trim() || t('player.untitled')}
+	{characters}
+	onChange={(fonts) => draft.setFonts(fonts)}
+/>
 <ExpectedCountsDialog bind:open={expectedOpen} {expected} {types} custom={!!d.expected} />
 
 <ConfirmDialog
