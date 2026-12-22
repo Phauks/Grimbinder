@@ -38,19 +38,21 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 ## Per-device encoder suitability
 
 Codec support is not the same as real-time encoding performance. Before a publisher advertises an
-advanced codec as eligible, query `navigator.mediaCapabilities.encodingInfo()` for both simulcast publishing
-layers: the large layer (640x480, 15 fps, 500 kbps) and the small layer (240x180, 12 fps, 100 kbps).
+advanced codec as eligible, query `navigator.mediaCapabilities.encodingInfo()` for both simulcast publishing layers in both orientations: landscape large (640x480, 15 fps, 500 kbps),
+landscape small (240x180, 12 fps, 100 kbps), portrait large (480x640, 15 fps, 500 kbps), and
+portrait small (180x240, 12 fps, 100 kbps).
 Record the browser's `supported`, `smooth`, and `powerEfficient` result separately from WebRTC sender
 capabilities. A codec is eligible when
 it is supported and smooth; `powerEfficient` is retained as an energy signal, not a hard
-eligibility gate. The preflight requires both layer profiles to be supported and smooth, but queries them separately; it does
-not model the combined cost of simultaneous simulcast encoders. The query is advisory and can be optimistic before the
+eligibility gate. The preflight requires all four orientation/layer profiles to be supported and smooth, but queries them
+separately; it does not model the combined cost of simultaneous simulcast encoders. This deliberately
+conservative gate avoids advertising an advanced codec that fails after a phone rotates. The query is advisory and can be optimistic before the
 browser has runtime data.
 
 The pure helpers `assessVideoEncoder()` and `assessLocalVideoCodecCapabilities()` implement
 this query and are unit tested. The client now sends its preflight-filtered send list in
 `voice-ready`: VP8 remains the compatibility baseline, while an advanced codec is advertised
-for sending only when both layer queries confirm it is supported and smooth. A missing API, rejected query,
+for sending only when all four layer/orientation queries confirm it is supported and smooth. A missing API, rejected query,
 or unknown result must not prevent joining voice; it simply does not qualify an advanced codec. Receive capability advertisement remains based on browser receiver capabilities.
 
 ### Runtime overload detection
