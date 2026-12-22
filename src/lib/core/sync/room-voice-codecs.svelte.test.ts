@@ -40,6 +40,11 @@ describe('live video sender orientation in Chromium', () => {
 			await updateVideoSenderLayerScale(video.sender, rotated.width, rotated.height, layers);
 			expect(video.sender.getParameters().encodings.map((encoding) => encoding.scaleResolutionDownBy)).toEqual([2, 1280 / 240]);
 
+			// A fresh offer after the video sender update still contains the audio m-line and Opus.
+			const offer = await pc.createOffer();
+			await pc.setLocalDescription(offer);
+			expect(pc.localDescription?.sdp).toMatch(/m=audio/);
+			expect(pc.localDescription?.sdp).toMatch(/opus\/48000/);
 			expect(track.readyState).toBe('live');
 			expect(audio.direction).toBe('sendonly');
 			expect(pc.getTransceivers()).toContain(audio);
