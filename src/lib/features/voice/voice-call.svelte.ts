@@ -240,9 +240,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
 			opened: () => {
-				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE).then((codecs) => {
-					this.#send({ type: 'voice-ready', codecs });
-				});
+				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE)
+					.then((codecs) => this.#send({ type: 'voice-ready', codecs }))
+					.catch(() =>
+						this.#send({
+							type: 'voice-ready',
+							codecs: { send: ['vp8'], receive: ['vp8'] }
+						})
+					);
 			}
 		});
 	}
