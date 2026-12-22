@@ -41,6 +41,7 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(page.getByTestId('nomination-marks')).toHaveCount(0);
 	await paneButton(page, 'Session', 'Game settings');
 	const settings = page.getByRole('dialog', { name: 'Game settings' });
+	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
 	const setting = settings.getByRole('checkbox', {
 		name: 'Votes on players’ phones',
 		includeHidden: true
