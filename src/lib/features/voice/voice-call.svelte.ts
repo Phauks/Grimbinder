@@ -683,7 +683,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 				try {
 					const report = await pc.getStats();
 					if (pc !== this.#pc) return;
-					const health = assessOutboundVideoHealth([...report.values()]);
+					const health = assessOutboundVideoHealth(
+						[...report.values()].map((stat) => stat as unknown as Record<string, unknown>)
+					);
 					const state = updateEncoderOverloadState(this.#cpuLimitedSamples, health);
 					this.#cpuLimitedSamples = state.consecutiveCpuLimitedSamples;
 					if (!state.shouldDowngrade) return;
