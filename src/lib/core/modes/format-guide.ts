@@ -2,8 +2,7 @@
  * How to write a game mode or special rule file (Trevor, 2026-10-18: instructions that cover every aspect of
  * the format, kept up to date at all times). The guide on the Import box is
  * drawn from this, and `format-guide.test.ts` fails when a part, field or kind the format
- * uses isn't described here, or when the format changes without `GAME_MODE_REVISION` going
- * up.
+ * uses isn't described here.
  */
 
 export {

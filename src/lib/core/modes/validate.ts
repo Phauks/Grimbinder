@@ -286,8 +286,44 @@ function readRules(
 	return rules;
 }
 
+/** Every field a file of any kind may have at its top, as the guide lists them (`GUIDE_TOP`). */
+const FILE_FIELDS: readonly string[] = [
+	'kind',
+	'format',
+	'revision',
+	'id',
+	'name',
+	'games',
+	'aliases',
+	'about',
+	'sources',
+	'authors',
+	'unconfirmed',
+	'conflictsWith',
+	'setup',
+	'version',
+	'categories',
+	...CONTENT_FIELDS,
+	'game',
+	'group',
+	'token',
+	'rules'
+];
+
+/** Whether the format has this field at the top of a file. */
+export const isFileField = (key: string): boolean => FILE_FIELDS.includes(key);
+
+/** A field the format doesn't have is refused, not ignored: the app wouldn't play it. */
+export function checkFileFields(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void
+) {
+	for (const key of Object.keys(value)) if (!isFileField(key)) add(key, 'unknown field');
+}
+
 /** The header every kind of file shares. */
 function checkHeader(value: Record<string, unknown>, add: (path: string, message: string) => void) {
+	checkFileFields(value, add);
 	if (typeof value.id !== 'string' || !ID.test(value.id))
 		add('id', 'must be lower-case letters, digits and dashes');
 	if (typeof value.name !== 'string' || !value.name.trim()) add('name', 'must be a name');
