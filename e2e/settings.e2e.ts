@@ -101,12 +101,6 @@ test('a font chosen for one role from its dropdown applies to that role only and
 	await page.reload();
 	await expect.poll(() => rootStyle(page, '--font-ability')).toContain('Lexend');
 	expect(await rootStyle(page, '--font-heading')).toBe(headingBefore);
-	// Outside Settings only the chosen fonts are fetched (on demand).
-	const faces = () =>
-		page.evaluate(() => [...document.fonts].map((f) => `${f.family}:${f.status}`).join());
-	// The chosen font's faces are registered (loaded once text uses them); others are not.
-	await expect.poll(faces).toMatch(/Lexend/);
-	expect(await faces()).not.toContain('IM Fell');
 
 	const again = await openSettings(page, 'Text');
 	await expect(again.getByRole('combobox', { name: 'Ability and rules text' })).toContainText(

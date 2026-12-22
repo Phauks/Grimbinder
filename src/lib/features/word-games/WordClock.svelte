@@ -41,6 +41,6 @@
 		color: var(--on-surface-muted);
 	}
 	.running {
-		color: var(--accent);
+		color: var(--heading);
 	}
 </style>
