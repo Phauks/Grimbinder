@@ -294,6 +294,25 @@ test(
 	}
 );
 
+test(
+	'settings still reach a new account when the page closed before they were kept to send',
+	{ tag: '@data-check' },
+	async ({ page }) => {
+		// The device is linked to the account, but its settings were never queued: what leaving
+		// the page right after signing in can do.
+		await page.route('**/api/account/sync', (route) => route.abort());
+		await signInWithCode(page, uniqueEmail('linked'));
+		await page.evaluate(async () => {
+			const { user } = await (await fetch('/api/auth/session')).json();
+			localStorage.setItem('grim-games:settings-linked', user.id);
+		});
+		expect(await profileDocCount(page, 'settings')).toBe(0);
+		await page.unroute('**/api/account/sync');
+		await page.reload();
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
+	}
+);
+
 // Account sync (Storage thread's plan, Trevor 2026-10-18): one account, two devices, kept in step.
 test(
 	'scripts sync between two devices, unless a device turns it off',
@@ -658,6 +677,8 @@ test(
 		await signInWithCode(page, uniqueEmail('export'));
 		await addScript(page, 'Storm Front');
 		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		// Its settings reach the account on their own; a file saved before then has none to compare.
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
 		await page.goto('/account');
 		const downloading = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Download my data' }).tap();
