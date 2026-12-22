@@ -33,7 +33,8 @@
 		"directory": "./build",
 		"binding": "ASSETS",
 		"not_found_handling": "single-page-application",
-		"run_worker_first": ["/api/*"]
+		// The service worker too: on a former address the Worker retires it (worker/former-domain.ts).
+		"run_worker_first": ["/api/*", "/service-worker.js"]
 	},
 	// Room (live sync), SharedScript (share codes), and for accounts (07-accounts-and-multi-device.md
 	// §2.1) AccountUser, AccountEmail and AccountName (usernames). SQLite Durable Objects need nothing created by hand.
@@ -95,17 +96,18 @@
 		// tried one after another.
 		{ "name": "FRIEND_LOOKUPS", "namespace_id": "1008", "simple": { "limit": 10, "period": 60 } }
 	],
-	// The site is served on grimbinder.com (Trevor, 2026-10-18), attached as a Custom Domain in
-	// the Cloudflare dashboard. It is deliberately not listed under "routes": wrangler only
+	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
+	// Cloudflare dashboard. grimbinder.com, its former address, is still attached; a Redirect Rule
+	// on that zone sends it all to the new one except /service-worker.js (worker/former-domain.ts). It is deliberately not listed under "routes": wrangler only
 	// touches custom domains when the config lists some, and then replaces the whole set, so
 	// dashboard settings (such as previews on the domain) stay as Trevor set them. Switching
 	// domains later: attach the new one in the dashboard and change EMAIL_FROM below; sign-in
 	// links use whatever address the request came in on (worker/account/routes.ts).
-	// Sign-in emails (worker/account/email.ts) through Cloudflare Email Service; grimbinder.com
+	// Sign-in emails (worker/account/email.ts) through Cloudflare Email Service; the sender's domain
 	// must be onboarded under Email Sending first. Previews don't inherit this binding, so
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
-	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@grimbinder.com" },
+	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
@@ -115,7 +117,7 @@
 	// 500). Previews don't inherit vars or bindings, so they're repeated here.
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
-		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@grimbinder.com" },
+		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
 		// Transcription (spike, worker/transcribe/): Workers AI on Previews only; production has
 		// no AI binding until Trevor says.
 		"ai": { "binding": "AI" },

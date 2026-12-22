@@ -7,16 +7,10 @@ import {
 	LAP_CHOICES,
 	readFakeArtist,
 	startFakeArtist,
-	type FakeArtistGame,
 	type FakeArtistSetup
 } from '#lib/core/word-games/fake-artist.ts';
 import { fakeArtistResult } from '#lib/features/history/table-games.ts';
-import { stampTablePlay } from '#lib/features/history/table-plays.ts';
-import { keepOnEnd } from '#lib/features/history/table-records.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-
-const GAME_KEY = 'grim-games:fake-artist-game:v1';
-const SETUP_KEY = 'grim-games:fake-artist-setup:v1';
+import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 
 const DEFAULT_SETUP: FakeArtistSetup = { players: [], laps: 2, list: 'animals' };
 
@@ -33,31 +27,10 @@ function readSetup(raw: unknown): FakeArtistSetup {
 	};
 }
 
-class FakeArtistStore {
-	#game = $state.raw<FakeArtistGame | undefined>(readFakeArtist(readStored(GAME_KEY)));
-
-	get game(): FakeArtistGame | undefined {
-		return this.#game;
-	}
-
-	/** The setup New game last started, for the next one. */
-	lastSetup(): FakeArtistSetup {
-		return readSetup(readStored(SETUP_KEY));
-	}
-
-	start(setup: FakeArtistSetup): void {
-		writeStored(SETUP_KEY, setup);
-		this.set(startFakeArtist(setup));
-	}
-
-	set(game: FakeArtistGame | undefined): void {
-		// A round that ends here goes into History (Trevor, 2026-12-18).
-		keepOnEnd(this.#game, game, fakeArtistResult);
-		// Still going, it is the device's Last game and in Join game.
-		stampTablePlay('fake-artist', game, fakeArtistResult);
-		this.#game = game;
-		writeStored(GAME_KEY, game);
-	}
-}
-
-export const fakeArtist = new FakeArtistStore();
+export const fakeArtist = new TableStore({
+	id: 'fake-artist',
+	read: readFakeArtist,
+	readSetup,
+	start: startFakeArtist,
+	result: fakeArtistResult
+});

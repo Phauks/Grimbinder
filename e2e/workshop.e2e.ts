@@ -1145,11 +1145,11 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	expect((await get(author.page, `/api/workshop/items/${id}`)).body).toMatchObject({
 		item: { name: 'Keyed Rule', author: author.username }
 	});
-	// A new item isn't a new version, and writing doesn't read.
+	// A new item isn't a new version, and writing includes reading (M129).
 	expect(
 		(await writer.post('/api/workshop/publish', { data: await publish('Keyed Rule', id) })).status()
 	).toBe(403);
-	expect((await writer.get('/api/workshop/mine')).status()).toBe(403);
+	expect((await writer.get('/api/workshop/mine')).status()).toBe(200);
 
 	// A key limited to one item: its new versions only, and only it in the list.
 	const other = await writer.post('/api/workshop/publish', { data: await publish('Other Rule') });

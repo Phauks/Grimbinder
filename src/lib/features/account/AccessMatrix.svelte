@@ -1,28 +1,26 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { KEY_AREAS, type KeyAccess, type KeyArea } from './account-keys.ts';
-	import { grantable, type Grants } from './key-grants.ts';
+	import { grantable, switchHeld, switchOn, type Grants } from './key-grants.ts';
 	import { areaName, partName } from './key-words.ts';
 
 	interface Props {
 		/** The switches, changed in place. */
 		grants: Grants;
-		/** Shown first inside Workshop: which items the key reaches. */
-		workshopExtra?: Snippet;
 	}
 
-	let { grants = $bindable(), workshopExtra }: Props = $props();
+	let { grants = $bindable() }: Props = $props();
 
 	const AREAS = Object.keys(KEY_AREAS) as KeyArea[];
 	const ACCESSES: readonly KeyAccess[] = ['read', 'write'];
 </script>
 
 <!-- Read and Write are columns (Trevor, 2026-12-19: "A matrix for the access"); a category's own
-     switches grant it whole, and it opens to its parts, each with its own. -->
+     switches grant it whole, and it opens to its parts, each with its own. Write includes Read,
+     so Write holds the Read beside it on. -->
 <div class="matrix" data-testid="key-access">
 	<div class="columns" aria-hidden="true">
 		<span>{t('api-keys.access')}</span>
@@ -48,17 +46,14 @@
 									label={t(access === 'read' ? 'api-keys.allRead' : 'api-keys.allWrite', {
 										area: areaName(area)
 									})}
-									checked={grants[area].all[access]}
-									disabled={!grantable(area, access)}
+									checked={switchOn(grants, area, undefined, access)}
+									disabled={!grantable(area, access) || switchHeld(grants, area, undefined, access)}
 									onChange={(on) => (grants[area].all[access] = on)}
 								/>
 							</span>
 						{/each}
 					</span>
 				{/snippet}
-				{#if area === 'workshop' && workshopExtra}
-					<div class="extra">{@render workshopExtra()}</div>
-				{/if}
 				{#each KEY_AREAS[area] as part (part)}
 					<div class="part">
 						<span>{partName(area, part)}</span>
@@ -70,8 +65,8 @@
 										area: areaName(area),
 										part: partName(area, part)
 									})}
-									checked={grants[area].all[access] || grants[area].parts[part][access]}
-									disabled={grants[area].all[access] || !grantable(area, access)}
+									checked={switchOn(grants, area, part, access)}
+									disabled={!grantable(area, access) || switchHeld(grants, area, part, access)}
 									onChange={(on) => (grants[area].parts[part][access] = on)}
 								/>
 							</span>
@@ -121,8 +116,5 @@
 		font-weight: 400;
 		color: var(--on-surface-muted);
 		font-size: 0.875rem;
-	}
-	.extra {
-		padding-bottom: var(--space-2);
 	}
 </style>

@@ -1,5 +1,5 @@
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { tableGame, type TableTeam } from './table-games.ts';
+import { tableGame, type TableTeam } from '#lib/features/modes/table-games.ts';
 
 /** History's Game drop-down: every game together, or one game's id (`GameRecord.game`). */
 export const ALL_GAMES = 'all';
@@ -14,7 +14,7 @@ export function gameName(game: string): string {
  * A game's teams in its own words, each in the good or evil colour when it is one of those
  * sides; none for a game the app no longer plays.
  */
-export function gameTeams(game: string): TableTeam[] {
+export function gameTeams(game: string): readonly TableTeam[] {
 	const ruleset = rulesetById(game);
 	if (!ruleset) return tableGame(game)?.teams ?? [];
 	return ruleset.alignments.map(({ id, name }) => ({

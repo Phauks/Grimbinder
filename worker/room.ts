@@ -462,8 +462,9 @@ export class Room extends DurableObject<RoomEnv> {
 			} else if (message.type === 'push') {
 				return setRoomPushAddress(this.ctx.storage, id, message.address);
 			} else if (message.type === 'showing') {
-				const showing = message.on === true;
-				ws.serializeAttachment({ role: 'player', memberId: id, showing } satisfies Attachment);
+				// Read afresh: `voice` may have been set since `who` was read.
+				const now = ws.deserializeAttachment() as Extract<Attachment, { role: 'player' }>;
+				ws.serializeAttachment({ ...now, showing: message.on === true } satisfies Attachment);
 				return;
 			} else return;
 			await this.save(room);
