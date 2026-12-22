@@ -340,7 +340,7 @@ function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel)
 const LEVEL_KEY = 'voice-level';
 
 /** Retires every live session when voice is switched fully off. */
-async function retireAll(host: VoiceHost, sfu: Sfu): Promise<void> {
+async function retireAll(host: VoiceHost, sfu: Sfu): Promise<boolean> {
 	const state = await loadSfu(host.ctx);
 	for (const [speaker, publication] of Object.entries(state.pubs)) {
 		const mids = [
@@ -360,6 +360,7 @@ async function retireAll(host: VoiceHost, sfu: Sfu): Promise<void> {
 	state.mirrored = {};
 	const failed = await cleanupRetiring(host.ctx, sfu, state);
 	await notePullCleanupRetry(host.ctx, failed);
+	return failed;
 }
 
 /**
@@ -716,11 +717,20 @@ async function voiceStep(
 				if (sfu && hasMedia(voice) && !hasMedia(next)) await streamsFor(host, sfu, room, true);
 				if (next) await ctx.storage.put(VOICE_KEY, next);
 				else if (voice) {
-					if (sfu) await retireAll(host, sfu);
-					await ctx.storage.delete([VOICE_KEY, SFU_KEY, MOVES_KEY, LEVEL_KEY, MODERATION_KEY]);
+					const cleanupPending = sfu ? await retireAll(host, sfu) : false;
+					await ctx.storage.delete([
+						VOICE_KEY,
+						...(cleanupPending ? [] : [SFU_KEY]),
+						MOVES_KEY,
+						LEVEL_KEY,
+						MODERATION_KEY
+					]);
 				}
 				// Only chat left on: stop every publisher and subscription before forgetting sessions.
-				if (next && !hasMedia(next) && sfu) await retireAll(host, sfu);
+				if (next && !hasMedia(next) && sfu) {
+					const cleanupPending = await retireAll(host, sfu);
+					if (!cleanupPending) await ctx.storage.delete(SFU_KEY);
+				}
 				tellViews(ctx, next, room);
 				tellModeration(await loadModeration(ctx), rosterOf(room), voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
