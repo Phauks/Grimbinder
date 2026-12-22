@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { alignmentLabel, gameRuleset } from '#lib/features/reference/game-words.svelte.ts';
+	import { alignmentLabel, winningTeamIds } from '#lib/features/reference/game-words.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, Character, PlayerName } from '#lib/core/data/index.ts';
@@ -278,7 +278,7 @@
 					value={alignment === '' ? 'none' : alignment}
 					options={[
 						{ value: 'none', label: t('common.none') },
-						...gameRuleset().alignments.map((a) => ({ value: a.id, label: alignmentLabel(a.id) }))
+						...winningTeamIds().map((id) => ({ value: id, label: alignmentLabel(id) }))
 					]}
 					onChange={(v) => (alignment = v === 'none' ? '' : (v as Alignment))}
 				/>

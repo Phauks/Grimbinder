@@ -48,12 +48,12 @@ describe('stacking game modes', () => {
 
 	it('joins the game parts modes change, and warns when two change one part', () => {
 		const block = werewolfMode('block', { day: { kind: 'block', votes: 'sequence' } });
-		const quiet = werewolfMode('quiet', { night: { kind: 'host', narrated: true } });
+		const quiet = werewolfMode('quiet', { host: { by: 'either' } });
 		const trial = werewolfMode('trial', { day: { kind: 'majority', votes: 'together' } });
 		const played = withRules(block, [quiet, trial]);
 		expect(played.game).toEqual({
 			day: { kind: 'block', votes: 'sequence' },
-			night: { kind: 'host', narrated: true }
+			host: { by: 'either' }
 		});
 		expect(combineRules(block, [quiet, trial]).conflicts).toEqual([
 			{ ids: ['block', 'trial'], part: 'game.day' }

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 // The rules block's own module first: it loads the parts in the order their imports need.
 import '../src/lib/core/data/character-rules.ts';
 import * as PARTS from '../src/lib/core/data/parts/index.ts';
+import { inTypeWords } from '../src/lib/core/data/ruleset/type-text.ts';
 
 const root = new URL('../', import.meta.url);
 const OUT = new URL('docs/rules-parts.md', root);
@@ -59,7 +60,7 @@ export function catalogue(): string {
 			return [
 				`### ${key}`,
 				'',
-				`**${oneLine(part.label)}.** ${oneLine(part.description)}`,
+				`**${oneLine(inTypeWords(part.label))}.** ${oneLine(inTypeWords(part.description))}`,
 				'',
 				`- Part: \`${where.get(key) ?? 'src/lib/core/data/parts/'}\``,
 				`- Read by: ${readers.length ? readers.join(', ') : 'none found by text'}`,

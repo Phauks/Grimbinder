@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { teamTone } from '#lib/core/data/character-type.ts';
+	import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
+	import type { Character } from '#lib/core/data/index.ts';
+	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -18,6 +22,8 @@
 	interface Props {
 		/** The parts as the game plays them (`partsAsPlayed`). */
 		parts: Partial<GameParts>;
+		/** The game's characters, shown on their team's card. */
+		cast?: readonly Character[];
 		/** Game parts the file changes from its game, marked. */
 		changed: ReadonlySet<string>;
 		/** The part whose settings are in view, outlined. */
@@ -33,6 +39,7 @@
 	}
 	let {
 		parts,
+		cast = [],
 		changed,
 		current,
 		onPick,
@@ -54,10 +61,11 @@
 	const teamTypes = (team: string) =>
 		(parts.types ?? []).filter((type) => type.alignment === team && type.role !== 'rule');
 
-	/** A phase's own name without its number (Night {number} is Night). */
-	const phaseTitle = (name: string) => name.replace('{number}', '').replace(/\s+/g, ' ').trim();
+	const castOf = (team: string) =>
+		cast.filter((c) => teamTypes(team).some((type) => type.id === c.type));
+
 	const nightLine = $derived(
-		parts.night?.narrated
+		parts.host && parts.host.by !== 'person'
 			? t('modes.designer.nightNarrated', { host })
 			: t('modes.designer.nightHost', { host })
 	);
@@ -85,11 +93,10 @@
 		(parts.rounds?.phases ?? []).map((phase) => ({
 			part: phase.runs,
 			icon: (phase.runs === 'night' ? 'night' : 'day') as IconSlot,
-			title: phaseTitle(phase.name),
+			title: withoutNumber(phase.name),
 			line: phase.runs === 'night' ? nightLine : dayLine
 		}))
 	);
-	const sideOf = (team: string) => (team === 'good' || team === 'evil' ? team : 'other');
 </script>
 
 {#snippet node(part: string, icon: IconSlot, title: string, line: string, testid: string)}
@@ -139,7 +146,8 @@
 				<li>
 					<button
 						type="button"
-						class="team {sideOf(team.id)}"
+						class="team"
+						data-team={teamTone(team.id, { alignments: parts.alignments })}
 						data-testid="flow-team"
 						aria-current={current === 'alignments' || undefined}
 						onclick={() => onPick('alignments')}
@@ -162,6 +170,13 @@
 								</span>
 							{/each}
 						</span>
+						{#if cast.length}
+							<span class="cast" data-testid="flow-cast">
+								{#each castOf(team.id) as character (character.id)}
+									<span class="face"><CharacterPiece template="icon" {character} /></span>
+								{/each}
+							</span>
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -254,8 +269,11 @@
 		padding: 0;
 		list-style: none;
 	}
-	.team {
+	/* A team whose file gives it no colour. */
+	.team:not([data-team]) {
 		--team: var(--accent);
+	}
+	.team {
 		display: grid;
 		gap: var(--space-2);
 		width: 100%;
@@ -270,10 +288,10 @@
 		text-align: start;
 		cursor: pointer;
 	}
-	.team.good {
+	.team[data-team='good'] {
 		--team: var(--good);
 	}
-	.team.evil {
+	.team[data-team='evil'] {
 		--team: var(--evil);
 	}
 	.team-top {
@@ -297,6 +315,18 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--space-1);
+	}
+	.cast {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.15rem;
+	}
+	.face {
+		display: inline-grid;
+		place-items: center;
+		width: 1.7rem;
+		height: 1.7rem;
+		font-size: 1.5rem;
 	}
 	.token-name {
 		font-size: 0.85rem;
