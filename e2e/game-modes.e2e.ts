@@ -1779,7 +1779,7 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 	expect(json).toContain('chef');
 });
 
-test('Game info opens a special rule in full when tapped, and a base script shares its wiki page', async ({
+test('Game info opens a special rule in full when tapped, and a base script links no page', async ({
 	page
 }) => {
 	// Trevor, 2026-10-22 (plan G5): "allow clicking game mode or special rules in game info to
@@ -1793,11 +1793,9 @@ test('Game info opens a special rule in full when tapped, and a base script shar
 	const info = page.getByTestId('game-info');
 	// Standard is no mode to open; the rule's name opens its About, parts and rule file.
 	await expect(info.locator('[data-field="mode"] td:last-child button')).toHaveCount(0);
-	// A base script's source page is its wiki page (Trevor, 2026-10-23), its name the link.
-	await expect(info.getByRole('link', { name: 'Trouble Brewing' })).toHaveAttribute(
-		'href',
-		'https://wiki.bloodontheclocktower.com/Trouble_Brewing'
-	);
+	// A base script has no source page: the wiki is never linked (Trevor, 2026-12-17).
+	await expect(info.getByText('Trouble Brewing').first()).toBeVisible();
+	await expect(info.getByRole('link', { name: 'Trouble Brewing' })).toHaveCount(0);
 	await info.getByRole('button', { name: 'Inspect Stowed Away' }).tap();
 	const inspect = page.getByRole('dialog', { name: 'Stowed Away' });
 	await expect(inspect.getByTestId('mode-about')).toBeVisible();
@@ -1805,13 +1803,14 @@ test('Game info opens a special rule in full when tapped, and a base script shar
 	await noSidewaysScroll(page);
 });
 
-test('a base script opens its wiki page from New game', async ({ page }) => {
-	// Trevor, 2026-10-23: the base three link the BotC wiki as their source.
+test('New game links no wiki page for the game or a base script', async ({ page }) => {
+	// Trevor, 2026-12-17: the app never links the BotC wiki.
 	await page.goto('/new');
 	await chooseScript(page, 'Bad Moon Rising');
 	await expect(
-		page.getByTestId('chosen-script').getByRole('link', { name: "Open the script's source page" })
-	).toHaveAttribute('href', 'https://wiki.bloodontheclocktower.com/Bad_Moon_Rising');
+		page.getByTestId('chosen-script').getByRole('button', { name: "Open the script's source page" })
+	).toBeDisabled();
+	await expect(page.locator('a[href*="wiki.bloodontheclocktower.com"]')).toHaveCount(0);
 });
 
 test('a custom script without a version shows N/A as its version', async ({ page }) => {

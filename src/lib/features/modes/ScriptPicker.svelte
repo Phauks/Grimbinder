@@ -3,7 +3,6 @@
 	import {
 		collectionGame,
 		collectionScripts,
-		editionWikiUrl,
 		loadScript,
 		OFFICIAL_EDITIONS,
 		SCRIPT_COLLECTIONS
@@ -256,7 +255,7 @@
 		<ScriptByline author={chosen?.author} inline />
 		<span class="source">
 			<ScriptSourceButton
-				page={custom ? shownSource && sourcePage(shownSource) : editionWikiUrl(value)}
+				page={shownSource && sourcePage(shownSource)}
 				source={shownSource && describeSource(shownSource)}
 			/>
 		</span>
