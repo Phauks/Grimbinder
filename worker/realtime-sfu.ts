@@ -30,6 +30,12 @@ export interface SfuTrackResult {
 	errorDescription?: string;
 }
 
+/** What a close request did: the ones that stopped, and the ones that may still be sending. */
+export interface CloseResult {
+	closed: string[];
+	failed: string[];
+}
+
 interface TracksResponse {
 	sessionDescription?: SessionDescription;
 	requiresImmediateRenegotiation?: boolean;
@@ -143,11 +149,13 @@ export class Sfu {
 	 * Stops sending tracks to a device, without asking it (`force`): how the room makes sure a
 	 * phone stops hearing a place it left, whatever the phone does.
 	 */
-	async close(sessionId: string, mids: string[]): Promise<void> {
-		await this.#call('PUT', `/sessions/${sessionId}/tracks/close`, {
+	async close(sessionId: string, mids: string[]): Promise<CloseResult> {
+		const json = await this.#call<TracksResponse>('PUT', `/sessions/${sessionId}/tracks/close`, {
 			tracks: mids.map((mid) => ({ mid })),
 			force: true
 		});
+		const answers = new Map((json.tracks ?? []).map((track) => [track.mid, track]));
+		return closeResult(mids, (mid) => answers.get(mid));
 	}
 
 	/**
@@ -167,13 +175,50 @@ export class Sfu {
 		return track.adapterId;
 	}
 
-	/** Stops streaming to the adapters' endpoints; closing a closed one is fine. */
-	async closeAdapters(adapterIds: string[]): Promise<void> {
-		if (!adapterIds.length) return;
-		await this.#call('POST', '/adapters/websocket/close', {
-			tracks: adapterIds.map((adapterId) => ({ adapterId }))
-		});
+	/**
+	 * Stops streaming to the adapters' endpoints, four a request, the most the SFU takes; closing
+	 * a closed one is fine. A request that fails stopped none of its four.
+	 */
+	async closeAdapters(adapterIds: string[]): Promise<CloseResult> {
+		const result: CloseResult = { closed: [], failed: [] };
+		for (let i = 0; i < adapterIds.length; i += ADAPTERS_PER_REQUEST) {
+			const batch = adapterIds.slice(i, i + ADAPTERS_PER_REQUEST);
+			try {
+				const json = await this.#call<{ tracks?: { adapterId?: string; errorCode?: string }[] }>(
+					'POST',
+					'/adapters/websocket/close',
+					{ tracks: batch.map((adapterId) => ({ adapterId })) }
+				);
+				const answers = new Map((json.tracks ?? []).map((track) => [track.adapterId, track]));
+				const { closed, failed } = closeResult(batch, (id) => answers.get(id));
+				result.closed.push(...closed);
+				result.failed.push(...failed);
+			} catch (error) {
+				console.error('adapter close', String(error));
+				result.failed.push(...batch);
+			}
+		}
+		return result;
 	}
+}
+
+/** WebSocket adapters one request may close (developers.cloudflare.com/realtime/sfu/platform/limits/). */
+const ADAPTERS_PER_REQUEST = 4;
+
+/**
+ * Sorts `ids` by the SFU's answer for each: closed, or already gone (`close_track_error`).
+ * Any other error, or no answer, means it may still be sending
+ * (developers.cloudflare.com/realtime/sfu/observability/error-codes/#interpret-close-results).
+ */
+function closeResult(
+	ids: string[],
+	answer: (id: string) => { errorCode?: string } | undefined
+): CloseResult {
+	const stopped = (id: string) => {
+		const got = answer(id);
+		return got !== undefined && (!got.errorCode || got.errorCode === 'close_track_error');
+	};
+	return { closed: ids.filter(stopped), failed: ids.filter((id) => !stopped(id)) };
 }
 
 /**

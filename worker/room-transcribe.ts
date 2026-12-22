@@ -40,6 +40,10 @@ export interface TranscribeRoomEnv extends TranscribeEnv, RealtimeEnv, RecordEnv
 
 const STATE_KEY = 'voice-transcribe';
 const STREAMS_KEY = 'voice-transcribe-streams';
+/** Adapters the SFU was asked to close and didn't, by id: how often it was asked. */
+const CLOSING_KEY = 'voice-transcribe-closing';
+/** Asks before an adapter is given up on; one whose speaker left the call ends by itself. */
+const CLOSE_TRIES = 5;
 /** The room's public address, saved when a device connects: where the SFU streams to. */
 const ORIGIN_KEY = 'origin';
 
@@ -161,6 +165,28 @@ export async function transcribeMessage(
 }
 
 /**
+ * Closes adapters, and asks again for those that didn't close before. Their streams are already
+ * forgotten, so the Transcriber takes nothing more from them and a new one can start.
+ */
+async function closeStreams(
+	ctx: DurableObjectState,
+	sfu: Sfu,
+	adapterIds: string[]
+): Promise<void> {
+	const before = (await ctx.storage.get<Record<string, number>>(CLOSING_KEY)) ?? {};
+	const asked = [...new Set([...Object.keys(before), ...adapterIds])];
+	if (!asked.length) return;
+	const { failed } = await sfu.closeAdapters(asked);
+	const still = Object.fromEntries(
+		failed
+			.map((id) => [id, (before[id] ?? 0) + 1])
+			.filter(([, tries]) => Number(tries) < CLOSE_TRIES)
+	);
+	if (Object.keys(still).length) await ctx.storage.put(CLOSING_KEY, still);
+	else if (Object.keys(before).length) await ctx.storage.delete(CLOSING_KEY);
+}
+
+/**
  * Starts and stops each speaker's stream to match who is transcribed now. Called after every
  * change to the call, one step at a time (room-voice.ts `serial`).
  */
@@ -199,10 +225,12 @@ export async function reconcileStreams(
 		([speaker, stream]) =>
 			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
 	);
+	await closeStreams(
+		ctx,
+		sfu,
+		stop.map(([, stream]) => stream.adapterId)
+	);
 	if (stop.length) {
-		await sfu.closeAdapters(stop.map(([, stream]) => stream.adapterId)).catch((error) => {
-			console.error('transcribe close', String(error));
-		});
 		for (const [speaker, stream] of stop) {
 			await transcriber?.forget(stream.key);
 			delete streams[speaker];

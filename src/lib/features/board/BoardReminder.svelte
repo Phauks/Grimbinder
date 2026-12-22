@@ -14,7 +14,7 @@
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { resolveIconSet } from '#lib/ui/preferences.ts';
 	import { shownReminderSize } from '#lib/ui/seating/last-board.svelte.ts';
-	import { gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameRuleType, gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
 	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 
 	/**
@@ -146,9 +146,7 @@
 	const fixed = $derived(!infinite && !more && !!character && isFixedLabel(character, label));
 	// The rim and word band follow the owner's alignment too, as the icon does, so a turned-evil
 	// Townsfolk's token is red all over (Trevor, 2026-11-06). Fabled and Loric keep their own.
-	const team = $derived(
-		character && character.type !== 'fabled' && character.type !== 'loric' ? alignment : undefined
-	);
+	const team = $derived(character && !gameRuleType(character.type) ? alignment : undefined);
 	const set = $derived(resolveIconSet(preferences.current, preferences.theme));
 	const weight = $derived(ICON_SETS.find((s) => s.id === set)?.weight ?? 'regular');
 

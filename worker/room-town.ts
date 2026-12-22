@@ -3,13 +3,14 @@
  * (plan U2, with a push to phones not showing the app, U12) and the town's sounds (U10).
  */
 import { parseTownSound, type ServerMessage } from '../src/lib/core/sync/room.ts';
+import { isSoundId } from '../src/lib/core/sync/room-sound.ts';
 import { hearsSound, parseSoundOutput } from '../src/lib/core/sound/soundboard.ts';
 import { pushCallTown, type PushEnv } from './push.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 
-/** A sound's id as the app sends it (GAME_SOUNDS); the phones check it against their own list. */
+/** A sound's id as the app sends it, its own or a pack's; the phones check it against their own. */
 export function callTownSound(value: unknown): string | undefined {
-	return typeof value === 'string' && /^[a-z-]{1,40}$/.test(value) ? value : undefined;
+	return isSoundId(value) ? value : undefined;
 }
 
 /**
