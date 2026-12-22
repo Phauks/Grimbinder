@@ -21,6 +21,26 @@ export interface CodecCapability {
 	mimeType?: string;
 }
 
+/** Minimal WebRTC capability surface; avoids depending on DOM lib declarations in worker/test builds. */
+export interface VideoCodecTransceiver {
+	setCodecPreferences?: (codecs: readonly CodecCapability[]) => void;
+}
+
+interface VideoCodecCapabilityApi {
+	getCapabilities?: (kind: 'video') => { codecs?: CodecCapability[] } | null;
+}
+
+function localVideoCodecApis(): {
+	sender: VideoCodecCapabilityApi | undefined;
+	receiver: VideoCodecCapabilityApi | undefined;
+} {
+	const globals = globalThis as typeof globalThis & {
+		RTCRtpSender?: VideoCodecCapabilityApi;
+		RTCRtpReceiver?: VideoCodecCapabilityApi;
+	};
+	return { sender: globals.RTCRtpSender, receiver: globals.RTCRtpReceiver };
+}
+
 /** Separate local send and receive capabilities for room signaling. */
 export interface LocalVideoCodecCapabilities {
 	send: VideoCodec[];
@@ -29,10 +49,10 @@ export interface LocalVideoCodecCapabilities {
 
 /** Reads advertised browser capabilities, conservatively retaining VP8 as baseline. */
 export function detectLocalVideoCodecCapabilities(): LocalVideoCodecCapabilities {
-	if (typeof RTCRtpSender === 'undefined' || typeof RTCRtpReceiver === 'undefined')
-		return { send: ['vp8'], receive: ['vp8'] };
-	const sender = RTCRtpSender.getCapabilities?.('video')?.codecs;
-	const receiver = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+	const { sender: senderApi, receiver: receiverApi } = localVideoCodecApis();
+	if (!senderApi || !receiverApi) return { send: ['vp8'], receive: ['vp8'] };
+	const sender = senderApi.getCapabilities?.('video')?.codecs;
+	const receiver = receiverApi.getCapabilities?.('video')?.codecs;
 	return {
 		send: sender ? supportedVideoCodecs(sender) : ['vp8'],
 		receive: receiver ? supportedVideoCodecs(receiver) : ['vp8']
@@ -46,14 +66,14 @@ export function detectLocalVideoCodecCapabilities(): LocalVideoCodecCapabilities
  * codec; the browser and SFU still negotiate the selected primary codec normally.
  */
 export function setVideoCodecPreference(
-	transceiver: RTCRtpTransceiver,
+	transceiver: VideoCodecTransceiver,
 	selected: VideoCodec,
 	direction: 'send' | 'receive'
 ): boolean {
-	const source =
-		direction === 'send'
-			? RTCRtpSender.getCapabilities?.('video')?.codecs
-			: RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+	const { sender, receiver } = localVideoCodecApis();
+	const source = direction === 'send'
+		? sender?.getCapabilities?.('video')?.codecs
+		: receiver?.getCapabilities?.('video')?.codecs;
 	if (!source?.length || typeof transceiver.setCodecPreferences !== 'function') return false;
 	const preferred = source.filter(
 		(codec) => codec.mimeType?.toLowerCase() === `video/${selected}`
@@ -103,7 +123,7 @@ export async function assessVideoEncoder(
 	profile: VideoEncodingProfile,
 	mediaCapabilities: VideoMediaCapabilities | undefined =
 		typeof navigator !== 'undefined'
-			? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)
+			? (navigator as Navigator & { mediaCapabilities?: VideoMediaCapabilities }).mediaCapabilities
 			: undefined
 ): Promise<VideoEncoderAssessment> {
 	const unknown = (reason: VideoEncoderAssessment['reason']): VideoEncoderAssessment => ({
@@ -201,9 +221,10 @@ export function intersectVideoCodecCapabilities(
  * device can sustain real-time encoding; runtime tests remain necessary.
  */
 export function detectVideoCodecCapabilities(): VideoCodec[] {
-	if (typeof RTCRtpSender === 'undefined' || typeof RTCRtpReceiver === 'undefined') return [];
-	const sender = RTCRtpSender.getCapabilities?.('video')?.codecs;
-	const receiver = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
+	const { sender: senderApi, receiver: receiverApi } = localVideoCodecApis();
+	if (!senderApi || !receiverApi) return [];
+	const sender = senderApi.getCapabilities?.('video')?.codecs;
+	const receiver = receiverApi.getCapabilities?.('video')?.codecs;
 	if (!sender || !receiver) return [];
 	return intersectVideoCodecCapabilities(sender, receiver);
 }
