@@ -136,7 +136,7 @@ export const showcase = {
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
-	'showcase.infoTokensLine': 'Cards to show players at night.',
+	'showcase.infoTokensLine': 'Cards to show players at night, and your own in a font you choose.',
 	'showcase.analyzer': 'Character Analyzer',
 	'showcase.analyzerLine': 'Every character, and a game to try it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',

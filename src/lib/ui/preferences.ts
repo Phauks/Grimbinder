@@ -550,6 +550,10 @@ function parseFonts(input: Record<string, unknown>): Preferences['fonts'] {
 	return fonts;
 }
 
+/** Whether a creator's font shows for this role: the user lets them, and picked none of their own. */
+export const showsMadeFont = (prefs: Preferences, role: FontRole): boolean =>
+	prefs.creatorFonts && prefs.fonts[role] === undefined;
+
 /**
  * The font for every role: the user's choice, else the one the creator of what is on screen
  * chose (`made`, while the user lets them), else the theme's.
@@ -559,9 +563,12 @@ export function resolveFonts(
 	theme: Theme,
 	made: MadeFonts = {}
 ): Record<FontRole, FontId> {
-	const creator: Partial<Record<FontRole, FontId>> = prefs.creatorFonts ? made : {};
+	const creator: Partial<Record<FontRole, FontId>> = made;
 	return Object.fromEntries(
-		FONT_ROLES.map((role) => [role, prefs.fonts[role] ?? creator[role] ?? theme.fonts[role]])
+		FONT_ROLES.map((role) => [
+			role,
+			(showsMadeFont(prefs, role) ? creator[role] : prefs.fonts[role]) ?? theme.fonts[role]
+		])
 	) as Record<FontRole, FontId>;
 }
 

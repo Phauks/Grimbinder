@@ -1,3 +1,4 @@
+import type { FontId } from '#lib/core/data/fonts.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { MAX_CARD_TEXT, parseAsks } from '#lib/core/data/info-token-cards.ts';
 import type { InfoTokenAsks, InfoTokenGroup } from '#lib/core/data/info-tokens.ts';
@@ -47,7 +48,7 @@ class CustomInfoTokens {
 	/**
 	 * Adds a card for `game`, or changes an existing one (which keeps its game): `characterIds`
 	 * are the characters it belongs to, `asks` what it asks for when shown, `group` the section
-	 * it is listed in when published in a set. Blank text does nothing.
+	 * it is listed in when published in a set, `font` the font of its words. Blank text does nothing.
 	 */
 	save(
 		text: string,
@@ -58,9 +59,10 @@ class CustomInfoTokens {
 			asks?: InfoTokenAsks;
 			answerOnly?: boolean;
 			group?: InfoTokenGroup;
+			font?: FontId;
 		} = {}
 	): void {
-		const { characterIds = [], group } = options;
+		const { characterIds = [], group, font } = options;
 		const clean = text.trim().slice(0, MAX_CARD_TEXT);
 		if (!clean) return;
 		// The same checks as reading it back, so a save never holds what a load would drop.
@@ -73,6 +75,7 @@ class CustomInfoTokens {
 			source: 'custom',
 			game: at >= 0 ? custom[at].game : game,
 			...(group ? { group } : {}),
+			...(font ? { font } : {}),
 			...(asks ? { asks } : {}),
 			...(asks?.value && options.answerOnly ? { answerOnly: true as const } : {}),
 			...(characterIds.length ? { characterIds: [...characterIds] } : {})
