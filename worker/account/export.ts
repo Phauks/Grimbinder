@@ -12,7 +12,7 @@ import { contents, describe, friendBook } from '../friends/routes.ts';
 import { accountGroups } from '../friends/groups.ts';
 import { reportBox } from '../report-box.ts';
 import { accountSchedule } from '../schedule-routes.ts';
-import { workshop } from '../workshop.ts';
+import { workshop } from '../workshop-api.ts';
 import { userStub } from './objects.ts';
 import type { Env } from './routes.ts';
 
@@ -32,11 +32,12 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	const { presence, counts, ...ownFriends } = friends;
 	void presence;
 	void counts;
-	const [groups, scheduledGames, published, written, reports] = await Promise.all([
+	const [groups, scheduledGames, published, written, team, reports] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
-		workshop(env)?.mine(userId),
+		workshop(env)?.mine(userId, null),
 		workshop(env)?.written(userId),
+		workshop(env)?.team(userId),
 		sentReports(env, userId)
 	]);
 	return {
@@ -53,7 +54,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		scheduledGames,
 		workshop: {
 			...(published ?? { published: [], favourites: [] }),
-			...(written ?? { reviews: [], issues: [] })
+			...(written ?? { reviews: [], issues: [] }),
+			team: team ?? []
 		},
 		reports
 	};
