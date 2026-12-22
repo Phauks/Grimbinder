@@ -29,8 +29,9 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			book.pushDevices()
 		]);
 	// When friends were last on is theirs, and changes by the hour.
-	const { presence, ...ownFriends } = friends;
+	const { presence, counts, ...ownFriends } = friends;
 	void presence;
+	void counts;
 	const [groups, scheduledGames, published, written, reports] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),

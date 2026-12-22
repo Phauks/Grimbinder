@@ -65,6 +65,17 @@ export interface NavSection {
 /** The landing page, reachable without Back; first, outside any group (Trevor, 2026-10-16). */
 export const HOME_ITEM: NavItem = { id: 'home', path: '/', label: 'shell.navHome', icon: 'home' };
 
+/**
+ * Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
+ * 2026-12-18: "different from the friend system").
+ */
+export const GROUPS_ITEM: NavItem = {
+	id: 'groups',
+	path: '/groups',
+	label: 'shell.navGroups',
+	icon: 'groups'
+};
+
 export const NAV_SECTIONS: readonly NavSection[] = [
 	{
 		id: 'games',
@@ -76,9 +87,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 			// it is storytelling (Trevor, 2026-10-18 and 2026-10-28). Public games are its Public tab
 			// (Trevor, 2026-12-18: one screen).
 			{ id: 'join', path: '/join', label: 'shell.navJoinGame', icon: 'join' },
-			// Groups people ask to join, with their games, apart from Friends (plan M119; Trevor,
-			// 2026-12-18: "different from the friend system").
-			{ id: 'groups', path: '/groups', label: 'shell.navGroups', icon: 'groups' }
+			GROUPS_ITEM
 			// History is under "You", beside Friends (Trevor, 2026-10-29).
 		]
 	},
