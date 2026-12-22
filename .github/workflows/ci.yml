@@ -56,7 +56,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-fund
       # Saved-game format and room protocol numbers never go down (README "Rolling back").
       - name: Versions never go down
         if: github.event_name == 'pull_request'
@@ -161,7 +161,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # The verify job performs the single audit; don't repeat it in every E2E shard.
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: node scripts/e2e-area.ts --run ${{ matrix.area }} ${{ matrix.part }}/${{ matrix.of }}
       - name: List flaky tests
         id: flaky
