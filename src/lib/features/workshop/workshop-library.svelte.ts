@@ -41,6 +41,7 @@ import {
 } from '#lib/features/scripts/current-script.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { DOWNLOADS_KEY as KEY } from './workshop-downloads.ts';
 
 /** What this device downloaded: by item id, its version and where it went. */
 interface Downloaded {
@@ -57,8 +58,6 @@ interface Downloaded {
 	 */
 	kept?: boolean;
 }
-
-const KEY = 'grim-games:workshop:downloads:v1';
 
 function read(): Record<string, Downloaded> {
 	const stored = readStored(KEY);

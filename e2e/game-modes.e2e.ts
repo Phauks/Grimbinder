@@ -1941,9 +1941,9 @@ test('every game gets the same New game cards, off where the game cannot use the
 		await expect(page.getByTestId('game-about')).toBeVisible();
 		await expect(hostChoice).toBeDisabled();
 		await expect(page.getByTestId('host-hint')).toHaveText(how);
-		// No game of it yet, so no players to keep; it has no board for a room map.
+		// No game of it yet, so no players to keep; it has no board for a room.
 		await expect(keepSeats).toBeDisabled();
-		await expect(page.getByRole('checkbox', { name: 'Room map' })).toBeDisabled();
+		await expect(page.getByRole('combobox', { name: 'Room', exact: true })).toBeDisabled();
 		await expect(page.getByRole('checkbox', { name: 'Public', exact: true })).toBeDisabled();
 	}
 	// Back to a game with a board: its host is chosen again, and Public goes by it.

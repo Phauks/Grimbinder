@@ -72,6 +72,10 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await phone.getByTestId('call-views').tap();
 	const panel = phone.getByTestId('call-faces-panel');
 	await expect(panel).toBeVisible();
+	// Its choices fit the popover: none is cut at its right edge (tester report, 2026-12-20).
+	expect(
+		await panel.evaluate(({ parentElement: box }) => box!.scrollWidth - box!.clientWidth)
+	).toBeLessThanOrEqual(0);
 	await panel.getByText('Square', { exact: true }).tap();
 	await expect(centre.getByTestId('call-face')).toHaveAttribute('data-shape', 'square');
 	await expect(

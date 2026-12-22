@@ -56,7 +56,7 @@ export async function loadLabGame(
 		undefined,
 		undefined,
 		{
-			map: false
+			room: false
 		}
 	);
 	open.game.seating.forEach((seatId, i) => {
