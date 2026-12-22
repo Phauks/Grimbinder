@@ -8,9 +8,11 @@ import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { BOARD_FORMS, type FormKit } from '#lib/core/item-tests/entry-forms.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
+
+/** A game of elections has roles, not characters. */
+export const NO_CHARACTERS: CharacterLookup = new Map();
 
 type Named = { readonly id: string; readonly name: string };
 type Typed = { readonly id: string; readonly one: string; readonly many: string };

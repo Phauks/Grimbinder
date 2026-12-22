@@ -215,7 +215,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				id: 'tests',
 				label: t('modes.tests.title'),
 				icon: 'check',
-				code: true,
+				code: !d.election,
 				problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
 				...(d.results
 					? {

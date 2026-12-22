@@ -37,7 +37,7 @@ import {
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
-import { testTable, type TestTable } from './test-table.ts';
+import { NO_CHARACTERS, testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
 export interface BaseGame {
@@ -347,7 +347,7 @@ export class Designer {
 				forms: ELECTION_FORMS,
 				ruleset: { id: OWN_RULESET, name: this.name, alignments, types },
 				election: this.electionParts,
-				characters: new Map(),
+				characters: NO_CHARACTERS,
 				choices: []
 			};
 		}
