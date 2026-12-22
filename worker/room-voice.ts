@@ -256,10 +256,15 @@ async function syncOne(
 	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
 	if (noChanges(changes)) return;
 	if (changes.close.length) {
-		const mids = changes.close.map((pull) => pull.mid);
-		await sfu.close(pub.sessionId, mids);
-		state.pulls[speaker] = have.filter((pull) => !mids.includes(pull.mid));
-		toSpeaker(ctx, speaker, { type: 'voice-closed', mids });
+		const requested = changes.close.map((pull) => pull.mid);
+		const { closed } = await sfu.close(pub.sessionId, requested);
+		if (closed.length) {
+			const confirmed = new Set(closed);
+			state.pulls[speaker] = have.filter((pull) => !confirmed.has(pull.mid));
+			toSpeaker(ctx, speaker, { type: 'voice-closed', mids: closed });
+		}
+		// Keep failed mids in durable state. A later room sync retries their close; never tell
+		// the client a track stopped, or forget the subscription, until the SFU confirms it.
 	}
 	if (changes.relayer.length) {
 		await sfu.setLayers(
