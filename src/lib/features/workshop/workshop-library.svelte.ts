@@ -250,7 +250,8 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 	},
 	'sound-pack': {
 		has: (ref) => soundPacks.pack(ref) !== undefined,
-		save: (file) => saveSounds(file)
+		save: (file) => saveSounds(file),
+		keptBy: () => soundPacks.packs
 	},
 	achievements: {
 		has: (ref) => achievementSets.get(ref) !== undefined,
@@ -300,6 +301,19 @@ export function workshopItemOf(
 		}
 	}
 	return undefined;
+}
+
+/**
+ * The Library's `kind` item `ref` was changed on this device, so it is its owner's now: not the
+ * Workshop's item any more, to a room's players or to Update all.
+ */
+export function madeOwn(kind: WorkshopKind, ref: string): void {
+	const item = workshopItemOf(kind, ref);
+	if (!item) return;
+	const { [item.id]: _changed, ...rest } = downloads;
+	void _changed;
+	downloads = rest;
+	writeStored(KEY, downloads);
 }
 
 /** One item this device downloaded and still has: its id, kind, version and whether it is kept. */
@@ -371,7 +385,7 @@ async function save(
 	if (!checked.ok) throw new AddError(checked.issues.join('\n'));
 	const { file } = checked;
 	const where = LIBRARY_KINDS[kind];
-	// Modes, rules, art packs and games are kept by the id their author gave the file.
+	// Modes, rules, art packs, sound packs and games are kept by the id their author gave the file.
 	const fileId = (file as { id?: unknown }).id;
 	if (!replace && typeof fileId === 'string' && where.keptBy) {
 		const existing = otherUnder(where.keptBy(), fileId, previous);
