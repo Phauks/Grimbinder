@@ -7,6 +7,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { fetchJson } from '#lib/ui/fetch.ts';
 	import AddFriendDialog from './AddFriendDialog.svelte';
 	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
@@ -53,13 +54,18 @@
 				(other) => other.username?.toLowerCase() === key
 			)
 	);
-	/** The account behind the profile, when it is a friend or a request waits between you. */
-	const met = $derived(
-		friends.data &&
-			[...friends.data.friends, ...friends.data.incoming, ...friends.data.outgoing].find(
-				(other) => other.username?.toLowerCase() === key
-			)
+	/** The account behind the profile, while this one blocks it. */
+	const blocked = $derived(
+		friends.data?.blocked.find((other) => other.username?.toLowerCase() === key)
 	);
+
+	async function unblock(id: string): Promise<void> {
+		try {
+			await friends.act('unblock', id);
+		} catch (e) {
+			toast(t('friends.failed'), e instanceof Error ? e.message : String(e));
+		}
+	}
 </script>
 
 <Page
@@ -67,11 +73,11 @@
 	more={[
 		{
 			value: 'block',
-			label: t('friends.block'),
-			disabled: !met,
+			label: t(blocked ? 'friends.unblock' : 'friends.block'),
+			disabled: !friends.data || !profile || own,
 			onSelect: () => {
-				if (!met) return;
-				asked = { action: 'block', other: met };
+				if (blocked) return void unblock(blocked.id);
+				asked = { action: 'block', other: { username: profile?.username ?? username } };
 				asking = true;
 			}
 		},
