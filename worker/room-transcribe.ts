@@ -67,6 +67,8 @@ export async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean)
 		await scheduleRoomAlarm(ctx, null);
 		return;
 	}
+	const scheduled = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
+	if (scheduled !== undefined && scheduled > Date.now()) return;
 	const attempts = ((await ctx.storage.get<number>(CLEANUP_ATTEMPTS_KEY)) ?? 0) + 1;
 	await ctx.storage.put(CLEANUP_ATTEMPTS_KEY, attempts);
 	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
