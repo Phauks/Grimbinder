@@ -22,6 +22,7 @@
 		type PaneSubject,
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
+	import VotesView from '#lib/features/nomination-vote/VotesView.svelte';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
 	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
@@ -36,7 +37,7 @@
 	 * phone without its own ⋯ (Trevor, 2026-11-19). Players counts what waits from them.
 	 *
 	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day, Bluffs,
-	 * Script and History, and More's Session, without the night's steps, the players, the seats or sounds.
+	 * Votes, Script and History, and More's Session, without the night's steps, the players, the seats or sounds.
 	 */
 	interface Props {
 		game: OpenGame;
@@ -81,6 +82,7 @@
 	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
 		day: { label: phaseTab('day'), icon: 'day' },
 		night: { label: phaseTab('night'), icon: 'night' },
+		votes: { label: t('room.pane.votes'), icon: 'vote' },
 		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
 		script: { label: t('player.tab.script'), icon: 'script' },
 		players: { label: t('room.players.title'), icon: 'players' },
@@ -136,6 +138,10 @@
 			</div>
 		{:else if view === 'night'}
 			<div class="phase" data-testid="pane-night">{@render night?.()}</div>
+		{:else if view === 'votes'}
+			<div class="notes" data-testid="pane-votes">
+				<VotesView {game} run={watching || game.viewOnly ? undefined : run} />
+			</div>
 		{:else if view === 'bluffs'}
 			<div class="phase">{@render bluffs?.()}</div>
 		{:else if view === 'script'}

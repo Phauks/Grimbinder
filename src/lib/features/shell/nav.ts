@@ -29,6 +29,7 @@ export interface NavItem {
 		| '/profile'
 		| '/account'
 		| '/friends'
+		| '/messages'
 		| '/groups'
 		| '/reports'
 		| '/live-games'
@@ -176,6 +177,14 @@ export const PROFILE_ITEM: NavItem = {
 	path: '/profile',
 	label: 'player.profile',
 	icon: 'profile'
+};
+
+/** Messages with friends and groups, over Friends (Trevor, 2026-12-22: "its own page"). */
+export const MESSAGES_ITEM: NavItem = {
+	id: 'messages',
+	path: '/messages',
+	label: 'shell.navMessages',
+	icon: 'messages'
 };
 
 /** Friends (plan F1), under Account in "You" (Trevor, 2026-10-29: "a new friends tab"). */

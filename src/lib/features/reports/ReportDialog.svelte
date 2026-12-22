@@ -64,6 +64,7 @@
 	const sendsGame = $derived(typeof game === 'object' && includeGame);
 
 	const details = $derived(reportDialog.start.details);
+	const message = $derived(reportDialog.start.message);
 	/** Sent now, or sent later while the form still shows it waiting. */
 	const shownId = $derived(
 		sentId ?? reportOutbox.sent.find((s) => s.sendId === waitingId && s.id !== undefined)?.id
@@ -98,6 +99,7 @@
 				body,
 				...(contact.trim() ? { contact } : {}),
 				...(details && includeDetails ? { details } : {}),
+				...(message ? { message } : {}),
 				...(script && includeScript ? { script: script.json, scriptName: script.name } : {}),
 				...(typeof game === 'object' && includeGame ? { game: game.json } : {}),
 				page,
@@ -173,6 +175,10 @@
 					<dd>{build}</dd>
 					<dt>{t('reports.device')}</dt>
 					<dd>{navigator.userAgent}</dd>
+					{#if message}
+						<dt>{t('reports.message')}</dt>
+						<dd>{t('reports.messageSent')}</dd>
+					{/if}
 					{#if script}
 						<dt>{t('reports.script')}</dt>
 						<dd class:excluded={!includeScript} data-testid="report-script">

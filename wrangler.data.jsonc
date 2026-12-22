@@ -42,7 +42,9 @@
 			{ "name": "WORKSHOPS", "class_name": "Workshop" },
 			// Games scheduled ahead, and the lists that show them (worker/schedule.ts).
 			{ "name": "SCHEDULED_GAMES", "class_name": "ScheduledGame" },
-			{ "name": "SCHEDULE_LISTS", "class_name": "ScheduleList" }
+			{ "name": "SCHEDULE_LISTS", "class_name": "ScheduleList" },
+			// Messages between accounts, one object a chat (worker/messages/chat.ts).
+			{ "name": "ACCOUNT_CHATS", "class_name": "AccountChatRoom" }
 		]
 	},
 	"migrations": [
@@ -61,6 +63,7 @@
 		{ "tag": "v4", "new_sqlite_classes": ["FriendGroup"] },
 		{ "tag": "v5", "new_sqlite_classes": ["GameLedger"] },
 		{ "tag": "v6", "new_sqlite_classes": ["Workshop"] },
-		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] }
+		{ "tag": "v7", "new_sqlite_classes": ["ScheduledGame", "ScheduleList"] },
+		{ "tag": "v8", "new_sqlite_classes": ["AccountChatRoom"] }
 	]
 }

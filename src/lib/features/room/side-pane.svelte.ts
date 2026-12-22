@@ -15,7 +15,7 @@ import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
  * Game's last view (Trevor, 2026-11-19), so More fits a phone without its own ⋯.
  */
 export const PANE_VIEWS = {
-	game: ['day', 'night', 'bluffs', 'script', 'history'],
+	game: ['day', 'night', 'votes', 'bluffs', 'script', 'history'],
 	players: ['players', 'chat', 'call', 'notes'],
 	more: ['seats', 'sounds', 'theme', 'session']
 } as const;

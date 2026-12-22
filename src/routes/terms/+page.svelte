@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -51,7 +52,7 @@
 		</p>
 	</PageSection>
 	<PageSection title="What is not allowed">
-		<p>In names, pictures, chat, calls, groups, public games and the Workshop, don't:</p>
+		<p>In names, pictures, messages, chat, calls, groups, public games and the Workshop, don't:</p>
 		<ul>
 			<li>Harass, threaten or stalk anyone, or attack people for who they are.</li>
 			<li>
@@ -62,17 +63,33 @@
 				Share intimate pictures or video of someone without their consent, including ones made or
 				changed by a computer.
 			</li>
+			<li>
+				Share pornography, or anything that encourages suicide, self-harm or an eating disorder.
+			</li>
+			<li>
+				Bully anyone, or encourage violence, dangerous stunts or taking harmful substances. Made-up
+				violence in a game's story is fine.
+			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
 			<li>Pretend to be someone else in a way that misleads people.</li>
 			<li>Share what the law forbids, or what someone else owns, without permission.</li>
 			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
 		</ul>
 	</PageSection>
+	<PageSection title="Young people">
+		<p>
+			Children can come across other people here, so what is not allowed applies to everyone,
+			everywhere in the app. You can report any message, profile, group, public game or Workshop
+			item, and block anyone who writes to you. Only friends can send you messages directly, and you
+			join a chat with several people, or a group's chat, only if you say yes. Public games are for
+			people of 18 or over.
+		</p>
+	</PageSection>
 	<PageSection title="Ask for something to be removed">
 		<p>
 			Anyone can ask, with or without an account. Use Report on a message, profile, group, public
-			game or Workshop item, or the button here. Say what it is, where it is, what is wrong with it
-			and how to reach you. Only the site's admins can read these reports.
+			game or Workshop item, or the button here, or write to <SupportEmail />. Say what it is, where
+			it is, what is wrong with it and how to reach you. Only the site's admins can read these.
 		</p>
 		<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'removal' })}
 			>Report something</Button
@@ -91,8 +108,8 @@
 			<li>Anything else: a person reads each report and decides.</li>
 		</ul>
 		<p>
-			If someone is in danger, contact the emergency services first. Chat and calls are not stored,
-			so a report about them needs to say what happened.
+			If someone is in danger, contact the emergency services first. Room chat and calls are not
+			stored, so a report about them needs to say what happened.
 		</p>
 	</PageSection>
 	<PageSection title="What we may do">
@@ -125,8 +142,9 @@
 	</PageSection>
 	<PageSection title="Contact">
 		<p>
-			Use "Submit feedback" in the menu, or the button above, to reach the people who run {BRAND.domain}.
-			Leave a way to contact you if you want an answer.
+			To reach the people who run {BRAND.domain}, write to <SupportEmail />, or use "Submit
+			feedback" in the menu or the button above and leave a way to contact you if you want an
+			answer.
 		</p>
 	</PageSection>
 </Page>
