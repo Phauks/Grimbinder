@@ -13,7 +13,7 @@ import {
 	type Publication,
 	type Pull
 } from './room-voice-pulls.ts';
-import { newVoiceState, STORYTELLER, type VoiceMember } from './room-voice.ts';
+import { newVoiceState, STORYTELLER, TOWN, type VoiceMember } from './room-voice.ts';
 
 const members: VoiceMember[] = [
 	{ memberId: 'ann', seated: true },
@@ -125,7 +125,7 @@ describe('camera pictures: small tiles and one spotlight face', () => {
 			}));
 		expect(have.map((pull) => pull.track)).toEqual(['mic', 'cam']);
 
-		const apart = moveTo(together, members, 'bob', 'town', true);
+		const apart = moveTo(together, members, 'bob', TOWN, true);
 		const away = pullChanges(have, wantedTracks(apart, members, publications, 'ann'));
 		expect(away.add).toEqual([]);
 		expect(away.close.map((pull) => pull.track)).toEqual(['mic', 'cam']);
