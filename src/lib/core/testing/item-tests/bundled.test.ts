@@ -5,24 +5,36 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
-import { parseItemTests } from '#lib/core/item-tests/format.ts';
-import { runTestsFile } from '#lib/core/item-tests/run.ts';
+import { electionRules } from '#lib/core/elections/rules.ts';
+import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
+import { parseItemTests, type ItemTestsFile, type ReadTests } from '#lib/core/item-tests/format.ts';
+import { runTestsFile, type TestResult } from '#lib/core/item-tests/run.ts';
 
 it('finds the bundled tests files', () => {
 	expect(Object.keys(BUNDLED_TESTS).length).toBeGreaterThan(0);
 });
 
 for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
-	const { file, problems } = parseItemTests(json);
+	const name = path.replace('/src/lib/core/data/', '');
+	const election = electionRules(/^ruleset\/(.+)\.tests\.json$/.exec(name)?.[1] ?? '');
+	if (election)
+		runs(name, parseItemTests(json, ELECTION_KIT), (file) => runElectionTests(election, file));
+	else runs(name, parseItemTests(json), (file) => runTestsFile(file, bundledContext));
+}
 
-	describe(path.replace('/src/lib/core/data/', ''), () => {
+function runs<S extends string, P extends string>(
+	name: string,
+	{ file, problems }: ReadTests<S, P>,
+	run: (file: ItemTestsFile<S, P>) => TestResult[]
+) {
+	describe(name, () => {
 		it('is a tests file the engine can read', () => {
 			expect(problems).toEqual([]);
 		});
 
 		for (const test of file?.tests ?? []) {
 			(test.waits ? it.fails : it)(test.name, () => {
-				const [result] = runTestsFile({ ...file!, tests: [test] }, bundledContext);
+				const [result] = run({ ...file!, tests: [test] });
 				expect(result.failures.map((f) => f.message)).toEqual([]);
 			});
 		}
