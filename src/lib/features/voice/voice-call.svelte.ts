@@ -21,7 +21,6 @@ import type {
 	ModerationServerMessage,
 	ModerationView
 } from '#lib/core/sync/room-voice-moderation.ts';
-import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
@@ -36,6 +35,7 @@ import {
 	problemText,
 	thisPlatform
 } from './call-media.ts';
+import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -57,6 +57,8 @@ const UNAVAILABLE: Record<
 	budget: 'Voice and video are off for now: this month’s allowance is used up.'
 };
 
+const CAMERAS_OFF = 'Cameras are off for now: this month’s video allowance is nearly used up.';
+
 export type VoiceStatus = 'connecting' | 'ready' | 'joining' | 'in' | 'unavailable' | 'failed';
 
 /** Another person's audio or video arriving here. */
@@ -67,28 +69,10 @@ export interface RemoteMedia {
 	stream: MediaStream;
 }
 
-/**
- * Each camera sends two pictures (room-voice-pulls.ts LAYERS): a small one for every tile and
- * seat, 240 by 180 at 12 frames a second and at most 100 kbps, the size of the faces it fills
- * (Trevor, 2026-12-18: "I wanna reduce that"; Meet sends its small tiles at 80 to 200 kbps,
- * support.google.com/a/answer/1279090); and a large one, 640 by 480 at 15, sent on only to a
- * phone that shows that face big. Two, not three: browsers send at most two pictures of a
- * 640 by 480 camera (libwebrtc simulcast.cc, kSimulcastFormats). A camera that gives more is
- * scaled down before sending.
- */
-const PICTURES = [
-	{ rid: LAYERS.large, width: 640, height: 480, maxBitrate: 500_000, fps: 15 },
-	{ rid: LAYERS.small, width: 240, height: 180, maxBitrate: 100_000, fps: 12 }
-] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
 const VOICE_BITRATE = 24_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How much to shrink a camera picture of `width` to `target`; 1 when it is small enough. */
-function scaleTo(width: number | undefined, target: number): number {
-	return width && width > target ? width / target : 1;
-}
 
 export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
@@ -103,7 +87,9 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	voiceOn = $state(true);
 	videoOn = $state(true);
-	/** What the Storyteller's switch turned off here, to turn on again when it is back on. */
+	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
+	camerasOff = $state(false);
+	/** What the room (either of these) turned off here, to turn on again when it is back on. */
 	#offByRoom: MediaKind[] = [];
 	names = $state<Record<string, string>>({});
 	/** Each speaker's picture, where to load it, when they have one: shown while their camera is off. */
@@ -350,10 +336,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.status = 'joining';
 		this.problem = undefined;
 		// What the call doesn't carry starts off, and comes on with it.
+		this.#offByRoom = [];
 		if (mic && !this.voiceOn) this.#offByRoom.push('audio');
-		if (camera && !this.videoOn) this.#offByRoom.push('video');
+		if (camera && !this.canShow) this.#offByRoom.push('video');
 		mic &&= this.voiceOn;
-		camera &&= this.videoOn;
+		camera &&= this.canShow;
 		this.muted = { audio: !mic, video: !camera };
 		try {
 			const pc = this.#connection();
@@ -449,6 +436,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 		track.enabled = !off;
 		await this.#senders[kind]?.replaceTrack(off ? null : track);
+		if (kind === 'video') void fitPictures(this.#senders.video, track);
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
 		for (const t of old) t.stop();
 		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
@@ -471,7 +459,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 		const sentVideo = video && !this.muted.video ? video : undefined;
 		if (audio) audio.enabled = !this.muted.audio;
-		const width = sentVideo?.getSettings().width;
 		const sent = [
 			{
 				kind: 'audio' as const,
@@ -488,7 +475,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						rid: picture.rid,
 						maxBitrate: picture.maxBitrate,
 						maxFramerate: picture.fps,
-						scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
+						scaleResolutionDownBy: scaleTo(sentVideo?.getSettings(), picture)
 					}))
 				})
 			}
@@ -512,15 +499,17 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.muted.audio) this.#send({ type: 'voice-mic', on: false });
 	}
 
-	/**
-	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
-	 * turned off stays off (the room sends it to nobody anyway).
-	 */
-	/** The Storyteller turned `kind` on or off for the call: off here too, and back on after. */
-	#carry(kind: MediaKind, on: boolean): void {
-		const was = kind === 'audio' ? this.voiceOn : this.videoOn;
-		if (kind === 'audio') this.voiceOn = on;
-		else this.videoOn = on;
+	/** The call carries cameras now: the Storyteller's switch is on, and there is data for them. */
+	get canShow(): boolean {
+		return this.videoOn && !this.camerasOff;
+	}
+
+	/** The room changed whether the call carries `kind`: off here too, and back on after. */
+	#carry(kind: MediaKind, change: () => void): void {
+		const carried = () => (kind === 'audio' ? this.voiceOn : this.canShow);
+		const was = carried();
+		change();
+		const on = carried();
 		if (was === on || !this.local) return;
 		if (!on && !this.muted[kind]) {
 			this.#offByRoom.push(kind);
@@ -531,9 +520,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		}
 	}
 
+	/**
+	 * Turns this device's microphone or camera on or off, without leaving. One the Storyteller
+	 * turned off stays off (the room sends it to nobody anyway).
+	 */
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
-		const carried = kind === 'audio' ? this.voiceOn : this.videoOn;
+		const carried = kind === 'audio' ? this.voiceOn : this.canShow;
 		const off = muted || held === true || !carried;
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
@@ -569,6 +562,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			// Turned off again while the camera was starting.
 			if (this.muted.video || this.local !== local) return track.stop();
 			await sender.replaceTrack(track);
+			void fitPictures(sender, track);
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
@@ -685,7 +679,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 				}
 				return;
 			case 'voice-cameras-off':
-				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
+				this.problem = CAMERAS_OFF;
+				this.#carry('video', () => (this.camerasOff = true));
+				return;
+			case 'voice-cameras-on':
+				if (this.problem === CAMERAS_OFF) this.problem = undefined;
+				this.#carry('video', () => (this.camerasOff = false));
 				return;
 			case 'voice-ice':
 				this.#ice = message.iceServers;
@@ -720,8 +719,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 					])
 				);
 				this.seats = message.seats ?? {};
-				this.#carry('audio', media && !message.noVoice);
-				this.#carry('video', media && !message.noVideo);
+				this.#carry('audio', () => (this.voiceOn = media && !message.noVoice));
+				this.#carry('video', () => (this.videoOn = media && !message.noVideo));
 				this.chatAllowed(message);
 				this.#rescope(message.view);
 				return;

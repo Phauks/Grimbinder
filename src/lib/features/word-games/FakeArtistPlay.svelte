@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { PLAYER_INKS } from '#lib/core/scratch/scratch.ts';
 	import {
 		artists,
 		cardOf,
@@ -19,12 +18,13 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import ArtistCard from './ArtistCard.svelte';
+	import ArtistInks from './ArtistInks.svelte';
 	import DrawingPad from './DrawingPad.svelte';
 	import { fakeArtist } from './fake-artist-game.svelte.ts';
 	import PassThePhone from './PassThePhone.svelte';
 	import PointsTable from './PointsTable.svelte';
 	import TableVote from './TableVote.svelte';
-	import FakeArtistSetup from './FakeArtistSetup.svelte';
 	import WordGameScreen from './WordGameScreen.svelte';
 
 	/**
@@ -38,7 +38,6 @@
 	const game = $derived(fakeArtist.game);
 	const round = $derived(game?.round);
 	const name = (seat: number) => game?.players[seat] ?? '';
-	const ink = (seat: number) => `var(--scratch-player-${(seat % PLAYER_INKS.length) + 1})`;
 
 	let category = $state('');
 	let word = $state('');
@@ -70,19 +69,7 @@
 	}
 </script>
 
-{#snippet inks()}
-	<ol class="inks" aria-label={t('word-games.players')}>
-		{#each order as seat (seat)}
-			<li data-now={turn?.seat === seat || undefined}>
-				<span class="ink" style:background={ink(seat)}></span>{name(seat)}
-			</li>
-		{/each}
-	</ol>
-{/snippet}
-
-{#if !game || !round}
-	<FakeArtistSetup />
-{:else}
+{#if game && round}
 	<WordGameScreen
 		testid="fake-artist"
 		phase={round.phase}
@@ -126,19 +113,12 @@
 				lastLabel={t('word-games.seenDraw')}
 				onseen={() => fakeArtist.set(seen(game))}
 			>
-				{#if card.fake}
-					<span class="kind">{t('word-games.youAre')}</span>
-					<strong>{t('word-games.fakeArtist')}</strong>
-				{:else}
-					<span class="kind">{t('word-games.yourWord')}</span>
-					<strong>{card.word}</strong>
-				{/if}
-				{#if card.category}<span class="kind">{card.category}</span>{/if}
+				<ArtistCard {card} />
 			</PassThePhone>
 		{:else if round.phase === 'draw' && turn}
 			<p class="lead">{t('word-games.oneLine')}</p>
 			<DrawingPad strokes={round.strokes} drawer={turn.seat} bind:line />
-			{@render inks()}
+			<ArtistInks players={game.players} artists={order} drawn={round.strokes.length} />
 			<div class="actions two">
 				<Button icon="undo" disabled={!line.length} onclick={() => (line = [])}
 					>{t('word-games.redraw')}</Button
@@ -211,30 +191,5 @@
 		margin: 0;
 		min-height: 1lh;
 		font-size: 1.4rem;
-	}
-	.inks {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.inks li {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-full);
-		color: var(--on-surface-muted);
-	}
-	.inks li[data-now] {
-		color: var(--on-surface);
-		box-shadow: var(--button-ring);
-	}
-	.ink {
-		width: 0.9em;
-		height: 0.9em;
-		border-radius: var(--radius-full);
 	}
 </style>

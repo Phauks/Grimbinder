@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { newGame } from '#lib/core/model/fixtures.test-support.ts';
+import { publicTravellerTest } from './travellers-in-play.ts';
+
+const characters = new Map([
+	['gunslinger', { type: 'traveller' }],
+	['imp', { type: 'demon' }]
+]);
+
+describe('publicTravellerTest', () => {
+	it('shows the town a Clocktower Traveller, never a dealt character', () => {
+		const isPublic = publicTravellerTest(newGame(8).session.game, characters);
+		expect(isPublic('gunslinger')).toBe(true);
+		expect(isPublic('imp')).toBe(false);
+	});
+
+	it('shows nothing in a game with no type that joins beyond the table (Werewolf)', () => {
+		const game = newGame(8).session.game;
+		const werewolf = {
+			...game,
+			script: {
+				...game.script,
+				meta: { ...game.script.meta, id: '_meta' as const, name: 'W', ruleset: 'werewolf' }
+			}
+		};
+		expect(publicTravellerTest(werewolf, characters)('gunslinger')).toBe(false);
+	});
+});
