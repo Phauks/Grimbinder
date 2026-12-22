@@ -157,6 +157,8 @@ const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 export class Room extends DurableObject<RoomEnv> {
 	/** When the last Back to town call went out; forgotten if the room sleeps, which is fine. */
 	private lastCallTown: number | undefined;
+	/** What this file's split-off modules act on. */
+	private readonly parts = { ctx: this.ctx, env: this.env };
 
 	private async load(): Promise<RoomState | undefined> {
 		const room = await this.ctx.storage.get<RoomState>('room');
@@ -351,7 +353,7 @@ export class Room extends DurableObject<RoomEnv> {
 			const memberId = hash.slice(0, 24);
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
-			if (await listing.refusesNewcomer(this.ctx, ws, room, memberId, message.rules)) return;
+			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
 			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });
@@ -384,9 +386,9 @@ export class Room extends DurableObject<RoomEnv> {
 		if (who?.role === 'town') return townMessage(this.ctx, ws, who.townId, message);
 		if (!who) return;
 		if (message.type.startsWith('voice-'))
-			return voice.voiceMessage({ ctx: this.ctx, env: this.env }, ws, who, JSON.parse(raw), room);
+			return voice.voiceMessage(this.parts, ws, who, JSON.parse(raw), room);
 		if (message.type === 'listing' && who.role === 'host')
-			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
+			return listing.listingMessage(this.parts, ws, message.listing);
 
 		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
@@ -709,7 +711,7 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		if (who?.role === 'admin') this.tellGrimoireWanted(ws);
 		if (who?.role === 'town') this.ctx.waitUntil(tellTowns(this.ctx, { going: ws }));
-		const env = { ctx: this.ctx, env: this.env };
+		const env = this.parts;
 		this.ctx.waitUntil(this.load().then((room) => voice.voiceSocketGone(env, ws, room)));
 		if (who?.role === 'player' || who?.role === 'claim') {
 			const room = await this.load();
@@ -771,7 +773,7 @@ export class Room extends DurableObject<RoomEnv> {
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
-		voice.followVoiceRoster({ ctx: this.ctx, env: this.env }, room);
+		voice.followVoiceRoster(this.parts, room);
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));

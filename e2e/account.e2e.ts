@@ -46,7 +46,7 @@ async function acceptPrivacy(page: Page) {
 	const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
 	await expect(dialog).toContainText('To create your account, accept the Privacy policy.');
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await dialog.getByText('I accept the Privacy policy', { exact: true }).tap();
+	await dialog.getByText('I am 13 or over and accept the Privacy policy', { exact: true }).tap();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 }
 
@@ -65,7 +65,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
 	const create = page.getByRole('button', { name: 'Create account' });
 	await expect(create).toBeDisabled();
-	await page.getByText('I accept the Privacy policy', { exact: true }).tap();
+	await page.getByText('I am 13 or over and accept the Privacy policy', { exact: true }).tap();
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.
 	const field = page.getByLabel(`Code sent to ${email}`);

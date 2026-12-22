@@ -307,7 +307,14 @@
 		</p>
 		<ul>
 			<li>Your email address.</li>
-			<li>Which version of this policy you accepted, and when.</li>
+			<li>
+				Which version of this policy you accepted, and when. Accepting it also says you are 13 or
+				over.
+			</li>
+			<li>
+				When you said you are 18 or over, if you did. The app asks once, before your first public
+				game.
+			</li>
 			<li>
 				Your sign-in sessions: a random token, stored only as a hash, with a short device
 				description such as "Chrome on Android", the rough place it was last used from (the city and
@@ -391,6 +398,14 @@
 			from {BRAND.signInEmail} through Cloudflare Email Service. Nothing else is emailed.
 		</p>
 	</PageSection>
+	<PageSection title="Age">
+		<p>
+			Accounts are for people 13 or over. Public games, live or scheduled, are played with people
+			you may not know, so listing or joining one is for people 18 or over. We take your word for
+			both and ask for no proof. If we learn that a child under 13 made an account, we delete it; if
+			you know of one, tell us through Submit feedback.
+		</p>
+	</PageSection>
 	<PageSection title="Public and scheduled games">
 		<ul>
 			<li>
@@ -398,8 +413,8 @@
 				account, what the Storyteller wrote (its name, description, tags, language and rules), their
 				username, the script's name, how far the game is, each seat's player name, and the country
 				the room was opened from, which Cloudflare estimates from the Storyteller's IP address. Only
-				signed-in people can join. Taking the game off the list, or closing the room, removes all of
-				it.
+				signed-in people who said they are 18 or over can join. Taking the game off the list, or
+				closing the room, removes all of it.
 			</li>
 			<li>
 				A scheduled game keeps what the person who posted it wrote (its name, description, place,

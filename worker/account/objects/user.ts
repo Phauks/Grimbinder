@@ -139,6 +139,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				character_id TEXT NOT NULL
 			);
+			-- When the person said they are 18 or over, for Public games.
+			CREATE TABLE IF NOT EXISTS adult (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				confirmed_at INTEGER NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS doc (
 				kind TEXT NOT NULL,
 				id TEXT NOT NULL,
@@ -195,10 +200,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: string | null;
 				icon: string | null;
 				has_password: number;
+				adult: number;
 			}>(
 				`SELECT email, created_at, (SELECT name FROM username WHERE id = 1) AS username,
 				   (SELECT character_id FROM icon WHERE id = 1) AS icon,
-				   EXISTS (SELECT 1 FROM password) AS has_password
+				   EXISTS (SELECT 1 FROM password) AS has_password,
+				   EXISTS (SELECT 1 FROM adult) AS adult
 				 FROM profile WHERE id = 1`
 			)
 			.toArray()[0];
@@ -209,6 +216,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: row.username,
 				icon: row.icon,
 				hasPassword: row.has_password === 1,
+				adult: row.adult === 1,
 				createdAt: row.created_at
 			}
 		);
@@ -227,6 +235,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		else {
 			this.sql.exec('INSERT OR REPLACE INTO icon (id, character_id) VALUES (1, ?)', characterId);
 		}
+		return this.user();
+	}
+
+	/** The person said they are 18 or over; the first time stays. */
+	async confirmAdult(now: number): Promise<User | undefined> {
+		this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
 		return this.user();
 	}
 
@@ -709,6 +723,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
+		adultConfirmedAt: number | undefined;
 		apiKeys: AccountKey[];
 		docs: ProfileDoc[];
 	}> {
@@ -720,6 +735,9 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				void current;
 				return stored;
 			}),
+			adultConfirmedAt: this.sql
+				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
+				.toArray()[0]?.at,
 			apiKeys: await this.listKeys(Date.now()),
 			docs: this.sql
 				.exec<DocRow>(
