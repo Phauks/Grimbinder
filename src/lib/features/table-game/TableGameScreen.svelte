@@ -214,7 +214,7 @@
 
 {#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
-<div class="screen" data-testid={testid} data-phase={phase}>
+<main class="screen" data-testid={testid} data-phase={phase}>
 	<PaneScreen
 		{placement}
 		label={t('room.pane.game')}
@@ -258,7 +258,7 @@
 			</div>
 		</div>
 	</PaneScreen>
-</div>
+</main>
 
 <style>
 	.table {
