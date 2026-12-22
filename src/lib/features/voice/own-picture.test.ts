@@ -3,7 +3,7 @@ import { QUIET_AFTER_MS } from '#lib/core/sync/quiet-picture.ts';
 import { OwnPicture } from './own-picture.ts';
 
 const SMALL = { maxBitrate: 50_000, maxFramerate: 12 };
-const VOICE = { carried: true, micOn: true, measured: true };
+const VOICE = { carried: true, signing: false, micOn: true, measured: true };
 
 function camera(encodings: RTCRtpEncodingParameters[] = [SMALL]) {
 	let now = structuredClone(encodings);

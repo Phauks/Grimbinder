@@ -56,7 +56,8 @@ export function ownRoom(code: () => string | undefined): OwnRoom {
 			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
 			const kept = current && acceptedRoomRules(current);
 			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
-		}
+		},
+		false
 	);
 	watchModeration(() => gameCall.call);
 	// The call talks as one table does, whatever a game in this room before it left behind

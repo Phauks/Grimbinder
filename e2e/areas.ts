@@ -149,6 +149,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'ambience.e2e.ts',
 			'api-keys-page.e2e.ts',
 			'badges.e2e.ts',
+			'call-captions.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
 			'chat-screen.e2e.ts',
