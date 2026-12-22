@@ -56,6 +56,6 @@ export async function lookAtCards(phones: readonly Page[]): Promise<string[]> {
 /** Each player votes on their own phone for the player named. */
 export async function vote(phone: Page, route: string, name: string): Promise<void> {
 	await expect(phone.getByTestId(route)).toHaveAttribute('data-phase', 'day');
-	await phone.getByRole('radiogroup').getByText(name, { exact: true }).tap();
+	await phone.locator('[data-testid^="table-seat-"]').filter({ hasText: name }).tap();
 	await phone.getByTestId('vote').tap();
 }

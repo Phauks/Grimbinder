@@ -17,6 +17,7 @@ export const voice = {
 	'voice.call.you': '{name} (You)',
 	'voice.call.youAlone': 'You',
 	'voice.call.views': 'Faces',
+	'voice.call.views.trouble': 'Faces, needs attention',
 	'voice.call.where': 'Where faces show',
 	'voice.call.size': 'On the seats',
 	'voice.call.size.small': 'Small, at the token',
@@ -42,6 +43,7 @@ export const voice = {
 	// Voice and video set-up (CallSetup): before the first call, then from the cog on your face.
 	'voice.setup.title': 'Voice and video',
 	'voice.setup.trouble': 'Voice and video, needs attention',
+	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
@@ -53,6 +55,11 @@ export const voice = {
 	'voice.talk.pressKey': 'Press a key',
 	'voice.talk.hold': 'Hold to talk',
 	'voice.talk.button': 'Talk',
+	'voice.bar.mic': 'Mic',
+	'voice.bar.micOff': 'Muted',
+	'voice.bar.camera': 'Camera',
+	'voice.bar.cameraOff': 'Off',
+	'voice.bar.joining': 'Joining',
 	'voice.volume.title': 'Volume',
 	'voice.volume.of': "{name}'s volume",
 	'voice.volume.mute': 'Mute {name} for me',

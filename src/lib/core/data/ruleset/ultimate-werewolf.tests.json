@@ -1890,6 +1890,247 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "the Beholder wakes on the first night only",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Beholder",
+			"quote": "Opens his eyes the first night to see who the seer is.",
+			"cast": ["werewolf", "seer", "beholder", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "beholder", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Fortune Teller learns the exact role, and sees a Lycan as a Werewolf",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Fortune Teller",
+			"quote": "You know the exact roles of your inspectees (wolf man/lycan excepted), and the person you inspected doesn't know it.",
+			"cast": ["werewolf", "uwfortuneteller", "seer", "lycan", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "uwfortuneteller",
+					"includes": {
+						"target": "@2",
+						"characterIds": ["seer"]
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "uwfortuneteller",
+					"includes": {
+						"reason": "registers",
+						"target": "@3",
+						"characterIds": ["werewolf", "wolfcub", "lonewolf"]
+					}
+				}
+			]
+		},
+		{
+			"name": "the Insomniac learns how many neighbors woke",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Insomniac",
+			"quote": "each night, learn at least one of your neighbors has woken up during the night.",
+			"cast": ["werewolf", "insomniac", "villager", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 1,
+					"character": "insomniac",
+					"includes": {
+						"seats": [],
+						"number": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "the Count wakes on the first night only",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), The Count",
+			"quote": "The first night, you are told how many werewolves there are in each half of the village.",
+			"cast": ["werewolf", "thecount", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "thecount", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Thing taps every night, after the Seer",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Thing",
+			"quote": "Each night, tap a player sitting immediately next to you.",
+			"cast": ["werewolf", "thing", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "thing", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "thing", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Little Girl's step follows the Werewolves, who may accuse her",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Little Girl",
+			"quote": "You die if the wolves' accusation was correct.",
+			"cast": ["werewolf", "littlegirl", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "littlegirl", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "littlegirl", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "Bloody Mary still wakes once dead, and can kill",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Bloody Mary",
+			"quote": "If you die, kill someone from the team that killed you each night.",
+			"cast": ["werewolf", "bloodymary", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 1
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "bloodymary", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 1, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Chupacabra may kill one player each night, after the Werewolves",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Chupacabra",
+			"quote": "Each night, select a player. If they are a werewolf, they die.",
+			"cast": ["werewolf", "chupacabra", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "chupacabra", "seer", "dawn"]
+				},
+				{
+					"probe": "night.killMax",
+					"is": [1, 1, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "the Leprechaun is asked right after the Werewolves choose",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Leprechaun",
+			"quote": "You can redirect werewolf attacks to players adjacent to the target(s), but you don't have to.",
+			"cast": ["werewolf", "leprechaun", "uwwitch", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "leprechaun", "uwwitch", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "the Wild Child becomes a Werewolf, whichever Werewolf role has died",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Wild Child",
+			"quote": "if the role model dies the wild child becomes a werewolf",
+			"cast": ["wolfcub", "werewolf", "wildchild", "seer", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [3, "wildchild", "Role Model"]
+				},
+				{
+					"dies": 0
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 2,
+					"reminder": {
+						"characterId": "wildchild",
+						"label": "Werewolf"
+					},
+					"matches": {
+						"into": "demon",
+						"characterId": "werewolf"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Wild Child plays for the Villagers until then",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Wild Child",
+			"quote": "until then the wild child is a normal villager",
+			"cast": ["werewolf", "wildchild", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf": [1],
+							"werewolf-team": [0],
+							"vampire": [0],
+							"other-team": [0]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Sasquatch becomes a Werewolf when a day ends with nobody executed",
+			"source": "Ultimate Werewolf roles, fan wiki (https://board-games.fandom.com/wiki/Ultimate_Werewolf/Roles), Sasquatch",
+			"quote": "You are a villager until a day ends without a day kill, in which case you become a werewolf.",
+			"cast": ["werewolf", "sasquatch", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "sasquatch", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "becomesOffer",
+					"seat": 1,
+					"reminder": {
+						"characterId": "sasquatch",
+						"label": "Werewolf"
+					},
+					"matches": {
+						"into": "demon",
+						"characterId": "werewolf"
+					}
+				}
+			]
 		}
 	]
 }

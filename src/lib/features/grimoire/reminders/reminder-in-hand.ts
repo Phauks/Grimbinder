@@ -149,7 +149,7 @@ export function dropOnTap(
 
 /**
  * The click that follows a tap would open what is under the finger, and a placing can open a
- * question right there (the Imp's "Dead" asks "Mark dead?"): its click landed on the
+ * question right there (the Shabaloth's "Alive" asks "Revive?"): its click landed on the
  * question's Cancel and closed it at once on phones (M21, Trevor 2026-11-02). So the next
  * click is swallowed wherever it lands, unless another press starts first.
  */

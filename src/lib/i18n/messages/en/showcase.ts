@@ -43,7 +43,7 @@ export const showcase = {
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
-	'showcase.themeLine': 'Backgrounds, token frames and sizes for the board.',
+	'showcase.themeLine': 'Themes, backgrounds, token frames and sizes for the board.',
 	'showcase.reading': 'Fonts and spacing',
 	'showcase.readingLine':
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
@@ -131,6 +131,9 @@ export const showcase = {
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",
 	'showcase.buildScript': 'Script builder',
 	'showcase.buildScriptLine': 'Put a script together, then print or share it.',
+	'showcase.scriptFonts': 'Fonts for a script',
+	'showcase.scriptFontsLine':
+		'A style for its titles, character names and rules text, shown to everyone who opens it.',
 	'showcase.buildCharacter': 'Character builder',
 	'showcase.buildCharacterLine': 'Make a character, with the rules the app runs.',
 	'showcase.cardSets': 'Card sets',
@@ -142,7 +145,7 @@ export const showcase = {
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
 	'showcase.infoTokens': 'Info tokens',
-	'showcase.infoTokensLine': 'Cards to show players at night.',
+	'showcase.infoTokensLine': 'Cards to show players at night, and your own in a font you choose.',
 	'showcase.analyzer': 'Character Analyzer',
 	'showcase.analyzerLine': 'Every character, and a game to try it against its {overrides}.',
 	'showcase.gamesHistory': 'Your games',

@@ -164,3 +164,16 @@ export async function placeFromStep(
 	await expect(inHand(page)).toBeHidden();
 	await expect(step).toBeVisible();
 }
+
+/** The toast a Dead reminder shows as it marks a player dead. */
+export const deadToast = (page: Page, seat: number) =>
+	page
+		.locator('[data-scope="toast"][data-part="root"]')
+		.filter({ hasText: new RegExp(`Seat ${seat}\\s+is dead`) });
+
+/** Undo on the toast a Dead reminder shows as it marks a player dead: they stay alive. */
+export async function undoDead(page: Page, seat: number) {
+	const toast = deadToast(page, seat);
+	await toast.getByRole('button', { name: 'Undo' }).tap();
+	await expect(toast).toHaveCount(0);
+}
