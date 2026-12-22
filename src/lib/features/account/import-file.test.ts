@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProfileDoc } from './account-protocol.ts';
-import { planImport, readAccountExport } from './import-file.ts';
+import { fileOf, planImport, readAccountExport } from './import-file.ts';
 
 const doc = (id: string, body: unknown): ProfileDoc => ({
 	kind: 'script',
@@ -17,7 +17,8 @@ describe('readAccountExport', () => {
 		const expected = {
 			ok: true,
 			docs: [{ kind: 'script', id: 'a', body: { name: 'One' } }],
-			unknown: 0
+			unknown: 0,
+			files: {}
 		};
 		expect(readAccountExport(file)).toEqual(expected);
 		expect(readAccountExport({ format: 'grimbinder-account', version: 1, ...file })).toEqual(
@@ -27,11 +28,11 @@ describe('readAccountExport', () => {
 	it('counts kinds this version does not know, and leaves out deleted items', () => {
 		const file = {
 			docs: [
-				{ ...doc('a', {}), kind: 'game' },
+				{ ...doc('a', {}), kind: 'mystery' },
 				{ ...doc('b', {}), deleted: true }
 			]
 		};
-		expect(readAccountExport(file)).toEqual({ ok: true, docs: [], unknown: 1 });
+		expect(readAccountExport(file)).toMatchObject({ docs: [], unknown: 1 });
 	});
 	it('refuses other files and files from a newer version', () => {
 		expect(readAccountExport([])).toEqual({ ok: false, reason: 'not-export' });
@@ -39,8 +40,17 @@ describe('readAccountExport', () => {
 			ok: false,
 			reason: 'not-export'
 		});
-		expect(readAccountExport({ version: 2, docs: [] })).toEqual({ ok: false, reason: 'newer' });
+		expect(readAccountExport({ version: 3, docs: [] })).toEqual({ ok: false, reason: 'newer' });
 	});
+});
+
+it("finds a picture's or sound's bytes for its document, and says when they are missing", () => {
+	const hash = 'a'.repeat(64);
+	const files = { [hash]: 'aGk=' };
+	const media = (file: string) => ({ kind: 'media' as const, id: 'art-a', body: { file } });
+	expect(fileOf(media(hash), files)).toEqual({ hash, bytes: new Uint8Array([104, 105]) });
+	expect(fileOf(media('b'.repeat(64)), files)).toBeNull();
+	expect(fileOf({ kind: 'script', id: 'a', body: {} }, files)).toBeUndefined();
 });
 
 describe('planImport', () => {

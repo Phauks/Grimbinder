@@ -20,6 +20,28 @@ function scoped(key: string): string {
 	return name.startsWith(PHONE_FRAME_PREFIX) ? `${name}:${key}` : key;
 }
 
+const listeners = new Map<string, () => void>();
+
+/**
+ * Runs `listener` just after anything here writes `key` (once for several writes together), so
+ * account sync hears of every change to a store without the store knowing about it.
+ */
+export function onStored(key: string, listener: () => void): void {
+	listeners.set(key, listener);
+}
+
+const waiting = new Set<string>();
+function tell(key: string): void {
+	const listener = listeners.get(key);
+	if (!listener || waiting.has(key)) return;
+	waiting.add(key);
+	// After the store has finished its own change.
+	queueMicrotask(() => {
+		waiting.delete(key);
+		listener();
+	});
+}
+
 /** The value at `key`, as JSON, or undefined when missing, unreadable or storage is blocked. */
 export function readStored<T = unknown>(key: string): T | undefined {
 	try {
@@ -32,6 +54,7 @@ export function readStored<T = unknown>(key: string): T | undefined {
 
 /** Stores `value` as JSON (undefined removes it). False when storage refused it. */
 export function writeStored(key: string, value: unknown): boolean {
+	tell(key);
 	try {
 		if (value === undefined) globalThis.localStorage?.removeItem(scoped(key));
 		else globalThis.localStorage?.setItem(scoped(key), JSON.stringify(value));
@@ -57,6 +80,7 @@ export function readStoredText(key: string): string | undefined {
 
 /** Stores plain text (undefined removes it). False when storage refused it. */
 export function writeStoredText(key: string, value: string | undefined): boolean {
+	tell(key);
 	try {
 		if (value === undefined) globalThis.localStorage?.removeItem(scoped(key));
 		else globalThis.localStorage?.setItem(scoped(key), value);

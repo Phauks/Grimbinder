@@ -8,6 +8,7 @@ import { resolve } from '$app/paths';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import { executionAsks } from '#lib/core/rules/day/execution-asks.ts';
+import { executionOwed } from '#lib/core/rules/day/execution-limit.ts';
 import {
 	pendingSetupAlignments,
 	type SetupAlignmentTask
@@ -140,8 +141,10 @@ export class PhaseFlow {
 		const entry = game.today.entries.findLast(
 			(e) => e.kind === 'execution' || e.kind === 'storyteller-execution'
 		);
-		this.picked =
-			entry?.kind === 'execution'
+		// A day that owes another execution asks who is next, not who was first.
+		this.picked = executionOwed(game, characters)
+			? undefined
+			: entry?.kind === 'execution'
 				? entry.seatId
 				: entry?.kind === 'storyteller-execution'
 					? STORYTELLER

@@ -99,6 +99,28 @@ export const account = {
 		one: '{count} game, game mode or special rule',
 		other: '{count} games, game modes and special rules'
 	},
+	'account.firstSync.game': { one: '{count} saved game', other: '{count} saved games' },
+	'account.firstSync.record': {
+		one: '{count} campaign or game record',
+		other: '{count} campaigns and game records'
+	},
+	'account.firstSync.library-item': {
+		one: '{count} character, info token or other Library item',
+		other: '{count} characters, info tokens and other Library items'
+	},
+	'account.firstSync.notes': {
+		one: 'Player notes for {count} script',
+		other: 'Player notes for {count} scripts'
+	},
+	'account.firstSync.media': {
+		one: '{count} picture, art pack or sound pack',
+		other: '{count} pictures, art packs and sound packs'
+	},
+	'account.sync.full': 'Your account is full',
+	'account.sync.fullDetail':
+		'It holds 100 MB of pictures and sounds. New ones stay on this device only.',
+	'account.sync.gameTwice': 'A game changed on two devices',
+	'account.sync.gameTwiceDetail': 'Both versions are kept in your saved games.',
 	'account.sync.otherDevice': '{name} (other device)',
 
 	'account.devices.title': 'Signed-in devices',
