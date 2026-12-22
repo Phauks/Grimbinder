@@ -42,8 +42,10 @@ describe('voice protocol: transcription', () => {
 	});
 
 	it('lets anyone agree to be recorded, but only the Storyteller turn recording on', () => {
-		const me = parseVoiceMessage({ type: 'voice-record-me', on: true });
-		expect(me).toEqual({ type: 'voice-record-me', on: true });
+		const choice = { voice: true, camera: false, adult: true };
+		const me = parseVoiceMessage({ type: 'voice-record-me', ...choice });
+		expect(me).toEqual({ type: 'voice-record-me', ...choice });
+		expect(parseVoiceMessage({ type: 'voice-record-me', on: true })).toBeNull();
 		expect(storytellerOnly(me!)).toBe(false);
 		const on = parseVoiceMessage({ type: 'voice-record', on: true });
 		expect(on).toEqual({ type: 'voice-record', on: true });

@@ -6,9 +6,11 @@
  * the people who heard it live. Each person gets a listen key for the lines they heard; the
  * bucket keeps only a hash of it (people.json).
  */
-import { lineReaders, optIn } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
 import {
+	chooseOwn,
 	newRecordState,
+	recordedCameras,
 	switchRecording,
 	type RecordState
 } from '../src/lib/core/record/record-rules.ts';
@@ -43,7 +45,7 @@ export function recordAvailable(env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown }
 }
 
 export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> {
-	return (await ctx.storage.get<RecordState>(STATE_KEY)) ?? newRecordState();
+	return { ...newRecordState(), ...(await ctx.storage.get<RecordState>(STATE_KEY)) };
 }
 
 /** The Storyteller's switch, or someone agreeing or taking it back; `true` when it changed. */
@@ -57,7 +59,7 @@ export async function recordMessage(
 	const state = await loadRecord(ctx);
 	const next =
 		message.type === 'voice-record-me'
-			? optIn(state, speaker, message.on)
+			? chooseOwn(state, speaker, message, Date.now())
 			: switchRecording(state, message.on, randomHex(), Date.now());
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
@@ -88,7 +90,9 @@ export async function tellRecording(
 				available,
 				on: available && state.on,
 				me: state.optedIn.includes(speaker),
+				camera: state.cameras.includes(speaker),
 				speakers: recorded,
+				cameras: available ? recordedCameras(state) : [],
 				...(recording && keys[speaker] && { recording: { id: recording.id, key: keys[speaker] } })
 			})
 		);
