@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/elections/rules.ts';
-import { startCheese, type CheeseGame } from '#lib/core/one-night/cheese-thief.ts';
-import { startOneNight, type OneNightGame } from '#lib/core/one-night/one-night.ts';
+import { startCards, type CardGame } from '#lib/core/one-night/cards.ts';
+import { startDice, type DiceGame } from '#lib/core/one-night/dice.ts';
+import { nightRules } from '#lib/core/one-night/rules.ts';
 import { startFakeArtist } from '#lib/core/word-games/fake-artist.ts';
 import { nextTurn, startHeadsUp } from '#lib/core/word-games/heads-up.ts';
 import { startSoundsFishy } from '#lib/core/word-games/sounds-fishy.ts';
@@ -13,14 +14,14 @@ import { startUndercover } from '#lib/core/word-games/undercover.ts';
 import { startWerewords } from '#lib/core/word-games/werewords.ts';
 import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
 import {
-	cheeseThiefResult,
+	cardNightResult,
+	diceNightResult,
 	electionResult,
 	fakeArtistResult,
 	headsUpResult,
 	soundsFishyResult,
 	imposterResult,
 	insiderResult,
-	oneNightResult,
 	spyfallResult,
 	undercoverResult,
 	werewordsResult
@@ -135,8 +136,9 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('One Night: several sides can win at once', () => {
-		const game: OneNightGame = {
-			...startOneNight(
+		const game: CardGame = {
+			...startCards(
+				nightRules('one-night'),
 				{ players: ['Ana', 'Ben', 'Cy'], cards: { werewolf: 1, tanner: 1, villager: 3, seer: 1 } },
 				first
 			),
@@ -148,23 +150,23 @@ describe('the games played without a board, as History counts them', () => {
 				{ role: 'villager' },
 				{ role: 'villager' }
 			],
-			dead: [0, 1],
+			out: [0, 1],
 			phase: 'done'
 		};
-		const ended = oneNightResult(game);
+		const ended = cardNightResult(game);
 		expect(ended?.winner).toBeUndefined();
 		expect(ended?.seats.map((s) => s.team)).toEqual(['werewolf', 'tanner', 'village']);
 		expect(wonBy(ended?.seats ?? [])).toEqual([1, 2]);
 	});
 
 	it('Cheese Thief: the Thief wins with their Followers', () => {
-		const game: CheeseGame = {
-			...startCheese({ players, fallMouse: false }, first),
+		const game: DiceGame = {
+			...startDice(nightRules('cheese-thief'), { players, optional: [] }, first),
 			roles: ['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
-			most: [1],
+			out: [1],
 			phase: 'done'
 		};
-		const ended = cheeseThiefResult(game);
+		const ended = diceNightResult(game);
 		expect(ended?.winner).toBe('thief');
 		expect(ended?.seats[0]).toMatchObject({ role: 'thief', team: 'thief', won: true });
 	});

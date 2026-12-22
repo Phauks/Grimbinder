@@ -1,22 +1,19 @@
 <script lang="ts" module>
-	import type { ClockView } from '#lib/core/one-night/table-votes.ts';
+	import type { NightTableView } from '#lib/core/one-night/table-day.ts';
 
-	/** What both games' tables show every phone. */
-	export interface RoomTableView {
-		players: string[];
-		phase: string;
-		ready: number;
-		clock?: ClockView;
-		voted: boolean[];
+	/** What every one night game's table shows every phone. */
+	export interface RoomTableView extends NightTableView {
 		end?: unknown;
 	}
 </script>
 
 <script
 	lang="ts"
-	generics="T extends RoomTableView, S extends { seat: number; done: boolean; vote?: number }"
+	generics="T extends RoomTableView, S extends DaySeatView & { seat: number; done: boolean }"
 >
 	import type { Snippet } from 'svelte';
+	import type { NightRules } from '#lib/core/one-night/rules.ts';
+	import type { DaySeatView } from '#lib/core/one-night/table-day.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import { roomClock } from '#lib/features/room/room-clock.ts';
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
@@ -25,6 +22,7 @@
 	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import NightTable from './NightTable.svelte';
 	import OwnVoteTurn from './OwnVoteTurn.svelte';
+	import TakeTurn from './TakeTurn.svelte';
 	import { phaseLine } from './table-words.ts';
 
 	/**
@@ -35,10 +33,10 @@
 	 * starts the next game. The game brings its turn screen and its end.
 	 */
 	interface Props {
+		rules: NightRules;
 		room: PartyRoom<T, S>;
 		table: T;
 		testid: string;
-		name: string;
 		picks: SeatPicks;
 		/** Tapping a seat, when the game has more to change with it (One Night's centre cards). */
 		onpick?: (seat: number) => void;
@@ -49,22 +47,19 @@
 		turn: Snippet<[S]>;
 		/** Every card shown, once the game is over. */
 		end: Snippet<[NonNullable<T['end']>]>;
-		/** Any other phase the game has (One Night's dead Hunter). */
-		other?: Snippet;
 	}
 
 	let {
+		rules,
 		room,
 		table,
 		testid,
-		name,
 		picks,
 		onpick,
 		dead,
 		middle,
 		turn: ownTurn,
-		end,
-		other
+		end
 	}: Props = $props();
 	const mine = $derived(room.mine);
 	const count = $derived(table.players.length);
@@ -81,7 +76,7 @@
 
 <NightTable
 	{testid}
-	{name}
+	name={rules.name}
 	status={phaseLine(table.phase)}
 	phase={table.phase}
 	players={table.players}
@@ -130,8 +125,15 @@
 					>
 				</div>
 			{/if}
-		{:else}
-			{@render other?.()}
+		{:else if table.taker}
+			<TakeTurn
+				{rules}
+				players={table.players}
+				taker={table.taker}
+				targets={mine?.take}
+				{picks}
+				ontake={(seat) => room.act({ type: 'take', seat })}
+			/>
 		{/if}
 	{/snippet}
 </NightTable>

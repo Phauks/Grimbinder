@@ -6,18 +6,15 @@
  */
 import { roleOf } from '#lib/core/elections/rules.ts';
 import { rulesOf, type ElectionGame } from '#lib/core/elections/game.ts';
+import { result as cardResult, roleAtDawn, type CardGame } from '#lib/core/one-night/cards.ts';
 import {
+	endSeats,
 	followers,
-	result as cheeseResult,
-	type CheeseGame
-} from '#lib/core/one-night/cheese-thief.ts';
-import {
-	cardRole,
-	nightCards,
-	result as nightResult,
-	teamOf,
-	type OneNightGame
-} from '#lib/core/one-night/one-night.ts';
+	result as diceResult,
+	type DiceGame
+} from '#lib/core/one-night/dice.ts';
+import { rulesOf as nightRulesOf, type NightResult } from '#lib/core/one-night/night.ts';
+import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
 import type { TableResult, TableSeat } from '#lib/core/stats/index.ts';
 import type { FakeArtistGame } from '#lib/core/word-games/fake-artist.ts';
 import { leaders, type HeadsUpGame } from '#lib/core/word-games/heads-up.ts';
@@ -215,53 +212,54 @@ export const headsUpResult = (game: HeadsUpGame): TableResult | undefined =>
 export const soundsFishyResult = (game: SoundsFishyGame): TableResult | undefined =>
 	isOver(game) ? mostPoints('sounds-fishy', game.players, winners(game)) : undefined;
 
-export function oneNightResult(game: OneNightGame): TableResult | undefined {
+/** The side that won a one night game; none when several did, or no one. */
+function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner?: string } {
+	const teams = new Set([...sides, ...roles.map((role) => teamOf(rules, role))]);
+	return teams.size === 1 ? { winner: [...teams][0] } : {};
+}
+
+export function cardNightResult(game: CardGame): TableResult | undefined {
 	if (game.phase !== 'done') return undefined;
-	const { sides, winners } = nightResult(game);
-	// A lone Minion wins for the werewolf team; several sides at once have no one winning team.
-	const teams = [...new Set(sides.map((side) => (side === 'minion' ? 'werewolf' : side)))];
-	const dawn = nightCards(game).dawn;
-	const dead = game.dead ?? [];
+	const rules = nightRulesOf(game);
+	const result = cardResult(game);
+	const roleAt = roleAtDawn(game);
 	return {
-		game: 'one-night',
-		...(teams.length === 1 ? { winner: teams[0] } : {}),
+		game: game.game,
+		...nightWinner(rules, result),
 		rounds: 0,
 		seats: game.players.map((name, seat) => {
-			const role = cardRole(dawn[seat]);
+			const role = roleAt(seat);
 			return {
 				name,
 				role,
-				roleName: t(`one-night.role.${role}`),
-				team: teamOf(role),
-				won: winners.includes(seat),
-				dead: dead.includes(seat)
+				roleName: nightRole(rules, role).one,
+				team: teamOf(rules, role),
+				won: result.winners.includes(seat),
+				dead: game.out?.includes(seat) ?? false
 			};
 		})
 	};
 }
 
-export function cheeseThiefResult(game: CheeseGame): TableResult | undefined {
+export function diceNightResult(game: DiceGame): TableResult | undefined {
 	if (game.phase !== 'done') return undefined;
-	const { side, winners } = cheeseResult(game);
-	const team = followers(game);
+	const rules = nightRulesOf(game);
+	const result = diceResult(game);
+	const joined = followers(game);
+	const seats = endSeats(game);
 	return {
-		game: 'cheese-thief',
-		winner: side === 'sleepyheads' ? 'sleepyheads' : side,
+		game: game.game,
+		...nightWinner(rules, result),
 		rounds: 0,
 		seats: game.players.map((name, seat) => {
-			const dealt = game.roles[seat];
-			const follower = dealt !== 'thief' && team.includes(seat);
+			const { role, team } = seats[seat];
+			const follower = joined.includes(seat) ? diceOf(rules).followers?.one : undefined;
 			return {
 				name,
-				role: follower ? 'follower' : dealt,
-				roleName: t(follower ? 'one-night.followerTag' : `one-night.role.${dealt}`),
-				team:
-					dealt === 'thief' || follower
-						? 'thief'
-						: dealt === 'fallmouse'
-							? 'fallmouse'
-							: 'sleepyheads',
-				won: winners.includes(seat)
+				role: follower ? 'follower' : role,
+				roleName: follower ?? nightRole(rules, role).one,
+				team,
+				won: result.winners.includes(seat)
 			};
 		})
 	};

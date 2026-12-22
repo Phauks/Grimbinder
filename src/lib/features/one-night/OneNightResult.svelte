@@ -1,24 +1,24 @@
 <script lang="ts">
-	import type { OneNightTableView } from '#lib/core/one-night/one-night-party.ts';
+	import type { CardTableView } from '#lib/core/one-night/cards-party.ts';
+	import type { NightRules } from '#lib/core/one-night/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { seatList, winLines } from './learned-lines.ts';
 
 	/** Who died and who wins One Night, in the middle of the table at the end. */
 	interface Props {
-		end: NonNullable<OneNightTableView['end']>;
+		rules: NightRules;
+		end: NonNullable<CardTableView['end']>;
 		players: readonly string[];
 	}
 
-	let { end, players }: Props = $props();
-	const names = (seats: readonly number[]) => seats.map((s) => players[s] ?? '').join(', ');
-	const sides = $derived<string[]>(
-		end.result.sides.length
-			? end.result.sides.map((side) => t(`one-night.side.${side}`))
-			: [t('one-night.side.none')]
-	);
+	let { rules, end, players }: Props = $props();
+	const sides = $derived(winLines(rules, end.result));
 </script>
 
 <p class="lead" data-testid="died">
-	{end.dead.length ? t('one-night.died', { names: names(end.dead) }) : t('one-night.noneDied')}
+	{end.dead.length
+		? t('one-night.died', { names: seatList(players, end.dead) })
+		: t('one-night.noneDied')}
 </p>
 <div class="sides" data-testid="sides">
 	{#each sides as side (side)}<p class="who">{side}</p>{/each}
