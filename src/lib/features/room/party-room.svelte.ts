@@ -11,7 +11,7 @@ import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { roomHost } from './host.svelte.ts';
-import { roomSetup } from './lobby/room-setup.svelte.ts';
+import { roomSetup } from './room-setup.svelte.ts';
 import { ownRoom } from './own-room.svelte.ts';
 import { roomHref } from './party-route.ts';
 import { playerName } from './player.svelte.ts';

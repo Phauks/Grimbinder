@@ -100,6 +100,13 @@ body:has(.pinned-bottom) {
 	);
 }
 
+/* The same bar with the call's microphone and camera above its buttons. */
+body:has(.pinned-bottom[data-call]) {
+	padding-bottom: calc(
+		var(--space-4) + 2 * var(--tap-target) + 3 * var(--space-2) + var(--pinned-border)
+	);
+}
+
 h1,
 h2,
 h3 {

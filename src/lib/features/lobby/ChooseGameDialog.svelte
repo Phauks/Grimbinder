@@ -6,10 +6,10 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import RoomVoteSheet from '../RoomVoteSheet.svelte';
-	import { pickFromVote, type VotePick } from '../vote-pick.ts';
+	import RoomVoteSheet from '#lib/features/room/RoomVoteSheet.svelte';
+	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import type { RoomBefore } from './room-before.svelte.ts';
-	import { roomSetup } from './room-setup.svelte.ts';
+	import { roomSetup } from '#lib/features/room/room-setup.svelte.ts';
 
 	/**
 	 * New game over the Room (Trevor, 2026-12-22), so its people and their call stay while the

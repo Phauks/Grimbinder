@@ -9,10 +9,10 @@ import { untrack } from 'svelte';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
 import type { LobbyPerson, RoomPlace } from '#lib/core/sync/room-lobby.ts';
-import { roomHost } from '../host.svelte.ts';
-import { ownRoom, type OwnRoom } from '../own-room.svelte.ts';
-import { randomKey } from '../room-socket.svelte.ts';
-import { roomSetup, type Location } from './room-setup.svelte.ts';
+import { roomHost } from '#lib/features/room/host.svelte.ts';
+import { ownRoom, type OwnRoom } from '#lib/features/room/own-room.svelte.ts';
+import { randomKey } from '#lib/features/room/room-socket.svelte.ts';
+import { roomSetup, type Location } from '#lib/features/room/room-setup.svelte.ts';
 
 export interface RoomBefore extends OwnRoom {
 	/** This device runs the room, or will once it is open: it chooses the game. */
@@ -92,11 +92,11 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 		if (view?.lobby?.open) return view.lobby.people;
 		if (!room.hosting) return [];
 		// A game is on: the people in it, as this device's room knows them.
-		const here = new Set(host.present ?? host.members.map((m) => m.memberId));
+		const here = host.present ?? host.members.map((m) => m.memberId);
 		// The Storyteller's own place isn't among their game's players (`isStorytellersOwn`).
 		const own = view && !host.members.some((m) => m.memberId === view.me.memberId) ? [view.me] : [];
 		return [...own, ...host.members].flatMap(({ memberId: id, name, avatar, picture }) =>
-			name && (here.has(id) || id === view?.me.memberId)
+			name && (here.includes(id) || id === view?.me.memberId)
 				? [
 						{
 							id,

@@ -96,7 +96,9 @@ function election(id: string, screen: () => string): TableGame {
 		deaths: true,
 		screen,
 		clear: async () =>
-			(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id).clear(),
+			(await import('#lib/features/elections/shared-election.svelte.ts'))
+				.sharedElection(id)
+				.clear(),
 		onOwnDevices: async () =>
 			(await import('#lib/features/elections/play-on.svelte.ts')).playOn.set('own')
 	};
@@ -182,7 +184,10 @@ export const TABLE_GAMES: readonly TableGame[] = [
 			['fake', 'history.team.fake', 'evil']
 		],
 		screen: () => resolve('/fake-artist'),
-		clear: clears(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist'),
+		clear: clears(
+			() => import('#lib/features/word-games/fake-artist-game.svelte.ts'),
+			'fakeArtist'
+		),
 		onOwnDevices: ownDevices('fake-artist')
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),

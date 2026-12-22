@@ -86,7 +86,7 @@
 		 * (Trevor, 2026-11-01); without it, Room vote is its own screen, /vote.
 		 */
 		onRoomVote?: () => void;
-		/** Chosen in the Room (features/room/lobby), over the people in it. */
+		/** Chosen in the Room (features/lobby), over the people in it. */
 		room?: {
 			/** The people to seat, in order; none keeps the last game's seats. */
 			names: (appRuns: boolean) => string[] | undefined;

@@ -5,7 +5,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import { leaveRoom } from '../room-connection.ts';
+	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomBefore } from './room-before.svelte.ts';
 
 	/**

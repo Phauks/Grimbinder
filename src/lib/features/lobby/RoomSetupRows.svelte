@@ -7,7 +7,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
-	import { LOCATIONS, roomSetup } from './room-setup.svelte.ts';
+	import { LOCATIONS, roomSetup } from '#lib/features/room/room-setup.svelte.ts';
 
 	/**
 	 * What the Room is getting ready for (Trevor, 2026-12-22): its game, who the Storyteller is,
@@ -52,7 +52,9 @@
 	<div class="row">
 		<span class="what">{t('room.lobby.storyteller')}</span>
 		<span class="value" data-testid="room-storyteller"
-			>{#if storyteller}<PlayerBadge name={storyteller.name} />{:else}<NoneState inline />{/if}</span
+			>{#if storyteller}<PlayerBadge name={storyteller.name} />{:else}<NoneState
+					inline
+				/>{/if}</span
 		>
 		{#if mine}<Button disabled={room.playing} onclick={() => room.stepDown()}
 				>{t('room.lobby.stepDown')}</Button

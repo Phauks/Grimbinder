@@ -7,7 +7,10 @@
 	import type { GameId } from '#lib/core/model/index.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import WithSavedGame from '#lib/features/game/WithSavedGame.svelte';
-	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
+	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
+	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import type { SetupGamePort } from './game-port.ts';
 	import { openGamePort } from './open-game-port.ts';
@@ -24,6 +27,15 @@
 		inGame?: boolean;
 	}
 
+	// The room's call goes on while its Storyteller sets the game up (Trevor, 2026-12-22), on
+	// every setup screen: their microphone and camera are in the steps' bar (SetupNav).
+	const host = roomHost();
+	const gameCall = followGameCall(() => {
+		const socket = host.framed ? undefined : host.voiceSocket;
+		return socket && host.code ? { socket, code: host.code } : undefined;
+	}, 'host');
+	watchModeration(() => gameCall.call);
+
 	let { gameId, title, children, inGame = false }: Props = $props();
 
 	async function prepare(open: OpenGame) {
@@ -39,6 +51,7 @@
 	}
 </script>
 
+<GameCallSound />
 <!-- Opens a saved game for the setup screens (character selection and the draw). -->
 <WithSavedGame {gameId} area="setup" {prepare} {children}>
 	{#snippet fallback({ kind, message })}

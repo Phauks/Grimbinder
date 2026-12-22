@@ -14,11 +14,11 @@
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
-	import { roomJoinLink } from '../join-link.ts';
-	import { roomPlace } from '../party-route.ts';
-	import { playerName } from '../player.svelte.ts';
-	import PlayerNameDialog from '../PlayerNameDialog.svelte';
-	import ScriptBallot from '../ScriptBallot.svelte';
+	import { roomJoinLink } from '#lib/features/room/join-link.ts';
+	import { roomPlace } from '#lib/features/room/party-route.ts';
+	import { playerName } from '#lib/features/room/player.svelte.ts';
+	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
+	import ScriptBallot from '#lib/features/room/ScriptBallot.svelte';
 	import ChooseGameDialog from './ChooseGameDialog.svelte';
 	import RoomJoinCode from './RoomJoinCode.svelte';
 	import RoomPeople from './RoomPeople.svelte';
@@ -60,10 +60,10 @@
 			void goto(resolve('/join/[code]', { code }), { replaceState: true });
 			return;
 		}
-		if (!player.view) return;
-		const to = roomPlace(player.view, code);
+		const view = player.view;
+		if (!view || (view.lobby?.open && !view.party)) return;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		if (!to.startsWith(resolve('/room'))) void goto(to, { replaceState: true });
+		void goto(roomPlace(view, code), { replaceState: true });
 	});
 	// Everyone here has a name; a device with none kept is asked for it once.
 	let askedName = false;
@@ -75,28 +75,26 @@
 
 	const online = $derived(room.place === 'online');
 	const seats = $derived(
-		room.people.map(
-			(person): RingSeat => ({
-				name: person.name,
-				// At one table the seats are only numbered; apart, each shows who it is.
-				...(online && {
-					avatar: person.avatar ?? 'initials',
-					...(person.picture && room.code
-						? { picture: roomImagePath(room.code, person.picture) }
-						: {})
-				}),
-				marks:
-					person.id === room.storyteller
-						? [{ text: t('room.lobby.storyteller'), kind: 'now' }]
-						: []
-			})
-		)
+		room.people.map((person): RingSeat => ({
+			name: person.name,
+			// At one table the seats are only numbered; apart, each shows who it is.
+			...(online && {
+				avatar: person.avatar ?? 'initials',
+				...(person.picture && room.code
+					? { picture: roomImagePath(room.code, person.picture) }
+					: {})
+			}),
+			marks:
+				person.id === room.storyteller ? [{ text: t('room.lobby.storyteller'), kind: 'now' }] : []
+		}))
 	);
 	/** The game on now, by name, on the device that runs the room. */
 	const game = $derived.by(() => {
 		if (!room.playing) return undefined;
 		const kind = room.host.party?.kind;
-		return (kind && tableGame(kind)?.name) || room.player?.script?.meta?.name || t('room.lobby.gameOn');
+		return (
+			(kind && tableGame(kind)?.name) || room.player?.script?.meta?.name || t('room.lobby.gameOn')
+		);
 	});
 	const line = $derived(
 		room.place === 'person'
@@ -108,10 +106,7 @@
 					: t('room.connecting')
 	);
 	const ballot = $derived(room.hosting ? undefined : room.player?.view?.scriptVote);
-	let asked = $state(false);
-	$effect(() => {
-		asked = room.asked;
-	});
+	let asked = $derived(room.asked);
 </script>
 
 <GameCallSound />

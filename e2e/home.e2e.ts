@@ -9,7 +9,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	const main = page.getByRole('main');
 
 	// New game is a link, and no Daily puzzle button (Trevor, 2026-11-06).
-	await expect(main.getByRole('link', { name: 'New game' })).toHaveAttribute('href', /\/new$/);
+	await expect(main.getByRole('link', { name: 'New game' })).toHaveAttribute('href', /\/room$/);
 	await expect(main.getByRole('button', { name: 'Daily puzzle' })).toHaveCount(0);
 
 	// Join game's own code form: a code is looked up before anyone joins, as on Join game.

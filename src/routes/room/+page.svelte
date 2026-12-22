@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import RoomScreen from '#lib/features/room/lobby/RoomScreen.svelte';
+	import RoomScreen from '#lib/features/lobby/RoomScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 </script>
 

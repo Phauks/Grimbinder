@@ -9,8 +9,8 @@
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import PlayerDisc from '../PlayerDisc.svelte';
-	import RemovedPlayers from '../RemovedPlayers.svelte';
+	import PlayerDisc from '#lib/features/room/PlayerDisc.svelte';
+	import RemovedPlayers from '#lib/features/room/RemovedPlayers.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
 
 	/**
@@ -66,9 +66,7 @@
 							{
 								value: 'mute',
 								icon: 'micOff',
-								label: muted(person.id)
-									? t('voice.moderation.unmute')
-									: t('voice.moderation.mute'),
+								label: muted(person.id) ? t('voice.moderation.unmute') : t('voice.moderation.mute'),
 								disabled: !call?.on,
 								onSelect: () => call?.moderate(person.id, 'mute', !muted(person.id))
 							},

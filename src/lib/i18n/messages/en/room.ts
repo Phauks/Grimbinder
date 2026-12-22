@@ -17,7 +17,7 @@ export const room = {
 		'This game stays on this device, so it has no room. Start a game of your own for players to join.',
 	'room.openFailed': 'Could not open a room. Check the connection and try again.',
 	'room.joinCode': 'Join code',
-	// The Room before a game (features/room/lobby)
+	// The Room before a game (features/lobby)
 	'room.lobby.title': 'Room',
 	'room.lobby.people': { one: '{count} person', other: '{count} people' },
 	'room.lobby.game': 'Game',

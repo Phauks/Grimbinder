@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
 	import ShareCode from '#lib/ui/share/ShareCode.svelte';
-	import { roomJoinLink } from '../join-link.ts';
+	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 
 	/**
 	 * How others join, in the middle of the Room's table: the code, over it its QR code where the
@@ -16,11 +16,7 @@
 	{#if wide}<div class="qr">
 			{#if code}<QrCode value={roomJoinLink(code)} label={t('room.qrLabel')} />{/if}
 		</div>{/if}
-	<ShareCode
-		label={t('room.joinCode')}
-		value={code && formatRoomCode(code)}
-		testid="room-code"
-	/>
+	<ShareCode label={t('room.joinCode')} value={code && formatRoomCode(code)} testid="room-code" />
 </div>
 
 <style>
