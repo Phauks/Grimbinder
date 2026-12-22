@@ -7,18 +7,18 @@ import { closePane, openPane, type PaneTab } from './players.ts';
 // Day and Night": "Go forward or back. Going back, a switch chooses between putting the board
 // back as it was and keeping deaths and reminders as they are").
 
-const phase = (page: Page) => page.getByTestId('phase-select').getByRole('combobox');
+const phase = (page: Page) => page.getByTestId('phase-select').filter({ visible: true });
 
 async function goTo(page: Page, from: PaneTab, to: string, putBack?: boolean) {
 	await openPane(page, from);
 	await phase(page).tap();
 	await page.getByRole('option', { name: to, exact: true }).tap();
 	const ask = page.getByRole('alertdialog', { name: `Go to ${to}?` });
-	const board = ask.getByRole('switch', { name: 'Put the board back as it was' });
+	const board = ask.getByRole('checkbox', { name: 'Put the board back as it was' });
 	if (putBack === undefined) await expect(board).toBeDisabled();
 	else {
 		await expect(board).toBeChecked();
-		if (!putBack) await board.locator('..').tap();
+		if (!putBack) await ask.getByText('Put the board back as it was').tap();
 		await expect(board).toBeChecked({ checked: putBack });
 	}
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
@@ -65,6 +65,7 @@ test('it goes back with the board as it was, or as it is now', async ({ page }) 
 	await expect(nightChecklist(page)).toBeVisible();
 	await expect(phase(page)).toContainText('Night 1');
 	await closePane(page);
-	for (const number of [1, 3])
-		await expect(seat(page, number)).not.toHaveAttribute('aria-label', /dead/i);
+	// As it was when Night 1 last began: Seat 3 already dead, Seat 1 not yet.
+	await expect(seat(page, 1)).not.toHaveAttribute('aria-label', /dead/i);
+	await expect(seat(page, 3)).toHaveAttribute('aria-label', /dead/i);
 });

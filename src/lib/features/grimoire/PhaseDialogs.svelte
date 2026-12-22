@@ -34,11 +34,9 @@
 
 	/** Put the board back as it was, when going back: on to start with. */
 	let putBack = $state(true);
-	const canPutBack = $derived(
-		flow.goingEarlier && !!flow.goingTo && flow.phaseCursor(flow.goingTo) !== undefined
-	);
-	/** Kept while the dialog closes, so its words don't change. */
+	/** Kept while the dialog closes, so its words and what Confirm does don't change. */
 	let to = $state.raw<PlayedPhase>();
+	const canPutBack = $derived(flow.goingEarlier && !!to && flow.phaseCursor(to) !== undefined);
 	$effect(() => {
 		if (!flow.goingTo) return;
 		to = flow.goingTo;
