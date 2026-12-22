@@ -20,7 +20,8 @@
 	 * (https://wiki.bloodontheclocktower.com/Snake_Charmer). The Goon's Drunk and the Ogre's
 	 * Friend ask to give the Goon or Ogre the carrier's alignment
 	 * (https://wiki.bloodontheclocktower.com/Goon, https://wiki.bloodontheclocktower.com/Ogre).
-	 * Rules: `becomesOffer` in core.
+	 * A marked player's death asks to give their character to the player who marked them (Ultimate
+	 * Werewolf's Doppelganger). Rules: `becomesOffer` and `inheritedCharacterOffer` in core.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -31,24 +32,24 @@
 	const ask = $derived(grimoire.alignmentAsk);
 	const seat = $derived(ask ? grimoire.game.seats[ask.seatId] : undefined);
 
-	const demon = $derived(grimoire.demonAsk);
-	const demonSeat = $derived(demon ? grimoire.game.seats[demon.seatId] : undefined);
-	let demonOpen = $state(false);
+	const taking = $derived(grimoire.characterAsk);
+	const takerSeat = $derived(taking ? grimoire.game.seats[taking.seatId] : undefined);
+	let takesOpen = $state(false);
 	$effect(() => {
-		if (demon) demonOpen = true;
+		if (taking) takesOpen = true;
 	});
 	$effect(() => {
-		if (!demonOpen) grimoire.demonAsk = undefined;
+		if (!takesOpen) grimoire.characterAsk = undefined;
 	});
-	function becomeDemon() {
-		if (demon)
+	function takeCharacter() {
+		if (taking)
 			grimoire.run({
 				type: 'AssignCharacter',
-				seatId: demon.seatId,
-				characterId: demon.characterId,
-				alignment: 'evil'
+				seatId: taking.seatId,
+				characterId: taking.characterId,
+				alignment: taking.alignment
 			});
-		grimoire.demonAsk = undefined;
+		grimoire.characterAsk = undefined;
 	}
 
 	const swap = $derived(grimoire.swapAsk);
@@ -110,33 +111,33 @@
 </ConfirmDialog>
 
 <ConfirmDialog
-	bind:open={demonOpen}
-	title="Change into the Demon?"
-	onConfirm={becomeDemon}
-	onCancel={() => (grimoire.demonAsk = undefined)}
+	bind:open={takesOpen}
+	title={taking?.demon === false ? 'Change character?' : 'Change into the Demon?'}
+	onConfirm={takeCharacter}
+	onCancel={() => (grimoire.characterAsk = undefined)}
 >
-	{#if demon && demonSeat}
+	{#if taking && takerSeat}
 		<dl class="change">
 			<dt>Player</dt>
-			<dd><SeatBadge game={grimoire.game} seatId={demon.seatId} /></dd>
+			<dd><SeatBadge game={grimoire.game} seatId={taking.seatId} /></dd>
 			<dt>Current character</dt>
 			<dd>
-				{#if demonSeat.characterId}<CharacterPiece
+				{#if takerSeat.characterId}<CharacterPiece
 						template="badge"
-						characterId={demonSeat.characterId}
-						character={grimoire.open.characters.get(demonSeat.characterId)}
+						characterId={takerSeat.characterId}
+						character={grimoire.open.characters.get(takerSeat.characterId)}
 					/>{:else}<NoneState inline />{/if}
 			</dd>
 			<dt>New character</dt>
 			<dd>
 				<CharacterPiece
 					template="badge"
-					characterId={demon.characterId}
-					character={grimoire.open.characters.get(demon.characterId)}
+					characterId={taking.characterId}
+					character={grimoire.open.characters.get(taking.characterId)}
 				/>
 			</dd>
 			<dt>Alignment</dt>
-			<dd><AlignmentPill alignment="evil" /></dd>
+			<dd><AlignmentPill alignment={taking.alignment} /></dd>
 		</dl>
 	{/if}
 </ConfirmDialog>

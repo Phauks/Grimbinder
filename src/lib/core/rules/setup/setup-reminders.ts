@@ -46,6 +46,7 @@ import { carriesDemonToken } from '#lib/core/rules/abilities/death-causes.ts';
 import { jinxImpairs } from '#lib/core/rules/jinxes/jinxes.ts';
 import type { ImpairKind } from '#lib/core/data/jinx-rules.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { isNotDealt } from './bag-characters.ts';
 
 /** One suggested reminder token. */
 export interface SetupReminder extends Reminder {
@@ -271,6 +272,11 @@ function suggest(
 	return out;
 }
 
+function neverDealt(id: CharacterId, lookup: CharacterLookup): boolean {
+	const character = lookup.get(id);
+	return character !== undefined && isNotDealt(character);
+}
+
 /**
  * The reminder tokens to place for the characters in play, in seating order of the
  * characters, then Fabled and Loric. Tokens marked `first` (the Drunk's "Is The Drunk") come
@@ -291,6 +297,11 @@ export function setupReminders(
 		}
 	}
 	for (const id of ruleCharacterIds(game)) if (!order.includes(id)) order.push(id);
+	// A character picked for the game and never dealt (Ultimate Werewolf's Charm): on no seat,
+	// so its own setup tokens come from what the bag noted.
+	for (const r of game.bag?.unseated ?? [])
+		if (neverDealt(r.characterId, lookup) && !order.includes(r.characterId))
+			order.push(r.characterId);
 	const out: SetupReminder[] = [];
 	if (timings.has('setup'))
 		out.push(...drawnTileReminders(game, lookup), ...unseatedReminders(game, seats, lookup));
@@ -358,7 +369,7 @@ function unseatedReminders(
 	lookup: CharacterLookup
 ): SetupReminder[] {
 	const out: SetupReminder[] = [];
-	const unseated = game.bag?.unseated ?? [];
+	const unseated = (game.bag?.unseated ?? []).filter((r) => !neverDealt(r.characterId, lookup));
 	const placed = (r: Reminder) =>
 		seats.filter((f) =>
 			f.seat.reminders.some((p) => p.characterId === r.characterId && p.label === r.label)
