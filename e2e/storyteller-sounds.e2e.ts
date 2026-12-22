@@ -141,12 +141,20 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	await phoneContext.close();
 });
 
-/** Adds the sound pack Harbour, of one recording, and leaves Settings > Sound open. */
+const BELL = recording('dusk-bell.wav');
+const MUSIC = recording('Music_Night.wav', 300);
+/** That a page unpacked a recording to play, as `noteRecordings` notes it. */
+const played = (file: { buffer: Buffer }) => new RegExp(` ${file.buffer.length} `);
+
+/**
+ * Adds the sound pack Harbour, a bell for Dusk and five minutes of night music, and leaves
+ * Settings > Sound open. The music makes it larger than one value the room stores.
+ */
 async function addHarbour(page: Page): Promise<Locator> {
 	const settings = await openSoundSettings(page);
 	await settings.getByTestId('sound-packs').getByRole('button', { name: 'Add sound pack' }).tap();
 	const add = page.getByRole('dialog', { name: 'Add sound pack' });
-	await add.getByTestId('sound-pack-files').setInputFiles([recording('dusk-bell.wav')]);
+	await add.getByTestId('sound-pack-files').setInputFiles([BELL, MUSIC]);
 	await add.getByRole('textbox', { name: 'Name' }).fill('Harbour');
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toBeHidden();
@@ -158,13 +166,12 @@ async function noteRecordings(page: Page): Promise<void> {
 	await page.evaluate(() => {
 		const decode = BaseAudioContext.prototype.decodeAudioData;
 		BaseAudioContext.prototype.decodeAudioData = function (...args) {
-			document.documentElement.dataset.decoded = String(args[0].byteLength);
+			const noted = document.documentElement.dataset;
+			noted.decoded = `${noted.decoded ?? ''} ${args[0].byteLength} `;
 			return decode.apply(this, args);
 		};
 	});
 }
-
-const HARBOUR_BYTES = String(recording('dusk-bell.wav').buffer.length);
 
 // A pack's recordings stayed on the device that added it, so phones were silent whenever the
 // Storyteller put one of its sounds on a moment (found 2026-12-22). The room carries the pack to
@@ -181,8 +188,12 @@ test(
 		await expect(settings.getByRole('combobox', { name: 'Dusk', exact: true })).toContainText(
 			'Harbour · Dusk bell'
 		);
+		await expect(settings.getByRole('combobox', { name: 'Night sound' })).toContainText(
+			'Harbour · Music Night'
+		);
 		await settings.getByRole('button', { name: 'Close' }).first().tap();
 		await expect(settings).toBeHidden();
+		await soundOnPhones(page);
 
 		const joins = async (answer: 'Cancel' | 'Add for this Session') => {
 			const context = await browser.newContext({ ...testInfo.project.use });
@@ -196,7 +207,7 @@ test(
 			const ask = phone.getByRole('dialog', { name: 'This game uses' });
 			await expect(ask.getByTestId('room-own-files')).toContainText('Harbour');
 			await expect(ask.getByTestId('room-own-files')).toContainText('Sound pack');
-			await expect(ask.getByTestId('room-own-files')).toContainText('1 sound');
+			await expect(ask.getByTestId('room-own-files')).toContainText('2 sounds');
 			// Nothing of the pack is loaded before its player says so.
 			expect(loaded).toEqual([]);
 			if (answer !== 'Cancel')
@@ -215,7 +226,8 @@ test(
 
 		await startNight(page);
 		await expect.poll(() => wary.loaded).toContain('/sounds/board/temple-bell.mp3');
-		await expect(trusting.phone.locator('html')).toHaveAttribute('data-decoded', HARBOUR_BYTES);
+		await expect(trusting.phone.locator('html')).toHaveAttribute('data-decoded', played(BELL));
+		await expect(trusting.phone.locator('html')).toHaveAttribute('data-decoded', played(MUSIC));
 		expect(trusting.loaded).not.toContain('/sounds/board/temple-bell.mp3');
 		await wary.context.close();
 		await trusting.context.close();
@@ -238,7 +250,7 @@ test(
 		await town.locator('body').tap();
 		await noteRecordings(town);
 		await playSound(page, 'Harbour · Dusk bell');
-		await expect(town.locator('html')).toHaveAttribute('data-decoded', HARBOUR_BYTES);
+		await expect(town.locator('html')).toHaveAttribute('data-decoded', played(BELL));
 		await context.close();
 	}
 );

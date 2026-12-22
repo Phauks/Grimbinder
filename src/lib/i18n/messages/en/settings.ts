@@ -54,7 +54,7 @@ export const settings = {
 	'settings.soundPack.addTitle': 'Add sound pack',
 	'settings.soundPack.choose': 'Choose files',
 	'settings.soundPack.chooseHelp':
-		"A sound pack's file, or recordings, each named after its file. A name with a moment in it, such as dusk-bell, plays at that moment.",
+		"A sound pack's file, or recordings, each named after its file. A name with a moment in it, such as dusk-bell, plays at that moment; one with music in it loops during the day or night.",
 	'settings.soundPack.name': 'Name',
 	'settings.soundPack.read': { one: '{count} recording', other: '{count} recordings' },
 	'settings.soundPack.skipped': 'Not recordings: {names}',

@@ -18,7 +18,8 @@ type MusicSlot = (typeof MUSIC_SLOTS)[number];
 /** A row of the editor: a moment, music, or the recordings that name neither. */
 export type PackSlot = SoundMoment | MusicSlot | 'other';
 
-const slotOf = ({ moment, music }: PackSound): PackSlot =>
+/** The row a sound is in. */
+export const slotOf = ({ moment, music }: PackSound): PackSlot =>
 	moment ?? (music ? `music-${music}` : 'other');
 
 /** What a sound in a row says of itself. */

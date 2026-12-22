@@ -14,12 +14,7 @@
 		type PackRecording,
 		type SoundPack
 	} from '#lib/core/sound/sound-pack.ts';
-	import {
-		isSoundMoment,
-		MOMENT_GROUPS,
-		SOUND_MOMENTS,
-		type MomentGroup
-	} from '#lib/core/sound/soundboard.ts';
+	import { MOMENT_GROUPS, SOUND_MOMENTS, type MomentGroup } from '#lib/core/sound/soundboard.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -34,7 +29,7 @@
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
 	import { recordingOf } from './pack-recording.ts';
 	import { PackPlayer } from './pack-player.svelte.ts';
-	import { momentGroupName, momentName } from './sound-names.svelte.ts';
+	import { momentGroupName, slotName } from './sound-names.svelte.ts';
 	import { soundPacks } from './sound-packs.svelte.ts';
 
 	/**
@@ -78,8 +73,6 @@
 	];
 	const slotsOf = (group: Group): readonly PackSlot[] =>
 		group === 'other' ? ['other'] : group === 'music' ? MUSIC_SLOTS : MOMENT_GROUPS[group];
-	const slotName = (slot: PackSlot) =>
-		isSoundMoment(slot) ? momentName(slot) : t(`settings.packEditor.${slot}`);
 	const filled = $derived(
 		SOUND_MOMENTS.filter((moment) => soundsFor(edited, moment).length > 0).length
 	);
