@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parsePublicSound, parseTownSound } from './room-sound.ts';
+import { packSoundId } from '#lib/core/sound/soundboard.ts';
+import { isSoundId, parsePublicSound, parseTownSound } from './room-sound.ts';
 
 describe('parseTownSound', () => {
 	it('keeps a play command for one sound', () => {
@@ -7,8 +8,23 @@ describe('parseTownSound', () => {
 			command: 'play',
 			id: 'hand-bell'
 		});
-		expect(parseTownSound({ command: 'play', id: 'x'.repeat(65) })).toBeNull();
+		expect(parseTownSound({ command: 'play', id: 'x'.repeat(127) })).toBeNull();
+		expect(parseTownSound({ command: 'play', id: 'Not a sound' })).toBeNull();
 		expect(parseTownSound({ command: 'play' })).toBeNull();
+	});
+
+	it('keeps a sound pack’s sound however long its name, and the moment it plays for', () => {
+		const id = packSoundId('p'.repeat(60), 's'.repeat(60));
+		expect(isSoundId(id)).toBe(true);
+		expect(parseTownSound({ command: 'play', id, moment: 'dusk' })).toEqual({
+			command: 'play',
+			id,
+			moment: 'dusk'
+		});
+		expect(parseTownSound({ command: 'play', id, moment: 'lunch' })).toEqual({
+			command: 'play',
+			id
+		});
 	});
 
 	it('keeps stop, pause and resume', () => {
