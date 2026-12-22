@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
-	import CallPlace from './CallPlace.svelte';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -66,7 +66,7 @@
 		></span
 	>
 </span>
-<CallPlace {call} bind:open={placing} />
+<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />
 
 <style>
 	.switches {

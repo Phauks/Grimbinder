@@ -4,9 +4,9 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import CallPlace from '#lib/features/voice/CallPlace.svelte';
 	import type { RoomBefore } from './room-before.svelte.ts';
 	import { LOCATIONS, roomSetup } from '#lib/features/room/room-setup.svelte.ts';
 
@@ -98,7 +98,11 @@
 	{/if}
 </div>
 
-{#if call}<CallPlace {call} bind:open={placing} />{/if}
+{#if call}<LazyDialog
+		load={() => import('#lib/features/voice/CallPlace.svelte')}
+		{call}
+		bind:open={placing}
+	/>{/if}
 
 <ConfirmDialog
 	bind:open={ending}
