@@ -86,7 +86,7 @@
 	const placement = $derived(besidePlacement(width, height, rootRem()));
 	const wide = $derived(!!placement);
 	$effect.pre(() => {
-		choice.beside = wide;
+		choice.beside = placement;
 	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
 	whenChanged(
@@ -96,15 +96,15 @@
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
-	const viewsOf = (subject: Subject) =>
+	const viewsOf = (subject: Subject): { value: string; label: string; icon: IconSlot }[] =>
 		subject === 'more'
 			? [
-					{ value: 'theme', label: t('settings.theme.title') },
-					{ value: 'session', label: t('room.pane.session') }
+					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
+					{ value: 'session', label: t('room.pane.session'), icon: 'settings' }
 				]
 			: [
-					...(wide ? [{ value: 'turn', label: t('room.pane.turn') }] : []),
-					...shownViews.map(({ value, label }) => ({ value, label }))
+					...(wide ? [{ value: 'turn', label: t('room.pane.turn'), icon: 'vote' as const }] : []),
+					...shownViews.map(({ value, label, icon }) => ({ value, label, icon }))
 				];
 	const subjects = $derived<{ value: Subject; label: string; icon: IconSlot }[]>([
 		...(wide || shownViews.length
@@ -137,7 +137,7 @@
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
-						<ThemePanel bands={['icons', 'colours']} />
+						<ThemePanel bands={['text', 'icons', 'colours']} />
 					{:else if view === 'session'}
 						<div class="actions">
 							<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
@@ -206,7 +206,7 @@
 	.title {
 		flex: 1;
 		min-width: 0;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	.title > * {
 		overflow: hidden;

@@ -72,6 +72,6 @@
 		margin: 0;
 		padding-left: var(--space-1);
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 </style>

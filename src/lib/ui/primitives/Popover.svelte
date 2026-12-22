@@ -96,7 +96,7 @@
 		color: var(--dialog-color);
 		box-shadow: var(--shadow);
 		font-size: 0.95rem;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 		text-align: start;
 		text-transform: none;
 		letter-spacing: normal;

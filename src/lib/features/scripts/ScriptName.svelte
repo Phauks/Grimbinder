@@ -104,7 +104,7 @@
 		font-weight: var(--font-heading-weight);
 		color: var(--heading);
 		letter-spacing: 0.04em;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 		font-size: var(--page-title-size);
 		hyphens: auto;
 	}

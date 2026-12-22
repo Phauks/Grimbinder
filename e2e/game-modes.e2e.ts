@@ -16,7 +16,8 @@ import {
 	pickModes,
 	openGameInfo,
 	pickScript,
-	toBoard
+	toBoard,
+	chooseCustom
 } from './new-game.ts';
 import { BOTC_VERSION, openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
@@ -152,9 +153,9 @@ test('on a computer only the script preview scrolls when the settings fit the wi
 }) => {
 	// Trevor, 2026-12-16: the page grew to the preview's height and showed a second scrollbar.
 	// A window tall enough for every settings card (Game, Host, Players, Visibility, Game mode,
-	// Script; 2026-12-18), with the Game card's Category, games list and Version (2026-12-18):
-	// a 3024×1964 laptop screen (14-inch MacBook Pro).
-	await page.setViewportSize({ width: 3024, height: 1964 });
+	// Script; 2026-12-18), with the Game card's Category, games list and Version (2026-12-18),
+	// the Players card's Room and the Script card's Collections or Custom (2026-12-22).
+	await page.setViewportSize({ width: 3024, height: 2100 });
 	await page.goto('/new');
 	const preview = page.getByTestId('script-preview');
 	await expect(preview.getByRole('listitem').first()).toBeVisible();
@@ -1262,8 +1263,8 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	// Only a mode added on this device can be deleted.
 	const picks = await openModesAndRules(page);
 	await expect(picks.getByRole('button', { name: 'Delete Whale Buffet' })).toHaveCount(0);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add a game mode' });
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	// How to write one (Trevor, 2026-10-18): every part, with the rolling revision.
 	await dialog.getByRole('button', { name: 'How to write a mode file' }).tap();
 	const guide = page.getByRole('dialog', { name: 'Writing a mode file' });
@@ -1297,7 +1298,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	expect(download.suggestedFilename()).toBe('writing-a-mode-file.md');
 	await guide.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(guide).toBeHidden();
-	await dialog.getByTestId('mode-file').fill('{"format": 2, "id": "Bad Id"}');
+	await dialog.getByTestId('import-text').fill('{"format": 2, "id": "Bad Id"}');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog.getByRole('status')).toContainText('id: must be lower-case');
 	await expect(dialog.getByRole('status')).toContainText('sources: must be a list of links');
@@ -1316,7 +1317,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		}
 	};
 	// A part the Storyteller runs says what they do (Trevor, 2026-10-19).
-	await dialog.getByTestId('mode-file').fill(JSON.stringify(mine));
+	await dialog.getByTestId('import-text').fill(JSON.stringify(mine));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog.getByRole('status')).toContainText(
 		'setup.assignment.instructions: the Storyteller runs this section'
@@ -1326,7 +1327,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		...mine.setup.assignment,
 		instructions
 	} as typeof mine.setup.assignment;
-	await dialog.getByTestId('mode-file').fill(JSON.stringify(mine));
+	await dialog.getByTestId('import-text').fill(JSON.stringify(mine));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(dialog).toHaveCount(0);
 	// Added, it is picked.
@@ -1677,7 +1678,7 @@ test('New game shows each script’s author under its name, and its versions in 
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toBeHidden();
 	const before = await line.boundingBox();
-	await chooseCollection(page, 'Saved');
+	await chooseCustom(page);
 	await expect(page.getByTestId('chosen-script').getByTestId('script-byline')).toHaveText(
 		'by Test Author'
 	);
@@ -1737,7 +1738,7 @@ test('a BotC Scripts script offers every version it has, and Game info links its
 		)
 	);
 	await page.goto('/new');
-	await chooseCollection(page, 'Saved');
+	await chooseCustom(page);
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toContainText('v2.1');
 	await version.tap();
@@ -1836,7 +1837,7 @@ test('a custom script without a version shows N/A as its version', async ({ page
 	await page.goto('/new');
 	const version = page.getByRole('combobox', { name: 'Script version' });
 	await expect(version).toBeHidden();
-	await chooseCollection(page, 'Saved');
+	await chooseCustom(page);
 	await expect(page.getByTestId('script-choice')).toHaveText('No Version Test');
 	await expect(version).toHaveText('N/A');
 	await expect(version).toBeDisabled();
@@ -1851,7 +1852,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 }) => {
 	// Trevor, 2026-12-16: script collections in place of Official or Custom (option B, two
 	// drop-downs side by side); 2026-11-06, option B: one sheet with this device's scripts,
-	// online sources and Add script, never leaving New game.
+	// online sources and Import, never leaving New game.
 	await page.goto('/new');
 	const collection = page.getByTestId('script-collection');
 	const script = page.getByTestId('script-choice');
@@ -1864,7 +1865,6 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'Crowd favourites',
 		'Teensy',
 		'Bloodbath',
-		'Saved',
 		'Find more scripts'
 	]);
 	await page.keyboard.press('Escape');
@@ -1878,10 +1878,11 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 		'by Emily'
 	);
 	expect(await create.boundingBox()).toEqual(before);
-	// Saved with nothing saved: its Script list says None.
-	await chooseCollection(page, 'Saved');
+	// Custom with nothing saved: its list says None, and nothing below moves.
+	await chooseCustom(page);
 	await expect(script).toHaveCount(0);
 	await expect(page.getByTestId('script-list')).toContainText('None');
+	expect(await create.boundingBox()).toEqual(before);
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
@@ -1891,7 +1892,7 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	await expect(
 		page
 			.getByRole('dialog', { name: 'Choose a script' })
-			.getByRole('button', { name: 'Add script' })
+			.getByRole('button', { name: 'Import', exact: true })
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
@@ -2706,9 +2707,9 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 		sources: [{ title: 'Our group', url: 'https://example.com/house' }],
 		setup: { text: ['Our house rule.'] }
 	};
-	await dialog.getByRole('button', { name: 'Add mode' }).tap();
-	const add = page.getByRole('dialog', { name: 'Add a game mode' });
-	await add.getByTestId('mode-file').fill(JSON.stringify(rule));
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
+	await add.getByTestId('import-text').fill(JSON.stringify(rule));
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toHaveCount(0);
 	await expect(dialog.getByTestId('special-rules')).not.toContainText('Our House Rule');
@@ -2721,11 +2722,11 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 	const link = await url.inputValue();
 	await noSidewaysScroll(page);
 
-	// On a device without it: the link opens New game with Add mode holding the file.
+	// On a device without it: the link opens New game with Import holding the file.
 	await page.evaluate(() => localStorage.removeItem('grim-games:custom-rules:v1'));
 	await page.goto(link);
-	const opened = page.getByRole('dialog', { name: 'Add a game mode' });
-	await expect(opened.getByTestId('mode-file')).toHaveValue(/"id": "house-rule"/);
+	const opened = page.getByRole('dialog', { name: 'Import', exact: true });
+	await expect(opened.getByTestId('import-text')).toHaveValue(/"id": "house-rule"/);
 	await expect(page).toHaveURL(/\/new$/);
 	await opened.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(opened).toHaveCount(0);
@@ -2738,9 +2739,9 @@ test('a custom game mode can be shared; a built-in one cannot', async ({ page })
 	await page.goto('/new');
 	const picks = await openModesAndRules(page);
 	await expect(picks.getByRole('button', { name: 'Share Whale Buffet' })).toHaveCount(0);
-	await picks.getByRole('button', { name: 'Add mode' }).tap();
-	const add = page.getByRole('dialog', { name: 'Add a game mode' });
-	await add.getByTestId('mode-file').fill(
+	await picks.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
+	await add.getByTestId('import-text').fill(
 		JSON.stringify({
 			format: 2,
 			id: 'tiny-mode',

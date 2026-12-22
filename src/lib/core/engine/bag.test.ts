@@ -250,6 +250,47 @@ describe('drawing', () => {
 		});
 	});
 
+	it('moves dealt tiles with what their players are shown, their alignment and their reminders', () => {
+		const { session, ctx, seats } = withBag({ shuffle: false });
+		const [x, y, z] = session.game.bag!.order;
+		const drawn = run(
+			session,
+			ctx,
+			{ type: 'DrawTile', seatId: seats[0], tileId: x },
+			{ type: 'ConfirmDraw', tileId: x, alignment: 'evil' },
+			{ type: 'DrawTile', seatId: seats[1], tileId: y },
+			{ type: 'ConfirmDraw', tileId: y }
+		);
+		const [first, second] = [seats[0], seats[1]].map((id) => drawn.game.seats[id]);
+		const moves = [
+			{ tileId: x, seatId: seats[1] },
+			{ tileId: y, seatId: seats[0] }
+		];
+		const moved = run(drawn, ctx, { type: 'MoveDealtTiles', moves });
+		expect(moved.game.bag!.tiles[x]).toMatchObject({ drawnBySeat: seats[1], confirmed: true });
+		expect(moved.game.seats[seats[1]]).toMatchObject({
+			characterId: first.characterId,
+			alignment: 'evil'
+		});
+		expect(moved.game.seats[seats[0]].characterId).toBe(second.characterId);
+		expect(moved.game.seats[seats[0]].alignment).toBe(second.alignment);
+
+		const code = (r: ReturnType<typeof dispatch>) => (r.ok ? 'ok' : r.error.code);
+		// Only among the seats that hold them, and only tiles someone has drawn.
+		expect(
+			code(
+				dispatch(drawn, { type: 'MoveDealtTiles', moves: [{ tileId: x, seatId: seats[2] }] }, ctx)
+			)
+		).toBe('tile-not-dealt');
+		expect(
+			code(
+				dispatch(drawn, { type: 'MoveDealtTiles', moves: [{ tileId: z, seatId: seats[0] }] }, ctx)
+			)
+		).toBe('tile-not-drawn');
+		const cleared = run(drawn, ctx, { type: 'ClearCharacter', seatId: seats[0] });
+		expect(code(dispatch(cleared, { type: 'MoveDealtTiles', moves }, ctx))).toBe('tile-not-dealt');
+	});
+
 	it('returns a cancelled tile to a random place in the bag', () => {
 		const { session, ctx, seats } = withBag({ shuffle: false, random: [0.99] });
 		const order = session.game.bag!.order;

@@ -294,7 +294,7 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 	const draw = page.url();
 	// The draw's title buttons are on screen, none covering another; Seating, Add late player
 	// and Bag draw are in its ⋯ (Trevor, 2026-12-18: three icons at most).
-	for (const name of ['Deal', 'Lock the draw', 'More actions']) {
+	for (const name of ['Lock the draw', 'More actions']) {
 		const button = page.getByTestId('page-actions').getByRole('button', { name, exact: true });
 		await expect(button).toBeInViewport({ ratio: 1 });
 		const box = (await button.boundingBox())!;
@@ -304,8 +304,8 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 		);
 		expect(covered).toBe(name);
 	}
-	// "Draw" keeps its line beside them, never broken mid-word.
-	const lines = await page.getByRole('heading', { level: 1, name: 'Draw' }).evaluate((h) => {
+	// "Pick a tile" keeps its line beside them, never broken mid-word.
+	const lines = await page.getByRole('heading', { level: 1, name: 'Pick a tile' }).evaluate((h) => {
 		const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
 		let text = walker.nextNode();
 		while (text && !text.textContent?.trim()) text = walker.nextNode();

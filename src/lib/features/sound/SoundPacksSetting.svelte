@@ -47,7 +47,7 @@
 					<IconButton
 						icon="sound"
 						label={t('settings.soundPack.use', { name: pack.name })}
-						disabled={!pack.sounds.some((s) => s.moment)}
+						disabled={!pack.sounds.some((s) => s.moment ?? s.music)}
 						onclick={() => soundPacks.useForMoments(pack)}
 					/>
 					<IconButton

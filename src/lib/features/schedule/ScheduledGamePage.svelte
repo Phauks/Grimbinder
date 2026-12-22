@@ -322,7 +322,7 @@
 	.about {
 		margin: 0 0 var(--space-2);
 		max-inline-size: 60ch;
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 		white-space: pre-line;
 	}
 </style>

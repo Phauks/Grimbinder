@@ -12,8 +12,12 @@ export const showcase = {
 	'showcase.groupYou': 'You',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
-	'showcase.nightLine': 'Each night step in order, with what to show each player.',
+	'showcase.nightLine':
+		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.phoneVotes': 'Votes from phones',
@@ -21,6 +25,8 @@ export const showcase = {
 		'Players raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': 'Demon bluffs',
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
+	'showcase.script': 'Script',
+	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
@@ -38,6 +44,9 @@ export const showcase = {
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Backgrounds, token frames and sizes for the board.',
+	'showcase.reading': 'Fonts and spacing',
+	'showcase.readingLine':
+		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',
@@ -98,6 +107,9 @@ export const showcase = {
 		'Set a game for a day and time, see who is going, and let someone else host it.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
+	'showcase.import': 'Import',
+	'showcase.importLine':
+		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
 	'showcase.categories': 'Categories',

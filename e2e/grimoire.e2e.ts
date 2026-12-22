@@ -20,6 +20,7 @@ import {
 	closeStep,
 	paneBar,
 	paneIsSheet,
+	paneTab,
 	openPane,
 	openPlayers,
 	storytellerPane,
@@ -64,7 +65,7 @@ import {
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
 import { addSeat, distributeButton, seatingTools } from './seating.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
@@ -237,6 +238,8 @@ async function walkTo(page: Page, title: string) {
 		if (await ask.isVisible())
 			await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	}
+	// Nobody wakes: the night has started, on an empty checklist.
+	if (!(await leaveChecklist(page)) && title === 'Dusk') return strip;
 	const name = strip.locator('[data-walk-name]');
 	await expect(name).toBeVisible();
 	for (const way of ['Next step', 'Previous step']) {
@@ -857,10 +860,10 @@ test('the board leads to setup and the day; setup ends on the setup reminders', 
 
 test('a new game can use a custom script from the Library', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name: 'Pocket Storm' }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText('Pocket Storm');
@@ -1883,6 +1886,7 @@ test("a Traveller's alignment can wait for the night order", async ({ page }) =>
 	// The night starts by asking for it, after Dusk (core withTravellerAlignmentStep).
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dusk');
 	await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Traveller alignment');
@@ -2879,9 +2883,12 @@ test('a night step is filled in with help, and the night can be walked through',
 	await expect(
 		page.locator('.chip-slot.now').getByRole('button', { name: 'Poisoned reminder' })
 	).toBeVisible();
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await expect(strip).toHaveCount(0);
-	await expect(page.locator('.chip-slot.now')).toHaveCount(0);
+	// A phone's strip closes; beside the board the pane keeps the night (Trevor, 2026-12-22).
+	if (await paneIsSheet(page)) {
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await expect(strip).toHaveCount(0);
+		await expect(page.locator('.chip-slot.now')).toHaveCount(0);
+	}
 
 	// A step shows the game state that matters: the Empath is poisoned (core nightStepAlerts).
 	// In its own Status section, above the Steps (Trevor, 2026-11-17).
@@ -4401,10 +4408,10 @@ test(
 	async ({ page }) => {
 		// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
 					{ id: '_meta', name: 'Strings' },
@@ -4864,6 +4871,7 @@ test("the walk-through points out the step's reminders: ringed, alone or first",
 	}
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	for (let i = 0; i < 6 && !(await strip.textContent())?.includes('Poisoner'); i++)
 		await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip).toContainText('Poisoner');
@@ -4902,9 +4910,9 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
 			{ id: '_meta', name: 'Little Rome' },
 			{
@@ -4954,9 +4962,9 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
-	await paste.getByLabel('Script JSON').fill(
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
 			{ id: '_meta', name: 'Little Market' },
 			{
@@ -4992,6 +5000,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	}
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	for (let i = 0; i < 8 && !(await strip.textContent())?.includes('Merch'); i++)
 		await strip.getByRole('button', { name: 'Next step' }).tap();
 	await expect(strip).toContainText('Merch');
@@ -5518,11 +5527,10 @@ test(
 		);
 		await expect(demonInfo.getByRole('button', { name: 'Choose bluffs' })).toHaveCount(0);
 		await closePane(page);
-		// The pane's Game has no Bluffs view.
-		const pane = await openPane(page, 'Day');
-		await expect(
-			pane.getByRole('tablist', { name: 'Game views' }).getByRole('tab', { name: 'Bluffs' })
-		).toHaveCount(0);
+		// The pane has no Bluffs view.
+		await openPane(page, 'Day');
+		await expect(paneTab(page, 'Day')).toBeVisible();
+		await expect(paneTab(page, 'Bluffs')).toHaveCount(0);
 	}
 );
 
@@ -5916,20 +5924,24 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const pane = await openPane(page);
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
-	// On a phone the subjects are the bar's along the bottom, after Grim.
-	const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
-	await expect(subjects).toHaveText([
-		...((await paneIsSheet(page)) ? ['Grim'] : []),
-		'Game',
-		/^Players/,
-		'More'
-	]);
-	await expect(tabs('Game views')).toHaveText(['Day', 'Night', 'Bluffs', 'History']);
-	await openPane(page, 'Notes');
-	await expect(tabs('Players views')).toHaveText([/^Players/, /^Chat/, 'Notes']);
-	await openPane(page, 'Seats');
-	// More's views fit across the pane, with no "More tabs" ⋯.
-	await expect(tabs('More views')).toHaveText(['Seats', 'Sounds', 'Theme', 'Session']);
+	const game = ['Day', 'Night', 'Bluffs', 'Script', 'History'];
+	const players = [/^\s*Players/, /^\s*Chat/, 'Notes'];
+	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
+	if (await paneIsSheet(page)) {
+		// On a phone the subjects are the bar's along the bottom, after Grim.
+		const subjects = page.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab');
+		await expect(subjects).toHaveText(['Grim', 'Game', /^Players/, 'More']);
+		await expect(tabs('Game views')).toHaveText(game);
+		await openPane(page, 'Notes');
+		await expect(tabs('Players views')).toHaveText(players);
+		await openPane(page, 'Seats');
+		await expect(tabs('More views')).toHaveText(more);
+	} else {
+		// Beside the board one rail has them all (Trevor, 2026-12-22, "A: one side rail").
+		await expect(tabs('Game')).toHaveText([...game, ...players, ...more]);
+		await openPane(page, 'Seats');
+	}
+	// They fit across the pane, with no "More tabs" ⋯.
 	await expect(pane.getByRole('button', { name: 'More tabs' })).toHaveCount(0);
 	// Arranging seats, Lock seating (plan J38) and Count off (J40) are one Seating mode
 	// (Trevor, 2026-10-31). Travellers choose (L102) comes with Add seat.
@@ -6217,14 +6229,17 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	// While a night runs it is End night, in the same place (Trevor, 2026-10-18).
 	await expect(start).toHaveCount(0);
 	await expect(end).toBeEnabled();
-	// Stopped before anything is done, it is Start game again.
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await begin();
-	// Stopped mid-night, Run night picks the walk-through up again, past the steps done.
-	await strip.getByRole('button', { name: 'Next step' }).tap();
-	await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
-	await run.tap();
-	await expect(strip).toHaveAttribute('data-step', '2');
+	// Only a phone's strip can be closed: beside the board the pane keeps the night.
+	if (await paneIsSheet(page)) {
+		// Stopped before anything is done, it is Start game again.
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await begin();
+		// Stopped mid-night, Run night picks the walk-through up again, past the steps done.
+		await strip.getByRole('button', { name: 'Next step' }).tap();
+		await strip.getByRole('button', { name: 'Stop the walk-through' }).tap();
+		await run.tap();
+		await expect(strip).toHaveAttribute('data-step', '2');
+	}
 	await end.tap();
 	await page
 		.getByRole('alertdialog', { name: 'End the night?' })
@@ -6238,6 +6253,7 @@ test('the bank button starts the game, ends each night and day, and resumes a st
 	await endDay.tap();
 	await chooseExecution(page);
 	await expect(strip).toBeVisible();
+	await leaveChecklist(page);
 	// The night starts on Dusk, though End day has ticked it (Trevor, 2026-10-20).
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dusk');
 	await expect(strip).toHaveAttribute('data-step', '1');
@@ -7028,6 +7044,7 @@ test('Dawn is the last night step, and ends the night only by asking', async ({ 
 	await closeSheet(page);
 	await tapStartGame(page, bankNight(page, 'Start game'));
 	const strip = walkThrough(page);
+	await leaveChecklist(page);
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && !(await lastStep(strip)); i++) await next.tap();
 	await expect(strip.locator('[data-walk-name]')).toHaveText('Dawn');
