@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard, chooseScript } from './new-game.ts';
-import { walkName, walkNext } from './night-step.ts';
+import { leaveChecklist, walkName, walkNext } from './night-step.ts';
 import { pickNumber } from './number-select.ts';
 import { tapStartGame } from './start-game.ts';
 import { paneIsSheet, storytellerPane } from './players.ts';
@@ -44,6 +44,7 @@ test("the Fortune Teller's players are picked by tapping their seats", async ({ 
 			.locator('..')
 			.getByRole('button', { name: 'Start game', exact: true })
 	);
+	await leaveChecklist(page);
 	for (let i = 0; i < 20 && (await walkName(page).textContent()) !== 'Fortune Teller'; i++)
 		await walkNext(page).tap();
 	await expect(walkName(page)).toHaveText('Fortune Teller');
