@@ -27,8 +27,15 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
+import {
+	gathered,
+	MediaOpenError,
+	openMedia,
+	openTrack,
+	problemText,
+	thisPlatform
+} from './call-media.ts';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
-import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -66,22 +73,6 @@ export interface RemoteMedia {
 const VOICE_BITRATE = 24_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How long to wait for ICE candidates before sending an offer or answer anyway. */
-const GATHER_MS = 1500;
-
-function gathered(pc: RTCPeerConnection): Promise<void> {
-	if (pc.iceGatheringState === 'complete') return Promise.resolve();
-	return new Promise((resolve) => {
-		const done = () => {
-			pc.removeEventListener('icegatheringstatechange', check);
-			resolve();
-		};
-		const check = () => pc.iceGatheringState === 'complete' && done();
-		pc.addEventListener('icegatheringstatechange', check);
-		setTimeout(done, GATHER_MS);
-	});
-}
 
 export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
@@ -236,6 +227,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#send(message: VoiceClientMessage | ModerationClientMessage): void {
 		this.#socket.send(message as unknown as ClientMessage);
+	}
+
+	/** What sends this device's camera, for own-picture.ts to slow while its owner is quiet. */
+	get cameraSender(): RTCRtpSender | undefined {
+		return this.status === 'in' && !this.muted.video ? this.#senders.video : undefined;
 	}
 
 	// Faces this device can't see now (Trevor, 2026-12-18: "I wanna reduce that"): the room
