@@ -84,6 +84,7 @@
 	import { releaseRoom, useRoom } from '#lib/features/room/room-connection.ts';
 	import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 	import NeedsAsk from '#lib/features/room/NeedsAsk.svelte';
+	import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
@@ -297,7 +298,11 @@
 				player: callRoom,
 				desk: new PlayerDesk(callRoom)
 			},
-		'player'
+		'player',
+		() => {
+			const kept = callRoom && acceptedRoomRules(callRoom.code);
+			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
+		}
 	);
 	watchModeration(() => gameCall.call);
 
@@ -395,6 +400,11 @@
 	);
 	// Settings > Player names this phone in its room, as the page's cog did (YouButton).
 	const held = holdJoinedRoom(() => (gameScreen ? joinedRoom : undefined));
+	// A vote on a nomination turns the phone to the grim, where the hand to raise is, once.
+	const voteId = $derived(held.player?.view?.nominationVote?.voteId);
+	$effect(() => {
+		if (voteId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).

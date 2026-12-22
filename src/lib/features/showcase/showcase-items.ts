@@ -52,6 +52,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'phone-votes',
+				icon: 'vote',
+				title: 'showcase.phoneVotes',
+				line: 'showcase.phoneVotesLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -263,6 +270,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.updates',
 				line: 'showcase.updatesLine',
 				target: { page: '/workshop/updates' }
+			},
+			{
+				id: 'categories',
+				icon: 'categories',
+				title: 'showcase.categories',
+				line: 'showcase.categoriesLine',
+				target: { page: '/workshop/categories' }
+			},
+			{
+				id: 'charts',
+				icon: 'charts',
+				title: 'showcase.charts',
+				line: 'showcase.chartsLine',
+				target: { page: '/workshop/charts' }
 			},
 			{
 				id: 'my-items',

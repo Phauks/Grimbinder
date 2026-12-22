@@ -3763,8 +3763,8 @@ test('History tells each game apart, in its own teams and numbers', async ({ pag
 	await chooseScript(page, 'Classic Werewolf');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
-	// End game's Winner lists the teams by alignment (good is Werewolf's Villagers).
-	await endAs(page, 'Good');
+	// End game's Winner lists the game's own teams.
+	await endAs(page, 'Villagers');
 
 	await page.goto('/history');
 	// All games (Trevor, 2026-12-18, A): what every game shares, then each game played.

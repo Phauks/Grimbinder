@@ -46,10 +46,14 @@
 		() => host.members.map((m) => m.memberId),
 		() => host.code
 	);
-	const gameCall = followGameCall(() => {
-		const socket = host.framed ? undefined : host.voiceSocket;
-		return socket && host.code ? { socket, code: host.code, desk } : undefined;
-	}, 'host');
+	const gameCall = followGameCall(
+		() => {
+			const socket = host.framed ? undefined : host.voiceSocket;
+			return socket && host.code ? { socket, code: host.code, desk } : undefined;
+		},
+		'host',
+		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+	);
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {

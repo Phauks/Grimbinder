@@ -20,7 +20,7 @@
 	import SignInDialog from './SignInDialog.svelte';
 	import AcceptRulesSheet from '#lib/features/join-rules/AcceptRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
+	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { loadPublicGame, pingPublicGame } from './public-games-api.ts';
 	import NeedsDialog from '#lib/features/room/NeedsDialog.svelte';
 	import NeedsList from '#lib/features/room/NeedsList.svelte';
@@ -28,6 +28,7 @@
 	import OwnFileRows from '#lib/features/room/OwnFileRows.svelte';
 	import OwnMark from '#lib/features/room/OwnMark.svelte';
 	import { unanswered, untrusted } from '#lib/features/room/room-needs.svelte.ts';
+	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 
 	/**
@@ -83,7 +84,7 @@
 
 	function join() {
 		if (account.status !== 'signed-in') signIn = true;
-		else if (rules && acceptedRoomRules(code) !== rules.at) accepting = true;
+		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
 		else accepted();
 	}
 
@@ -92,8 +93,8 @@
 		else enter();
 	}
 
-	function accept(at: number) {
-		acceptRoomRules(code, at);
+	function accept(rules: JoinRules) {
+		acceptRoomRules(code, rules);
 		accepting = false;
 		accepted();
 	}

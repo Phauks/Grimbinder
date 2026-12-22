@@ -16,6 +16,9 @@ export const showcase = {
 	'showcase.nightLine': 'Each night step in order, with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
+	'showcase.phoneVotes': 'Votes from phones',
+	'showcase.phoneVotesLine':
+		'Players raise a hand on their own phone, and the count goes round the table.',
 	'showcase.bluffs': 'Demon bluffs',
 	'showcase.bluffsLine': 'The characters shown to the Demon.',
 	'showcase.players': 'Players',
@@ -80,7 +83,7 @@ export const showcase = {
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
-		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
@@ -94,13 +97,17 @@ export const showcase = {
 		'Bring in a script, rule, mode or game by link, file or JSON, or a script by photo.',
 	'showcase.updates': 'Updates',
 	'showcase.updatesLine': 'Newer versions of your Workshop items, on Latest or kept.',
+	'showcase.categories': 'Categories',
+	'showcase.categoriesLine': 'The Workshop by game, then by kind of item.',
+	'showcase.charts': 'Charts',
+	'showcase.chartsLine': 'What is trending, most downloaded and newest on the Workshop.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
-		'Recordings for Dusk, Dawn and every other game moment, from Search or your own files. Settings > Sound plays them.',
+		'Recordings for every moment of a game and the app, from Search or your own files. Settings > Sound edits and plays them.',
 	'showcase.art': 'Character art',
 	'showcase.artLine':
 		"Art packs that change the characters' pictures on your device, or use the Storyteller's.",

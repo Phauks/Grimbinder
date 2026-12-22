@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { onMount } from 'svelte';
 	import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-	import { WORKSHOP_KINDS, type WorkshopTag } from '#lib/core/workshop/workshop.ts';
+	import type { WorkshopTag } from '#lib/core/workshop/workshop.ts';
 	import { usedTags } from '#lib/core/workshop/workshop-search.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -12,6 +12,7 @@
 		type SearchKind
 	} from '#lib/features/workshop/search-kind.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
+	import { gameOptions, kindOptions } from '#lib/features/workshop/workshop-options.ts';
 	import WorkshopTable from '#lib/features/workshop/WorkshopTable.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -43,16 +44,6 @@
 
 	const scripts = $derived(kind === 'script');
 
-	const kindOptions = $derived<{ value: SearchKind; label: string }[]>([
-		{ value: 'all', label: t('workshop.kinds.all') },
-		...WORKSHOP_KINDS.map((k) => ({ value: k, label: t(`workshop.kinds.${k}`) }))
-	]);
-	/** The games the app has, then the Workshop's own. */
-	const gameOptions = $derived([
-		{ value: 'all', label: t('workshop.games.all') },
-		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
-		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
-	]);
 	/** Only tags the listed items of the chosen kind carry; picks that no longer fit drop off. */
 	const shownTags = $derived(usedTags(workshopList.items, kind === 'all' ? undefined : kind));
 	const tagOptions = $derived(shownTags.map((tag) => ({ value: tag, label: tag })));
@@ -134,7 +125,7 @@
 				label={t('workshop.filter.kind')}
 				hideLabel
 				value={kind}
-				options={kindOptions}
+				options={kindOptions()}
 				onChange={chooseKind}
 				testid="search-kind"
 			/>
@@ -143,7 +134,7 @@
 				label={t('workshop.filter.game')}
 				hideLabel
 				value={game}
-				options={gameOptions}
+				options={gameOptions()}
 				disabled={scripts}
 				onChange={(value) => (game = value)}
 			/>

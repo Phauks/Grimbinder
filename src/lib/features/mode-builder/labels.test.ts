@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildParts, GAME_GUIDE_SECTIONS, partFields, topFields } from '#lib/core/modes/index.ts';
+import {
+	CHECK_FORMS,
+	entryForm,
+	probeFields,
+	STEP_FORMS,
+	type EntryFormId
+} from '#lib/core/item-tests/entry-forms.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 
 /** Every part, kind and field the Mode builder draws from the guide has a label of its own. */
@@ -16,6 +23,25 @@ describe('Mode builder labels', () => {
 			for (const k of [undefined, ...p.kinds.map((x) => x.kind)])
 				for (const f of partFields(p, k))
 					if (!has('field', f.name, p.part)) missing.add(`field ${p.part}.${f.name}`);
+		}
+		expect([...missing]).toEqual([]);
+	});
+});
+
+/** Every step and check of a game's test has its name, its questions and their answers in words. */
+describe("a test's forms", () => {
+	it('names every form, question and answer in plain words', () => {
+		const missing = new Set<string>();
+		for (const id of Object.keys({ ...STEP_FORMS, ...CHECK_FORMS }) as EntryFormId[]) {
+			if (!(`modes.tests.form.${id}` in en)) missing.add(`form ${id}`);
+			// `votesNeeded` takes no arguments of its own, so its fields are every probe's.
+			const fields = id === 'probe' ? probeFields('day.votesNeeded') : entryForm(id).fields;
+			for (const f of fields) {
+				if (!(`modes.tests.field.${f.key}` in en)) missing.add(`field ${f.key}`);
+				if (f.kind !== 'choice') continue;
+				for (const o of f.of ?? [])
+					if (!(`modes.tests.option.${o}` in en)) missing.add(`option ${o}`);
+			}
 		}
 		expect([...missing]).toEqual([]);
 	});
