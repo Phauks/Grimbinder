@@ -22,6 +22,7 @@
 	import GameModesPanel from '#lib/features/modes/GameModesPanel.svelte';
 	import { setupHref, startInMode } from '#lib/features/modes/start.ts';
 	import { NO_RESTRICTIONS, STANDARD, type StackedPick } from '#lib/core/modes/index.ts';
+	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import {
@@ -65,7 +66,8 @@
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
-		ownGameOf
+		ownGameOf,
+		ownGameValue
 	} from '#lib/features/modes/game-choice.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -234,6 +236,11 @@
 		if (first) edition = first;
 		// Another game's own script is no script of this one.
 		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
+	}
+	/** Plays what was imported here: a game, or a script on Standard's own picker. */
+	function imported(added: ImportedForGame) {
+		if (added.kind === 'game') chooseGame(ownGameValue(added.id));
+		else if (added.kind === 'script') edition = added.choice;
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();
@@ -589,11 +596,12 @@
 			{ownGame}
 			beforeStart={(count) => publicSection?.start(count) ?? true}
 			{room}
+			onimported={imported}
 		>
 			{#snippet top()}
 				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin)}
+			{#snippet standard(rules, begin, use)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -612,6 +620,7 @@
 						value={edition}
 						onChange={(v) => (edition = v)}
 						{game}
+						onimported={use}
 						list
 					/>
 				</PageSection>
