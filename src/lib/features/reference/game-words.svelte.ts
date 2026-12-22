@@ -6,7 +6,15 @@
  */
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { shownTypeOf, typeOrder, typeWord } from '#lib/core/data/ruleset/ports.ts';
-import { dayName, nightName, nightOrderHeading } from '#lib/core/data/ruleset/round-names.ts';
+import {
+	dayName,
+	hasNights,
+	nightName,
+	nightOrderHeading,
+	phaseTitle,
+	startsWithDay
+} from '#lib/core/data/ruleset/round-names.ts';
+import type { PhaseRuns } from '#lib/core/data/ruleset/parts/rounds.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
@@ -140,6 +148,25 @@ export function nightLabel(number: number): string {
 /** Day `number` in the game's words. */
 export function dayLabel(number: number): string {
 	return dayName(active, number);
+}
+
+/** The tab of every night or every day, in the game's words: "Night", "Day" or "Round". */
+export function phaseTab(runs: PhaseRuns): string {
+	return phaseTitle(active, runs) || t(runs === 'night' ? 'room.pane.night' : 'room.pane.day');
+}
+
+/** Whether the game on screen has nights; without them no night order shows. */
+export function gameHasNights(): boolean {
+	return hasNights(active);
+}
+
+/**
+ * When something in the log of day `number` happened: that day, or, before the first one, the
+ * first night; a game that opens with a day has only Setup there.
+ */
+export function loggedOn(number: number): string {
+	if (number > 0) return dayLabel(number);
+	return startsWithDay(active) ? t('day.setup') : nightLabel(1);
 }
 
 /** The night order's heading for the first night, or every later night, in the game's words. */

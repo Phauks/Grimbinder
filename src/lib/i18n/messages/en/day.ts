@@ -5,6 +5,8 @@ export const day = {
 	/** Players' status line once the Storyteller calls Back to town (Trevor, 2026-10-26). */
 	'day.town': 'Town',
 	'day.endDayConfirm': 'End the day?',
+	'day.endRound': 'End {round}',
+	'day.endRoundConfirm': 'End {round}?',
 	'day.keepDayGoing': 'Keep the day going',
 	'day.executedInstead': 'is {eliminated} instead',
 	'day.executedInsteadLabel': '{who} is {eliminated} instead',

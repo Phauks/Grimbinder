@@ -36,6 +36,7 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -163,22 +164,25 @@
 	const bar = $derived<
 		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
 	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
-	const labels: Record<View, string> = {
+	const labels = $derived<Record<View, string>>({
 		script: t('player.tab.script'),
-		night: t('player.tab.night'),
-		day: t('player.tab.day'),
+		night: phaseTab('night'),
+		day: phaseTab('day'),
 		chat: t('voice.chat.title'),
 		notes: t('player.tab.notes'),
 		theme: t('settings.theme.title'),
 		session: t('room.pane.session')
-	};
+	});
 	// Chat only in a room with one, Day only where the room tells the day, Session only where
-	// there is a way out of the game.
+	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
-					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
+					(view !== 'chat' || chat) &&
+					(view !== 'session' || session) &&
+					(view !== 'day' || day) &&
+					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({ value: view, label: labels[view] }));
 </script>

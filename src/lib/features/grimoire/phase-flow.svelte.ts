@@ -16,6 +16,8 @@ import { storytellerNominee } from '#lib/core/rules/day/nominations.ts';
 import { type ExecutionOutcome } from '#lib/core/rules/day/execution-outcome.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { currentSetupStep } from '#lib/features/setup/setup-steps.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
@@ -24,7 +26,7 @@ import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.t
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
-import { gameNightNumber, opensWithDay } from '#lib/core/rules/game-phase.ts';
+import { gameNightNumber, opensWithDay, playsNights } from '#lib/core/rules/game-phase.ts';
 
 /** What the phase flow reads from the board, fresh on each call. */
 export interface PhaseFlowContext {
@@ -59,6 +61,8 @@ export const STORYTELLER = 'storyteller';
 export class PhaseFlow {
 	endNightOpen = $state(false);
 	endDayOpen = $state(false);
+	/** End round asked, in a game with no nights and no day vote. */
+	endRoundOpen = $state(false);
 	/** Start game asked with setup reminders still in the bank: those reminders. */
 	startAskOpen = $state(false);
 	setupLeft = $state<TrayItem[]>([]);
@@ -105,6 +109,11 @@ export class PhaseFlow {
 		const { grimoire, game, nw, setDayOpen } = this.#context();
 		setDayOpen(false);
 		if (liveDayTimer.running) liveDayTimer.toggle();
+		// No night to run: the next round starts (Trevor, 2026-12-22).
+		if (!playsNights(game)) {
+			if (grimoire.nextRound()) grimoire.afterDawnAsk(() => setDayOpen(true));
+			return;
+		}
 		// When the night began, for History's stages (Night 1 is Start game's).
 		if (!grimoire.open.viewOnly) nightStarts.start(game.gameId, gameNightNumber(game));
 		grimoire.beginNight();
@@ -182,9 +191,17 @@ export class PhaseFlow {
 			: picked;
 	}
 
+	/** Whether the bank's button is the day's Execution now, so a seat's status can ask it. */
+	readonly #dayVotes = $derived.by(() => {
+		const { grimoire, game, nw, ended, busy } = this.#context();
+		if (this.picking || nw.nightOn || game.pastDays.length === 0) return false;
+		if (grimoire.nightUnderway && preferences.current.assistance.nightWalkthrough) return false;
+		return !(ended || grimoire.open.viewOnly || busy);
+	});
+
 	/** Executed from a seat's status: true when the day's Execution asks, with them chosen. */
 	executeFromSeat(seatId: SeatId): boolean {
-		if (this.run.label !== t('day.execution') || this.run.disabled) return false;
+		if (!this.#dayVotes) return false;
 		this.#context().closeSeat();
 		this.executeChosen = seatId;
 		this.endDayOpen = true;
@@ -356,6 +373,21 @@ export class PhaseFlow {
 				icon: dayFirst ? ('day' as const) : ('night' as const),
 				disabled: dayFirst ? grimoire.open.viewOnly || busy : !nw.canRun,
 				onclick: () => this.startGame()
+			};
+		}
+		// A game with no nights ends its round and starts the next (Trevor, 2026-12-22), asking who
+		// was executed first where its day votes.
+		if (!playsNights(game)) {
+			const label = t('day.endRound', { round: dayLabel(game.pastDays.length) });
+			return {
+				label,
+				text: label,
+				icon: 'forward' as const,
+				disabled: ended || grimoire.open.viewOnly || busy,
+				onclick: () => {
+					if (rulesetOf(game.script).day.kind === 'none') this.endRoundOpen = true;
+					else this.startExecution();
+				}
 			};
 		}
 		// Execution in place of End day (Trevor, 2026-10-22): ending a day asks who was executed.

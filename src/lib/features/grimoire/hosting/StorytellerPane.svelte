@@ -19,6 +19,7 @@
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
+	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
@@ -39,7 +40,7 @@
 		run?: (command: Command) => boolean;
 		/** The Day's contents, from the board. */
 		day: Snippet;
-		/** The Night's contents, from the board; a spectator's pane has none. */
+		/** The Night's contents, from the board; none for a spectator, or a game with no nights. */
 		night?: Snippet;
 		/** The Demon's bluffs; none in a mode without them (Sushi Buffet, Whale Buffet). */
 		bluffs?: Snippet;
@@ -70,9 +71,9 @@
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
 
-	const labels: Record<PaneView, string> = {
-		day: t('room.pane.day'),
-		night: t('room.pane.night'),
+	const labels = $derived<Record<PaneView, string>>({
+		day: phaseTab('day'),
+		night: phaseTab('night'),
 		bluffs: t('room.pane.bluffs'),
 		players: t('room.players.title'),
 		chat: t('voice.chat.title'),
@@ -82,7 +83,7 @@
 		theme: t('settings.theme.title'),
 		history: t('room.pane.history'),
 		session: t('room.pane.session')
-	};
+	});
 	const subjects = $derived(paneSubjects(watching, waiting));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({ bluffs, night, seats, sounds });

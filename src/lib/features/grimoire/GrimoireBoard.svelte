@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
@@ -303,7 +303,8 @@
 		stepWakes(game, step, characters, { abilitiesRule, ...sinceNewDay });
 	const nightNumbers = $derived.by(() => {
 		const data = officialData.current;
-		if (!data || !preferences.current.tokenAppearance.nightBadges) return undefined;
+		if (!data || !preferences.current.tokenAppearance.nightBadges || !gameHasNights())
+			return undefined;
 		const counts = wakes;
 		return {
 			first: stepNightNumbers(
@@ -770,7 +771,7 @@
 		hidden={showingGrim}
 		bind:beside={paneAt}
 		day={dayPane}
-		night={watching ? undefined : nightPane}
+		night={watching || !gameHasNights() ? undefined : nightPane}
 		bluffs={gameHasDemonBluffs(game, characters)}
 		seats={watching ? undefined : seatsView}
 		session={sessionView}>{@render boardBody()}</BoardPane

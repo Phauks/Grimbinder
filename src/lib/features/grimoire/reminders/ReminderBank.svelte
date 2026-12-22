@@ -66,7 +66,7 @@
 			/** Its accessible name, and the shorter words shown. */
 			label: string;
 			text: string;
-			icon: 'bag' | 'day' | 'night' | 'check';
+			icon: 'bag' | 'day' | 'night' | 'check' | 'forward';
 			disabled: boolean;
 			onclick: () => void;
 			hint?: number;

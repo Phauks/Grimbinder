@@ -82,7 +82,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
 	32: (file) => file,
 	// 34 added a team's optional `colour`: files read unchanged.
-	33: (file) => file
+	33: (file) => file,
+	// 35 let a game's rounds be a day alone, with no night: files read unchanged.
+	34: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

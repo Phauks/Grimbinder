@@ -11,6 +11,7 @@
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
+	import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import { placingAlignment } from './board.ts';
@@ -81,6 +82,13 @@
 	<!-- Whether the day opens after it is only in Settings (Trevor, 2026-10-30). -->
 	{#snippet headActions()}<AidMenu aid="dayAfterNight" />{/snippet}
 </ConfirmDialog>
+
+<!-- A game with no nights and no day vote: the round ends and the next begins. -->
+<ConfirmDialog
+	bind:open={flow.endRoundOpen}
+	title={t('day.endRoundConfirm', { round: dayLabel(game.pastDays.length) })}
+	onConfirm={() => flow.endDay()}
+/>
 
 <!-- The same question as the day view's Execution. -->
 <ExecutionDialog

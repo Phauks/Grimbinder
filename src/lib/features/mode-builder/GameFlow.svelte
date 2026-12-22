@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { teamTone } from '#lib/core/data/character-type.ts';
+	import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -55,8 +56,6 @@
 	const teamTypes = (team: string) =>
 		(parts.types ?? []).filter((type) => type.alignment === team && type.role !== 'rule');
 
-	/** A phase's own name without its number (Night {number} is Night). */
-	const phaseTitle = (name: string) => name.replace('{number}', '').replace(/\s+/g, ' ').trim();
 	const nightLine = $derived(
 		parts.night?.narrated
 			? t('modes.designer.nightNarrated', { host })
@@ -86,7 +85,7 @@
 		(parts.rounds?.phases ?? []).map((phase) => ({
 			part: phase.runs,
 			icon: (phase.runs === 'night' ? 'night' : 'day') as IconSlot,
-			title: phaseTitle(phase.name),
+			title: withoutNumber(phase.name),
 			line: phase.runs === 'night' ? nightLine : dayLine
 		}))
 	);
