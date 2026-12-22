@@ -52,39 +52,42 @@ export async function handleFile(
 }
 
 /**
- * "Download my data": the account as JSON, with each picture and sound as base64 under `files`,
- * read and sent one at a time, as all of them together may not fit in the Worker's memory.
+ * "Download my data" as JSON: `account`, then its documents under `docs` and each picture and
+ * sound as base64 under `files`. The last two are read and sent a part at a time, as all of them
+ * together may not fit in the Worker's memory.
  */
 export function exportAccount(user: DurableObjectStub<AccountUser>, account: object): Response {
 	// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
-	const data = JSON.stringify({
-		format: EXPORT_FORMAT,
-		version: EXPORT_VERSION,
-		...account
-	});
-	let hashes: string[] | undefined;
-	const encoder = new TextEncoder();
-	let sent = 0;
-	const body = new ReadableStream<Uint8Array>({
-		start: (out) => out.enqueue(encoder.encode(`${data.slice(0, -1)},"files":{`)),
-		async pull(out) {
-			hashes ??= await user.listFiles();
-			const hash = hashes.shift();
-			if (hash === undefined) {
-				out.enqueue(encoder.encode('}}'));
-				out.close();
-				return;
-			}
-			const bytes = await user.getFile(hash);
-			const file = bytes ? `${sent++ ? ',' : ''}"${hash}":"${base64(new Uint8Array(bytes))}"` : '';
-			out.enqueue(encoder.encode(file));
-		}
-	});
-	return new Response(body, {
+	const head = JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, ...account });
+	return new Response(ReadableStream.from(exportParts(user, head)), {
 		headers: {
 			'Content-Type': 'application/json',
 			'Cache-Control': 'no-store',
 			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
 		}
 	});
+}
+
+async function* exportParts(
+	user: DurableObjectStub<AccountUser>,
+	head: string
+): AsyncGenerator<Uint8Array> {
+	const encoder = new TextEncoder();
+	yield encoder.encode(`${head.slice(0, -1)},"docs":[`);
+	let comma = '';
+	for (let docs = await user.exportDocs(); docs.length > 0;) {
+		yield encoder.encode(comma + JSON.stringify(docs).slice(1, -1));
+		comma = ',';
+		const { kind, id } = docs[docs.length - 1];
+		docs = await user.exportDocs({ kind, id });
+	}
+	yield encoder.encode('],"files":{');
+	comma = '';
+	for (const hash of await user.listFiles()) {
+		const bytes = await user.getFile(hash);
+		if (!bytes) continue;
+		yield encoder.encode(`${comma}"${hash}":"${base64(new Uint8Array(bytes))}"`);
+		comma = ',';
+	}
+	yield encoder.encode('}}');
 }

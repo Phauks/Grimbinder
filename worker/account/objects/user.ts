@@ -728,12 +728,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.files.list();
 	}
 
-	/** Everything stored for this user, for "Download my data", but for the files' bytes. */
+	/**
+	 * What is stored for this user, for "Download my data", but for the documents and files, which
+	 * may be too many to send at once (`exportDocs`, `getFile`).
+	 */
 	async exportAll(): Promise<{
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
-		docs: ProfileDoc[];
 	}> {
 		return {
 			user: this.user(),
@@ -742,14 +744,29 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				const { current, ...stored } = session;
 				void current;
 				return stored;
-			}),
-			docs: this.sql
-				.exec<DocRow>(
-					'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE deleted = 0 ORDER BY kind, updated_at DESC'
-				)
-				.toArray()
-				.map(toDoc)
+			})
 		};
+	}
+
+	/**
+	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data".
+	 * Empty once all have been read.
+	 */
+	async exportDocs(after?: { kind: string; id: string }): Promise<ProfileDoc[]> {
+		const rows = this.sql.exec<DocRow>(
+			`SELECT kind, id, rev, updated_at, deleted, body FROM doc
+			 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
+			after?.kind ?? '',
+			after?.id ?? ''
+		);
+		const docs: ProfileDoc[] = [];
+		let bytes = 0;
+		for (const row of rows) {
+			docs.push(toDoc(row));
+			bytes += row.body?.length ?? 0;
+			if (bytes > MAX_SYNC_BYTES) break;
+		}
+		return docs;
 	}
 
 	/**
