@@ -40,7 +40,12 @@
 	const scripts = $derived([
 		...(before === LIST ? [{ value: LIST, label: t('modes.tests.scriptList') }] : []),
 		...designer.scripts.map((s) => ({ value: s.id, label: s.name, group: designer.name })),
-		...BUNDLED_SCRIPTS.filter((s) => !game || s.game === game || s.key === before).map((s) => ({
+		// A script of the game's own is played before a bundled one of the same id.
+		...BUNDLED_SCRIPTS.filter(
+			(s) =>
+				(!game || s.game === game || s.key === before) &&
+				!designer.scripts.some((own) => own.id === s.key)
+		).map((s) => ({
 			value: s.key,
 			label: s.name,
 			group: scriptGameName(s)

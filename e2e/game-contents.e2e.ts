@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { openStep } from './bag-steps.ts';
-import { chooseGame, toBoard } from './new-game.ts';
+import { chooseGame, pickOption, toBoard } from './new-game.ts';
 import { openInfoTokens } from './toolbar.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
@@ -180,4 +180,41 @@ test('a Library script brings its characters into the game', async ({ page }) =>
 		/Villagers/,
 		/Werewolves/
 	]);
+});
+
+test('its tests play its own characters, or the script of its own a test names', async ({
+	page
+}) => {
+	// Its name and its script's id are also a bundled game's; its own come first.
+	await openDesigner(page, {
+		name: 'Werewolf',
+		characters: [WOLF, FARMER],
+		scripts: [{ id: 'classic-werewolf', name: 'Farm only', characters: ['farmer'] }]
+	});
+	const tests = page.getByTestId('designer-tests');
+	await tests.getByRole('button', { name: 'Add a test' }).tap();
+	const add = tests.getByRole('button', { name: 'Add a player' });
+	const picker = page.getByRole('dialog', { name: 'Add a player' });
+	const listed = picker.locator('[data-character-id]');
+	await add.tap();
+	await expect(listed).toHaveCount(2);
+	await picker.locator('[data-character-id="oldwolf"]').tap();
+	for (const count of [1, 2, 3, 4]) {
+		const farmer = picker.locator('[data-character-id="farmer"]');
+		await farmer.tap();
+		await expect(farmer).toContainText(`${count} in the test`);
+	}
+	await picker.getByRole('button', { name: 'Close' }).tap();
+	await tests.getByTestId('tests-run').tap();
+	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
+
+	// A second test on the game's own script picks from that script alone.
+	await tests.getByRole('button', { name: 'Add a test' }).tap();
+	await tests.getByRole('button', { name: 'Edit test' }).tap();
+	const details = page.getByTestId('test-details');
+	await pickOption(page, details.getByRole('combobox', { name: 'Script' }), 'Farm only');
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+	await add.tap();
+	await expect(listed).toHaveCount(1);
+	await expect(listed).toContainText('Farmer');
 });
