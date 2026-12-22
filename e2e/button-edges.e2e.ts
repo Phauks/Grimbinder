@@ -24,10 +24,7 @@ const ROUTES = [
  * Buttons that blend in today, by screen and name, each to fix in its own feature's PR. The
  * list only shrinks: a button that now passes must come off it, and a new one fails.
  */
-const BUTTON_EDGE_TODO: readonly string[] = [
-	// The Library's chosen folder (Library).
-	'/library: entry'
-];
+const BUTTON_EDGE_TODO: readonly string[] = [];
 
 /** Filled buttons on screen whose fill and edge both blend into what is behind them. */
 async function blending(page: Page, screen: string): Promise<string[]> {

@@ -28,6 +28,9 @@ export const LIGHT_SHEET: Readonly<Record<`--${string}`, string>> = {
 	'--heading': PRINT_PALETTE.ink,
 	'--border': '#0000002e',
 	'--button-edge': '#76674b',
+	// The theme's bright accent can't be read on paper, as text or as a line.
+	'--accent': '#6b4a10',
+	'--on-accent': '#fbf8f1',
 	...TEAM_TEXT.light,
 	'--traveller-text': '#5c2f6e'
 };
