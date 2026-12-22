@@ -34,4 +34,14 @@ describe('SeatPicks', () => {
 		expect(picks.offered).toEqual([1]);
 		expect(picks.chosen).toEqual([1]);
 	});
+
+	it('goes back to the offer still standing when the newest is taken back', () => {
+		// A narrower window: the turn is drawn under the ring, then its copy in the pane goes.
+		const picks = new SeatPicks();
+		picks.offer([1, 2], 2);
+		const takeBack = picks.offer([1, 2], 2);
+		takeBack();
+		for (const at of [1, 2]) picks.toggle(at);
+		expect(picks.chosen).toEqual([1, 2]);
+	});
 });
