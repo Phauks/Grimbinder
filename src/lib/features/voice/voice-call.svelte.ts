@@ -206,6 +206,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Partial<Record<MediaKind, RTCRtpSender>> = {};
+	/** The room's account-wide budget temporarily overrides the local camera preference. */
+	#budgetVideoOff = false;
 	#ice: RTCIceServer[] = [];
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
@@ -538,7 +540,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	mute(kind: MediaKind, muted: boolean): void {
 		const held = kind === 'audio' ? this.moderation.muted : this.moderation.cameraOff;
 		const carried = kind === 'audio' ? this.voiceOn : this.videoOn;
-		const off = muted || held === true || !carried;
+		const off = muted || held === true || !carried || (kind === 'video' && this.#budgetVideoOff);
 		this.muted = { ...this.muted, [kind]: off };
 		void this.#switch(kind, off).catch((error) => {
 			this.problem = error instanceof Error ? error.message : String(error);
@@ -689,8 +691,21 @@ export class VoiceCall extends CallChat implements KeptCall {
 				}
 				return;
 			case 'voice-cameras-off':
+				this.#budgetVideoOff = true;
 				this.problem = 'Cameras are off for now: this month’s video allowance is nearly used up.';
+				void this.#switch('video', true).catch((error) => {
+					this.problem = error instanceof Error ? error.message : String(error);
+				});
 				return;
+			case 'voice-cameras-on': {
+				this.#budgetVideoOff = false;
+				const off = this.muted.video || this.moderation.cameraOff === true || !this.videoOn;
+				void this.#switch('video', off).catch((error) => {
+					this.problem = error instanceof Error ? error.message : String(error);
+				});
+				if (this.problem?.startsWith('Cameras are off for now:')) this.problem = undefined;
+				return;
+			}
 			case 'voice-ice':
 				this.#ice = message.iceServers;
 				if (this.status === 'connecting') this.status = 'ready';
