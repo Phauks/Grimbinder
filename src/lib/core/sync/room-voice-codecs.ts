@@ -61,13 +61,10 @@ export function setVideoCodecPreference(
 		(codec) => codec.mimeType?.toLowerCase() === `video/${selected}`
 	);
 	if (!preferred.length) return false;
-	// RTCRtpCodecCapability has no payloadType, so an RTX apt parameter cannot be
-	// associated safely with its primary codec. Keep only codec-independent video FEC.
-	const repair = source.filter((codec) => {
-		const mime = codec.mimeType?.toLowerCase();
-		return mime === 'video/ulpfec' || mime === 'video/red';
-	});
-	transceiver.setCodecPreferences([...preferred, ...repair]);
+	// Auxiliary codecs such as RTX and RED refer to payload types that are not exposed by
+	// RTCRtpCodecCapability. Pass only the selected primary codec rather than risk mismatching
+	// a repair codec with another primary codec.
+	transceiver.setCodecPreferences(preferred);
 	return true;
 }
 
