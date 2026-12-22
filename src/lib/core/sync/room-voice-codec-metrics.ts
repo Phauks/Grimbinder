@@ -116,3 +116,32 @@ export function summarizeVideoCodecStats(stats: readonly StatRecord[]): VideoCod
 	}
 	return [...totals.values()].sort((a, b) => a.codec.localeCompare(b.codec));
 }
+
+
+/** Structural subset of RTCRtpEncodingParameters used by the adaptive profile ladder. */
+export interface VideoEncodingProfileParameters {
+	maxBitrate?: number;
+	maxFramerate?: number;
+	scaleResolutionDownBy?: number;
+}
+
+/**
+ * Applies one conservative encoder-load reduction step.
+ * Stage two is applied to the already-reduced parameters, making adaptation cumulative.
+ */
+export function reduceVideoEncodingProfile<T extends VideoEncodingProfileParameters>(
+	encodings: readonly T[],
+	stage: 1 | 2
+): T[] {
+	const maxFramerate = stage === 1 ? 12 : 8;
+	const minimumScale = stage === 1 ? 1.5 : 2;
+	const bitrateFactor = stage === 1 ? 0.75 : 0.5;
+	return encodings.map((encoding) => ({
+		...encoding,
+		...(encoding.maxBitrate !== undefined && {
+			maxBitrate: Math.max(32_000, Math.floor(encoding.maxBitrate * bitrateFactor))
+		}),
+		maxFramerate: Math.min(encoding.maxFramerate ?? 15, maxFramerate),
+		scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, minimumScale)
+	}));
+}
