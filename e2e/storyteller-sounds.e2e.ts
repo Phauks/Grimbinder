@@ -141,12 +141,14 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	await phoneContext.close();
 });
 
-// A pack's recordings stay on the device that added it, so a phone without the pack was silent
-// whenever the Storyteller put one of its sounds on a moment (found 2026-12-22).
+// A pack's recordings stayed on the device that added it, so phones were silent whenever the
+// Storyteller put one of its sounds on a moment (found 2026-12-22). The room carries the pack to
+// them now, and one that isn't on the Workshop asks its player first (Trevor, 2026-12-18).
 test(
-	'a phone without the Storyteller’s sound pack plays the moment’s own default',
+	'phones play the Storyteller’s sound pack once trusted, and the moment’s default until then',
 	{ tag: '@data-check' },
 	async ({ page, browser }, testInfo) => {
+		test.setTimeout(60_000);
 		const { code } = await roomGame(page);
 		const settings = await openSoundSettings(page);
 		const packs = settings.getByTestId('sound-packs');
@@ -163,19 +165,51 @@ test(
 		await settings.getByRole('button', { name: 'Close' }).first().tap();
 		await expect(settings).toBeHidden();
 
-		const phoneContext = await browser.newContext({ ...testInfo.project.use });
-		const phone = await phoneContext.newPage();
-		const fetched: string[] = [];
-		phone.on('request', (request) => {
-			const path = new URL(request.url()).pathname;
-			if (path.startsWith('/sounds/board/')) fetched.push(path);
+		const joins = async (answer: 'Cancel' | 'Add for this Session') => {
+			const context = await browser.newContext({ ...testInfo.project.use });
+			const phone = await context.newPage();
+			const loaded: string[] = [];
+			phone.on('request', (request) => {
+				const path = new URL(request.url()).pathname;
+				if (/^\/sounds\/board\/|\/sounds\/[0-9a-f]{64}$/.test(path)) loaded.push(path);
+			});
+			await phone.goto(`/join/${code}`);
+			const ask = phone.getByRole('dialog', { name: 'This game uses' });
+			await expect(ask.getByTestId('room-own-files')).toContainText('Harbour');
+			await expect(ask.getByTestId('room-own-files')).toContainText('Sound pack');
+			await expect(ask.getByTestId('room-own-files')).toContainText('1 sound');
+			// Nothing of the pack is loaded before its player says so.
+			expect(loaded).toEqual([]);
+			if (answer !== 'Cancel')
+				await ask.getByText('I trust these files from the Storyteller').tap();
+			await ask.getByRole('button', { name: answer }).tap();
+			await expect(ask).toBeHidden();
+			await expectInRoom(phone);
+			return { context, phone, loaded };
+		};
+		const wary = await joins('Cancel');
+		const trusting = await joins('Add for this Session');
+		await expect
+			.poll(() => trusting.loaded)
+			.toEqual([expect.stringMatching(new RegExp(`^/api/room/${code}/sounds/[0-9a-f]{64}$`))]);
+		// Counts the recordings this phone unpacks to play.
+		await trusting.phone.evaluate(() => {
+			const decode = BaseAudioContext.prototype.decodeAudioData;
+			BaseAudioContext.prototype.decodeAudioData = function (...args) {
+				document.documentElement.dataset.decoded = String(args[0].byteLength);
+				return decode.apply(this, args);
+			};
 		});
-		await phone.goto(`/join/${code}`);
-		await expectInRoom(phone);
 
 		await startNight(page);
-		await expect.poll(() => fetched).toContain('/sounds/board/temple-bell.mp3');
-		await phoneContext.close();
+		await expect.poll(() => wary.loaded).toContain('/sounds/board/temple-bell.mp3');
+		await expect(trusting.phone.locator('html')).toHaveAttribute(
+			'data-decoded',
+			String(recording('dusk-bell.wav').buffer.length)
+		);
+		expect(trusting.loaded).not.toContain('/sounds/board/temple-bell.mp3');
+		await wary.context.close();
+		await trusting.context.close();
 	}
 );
 
