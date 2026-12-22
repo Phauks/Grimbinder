@@ -192,7 +192,7 @@
 		gap: var(--space-2);
 	}
 	.status {
-		font-weight: 400;
+		font-weight: var(--text-weight);
 		color: var(--on-surface-muted);
 	}
 	/* One column across the card, not one of its settings' cells. */

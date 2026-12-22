@@ -349,7 +349,7 @@
 		margin: 0;
 		text-align: center;
 		font-size: 1.5rem;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 	}
 	h2.hidden {
 		display: none;
@@ -360,7 +360,7 @@
 	.lead {
 		text-align: center;
 		font-family: var(--font-account);
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 		overflow-wrap: anywhere;
 	}
 	.address {

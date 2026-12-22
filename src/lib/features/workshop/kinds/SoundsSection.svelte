@@ -64,7 +64,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 	}
 	.name {
 		color: var(--heading);

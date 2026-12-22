@@ -7,6 +7,7 @@
 	import BoardBackgroundRows from './sections/BoardBackgroundRows.svelte';
 	import BoardRows from './sections/BoardRows.svelte';
 	import FontPreview from './sections/FontPreview.svelte';
+	import ReadingRows from './sections/ReadingRows.svelte';
 	import IconsSection from './sections/IconsSection.svelte';
 	import ThemeSection from './sections/ThemeSection.svelte';
 
@@ -23,6 +24,7 @@
 </script>
 
 <div class="theme-panel" data-testid="theme-panel">
+	{@render band('theme-text', t('settings.sectionText'), readingRows)}
 	{@render band('theme-background', t('settings.theme.background'), background)}
 	{@render band('theme-board', t('settings.theme.board'), board)}
 	{@render band('theme-character-tokens', t('settings.theme.characterTokens'), characterTokens)}
@@ -38,6 +40,7 @@
 	</Collapsible>
 {/snippet}
 
+{#snippet readingRows()}<ReadingRows />{/snippet}
 {#snippet background()}<BoardBackgroundRows />{/snippet}
 {#snippet board()}<BoardRows />{/snippet}
 {#snippet characterTokens()}

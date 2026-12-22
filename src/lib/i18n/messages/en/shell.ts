@@ -72,6 +72,7 @@ export const shell = {
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
 	'shell.soundCredits': 'Sound credits',
+	'shell.fontCredits': 'Font credits',
 	'shell.aboutAdvanced': 'Advanced',
 	'shell.checkUpdates': 'Check for updates',
 	'shell.updateCheckedAt': 'Checked {time}',

@@ -35,6 +35,9 @@ export const showcase = {
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
 	'showcase.themeLine': 'Backgrounds, token frames and sizes for the board.',
+	'showcase.reading': 'Fonts and spacing',
+	'showcase.readingLine':
+		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
 	'showcase.overLine': 'Who won and why, once the game ends.',
 	'showcase.newGame': 'New game',

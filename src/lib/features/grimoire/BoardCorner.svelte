@@ -245,6 +245,7 @@
 	<!-- Small in the lower left corner, clear of the seats (Trevor, 2026-10-17). -->
 	<p
 		class="corner-title"
+		data-tight
 		style:max-width={width > 0 ? `${(cornerFit.room / width) * 100}%` : undefined}
 		class:no-room={width > 0 && cornerFit.room < 2 * rootFont}
 		data-testid="script-title"
