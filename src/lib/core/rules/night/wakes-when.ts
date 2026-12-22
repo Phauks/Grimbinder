@@ -17,7 +17,7 @@
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { alignmentOf, trueCharacter } from '#lib/core/model/selectors.ts';
+import { alignmentOf, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { actsTwice } from '#lib/core/rules/abilities/acts-twice.ts';
 import { dayNumber } from './night-order.ts';
@@ -95,6 +95,15 @@ export function wakeConditionMet(
 		if (!died) return false;
 	}
 	if (when.nightAfterDay !== undefined && dayNumber(game) !== when.nightAfterDay) return false;
+	const { typeDied } = when;
+	if (
+		typeDied &&
+		!game.seating.some((s) => {
+			const type = typeOf(game, s, characters);
+			return s !== holder && game.seats[s].dead && type !== undefined && typeDied.includes(type);
+		})
+	)
+		return false;
 	if (when.becameToday && !became.has(holder)) return false;
 	return true;
 }
