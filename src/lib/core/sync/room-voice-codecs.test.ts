@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	intersectVideoCodecCapabilities,
 	selectRoomVideoCodec,
 	supportedVideoCodecs,
 	type VideoCodecParticipant
@@ -22,6 +23,16 @@ describe('room voice video codecs', () => {
 	it('returns no capabilities when the browser does not expose a capability list', () => {
 		expect(supportedVideoCodecs(undefined)).toEqual([]);
 		expect(supportedVideoCodecs(null)).toEqual([]);
+	});
+
+	it('intersects encoder and decoder capability lists', () => {
+		expect(
+			intersectVideoCodecCapabilities(
+				[{ mimeType: 'video/av1' }, { mimeType: 'video/vp9' }, { mimeType: 'video/vp8' }],
+				[{ mimeType: 'video/vp9' }, { mimeType: 'video/vp8' }]
+			)
+		).toEqual(['vp9', 'vp8']);
+		expect(intersectVideoCodecCapabilities(undefined, [{ mimeType: 'video/vp8' }])).toEqual([]);
 	});
 
 	it('selects the preferred common codec', () => {
