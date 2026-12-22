@@ -11,7 +11,7 @@ export async function previewCode(page: Page): Promise<string> {
 }
 
 /** A username no other test has. */
-export const newUsername = () => `p${Math.random().toString(36).slice(2, 12).padEnd(10, '0')}`;
+export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
 
 /**
  * Signs in with an emailed code on the sign-in form showing in `scope` (Trevor, 2026-12-18:
