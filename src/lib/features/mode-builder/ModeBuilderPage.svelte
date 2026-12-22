@@ -36,6 +36,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
@@ -43,6 +44,7 @@
 	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
+	import { flowNotes } from './flow-notes.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
@@ -86,10 +88,16 @@
 	const built = $derived(designer.built);
 	const shownIssues = $derived(designer.shownIssues);
 	const baseGame = $derived(designer.baseGame);
-	const name = $derived(designer.name || t('common.none'));
-	provideBuilderGame(() => ({ id: baseGame?.id, cast: designer.cast }));
+	/** The file Save keeps: the game, while one of its modes or rules is open. */
+	const whole = $derived(designer.whole);
+	const wholeBuilt = $derived(designer.wholeBuilt);
+	const name = $derived(designer.wholeName || t('common.none'));
+	provideBuilderGame(() => ({
+		id: designer.holder ? undefined : baseGame?.id,
+		cast: designer.cast
+	}));
 	// Its characters' types in the game's own words, as on Choose characters.
-	useGameWords(() => (baseGame ? rulesetById(baseGame.id) : designer.ownRuleset));
+	useGameWords(() => designer.ownRuleset ?? (baseGame && rulesetById(baseGame.id)));
 
 	/** Every piece's sections, under its heading, in the editor's order. */
 	const groups = $derived(
@@ -124,18 +132,44 @@
 		};
 	});
 	/** How the game plays, from the file's game parts over its game's. */
-	const flowParts = $derived(partsAsPlayed(designer.gameParts, baseGame?.parts));
+	const flowParts = $derived(
+		partsAsPlayed(
+			kind === 'game'
+				? { ...designer.gameParts, ...designer.triedTogether.game }
+				: designer.gameParts,
+			baseGame?.parts
+		)
+	);
+	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
+	const triedNotes = $derived(
+		kind === 'game' ? flowNotes(designer.tried, designer.triedTogether.conflicts) : {}
+	);
+	const trying = $derived(
+		kind === 'game'
+			? {
+					text: designer.tried.map((p) => p.name).join(', ') || t('common.none'),
+					warn: designer.triedTogether.conflicts.length > 0
+				}
+			: undefined
+	);
 	const changedParts = $derived(
-		new Set(baseGame ? Object.keys(designer.gameParts) : ([] as string[]))
+		new Set(baseGame ? Object.keys(designer.gameParts) : Object.keys(triedNotes))
 	);
 
 	/**
 	 * The app's own modes and rules this file conflicts with when played together, for the same
-	 * game (Trevor, 2026-12-17: they stack, and the conflicts are shown); a whole game has none.
+	 * game (Trevor, 2026-12-17: they stack, and the conflicts are shown); a whole game has none,
+	 * and a mode or rule inside a game is up against the game's others.
 	 */
 	const fileClashes = $derived.by(() => {
 		const pick = built;
 		if (!pick || pick.kind === 'game') return [];
+		if (designer.holder)
+			return clashes(
+				STANDARD,
+				pick,
+				designer.held.flatMap((h) => h.pick ?? [])
+			);
 		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...SPECIAL_RULES].filter(
 			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
@@ -155,8 +189,8 @@
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
 		!!savedOne &&
-			!!built &&
-			unstampedText(savedOne) === unstampedText(built) &&
+			!!wholeBuilt &&
+			unstampedText(savedOne) === unstampedText(wholeBuilt) &&
 			JSON.stringify(itemTests.of(savedOne.id)) === JSON.stringify(draft.tests)
 	);
 
@@ -234,6 +268,13 @@
 			tab = 'settings';
 			await tick();
 		}
+		// A problem in one of the game's modes or rules is shown in that one.
+		const within = /^modesAndRules\[(\d+)\]\.?(.*)$/.exec(path);
+		if (within && !designer.holder) {
+			designer.open(Number(within[1]));
+			await tick();
+			path = within[2];
+		}
 		const root = settingsEl;
 		if (!root) return;
 		const places = [...root.querySelectorAll<HTMLElement>('[data-path]')];
@@ -254,16 +295,23 @@
 		flashTimer = setTimeout(() => el.removeAttribute('data-flash'), 1500);
 	}
 
+	/** Opens one of the game's modes or rules on the designer, or goes back to the game. */
+	async function openHeld(at: number | undefined) {
+		designer.open(at);
+		await tick();
+		await go(at === undefined ? 'modesAndRules' : 'details');
+	}
+
 	function save(asNew = false) {
-		if (!built) return;
-		let value: GameMode | SpecialRule | AnyGameFile = built;
+		if (!wholeBuilt) return;
+		let value: GameMode | SpecialRule | AnyGameFile = wholeBuilt;
 		if (asNew) {
 			const ids = new Set(
 				[...customModes.list, ...customRules.list, ...customGames.all].map((m) => m.id)
 			);
 			let n = 2;
-			while (ids.has(`${built.id}-${n}`)) n++;
-			value = { ...built, id: `${built.id}-${n}` };
+			while (ids.has(`${wholeBuilt.id}-${n}`)) n++;
+			value = { ...wholeBuilt, id: `${wholeBuilt.id}-${n}` };
 		}
 		const result =
 			value.kind === 'special-rule'
@@ -272,6 +320,8 @@
 					? customGames.add(value, designer.known)
 					: customModes.add(JSON.stringify(value), designer.known);
 		if (!result.ok) {
+			// They are the game's, so they are shown on it.
+			designer.open(undefined);
 			designer.saveIssues = result.issues;
 			tab = 'output';
 			return;
@@ -290,7 +340,8 @@
 		modeDraft.replace({
 			file: { ...value } as Record<string, unknown>,
 			editing: value.id,
-			...(draft.tests === undefined ? {} : { tests: draft.tests })
+			...(draft.tests === undefined ? {} : { tests: draft.tests }),
+			...(draft.inside === undefined ? {} : { inside: draft.inside })
 		});
 	}
 
@@ -362,7 +413,7 @@
 	{#snippet actions()}
 		<BuilderTools
 			save={{
-				ready: !!built,
+				ready: !!wholeBuilt,
 				saved: isSaved,
 				editing: !!savedOne,
 				onSave: () => save(),
@@ -371,8 +422,8 @@
 			openLabel={t('modes.builder.open')}
 			onOpen={() => (openOpen = true)}
 			downloadLabel={t('modes.builder.download')}
-			downloadDisabled={!built}
-			json={built ?? file}
+			downloadDisabled={!wholeBuilt}
+			json={wholeBuilt ?? whole}
 			fileName={fileNameFor(name, 'mode')}
 			jsonTitle={name}
 			clearLabel={savedOne ? t('modes.builder.delete') : t('modes.builder.clear')}
@@ -385,7 +436,7 @@
 					value: 'share',
 					label: t('modes.shareFile', { name }),
 					icon: 'share',
-					disabled: !isSaved || kind === 'game',
+					disabled: !isSaved || savedOne?.kind === 'game',
 					onSelect: () => (shareOpen = true)
 				}
 			]}
@@ -409,6 +460,21 @@
 			</div>
 			<div class="cols">
 				<div class="nav-col">
+					{#if designer.holder}
+						<div class="back">
+							<Button
+								variant="field"
+								icon="back"
+								data-testid="designer-back"
+								onclick={() => openHeld(undefined)}
+							>
+								{t('modes.contents.backTo', { name })}
+								{#if designer.issuesElsewhere > 0}
+									<CountBadge count={designer.issuesElsewhere} warn />
+								{/if}
+							</Button>
+						</div>
+					{/if}
 					<DesignerNav
 						groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
 						{current}
@@ -431,7 +497,7 @@
 								data-section={section.id}
 								tabindex="-1"
 							>
-								<group.piece.component {designer} {section} />
+								<group.piece.component {designer} {section} onOpen={openHeld} />
 							</div>
 						{/each}
 					{/each}
@@ -470,6 +536,8 @@
 							tested={testedParts}
 							failed={failedParts}
 							{testsLine}
+							{trying}
+							notes={triedNotes}
 						/>
 					{:else}
 						<div class="code-font">
@@ -585,6 +653,10 @@
 		flex-direction: column;
 		max-height: calc(100dvh - var(--app-top, 0rem) - var(--space-6));
 		min-width: 0;
+	}
+	.back {
+		display: grid;
+		margin-bottom: var(--space-2);
 	}
 	.side {
 		gap: var(--space-2);

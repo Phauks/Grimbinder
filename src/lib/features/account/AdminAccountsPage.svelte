@@ -173,6 +173,11 @@
 				title: t('account.admin.removeUsernameTitle'),
 				text: t('account.admin.removeUsernameText', { username: shown?.username ?? '' })
 			};
+		if (confirming === 'clear-profile')
+			return {
+				title: t('account.admin.clearProfileTitle'),
+				text: t('account.admin.clearProfileText', { email })
+			};
 		return {
 			title: t('account.admin.deleteTitle'),
 			text: t('account.admin.deleteText', { email })
@@ -251,6 +256,16 @@
 			label={t('account.admin.removeUsername')}
 			onclick={() => ask('remove-username')}
 			disabled={busy || !shown?.username}
+		/>
+		<!-- What friends and strangers see of them, for a reported profile (2026-12-22). -->
+		<dt>{t('player.profile')}</dt>
+		<dd data-testid="admin-account-profile">
+			{shown?.hasProfile ? t('account.you.passwordSet') : none}
+		</dd>
+		<DeleteButton
+			label={t('account.admin.clearProfile')}
+			onclick={() => ask('clear-profile')}
+			disabled={busy || !shown?.hasProfile}
 		/>
 		<dt>{t('account.you.type')}</dt>
 		<dd>{shown ? type(shown) : none}</dd>

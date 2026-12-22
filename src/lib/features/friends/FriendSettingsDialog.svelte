@@ -91,7 +91,7 @@
 			problem={friends.error}
 			key={(other) => other.id}
 			testid="friend-outgoing"
-			icon={(other) => other.icon}
+			person={(other) => other}
 			label={person}
 			actions={outgoingActions}
 		/>
@@ -103,7 +103,7 @@
 			problem={friends.error}
 			key={(other) => other.id}
 			testid="friend-blocked"
-			icon={(other) => other.icon}
+			person={(other) => other}
 			label={person}
 			actions={blockedActions}
 		/>

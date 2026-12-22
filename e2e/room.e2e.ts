@@ -2884,6 +2884,7 @@ test("a player's avatar opens their profile, never their character, on the board
 			JSON.stringify({
 				...settings,
 				frame: 'ring-gold~pulse',
+				pronouns: 'they/them',
 				flavour: 'Here for the bluffs.',
 				details: [{ label: 'Favorite script', text: 'Trouble Brewing' }]
 			})
@@ -2911,12 +2912,13 @@ test("a player's avatar opens their profile, never their character, on the board
 	 * and no rows for what they didn't set (Trevor, 2026-11-01: no "Laurel None").
 	 */
 	async function expectProfile(on: Page) {
-		const profile = on.getByRole('dialog', { name: 'Alex Kim', exact: true });
+		const profile = on.getByRole('dialog', { name: 'Alex Kim they/them', exact: true });
 		await expect(profile.getByTestId('player-profile')).toBeVisible();
 		await expect(profile.getByTestId('avatar-face')).toHaveText('AK');
 		const big = (await profile.getByTestId('avatar-face').boundingBox())!;
 		expect(big.width).toBeGreaterThan(100);
 		await expect(profile.locator('svg[data-frame="ring-gold~pulse"]')).toBeAttached();
+		await expect(profile.getByTestId('player-profile-pronouns')).toHaveText('they/them');
 		await expect(profile.getByTestId('player-profile-tagline')).toHaveText('Here for the bluffs.');
 		await expect(profile.getByTestId('player-profile-detail')).toHaveText([
 			/Favorite script\s*Trouble Brewing/

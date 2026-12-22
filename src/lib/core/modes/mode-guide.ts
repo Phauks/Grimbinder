@@ -137,6 +137,13 @@ export const GUIDE_TOP: GuideField[] = [
 			'A game of your own only: its info token cards, each written as in an info token set: { "id": …, "text": …, "group": "questions", "actions" or "info", "asks": … }.'
 	},
 	{
+		name: 'modesAndRules',
+		type: 'list of modes and rules',
+		required: false,
+		about:
+			'A game of your own only: the game modes and special rules it comes with, each a file like this one without games, since it belongs to the game. New game lists them under the game.'
+	},
+	{
 		name: 'game',
 		type: 'object',
 		required: false,

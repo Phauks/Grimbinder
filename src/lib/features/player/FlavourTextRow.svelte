@@ -9,7 +9,7 @@
 
 	/**
 	 * The player's flavour text in their Profile (Trevor, 2026-10-28), edited like their name:
-	 * one line in the row, and a pencil that opens a modal with Save. Shown nowhere else yet.
+	 * one line in the row, and a pencil that opens a modal with Save, and who sees it.
 	 */
 	let open = $state(false);
 	let text = $state('');
@@ -57,6 +57,7 @@
 					event.currentTarget.form?.requestSubmit();
 				}
 			}}></textarea>
+		<p>{t('player.seenBy')}</p>
 		<ModalActions
 			onCancel={() => (open = false)}
 			submit
@@ -97,5 +98,10 @@
 		color: var(--on-surface);
 		font: var(--font-control);
 		resize: none;
+	}
+	p {
+		margin: 0;
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 </style>
