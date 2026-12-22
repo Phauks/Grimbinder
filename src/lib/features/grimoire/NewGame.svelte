@@ -461,9 +461,9 @@
 			>
 				{#snippet item(option)}
 					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-testid={option.value === game ? 'new-game-game' : undefined}
+					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
 						>{option.label}</span
-					>{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
+					>{#if needsNoStoryteller(option.value)}{' '}<span class="no-storyteller"
 							>{t('modes.game.noStoryteller')}</span
 						>{/if}
 				{/snippet}
@@ -636,7 +636,7 @@
 
 <style>
 	.no-storyteller {
-		margin-inline-start: var(--space-2);
+		margin-inline-start: var(--space-1);
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
 	}
