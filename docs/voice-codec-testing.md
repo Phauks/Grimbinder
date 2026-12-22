@@ -75,6 +75,14 @@ negotiate. A publisher cannot independently change codec while the room is on a 
 codec. Per-publisher codec choice becomes possible only with a later multi-codec publication and
 SFU-routing design.
 
+After a publisher falls back to VP8 for sustained advanced-codec CPU overload, it waits for
+120 consecutive healthy five-second samples (ten minutes) before one recovery probe. The probe
+re-runs the same profile-specific MediaCapabilities preflight and only re-advertises a previously
+rejected codec if it is still reported supported and smooth. The room then re-evaluates its shared
+codec and renegotiates if appropriate. Each VoiceCall instance makes at most one recovery probe,
+so an unstable device cannot repeatedly oscillate between VP8 and an advanced codec. A failed or
+inconclusive probe leaves the working VP8 call untouched.
+
 Do not collect or persist device model identifiers for this decision. Send only the minimal
 codec/profile suitability and runtime health signals needed by the room.
 
