@@ -6,7 +6,7 @@ import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { COUNCIL_OF_THE_DEAD } from '#lib/core/modes/rules/council-of-the-dead.ts';
-import { countedPlace, givesNumber, nightProgress, stepName } from './night-steps.ts';
+import { countedPlace, givesNumber, isBookend, nightProgress, stepName } from './night-steps.ts';
 import {
 	boardNightSteps,
 	ruleNightSteps,
@@ -51,6 +51,14 @@ describe('stepHolders', () => {
 		expect(stepHolders(g, marker('minioninfo'), characters)).toEqual([g.seating[0], g.seating[2]]);
 		expect(stepHolders(g, marker('demoninfo'), characters)).toEqual([g.seating[1]]);
 		expect(stepHolders(g, marker('dusk'), characters)).toEqual([]);
+	});
+});
+
+describe('isBookend', () => {
+	it('is Dusk and Dawn alone, which the checklist and the count leave out', () => {
+		expect(
+			['dusk', 'dawn', 'minioninfo', 'demoninfo'].filter((id) => isBookend(marker(id)))
+		).toEqual(['dusk', 'dawn']);
 	});
 });
 
