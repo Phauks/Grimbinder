@@ -623,8 +623,7 @@
 		can: !watching && !ended,
 		called: roomHost().playersPhase(game.gameId)?.kind === 'town'
 	});
-	// ── The players' copy of the script ──
-	let scriptOpen = $state(false);
+	let scriptOpen = $state(false); // The players' copy of the script.
 	const loadedScript = $derived(
 		officialData.current ? fromScript(game.script, officialData.current).script : undefined
 	);
@@ -746,6 +745,7 @@
 		day={dayPane}
 		night={watching ? undefined : nightPane}
 		bluffs={gameHasDemonBluffs(game, characters)}
+		{playerView}
 		seats={watching ? undefined : seatsView}
 		session={sessionView}>{@render boardBody()}</BoardPane
 	>{/if}

@@ -124,7 +124,7 @@
 	<!-- By stage, newest first, each a gold band as the Day's sections (Trevor, 2026-11-19). -->
 	<div class="history">
 		{#each stages as stage (stage.key)}
-			<Collapsible band="fill" title={stage.title} count={stage.items.length}>
+			<Collapsible title={stage.title} count={stage.items.length}>
 				<ol class="lines">
 					{#each stage.items as item (item.cursor)}{@render line(item)}{/each}
 				</ol>
