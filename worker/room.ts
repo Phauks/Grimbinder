@@ -183,7 +183,7 @@ export class Room extends DurableObject<RoomEnv> {
 		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
 		const cleanupRetryAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
 		if (pendingFinish) {
-			if (cleanupRetryAt.some((at) => at <= now) || cleanupRetryAt.length === 0) {
+			if (retryAt === undefined || retryAt <= now) {
 				const room = await this.load();
 				if (room) await this.finishWhenClean(pendingFinish.finish, pendingFinish.ended, room);
 			} else await scheduleRoomAlarm(this.ctx);
@@ -215,11 +215,9 @@ export class Room extends DurableObject<RoomEnv> {
 	): Promise<void> {
 		await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
 		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
-		const pullRetryAt = await this.ctx.storage.get<number>('voice-pull-retry-at');
-		const cleanupRetryAt = [retryAt, pullRetryAt].filter((at): at is number => typeof at === 'number');
-		if (cleanupRetryAt.length) {
+		if (retryAt !== undefined) {
 			await this.ctx.storage.put('room-finish', { finish, ended });
-			await this.ctx.storage.put('room-idle-at', Math.min(...cleanupRetryAt));
+			await this.ctx.storage.put('room-idle-at', retryAt);
 			await scheduleRoomAlarm(this.ctx);
 			return;
 		}
