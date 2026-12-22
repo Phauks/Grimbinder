@@ -99,6 +99,8 @@ describe('a pack made from recordings', () => {
 	// The names in a sound designer's sheet (Trevor, 2026-12-22), each with a number for its take.
 	it.each([
 		['Player_Death_01.wav', 'youDie'],
+		['Player_Vote.wav', 'youVote'],
+		['Lobby_Vote.wav', 'playerVotes'],
 		['Player_EnterChat.wav', 'chatEnter'],
 		['Player_ExitChat.wav', 'chatLeave'],
 		['Player_Victory.wav', 'youWin'],

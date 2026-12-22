@@ -230,6 +230,7 @@ export function packMusic(pack: SoundPack): Partial<Record<AmbienceScene, string
  */
 const MOMENT_WORDS: readonly [RegExp, SoundMoment][] = [
 	[/\bplayer death\b|\byou(r)? (die|death)\b/, 'youDie'],
+	[/\bplayer votes?\b|\byou(r)? vote\b/, 'youVote'],
 	[/\bplayer (victory|win)\b|\byou win\b|\bvictory\b/, 'youWin'],
 	[/\bplayer (defeat|loss)\b|\byou lose\b|\bdefeat\b/, 'youLose'],
 	[/\benter( a)?( private)? chat\b/, 'chatEnter'],
@@ -247,7 +248,8 @@ const MOMENT_WORDS: readonly [RegExp, SoundMoment][] = [
 	[/\bexecution\b/, 'execution'],
 	[/\btown\b|\badmin ping\b/, 'townCall'],
 	[/\b(game ?)?end\b/, 'gameEnd'],
-	[/\b(player dies|death)\b/, 'playerDies']
+	[/\b(player dies|death)\b/, 'playerDies'],
+	[/\bvotes?\b/, 'playerVotes']
 ];
 
 /** What a file's words say its music plays under: `Music_Night`, `Music_Theme_2`. */
