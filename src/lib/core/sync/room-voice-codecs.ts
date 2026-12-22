@@ -61,7 +61,7 @@ export function setVideoCodecPreference(
 	const repair = source.filter((codec) => {
 		const mime = codec.mimeType?.toLowerCase();
 		if (mime === 'video/rtx') {
-			const apt = /(?:^|;)\\s*apt=(\\d+)/i.exec(codec.sdpFmtpLine ?? '');
+			const apt = /(?:^|;)\s*apt=(\d+)/i.exec(codec.sdpFmtpLine ?? '');
 			return !!apt && payloads.has(Number(apt[1]));
 		}
 		return mime === 'video/ulpfec' || mime === 'video/red';
