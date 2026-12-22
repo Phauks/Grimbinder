@@ -405,7 +405,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			try {
 				const opened = await openMedia({
 					audio: true,
-					video: camera,
+					video: camera && this.#roomVideoCodec !== undefined,
 					mic: this.keeper.deviceFor('audio'),
 					camera: this.keeper.deviceFor('video')
 				});
@@ -462,18 +462,28 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		this.#queue(async () => {
-			const stream =
-				kept ??
-				(
+			let stream = kept;
+			if (!stream) {
+				stream = (
 					await openMedia({
 						audio: true,
-						video: !this.muted.video,
+						video: this.#roomVideoCodec !== undefined && !this.muted.video,
 						mic: this.keeper.deviceFor('audio'),
 						camera: this.keeper.deviceFor('video')
 					})
 				).stream;
+			} else if (
+				this.#roomVideoCodec !== undefined &&
+				!this.muted.video &&
+				!stream.getVideoTracks().length
+			) {
+				// A previous no-common-codec session deliberately released the camera. Reacquire
+				// it only after this room has a usable codec again, without reopening the mic.
+				const video = await openTrack('video', this.keeper.deviceFor('video'));
+				if (video) stream = new MediaStream([...stream.getTracks(), video]);
+			}
 			if (pc === this.#pc) await this.#publish(pc, stream);
-			// Another rejoin started meanwhile: let go of a microphone opened only for this one.
+			// Another rejoin started meanwhile: let go of tracks opened only for this one.
 			else if (stream !== kept && stream !== this.local)
 				for (const track of stream.getTracks()) track.stop();
 		});
@@ -509,11 +519,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.camera = true;
 		const [audio] = stream.getAudioTracks();
 		const [video] = stream.getVideoTracks();
-		if (video && this.muted.video) {
+		if (video && (this.muted.video || this.#roomVideoCodec === undefined)) {
+			// No shared room codec means no video can be sent. Release the camera hardware
+			// instead of keeping an unused capture alive; rejoin reacquires it if video returns.
 			video.stop();
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
-		const sentVideo = video && !this.muted.video ? video : undefined;
+		const sentVideo = video && !this.muted.video && this.#roomVideoCodec !== undefined ? video : undefined;
 		if (audio) audio.enabled = !this.muted.audio;
 		const width = sentVideo?.getSettings().width;
 		const sent = [
