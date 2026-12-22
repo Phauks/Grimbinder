@@ -117,7 +117,11 @@
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
-	const viewsOf = (subject: Subject): { value: string; label: string; icon: IconSlot }[] =>
+	/** Chat lines this device hasn't read. */
+	const unread = $derived(call ? unreadCount(call, call.chatRead) : 0);
+	const viewsOf = (
+		subject: Subject
+	): { value: string; label: string; icon: IconSlot; count?: number }[] =>
 		subject === 'more'
 			? [
 					{ value: 'theme', label: t('settings.theme.title'), icon: 'appearance' },
@@ -126,7 +130,7 @@
 			: subject === 'players'
 				? [
 						{ value: 'people', label: t('room.players.title'), icon: 'players' },
-						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages' }
+						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread }
 					]
 				: [
 						...(wide ? [{ value: 'turn', ...turnView }] : []),
@@ -147,7 +151,7 @@
 						value: 'players' as const,
 						label: t('room.players.title'),
 						icon: 'players' as const,
-						count: call ? unreadCount(call, call.chatRead) : 0
+						count: unread
 					}
 				]
 			: []),
