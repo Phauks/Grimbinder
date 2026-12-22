@@ -27,6 +27,7 @@ import type {
 } from '#lib/core/data/parts/setup-prep.ts';
 import { SEAT_FILTER_NAMES } from '#lib/core/data/parts/setup-prep.ts';
 import type { Alignment, CharacterId, CharacterType, ReminderLabel } from '#lib/core/data/types.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { wikiUrl } from '#lib/core/data/wiki.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import {
@@ -266,7 +267,9 @@ function suggest(
 		if (only !== undefined) taken.add(only);
 		out.push({
 			...base,
-			...(only !== undefined ? { seatId: only } : { choice: choiceOf(target) }),
+			...(only !== undefined
+				? { seatId: only }
+				: { choice: choiceOf(target, rulesetOf(game.script)) }),
 			candidates
 		});
 	}
@@ -485,8 +488,8 @@ export function placeableSetupReminders(
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Who the Storyteller picks for a token: its own hint, else who may get it in plain words. */
-export function choiceOf(target: Exclude<SetupTarget, { self: true }>): string {
-	return target.choice ?? SEAT_FILTER_NAMES[target.choose];
+export function choiceOf(target: Exclude<SetupTarget, { self: true }>, ruleset?: Ruleset): string {
+	return target.choice ?? inTypeWords(SEAT_FILTER_NAMES[target.choose], ruleset);
 }
 
 /**

@@ -215,6 +215,7 @@
 				</PageSection>
 			{:else}
 				<RulesField
+					{ruleset}
 					fields={f}
 					characters={namable}
 					onchange={(rules) => (rules ? draft.update({ rules }) : draft.unset('rules'))}
