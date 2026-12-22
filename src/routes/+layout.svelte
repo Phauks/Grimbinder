@@ -50,6 +50,7 @@
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
 	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
+	import { whenIdle } from '#lib/ui/when-idle.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -136,12 +137,7 @@
 	});
 	$effect(() => {
 		const warm = () => void loadSettings().catch(() => {});
-		if ('requestIdleCallback' in window) {
-			const id = requestIdleCallback(warm, { timeout: 5000 });
-			return () => cancelIdleCallback(id);
-		}
-		const id = setTimeout(warm, 3000);
-		return () => clearTimeout(id);
+		return whenIdle(warm, { within: 5000, fallback: 3000 });
 	});
 
 	// Workshop items on Latest update on their own once the app is idle (Trevor, 2026-12-19);
@@ -159,12 +155,7 @@
 				.catch(() => {
 					// Offline, or the Workshop is away: Updates checks again when opened.
 				});
-		if ('requestIdleCallback' in window) {
-			const id = requestIdleCallback(run, { timeout: 8000 });
-			return () => cancelIdleCallback(id);
-		}
-		const id = setTimeout(run, 5000);
-		return () => clearTimeout(id);
+		return whenIdle(run, { within: 8000, fallback: 5000 });
 	});
 
 	// The Profile dialog loads the first time it opens (Trevor, 2026-11-15: its own dialog).
