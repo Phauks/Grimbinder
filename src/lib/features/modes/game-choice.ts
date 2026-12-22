@@ -11,16 +11,13 @@ import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { customGames } from './custom-games.svelte.ts';
+import { customGames, OWN } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
 import { collectionChoices, type ScriptChoice } from './script-choices.svelte.ts';
 import { FAMILY_CATEGORY, TABLE_GAMES, tableGame } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
 export const isScriptless = (game: string): boolean => tableGame(game) !== undefined;
-
-/** A game of one's own is chosen as `own:<id>`, so its id never meets a bundled one's. */
-const OWN = 'own:';
 
 /** One game New game can start, with the categories it is listed under. */
 interface ListedGame {
@@ -38,7 +35,7 @@ function listedGames(): ListedGame[] {
 			label: t('modes.beta', { name: game.name }),
 			categories: [t(FAMILY_CATEGORY[game.family])]
 		})),
-		...customGames.list.map((g) => ({
+		...customGames.all.map((g) => ({
 			value: `${OWN}${g.id}`,
 			label: t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
@@ -111,7 +108,8 @@ export function categoryOfGame(game: string): string {
  * game played on its own screen has no version number, so it shows Latest.
  */
 export function gameVersions(game: string): { value: string; label: string }[] {
-	const version = (rulesetById(game) ?? ownGameOf(game))?.version;
+	const own = ownGameIdOf(game);
+	const version = (rulesetById(game) ?? customGames.all.find((g) => g.id === own))?.version;
 	return version === undefined
 		? [{ value: 'latest', label: t('modes.game.latest') }]
 		: [{ value: String(version), label: t('modes.game.version', { version }) }];

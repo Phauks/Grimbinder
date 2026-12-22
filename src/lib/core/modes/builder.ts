@@ -15,6 +15,8 @@ import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
+import { isObject } from '#lib/core/data/validate.ts';
+import { isElectionFile } from './validate.ts';
 
 /** What the builder makes: a game mode, or a special rule that stacks on one (`fileKind`). */
 export type BuildKind = FileKind;
@@ -127,18 +129,13 @@ export function emptyFile(): Record<string, unknown> {
 
 /**
  * Whether loaded JSON is a mode file, and which kind (the Library's Add takes them beside
- * scripts): an object with a numeric `format` and a `setup` object, labelled by its setup
- * (`fileKind`). A script is a list, and a single character has no `setup`, so neither reads
- * as one.
+ * scripts): an object with a numeric `format` and a `setup` object, or a whole game's parts
+ * (a game of elections has no `setup`), labelled by its parts (`fileKind`). A script is a list,
+ * and a single character has neither, so neither reads as one.
  */
 export function modeFileKind(json: unknown): BuildKind | undefined {
-	if (typeof json !== 'object' || json === null || Array.isArray(json)) return undefined;
-	const file = json as Record<string, unknown>;
-	const parts = file.setup;
-	if (typeof file.format !== 'number' || typeof parts !== 'object' || parts === null) {
-		return undefined;
-	}
-	return Array.isArray(parts) ? undefined : fileKind(file);
+	if (!isObject(json) || typeof json.format !== 'number') return undefined;
+	return isObject(json.setup) || isElectionFile(json) ? fileKind(json) : undefined;
 }
 
 /** A new part or list item: its first kind, or no fields at all. */

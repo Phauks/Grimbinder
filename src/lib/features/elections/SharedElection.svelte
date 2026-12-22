@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { seatView, startProblem, tableView, waitingOn } from '#lib/core/elections/game.ts';
-	import { electionRules } from '#lib/core/elections/rules.ts';
+	import { electionGame } from '#lib/features/modes/table-games.ts';
 	import PlayersSection from '#lib/features/word-games/PlayersSection.svelte';
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -29,8 +29,9 @@
 	let { game, playOn }: Props = $props();
 
 	const store = $derived(sharedElection(game));
-	const rules = $derived(electionRules(game));
 	const shared = $derived(store.shared);
+	// A game in play keeps the file it started with.
+	const rules = $derived(shared?.game.rules ?? electionGame(game));
 
 	let players = $state<string[]>([]);
 	// The last names, once for each game: removing every player leaves none.

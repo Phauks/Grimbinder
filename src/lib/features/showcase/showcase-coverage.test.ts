@@ -44,6 +44,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/accounts': 'admins only',
 	'/join/[code]': "a room's link; Join game is shown",
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
+	'/elections/[game]':
+		'an election game from the Workshop; Secret Hitler, Avalon and the Workshop are shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",

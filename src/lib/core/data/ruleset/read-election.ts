@@ -10,7 +10,7 @@ import { isObject, Issues } from '#lib/core/data/validate.ts';
 import { ELECTION_PARTS } from './election-parts.ts';
 import { checkDealing, readHeader, readParts, type GameHeader } from './read.ts';
 
-type ElectionParts = {
+export type ElectionParts = {
 	[K in keyof typeof ELECTION_PARTS]: SpecValue<(typeof ELECTION_PARTS)[K]['spec']>;
 };
 
@@ -35,16 +35,27 @@ export function readElection(
 		return { ok: false, issues: issues.list };
 	}
 	const { header, rest } = readHeader(raw, issues);
-	const parts = readParts(ELECTION_PARTS, rest, '', issues, true) as ElectionParts | undefined;
-	if (parts) {
-		const add: Add = (key, message) => issues.add(key, message);
-		checkSize(parts, add);
-		if (issues.list.length === 0) checkDealing(parts, add);
-		if (issues.list.length === 0) checkElection(parts, add);
-	}
-	return parts && header && issues.list.length === 0
+	const parts = readElectionParts(rest, '', issues);
+	return parts && header
 		? { ok: true, rules: { ...header, ...parts } }
 		: { ok: false, issues: issues.list };
+}
+
+/** An election game's parts, read under `path` as `readGameParts` reads a board game's. */
+export function readElectionParts(
+	raw: unknown,
+	path: string,
+	issues: Issues
+): ElectionParts | undefined {
+	const parts = readParts(ELECTION_PARTS, raw, path, issues, true) as ElectionParts | undefined;
+	if (!parts) return undefined;
+	const before = issues.list.length;
+	const add: Add = (key, message) => issues.add(path ? `${path}.${key}` : key, message);
+	for (const check of [checkSize, checkDealing, checkElection]) {
+		check(parts, add);
+		if (issues.list.length > before) return undefined;
+	}
+	return parts;
 }
 
 /** A bundled game, which must read cleanly: a problem is a bug in the app's own data. */

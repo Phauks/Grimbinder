@@ -4,7 +4,7 @@
  * never code) and then kept on this device with the custom games, modes or rules.
  */
 import type { GameData } from '#lib/core/data/game-data.ts';
-import type { GameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { customModes } from './custom-modes.svelte.ts';
@@ -13,7 +13,7 @@ import { customRules } from './custom-rules.svelte.ts';
 export type AddedModeFile =
 	| { ok: true; mode: GameMode }
 	| { ok: true; rule: SpecialRule }
-	| { ok: true; game: GameFile }
+	| { ok: true; game: AnyGameFile }
 	| { ok: false; issues: string[] };
 
 export function addSharedModeFile(

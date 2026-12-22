@@ -30,6 +30,7 @@ const ANY_ID: Record<string, string> = {
 	'/join/[code]': '/join/000000',
 	'/live-games/[code]': '/live-games/000000',
 	'/public-games/[code]': '/public-games/000000',
+	'/elections/[game]': '/elections/my-quests',
 	'/scheduled/[id]': '/scheduled/aaaaaaaaaa',
 	'/recap/[id]': '/recap/none',
 	'/room-map/[id]': '/room-map/none',

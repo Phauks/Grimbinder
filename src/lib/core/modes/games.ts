@@ -9,7 +9,8 @@
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { isObject } from '#lib/core/data/validate.ts';
-import type { GameFile } from './types.ts';
+import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
+import type { AnyGameFile, ElectionFile, GameFile } from './types.ts';
 
 /** One game a file is written for: a ruleset's id and the version it was checked against. */
 export interface GameVersion {
@@ -67,12 +68,18 @@ export function checkGames(value: unknown, add: (path: string, message: string) 
  * first source, or nothing when no page describes it.
  */
 export function gameFileRuleset(file: GameFile): Ruleset {
-	return {
-		id: file.id,
-		name: file.name,
-		version: file.version,
-		source: file.sources[0]?.url ?? '',
-		categories: file.categories ?? [],
-		...file.game
-	};
+	return { ...headerOf(file), ...file.game };
 }
+
+/** A game of elections of one's own (`ElectionFile`) as the rules play and a room read. */
+export function electionFileRules(file: ElectionFile): ElectionRules {
+	return { ...headerOf(file), ...file.game };
+}
+
+const headerOf = (file: AnyGameFile) => ({
+	id: file.id,
+	name: file.name,
+	version: file.version,
+	source: file.sources[0]?.url ?? '',
+	categories: file.categories ?? []
+});

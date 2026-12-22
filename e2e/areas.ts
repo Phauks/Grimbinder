@@ -96,6 +96,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'cheese-thief.e2e.ts',
 			'secret-hitler.e2e.ts',
 			'avalon.e2e.ts',
+			'own-elections.e2e.ts',
 			'fake-artist.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',

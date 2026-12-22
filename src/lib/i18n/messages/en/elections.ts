@@ -91,5 +91,7 @@ export const elections = {
 	'elections.playOn.own': "Each player's own device",
 	'elections.playOn.shared': 'This device, passed round',
 	'elections.watching': 'You are watching: you joined after the deal.',
+	'elections.missing':
+		'This game isn’t in your Library. Add it again from the Workshop, or join a room that plays it.',
 	'elections.lobbyWait': 'Waiting for the game to start.'
 } as const;

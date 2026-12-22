@@ -16,9 +16,12 @@ import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
 import {
+	isElectionFile,
+	parseElection,
 	parseGame,
 	parseGameMode,
 	parseSpecialRule,
+	type ParsedElection,
 	type ParsedGame,
 	type ParsedMode,
 	type ParsedRule
@@ -89,7 +92,9 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	35: (file) =>
 		isObject(file.game) && isObject(file.game.night) && 'narrated' in file.game.night
 			? { ...file, game: hostBefore36(file.game, file.game.night) }
-			: file
+			: file,
+	// 37 let a whole game be one of elections (`election`): files read unchanged.
+	36: (file) => file
 };
 
 /** Revision 35's `night.narrated` as revision 36's `host`: true is either, false a person. */
@@ -197,6 +202,16 @@ export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<Characte
 export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
 	const up = upgradeFile(value);
 	return up.ok ? parseGame(unstamped(up.file), known) : up;
+}
+
+/** A whole game's file, whichever way it is played: on the board, or a game of elections. */
+export function readAnyGameFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>
+): ParsedGame | ParsedElection {
+	if (!isObject(value) || !isElectionFile(value)) return readGameFile(value, known);
+	const up = upgradeFile(value);
+	return up.ok ? parseElection(unstamped(up.file)) : up;
 }
 
 /**

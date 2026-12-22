@@ -267,14 +267,14 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 			libraryConnectors.save(download.id, download.version, file as ConnectorFile)
 	},
 	game: {
-		has: (ref) => customGames.list.some((g) => g.id === ref),
+		has: (ref) => customGames.all.some((g) => g.id === ref),
 		// Kept with the games made on this device, so New game lists it (2026-12-19).
 		save(file, { known }) {
 			const added = customGames.add(file, known);
 			if (!added.ok) throw new AddError(added.issues[0]);
 			return added.game.id;
 		},
-		keptBy: () => customGames.list,
+		keptBy: () => customGames.all,
 		withTests: true
 	}
 };

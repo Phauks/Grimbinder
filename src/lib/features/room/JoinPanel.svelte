@@ -152,8 +152,8 @@
 	const view = $derived(player?.view);
 	// A party game's lobby or table (core/party) plays on its own screen.
 	$effect(() => {
-		const kind = view?.party?.kind;
-		const href = kind && valid ? partyHref(kind, valid) : undefined;
+		const party = view?.party;
+		const href = party && valid ? partyHref(party, valid) : undefined;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- partyHref resolves it
 		if (href) void goto(href);
 	});

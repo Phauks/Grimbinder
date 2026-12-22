@@ -254,7 +254,7 @@
 		let value: GameMode | SpecialRule | GameFile = built;
 		if (asNew) {
 			const ids = new Set(
-				[...customModes.list, ...customRules.list, ...customGames.list].map((m) => m.id)
+				[...customModes.list, ...customRules.list, ...customGames.all].map((m) => m.id)
 			);
 			let n = 2;
 			while (ids.has(`${built.id}-${n}`)) n++;
