@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { CONDUCT, speakerName, type Conversation } from './conversations.ts';
+	import { chatTime, CONDUCT, speakerName, type Conversation } from './conversations.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/** The list of chats, each with its last line and unread count (Trevor picked A, 2026-12-17). */
@@ -27,7 +27,6 @@
 			? last.text
 			: `${speakerName({ names }, last.from)}: ${last.text}`;
 	}
-	const time = (at: number) => intl.date(at, { hour: 'numeric', minute: '2-digit' });
 </script>
 
 <nav class="chats" aria-label={t('voice.chat.list')}>
@@ -48,11 +47,12 @@
 						name={chat.title}
 						picture={chat.with ? pictures[chat.with] : undefined}
 						group={chat.kind !== 'private'}
+						profiles={chat.profiles}
 					/>
 					<span class="main">
 						<span class="top">
 							<span class="name">{chat.title}</span>
-							{#if last}<span class="muted">{time(last.at)}</span>{/if}
+							{#if last}<span class="muted">{chatTime(last.at)}</span>{/if}
 						</span>
 						<span class="bottom">
 							<span class="muted last">{preview(chat) || chat.subtitle}</span>

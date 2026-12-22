@@ -8,7 +8,9 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
+	import { chatTime } from './conversations.ts';
 
 	/**
 	 * One chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines, as
@@ -26,6 +28,8 @@
 		people: readonly Mentionable[];
 		nameOf: (id: string) => string;
 		picture?: string;
+		/** Who they are, for their avatar in an account's chat. */
+		profile?: RowPerson | null;
 		/** The line it answers, when this device has it. */
 		quoted?: ChatLine;
 		wide: boolean;
@@ -39,6 +43,10 @@
 		onEdit: (line: ChatLine) => void;
 		onHistory: (line: ChatLine) => void;
 		onReport: (line: ChatLine) => void;
+		/** Blocks who wrote it, in an account's chat. */
+		onBlock?: (line: ChatLine) => void;
+		/** Deletes the line for everyone, where this device may. */
+		onDelete?: (line: ChatLine) => void;
 		onQuote: (id: string) => void;
 	}
 	let {
@@ -48,6 +56,7 @@
 		people,
 		nameOf,
 		picture,
+		profile,
 		quoted,
 		wide,
 		marked,
@@ -59,6 +68,8 @@
 		onEdit,
 		onHistory,
 		onReport,
+		onBlock,
+		onDelete,
 		onQuote
 	}: Props = $props();
 
@@ -66,7 +77,7 @@
 	const storyteller = $derived(line.from === STORYTELLER);
 	const runs = $derived(textRuns(line.text, people));
 	const mentionsYou = $derived(!own && !!you && mentions(line.text, people, you));
-	const time = $derived(intl.date(line.at, { hour: 'numeric', minute: '2-digit' }));
+	const time = $derived(chatTime(line.at));
 	const edited = $derived((line.history?.length ?? 0) > 0);
 	const reactions = $derived(
 		REACTIONS.flatMap((emoji) => {
@@ -105,8 +116,28 @@
 						label: t('reports.content'),
 						icon: 'report' as const,
 						onSelect: () => onReport(line)
+					},
+					...(onBlock
+						? [
+								{
+									value: 'block',
+									label: t('friends.block'),
+									icon: 'block' as const,
+									onSelect: () => onBlock(line)
+								}
+							]
+						: [])
+				]),
+		...(onDelete
+			? [
+					{
+						value: 'delete',
+						label: t('voice.chat.delete'),
+						icon: 'remove' as const,
+						onSelect: () => onDelete(line)
 					}
-				])
+				]
+			: [])
 	]);
 </script>
 
@@ -122,7 +153,12 @@
 >
 	{#if !own}
 		<span class="gutter">
-			{#if first}<ChatFace name={nameOf(line.from)} {picture} size="small" />{/if}
+			{#if first}<ChatFace
+					name={nameOf(line.from)}
+					{picture}
+					profiles={profile === undefined ? undefined : [profile]}
+					size="small"
+				/>{/if}
 		</span>
 	{/if}
 	<div class="body">

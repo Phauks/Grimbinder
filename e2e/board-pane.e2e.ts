@@ -99,3 +99,32 @@ test('beside the board, the pane ends above the on-screen keyboard', async ({ pa
 		.toBeLessThanOrEqual(height - keyboard + 1);
 	await expect(beside).toBeInViewport();
 });
+
+// The rail's scroll bar is hidden, so a window too short for every view says there are more.
+test("on a short laptop the pane's rail fades where it has more views, and keeps the chosen one on screen", async ({
+	page
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'tablet', 'sets its own window size');
+	await page.setViewportSize({ width: 1366, height: 520 });
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const rail = page.locator('.rail-tabs > div > [role="tablist"]');
+	const last = rail.getByRole('tab').last();
+	await expect(rail).toHaveAttribute('data-more-end', 'true');
+	await expect(rail).not.toHaveAttribute('data-more-start');
+
+	await rail.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+	await expect(rail).toHaveAttribute('data-more-start', 'true');
+	await expect(rail).not.toHaveAttribute('data-more-end');
+
+	// Room for them all: nothing fades. The one chosen stays on screen as the window shrinks.
+	await page.setViewportSize({ width: 1366, height: 900 });
+	await expect(rail).not.toHaveAttribute('data-more-start');
+	await expect(rail).not.toHaveAttribute('data-more-end');
+	await last.tap();
+	await page.setViewportSize({ width: 1366, height: 520 });
+	await expect(rail).toHaveAttribute('data-more-start', 'true');
+	await expect(last).toBeInViewport({ ratio: 1 });
+});

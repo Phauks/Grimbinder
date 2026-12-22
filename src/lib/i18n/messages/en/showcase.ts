@@ -26,6 +26,8 @@ export const showcase = {
 	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
 		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
+	'showcase.votes': 'Votes',
+	'showcase.votesLine': 'Every nomination of the game: who voted, the count and what came of it.',
 	'showcase.bluffs': '{demon_one} bluffs',
 	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
@@ -177,7 +179,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
+	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

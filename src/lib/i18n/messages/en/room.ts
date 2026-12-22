@@ -95,6 +95,7 @@ export const room = {
 	'room.pane.turn': 'Turn',
 	'room.pane.board': 'Grim',
 	'room.pane.more': 'More',
+	'room.pane.votes': 'Votes',
 	'room.pane.bluffs': 'Bluffs',
 	'room.pane.seats': 'Seats',
 	'room.pane.sounds': 'Sounds',
