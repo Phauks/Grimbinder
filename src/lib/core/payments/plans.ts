@@ -14,5 +14,8 @@ export const PLANS_OPEN: boolean = false;
 /** What Pro costs a month before tax, in cents: the same as the provider's own price. */
 export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
 
-/** The most bytes of pictures and sounds one account keeps, by plan (Trevor, 2026-12-22). */
-export const FILE_ROOM = { free: 100_000_000, pro: 5_000_000_000 } as const;
+/**
+ * The most bytes one account keeps, by plan (Trevor, 2026-12-22): its own pictures and sounds and
+ * its items in the Workshop, in "one shared space for both" (worker/storage-room.ts).
+ */
+export const FILE_ROOM = { free: 300_000_000, pro: 5_000_000_000 } as const;

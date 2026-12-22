@@ -248,6 +248,8 @@ export const workshop = {
 	'workshop.publish.refused.not-yours': 'Another account published this item.',
 	'workshop.publish.refused.kind-changed': 'It was published as another kind.',
 	'workshop.publish.refused.full': 'You have published as many items as an account may.',
+	'workshop.publish.refused.no-room':
+		"There isn't enough space left for it in the owner's account.",
 	'workshop.publish.refused.needs-missing': 'Something it needs is no longer in the Workshop.',
 	'workshop.publish.refused.needs-private':
 		'Something it needs is only for people its author added. Change who can see that first.',

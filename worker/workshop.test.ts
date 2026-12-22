@@ -21,6 +21,7 @@ import {
 	WORKSHOP_TEAM_API
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
+import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
@@ -88,10 +89,10 @@ describe('publishing', () => {
 			file,
 			checksum: await workshopChecksum(file, undefined)
 		};
-		const first = await store.publish(account, 'Many', item, Date.now());
+		const first = await store.publish(account, 'Many', item, Date.now(), FILE_ROOM.free);
 		if (!first.ok) throw new Error(first.reason);
 		for (let i = 0; i < KEPT_FILES; i++) {
-			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now());
+			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now(), FILE_ROOM.free);
 		}
 		expect((await download(first.id, 1)).status).toBe(404);
 		expect((await download(first.id, 2)).status).toBe(200);
@@ -292,7 +293,7 @@ describe('private sharing and beta versions', () => {
 		};
 		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
 		for (let i = 0; i <= KEPT_FILES; i++) {
-			await store.publish(author.id, 'Betas', beta, Date.now());
+			await store.publish(author.id, 'Betas', beta, Date.now(), FILE_ROOM.free);
 		}
 		expect((await download(id)).status).toBe(200);
 		expect((await author.post(itemPath(id, 'download', 2))).status).toBe(404);

@@ -658,6 +658,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.files.get(hash);
 	}
 
+	/** The bytes of every picture and sound kept. */
+	async fileBytes(): Promise<number> {
+		return this.files.used();
+	}
+
 	/** The names of every picture and sound kept, for "Download my data". */
 	async listFiles(): Promise<string[]> {
 		return this.files.list();

@@ -21,7 +21,7 @@ export const plans = {
 	'plans.video.pro': 'HD for the whole game',
 	'plans.record': 'Record your games',
 	'plans.record.pro': 'Kept for 30 days',
-	'plans.files': 'Room for your pictures and sounds',
+	'plans.files': 'Space for your Workshop items, pictures and sounds',
 	'plans.mark': 'Pro mark on your profile',
 	'plans.mark.pro': 'Optional',
 	'plans.included': 'Included',

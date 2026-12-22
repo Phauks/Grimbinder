@@ -74,10 +74,10 @@
 			from the Workshop.
 		</li>
 		<li>
-			Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the backgrounds
-			you choose for a game or every game, your own picture for your seat with the whole picture it
-			was cut from, and your QR code picture. Only you can open them, but for the copies a live room
-			gets, as above.
+			Your pictures and sounds: the art packs and sound packs you add, the backgrounds you choose
+			for a game or every game, your own picture for your seat with the whole picture it was cut
+			from, and your QR code picture. Only you can open them, but for the copies a live room gets,
+			as above.
 		</li>
 		<li>
 			The notes you write as a player, one set for each script, with whatever you write in them,

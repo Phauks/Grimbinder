@@ -9,7 +9,10 @@ import {
 } from '../../src/lib/core/payments/payments-api.ts';
 import { FILE_ROOM } from '../../src/lib/core/payments/plans.ts';
 import { FILES_PATH } from '../../src/lib/features/account/account-files.ts';
-import { Device, testEnv } from '../testing/client.ts';
+import { itemPath } from '../../src/lib/core/workshop/workshop.ts';
+import { WORKSHOP_ANSWER_API } from '../../src/lib/core/workshop/workshop-people.ts';
+import { Device, signedIn, testEnv } from '../testing/client.ts';
+import { publish, published } from '../testing/publish.ts';
 import type { AccountEnv } from './objects.ts';
 
 /** Uploads a small picture of its own and says how that went. */
@@ -50,7 +53,7 @@ async function goPro(device: Device): Promise<string> {
 }
 
 describe("an account's pictures and sounds", () => {
-	it('have 100 MB of room, 5 GB with Pro, and stay when Pro ends', async () => {
+	it('have 300 MB of room, 5 GB with Pro, and stay when Pro ends', async () => {
 		const device = new Device();
 		const id = await device.signIn('room@example.com');
 		await fill(id, FILE_ROOM.free - 10);
@@ -70,5 +73,34 @@ describe("an account's pictures and sounds", () => {
 			`${FILES_PATH}${await sha256Hex(new TextEncoder().encode('too much'))}`
 		);
 		expect(await kept.text()).toBe('too much');
+	});
+
+	it("share their room with the account's Workshop items", async () => {
+		const author = await signedIn('shares-room@example.com', 'Shares');
+		const says = async (answer: Promise<Response>) => (await answer).json();
+		// The account's own files fill it, so nothing goes in the Workshop.
+		await fill(author.id, FILE_ROOM.free);
+		expect(await says(publish(author))).toEqual({ ok: false, reason: 'no-room' });
+		await fill(author.id, 0);
+		const { id } = await published(author);
+
+		// And the other way round.
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		const held = await store.bytesOf(author.id);
+		expect(held).toBeGreaterThan(0);
+		await fill(author.id, FILE_ROOM.free - held);
+		expect(await upload(author, 'one more')).toBe(507);
+
+		// A new version takes its owner's room, whoever publishes it, and so does being handed one.
+		const helper = await signedIn('helps-room@example.com', 'Helps');
+		const people = itemPath(id, 'people');
+		await author.post(people, { action: 'invite', name: 'Helps', role: 'collaborator' });
+		await helper.post(WORKSHOP_ANSWER_API, { accept: true, item: id });
+		expect(await says(publish(helper, { id }))).toEqual({ ok: false, reason: 'no-room' });
+		const handOver = () => says(author.post(people, { action: 'hand-over', name: 'Helps' }));
+		await fill(helper.id, FILE_ROOM.free);
+		expect(await handOver()).toEqual({ ok: false, reason: 'full' });
+		await goPro(helper);
+		expect(await handOver()).toMatchObject({ ok: true });
 	});
 });
