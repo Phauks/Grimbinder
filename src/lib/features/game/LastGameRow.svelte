@@ -2,8 +2,6 @@
 	import { page } from '$app/state';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
-	import { forgetGame } from '#lib/features/game/forget-game.ts';
-	import { forgetLocalTown } from '#lib/features/player/local-town.svelte.ts';
 	import { endTablePlay } from '#lib/features/history/table-play-links.ts';
 	import { leaveRoom } from '#lib/features/room/room-connection.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -62,10 +60,16 @@
 	async function confirmRemove() {
 		const gone = asking;
 		if (!gone) return;
-		if (gone.kind === 'storyteller') await forgetGame(gone.gameId);
-		else if (gone.kind === 'room') await leaveRoom(gone.code);
+		// What removes a game downloads when one is removed: this row is on every screen.
+		if (gone.kind === 'storyteller') {
+			const { forgetGame } = await import('#lib/features/game/forget-game.ts');
+			await forgetGame(gone.gameId);
+		} else if (gone.kind === 'room') await leaveRoom(gone.code);
 		else if (gone.kind === 'table') await endTablePlay(gone.play.game);
-		else forgetLocalTown(gone.game.visit.key);
+		else {
+			const { forgetLocalTown } = await import('#lib/features/player/local-town.svelte.ts');
+			forgetLocalTown(gone.game.visit.key);
+		}
 		await lastGame.refresh();
 	}
 </script>

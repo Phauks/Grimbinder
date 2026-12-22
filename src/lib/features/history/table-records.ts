@@ -4,12 +4,8 @@
  * keep only the round in play, so each one's record is written as it ends. Records in another
  * format read as none (never migrated, Trevor 2026-11-10).
  */
-import {
-	GAME_RECORD_VERSION,
-	tableRecord,
-	type GameRecord,
-	type TableResult
-} from '#lib/core/stats/index.ts';
+import { GAME_RECORD_VERSION, type GameRecord } from '#lib/core/stats/record.ts';
+import { tableRecord, type TableResult } from '#lib/core/stats/table-record.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:table-records:v1';

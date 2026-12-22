@@ -4,7 +4,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import { endedGames, gameStarts } from '#lib/features/board/device-notes.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
-import { readParsed, writeStored } from '#lib/ui/stored.ts';
+import { demoGameIds, keepDemoGames, type DemoGames } from './demo-game-ids.ts';
 
 /**
  * The Features page's demo games (plan M95), kept on this device apart from the person's own:
@@ -12,29 +12,6 @@ import { readParsed, writeStored } from '#lib/ui/stored.ts';
  * them afresh each time it opens, so whatever was changed in them last time is gone, and
  * deletes the ones before.
  */
-const KEY = 'grim-games:showcase:v1';
-
-export interface DemoGames {
-	/** The game under way, on day 2. */
-	day: GameId;
-	/** The same game played to its end. */
-	over: GameId;
-}
-
-function parseDemo(raw: unknown): Partial<DemoGames> {
-	const value = (raw ?? {}) as Record<string, unknown>;
-	return {
-		...(typeof value.day === 'string' ? { day: value.day } : {}),
-		...(typeof value.over === 'string' ? { over: value.over } : {})
-	};
-}
-
-/** The demo games on this device now. */
-export function demoGameIds(): GameId[] {
-	const { day, over } = readParsed(KEY, parseDemo);
-	return [day, over].filter((id) => id !== undefined);
-}
-
 async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'): Promise<GameId> {
 	// The demo is the same table on every device, without this device's room map.
 	const open = await OpenGame.create(
@@ -70,7 +47,7 @@ export async function loadDemoGames(data: GameData): Promise<DemoGames> {
 		day: await buildGame(data, script, 'day2'),
 		over: await buildGame(data, script, 'over')
 	};
-	writeStored(KEY, games);
+	keepDemoGames(games);
 	await Promise.all(previous.map((id) => forgetGame(id)));
 	return games;
 }

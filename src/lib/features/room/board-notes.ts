@@ -1,7 +1,7 @@
 import { readSavedGame, withGameId } from '#lib/core/engine/index.ts';
 import type { GameId } from '#lib/core/model/index.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
-import { gameStore } from '#lib/features/game/session.svelte.ts';
+import { gameStore } from '#lib/features/game/game-store.ts';
 import {
 	parseReminderCopyIds,
 	parseReminderSpots,

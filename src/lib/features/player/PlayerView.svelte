@@ -25,7 +25,7 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import TakePhotoButton from '#lib/features/scripts/TakePhotoButton.svelte';
-	import ScriptChooser from '#lib/features/modes/ScriptChooser.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
 		loadScriptChoice,
 		scriptChoiceSource,
@@ -512,7 +512,11 @@
 				</ul>
 			</PageSection>
 			<!-- Only while choosing: it goes once a script plays. -->
-			<ScriptChooser bind:open={sheetOpen} onpick={chooseFromSheet} />
+			<LazyDialog
+				load={() => import('#lib/features/modes/ScriptChooser.svelte')}
+				bind:open={sheetOpen}
+				onpick={chooseFromSheet}
+			/>
 		{:else if !script}
 			<p class="muted">{t('player.loading')}</p>
 		{:else}

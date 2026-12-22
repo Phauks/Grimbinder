@@ -21,7 +21,7 @@
 	import { compareVersions } from '#lib/features/scripts/botcscripts-api.ts';
 	import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ScriptChooser from './ScriptChooser.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import {
 		collectionChoices,
 		collectionChoiceValue,
@@ -263,7 +263,12 @@
 	</div>
 </div>
 
-<ScriptChooser bind:open={sheetOpen} {value} onpick={picked} />
+<LazyDialog
+	load={() => import('./ScriptChooser.svelte')}
+	bind:open={sheetOpen}
+	{value}
+	onpick={picked}
+/>
 
 <style>
 	.picker {
