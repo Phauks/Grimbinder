@@ -1,0 +1,59 @@
+/**
+ * "Download my data": everything kept for one account, wherever it is kept (Trevor, 2026-12-22,
+ * from the GDPR review: a copy of your data is all of it). A new place that stores something
+ * under an account adds its part here, and to `deleteAccount` (routes.ts).
+ *
+ * `docs` is what Import data reads back (import-file.ts); the rest is only to read. A key's
+ * secret, the password and the notification keys are left out, because the file could then be
+ * used to get in.
+ */
+import { contents, friendBook } from '../friends/routes.ts';
+import { accountGroups } from '../friends/groups.ts';
+import { reportBox } from '../report-box.ts';
+import { accountSchedule } from '../schedule-routes.ts';
+import { workshop } from '../workshop.ts';
+import { userStub } from './objects.ts';
+import type { Env } from './routes.ts';
+
+export async function accountExport(env: Env, userId: string): Promise<object> {
+	const book = friendBook(env, userId);
+	const [account, friends, sentScripts, profileScripts, gamesPlayed, notifications] =
+		await Promise.all([
+			userStub(env, userId).exportAll(),
+			contents(env, userId),
+			book.inbox(),
+			book.published(),
+			book.gamesPlayed(),
+			book.pushDevices()
+		]);
+	// When friends were last on is theirs, and changes by the hour.
+	const { presence, ...ownFriends } = friends;
+	void presence;
+	const [groups, scheduledGames, published, reports] = await Promise.all([
+		accountGroups(env, userId),
+		accountSchedule(env, userId),
+		workshop(env)?.mine(userId),
+		sentReports(env, userId)
+	]);
+	return {
+		...(account as object),
+		friends: { ...ownFriends, sentScripts, profileScripts, gamesPlayed, notifications },
+		groups,
+		scheduledGames,
+		workshop: published ?? { published: [], favourites: [] },
+		reports
+	};
+}
+
+/** The reports the account sent, each with its script and game when it had one. */
+async function sentReports(env: Env, userId: string): Promise<object[]> {
+	const box = reportBox(env);
+	const reports = [];
+	for (const { userId: sender, hasScript, hasGame, ...report } of await box.sentBy(userId)) {
+		void sender;
+		const script = hasScript ? (await box.script(report.id))?.script : undefined;
+		const game = hasGame ? (await box.game(report.id))?.game : undefined;
+		reports.push({ ...report, ...(script && { script }), ...(game && { game }) });
+	}
+	return reports;
+}
