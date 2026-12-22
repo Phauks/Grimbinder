@@ -24,8 +24,12 @@ const FIXED_ROOM = [
 	'SettingFrame.svelte'
 ];
 
+/** Written in pull requests open beside this one (#1920, #1928); the next font change moves them. */
+const OPEN_ELSEWHERE_TODO = ['RailTabs.svelte', 'TalkMark.svelte', 'TalksSection.svelte'];
+const LEFT_OUT = [...FIXED_ROOM, ...OPEN_ELSEWHERE_TODO];
+
 const files = (readdirSync(SRC, { recursive: true }) as string[])
-	.filter((file) => /\.(svelte|css)$/.test(file) && !FIXED_ROOM.some((name) => file.endsWith(name)))
+	.filter((file) => /\.(svelte|css)$/.test(file) && !LEFT_OUT.some((name) => file.endsWith(name)))
 	.map((file) => [file, readFileSync(join(SRC, file), 'utf8')] as const);
 
 describe('reading settings', () => {
