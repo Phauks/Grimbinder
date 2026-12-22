@@ -27,8 +27,15 @@ import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
+import {
+	gathered,
+	MediaOpenError,
+	openMedia,
+	openTrack,
+	problemText,
+	thisPlatform
+} from './call-media.ts';
 import { fitPictures, PICTURES, scaleTo } from './call-pictures.ts';
-import { MediaOpenError, openMedia, openTrack, problemText, thisPlatform } from './call-media.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
 import { heardRecording, noRecording } from './recordings.ts';
@@ -66,22 +73,6 @@ export interface RemoteMedia {
 const VOICE_BITRATE = 24_000;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** How long to wait for ICE candidates before sending an offer or answer anyway. */
-const GATHER_MS = 1500;
-
-function gathered(pc: RTCPeerConnection): Promise<void> {
-	if (pc.iceGatheringState === 'complete') return Promise.resolve();
-	return new Promise((resolve) => {
-		const done = () => {
-			pc.removeEventListener('icegatheringstatechange', check);
-			resolve();
-		};
-		const check = () => pc.iceGatheringState === 'complete' && done();
-		pc.addEventListener('icegatheringstatechange', check);
-		setTimeout(done, GATHER_MS);
-	});
-}
 
 export class VoiceCall extends CallChat implements KeptCall {
 	status = $state<VoiceStatus>('connecting');
@@ -184,6 +175,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	readonly keeper: CallKeeper;
 	/** How this device joined, while it means to be in the call: rejoins join the same way. */
 	#want: { listenOnly: boolean } | undefined;
+	#hushed = false;
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
@@ -438,7 +430,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			track.stop();
 			return;
 		}
-		track.enabled = !off;
+		track.enabled = !off && !(kind === 'audio' && this.#hushed);
 		await this.#senders[kind]?.replaceTrack(off ? null : track);
 		if (kind === 'video') void fitPictures(this.#senders.video, track);
 		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
@@ -462,7 +454,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = new MediaStream(stream.getAudioTracks());
 		}
 		const sentVideo = video && !this.muted.video ? video : undefined;
-		if (audio) audio.enabled = !this.muted.audio;
+		this.hush();
 		const sent = [
 			{
 				kind: 'audio' as const,
@@ -549,7 +541,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const local = this.local;
 		if (!local) return;
 		if (kind === 'audio') {
-			for (const track of local.getAudioTracks()) track.enabled = !off;
+			this.hush();
 			await sender?.replaceTrack(off ? null : (local.getAudioTracks()[0] ?? null));
 			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
 			this.#send({ type: 'voice-mic', on: !off });
@@ -570,6 +562,13 @@ export class VoiceCall extends CallChat implements KeptCall {
 			this.local = new MediaStream([...local.getAudioTracks(), track]);
 		}
 		this.#send({ type: 'voice-camera', on: !off });
+	}
+
+	/** Push to talk: the microphone stays on but `hushed`, sending silence, until it is held. */
+	hush(hushed = this.#hushed): void {
+		this.#hushed = hushed;
+		const open = !this.muted.audio && !hushed;
+		for (const track of this.local?.getAudioTracks() ?? []) track.enabled = open;
 	}
 
 	/** Follows what the Storyteller did to this device. */

@@ -99,6 +99,8 @@
 		tab = $bindable('script')
 	}: Props = $props();
 
+	/** Push to talk in this game's call, held from the bar on a phone. */
+
 	/** The name this phone shows in its room, which the Settings cog says (YouButton). */
 	const me = $derived(joinedRoom.player?.view?.me.name);
 
@@ -207,6 +209,7 @@
 		scroll
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
+		barMiddle={!inDialog && gameCall?.call?.on ? callButtons : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -241,6 +244,8 @@
 		</div>
 	</PaneScreen>
 </div>
+
+{#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>

@@ -52,6 +52,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:reminder-copies:v1:*': { home: 'game', why: "a game's reminder copies" },
 	'grim-games:reminder-spots:v1:*': { home: 'game', why: "a game's reminder places" },
 	'grim-games:seat-layout:v1:*': { home: 'game', why: "a game's seat layout" },
+	'grim-games:game-room:v1:*': { home: 'game', why: 'the room a game started in' },
 	'grim-games:specters-ability:v1:*': { home: 'game', why: "a game's Specters state" },
 	'grim-games:upside-down:v1:': { home: 'game', why: "a game's upside-down tokens" },
 	'grim-games:play:counted:*': { home: 'game', why: "a player's counted reminders in a game" },
@@ -93,6 +94,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:alignment-draw:v1': { home: 'device', why: 'an alignment draw in progress' },
 	'grim-games:call-devices:v1': { home: 'device', why: "this device's microphone and camera" },
 	'grim-games:call-settings:v1': { home: 'device', why: "this device's call choices" },
+	'grim-games:call-volumes:v1': {
+		home: 'device',
+		why: 'how loud each person is on this device, by their id in one room'
+	},
 	'grim-games:kept-transcripts:v1': {
 		home: 'device',
 		why: 'transcript lines this device heard, kept after a game only when the Storyteller chose'
@@ -210,7 +215,7 @@ export const SYNC_TODO: Record<string, string> = {
 	'grim-games:ended-games:v1': 'history',
 	'grim-games:game-results:v1': 'history',
 	'grim-games:player-names:v1': 'history',
-	'grim-games:room-map:v2': 'history',
+	'grim-games:rooms:v1': 'history',
 	'grim-games:recap-shares:v1': 'history',
 	'grim-games:player-settings:v1': 'profile',
 	'grim-games:storyteller-sounds:v1': 'profile',

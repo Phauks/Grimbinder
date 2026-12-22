@@ -6,7 +6,9 @@
 import { getContext, setContext, untrack } from 'svelte';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callSettings } from './call-settings.svelte.ts';
+import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
 import { VoiceCall, type VoiceSocket } from './voice-call.svelte.ts';
 import type { StorytellerDesk } from './chat/storyteller-desk.svelte.ts';
@@ -19,6 +21,10 @@ export class GameCall {
 	player = $state.raw<RoomPlayer>();
 	/** Voice and video set-up is open (CallSetup). */
 	setupOpen = $state(false);
+	/** How loud each person is on this device; none without a call. */
+	volumes = $state.raw<CallVolumes>();
+	/** Push to talk on this device, whether or not it is on. */
+	readonly talk = new PushToTalk(() => this.call);
 	/** Each seated face, yours too, by its seat, while the call is on and shown On the seats. */
 	readonly onSeats = $derived(
 		this.call?.on && callSettings.current.view === 'seats'
@@ -48,11 +54,19 @@ export function followGameCall(
 		call.desk = current.desk;
 		held.call = call;
 		held.player = current.player;
+		held.volumes = new CallVolumes(current.code);
 		return () => {
 			call.stop();
 			if (held.call === call) held.call = undefined;
 		};
 	});
+	// Push to talk: silent from before it joins, and each time it comes on, until held.
+	$effect(() => held.talk.follow());
+	$effect(() => {
+		// Turned off while held (the Storyteller muted them, the call dropped): let go.
+		if (!held.talk.ready) untrack(() => held.talk.hold(false));
+	});
+	$effect(() => untrack(() => held.talk.listen()));
 	// In the room is in the call, whenever the game has it on (Trevor, 2026-12-17: "leave the
 	// call doesn't seem like a necessary thing. Because you would just leave the room"): no Join.
 	// The microphone and camera start as this device last left them (CallControls).
@@ -64,7 +78,8 @@ export function followGameCall(
 			held.setupOpen = true;
 			return;
 		}
-		void call.join(untrack(() => callSettings.current));
+		const { mic, camera } = untrack(() => callSettings.current);
+		void call.join({ mic: mic || untrack(() => held.talk.on), camera });
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {
