@@ -66,6 +66,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'step-talk',
+				icon: 'mic',
+				title: 'showcase.stepTalk',
+				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -371,6 +378,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'buildScript',
 				title: 'showcase.buildScript',
 				line: 'showcase.buildScriptLine',
+				target: { page: '/build-script' }
+			},
+			{
+				// A style or a font for each part, for a script of one's own (2026-12-22).
+				id: 'script-fonts',
+				icon: 'fonts',
+				title: 'showcase.scriptFonts',
+				line: 'showcase.scriptFontsLine',
 				target: { page: '/build-script' }
 			},
 			{

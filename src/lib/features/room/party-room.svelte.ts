@@ -9,6 +9,7 @@ import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { shuffled } from '#lib/core/rules/night/info-token-characters.ts';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
 import type { GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { roomHost } from './host.svelte.ts';
 import { roomSetup } from './room-setup.svelte.ts';
@@ -132,6 +133,7 @@ export function partyRoom<Table, Mine>(
 			// in particular online, so the seats are dealt too.
 			const random = host.lobby?.place === 'online' && roomSetup.current.random;
 			host.send({ type: 'party-start', setup, members: random ? shuffled(members) : members });
+			countGame('game-started');
 		},
 		newGame() {
 			host.send({ type: 'party-close' });

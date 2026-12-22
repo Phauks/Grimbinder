@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { openStep } from './bag-steps.ts';
 
 /**
  * Mafia as a game (Trevor, 2026-12-17: "Let's start with easy games like the secret word games
@@ -20,6 +21,7 @@ test('Classic Mafia starts from New game with a third of the players Mafiosi', a
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody tr')).toHaveCount(2);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '3']);
+	await openStep(page, 'Characters');
 	for (const name of ['Villager', 'Detective', 'Doctor', 'Mafioso'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))

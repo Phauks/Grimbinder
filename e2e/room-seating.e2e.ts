@@ -12,8 +12,8 @@ import {
 } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
 import { paneButton } from './players.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Seating on the grim (plan J38; Trevor, 2026-10-29 22:36: "yes to drag circle, yes to claim",
 // with no left and right): while seating is open each phone drags its own disc onto the seat it
@@ -286,10 +286,10 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(/\/draw$/);
 	const draw = page.url();
 	// The draw's title buttons are on screen, none covering another; Seating, Add late player

@@ -47,6 +47,11 @@ describe('custom info card editor', () => {
 		expect(editorAsks(fields)).toMatchObject({ characters: 3, fewest: 2, exactly: undefined });
 	});
 
+	it("opens a card with its own font, and a new one in the game's", () => {
+		expect(editorFor({ ...card(undefined), font: 'caveat' }).font).toBe('caveat');
+		expect(blankEditor().font).toBeUndefined();
+	});
+
 	it('keeps only whole numbers as typed, minus in front', () => {
 		expect(wholeNumber(' -1a2')).toBe('-12');
 		expect(wholeNumber('3-4')).toBe('34');

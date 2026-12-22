@@ -86,6 +86,19 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 		const to = roomSetup.current.place === 'phones' ? 'phones' : 'online';
 		untrack(() => open(to, playing));
 	});
+	// Tapped before the room answers this device, as when it has just taken the room over: said
+	// once it does, never lost.
+	let later: (() => void)[] = [];
+	function whenReady(say: () => void): void {
+		if (ready) say();
+		else later.push(say);
+	}
+	$effect(() => {
+		if (!ready) return;
+		const said = later;
+		later = [];
+		untrack(() => said.forEach((say) => say()));
+	});
 
 	const people = $derived.by((): readonly LobbyPerson[] => {
 		if (!code) return [];
@@ -161,13 +174,17 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 		},
 		setPlace(to) {
 			roomSetup.update({ place: to });
-			if (to !== 'person' && ready && !playing) open(to);
+			if (to === 'person') return;
+			whenReady(() => {
+				const now = roomSetup.current.place;
+				if (now !== 'person' && !playing) open(now);
+			});
 		},
 		become() {
 			const me = view?.me.memberId;
 			if (!me) return;
 			if (room.hosting) {
-				host.send({ type: 'lobby-storyteller', memberId: me });
+				whenReady(() => host.send({ type: 'lobby-storyteller', memberId: me }));
 				return;
 			}
 			const key = randomKey();
@@ -175,10 +192,10 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 			void sha256Hex(key).then((keyHash) => room.player?.send({ type: 'lobby-become', keyHash }));
 		},
 		stepDown() {
-			host.send({ type: 'lobby-storyteller', memberId: null });
+			whenReady(() => host.send({ type: 'lobby-storyteller', memberId: null }));
 		},
 		offer(memberId) {
-			host.send({ type: 'lobby-offer', memberId });
+			whenReady(() => host.send({ type: 'lobby-offer', memberId }));
 		},
 		decline() {
 			room.player?.send({ type: 'lobby-decline' });

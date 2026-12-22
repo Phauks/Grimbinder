@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FONT_IDS } from '#lib/ui/fonts/catalogue.ts';
+import { FONT_IDS } from '#lib/core/data/fonts.ts';
 import { THEMES } from '#lib/ui/themes/registry.ts';
 import {
 	FONTS_ON_USE,

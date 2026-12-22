@@ -103,6 +103,15 @@ test('the Storyteller hands over to someone who says yes, and steps down', async
 	test.setTimeout(90_000);
 	const code = await openRoom(page, 'Ann');
 	const bob = await joins(browser, testInfo, code, 'Bob');
+	// Two people sit over and under the code, which stays in the middle of the table.
+	await expect(page.getByTestId('table-seat-1')).toBeVisible();
+	const middle = async (testid: string) => {
+		const box = await page.getByTestId(testid).boundingBox();
+		return box ? box.x + box.width / 2 : NaN;
+	};
+	await expect
+		.poll(async () => Math.abs((await middle('room-code')) - (await middle('table-seat-0'))))
+		.toBeLessThan(40); // The copy button sits beside the code.
 	await page.getByTestId('room-become').tap();
 	await dialog(page, 'Become the Storyteller?').getByRole('button', { name: 'Confirm' }).tap();
 	await expect(bob.getByTestId('room-storyteller')).toContainText('Ann');

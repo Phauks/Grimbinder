@@ -7,6 +7,9 @@
  *
  * It has no public address: the app Worker reaches it only through the `DATA` service
  * binding and keeps the routes, cookies, rate limits and sign-in email itself.
+ *
+ * Every night it copies its data to R2, for the admins to put back what goes missing
+ * (worker/copies/).
  */
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import {
@@ -20,6 +23,8 @@ import {
 import { localReports, ReportBox, type ReportBoxEnv } from './report-box.ts';
 import { localShare, SharedScript, type ShareEnv } from './share.ts';
 import type { DataCall, DataKind } from './shared-data.ts';
+import * as copies from './copies/copies.ts';
+import type { RestoreRequest } from '../src/lib/features/account/admin-copies-protocol.ts';
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
 import { GameLedger } from './game-ledger.ts';
@@ -51,6 +56,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		WORKSHOP_FILES: R2Bucket;
+		COPIES: R2Bucket;
 	};
 
 /** Each kind's class, and its object by key. */
@@ -99,6 +105,27 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 			(...args: unknown[]) => Promise<unknown>
 		>;
 		return stub[method](...args);
+	}
+
+	listCopies() {
+		return copies.listCopies(this.env);
+	}
+
+	takeCopy() {
+		return copies.takeCopy(this.env, 'asked', Date.now());
+	}
+
+	compareCopy(id: string) {
+		return copies.compareCopy(this.env, id);
+	}
+
+	restoreCopy(id: string, asked: RestoreRequest) {
+		return copies.restoreCopy(this.env, id, asked, Date.now());
+	}
+
+	/** Every night (`triggers` in wrangler.data.jsonc). */
+	async scheduled(controller: ScheduledController): Promise<void> {
+		await copies.nightlyCopy(this.env, controller.scheduledTime);
 	}
 
 	/** Nothing is served over HTTP. */

@@ -80,6 +80,38 @@ test('Bold, Italic, Underline and Colour each apply at once, in the editor, prev
 	await expect(tile.locator('u')).toHaveText('are');
 });
 
+// Trevor (2026-12-22): creators choose fonts for what they make, and a reader's own font wins.
+test('a card shows in the font its maker chose, unless the reader picked their own', async ({
+	page
+}) => {
+	await page.goto('/info-tokens');
+	await newCard(page, 'A letter was found');
+	const words = page.getByRole('figure', { name: 'Preview' }).getByText('A letter was found');
+	const font = page.getByRole('dialog').getByRole('combobox', { name: 'Font', exact: true });
+	await expect(font).toContainText("The game's font");
+	await font.tap();
+	await page.getByRole('option', { name: /^Special Elite/ }).tap();
+	await expect(words).toHaveCSS('font-family', /Special Elite/);
+	await page.getByRole('button', { name: 'Confirm' }).tap();
+
+	const tile = page.getByRole('button', { name: 'A letter was found', exact: true });
+	const shown = page.getByTestId('show-to-player');
+	const title = shown.getByRole('heading', { name: 'A letter was found' });
+	await tile.tap();
+	await expect(title).toHaveCSS('font-family', /Special Elite/);
+	await shown.getByRole('button', { name: 'Close' }).tap();
+
+	await page.goto('/settings');
+	await page.evaluate(() => {
+		const key = 'grim-games:preferences:v1';
+		const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+		localStorage.setItem(key, JSON.stringify({ ...saved, fonts: { heading: 'lexend' } }));
+	});
+	await page.goto('/info-tokens');
+	await tile.tap();
+	await expect(title).toHaveCSS('font-family', /Lexend/);
+});
+
 test('a card that belongs to a character sits under Character-Specific', async ({ page }) => {
 	await page.goto('/info-tokens');
 	await newCard(page, 'You feel uneasy');

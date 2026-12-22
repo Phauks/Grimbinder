@@ -20,7 +20,8 @@ import type { ClientMessage, ScriptView, ServerMessage } from '#lib/core/sync/ro
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
-import { forgetRecentRoom, rememberRoom } from './recent-rooms.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
+import { forgetRecentRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay, type TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
@@ -253,6 +254,8 @@ export class RoomPlayer {
 	constructor(code: string) {
 		this.code = code;
 		writeStoredText(LAST_ROOM_KEY, code);
+		/** Joining counts once: not each time this phone comes back to the room. */
+		let joining = !recentRooms().some((room) => room.code === code);
 		rememberRoom(code);
 		this.#socket = new RoomSocket(
 			code,
@@ -276,6 +279,10 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					if (joining && m.me?.name) {
+						joining = false;
+						countGame('game-joined');
+					}
 					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.sounds.offer(this.code, m.soundPacks ?? []);

@@ -25,13 +25,6 @@
 		locked?: boolean;
 		/** Locks or unlocks it; without it there is no lock (Fabled and Loric). */
 		onLock?: () => void;
-		/**
-		 * Adds it to the Demon's bluffs or takes it out (Trevor, 2026-10-22). Without it the row
-		 * keeps the button's place empty (Travellers), so the rows line up.
-		 */
-		onBluff?: () => void;
-		/** Why the bluff button can't be used now, e.g. "3 bluffs chosen"; undefined when it can. */
-		bluffBlocked?: string;
 		/** A short note on the row, e.g. who has it (the late player screen). */
 		note?: string;
 		/** Chooses it, or takes it and every copy out. */
@@ -56,8 +49,6 @@
 		bluff = false,
 		locked = false,
 		onLock,
-		onBluff,
-		bluffBlocked,
 		note,
 		onToggle,
 		onAddCopy,
@@ -156,21 +147,6 @@
 		{/if}
 	{/snippet}
 	{#snippet controls()}
-		<!-- A bluff may also be chosen for the bag: the tag warns, never locks. -->
-		{#if onBluff}
-			<button
-				type="button"
-				class="toggle bluff-toggle"
-				aria-pressed={bluff}
-				aria-label={t('setup.bluffFor', { name: character.name })}
-				title={bluffBlocked || t('setup.bluffFor', { name: character.name })}
-				disabled={bluffBlocked !== undefined}
-				data-testid="bluff-character"
-				onclick={onBluff}><Icon name="demon" /></button
-			>
-		{:else if onLock}
-			<span class="toggle-slot" aria-hidden="true"></span>
-		{/if}
 		<!-- Always in place and usable: on an unselected character it chooses it too. -->
 		{#if onLock}
 			<button
@@ -220,9 +196,7 @@
 		width: 1.1em;
 		height: 1.1em;
 	}
-	.lock,
-	.toggle,
-	.toggle-slot {
+	.lock {
 		display: grid;
 		padding: 0;
 		border: 0;
@@ -235,8 +209,7 @@
 		cursor: pointer;
 	}
 	/* Small, under the band that runs over them (Trevor, 2026-10-28). */
-	.lock,
-	.toggle {
+	.lock {
 		--icon-size: 1em;
 	}
 	/*
@@ -272,8 +245,7 @@
 		font-weight: 700;
 		text-align: center;
 	}
-	.lock,
-	.toggle {
+	.lock {
 		color: var(--on-surface-muted);
 		opacity: 0.45;
 	}
@@ -281,18 +253,9 @@
 		color: var(--focus);
 		opacity: 1;
 	}
-	.bluff-toggle[aria-pressed='true'] {
-		color: var(--evil-text);
-		opacity: 1;
-	}
-	.toggle:disabled {
-		opacity: 0.2;
-		cursor: default;
-	}
 	/* The row's hover covers the lock; the lock only brightens (Trevor: one hover). */
 	@media (hover: hover) {
-		.lock:hover,
-		.toggle:hover:not(:disabled) {
+		.lock:hover {
 			opacity: 1;
 		}
 	}

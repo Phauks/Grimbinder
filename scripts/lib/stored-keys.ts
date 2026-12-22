@@ -193,6 +193,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:draw-lock:': { home: 'device', why: "this device's draw PIN" },
 	'grim-games:draw-locked-game': { home: 'device', why: 'the game locked on this device' },
 	'grim-games:error-log:v1': { home: 'device', why: "this device's error log" },
+	'grim-games:counts-off:v1': {
+		home: 'device',
+		why: 'the anonymous counts turned off here'
+	},
 	'grim-games:games-changed:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:games-sync:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:records-before-sync': { home: 'device', why: "sync's bookkeeping" },

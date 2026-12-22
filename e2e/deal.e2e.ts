@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { pickScript, toBoard } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
 import { dealToEveryone } from './deal.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Deal (Trevor, 2026-10-26: "auto select characters and send to players"): the bag goes to the
 // seats at random, every seat whether or not its player has a phone, and a seated phone holds
@@ -51,11 +51,11 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 
 	// A phone joins, and the Storyteller seats it in seat 2.
@@ -253,7 +253,7 @@ test('characters set on the board give players with no phone a name tile to see 
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	await toBoard(page);
 	const board = new URL(page.url()).pathname;
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -316,11 +316,11 @@ test('a phone that joins is named on a seat and gets its character from Deal', a
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 
 	await page.goto(`${board}/room`);

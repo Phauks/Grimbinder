@@ -1,5 +1,5 @@
 import { dataUrlBlob } from '#lib/ui/data-url.ts';
-import { cropRect, type AvatarCrop } from '#lib/core/avatars/crop.ts';
+import { centredCrop, cropRect, type AvatarCrop } from '#lib/core/avatars/crop.ts';
 import { AVATAR_PICTURE_SIDE } from '#lib/core/sync/room-pictures.ts';
 import { pictureSize, unpackPicture, type PickedPicture } from '#lib/ui/picked-picture.ts';
 import { mediaChanged } from '#lib/ui/media-index.ts';
@@ -148,6 +148,21 @@ class AvatarPicture {
 			else writeStored(CROP_KEY, undefined);
 			mediaChanged(AVATAR_PICTURE_REF);
 			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	/** Keeps a ready-made picture (core/avatars/ready-made.ts), drawn as one from the device. */
+	async chooseDrawn(svg: string): Promise<boolean> {
+		try {
+			const drawn = new Image();
+			drawn.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+			await drawn.decode();
+			const size = { width: drawn.naturalWidth, height: drawn.naturalHeight };
+			const canvas = Object.assign(document.createElement('canvas'), size);
+			canvas.getContext('2d')?.drawImage(drawn, 0, 0);
+			return await this.choose(dataUrlBlob(canvas.toDataURL('image/png')), centredCrop(size));
 		} catch {
 			return false;
 		}
