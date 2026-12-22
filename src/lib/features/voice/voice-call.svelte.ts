@@ -51,7 +51,7 @@ import { withoutStoryteller } from './call-faces.ts';
 import { fitPictures } from './call-pictures.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
-import { camerasHere, sendFrom, sendMedia, type Senders } from './send-media.ts';
+import { camerasHere, sendFrom, sendMedia, stopCopies, type Senders } from './send-media.ts';
 
 /** What the call needs of a room socket. */
 export type VoiceSocket = Pick<RoomSocket, 'send' | 'listenForVoice'>;
@@ -595,6 +595,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#closeConnection(keep?: MediaStream): void {
 		this.#pc?.close();
 		this.#pc = undefined;
+		stopCopies(this.#senders.video);
 		if (!keep) {
 			for (const track of this.local?.getTracks() ?? []) track.stop();
 			this.local = undefined;
