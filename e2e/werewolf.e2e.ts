@@ -375,7 +375,8 @@ test('a Wolf Cub and a Lone Wolf wake together as the Werewolves', async ({ page
 	await expect(walkThrough(page)).toContainText('Seat 1');
 	await expect(walkThrough(page)).toContainText('Seat 2');
 	await page.screenshot({ path: `test-results/shared-wolves-${test.info().project.name}.png` });
+	// Their Dead reminder is in the bank and marks the player dead at once, as a Werewolf's does.
 	await putReminder(page, 'Dead', 5);
-	await expect(page.getByRole('alertdialog')).toBeVisible();
+	await expect(boardSeat(page, 5)).toHaveAttribute('aria-label', /dead/);
 	await page.screenshot({ path: `test-results/shared-kill-${test.info().project.name}.png` });
 });
