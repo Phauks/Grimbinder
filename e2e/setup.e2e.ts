@@ -1164,10 +1164,10 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
 					{ id: '_meta', name: 'Jinx Check' },
@@ -1225,9 +1225,9 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
-		await paste.getByLabel('Script JSON').fill(
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+		await paste.getByLabel('Link or JSON').fill(
 			JSON.stringify([
 				{ id: '_meta', name: 'Custom Check' },
 				{
@@ -1606,10 +1606,10 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(
 			JSON.stringify([
 				{ id: '_meta', name: 'Tiny Town' },
@@ -2204,10 +2204,10 @@ test(
 		await expect(choice(page, 'Harlot')).toHaveCount(0);
 
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(
 				JSON.stringify([
 					{ id: '_meta', name: 'No Travellers' },

@@ -31,7 +31,7 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	await deaths.getByRole('checkbox', { includeHidden: true }).check({ force: true });
 	await expect(deaths).not.toHaveAttribute('data-off');
 
-	// The checker Add mode uses lists what is missing, always in view, with where it is.
+	// The checker Import uses lists what is missing, always in view, with where it is.
 	const problems = page.getByTestId('mode-builder-problems');
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();

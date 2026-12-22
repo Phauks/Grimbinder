@@ -19,7 +19,6 @@
 	import {
 		bannedIn,
 		campaignRule,
-		JINXED_PAIRS,
 		modeCharacters,
 		NO_RESTRICTIONS,
 		STANDARD,
@@ -28,14 +27,13 @@
 		withRules,
 		combineRules,
 		type GameMode,
-		type JinxedPairs,
 		type StackedPick
 	} from '#lib/core/modes/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
+	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import PlayerCountSheet from '#lib/features/setup/PlayerCountSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -43,9 +41,11 @@
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import AddModeDialog from './AddModeDialog.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
+	import DraftSettings from './DraftSettings.svelte';
+	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
@@ -78,12 +78,12 @@
 	 * none where it plays every character. Special rules stack on any mode, Standard too.
 	 */
 	interface Props {
-		/**
-		 * New game's own Standard game: script, players and Start (Grimoire board thread), given
-		 * the special rules chosen.
-		 */
-		/** Standard's own screen, given the chosen picks and the Start game step that restates them. */
-		standard: Snippet<[readonly StackedPick[], (go: () => void) => void]>;
+		/** Standard's own screen, given the chosen picks, the Start game step that restates them and what uses an import. */
+		standard: Snippet<
+			[readonly StackedPick[], (go: () => void) => void, (added: ImportedForGame) => void]
+		>;
+		/** A game was imported, or a script for Standard's own picker: New game plays it. */
+		onimported: (added: ImportedForGame) => void;
 		/** The script Standard's own picker has chosen, for the preview. */
 		standardScript: ScriptChoice;
 		/** Standard's own player count, for the preview's Players breakdown. */
@@ -117,6 +117,7 @@
 
 	let {
 		standard,
+		onimported,
 		standardScript,
 		standardPlayers,
 		modeId = $bindable(STANDARD.id),
@@ -153,7 +154,7 @@
 	}
 
 	/**
-	 * A shared mode link (mode-share.ts) opens Add mode holding its file, checked and confirmed
+	 * A shared mode link (mode-share.ts) opens Import holding its file, checked and confirmed
 	 * like a pasted one. The hash is cleared so a refresh doesn't ask again.
 	 */
 	async function openSharedMode() {
@@ -161,8 +162,7 @@
 			const file = await modeFileFromHash(location.hash);
 			if (file === undefined) return;
 			history.replaceState(history.state, '', location.pathname);
-			addText = file;
-			adding = true;
+			importer?.open(file);
 		} catch {
 			history.replaceState(history.state, '', location.pathname);
 			toast(t('modes.share.failed'));
@@ -185,8 +185,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let adding = $state(false);
-	let addText = $state('');
+	let importer = $state<ImportBox>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -230,26 +229,23 @@
 		if (lead !== modeId) {
 			modeId = lead;
 			restrictions = NO_RESTRICTIONS;
-			roleRecycling = undefined;
-			jinxedPairs = 'allow';
-			ivoryDraft = false;
-			marionette = false;
-			oneType = undefined;
-			dealsRequired = true;
+			draftChoices = NEW_DRAFT;
 			campaignId = 'new';
 		}
 		stackedModeIds = ids.slice(1);
 	}
+	/** Uses what was imported on this screen: a mode is picked, a rule turned on. */
+	function use(added: ImportedForGame) {
+		if (added.kind === 'mode') pickModes([...modeIds.filter((id) => id !== added.id), added.id]);
+		else if (added.kind === 'rule')
+			ruleIds = [...ruleIds.filter((id) => id !== added.id), added.id];
+		else if (added.kind === 'script' && !isStandard) script = added.choice;
+		else onimported(added);
+	}
 	const pool = $derived(played.setup.pool);
 	const towns = $derived(played.setup.towns);
 	let restrictions = $state(NO_RESTRICTIONS);
-	// Role Recycling is the Storyteller's choice for a draft (Trevor, 2026-10-18); unset, the mode's own.
-	let roleRecycling = $state<boolean | undefined>();
-	let jinxedPairs = $state<JinxedPairs>('allow');
-	let ivoryDraft = $state(false);
-	let marionette = $state(false);
-	let oneType = $state<boolean | undefined>();
-	let dealsRequired = $state(true);
+	let draftChoices = $state.raw<DraftChoices>(NEW_DRAFT);
 	const draft = $derived(
 		played.setup.assignment?.kind === 'draft' ? played.setup.assignment : undefined
 	);
@@ -457,12 +453,9 @@
 				loaded: loaded[0],
 				...(draft
 					? {
-							roleRecycling: roleRecycling ?? draft.recycleUnchosen,
-							jinxedPairs,
-							ivoryDraft,
-							marionette,
-							oneTypePerOffer: oneType ?? draft.oneTypePerOffer,
-							dealsRequired
+							...draftChoices,
+							roleRecycling: draftChoices.roleRecycling ?? draft.recycleUnchosen,
+							oneTypePerOffer: draftChoices.oneTypePerOffer ?? draft.oneTypePerOffer
 						}
 					: {}),
 				create: (s) => create(s, total)
@@ -496,7 +489,7 @@
 		</ModesAndRulesCard>
 
 		{#if isStandard}
-			{@render standard(rules, startKeepingDraft)}
+			{@render standard(rules, startKeepingDraft, use)}
 		{:else}
 			<div class="settings" data-testid="mode-settings">
 				<PageSection title={t('modes.settings')} card>
@@ -528,46 +521,7 @@
 						/>
 					{/if}
 					{#if draft}
-						<SettingToggle
-							label={t('modes.roleRecycling')}
-							description={t('modes.roleRecyclingHint')}
-							checked={roleRecycling ?? draft.recycleUnchosen}
-							onChange={(on) => (roleRecycling = on)}
-						/>
-						<SettingSelect
-							label={t('modes.jinxedPairs')}
-							value={jinxedPairs}
-							defaultValue="allow"
-							options={JINXED_PAIRS.map((value) => ({
-								value,
-								label: t(`modes.jinxedPairs.${value}`)
-							}))}
-							onChange={(v) => (jinxedPairs = v)}
-						/>
-						<SettingToggle
-							label={t('modes.ivoryDraft')}
-							description={t('modes.ivoryDraftHint')}
-							checked={ivoryDraft}
-							onChange={(on) => (ivoryDraft = on)}
-						/>
-						<SettingToggle
-							label={t('modes.marionette')}
-							description={t('modes.marionetteHint')}
-							checked={marionette}
-							onChange={(on) => (marionette = on)}
-						/>
-						<SettingToggle
-							label={t('modes.oneTypePerOffer')}
-							description={t('modes.oneTypePerOfferHint')}
-							checked={oneType ?? draft.oneTypePerOffer}
-							onChange={(on) => (oneType = on)}
-						/>
-						<SettingToggle
-							label={t('modes.dealsRequired')}
-							description={t('modes.dealsRequiredHint')}
-							checked={dealsRequired}
-							onChange={(on) => (dealsRequired = on)}
-						/>
+						<DraftSettings {draft} bind:choices={draftChoices} />
 					{/if}
 					<div class="setting">
 						<Button variant="field" icon="restricted" onclick={openRestricted}>
@@ -588,6 +542,7 @@
 							label={t('modes.script')}
 							value={script}
 							onChange={(v) => (script = v)}
+							onimported={use}
 							list
 						/>
 					{:else if scriptKind === 'per-town'}
@@ -694,13 +649,17 @@
 	onChange={(ids) => (ruleIds = ids)}
 	choices={switchChoices}
 	onSwitch={(c) => (switchChoices = c)}
-	onadd={() => (adding = true)}
+	onadd={() => importer?.open()}
 />
-<AddModeDialog
-	bind:open={adding}
-	bind:text={addText}
-	onadded={(m) => pickModes([...modeIds.filter((id) => id !== m.id), m.id])}
-	onaddedrule={(r) => (ruleIds = [...ruleIds.filter((id) => id !== r.id), r.id])}
+<ImportBox
+	bind:this={importer}
+	button={false}
+	guide
+	onsaved={() => {
+		const saved = currentScript.saved;
+		if (saved) use({ kind: 'script', choice: `recent:${saved.scriptId}` });
+	}}
+	onadded={use}
 />
 <RestrictedDialog
 	bind:open={restricting}

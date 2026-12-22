@@ -1,6 +1,6 @@
 /**
  * Special rules people add themselves, as custom game modes are (custom-modes.svelte.ts): a
- * rule file pasted or uploaded in Add mode, checked with parseSpecialRule and kept on this
+ * rule file pasted or uploaded in Import, checked with parseSpecialRule and kept on this
  * device. The key carries a version; a stored rule that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';

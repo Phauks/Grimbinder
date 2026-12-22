@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { liveRoom, signedIn } from './friends.ts';
-import { chooseCollection, chooseScript, toBoard } from './new-game.ts';
+import { chooseScript, toBoard, chooseCustom } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 
@@ -126,7 +126,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await host.page.getByRole('button', { name: 'Download' }).tap();
 	await expect(host.page.getByRole('button', { name: 'In your Library' })).toBeVisible();
 	await host.page.goto('/new');
-	await chooseCollection(host.page, 'Saved');
+	await chooseCustom(host.page);
 	await chooseScript(host.page, scriptName);
 	await host.page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(host.page);

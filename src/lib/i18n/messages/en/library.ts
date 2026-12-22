@@ -105,10 +105,6 @@ export const library = {
 	'library.renameNamed': 'Rename {name}',
 	'library.deleteNamed': 'Delete {name}',
 	'library.renameTitle': 'Rename',
-	'library.addMode.failed': {
-		one: 'This mode file has a problem: {problem}',
-		other: 'This mode file has {count} problems, starting with: {problem}'
-	},
 	'library.editMode': 'Edit {name} in the Game designer',
 	'library.name': 'Name',
 	'library.deleteFolderConfirm': 'Delete folder?',

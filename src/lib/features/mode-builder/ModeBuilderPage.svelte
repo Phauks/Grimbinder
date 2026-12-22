@@ -59,7 +59,7 @@
 	 * every piece's settings (`designer-pieces.ts`), drawn from the format guide, so a part or
 	 * field added to the format shows by itself; How it plays draws the game as a flowchart, with
 	 * the output (problems, summary, JSON) beside it. The file is checked as it is edited, with
-	 * the checker Add mode uses; Save keeps it on this device, where New game and Special rules
+	 * the checker Import uses; Save keeps it on this device, where New game and Special rules
 	 * list it, and Share sends it as a link.
 	 */
 

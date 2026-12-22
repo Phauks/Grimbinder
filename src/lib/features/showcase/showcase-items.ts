@@ -249,6 +249,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/scripts' }
 			},
 			{
+				// Collections or Custom, and one Import box (2026-12-22).
+				id: 'import',
+				icon: 'uploadFile',
+				title: 'showcase.import',
+				line: 'showcase.importLine',
+				target: { page: '/new' }
+			},
+			{
 				// Version locking: each item on Latest or kept (2026-12-18).
 				id: 'updates',
 				icon: 'refresh',

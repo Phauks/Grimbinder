@@ -16,7 +16,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import AddScript from './AddScript.svelte';
+	import ImportBox from './ImportBox.svelte';
 	import { restoreScripts } from './current-script.svelte.ts';
 	import ScriptPicker from './ScriptPicker.svelte';
 	import ScriptSearchBar from './ScriptSearchBar.svelte';
@@ -28,11 +28,11 @@
 	 * Search (Trevor, 2026-10-17: "Rename scripts to search"): finding what people publish. It
 	 * opens on the Workshop's games, game modes, special rules, scripts and characters (Trevor,
 	 * 2026-12-17, layout A: a table under Kind, Game and Tags drop-downs). Kind Scripts searches
-	 * the script sites too, as Search always has, under the Sources drop-down. Add script is in
+	 * the script sites too, as Search always has, under the Sources drop-down. Import is in
 	 * the Library, where the user's own scripts live.
 	 */
 	let picker: ScriptPicker | undefined = $state();
-	let adder: AddScript | undefined = $state();
+	let adder: ImportBox | undefined = $state();
 	let term = $state('');
 	let sources = $state(storedSources());
 	let kind = $state<SearchKind>(storedSearchKind());
@@ -174,7 +174,7 @@
 		</div>
 	{/snippet}
 	<!-- Share links only: adding scripts is the Library's (Trevor, 2026-10-17). -->
-	<AddScript bind:this={adder} button={false} onsaved={() => picker?.showSaved()} />
+	<ImportBox bind:this={adder} button={false} onsaved={() => picker?.showSaved()} />
 	<ErrorBoundary area="scripts">
 		{#if scripts}
 			<ScriptPicker bind:this={picker} bind:term bind:sources />

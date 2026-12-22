@@ -79,12 +79,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * Add script lives in the Library (Trevor, 2026-10-17: what the user added); Search only
- * finds scripts. Opens the Library, then Add script's one dialog (link, JSON and file).
+ * Import lives in the Library (Trevor, 2026-10-17: what the user added); Search only
+ * finds scripts. Opens the Library, then Import's one dialog (link, JSON and file).
  */
 async function addScript(page: Page) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
 }
 
 /** Saves a script file from the Library, then opens Search, which shows the latest saved. */
@@ -116,7 +116,7 @@ test('Search finds scripts: saved ones stay in the Library, off its list', async
 	await expect(page.getByTestId('picker-status')).toHaveText('None');
 	await expect(page.getByRole('button', { name: /^Trouble Brewing/ })).toHaveCount(0);
 	// Adding scripts is the Library's (Trevor, 2026-10-17).
-	await expect(page.getByRole('button', { name: 'Add script' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
 
 	await uploadThenSearch(page, homebrew);
 	await expect(page.getByTestId('picker-status')).toHaveText('None');
@@ -190,8 +190,8 @@ async function backToList(page: Page): Promise<boolean> {
 
 test('a pasted script with a typo is checked, then saved anyway', async ({ page }) => {
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
-	await dialog.getByLabel('Script JSON').fill(JSON.stringify([...homebrew, 'fortune_teler']));
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByLabel('Link or JSON').fill(JSON.stringify([...homebrew, 'fortune_teler']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 
 	const check = page.getByRole('dialog', { name: 'Script check' });
@@ -204,9 +204,9 @@ test('a pasted script with a typo is checked, then saved anyway', async ({ page 
 
 test('hand-edited script JSON with comments and trailing commas is saved', async ({ page }) => {
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(
 			'[\n  // made by hand\n  { "id": "_meta", "name": "Hand Made", },\n  "chef", "choirboy", "baron", "imp", /* more */\n]'
 		);
@@ -397,9 +397,9 @@ test('a pasted Bloodstar link, old address or new, is read through our Worker', 
 		return route.fulfill({ json: homebrew });
 	});
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
-		.getByLabel('Link to the JSON')
+		.getByLabel('Link or JSON')
 		.fill('https://www.bloodstar.xyz/p/Trevor/Storm_Front/script.json?2715117b');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
@@ -415,9 +415,9 @@ test('a pasted Bloodstar link, old address or new, is read through our Worker', 
 test('a link the browser may not read explains how to paste instead', async ({ page }) => {
 	await page.route('https://scripts.example/blocked.json', (route) => route.abort('failed'));
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	const load = dialog.getByRole('button', { name: 'Confirm' });
-	await dialog.getByLabel('Link to the JSON').fill('https://scripts.example/blocked.json');
+	await dialog.getByLabel('Link or JSON').fill('https://scripts.example/blocked.json');
 	await expect(dialog.getByRole('button', { name: 'Open link' })).toBeDisabled();
 	const before = await load.boundingBox();
 	await load.tap();
@@ -425,21 +425,6 @@ test('a link the browser may not read explains how to paste instead', async ({ p
 	await expect(dialog.getByRole('button', { name: 'Open link' })).toBeEnabled();
 	// The error line is reserved, so the button does not move.
 	expect(await load.boundingBox()).toEqual(before);
-	// Open link sits inside the link's own field, just before its X (Trevor, 2026-10-18).
-	const field = (await dialog.getByLabel('Link to the JSON').boundingBox())!;
-	const open = (await dialog.getByRole('button', { name: 'Open link' }).boundingBox())!;
-	const clear = (await dialog.getByRole('button', { name: 'Clear' }).boundingBox())!;
-	for (const button of [open, clear]) {
-		expect(button.y + button.height / 2).toBeCloseTo(field.y + field.height / 2, 0);
-		expect(button.x + button.width).toBeLessThanOrEqual(field.x + field.width + 1);
-		expect(button.width).toBeGreaterThanOrEqual(43.5);
-	}
-	expect(open.x + open.width).toBeLessThanOrEqual(clear.x + 1);
-	// The text stops before both buttons.
-	const padding = await dialog
-		.getByLabel('Link to the JSON')
-		.evaluate((input) => parseFloat(getComputedStyle(input).paddingInlineEnd));
-	expect(field.x + field.width - padding).toBeLessThanOrEqual(open.x + 1);
 	// It opens the site in a new tab (that site is unreachable here, so only the tab is seen).
 	const popup = page.waitForEvent('popup');
 	await dialog.getByRole('button', { name: 'Open link' }).tap();
@@ -459,10 +444,9 @@ test('a saved script is shared by QR code and link, with no code to type', async
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/library');
 	// Codes are only for joining a game (Trevor, 2026-10-16).
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const add = page.getByRole('dialog', { name: 'Add script' });
-	await expect(add.getByLabel('Link to the JSON')).toBeVisible();
-	await expect(add.getByLabel('Script JSON')).toBeVisible();
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
+	await expect(add.getByLabel('Link or JSON')).toBeVisible();
 	await expect(add.getByRole('button', { name: 'Upload File', exact: true })).toBeVisible();
 	await expect(add.getByRole('button', { name: 'Code' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
@@ -781,10 +765,10 @@ test('Play starts a new game with a found script, without saving it', async ({ p
 
 	// New game opens with it chosen (Trevor, 2026-10-17: the Library stays what was saved).
 	await expect(page).toHaveURL(/\/new$/);
-	// In the Saved collection (Trevor, 2026-12-16: a collection, then a script).
+	// On the Custom side of the Script card (Trevor, 2026-12-22).
 	const collection = page.getByTestId('script-collection');
 	const field = page.getByTestId('script-choice');
-	await expect(collection).toHaveText('Saved');
+	await expect(page.getByTestId('script-import')).toBeVisible();
 	await expect(field).toHaveText('Big Town');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await toBoard(page);
@@ -809,8 +793,8 @@ test('a Script Tool link is read from the link itself, with no request', async (
 		if (r.url().includes('bloodontheclocktower.com')) requests.push(r.url());
 	});
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
-	await dialog.getByLabel('Link to the JSON').fill(scriptToolLink(teensy));
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByLabel('Link or JSON').fill(scriptToolLink(teensy));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(detailsName(page)).toHaveText('Little Hamlet');
 	expect(requests).toEqual([]);
@@ -827,8 +811,8 @@ test('a Script Tool share link, encoded twice as the official site writes them, 
 	const payload = gzipSync(Buffer.from(JSON.stringify(homebrew))).toString('base64');
 	const link = `https://script.bloodontheclocktower.com/?script=${encodeURIComponent(encodeURIComponent(payload))}`;
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
-	await dialog.getByLabel('Link to the JSON').fill(link);
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	await dialog.getByLabel('Link or JSON').fill(link);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(detailsName(page)).toHaveText('Storm Front');
 	// The homebrew character comes through as in pasted JSON.
@@ -1279,26 +1263,19 @@ test('the results table headers never overlap, even on a phone', async ({ page }
 	await noSidewaysScroll(page);
 });
 
-test('Add script is one dialog: the link and the JSON take turns, and the layout never moves', async ({
-	page
-}) => {
+test('Import is one box for a link or JSON, and the layout never moves', async ({ page }) => {
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
-	const link = dialog.getByLabel('Link to the JSON');
-	const json = dialog.getByLabel('Script JSON');
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
+	const box = dialog.getByLabel('Link or JSON');
 	const confirm = dialog.getByRole('button', { name: 'Confirm' });
 	await expect(confirm).toBeDisabled();
 	// Measured once the app's font has loaded: Confirm measured in the fallback font is
 	// narrower (CI, run 40601200983: 123.9 wide before, 140.3 after).
 	await page.evaluate(() => document.fonts.ready);
 	const before = await confirm.boundingBox();
-	// Filling one disables the other, so it is always clear which one Confirm adds.
-	await link.fill('https://scripts.example/a.json');
-	await expect(json).toBeDisabled();
+	await box.fill('https://scripts.example/a.json');
 	await expect(confirm).toBeEnabled();
-	await link.fill('');
-	await json.fill(JSON.stringify(homebrew));
-	await expect(link).toBeDisabled();
+	await box.fill(JSON.stringify(homebrew));
 	expect(await confirm.boundingBox()).toEqual(before);
 	await confirm.tap();
 	await expect(dialog).toBeHidden();
@@ -1306,11 +1283,9 @@ test('Add script is one dialog: the link and the JSON take turns, and the layout
 	await noSidewaysScroll(page);
 });
 
-test('Upload File in the Add script dialog adds the chosen file straight away', async ({
-	page
-}) => {
+test('Upload File in the Import dialog adds the chosen file straight away', async ({ page }) => {
 	await addScript(page);
-	const dialog = page.getByRole('dialog', { name: 'Add script' });
+	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	const chooser = page.waitForEvent('filechooser');
 	await dialog.getByRole('button', { name: 'Upload File', exact: true }).tap();
 	await (

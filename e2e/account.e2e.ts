@@ -160,9 +160,9 @@ test(
 	{ tag: '@data-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
-		await paste.getByLabel('Script JSON').fill(JSON.stringify(homebrew));
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+		await paste.getByLabel('Link or JSON').fill(JSON.stringify(homebrew));
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
 
@@ -181,10 +181,10 @@ test(
 
 		// Adding a script while signed in saves it straight away.
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const again = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const again = page.getByRole('dialog', { name: 'Import', exact: true });
 		await again
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(JSON.stringify([{ id: '_meta', name: 'Second Wind' }, ...homebrew.slice(1)]));
 		const saving = page.waitForResponse(
 			(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
@@ -199,10 +199,10 @@ test(
 /** Adds a pasted script in the Library. */
 async function addScript(page: Page, name: string) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name }, ...homebrew.slice(1)]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
