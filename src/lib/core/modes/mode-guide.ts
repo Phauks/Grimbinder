@@ -37,7 +37,7 @@ export const GUIDE_TOP: GuideField[] = [
 		name: 'revision',
 		type: 'whole number',
 		required: false,
-		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is.`
+		about: `The revision of this guide the file was written for (now ${GAME_MODE_REVISION}). A file from revision ${KEPT_FROM_REVISION} on is upgraded as it is read; an older one is read as it is. It goes up only when older files must be converted, so a new optional field doesn’t change it.`
 	},
 	{
 		name: 'id',

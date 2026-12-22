@@ -94,7 +94,7 @@ export const modes = {
 	'modes.guide.open': 'How to write a mode file',
 	'modes.guide.title': 'Writing a mode file',
 	'modes.guide.version':
-		'Format {format}, revision {revision}. The revision goes up with every change while the format is developed; a numbered version replaces it at launch.',
+		'Format {format}, revision {revision}. The revision goes up only when older files must be converted, and the app converts them as it reads them.',
 	'modes.guide.example': 'The smallest file',
 	'modes.guide.top': 'The file',
 	'modes.guide.parts': 'Setup',
