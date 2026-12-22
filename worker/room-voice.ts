@@ -415,7 +415,10 @@ export async function retryVoiceCleanup(
 ): Promise<void> {
 	const sfu = sfuOf(host.env);
 	if (!sfu) {
-		await noteCleanupRetry(host.ctx, true);
+		const streams =
+			(await host.ctx.storage.get<Record<string, { adapterId: string }>>('voice-transcribe-streams')) ??
+			{};
+		await noteCleanupRetry(host.ctx, Object.keys(streams).length > 0);
 		return;
 	}
 	await streamsFor(host, sfu, room, off);
