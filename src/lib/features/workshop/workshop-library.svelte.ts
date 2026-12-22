@@ -42,7 +42,9 @@ import {
 	recentScripts,
 	restoreScripts
 } from '#lib/features/scripts/current-script.svelte.ts';
+import type { BundleFile } from '#lib/core/workshop/bundle-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { bundles } from './bundles.svelte.ts';
 import { downloads, type Downloaded } from './workshop-downloads.svelte.ts';
 
 // A downloaded script is there while the saved scripts hold it, so they are read from storage
@@ -207,6 +209,11 @@ const LIBRARY_KINDS: Readonly<Record<WorkshopKind, LibraryKind>> = {
 		has: (ref) => characterCollections.get(ref) !== undefined,
 		save: (file, { previous }) => saveCollection(file, previous)
 	},
+	bundle: {
+		has: (ref) => bundles.get(ref) !== undefined,
+		// Kept by its item, apart from the user's own; what it holds downloads as its needs.
+		save: (file, { download }) => bundles.subscribe(download.id, file as BundleFile)
+	},
 	'art-pack': {
 		has: (ref) => characterArt.pack(ref) !== undefined,
 		save: (file) => saveArt(file),
@@ -328,6 +335,14 @@ export function isKept(id: string): boolean {
 export function setKept(id: string, kept: boolean): void {
 	const entry = downloads.get(id);
 	if (entry) downloads.set(id, { ...entry, kept: kept || undefined });
+}
+
+/** Stops a collection's updates; what it brought stays in the Library (Trevor, 2026-12-18). */
+export function unsubscribe(id: string): void {
+	const entry = downloads.get(id);
+	if (entry?.kind !== 'bundle') return;
+	bundles.remove(entry.ref);
+	downloads.delete(id);
 }
 
 /** Why a downloaded file couldn't be added. */

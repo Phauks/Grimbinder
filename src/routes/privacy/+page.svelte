@@ -335,9 +335,10 @@
 			</li>
 			<li>
 				A scheduled game keeps what the person who posted it wrote (its name, description, place,
-				date and time, seats and games), who posted it, who hosts it, who is going, and when each of
-				them last had its page open. Anyone with its link can see the game and the usernames and
-				profile icons of the people going, so don't write a home address in one you share widely. It
+				date and time, their time zone, seats and games), who posted it, who hosts it, who is going,
+				and when each of them last had its page open. Anyone with its link can see the game and the
+				usernames and profile icons of the people going, so don't write a home address in one you
+				share widely. An app you paste the link into can show its name, games, seats and start. It
 				also shows in the groups the poster picks, and to anyone if they make it public.
 			</li>
 			<li>

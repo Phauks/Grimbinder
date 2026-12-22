@@ -185,7 +185,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await phone.getByRole('button', { name: 'Share script' }).tap();
 	const passOn = phone.getByRole('dialog', { name: 'Share', exact: true });
 	await expect(passOn.getByTestId('share-code')).toHaveText(`${code.slice(0, 3)} ${code.slice(3)}`);
-	await expect(passOn.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(passOn.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await phone.keyboard.press('Escape');
 	await expect(passOn).toBeHidden();
 
@@ -1294,8 +1294,8 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	const code = (await page.getByTestId('share-code').textContent())!.replace(/\D/g, '');
 	expect(code).toMatch(/^\d{6}$/);
 	const spaced = `${code.slice(0, 3)} ${code.slice(3)}`;
-	// The room's one link (Trevor, 2026-10-26): Join game, its code in the hash.
-	const link = new RegExp(`/join#${code}$`);
+	// The room's one link (Trevor, 2026-10-26): Join game, with its code.
+	const link = new RegExp(`/join/${code}#pick$`);
 	// The game's script logo sits in the middle of the join QR (Trevor, 2026-10-19).
 	const qr = page.getByRole('img', { name: 'QR code to join the room' });
 	await expect(qr.getByTestId('script-logo')).toHaveAttribute('data-logo', '/data/logos/tb.webp');
@@ -1318,6 +1318,7 @@ test('Share and Copy link carry the room code as well as the link', async ({ pag
 	// It opens Join game with the code filled in, so whoever opens it picks how to join.
 	const opened = await context.newPage();
 	await opened.goto(shared.url!);
+	await expect(opened).toHaveURL(new RegExp(`/join#${code}$`));
 	await expect(opened.getByTestId('room-preview')).toContainText('Trouble Brewing');
 	await expect(opened.getByRole('button', { name: 'Join as player' })).toBeEnabled();
 	await expect(opened.getByTestId('join-status')).toHaveCount(0);

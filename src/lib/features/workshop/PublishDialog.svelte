@@ -44,11 +44,23 @@
 		about?: string;
 		/** The game it is for; left out for a game. */
 		game?: string;
+		/** The Workshop items it needs, which download with it. */
+		needs?: string[];
 		/** Its own tests file (M100), published with it. */
 		tests?: unknown;
 	}
 
-	let { open = $bindable(), kind, itemKey, file, name, about = '', game, tests }: Props = $props();
+	let {
+		open = $bindable(),
+		kind,
+		itemKey,
+		file,
+		name,
+		about = '',
+		game,
+		needs = [],
+		tests
+	}: Props = $props();
 
 	let title = $state('');
 	let description = $state('');
@@ -125,7 +137,7 @@
 				tags,
 				notes: notes.trim(),
 				listed,
-				needs: [],
+				needs,
 				file: signedFile(file),
 				...(checked?.state === 'sent' ? { tests: checked.tests } : {})
 			});

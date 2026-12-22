@@ -68,7 +68,7 @@ import { loadRoomState, newStoredRoom } from '../src/lib/core/sync/room-state.ts
 import { dropAvatarPicture } from './room-image-store.ts';
 import { roomFile, roomScriptFile } from './room-files.ts';
 import { offeredMessage } from './room-pack-store.ts';
-import { previewResponse } from './room-preview.ts';
+import { linkGame, previewResponse } from './room-preview.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import {
 	finishOnLeaving,
@@ -211,6 +211,11 @@ export class Room extends DurableObject<RoomEnv> {
 		}
 		await this.touch();
 		return true;
+	}
+
+	/** The game its link's preview names (link-preview.ts); undefined with no room open. */
+	async linkGame() {
+		return linkGame(this.ctx.storage, await this.load());
 	}
 
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
