@@ -123,7 +123,7 @@ import {
 	type TransferRoom
 } from './room-transfer.ts';
 import * as voice from './room-voice.ts';
-import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { noteOrigin, scheduleRoomAlarm, type TranscribeRoomEnv } from './room-transcribe.ts';
 import * as listing from './room-listing.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -165,13 +165,25 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** Pushes the expiry back; called on every connection and message. */
 	private async touch(): Promise<void> {
-		await this.ctx.storage.setAlarm(Date.now() + ROOM_IDLE_MS);
+		await this.ctx.storage.put('room-idle-at', Date.now() + ROOM_IDLE_MS);
+		await scheduleRoomAlarm(this.ctx);
 	}
 
 	async alarm(): Promise<void> {
-		this.broadcastClosed('Room expired');
-		// Its game stopped being played when the room last heard from anyone.
-		await this.forget('expired', Date.now() - ROOM_IDLE_MS);
+		const now = Date.now();
+		const idleAt = (await this.ctx.storage.get<number>('room-idle-at')) ?? now;
+		if (idleAt <= now) {
+			this.broadcastClosed('Room expired');
+			// Its game stopped being played when the room last heard from anyone.
+			await this.forget('expired', idleAt - ROOM_IDLE_MS);
+			return;
+		}
+		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+		if (retryAt !== undefined && retryAt <= now) {
+			const room = await this.load();
+			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room);
+		}
+		await scheduleRoomAlarm(this.ctx);
 	}
 
 	/**
@@ -224,8 +236,8 @@ export class Room extends DurableObject<RoomEnv> {
 		const room = await this.load();
 		if (!room) return undefined;
 		const script = await this.ctx.storage.get<ScriptView>('script');
-		const expires = await this.ctx.storage.getAlarm();
-		const active = expires === null ? Date.now() : expires - ROOM_IDLE_MS;
+		const idleAt = await this.ctx.storage.get<number>('room-idle-at');
+		const active = idleAt === undefined ? Date.now() : idleAt - ROOM_IDLE_MS;
 		return liveGame(code, room, script?.script, {
 			phones: presentMembers(this.ctx).size,
 			storyteller: hostConnected(this.ctx),
