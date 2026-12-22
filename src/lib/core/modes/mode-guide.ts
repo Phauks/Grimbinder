@@ -141,7 +141,7 @@ export const GUIDE_TOP: GuideField[] = [
 		type: 'object',
 		required: false,
 		about:
-			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
+			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. One that sets election is a game of elections, with parts of its own (A game of elections, at the end). In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
 	},
 	{
 		name: 'group',
