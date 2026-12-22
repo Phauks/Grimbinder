@@ -300,15 +300,15 @@ export function fieldLabel(key: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Choices that read the same wherever they are offered: the game's own names. */
+/** Choices the game names itself, the same wherever they are offered (`saidSpec` fills them). */
 const CHOICE_NAMES: Readonly<Record<string, string>> = {
-	townsfolk: 'Townsfolk',
-	outsider: 'Outsider',
-	minion: 'Minion',
-	demon: 'Demon',
-	traveller: 'Traveller',
-	fabled: 'Fabled',
-	loric: 'Loric',
+	townsfolk: '{townsfolk_one}',
+	outsider: '{outsider_one}',
+	minion: '{minion_one}',
+	demon: '{demon_one}',
+	traveller: '{traveller_one}',
+	fabled: '{fabled_one}',
+	loric: '{loric_one}',
 	good: 'Good',
 	evil: 'Evil'
 };
@@ -319,6 +319,39 @@ const CHOICE_NAMES: Readonly<Record<string, string>> = {
  */
 export function optionLabel(value: string, names?: Readonly<Record<string, string>>): string {
 	return names?.[value] ?? CHOICE_NAMES[value] ?? value.replace(/-/g, ' ');
+}
+
+/** The choices of `values` the game names, unless the setting has its own words for them. */
+function gameNames(values: readonly string[], names: FieldSpec['names']) {
+	const game = values.filter((v) => names?.[v] === undefined && CHOICE_NAMES[v] !== undefined);
+	return { ...names, ...Object.fromEntries(game.map((v) => [v, CHOICE_NAMES[v]!])) };
+}
+
+/** `spec` with every name and help line under it passed through `say` (`type-text.ts`). */
+export function saidSpec<S extends FieldSpec>(spec: S, say: (text: string) => string): S {
+	const done = new Map<FieldSpec, FieldSpec>();
+	const walk = (at: FieldSpec): FieldSpec => {
+		const seen = done.get(at);
+		if (seen) return seen;
+		const names =
+			at.kind === 'enum' || at.kind === 'enums' ? gameNames(at.values, at.names) : at.names;
+		const next = {
+			...at,
+			...(at.about !== undefined ? { about: say(at.about) } : {}),
+			...(at.label !== undefined ? { label: say(at.label) } : {}),
+			...(names && Object.keys(names).length
+				? { names: Object.fromEntries(Object.entries(names).map(([k, v]) => [k, say(v)])) }
+				: {})
+		} as { -readonly [K in keyof FieldSpec]: FieldSpec[K] } & Record<string, unknown>;
+		// Set before going down: a spec may hold itself (a jinx condition's `not`).
+		done.set(at, next as FieldSpec);
+		if (at.kind === 'object') next.fields = at.fields.map((f) => ({ ...f, spec: walk(f.spec) }));
+		else if (at.kind === 'variants')
+			next.variants = at.variants.map((v) => ({ ...v, label: say(v.label), spec: walk(v.spec) }));
+		else if ('of' in at) next.of = walk(at.of);
+		return next as FieldSpec;
+	};
+	return walk(spec) as S;
 }
 
 /** The value a new, empty setting of `spec` starts with. */

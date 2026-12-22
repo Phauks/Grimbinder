@@ -4,7 +4,7 @@
 	import type { Alignment, Character, CharacterType, ReminderLabel } from '#lib/core/data/index.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import { gameTypeTone } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameTypeTone, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 
 	interface Props {
 		/** The token's text; leave out for "a reminder" when it is not known which. */
@@ -55,7 +55,7 @@
 	class="reminder"
 	data-type={variant === 'info' ? undefined : type}
 	data-tone={variant === 'info' || !type ? undefined : gameTypeTone(type)}
-	data-alignment={variant === 'info' ? undefined : alignment}
+	data-alignment={variant === 'info' ? undefined : (gameTeamTone(alignment) ?? alignment)}
 	data-variant={variant}
 	data-testid="reminder-token"
 	data-done={done || undefined}
@@ -147,6 +147,9 @@
 	.reminder[data-tone='evil'] {
 		--rim: var(--evil);
 	}
+	.reminder[data-tone^='team-'] {
+		--rim: var(--team);
+	}
 	/*
 	 * A Traveller's reminder, its player's alignment unknown: half good blue, half evil red,
 	 * like a Traveller's token (Trevor, 2026-10-18). The face is laid over the split, inset
@@ -173,6 +176,9 @@
 	}
 	.reminder[data-alignment='evil'] {
 		--rim: var(--evil);
+	}
+	.reminder[data-alignment^='team-'] {
+		--rim: var(--team);
 	}
 	/* Info tokens belong to no character: no mark, dashed rim. */
 	.reminder[data-variant='info'] {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
 	becomeStoryteller,
@@ -6,7 +7,7 @@ import {
 	lobbyHostMessage,
 	mayBecomeStoryteller
 } from './room-lobby.ts';
-import { partyHostMessage } from './room-party.ts';
+import { openParty, partyHostMessage } from './room-party.ts';
 import { leaveRoom, removeMember } from './room-removed.ts';
 import {
 	gameOver,
@@ -72,6 +73,13 @@ describe('the room before a game', () => {
 		state = lobbyHostMessage(gameOver(state, 'g1'), { type: 'lobby', place: 'online' });
 		expect(state.lobby?.open).toBe(true);
 		expect(publish(state, 'g1', table('a')).lobby?.open).toBe(true);
+	});
+
+	it('closes when a game played from its own file opens', () => {
+		const file = { ...structuredClone(avalon), id: 'my-quests', name: 'My quests' };
+		const state = openParty(lobby(), undefined, file);
+		expect(state.party?.kind).toBe('my-quests');
+		expect(state.lobby?.open).toBeUndefined();
 	});
 
 	it('closes when a party game opens its own', () => {

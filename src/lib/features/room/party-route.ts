@@ -5,15 +5,19 @@
  * reaches the server.
  */
 import { resolve } from '$app/paths';
+import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import type { PlayerView } from '#lib/core/sync/room.ts';
-import { tableGame } from '#lib/features/modes/table-games.ts';
+import { electionPage, tableGame } from '#lib/features/modes/table-games.ts';
 
-/** A party game's own screen; none for a kind this build doesn't play. */
-export const partyPage = (kind: string): string | undefined => tableGame(kind)?.screen();
-
-/** The screen for a party of `kind` in room `code`; none for a kind this build doesn't play. */
-export function partyHref(kind: string, code: string): string | undefined {
-	const page = partyPage(kind);
+/**
+ * The screen for `party` in room `code`; none for a kind this build doesn't play. A game the
+ * room plays from its own file needs no copy on this phone.
+ */
+export function partyHref(
+	party: Pick<PartyPlayerView, 'kind' | 'file'>,
+	code: string
+): string | undefined {
+	const page = party.file ? electionPage(party.kind) : tableGame(party.kind)?.screen();
 	return page && `${page}#${code}`;
 }
 
@@ -25,7 +29,7 @@ export const roomHref = (code: string): string => `${resolve('/room')}#${code}`;
  * keeps its end (the grimoire, the feedback) while the others gather in the Room again.
  */
 export function roomPlace(view: PlayerView, code: string): string {
-	const party = view.party && partyHref(view.party.kind, code);
+	const party = view.party && partyHref(view.party, code);
 	if (party) return party;
 	if (view.lobby?.open && !(view.ended && view.me.seatId)) return roomHref(code);
 	return resolve('/join/[code]', { code });

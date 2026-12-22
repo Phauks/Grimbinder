@@ -24,8 +24,8 @@ function werewolfGame() {
 describe('the night read aloud', () => {
 	it('Werewolf is a game the app can run on its own; Blood on the Clocktower is not', () => {
 		const s = werewolfGame();
-		expect(rulesetOf(s.game.script).night.narrated).toBe(true);
-		expect(rulesetOf(undefined).night.narrated).toBeUndefined();
+		expect(rulesetOf(s.game.script).host.by).toBe('either');
+		expect(rulesetOf(undefined).host.by).toBe('person');
 	});
 
 	it('closes every eye, wakes the Werewolves then the Seer, and opens every eye', () => {

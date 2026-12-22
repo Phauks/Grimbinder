@@ -6,7 +6,7 @@
  * threshold uses only the living. Rules that change this for the whole table (the Voudon) are
  * in `voting-table.ts`.
  */
-import type { CharacterId } from '#lib/core/data/types.ts';
+import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -219,11 +219,11 @@ export function deadVote(game: Game): boolean {
 }
 
 /** A day count the Storyteller can open to see how it was worked out (Trevor, 2026-10-19). */
-export type DayCount = 'alive' | 'good' | 'evil' | 'ghostVotes';
+export type DayCount = 'alive' | 'ghostVotes' | `team:${Alignment}`;
 
 /**
  * The seats behind a day count, in seat order: every seat for `alive` (dead ones included,
- * so "7/8" shows who is missing), the living on a team for `good` and `evil`, and everyone
+ * so "7/8" shows who is missing), the living on a team for `team:<id>`, and everyone
  * who registers as dead for `ghostVotes` (spent votes included). Each count above is the
  * sum of what `counts` gives these seats.
  */
@@ -231,7 +231,7 @@ export function seatsBehind(game: Game, count: DayCount, characters: CharacterLo
 	return game.seating.filter((s) => {
 		if (count === 'alive') return true;
 		if (count === 'ghostVotes') return registersAsDead(game, s, characters);
-		return !game.seats[s].dead && alignmentOf(game, s) === count;
+		return !game.seats[s].dead && `team:${alignmentOf(game, s)}` === count;
 	});
 }
 

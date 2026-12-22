@@ -100,7 +100,7 @@ export const dayUse = partWords(
 		answer: {
 			label: 'Its player learns',
 			names: {
-				'demon-if-marked': 'The Demon, if that player is marked'
+				'demon-if-marked': 'The {demon_one}, if that player is marked'
 			}
 		},
 		anyone: {

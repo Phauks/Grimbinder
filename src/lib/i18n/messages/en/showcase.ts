@@ -26,8 +26,8 @@ export const showcase = {
 	'showcase.phoneVotes': 'Votes from phones',
 	'showcase.phoneVotesLine':
 		'Players raise a hand on their own phone, and the count goes round the table.',
-	'showcase.bluffs': 'Demon bluffs',
-	'showcase.bluffsLine': 'The characters shown to the Demon.',
+	'showcase.bluffs': '{demon_one} bluffs',
+	'showcase.bluffsLine': 'The characters shown to the {demon_one}.',
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
@@ -147,6 +147,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+	'showcase.gameContents': 'A game’s own characters',
+	'showcase.gameContentsLine':
+		'Give your game its characters, scripts and info tokens, from any game, your Library or a file.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

@@ -49,7 +49,7 @@ export const setup = {
 	'setup.countInfo.chosen': 'Chosen',
 	'setup.lockFor': 'Lock {name}',
 	'setup.bluffsFull': '{count} bluffs chosen',
-	'setup.check.bluffInPlay': '{name} is a Demon bluff and is also chosen to be in play.',
+	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and is also chosen to be in play.',
 	'setup.locked': 'Locked',
 	'setup.lockedHelp': 'Unlock this character to take it out.',
 	'setup.clearSelection': 'Clear selection',
@@ -78,12 +78,12 @@ export const setup = {
 	'setup.errors.back': 'Go back',
 	'setup.errors.anyway': 'Build anyway',
 	'setup.errors.travellers': {
-		one: '{count} Traveller chosen; expected {expected} for {players} players.',
-		other: '{count} Travellers chosen; expected {expected} for {players} players.'
+		one: '{count} {traveller_one} chosen; expected {expected} for {players} players.',
+		other: '{count} {traveller_many} chosen; expected {expected} for {players} players.'
 	},
 	'setup.errors.travellersInBag': {
-		one: '{count} Traveller chosen; a special rule allows up to {max} in the bag.',
-		other: '{count} Travellers chosen; a special rule allows up to {max} in the bag.'
+		one: '{count} {traveller_one} chosen; a special rule allows up to {max} in the bag.',
+		other: '{count} {traveller_many} chosen; a special rule allows up to {max} in the bag.'
 	},
 	'setup.replace.title': 'Replace the bag?',
 	'setup.leave.title': 'Leave the draw?',
@@ -118,11 +118,11 @@ export const setup = {
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
 	'setup.addOfType': 'Add a {type}',
-	'setup.bluff': 'Demon bluff',
+	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
 	'setup.notInBagLong': 'In play, but its token is not put in the bag.',
 	'setup.bluffShort': 'Bluff',
-	'setup.bluffInPlay': 'Demon bluff, in play',
+	'setup.bluffInPlay': '{demon_one} bluff, in play',
 	'setup.characterInfo': 'About the {name}',
 	'setup.check.unchecked': 'Custom characters not checked yet:',
 	'setup.check.ownCharacters': 'Custom characters',

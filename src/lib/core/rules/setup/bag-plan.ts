@@ -18,6 +18,7 @@
  *   the grimoire (https://wiki.bloodontheclocktower.com/Hermit, second example).
  * - Fabled and Loric are rule characters and never go in the bag.
  */
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type {
 	Character,
@@ -481,7 +482,12 @@ export function selectionProblems(input: SelectionCheckInput): string[] {
 			.filter((i) => i.code === 'no-stand-in' || i.code === 'unknown-character')
 			.map((i) => i.message),
 		...(travellers < analysis.travellers
-			? [`${analysis.travellers} Travellers needed; ${travellers} chosen.`]
+			? [
+					inTypeWords(
+						`${analysis.travellers} {traveller_many} needed; ${travellers} chosen.`,
+						ruleset
+					)
+				]
 			: []),
 		...jinxSetupWarnings(input.jinxes ?? [], ids, (id) => input.lookup(id)?.name ?? id).map(
 			(w) => w.message

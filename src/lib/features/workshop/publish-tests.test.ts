@@ -1,0 +1,32 @@
+/** Publish runs a game's own tests on the file it is about to send (M100), whichever way it plays. */
+import { describe, expect, it } from 'vitest';
+import tests from '#lib/core/data/ruleset/avalon.tests.json' with { type: 'json' };
+import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
+import { testsToPublish } from './publish-tests.ts';
+
+describe('the tests a game of elections is published with', () => {
+	it('run on the file being published, and count the ones that pass', async () => {
+		const file = electionFileValue();
+		const total = tests.tests.length;
+		expect(await testsToPublish(file, tests)).toEqual({
+			state: 'sent',
+			tests,
+			passing: total,
+			total
+		});
+		const changed = {
+			...file,
+			game: { ...file.game, election: { ...file.game.election, failLimit: 4 } }
+		};
+		expect(await testsToPublish(changed, tests)).toMatchObject({ passing: total - 1, total });
+	});
+
+	it('are left out, saying why, when they can’t be read', async () => {
+		const bad = { script: 'tb', tests: [{ name: 'x', steps: [{ dies: 0 }] }] };
+		expect(await testsToPublish(electionFileValue(), bad)).toEqual({
+			state: 'left-out',
+			problem: 'script: this game plays without a script'
+		});
+		expect(await testsToPublish(electionFileValue(), undefined)).toEqual({ state: 'none' });
+	});
+});

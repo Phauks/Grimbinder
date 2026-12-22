@@ -270,6 +270,46 @@ select:focus-visible {
 }
 
 /*
+	A team in one of the colours a game's file may pick beside the good blue and evil red
+	(Trevor, 2026-12-22): anything carrying the team's tone (`teamTone`) reads `--team`,
+	`--on-team` and `--team-text` from here, and the pale and deep shades a player's name takes in
+	a badge. An alignment on a token wins over its type's own colour, so the others weigh nothing.
+*/
+:where([data-tone='team-purple'], [data-type-band='team-purple']),
+[data-team='team-purple'],
+[data-alignment='team-purple'] {
+	--team: var(--team-purple);
+	--on-team: var(--on-team-purple);
+	--team-text: var(--team-purple-text);
+}
+:where([data-tone='team-amber'], [data-type-band='team-amber']),
+[data-team='team-amber'],
+[data-alignment='team-amber'] {
+	--team: var(--team-amber);
+	--on-team: var(--on-team-amber);
+	--team-text: var(--team-amber-text);
+}
+:where([data-tone='team-green'], [data-type-band='team-green']),
+[data-team='team-green'],
+[data-alignment='team-green'] {
+	--team: var(--team-green);
+	--on-team: var(--on-team-green);
+	--team-text: var(--team-green-text);
+}
+:where([data-tone='team-teal'], [data-type-band='team-teal']),
+[data-team='team-teal'],
+[data-alignment='team-teal'] {
+	--team: var(--team-teal);
+	--on-team: var(--on-team-teal);
+	--team-text: var(--team-teal-text);
+}
+[data-type-band^='team-'] {
+	--type-ink: var(--team);
+	--type-band: var(--team);
+	--on-type-band: var(--on-team);
+}
+
+/*
 	A character type's band (Trevor, 2026-10-31, picked "B · Band"): every type heading
 	(Collapsible's `tone`, the printed script's headings) and Character selection's counts boxes
 	fill with their tokens' colour, the same fills as a CharacterBadge, with its text colour on
