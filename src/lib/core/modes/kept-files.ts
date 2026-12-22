@@ -92,23 +92,26 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
 	// read unchanged.
 	35: (file) => file,
-	// 37 let a game hold characters, scripts and info tokens (M136): older files read unchanged.
+	// 37 added the `extraExecutions` part, `execution.insteadOf` "anyone" and `becomes.into`
+	// "carrier-character": older files read unchanged.
 	36: (file) => file,
-	// 38 added a team's optional `colour`: files read unchanged.
+	// 38 let a game hold characters, scripts and info tokens (M136): older files read unchanged.
 	37: (file) => file,
-	// 39 let a game's rounds be a day alone, with no night: files read unchanged.
+	// 39 added a team's optional `colour`: files read unchanged.
 	38: (file) => file,
-	// 40 let each game say who can run it (`host`), in place of the night's `narrated`.
-	39: (file) =>
+	// 40 let a game's rounds be a day alone, with no night: files read unchanged.
+	39: (file) => file,
+	// 41 let each game say who can run it (`host`), in place of the night's `narrated`.
+	40: (file) =>
 		isObject(file.game) && isObject(file.game.night) && 'narrated' in file.game.night
-			? { ...file, game: hostBefore40(file.game, file.game.night) }
+			? { ...file, game: hostBefore41(file.game, file.game.night) }
 			: file,
-	// 41 let a whole game be one of elections (`election`): files read unchanged.
-	40: (file) => file
+	// 42 let a whole game be one of elections (`election`): files read unchanged.
+	41: (file) => file
 };
 
-/** Revision 39's `night.narrated` as revision 40's `host`: true is either, false a person. */
-function hostBefore40(
+/** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */
+function hostBefore41(
 	game: Record<string, unknown>,
 	{ narrated, ...night }: Record<string, unknown>
 ): Record<string, unknown> {
