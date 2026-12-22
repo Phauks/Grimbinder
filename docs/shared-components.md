@@ -258,6 +258,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - Saving a file to the device: `ui/download.ts` (`downloadJson`, `downloadFile`, `fileNameFor`) (enforced by review)
 - Pixel sizes: `var(--u)` and tokens (enforced by `npm run lint:px`)
 - No em dash `—` or pipe `|` in text people see; say it in words (Trevor, 2026-10-31; the middle dot and hyphens are fine; enforced by `npm run lint:separators`; a symbol that must stay says why in a `sep-ok:` comment on the same line)
+- Text written straight on the board with no band behind it (the corner's game info, the fair play line): mark it `data-on-board`, so over a background picture it takes the `--picture-*` inks and stays readable in a light theme too (`ui/tokens/components.css`; tested in `themes.test.ts`)
 - Colours: theme tokens; no hex, colour functions or named colours (`white`) outside the themes; mixes, washes and fixed looks (print paper, ghost vote) are tokens in `ui/tokens/components.css`; a sheet's colours come from the sheet scope there (enforced by `npm run lint:colors`)
 
 ¹ Account settings (`features/account/AccountSettings.svelte`) is exempt from `grim/delete-button` (Trevor, 2026-10-18): Sign out is a text button, and Delete account a labelled red button.

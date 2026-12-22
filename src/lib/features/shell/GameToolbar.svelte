@@ -49,7 +49,7 @@
 	   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>
 	   inside the toolbar, and its Player view's seats and buttons took this backing too (Trevor,
 	   2026-10-31: dark boxes over every seat). */
-	:global(.grimoire:has(> .backdrop))
+	:global(.grimoire:has(> [data-board-picture]))
 		.toolbar
 		:global(
 			button:not([data-variant='accent']):not([data-variant='danger']):not(

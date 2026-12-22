@@ -63,6 +63,7 @@
 		categoryOptions,
 		gameOfChoice,
 		gameOptions,
+		needsNoStoryteller,
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
@@ -507,9 +508,12 @@
 			>
 				{#snippet item(option)}
 					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-testid={option.value === game ? 'new-game-game' : undefined}
+					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
 						>{option.label}</span
 					>
+					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
+							>{t('modes.game.noStoryteller')}</span
+						>{/if}
 				{/snippet}
 			</ChoiceGroup>
 		</div>
@@ -680,6 +684,11 @@
 </section>
 
 <style>
+	.no-storyteller {
+		margin-inline-start: var(--space-1);
+		color: var(--on-surface-muted);
+		font-size: 0.85rem;
+	}
 	/* Category and Game side by side, one above the other where both would be cut short
 	   (Trevor, 2026-12-18). */
 	.game-pick {
