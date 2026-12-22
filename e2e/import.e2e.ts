@@ -27,6 +27,23 @@ const rule = {
 	setup: { text: ['On day 3, everyone must nominate.'] }
 };
 
+/** A game of one's own, made from Blood on the Clocktower's parts. */
+function tumbleweed() {
+	const header = ['id', 'name', 'version', 'source', 'about', 'categories'];
+	return {
+		kind: 'game',
+		format: 2,
+		id: 'tumbleweed',
+		name: 'Tumbleweed',
+		version: 1,
+		sources: [],
+		setup: {},
+		game: Object.fromEntries(
+			Object.entries(ruleset('botc')).filter(([key]) => !header.includes(key))
+		)
+	};
+}
+
 const list = (page: Page) => page.getByTestId('script-list');
 const field = (page: Page) => page.getByTestId('script-import');
 const box = (page: Page) => page.getByRole('dialog', { name: 'Import', exact: true });
@@ -138,23 +155,18 @@ test('a rule pasted in Custom is turned on, and the script stays', async ({ page
 	await expect(list(page)).toContainText('None');
 });
 
+test('a game imported in the Library opens in the Game designer', async ({ page }) => {
+	await page.goto('/library');
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await box(page).getByTestId('import-text').fill(JSON.stringify(tumbleweed()));
+	await box(page).getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page).toHaveURL(/\/build-mode/);
+	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tumbleweed');
+});
+
 test('a game pasted in Custom is the game New game plays', async ({ page }) => {
-	const about = ['id', 'name', 'version', 'source', 'about', 'categories'];
-	const parts = Object.entries(ruleset('botc')).filter(([key]) => !about.includes(key));
 	await page.goto('/new');
 	await chooseCustom(page);
-	await paste(
-		page,
-		JSON.stringify({
-			kind: 'game',
-			format: 2,
-			id: 'tumbleweed',
-			name: 'Tumbleweed',
-			version: 1,
-			sources: [],
-			setup: {},
-			game: Object.fromEntries(parts)
-		})
-	);
+	await paste(page, JSON.stringify(tumbleweed()));
 	await expect(page.getByTestId('new-game-game')).toHaveText('Tumbleweed (Custom)');
 });

@@ -1056,9 +1056,14 @@ test('game mode and special rule files are Library items, added and opened like 
 	await showKind(page, 'Special rules');
 	await expect(row(page, 'Quiet Rule')).toBeVisible();
 
-	// A file with problems says so and adds nothing.
+	// A file with problems adds nothing: it opens in the Import box with every problem listed.
 	await addFile('broken.json', { format: 2, id: 'Bad Id', setup: {} });
-	await expect(page.getByText(/This mode file has \d+ problems/).first()).toBeVisible();
+	const box = page.getByRole('dialog', { name: 'Import', exact: true });
+	await expect(box.getByLabel('Link or JSON')).toHaveValue(/"Bad Id"/);
+	await expect(box.getByRole('status')).toContainText('id: must be lower-case');
+	await expect(box.getByRole('status')).toContainText('sources: must be a list of links');
+	await box.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(box).toBeHidden();
 
 	// Edit opens it in the Mode builder.
 	await showKind(page, 'Everything');
