@@ -243,6 +243,17 @@
 	>
 {/snippet}
 
+<!-- An admin watching from Live games (Trevor, 2026-12-22), in the lower right corner, which is
+     clear of the seats, the script's name, the rule tokens and the timer. -->
+{#if adminWatching}<p
+		class="admin"
+		class:raised={!!game && watching}
+		role="status"
+		data-testid="board-admin-watching"
+	>
+		<Icon name="watchers" />{t('room.adminWatching')}
+	</p>{/if}
+
 {#if showTitle && meta?.name}
 	<!-- Small in the lower left corner, clear of the seats (Trevor, 2026-10-17). -->
 	<p
@@ -253,21 +264,19 @@
 		bind:clientWidth={titleW}
 		bind:clientHeight={titleH}
 	>
-		<!-- An admin watching (Trevor, 2026-12-22), and who watches the view-only grimoire, above the name (Trevor,
+		<!-- Who watches the view-only grimoire, above the name (Trevor,
 		     2026-10-22); held off the title's own height so the corner's measurements stay as
 		     they are. -->
-		{#if watcherCount > 0 || adminWatching}<span class="above"
-				>{#if adminWatching}<span class="watchers" role="status" data-testid="board-admin-watching"
-						><Icon name="watchers" />{t('room.adminWatching')}</span
-					>{/if}{#if watcherCount > 0}<span
-						class="watchers"
-						role="status"
-						aria-label={t('room.watching', { count: watcherCount })}
-						data-testid="board-watchers"
-						><Icon name="watchers" /><span aria-hidden="true"
-							><CountBadge count={watcherCount} /></span
-						></span
-					>{/if}</span
+		{#if watcherCount > 0}<span class="above"
+				><span
+					class="watchers"
+					role="status"
+					aria-label={t('room.watching', { count: watcherCount })}
+					data-testid="board-watchers"
+					><Icon name="watchers" /><span aria-hidden="true"
+						><CountBadge count={watcherCount} /></span
+					></span
+				></span
 			>{/if}
 		<!-- A mode's name opens its actions (Alternative game modes, Trevor 2026-10-18). -->
 		{#if game}<ModeMenu
@@ -385,6 +394,26 @@
 		font-family: var(--font-control);
 		font-size: 0.9rem;
 		color: var(--on-surface-muted);
+	}
+	.admin {
+		position: absolute;
+		right: var(--edge-right, var(--space-1));
+		bottom: calc(var(--edge-bottom, var(--space-1)) + var(--foot-room, 0rem));
+		z-index: var(--z-above);
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		margin: 0;
+		padding: var(--space-1) var(--space-2);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		font-size: 0.75rem;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	/* Above the spectators' reminder, which has the corner. */
+	.admin.raised {
+		bottom: calc(var(--edge-bottom, var(--space-1)) + 2.5rem);
 	}
 	.corner-title.no-room {
 		visibility: hidden;
