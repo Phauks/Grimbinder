@@ -2,7 +2,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { speakerName, type Conversation } from './conversations.ts';
+	import { CONDUCT, speakerName, type Conversation } from './conversations.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/** The list of chats, each with its last line and unread count (Trevor picked A, 2026-12-17). */
@@ -13,9 +13,11 @@
 		you?: string;
 		/** The chat shown beside the list, where there is room for both. */
 		current?: string;
+		/** The room's rules of conduct, in a few words, kept in view under every chat. */
+		conduct?: string;
 		onOpen: (id: string) => void;
 	}
-	let { chats, names, pictures, you, current, onOpen }: Props = $props();
+	let { chats, names, pictures, you, current, conduct, onOpen }: Props = $props();
 
 	function preview(chat: Conversation): string {
 		const last = chat.lines.at(-1);
@@ -67,14 +69,33 @@
 			<NoneState as="li" />
 		{/each}
 	</ul>
+	{#if conduct}
+		<button
+			class="chat conduct"
+			class:current={current === CONDUCT}
+			type="button"
+			aria-current={current === CONDUCT || undefined}
+			data-testid="chat-conduct-open"
+			onclick={() => onOpen(CONDUCT)}
+		>
+			<ChatFace name={t('voice.chat.conduct')} icon="conduct" />
+			<span class="main">
+				<span class="name">{t('voice.chat.conduct')}</span>
+				<span class="muted last">{conduct}</span>
+			</span>
+		</button>
+	{/if}
 </nav>
 
 <style>
 	.chats {
-		overflow: auto;
+		display: grid;
+		grid-template-rows: 1fr auto;
 		min-block-size: 0;
 	}
 	ul {
+		overflow: auto;
+		min-block-size: 0;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -99,6 +120,9 @@
 	}
 	.chat.current {
 		background: var(--surface-selected);
+	}
+	.conduct {
+		border-block-start: 1px solid var(--border);
 	}
 	.main {
 		display: grid;
