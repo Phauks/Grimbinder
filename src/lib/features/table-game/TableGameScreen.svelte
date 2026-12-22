@@ -31,7 +31,6 @@
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
-	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
@@ -94,8 +93,9 @@
 	});
 
 	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
-	// device passed round. Everyone's face is on their seat, yours too, so your microphone and
-	// camera are in the top bar. The seats grow for faces only while there is a call to show.
+	// device passed round. Everyone's face is on their seat, and the seats grow for faces only
+	// while there is a call to show. Your microphone and camera are in the top bar beside the
+	// pane, and in the middle of a phone's bottom bar, as on every game screen.
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
 	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
@@ -131,6 +131,8 @@
 		seatId={String(seats[at]?.seat ?? at)}
 		{covers}
 	/>{/snippet}
+
+{#snippet callButtons()}{#if call}<CallControls {call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="pane">
@@ -171,6 +173,7 @@
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
 		overTop="var(--board-toolbar-height)"
+		barMiddle={call?.on ? callButtons : undefined}
 		scroll
 		{pane}
 		testid="{testid}-screen"
@@ -183,8 +186,7 @@
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				{#if call}
-					<CallControls {call} />
-					<CallSetupButton />
+					{#if wide && call.on}<CallControls {call} />{/if}
 					<CameraViewMenu />
 				{/if}
 			</GameToolbar>
