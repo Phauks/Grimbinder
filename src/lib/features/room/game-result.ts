@@ -8,6 +8,7 @@
  * the same way reuses it, and ending it another way (after Reopen) replaces it.
  */
 import type { GameId } from '#lib/core/model/types.ts';
+import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import { buildRecap, type RecapSource } from '#lib/features/history/recap.ts';
 import { resultRecap, type CreatedRecap } from '#lib/features/history/recap-share-api.ts';
@@ -47,6 +48,15 @@ function write(gameId: GameId, result: StoredResult): void {
 	writeStored(STORE_KEY, Object.fromEntries(kept));
 }
 
+/** Each game's shared result and its delete key, for the account to keep with the game. */
+export const gameResults = {
+	read: (gameId: GameId): unknown => readAll()[gameId],
+	/** Puts the account's copy here; anything that isn't a shared result changes nothing. */
+	set(gameId: GameId, result: unknown): void {
+		if (isStored(result)) write(gameId, result);
+	}
+};
+
 /** One upload at a time for each game. */
 const pending = new Map<GameId, Promise<string>>();
 
@@ -69,6 +79,7 @@ export function gameResult(source: RecapSource): Promise<string> {
 		if (known) await deleteRecap(known).catch(() => undefined);
 		const created = await uploadRecap(resultRecap(buildRecap(source)));
 		write(gameId, { ...created, ending, at: Date.now() });
+		savedGameChanges.changed(gameId);
 		return created.id;
 	})().finally(() => pending.delete(gameId));
 	pending.set(gameId, upload);

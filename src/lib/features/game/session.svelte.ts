@@ -38,6 +38,7 @@ import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.t
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
 import { gameStore } from './game-store.ts';
 import { markReplaced, takeNextGame } from './next-game.ts';
+import { savedGameChanges } from './saved-game-changes.ts';
 
 export type RunResult = { ok: true; warnings: EngineWarning[] } | { ok: false; error: EngineError };
 
@@ -135,6 +136,7 @@ export class OpenGame {
 		const characters = characterLookup(data, session.game.script);
 		const game = new OpenGame(session, characters, store, ctx);
 		if (endedGames.read()[gameId]) game.setViewOnly(true);
+		savedGameChanges.opened(gameId);
 		return game;
 	}
 

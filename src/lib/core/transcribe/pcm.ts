@@ -103,12 +103,3 @@ export function wavFile(pcm: Int16Array, rate = MODEL_RATE): Uint8Array {
 	for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, pcm[i], true);
 	return bytes;
 }
-
-/** Base64 of `bytes`, in pieces so a long clip doesn't overflow the call stack. */
-export function base64(bytes: Uint8Array): string {
-	let binary = '';
-	for (let i = 0; i < bytes.length; i += 0x8000) {
-		binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	}
-	return btoa(binary);
-}

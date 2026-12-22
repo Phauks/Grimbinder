@@ -17,3 +17,5 @@ import '#lib/features/settings/synced/synced-settings.svelte.ts';
 import '#lib/features/room/feedback-sync.svelte.ts';
 // Games, game modes and special rules (Trevor, 2026-12-18: "account sync should sync everything").
 import '#lib/features/modes/game-files-sync.svelte.ts';
+// Campaigns and History (the same ask).
+import '#lib/features/history/records-sync.svelte.ts';

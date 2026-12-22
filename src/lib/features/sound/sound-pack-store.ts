@@ -11,6 +11,7 @@ export const SOUND_DB_NAME = 'grim-games-sounds';
 const packs = fileStore<SoundPack>({
 	dbName: SOUND_DB_NAME,
 	storeName: 'packs',
+	media: 'sound',
 	read: (json, size) => {
 		const read = readSoundPack(json, size);
 		return read.ok ? read.pack : undefined;
@@ -23,3 +24,5 @@ export const readSoundPacks = packs.readAll;
 /** Saves a pack, replacing one with the same id. */
 export const writeSoundPack = packs.write;
 export const deleteSoundPack = packs.remove;
+/** The stored files themselves, for the account (features/library/media-parts.ts). */
+export const soundPackFiles = packs;

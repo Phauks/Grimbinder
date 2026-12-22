@@ -7,19 +7,22 @@
  * Features register their kind, read `docs(kind)`, and call `save` or `remove`; they never
  * talk to the server themselves. Each kind can be switched off in Settings > Data.
  */
-/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps here are working copies; what the
+/* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Set here are working copies; what the
    UI reads is `visible`, replaced whole on every change ($state.raw). */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, accountApi } from '../account-api.ts';
-import type { DocKind, ProfileDoc } from '../account-protocol.ts';
+import { MAX_DOC_BYTES, type DocKind, type ProfileDoc } from '../account-protocol.ts';
 import { account } from '../account.svelte.ts';
 import {
 	collapse,
 	nextBatch,
+	onOwnSaves,
+	ownSave,
 	resolveConflict,
 	toChange,
 	type ConflictRules,
-	type OutboxEntry
+	type OutboxEntry,
+	type OwnSaves
 } from './outbox.ts';
 import * as store from './sync-db.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
@@ -43,6 +46,10 @@ const key = (kind: DocKind, id: string) => `${kind}/${id}`;
 /** This account's documents as last received, and its waiting changes, by `key`. */
 let stored = new Map<string, ProfileDoc>();
 let outbox = new Map<string, OutboxEntry>();
+/** Each item's revisions that came from this device this visit, by `key`. */
+const own = new Map<string, OwnSaves>();
+/** Items the account refused this visit (too large, too many), by `key`: they stay here only. */
+const refused = new Set<string>();
 let loadedFor: string | undefined;
 let loading: Promise<void> | undefined;
 
@@ -110,7 +117,7 @@ function load(userId: string): Promise<void> {
 		outbox = new Map(waiting.map((entry) => [key(entry.kind, entry.id), entry]));
 		loadedFor = userId;
 		rebuild();
-		pulled = cursor > 0;
+		pulled = store.pullFrom(cursor, [...kinds.keys()].filter(isOn)) > 0;
 		ready = true;
 	})().finally(() => (loading = undefined));
 	return loading;
@@ -119,6 +126,8 @@ function load(userId: string): Promise<void> {
 function reset(): void {
 	stored = new Map();
 	outbox = new Map();
+	own.clear();
+	refused.clear();
 	loadedFor = undefined;
 	visible = new Map();
 	ready = false;
@@ -132,24 +141,34 @@ function schedulePush(): void {
 	pushTimer = setTimeout(() => void accountSync.syncNow(), PUSH_DELAY_MS);
 }
 
-/** Queues a change to one item; `body` undefined deletes it. */
-async function queue(kind: DocKind, id: string, body: unknown): Promise<void> {
+/**
+ * Queues a change to one item; `body` undefined deletes it. `baseRev` is the revision it was
+ * made on, when that isn't the newest this device has.
+ */
+async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 	const user = account.user;
 	if (!user || !isOn(kind)) return;
 	await load(user.id);
 	if (loadedFor !== user.id) return;
 	const k = key(kind, id);
+	// The server would refuse it, and past its request limit so would every sync after it.
+	if (body !== undefined && JSON.stringify(body).length > MAX_DOC_BYTES) {
+		refused.add(k);
+		lastError = 'too-large';
+		return;
+	}
 	lastChangedAt = Math.max(Date.now(), lastChangedAt + 1);
 	const next: OutboxEntry = {
 		userId: user.id,
 		kind,
 		id,
-		baseRev: stored.get(k)?.rev ?? 0,
+		baseRev: onOwnSaves(baseRev ?? stored.get(k)?.rev ?? 0, own.get(k)),
 		queuedAt: lastChangedAt,
 		changedAt: lastChangedAt,
 		...(body === undefined ? { deleted: true } : { body })
 	};
 	const entry = collapse(outbox.get(k), next);
+	refused.delete(k);
 	outbox.set(k, entry);
 	rebuild();
 	await store.write(user.id, { putOutbox: [entry] });
@@ -161,7 +180,7 @@ async function round(userId: string): Promise<boolean> {
 	const on = [...kinds.keys()].filter(isOn);
 	const batch = nextBatch([...outbox.values()].filter((entry) => isOn(entry.kind)));
 	if (on.length === 0 && batch.length === 0) return false;
-	const since = await store.readCursor(userId);
+	const since = store.pullFrom(await store.readCursor(userId), on);
 	const response = await accountApi.sync({ since, changes: batch.map(toChange), kinds: on });
 	if (account.user?.id !== userId || loadedFor !== userId) return false;
 
@@ -171,18 +190,32 @@ async function round(userId: string): Promise<boolean> {
 	const failures: string[] = [];
 	for (const result of response.results) {
 		const sent = batch.find((entry) => entry.kind === result.kind && entry.id === result.id);
-		if (result.status === 'saved') putDocs.push(result.doc);
-		else if (result.status === 'conflict' && sent) {
+		if (result.status === 'saved') {
+			putDocs.push(result.doc);
+			if (!sent) continue;
+			const k = key(result.kind, result.id);
+			own.set(k, ownSave(own.get(k), sent.baseRev, result.doc.rev));
+			// Changed again while this request was out: that change goes on the one just saved.
+			const later = outbox.get(k);
+			if (later && later.changedAt !== sent.changedAt) {
+				const onSaved = { ...later, baseRev: onOwnSaves(later.baseRev, own.get(k)) };
+				outbox.set(k, onSaved);
+				requeue.push(onSaved);
+			}
+		} else if (result.status === 'conflict' && sent) {
 			const copyId = crypto.randomUUID();
+			const before = stored.get(key(result.kind, result.id));
 			const resolved = resolveConflict(
 				toChange(sent),
 				result.doc,
 				copyId,
 				kinds.get(result.kind),
-				// The body both devices started from: this device's copy before the change.
-				stored.get(key(result.kind, result.id))
+				// The body both devices started from: this device's copy before the change, unless a
+				// newer one has arrived since.
+				before?.rev === sent.baseRev ? before : undefined
 			);
 			putDocs.push(resolved.keep);
+			if (resolved.requeue?.id === copyId) kinds.get(result.kind)?.copied?.();
 			if (resolved.requeue) {
 				lastChangedAt = Math.max(Date.now(), lastChangedAt + 1);
 				requeue.push({
@@ -192,7 +225,10 @@ async function round(userId: string): Promise<boolean> {
 					changedAt: lastChangedAt
 				});
 			}
-		} else failures.push(result.status);
+		} else {
+			failures.push(result.status);
+			refused.add(key(result.kind, result.id));
+		}
 	}
 	// Results first, then later changes from other devices; a newer revision always wins.
 	for (const doc of response.changes) {
@@ -210,7 +246,7 @@ async function round(userId: string): Promise<boolean> {
 		deleteOutbox,
 		putOutbox: requeue,
 		putDocs: [...newest.values()].map((doc) => ({ ...doc, userId })),
-		cursor: response.cursor
+		cursor: { cursor: response.cursor, kinds: on }
 	});
 	for (const [k, doc] of newest) stored.set(k, doc);
 	for (const { kind, id, changedAt } of deleteOutbox) {
@@ -308,9 +344,23 @@ export const accountSync = {
 		const user = account.user;
 		return user ? load(user.id) : Promise.resolve();
 	},
-	save(kind: DocKind, id: string, body: unknown): Promise<void> {
+	/** `baseRev`: the revision the change was made on, when not the newest this device has. */
+	save(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
 		// A body from component state is a proxy, which IndexedDB can't store.
-		return queue(kind, id, $state.snapshot(body) ?? null);
+		return queue(kind, id, $state.snapshot(body) ?? null, baseRev);
+	},
+	/** Whether a change to the item still waits to reach the account. */
+	waiting(kind: DocKind, id: string): boolean {
+		return outbox.has(key(kind, id));
+	},
+	/** Whether the account refused the item this visit, so only this device has it. */
+	refused(kind: DocKind, id: string): boolean {
+		return refused.has(key(kind, id));
+	},
+	/** The revision an item was deleted at in the account, or undefined when it wasn't. */
+	deletedRev(kind: DocKind, id: string): number | undefined {
+		const doc = stored.get(key(kind, id));
+		return doc?.deleted ? doc.rev : undefined;
 	},
 	remove(kind: DocKind, id: string): Promise<void> {
 		return queue(kind, id, undefined);
@@ -339,7 +389,7 @@ export const accountSync = {
 		writeStored(SWITCHES_KEY, switches);
 		const user = account.user;
 		if (on && user) {
-			await store.write(user.id, { cursor: 0 });
+			await store.write(user.id, { cursor: { cursor: 0, kinds: [] } });
 			await accountSync.syncNow();
 		}
 	}

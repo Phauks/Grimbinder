@@ -92,6 +92,12 @@ class GameSettingsStore {
 	forget(gameId: string): void {
 		this.#write(gameId, undefined);
 	}
+
+	/** Reads the game's settings again, after the account's were put on this device. */
+	reread(gameId: string): void {
+		this.#stored.delete(gameId);
+		this.#changes++;
+	}
 }
 
 export const gameSettings = new GameSettingsStore();
