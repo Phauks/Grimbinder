@@ -79,7 +79,7 @@ import { HostLinked } from './host-linked.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
-import { applySeats, boardPlaces, grantSit } from './host-seating.ts';
+import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
 
 /** Changes are gathered for this long before the grimoire is sent to Grim view again. */
 const GRIMOIRE_DELAY_MS = 300;
@@ -147,6 +147,7 @@ export class RoomHost {
 	#result: { gameId: GameId; result: string } | undefined;
 	#socket = $state.raw<RoomSocket>();
 	#game: OpenGame | undefined;
+	readonly #phones = new SeatedPhones();
 	#stopWatching: (() => void) | undefined;
 	#published: { gameId: string; state: PublicGameState } | undefined;
 	/** The same, for the grimoire sent to other devices to follow; only #publish writes it. */
@@ -246,8 +247,7 @@ export class RoomHost {
 		if (this.#game === game) return;
 		this.#stopWatching?.();
 		this.#game = game;
-		// The room may have answered before this game loaded: those players' looks go on now.
-		untrack(() => applySeats(game, [], this.members));
+		untrack(() => this.#phones.apply(game, this.members)); // Looks the room told before.
 		this.#linked.run(this.code, this.#game);
 		this.#stopWatching = $effect.root(() => {
 			// The whole grimoire, for Grim view while anyone has it, an admin or a transfer.
@@ -651,7 +651,7 @@ export class RoomHost {
 			// A phone runs a newer build: offer it here too, through the update card.
 			if (isNewerBuild(message.newestBuiltAt, buildInfo.builtAt)) lookForNewerBuild();
 			this.transfer = message.transfer;
-			if (this.#game) applySeats(this.#game, this.members, message.members);
+			this.#phones.apply(this.#game, message.members);
 			this.members = message.members;
 			this.present = message.present;
 			this.away = message.away ?? [];
