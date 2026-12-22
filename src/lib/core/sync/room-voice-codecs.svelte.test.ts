@@ -73,7 +73,7 @@ describe('two-peer browser codec renegotiation', () => {
 		const senderPc = new RTCPeerConnection();
 		const receiverPc = new RTCPeerConnection();
 		const sender = senderPc.addTrack(videoTrack, source);
-		senderPc.addTrack(audioTrack, source);
+		const audioSender = senderPc.addTrack(audioTrack, source);
 		const videoTransceiver = senderPc.getTransceivers().find((item) => item.sender === sender);
 		if (!videoTransceiver) throw new Error('Video transceiver was not created');
 
@@ -137,6 +137,15 @@ describe('two-peer browser codec renegotiation', () => {
 			}
 			return undefined;
 		};
+		const negotiatedAudioCodec = async () => {
+			const stats = await audioSender.getStats();
+			for (const report of stats.values()) {
+				if (report.type !== 'outbound-rtp' || report.kind !== 'audio' || !report.codecId) continue;
+				const codec = stats.get(report.codecId);
+				if (codec?.type === 'codec') return String(codec.mimeType).toLowerCase();
+			}
+			return undefined;
+		};
 		try {
 			const vp8 = capabilities.filter((codec) => codec.mimeType.toLowerCase() === 'video/vp8');
 			const advancedCodecs = capabilities.filter((codec) => codec.mimeType.toLowerCase() === advanced);
@@ -145,10 +154,12 @@ describe('two-peer browser codec renegotiation', () => {
 			await negotiate();
 			await waitConnected();
 			expect((await negotiatedVideoCodec()) ?? '').toBe('video/vp8');
+			expect((await negotiatedAudioCodec()) ?? '').toBe('audio/opus');
 
 			videoTransceiver.setCodecPreferences(advancedCodecs);
 			await negotiate();
 			expect((await negotiatedVideoCodec()) ?? '').toBe(advanced);
+			expect((await negotiatedAudioCodec()) ?? '').toBe('audio/opus');
 
 			// Model the room's explicit no-common-video-codec state: remove only video while
 			// retaining the audio transceiver, then negotiate again.
@@ -159,6 +170,7 @@ describe('two-peer browser codec renegotiation', () => {
 			expect(audioTransceiver?.sender.track).toBe(audioTrack);
 			expect(senderPc.localDescription?.sdp).toMatch(/m=audio/);
 			expect(senderPc.localDescription?.sdp).toMatch(/opus\/48000/i);
+			expect((await negotiatedAudioCodec()) ?? '').toBe('audio/opus');
 
 			videoTransceiver.direction = 'sendonly';
 			await negotiate();
