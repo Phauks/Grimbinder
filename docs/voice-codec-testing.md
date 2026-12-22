@@ -159,6 +159,20 @@ codec/profile suitability and runtime health signals needed by the room.
 
 ### Browser/device integration matrix
 
+The browser tests now include a two-peer loopback negotiation in Chromium. It selects VP8,
+renegotiates to an advanced codec actually exposed by that browser (VP9 preferred, AV1 if VP9
+isn't exposed), and reads the negotiated codec from outbound RTP stats. It then models the
+room's no-common-video state by making only the video transceiver inactive, verifies Opus remains
+the negotiated audio codec, and restores video. This exercises browser SDP/codec negotiation and
+audio continuity, but it is still a loopback peer test rather than a test against Cloudflare's SFU
+or the room worker's capability protocol.
+
+The media-input browser tests verify that choosing a camera sends an exact `deviceId` constraint
+and that a device disappearing during a deliberate switch does not silently open the default
+camera. The in-call `CallHealth` controls already expose separate microphone and camera selectors;
+the selected device IDs are retained locally. See "Selecting media inputs and future video
+sources" above for the screen-sharing design boundary.
+
 A Chromium browser test in `room-voice-codecs.svelte.test.ts` uses a real canvas-captured
 `MediaStreamTrack` and `RTCRtpSender` with two simulcast encodings. It changes the same track
 from landscape to portrait dimensions, applies the updated sender parameters, and verifies that
@@ -184,6 +198,10 @@ default. Record the actual negotiated codec from `RTCPeerConnection.getStats()`,
 | Codec restart fails | Audio remains available; video failure is visible and recoverable |
 | No common codec, then compatibility returns | Camera capture is released while video is unavailable and reacquired after renegotiation |
 | Camera rotates while the same track remains live | Track settings report new dimensions; after two stable polls, sender simulcast scales update without renegotiation and Opus remains active |
+| User selects an external camera | Exact selected `deviceId` is requested; active microphone selection is untouched |
+| Selected camera disappears during a deliberate switch | Switch reports an error and does not silently substitute the default camera |
+| Video codec changes during peer renegotiation | Outbound RTP stats report the newly negotiated codec; Opus remains negotiated |
+| Room has no common video codec | Video transceiver becomes inactive while Opus continues; video is restored when a codec becomes available |
 | Browser reports unchanged track dimensions during rotation | No speculative scale change; record device/browser behavior for physical-device compatibility |
 | Browser rejects a live simulcast scale update | Existing call and Opus continue; orientation update retries on a later poll |
 
