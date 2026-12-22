@@ -211,6 +211,10 @@
 		display: grid;
 		gap: var(--space-1);
 		font-size: 0.9rem;
+		/* Its sections sit inside Verification, not beside it (Trevor, 2026-12-22). */
+		margin-inline-start: var(--space-3);
+		padding-inline-start: var(--space-3);
+		border-inline-start: var(--control-border);
 	}
 	ul {
 		margin: 0;

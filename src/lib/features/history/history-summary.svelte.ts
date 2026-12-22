@@ -1,4 +1,5 @@
-import { historyStats, type GameRecord } from '#lib/core/stats/index.ts';
+import type { GameRecord } from '#lib/core/stats/record.ts';
+import { historyStats } from '#lib/core/stats/stats.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { loadGameRecords } from './records.ts';

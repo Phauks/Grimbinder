@@ -3,7 +3,7 @@
  * Wiki: https://wiki.bloodontheclocktower.com/Hindu (its optional rule is the first built).
  */
 import { describe, expect, it } from 'vitest';
-import { rulesIn, rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesIn, rulesOf } from '#lib/core/data/rules-of.ts';
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
 import { Issues } from '#lib/core/data/validate.ts';
 import type { Command } from '#lib/core/engine/index.ts';

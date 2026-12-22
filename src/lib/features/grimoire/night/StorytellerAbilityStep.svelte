@@ -4,7 +4,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId, SeatedType } from '#lib/core/data/index.ts';
 	import type { GivenInstead } from '#lib/core/data/jinx-rules.ts';
-	import { rulesOf } from '#lib/core/data/rules/index.ts';
+	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { alignmentOf, trueCharacter, typeOf, type SeatId } from '#lib/core/model/index.ts';
 	import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 	import { demonGoodNeighbours, replacingReminder } from '#lib/core/rules/abilities/becomes.ts';

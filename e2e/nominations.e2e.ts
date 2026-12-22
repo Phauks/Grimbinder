@@ -345,7 +345,7 @@ test("players' Day lists today's nominations and executions, as the town saw the
 	// want this shown"): phones are sent neither, so players have no Day.
 	await page.keyboard.press('Escape');
 	await expect(screen).toBeHidden();
-	await storytellerSetting(page, 'Day on players’ phones');
+	await storytellerSetting(page, 'Show today’s nominations and executions');
 	await page.getByRole('button', { name: 'Script', exact: true }).tap();
 	await openTab(screen, 'Night');
 	await expect(screen.getByRole('tab', { name: 'Day', exact: true })).toHaveCount(0);

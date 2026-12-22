@@ -18,7 +18,7 @@ import {
 	type CharacterId
 } from '#lib/core/data/index.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';
 import { trueCharacter, typeJoins } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';

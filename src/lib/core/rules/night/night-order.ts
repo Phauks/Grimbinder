@@ -28,7 +28,7 @@ import {
 	type NightMarker,
 	type NightSheet
 } from '#lib/core/data/types.ts';
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type { InfoTokenCharacterRules } from '#lib/core/data/parts/info-token-characters.ts';
 import type { NightPlace } from '#lib/core/data/parts/night-order.ts';
 import {

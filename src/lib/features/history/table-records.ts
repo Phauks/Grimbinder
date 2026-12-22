@@ -5,7 +5,8 @@
  * keep only the round in play, so each one's record is written as it ends. Records in another
  * format read as none (never migrated, Trevor 2026-11-10).
  */
-import { tableRecord, type GameRecord, type TableResult } from '#lib/core/stats/index.ts';
+import type { GameRecord } from '#lib/core/stats/record.ts';
+import { tableRecord, type TableResult } from '#lib/core/stats/table-record.ts';
 import { tableRecordList } from './table-record-list.ts';
 
 /** The most kept; the oldest go first. */

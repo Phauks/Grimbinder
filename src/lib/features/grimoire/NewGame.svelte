@@ -16,7 +16,8 @@
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import { MIN_PLAYERS } from '#lib/core/engine/index.ts';
 	import { scriptMaxPlayers } from '#lib/core/rules/setup/teensyville.ts';
-	import { gameStore, OpenGame } from '#lib/features/game/session.svelte.ts';
+	import { gameStore } from '#lib/features/game/game-store.ts';
+	import { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -62,6 +63,7 @@
 		categoryOptions,
 		gameOfChoice,
 		gameOptions,
+		needsNoStoryteller,
 		gameVersions,
 		isScriptless,
 		ownGameIdOf,
@@ -506,9 +508,12 @@
 			>
 				{#snippet item(option)}
 					<!-- The chosen line names the chosen game, as the drop-down did. -->
-					<span data-testid={option.value === game ? 'new-game-game' : undefined}
+					<span data-game-name data-testid={option.value === game ? 'new-game-game' : undefined}
 						>{option.label}</span
 					>
+					{#if needsNoStoryteller(option.value)}<span class="no-storyteller"
+							>{t('modes.game.noStoryteller')}</span
+						>{/if}
 				{/snippet}
 			</ChoiceGroup>
 		</div>
@@ -541,7 +546,9 @@
 			description={chosenRuleset?.about ?? ownFile?.about}
 			authors={ownFile?.authors}
 			sources={chosenRuleset
-				? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+				? chosenRuleset.source
+					? [{ title: sourceTitle(chosenRuleset.source), url: chosenRuleset.source }]
+					: []
 				: (ownFile?.sources ?? [])}
 			compact
 			testid="game-about"
@@ -677,6 +684,11 @@
 </section>
 
 <style>
+	.no-storyteller {
+		margin-inline-start: var(--space-1);
+		color: var(--on-surface-muted);
+		font-size: 0.85rem;
+	}
 	/* Category and Game side by side, one above the other where both would be cut short
 	   (Trevor, 2026-12-18). */
 	.game-pick {

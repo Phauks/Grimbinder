@@ -12,7 +12,8 @@
 		updateOnNavigate,
 		watchAway
 	} from '#lib/features/about/auto-update.svelte.ts';
-	import GlossaryPopover from '#lib/features/glossary/GlossaryPopover.svelte';
+	import { glossaryDialog } from '#lib/features/glossary/glossary-dialog.svelte.ts';
+	import { glossaryPopover } from '#lib/features/glossary/glossary-popover.svelte.ts';
 	import { startAccount } from '#lib/features/account/start.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -252,7 +253,11 @@
 <SettingsModal />
 <ProfileDialog />
 <NavDrawer />
-<GlossaryPopover />
+<!-- The rulebook's popover and dialog, downloaded the first time a term or the Glossary opens. -->
+{#if glossaryPopover.term || glossaryDialog.used}
+	{#await import('#lib/features/glossary/GlossaryPopover.svelte') then { default: GlossaryPopover }}<GlossaryPopover
+		/>{/await}
+{/if}
 <!-- A toast's character slots (slots.ts) draw as badges: names always show as badges. -->
 {#snippet characterBadge(id: string)}<CharacterPiece template="badge" characterId={id} />{/snippet}
 {#snippet toastText(text: string)}<Sentence {text} fill={characterBadge} />{/snippet}

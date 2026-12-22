@@ -8,7 +8,7 @@
 import { committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { describe, expect, it } from 'vitest';
 import { parseCharacterRules } from '../character-rules.ts';
-import { rulesOf } from '../rules/index.ts';
+import { rulesOf } from '../rules-of.ts';
 import { Issues } from '../validate.ts';
 
 const parse = (raw: Record<string, unknown>, reminders?: string[]) => {
