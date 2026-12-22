@@ -39,7 +39,7 @@
 		// A game the app doesn't bring goes to the room as its file, for every phone to play from.
 		() => (electionRules(game) ? undefined : electionGame(game))
 	);
-	const rules = $derived(room.file ?? electionGame(game));
+	const rules = $derived(room.file && 'election' in room.file ? room.file : electionGame(game));
 
 	const problem = $derived.by(() => {
 		if (room.offline) return t('room.party.offline');

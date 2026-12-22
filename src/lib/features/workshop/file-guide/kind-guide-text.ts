@@ -16,15 +16,20 @@ export const guideLimits = (kind: SharedKind): GuideLimit[] => [
 /** One kind's page of the File guide as one file to download. */
 export function kindGuideText(kind: SharedKind, format: GuideFormat): string {
 	const guide = FILE_GUIDES[kind];
-	const { heading, code, block, fields, line, text } = guideWriter(format);
+	const { heading, code, block, fields, kinds, line, text } = guideWriter(format);
 	heading(1, `${t('workshop.guide.title')}: ${t(`workshop.kinds.${kind}`)}`);
 	line(guide.about);
 	for (const limit of guideLimits(kind)) line(`${limit.name}: ${limit.value}`);
 	for (const note of guide.notes) line(note);
 	for (const object of guide.objects) {
 		heading(2, object.path ? code(object.path) : t('workshop.guide.file'));
-		line(object.list ? `${object.about} ${t('modes.guide.list')}` : object.about);
+		line(
+			object.holds === 'object'
+				? object.about
+				: `${object.about} ${t(`modes.guide.${object.holds}`)}`
+		);
 		fields(object.fields);
+		kinds(object.kinds);
 	}
 	heading(2, t('workshop.guide.example'));
 	block(guide.example);

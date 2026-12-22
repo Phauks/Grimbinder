@@ -8,8 +8,14 @@ import { isObject } from '#lib/core/data/validate.ts';
 import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';
+import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
-import { electionFileRules, isElectionFile, parseModeOrRule } from '#lib/core/modes/index.ts';
+import {
+	isElectionFile,
+	isTableFile,
+	parseModeOrRule,
+	tableFileRules
+} from '#lib/core/modes/index.ts';
 import { readAnyGameFile } from '#lib/core/modes/kept-files.ts';
 import { fitsTests } from '#lib/core/workshop/workshop.ts';
 import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
@@ -22,9 +28,7 @@ export type PublishTests =
 
 export async function testsToPublish(file: unknown, tests: unknown): Promise<PublishTests> {
 	if (tests === undefined) return { state: 'none' };
-	return isObject(file) && isElectionFile(file)
-		? electionTests(file, tests)
-		: boardTests(file, tests);
+	return isObject(file) && isTableFile(file) ? tableTests(file, tests) : boardTests(file, tests);
 }
 
 async function boardTests(file: unknown, tests: unknown): Promise<PublishTests> {
@@ -38,13 +42,19 @@ async function boardTests(file: unknown, tests: unknown): Promise<PublishTests> 
 	return sent(tests, runFileTests(testedFile(built), read.file, data));
 }
 
-/** A game of elections has steps and probes of its own, and no script or characters to load. */
-function electionTests(file: unknown, tests: unknown): PublishTests {
-	const read = parseItemTests(tests, ELECTION_KIT);
-	if (!read.file || !fitsTests(tests)) return leftOut(read);
+/** A game of elections or a one night game has its own steps and probes, and no script to load. */
+function tableTests(file: unknown, tests: unknown): PublishTests {
 	const parsed = readAnyGameFile(file);
-	if (!parsed.ok || !isElectionFile(parsed.game)) return { state: 'none' };
-	return sent(tests, runElectionTests(electionFileRules(parsed.game), read.file));
+	if (!parsed.ok || !isTableFile(parsed.game)) return { state: 'none' };
+	const { game } = parsed;
+	if (isElectionFile(game)) {
+		const read = parseItemTests(tests, ELECTION_KIT);
+		if (!read.file || !fitsTests(tests)) return leftOut(read);
+		return sent(tests, runElectionTests(tableFileRules(game), read.file));
+	}
+	const read = parseItemTests(tests, NIGHT_KIT);
+	if (!read.file || !fitsTests(tests)) return leftOut(read);
+	return sent(tests, runNightTests(tableFileRules(game), read.file));
 }
 
 /** Tests that can't be read say why; ones too large for the Workshop have no problem to name. */

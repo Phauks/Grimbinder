@@ -1,4 +1,4 @@
-import type { GuideField } from '#lib/core/modes/guide-fields.ts';
+import type { GuideField, GuideKind } from '#lib/core/modes/guide-fields.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** Writes a file guide out as one file to download, Markdown or plain text. */
@@ -37,12 +37,20 @@ export function guideWriter(format: GuideFormat) {
 		}
 		out.push('');
 	};
+	/** Each shape of an object told apart by `kind`, with the fields it adds. */
+	const kinds = (list: readonly GuideKind[]) => {
+		for (const k of list) {
+			const kind = `"kind": "${k.kind}"`;
+			out.push(md ? `**${code(kind)}**: ${k.about}` : `${kind}: ${k.about}`, '');
+			fields(k.fields);
+		}
+	};
 	return {
-		md,
 		heading,
 		code,
 		block,
 		fields,
+		kinds,
 		/** A paragraph. */
 		line: (text: string) => out.push(text, ''),
 		text: () => out.join('\n').trimEnd() + '\n'

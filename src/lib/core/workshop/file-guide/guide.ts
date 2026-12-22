@@ -8,7 +8,7 @@
  * limit is the reader's own constant, and `file-guide.test.ts` reads every example with
  * `checkSharedFile` and takes each field away in turn.
  */
-import type { GuideObject } from '#lib/core/modes/election-guide.ts';
+import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
 import type { GuideField } from '#lib/core/modes/guide-fields.ts';
 
 export type { GuideField, GuideObject };
@@ -51,17 +51,19 @@ export function rows<T extends object>(fields: { [K in keyof T]-?: Row<T, K> }):
 /** An object of the file at `path` (`''` for the file itself). */
 export const one = (path: string, about: string, fields: GuideField[]): GuideObject => ({
 	path,
-	list: false,
+	holds: 'object',
 	about,
-	fields
+	fields,
+	kinds: []
 });
 
 /** A list of objects at `path`. */
 export const many = (path: string, about: string, fields: GuideField[]): GuideObject => ({
 	path,
-	list: true,
+	holds: 'list',
 	about,
-	fields
+	fields,
+	kinds: []
 });
 
 /** Fields several kinds write the same way. */

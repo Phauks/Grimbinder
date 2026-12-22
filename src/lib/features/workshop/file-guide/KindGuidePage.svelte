@@ -9,7 +9,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import FileView from '#lib/ui/primitives/FileView.svelte';
-	import { objectGroups } from './groups.ts';
+	import { fieldCount, objectGroups } from './groups.ts';
 	import { guideLimits, kindGuideText } from './kind-guide-text.ts';
 
 	/**
@@ -62,16 +62,16 @@
 						collapsible={long}
 						defaultOpen={i === 0}
 						card={!long}
-						count={group.objects.reduce((sum, o) => sum + o.fields.length, 0)}
+						count={group.objects.reduce((sum, o) => sum + fieldCount(o), 0)}
 					>
 						{#each group.objects as o (o.path)}
 							<div class="object">
 								{#if o.path !== group.path}<h3><code>{o.path}</code></h3>{/if}
 								{#if o.about}<p class="muted">
 										{o.about}
-										{#if o.list}{t('modes.guide.list')}{/if}
+										{#if o.holds !== 'object'}{t(`modes.guide.${o.holds}`)}{/if}
 									</p>{/if}
-								<GuideFields fields={o.fields} />
+								<GuideFields fields={o.fields} kinds={o.kinds} />
 							</div>
 						{/each}
 					</PageSection>

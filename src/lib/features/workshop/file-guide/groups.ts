@@ -51,3 +51,7 @@ export function objectGroups(guide: FileGuide): ObjectGroup[] {
 	}
 	return groups;
 }
+
+/** How many fields an object has, in all its shapes. */
+export const fieldCount = (object: GuideObject): number =>
+	object.fields.length + object.kinds.reduce((sum, kind) => sum + kind.fields.length, 0);

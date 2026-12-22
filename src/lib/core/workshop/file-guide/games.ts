@@ -2,7 +2,9 @@
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
-import { ELECTION_GUIDE, specObjects } from '#lib/core/modes/election-guide.ts';
+import { ELECTION_GUIDE } from '#lib/core/modes/election-guide.ts';
+import { specObjects } from '#lib/core/modes/guide-objects.ts';
+import { NIGHT_GUIDE } from '#lib/core/modes/night-guide.ts';
 import { currentGame } from '#lib/core/modes/games.ts';
 import {
 	CITE,
@@ -49,13 +51,8 @@ const top = (kind: 'game' | 'game-mode' | 'special-rule'): GuideField[] =>
 		about: capital(f.about.replace(WHOSE, ''))
 	}));
 
-/**
- * What the specs leave to their own section's words, by field: the ones every section shares,
- * and small objects whose section says what they are for but not each field.
- */
-const SHARED_WORDS: Readonly<Record<string, string>> = {
-	cite: CITE.about,
-	instructions: INSTRUCTIONS.about,
+/** Small objects whose section says what they are for, but not each field. */
+const FIELD_WORDS: Readonly<Record<string, string>> = {
 	min: 'The fewest.',
 	max: 'The most.',
 	title: 'What the link is called.',
@@ -75,18 +72,30 @@ const SHARED_WORDS: Readonly<Record<string, string>> = {
 	type: 'The character type.'
 };
 
-/** The shape in a path's last piece: `setup.pool (campaign)` is `campaign`. */
-const SHAPE = / \(([^)]+)\)$/;
+/** Fields every setup section has, which the notes describe once (`SECTION_NOTE`). */
+const SHARED = [CITE, INSTRUCTIONS];
+const SECTION_NOTE = `Every setup section may also have ${SHARED.map((f) => `${f.name} (${f.type})`).join(' and ')}. ${SHARED.map((f) => `${f.name}: ${f.about}`).join(' ')}`;
+
+const wordedFields = (fields: readonly GuideField[]): GuideField[] =>
+	fields
+		.filter((f) => !SHARED.some((shared) => shared.name === f.name))
+		.map((f) => (f.about ? f : { ...f, about: FIELD_WORDS[f.name] ?? '' }));
 
 /** A guide's objects with a line for every field that has none in its spec. */
 const worded = (objects: GuideObject[]): GuideObject[] =>
 	objects.map((o) => ({
 		...o,
-		fields: o.fields.map((f) => {
-			if (f.about) return f;
-			const shape = f.name === 'kind' ? SHAPE.exec(o.path)?.[1] : undefined;
-			return { ...f, about: shape ? `Always "${shape}".` : (SHARED_WORDS[f.name] ?? '') };
-		})
+		fields: wordedFields(o.fields),
+		kinds: o.kinds.map((k) => ({ ...k, fields: wordedFields(k.fields) }))
+	}));
+
+/** Parts a game the app runs itself writes its own way, named for it beside the usual one. */
+const written = (objects: readonly GuideObject[], by: string): GuideObject[] =>
+	objects.map((o) => ({
+		...o,
+		path: o.path.replace(/^game\.(\w+)/, (path, part: string) =>
+			part in GAME_PARTS ? `${path} (${by})` : path
+		)
 	}));
 
 /** Written in a saved game, though the app tells a file's kind by its parts (`fileKind`). */
@@ -119,8 +128,9 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'A game that sets game.election is a game of elections, which the app deals and runs. It has four parts of its own, at the end, and no setup, rules, characters, scripts or info tokens.',
+		'The app runs two kinds of game itself: a game of elections, which sets game.election, and a one night game, which sets game.vote. Parts marked (elections) or (one night) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
+		SECTION_NOTE,
 		KEPT
 	],
 	limits: [],
@@ -129,7 +139,8 @@ export const GAME_GUIDE: FileGuide = {
 		...PART_OBJECTS,
 		...setupObjects(FILE_SECTIONS),
 		...rulesObjects('rules'),
-		...ELECTION_GUIDE.filter((o) => o.path.startsWith('game.election'))
+		...written(ELECTION_GUIDE, 'elections'),
+		...written(NIGHT_GUIDE, 'one night')
 	],
 	example: {
 		kind: 'game',
@@ -149,6 +160,7 @@ export const GAME_MODE_GUIDE: FileGuide = {
 		SAME,
 		`A file is a game mode when it sets ${WHOLE_GAME_SECTIONS.join(', ')}, a pool of its own or parts of its game. A game has one mode.`,
 		'A setup section left out is played as standard. One the app can’t run yet needs instructions, which the host reads.',
+		SECTION_NOTE,
 		KEPT
 	],
 	limits: [],
@@ -179,6 +191,7 @@ export const SPECIAL_RULE_GUIDE: FileGuide = {
 		SAME,
 		`A rule only adds to a game. One that sets ${WHOLE_GAME_SECTIONS.join(', ')} or parts of the game is a game mode instead.`,
 		'A game can have any number of rules. When two answer the same question differently, New game warns and the host decides.',
+		SECTION_NOTE,
 		KEPT
 	],
 	limits: [],

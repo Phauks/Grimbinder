@@ -145,7 +145,7 @@ export const rulesObjects = (path: string): GuideObject[] =>
 const entryObjects = (path: string, about: string, list: boolean): GuideObject[] => {
 	const inside = (key: string) => (path ? `${path}.${key}` : key);
 	return [
-		{ path, list, about, fields: ENTRY },
+		(list ? many : one)(path, about, ENTRY),
 		special(inside('special')),
 		...rulesObjects(inside('rules'))
 	];

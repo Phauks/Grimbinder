@@ -37,7 +37,9 @@ describe.each(SHARED_KINDS)('the guide to a %s file', (kind) => {
 	it('says what every object and field means', () => {
 		const silent = guide.objects.flatMap((o) => [
 			...(o.about ? [] : [o.path]),
-			...o.fields.filter((f) => !f.about || !f.type).map((f) => `${o.path}.${f.name}`)
+			...[...o.fields, ...o.kinds.flatMap((k) => k.fields)]
+				.filter((f) => !f.about || !f.type)
+				.map((f) => `${o.path}.${f.name}`)
 		]);
 		expect(silent).toEqual([]);
 		const paths = guide.objects.map((o) => o.path);
@@ -63,9 +65,11 @@ describe.each(SHARED_KINDS)('the guide to a %s file', (kind) => {
 			if (Array.isArray(value)) return value.flatMap((v) => unlisted(v, path));
 			const object = at.get(path);
 			if (!object || !isObject(value)) return [];
+			const kind = object.kinds.find((k) => k.kind === value.kind);
+			const fields = [...object.fields, ...(kind ? [{ name: 'kind' }, ...kind.fields] : [])];
 			return Object.entries(value).flatMap(([key, v]) => {
 				const here = path ? `${path}.${key}` : key;
-				return object.fields.some((f) => f.name === key) ? unlisted(v, here) : [here];
+				return fields.some((f) => f.name === key) ? unlisted(v, here) : [here];
 			});
 		};
 		expect(unlisted(guide.example, '')).toEqual([]);

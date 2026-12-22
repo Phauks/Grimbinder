@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { GuideField } from '#lib/core/modes/guide-fields.ts';
+	import type { GuideField, GuideKind } from '#lib/core/modes/guide-fields.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
@@ -8,15 +8,17 @@
 	 */
 	interface Props {
 		fields: readonly GuideField[];
+		/** The object's shapes told apart by `kind`, each with the fields it adds. */
+		kinds?: readonly GuideKind[];
 		/** The path of the object they are in, where fields are named by their whole path. */
 		parent?: string;
 		/** The field a link opened the guide at, marked. */
 		target?: string;
 	}
-	let { fields, parent = '', target }: Props = $props();
+	let { fields: all, kinds = [], parent = '', target }: Props = $props();
 </script>
 
-{#if fields.length > 0}
+{#snippet rows(fields: readonly GuideField[])}
 	<dl class="fields">
 		{#each fields as f (f.name)}
 			{@const field = parent ? `${parent}.${f.name}` : f.name}
@@ -38,9 +40,29 @@
 			</div>
 		{/each}
 	</dl>
-{/if}
+{/snippet}
+
+{#if all.length > 0}{@render rows(all)}{/if}
+{#each kinds as k (k.kind)}
+	<div class="kind">
+		<h4><code>"kind": "{k.kind}"</code></h4>
+		<p>{k.about}</p>
+		{#if k.fields.length > 0}{@render rows(k.fields)}{/if}
+	</div>
+{/each}
 
 <style>
+	.kind {
+		display: grid;
+		gap: var(--space-2);
+	}
+	h4,
+	p {
+		margin: 0;
+	}
+	h4 {
+		font-size: 1rem;
+	}
 	.fields {
 		margin: 0;
 	}

@@ -4,8 +4,9 @@
  * engine gains what it waits on.
  */
 import { describe, expect, it } from 'vitest';
-import { BUNDLED_TESTS, bundledContext, electionOf } from './bundled.ts';
+import { BUNDLED_TESTS, bundledContext, electionOf, nightOf } from './bundled.ts';
 import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
+import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import { parseItemTests, type ItemTestsFile, type ReadTests } from '#lib/core/item-tests/format.ts';
 import { runTestsFile, type TestResult } from '#lib/core/item-tests/run.ts';
 
@@ -16,8 +17,10 @@ it('finds the bundled tests files', () => {
 for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
 	const name = path.replace('/src/lib/core/data/', '');
 	const election = electionOf(path);
+	const night = nightOf(path);
 	if (election)
 		runs(name, parseItemTests(json, ELECTION_KIT), (file) => runElectionTests(election, file));
+	else if (night) runs(name, parseItemTests(json, NIGHT_KIT), (file) => runNightTests(night, file));
 	else runs(name, parseItemTests(json), (file) => runTestsFile(file, bundledContext));
 }
 

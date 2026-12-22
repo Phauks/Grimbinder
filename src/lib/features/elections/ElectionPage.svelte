@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -22,7 +23,12 @@
 	let { game }: Props = $props();
 
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)));
-	const sharedGame = $derived(sharedElection(game).shared);
+	/**
+	 * Made here, not in a `$derived`, which doesn't follow state made inside it; a page is for
+	 * one game.
+	 */
+	const store = untrack(() => sharedElection(game));
+	const sharedGame = $derived(store.shared);
 	const options = $derived<{ value: PlayOn; label: string }[]>([
 		{ value: 'own', label: t('elections.playOn.own') },
 		{ value: 'shared', label: t('elections.playOn.shared') }
