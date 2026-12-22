@@ -78,7 +78,7 @@
 	import { scriptBuilderDraft as draft } from './draft.svelte.ts';
 	import ScriptCheck from './ScriptCheck.svelte';
 	import ScriptDetails from './ScriptDetails.svelte';
-	import { chosenHomebrew, isEmptyDraft, isTeensyville } from './draft.ts';
+	import { chosenHomebrew, draftRules, isEmptyDraft, isTeensyville, metaRules } from './draft.ts';
 	import { replaceBuilt } from './replace-saved.svelte.ts';
 	import type { HomebrewCollection } from './homebrew-wiki-api.ts';
 	import {
@@ -226,7 +226,8 @@
 						version: d.scriptVersion,
 						description: d.description,
 						fonts: d.fonts,
-						game
+						game,
+						rules: metaRules(d)
 					},
 					data,
 					chosenHomebrew(d)
@@ -436,6 +437,7 @@
 			...(!game && isTeensyville(script.characters.filter((c) => isSeated(c.type)).length)
 				? { mode: TEENSYVILLE.id }
 				: {}),
+			...draftRules(script.meta),
 			ids: script.characters.map((c) => c.id),
 			homebrew: entries,
 			// Credits aren't part of a script; keep the ones this device already knows.

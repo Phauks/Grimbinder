@@ -32,7 +32,7 @@ class ScriptBuilderDraft {
 	 * counts are its own. The name, author and the rest of the details stay.
 	 */
 	setGame(game: string): void {
-		const { name, author, scriptVersion, description, fonts } = this.#draft;
+		const { name, author, scriptVersion, description, fonts, rulesText, rulesBlock } = this.#draft;
 		const next: ScriptDraft = {
 			...emptyDraft(game === DEFAULT_GAME ? undefined : game),
 			name,
@@ -41,6 +41,9 @@ class ScriptBuilderDraft {
 		if (scriptVersion) next.scriptVersion = scriptVersion;
 		if (description) next.description = description;
 		if (fonts) next.fonts = fonts;
+		// The script's own words stay; special rules are written for a game, so they go.
+		if (rulesText) next.rulesText = rulesText;
+		if (rulesBlock) next.rulesBlock = rulesBlock;
 		this.#set(next);
 	}
 
@@ -65,6 +68,16 @@ class ScriptBuilderDraft {
 		const next: ScriptDraft = { ...this.#draft, fonts };
 		if (!Object.keys(fonts).length) delete next.fonts;
 		this.#set(next);
+	}
+
+	/** The script's own rules, one per line. */
+	setRulesText(rulesText: string): void {
+		this.#set({ ...this.#draft, rulesText });
+	}
+
+	/** The special rule files the script brings. */
+	setSpecialRules(specialRules: NonNullable<ScriptDraft['specialRules']>): void {
+		this.#set({ ...this.#draft, specialRules });
 	}
 
 	/** The game mode the script is made for; `undefined` is Standard. */

@@ -331,6 +331,20 @@
 		rooms.choose(id === NO_ROOM ? null : id);
 	}
 
+	/**
+	 * Why each switch is off when it can't be used, beside it (Trevor, 2026-12-22, option B, after
+	 * a tester asked "unusable toggles?"); none while it can be.
+	 */
+	const seatsOff = $derived.by(() => {
+		if (canKeep) return undefined;
+		if (table && !table.seats) return t('modes.newGame.notYet');
+		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
+	});
+	const publicOff = $derived.by(() => {
+		if (table?.room) return t('modes.newGame.notYet');
+		return table || host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+	});
+
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
 		try {
@@ -386,12 +400,15 @@
 		}
 	}
 
-	async function start(rules: readonly StackedPick[]) {
+	async function start(
+		rules: readonly StackedPick[],
+		asPlayed: (script: LoadedScript) => LoadedScript
+	) {
 		starting = true;
 		saveDraft({ edition, players });
 		try {
 			const data = await loadOfficialData();
-			const loaded = playing(loadScriptChoice(edition, data));
+			const loaded = asPlayed(playing(loadScriptChoice(edition, data)));
 			// The kept seats, else the default 8, or fewer for a script made for fewer
 			// (Teensyville: 6).
 			const count =
@@ -536,6 +553,7 @@
 			label={t('modes.newGame.keepSeats')}
 			checked={seatsKept}
 			disabled={!canKeep}
+			note={seatsOff}
 			onChange={(on) => (keepSeats = on)}
 		/>
 		<Select
@@ -553,10 +571,7 @@
 			onChange={pickRoom}
 		/>
 	</PageSection>
-	{#if !compact}<NewGamePublic
-			bind:this={publicSection}
-			disabled={host === 'local' || !!table}
-		/>{/if}
+	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
 {#snippet gameStar()}
@@ -596,7 +611,7 @@
 			{#snippet top()}
 				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin, use)}
+			{#snippet standard(rules, begin, use, asPlayed)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -623,7 +638,8 @@
 					variant="accent"
 					icon="grimoire"
 					disabled={starting || appCannotRun}
-					onclick={() => (host === 'local' ? void startPlayersOnly() : begin(() => start(rules)))}
+					onclick={() =>
+						host === 'local' ? void startPlayersOnly() : begin(() => start(rules, asPlayed))}
 					>{t('modes.start')}</Button
 				>
 			{/snippet}

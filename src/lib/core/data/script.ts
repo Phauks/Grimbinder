@@ -27,8 +27,7 @@ import {
 	type Special
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
-import { readMadeFonts } from './fonts.ts';
-import { loadBootlegger } from './script-bootlegger.ts';
+import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
@@ -648,11 +647,9 @@ function loadMeta(
 		else meta[key] = value;
 	}
 	if (typeof raw.hideTitle === 'boolean') meta.hideTitle = raw.hideTitle;
-	const fonts = readMadeFonts(raw.fonts);
-	if (fonts) meta.fonts = fonts;
 	const note = (message: string) => problems.push(warn(where, message));
 	Object.assign(meta, readScriptGame(raw, note));
-	loadBootlegger(raw, meta, note);
+	loadMadeWith(raw, meta, note);
 	for (const key of ['firstNight', 'otherNight'] as const) {
 		if (raw[key] === undefined) continue;
 		if (!Array.isArray(raw[key])) {
@@ -706,6 +703,8 @@ export function homebrewJson(character: Character): Json {
 /** A loaded script in TPI's format (sharing, saving): `_meta`, official ids, homebrew objects. */
 export function scriptToJson(script: LoadedScript): unknown[] {
 	const meta: Json = { id: '_meta', ...script.meta, name: script.meta.name || script.name };
+	// A game's own choice, not the script's: a copy is the script as the game plays it.
+	delete meta.textOff;
 	const homebrew = new Set(script.homebrew);
 	const jinxes = new Map<CharacterId, Json[]>();
 	for (const {

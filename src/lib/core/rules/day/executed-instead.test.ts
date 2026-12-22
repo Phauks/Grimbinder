@@ -36,7 +36,10 @@ describe('executedInstead', () => {
 		expect(
 			parseCharacterRules({ execution: { insteadOf: 'same-alignment' } }, 'x', issues)?.execution
 		).toEqual({ insteadOf: 'same-alignment' });
-		parseCharacterRules({ execution: { insteadOf: 'anyone' } }, 'y', issues);
-		expect(issues.list).toEqual(['y.execution.insteadOf: unknown value "anyone"']);
+		expect(
+			parseCharacterRules({ execution: { insteadOf: 'anyone' } }, 'x', issues)?.execution
+		).toEqual({ insteadOf: 'anyone' });
+		parseCharacterRules({ execution: { insteadOf: 'nobody' } }, 'y', issues);
+		expect(issues.list).toEqual(['y.execution.insteadOf: unknown value "nobody"']);
 	});
 });
