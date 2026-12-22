@@ -1,4 +1,5 @@
-import type { FontId, FontRole } from '#lib/ui/fonts/catalogue.ts';
+import type { FontId } from '#lib/core/data/fonts.ts';
+import type { FontRole } from '#lib/ui/fonts/catalogue.ts';
 import type { IconSetId, IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 /**

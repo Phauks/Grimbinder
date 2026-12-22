@@ -48,6 +48,7 @@
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { applyAppearance } from '#lib/ui/themes/apply.ts';
 	import { markMotion } from '#lib/ui/animations.svelte.ts';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { screenTheme } from '#lib/ui/themes/screen-theme.svelte.ts';
 	import type { LayoutProps } from './$types';
 
@@ -59,7 +60,8 @@
 		const screen = screenTheme.current;
 		applyAppearance(
 			screen ?? preferences.theme,
-			screen ? { ...preferences.current, colors: {} } : preferences.current
+			screen ? { ...preferences.current, colors: {} } : preferences.current,
+			madeFonts.current
 		);
 	});
 

@@ -6,7 +6,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
-	import { FONT_IDS } from '#lib/ui/fonts/catalogue.ts';
+	import { FONT_IDS } from '#lib/core/data/fonts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 </script>
 
