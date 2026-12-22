@@ -7,3 +7,7 @@ export const noStore = { 'Cache-Control': 'no-store' };
 export function text(message: string, status: number): Response {
 	return new Response(message, { status, headers: noStore });
 }
+
+/** Who asks, for the limits per address (rate-limits.ts). */
+export const clientAddress = (request: Request): string =>
+	request.headers.get('CF-Connecting-IP') ?? 'local';

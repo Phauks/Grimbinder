@@ -3,7 +3,7 @@
  * the trip to it. The index keeps only codes; each room says what it holds when asked, and a
  * room that has gone or stopped being listed leaves the list.
  */
-import { noStore } from './http.ts';
+import { clientAddress, noStore } from './http.ts';
 import {
 	PUBLIC_GAMES_API,
 	parsePublicGamePath,
@@ -14,8 +14,6 @@ import {
 import { liveGameIndex } from './live-games.ts';
 import type { LiveGamesEnv } from './live-games.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
-
-const clientAddress = (request: Request) => request.headers.get('CF-Connecting-IP') ?? 'local';
 
 /** Undefined for any other path. */
 export async function handlePublicGames(
