@@ -35,6 +35,46 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 - If capability APIs are missing, the client advertises VP8 as its conservative baseline.
 - A no-common-codec state is represented explicitly; it must never be coerced to VP8.
 
+## Selecting media inputs and future video sources
+
+The in-call device controls already expose independent microphone and camera selectors. The
+selected device IDs are stored locally in the browser, device lists are refreshed on
+`devicechange`, and a live selection is applied by opening a replacement track and using
+`RTCRtpSender.replaceTrack()`. The selector's Default option follows the browser/OS default;
+explicit selections remain pinned while that device is available.
+
+A deliberate input change must not silently select a different device. In particular, a failed
+camera switch must not reset a separately selected microphone. `openTrack()` therefore opens
+only the requested media kind and uses the selected device ID as an exact constraint. If that
+device disappears during the operation, the switch reports the error and leaves the current
+sender untouched; normal device-removal recovery can then fall back to Default when the selected
+device is no longer listed. A browser test verifies the exact camera constraint and that a
+missing selected camera does not cause a retry against the default input.
+
+Screen sharing is not implemented yet. Keep it as a future video-source mode, not as another
+camera device ID:
+
+- Preserve the user's selected camera independently from the currently active video source.
+- Model the active source explicitly (camera or screen/window/tab) while keeping one outgoing
+  video sender per participant in the initial design.
+- Start screen capture only from an explicit user action through `getDisplayMedia()`; browsers
+  require a fresh user choice/permission and do not support silently restoring a prior display
+  capture after reconnect.
+- Replace the existing video sender's track when sharing starts. When the display track ends
+  (including the browser's Stop sharing control), restore the previously selected camera if the
+  user still wants camera video; otherwise leave video off.
+- Do not persist display-surface identifiers or automatically restart screen capture after a
+  room move, reconnect, or page reload.
+- Treat display capture dimensions, frame rate, and content type separately from camera profiles.
+  Screen content may benefit from lower frame rate and sharper text, while camera video prioritizes
+  motion and natural image quality. Re-evaluate encoder limits and egress before choosing defaults.
+- Keep microphone capture and Opus negotiation independent from every video-source transition.
+
+The initial screen-share implementation should reuse the same room-wide codec policy and existing
+video sender, so screen sharing does not imply multi-codec publishing or an extra SFU video track.
+A later product decision can consider simultaneous camera plus screen tracks, but that requires
+separate subscription, layout, bandwidth-budget, and moderation design.
+
 ## Per-device encoder suitability
 
 Codec support is not the same as real-time encoding performance. Before a publisher advertises an
