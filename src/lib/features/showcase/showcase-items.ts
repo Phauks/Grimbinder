@@ -538,6 +538,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).
+				id: 'messages',
+				icon: 'messages',
+				title: 'showcase.messages',
+				line: 'showcase.messagesLine',
+				target: { page: '/messages' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',

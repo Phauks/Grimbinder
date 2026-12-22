@@ -30,6 +30,8 @@ export const BRAND = {
 	formerDomains: ['grimbinder.com', 'beta.grimbinder.com'],
 	/** The address sign-in emails come from (Cloudflare Email Service, onboarded per domain). */
 	signInEmail: 'sign-in@themidnightsaloon.com',
+	/** The address people write to (Cloudflare Email Routing forwards it to the inbox of who runs the app). */
+	supportEmail: 'support@themidnightsaloon.com',
 	/** The start of every file the app names for a download, such as an account export. */
 	fileSlug: 'midnight-saloon',
 	/** The public GitHub repository, as owner/name: build links, the changelog and reports. */

@@ -7,6 +7,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -131,6 +132,7 @@
 				disabled={!profile || own || known !== false}
 				onclick={() => (adding = true)}
 			/>
+			<MessageButton to={friend?.id} name={profile?.username ?? username} />
 		{/if}
 	{/snippet}
 	<ErrorBoundary area="friends">
