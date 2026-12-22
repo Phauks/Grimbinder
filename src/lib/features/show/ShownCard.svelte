@@ -4,6 +4,9 @@
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import JinxNote from '#lib/features/characters/JinxNote.svelte';
+	import type { FontId } from '#lib/core/data/fonts.ts';
+	import { fontVariables, loadFont } from '#lib/ui/fonts/catalogue.ts';
+	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import type { ShownCharacter } from './shown.ts';
 	import { largestFit } from '#lib/ui/largest-fit.ts';
@@ -27,9 +30,32 @@
 		 * to fill the card (a quick card's wrap tool, Trevor, 2026-11-18).
 		 */
 		nowrap?: boolean;
+		/** The font the card's maker chose for its words; the reader's own pick wins. */
+		font?: FontId;
+		/** Being made: shows `font` whatever the reader picked, so its maker sees it. */
+		editing?: boolean;
 	}
 
-	let { title, characters = [], detail, compact = false, tokens, nowrap = false }: Props = $props();
+	let {
+		title,
+		characters = [],
+		detail,
+		compact = false,
+		tokens,
+		nowrap = false,
+		font,
+		editing = false
+	}: Props = $props();
+
+	const wordsFont = $derived(
+		font && (editing || showsMadeFont(preferences.current, 'heading')) ? font : undefined
+	);
+	const fontStyle = $derived(
+		wordsFont &&
+			Object.entries(fontVariables({ heading: wordsFont }, preferences.current.boldText))
+				.map(([name, value]) => `${name}: ${value}`)
+				.join('; ')
+	);
 
 	const asTokens = $derived(tokens ?? preferences.current.assistance.characterTokens);
 
@@ -116,8 +142,20 @@
 		return () => observer.disconnect();
 	});
 
+	// Fitted again once the card's own font is in, as its letters may be wider.
 	$effect(() => {
-		void [nowrap, title, detail, characters, asTokens, areaWidth, areaHeight, resized];
+		if (!wordsFont) return;
+		let gone = false;
+		void loadFont(wordsFont)
+			.then(() => document.fonts?.ready)
+			.then(() => {
+				if (!gone) resized++;
+			});
+		return () => (gone = true);
+	});
+
+	$effect(() => {
+		void [wordsFont, nowrap, title, detail, characters, asTokens, areaWidth, areaHeight, resized];
 		if (content) fit(content);
 	});
 </script>
@@ -137,6 +175,7 @@
 <div
 	class="content"
 	bind:this={content}
+	style={fontStyle}
 	data-has-title={title ? '' : undefined}
 	data-compact={compact ? '' : undefined}
 	data-nowrap={nowrap ? '' : undefined}

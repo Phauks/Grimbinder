@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { FONT_IDS, FONTS } from '#lib/ui/fonts/catalogue.ts';
+	import { FONT_IDS } from '#lib/core/data/fonts.ts';
+	import { FONTS } from '#lib/ui/fonts/catalogue.ts';
 </script>
 
 <!-- Every font the app offers, who made it and its licence, which each font asks to travel

@@ -336,6 +336,9 @@ export const day = {
 	'day.nightChecklist': 'All steps',
 	'day.nightStepDone': '{step} done',
 	'day.endNight': 'End night',
+	// A Dead reminder just marked a player dead (ReminderAsk).
+	'day.markedDead': '{player} is dead',
+	'day.markedDeadBy': '{player} is dead: {cause}',
 	// A death that takes other players with it (Cupid's Lovers, `linkedDeath`).
 	'day.linkedDeath.title': 'Mark them dead too?',
 	'day.linkedDeath.died': 'Died',

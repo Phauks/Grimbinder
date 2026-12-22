@@ -56,14 +56,15 @@ describe('voice and video set-up', () => {
 		expect(callSettings.current.ready).toBe(true);
 	});
 
-	it('joins unasked after that, and the cog says when the microphone is blocked', async () => {
+	it('joins unasked after that, and Faces says when the microphone is blocked', async () => {
 		callSettings.update({ ready: true });
 		const { sent, socket, start } = room();
 		const screen = render(CallSetupTest, { socket });
 		start();
 		await expect.poll(() => joins(sent)).toBe(1);
 		await expect.element(screen.getByTestId('call-setup')).not.toBeInTheDocument();
-		await screen.getByRole('button', { name: 'Voice and video, needs attention' }).click();
+		await screen.getByRole('button', { name: 'Faces, needs attention' }).click();
+		await screen.getByRole('button', { name: 'Microphone and camera' }).click();
 		await expect
 			.element(screen.getByTestId('call-problem'))
 			.toHaveTextContent('The microphone is blocked for this site.');

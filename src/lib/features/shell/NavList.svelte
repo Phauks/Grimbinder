@@ -25,6 +25,7 @@
 		NAV_SECTIONS,
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
+		SERVER_ITEM,
 		SPIKE_ITEMS,
 		TEST_ROOM_ITEM,
 		type NavItem,
@@ -135,9 +136,12 @@
 			{#snippet adminItems()}
 				{@render link(REPORTS_ITEM)}{@render link(LIVE_GAMES_ITEM)}{@render link(
 					GAME_HISTORY_ITEM
-				)}{@render link(TEST_ROOM_ITEM)}{@render link(ACCOUNTS_ITEM)}
+				)}{@render link(TEST_ROOM_ITEM)}{@render link(ACCOUNTS_ITEM)}{@render link(
+					SERVER_ITEM,
+					resolve(SERVER_ITEM.path)
+				)}
 			{/snippet}
-			{@render section('admin', t('shell.navSectionAdmin'), 5, adminItems)}
+			{@render section('admin', t('shell.navSectionAdmin'), 6, adminItems)}
 			<!-- The spike pages, after Admin and for admins only (Trevor, 2026-12-17). -->
 			{#snippet spikeItems()}
 				{#each SPIKE_ITEMS as item (item.id)}{@render link(item, resolve(item.path))}{/each}

@@ -1,42 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { runDurableObjectAlarm } from 'cloudflare:test';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { COPY_KEPT_MS } from '../src/lib/features/account/admin-copies-protocol.ts';
 import {
 	itemPath,
 	KEPT_FILES,
 	workshopChecksum,
 	type WorkshopDownload,
 	type WorkshopList,
-	type WorkshopPage,
-	type WorkshopPublishResult
+	type WorkshopPage
 } from '../src/lib/core/workshop/workshop.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
+import { publish, published } from './testing/publish.ts';
 
 const ITEMS = '/api/workshop/items';
-
-/** Publishes a script holding `file`, as the app does. */
-async function publish(author: Device, extra: Record<string, unknown> = {}) {
-	const file = extra.file ?? [{ id: '_meta', name: 'Mine' }, 'imp', 'chef'];
-	return author.post('/api/workshop/publish', {
-		kind: 'script',
-		name: 'My script',
-		about: '',
-		game: 'botc',
-		tags: [],
-		notes: '',
-		listed: true,
-		needs: [],
-		file,
-		checksum: await workshopChecksum(file, undefined),
-		...extra
-	});
-}
-
-async function published(author: Device, extra?: Record<string, unknown>) {
-	const answer = await publish(author, extra);
-	expect(answer.status).toBe(200);
-	const result = (await answer.json()) as WorkshopPublishResult;
-	if (!result.ok) throw new Error(`Not published: ${result.reason}`);
-	return result;
-}
 
 const listed = async (device = new Device()) =>
 	((await (await device.get(ITEMS)).json()) as WorkshopList).items.map((item) => item.id);
@@ -46,6 +22,8 @@ const download = (id: string, version?: number) =>
 
 const files = async (id: string) =>
 	(await testEnv.WORKSHOP_FILES.list({ prefix: `items/${id}/` })).objects.length;
+
+afterEach(() => vi.useRealTimers());
 
 describe('publishing', () => {
 	it('puts an item in Search that anyone can download, by its author name', async () => {
@@ -101,14 +79,13 @@ describe('publishing', () => {
 		for (let i = 0; i < KEPT_FILES; i++) {
 			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now());
 		}
-		expect(await files(first.id)).toBe(KEPT_FILES);
 		expect((await download(first.id, 1)).status).toBe(404);
 		expect((await download(first.id, 2)).status).toBe(200);
 	});
 });
 
 describe('taking an item down', () => {
-	it('is for its author and admins, and takes its files too', async () => {
+	it('is for its author and admins', async () => {
 		const author = await signedIn('down@example.com', 'Down');
 		const first = await published(author);
 		const second = await published(author);
@@ -116,10 +93,24 @@ describe('taking an item down', () => {
 		expect((await other.post(`${ITEMS}/${first.id}/remove`)).status).toBe(404);
 		expect((await author.post(`${ITEMS}/${first.id}/remove`)).status).toBe(200);
 		expect((await download(first.id)).status).toBe(404);
-		expect(await files(first.id)).toBe(0);
 		const admin = await signedIn(ADMIN_EMAIL);
 		expect((await admin.post(`${ITEMS}/${second.id}/remove`)).status).toBe(200);
 		expect(await listed()).not.toContain(second.id);
+	});
+
+	it('keeps its files 30 days for a copy to need, then deletes them', async () => {
+		const author = await signedIn('files@example.com', 'Files');
+		const { id } = await published(author);
+		const kept = await published(author);
+		await author.post(`${ITEMS}/${id}/remove`);
+		expect(await files(id)).toBe(1);
+		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
+		await runDurableObjectAlarm(store);
+		expect(await files(id)).toBe(1);
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + COPY_KEPT_MS + 1000 });
+		expect(await runDurableObjectAlarm(store)).toBe(true);
+		expect(await files(id)).toBe(0);
+		expect(await files(kept.id)).toBe(1);
 	});
 
 	it('hidden by an admin, it shows to its author alone and downloads for nobody', async () => {
@@ -143,7 +134,6 @@ describe('taking an item down', () => {
 		await author.post(`${ITEMS}/${kept.id}/favourite`, { on: true });
 		expect((await author.delete('/api/account')).status).toBe(200);
 		expect(await listed()).not.toContain(id);
-		expect(await files(id)).toBe(0);
 		const page = (await (await keeper.get(`${ITEMS}/${kept.id}`)).json()) as WorkshopPage;
 		expect(page.item.favourites).toBe(0);
 	});
