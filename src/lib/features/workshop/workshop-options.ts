@@ -1,5 +1,6 @@
-/** The Kind and Game drop-downs above every Workshop list (Search, Charts). */
+/** The drop-downs above the Workshop's lists (Search, Charts, Categories). */
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { WORKSHOP_CHARTS, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 import { WORKSHOP_KINDS } from '#lib/core/workshop/workshop.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { SearchKind } from './search-kind.ts';
@@ -19,4 +20,8 @@ export function gameOptions(): { value: string; label: string }[] {
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name })),
 		...workshopList.games.map((g) => ({ value: g.id, label: g.name }))
 	];
+}
+
+export function chartOptions(): { value: WorkshopChart; label: string }[] {
+	return WORKSHOP_CHARTS.map((c) => ({ value: c, label: t(`workshop.chart.${c}`) }));
 }

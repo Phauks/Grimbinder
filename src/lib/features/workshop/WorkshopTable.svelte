@@ -13,12 +13,11 @@
 		type WorkshopSortColumn
 	} from '#lib/core/workshop/workshop-search.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
-	import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { countText, gameName, kindIcon, playersText } from './workshop-text.ts';
+	import { countText, gameName, kindIcon, playersText, sinceText } from './workshop-text.ts';
 
 	/**
 	 * Search's Workshop table (Trevor, 2026-12-17, layout A): one lead column, the name over a
@@ -66,11 +65,6 @@
 		if (item.kind !== 'game') parts.push(name(itemGame(item)));
 		if (item.count !== undefined) parts.push(countText(item.kind, item.count));
 		return [...parts, item.author].join(' · ');
-	}
-
-	function updated(at: number): string {
-		const { value, unit } = sinceUnit(at, Date.now());
-		return intl.relative(value, unit);
 	}
 
 	const columns = $derived<DataColumn<WorkshopSortColumn, WorkshopItem>[]>([
@@ -175,7 +169,7 @@
 				{:else if column.id === 'favourites'}
 					<span class="num">{intl.number(item.favourites)}</span>
 				{:else}
-					{updated(item.updated)}
+					{sinceText(item.updated)}
 				{/if}
 			</a>
 		{/snippet}

@@ -11,7 +11,13 @@ import {
 	type WorkshopTag
 } from './workshop.ts';
 
-/** What the drop-downs and search box ask for. `game` is a game id, or undefined for any. */
+/** The category of items for no one game (a background, a laurel). */
+export const ANY_GAME = 'any';
+
+/**
+ * What the drop-downs and search box ask for. `game` is a game id, `ANY_GAME` for the items for
+ * no one game, or undefined for every item.
+ */
 export interface WorkshopFilter {
 	term: string;
 	kind?: WorkshopKind;
@@ -40,6 +46,11 @@ export function itemGame(item: WorkshopItem): string | undefined {
 	return item.kind === 'game' ? item.id : item.game;
 }
 
+/** The game category an item is under: its game, or `ANY_GAME` for an item for no one game. */
+export function categoryGame(item: WorkshopItem): string {
+	return itemGame(item) ?? ANY_GAME;
+}
+
 /**
  * The items that match. Words match the name, author, tags and the game's name (each word
  * anywhere, in any order, ignoring case and accents).
@@ -52,7 +63,7 @@ export function filterItems(
 	const words = foldForSearch(filter.term).split(/\s+/).filter(Boolean);
 	return items.filter((item) => {
 		if (filter.kind && item.kind !== filter.kind) return false;
-		if (filter.game && itemGame(item) !== filter.game) return false;
+		if (filter.game && categoryGame(item) !== filter.game) return false;
 		if (!filter.tags.every((tag) => item.tags.includes(tag))) return false;
 		if (filter.type && (item.type !== filter.type.type || item.game !== filter.type.game)) {
 			return false;

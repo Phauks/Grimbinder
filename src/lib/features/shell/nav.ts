@@ -16,6 +16,7 @@ export interface NavItem {
 		| '/history'
 		| '/scripts'
 		| '/library'
+		| '/workshop/categories'
 		| '/workshop/charts'
 		| '/workshop/updates'
 		| '/workshop/mine'
@@ -86,6 +87,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		label: 'shell.navSectionWorkshop',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
+			{
+				id: 'categories',
+				path: '/workshop/categories',
+				label: 'shell.navCategories',
+				icon: 'categories'
+			},
 			{ id: 'charts', path: '/workshop/charts', label: 'shell.navCharts', icon: 'charts' },
 			{ id: 'updates', path: '/workshop/updates', label: 'shell.navUpdates', icon: 'refresh' },
 			{ id: 'my-items', path: '/workshop/mine', label: 'shell.navMyItems', icon: 'publish' },

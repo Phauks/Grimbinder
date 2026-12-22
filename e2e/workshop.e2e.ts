@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
@@ -1242,14 +1242,20 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 	await expect(page.getByRole('button', { name: 'Update to version 2' })).toBeVisible();
 });
 
+/** A name of this run's own, for finding its items among other runs'. */
+const runName = (name: string, testInfo: TestInfo) =>
+	`${name} ${testInfo.project.name} ${Date.now() % 100000}`;
+
 // Charts (Trevor, 2026-12-18, menu option A): the items ranked one way, narrowed by kind and game;
 // a header sorts the chart another way, and another chart starts from its own order.
-test('Charts rank the items, narrowed by kind and game', async ({ browser }) => {
+test('Charts rank the items, narrowed by kind and game', async ({ browser }, testInfo) => {
+	// Every run on one server shares its Workshop, so each looks for its own items.
+	const [loved, taken] = ['Loved', 'Taken'].map((word) => runName(word, testInfo));
 	const author = await signedIn(browser, 'chartist');
 	const ids: string[] = [];
 	for (const [id, name] of [
-		['chart-loved', 'Chart Loved'],
-		['chart-taken', 'Chart Taken']
+		['chart-loved', loved],
+		['chart-taken', taken]
 	]) {
 		ids.push((await post(author.page, '/api/workshop/publish', quietRule(id, name, []))).body.id);
 	}
@@ -1258,14 +1264,43 @@ test('Charts rank the items, narrowed by kind and game', async ({ browser }) => 
 	for (let i = 0; i < 2; i++) await post(page, `/api/workshop/items/${ids[1]}/download`);
 
 	await page.goto('/workshop/charts');
-	const rows = page.getByTestId('workshop-table').getByRole('link', { name: /^Chart / });
-	await expect(rows).toHaveText([/^Chart Loved/, /^Chart Taken/]);
+	const rows = page
+		.getByTestId('workshop-table')
+		.locator('.name')
+		.filter({ hasText: new RegExp(`^(${loved}|${taken})$`) });
+	await expect(rows).toHaveText([loved, taken]);
+	await page.getByRole('columnheader').getByRole('button', { name: 'Downloads' }).first().tap();
+	await expect(rows).toHaveText([taken, loved]);
+	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most favourited');
+	await expect(rows).toHaveText([loved, taken]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most downloaded');
-	await expect(rows).toHaveText([/^Chart Taken/, /^Chart Loved/]);
-	await page.getByRole('button', { name: 'Name' }).tap();
-	await expect(rows).toHaveText([/^Chart Loved/, /^Chart Taken/]);
-	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Newest');
-	await expect(rows).toHaveText([/^Chart Taken/, /^Chart Loved/]);
+	await expect(rows).toHaveText([taken, loved]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Kind' }), 'Scripts');
 	await expect(rows).toHaveCount(0);
+});
+
+// Categories (Trevor, 2026-12-18): a card for each game, then its kinds, then the items, with the
+// pages above linked on the byline.
+test('Categories go from a game to its kinds to the items, and back up', async ({
+	browser,
+	page
+}, testInfo) => {
+	const name = runName('Sorted Rule', testInfo);
+	const author = await signedIn(browser, 'sorter');
+	const rule = quietRule('sorted-rule', name, []);
+	await post(author.page, '/api/workshop/publish', rule);
+
+	await page.goto('/workshop/categories');
+	await page.getByRole('link', { name: /^Werewolf/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Werewolf', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
+
+	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
+	await crumbs.getByRole('link', { name: 'Categories' }).tap();
+	await page.getByTestId('workshop-categories').getByRole('link').first().tap();
+	await page.getByRole('link', { name: /^Special rules/ }).tap();
+	const row = page.getByTestId('workshop-table').getByText(name, { exact: true });
+	await expect(row).toBeVisible();
+	await crumbs.getByRole('link').last().tap();
+	await expect(page.getByRole('link', { name: /^Special rules/ })).toBeVisible();
 });

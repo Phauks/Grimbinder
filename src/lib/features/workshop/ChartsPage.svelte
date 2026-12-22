@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { WORKSHOP_CHARTS, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
+	import type { WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import type { SearchKind } from './search-kind.ts';
-	import { gameOptions, kindOptions } from './workshop-options.ts';
+	import { chartOptions, gameOptions, kindOptions } from './workshop-options.ts';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
@@ -15,9 +15,6 @@
 	let kind = $state<SearchKind>('all');
 	let game = $state('all');
 
-	const chartOptions = $derived(
-		WORKSHOP_CHARTS.map((c) => ({ value: c, label: t(`workshop.chart.${c}`) }))
-	);
 	const filter = $derived({
 		term: '',
 		kind: kind === 'all' ? undefined : kind,
@@ -33,7 +30,7 @@
 				label={t('workshop.charts.chart')}
 				hideLabel
 				value={chart}
-				options={chartOptions}
+				options={chartOptions()}
 				onChange={(value) => (chart = value)}
 			/>
 			<Select
