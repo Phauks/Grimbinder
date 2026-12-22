@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	allToTown,
+	cantSend,
 	DEFAULT_COMMUNICATION,
 	hasCall,
 	closeRoom,
@@ -79,10 +80,29 @@ describe('day: Town and rooms', () => {
 		expect(hears(voice, 'spec', 'bob')).toBe(true);
 		expect(hears(voice, 'spec', 'ann')).toBe(false);
 		expect(hears(voice, 'bob', 'spec')).toBe(false);
-		voice = { ...voice, spectatorsSpeak: true };
+		// Each its own rule of the game (Trevor, 2026-12-22): talking doesn't bring the camera.
+		const may = (rules: Partial<Communication>) => ({
+			...voice,
+			communication: { ...DEFAULT_COMMUNICATION, ...rules }
+		});
+		voice = may({ spectatorVoice: true });
 		expect(hears(voice, 'bob', 'spec')).toBe(true);
+		expect(receives(voice, members, 'bob', 'spec', 'video')).toBe(false);
+		voice = may({ spectatorVideo: true });
+		expect(hears(voice, 'bob', 'spec')).toBe(false);
+		expect(receives(voice, members, 'bob', 'spec', 'video')).toBe(true);
 		// A spectator can't go to a room.
 		expect(moveTo(voice, members, 'spec', 'lib')).toBe(voice);
+	});
+
+	it('tells a spectator what they may not send, and a player nothing', () => {
+		const voice = newVoiceState();
+		expect(cantSend(voice, members, 'spec')).toEqual(['audio', 'video']);
+		const communication = { ...DEFAULT_COMMUNICATION, spectatorVoice: true };
+		expect(cantSend({ ...voice, communication }, members, 'spec')).toEqual(['video']);
+		for (const who of ['ann', STORYTELLER]) expect(cantSend(voice, members, who)).toEqual([]);
+		// Playing, with no seat of their own yet (a party game's lobby).
+		expect(cantSend(voice, [{ memberId: 'dee', seated: true }], 'dee')).toEqual([]);
 	});
 
 	it('someone not in the room hears nothing and is heard by nobody', () => {

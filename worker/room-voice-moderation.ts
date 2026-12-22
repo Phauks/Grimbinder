@@ -4,18 +4,22 @@
  * its part, and filters what it asks the SFU for (room-voice.ts `syncOne`).
  */
 import {
+	afterCall,
 	applyModeration,
 	isRemoved,
+	moderationNow,
 	moderationView,
 	newModeration,
 	type ModerationClientMessage,
 	type ModerationServerMessage,
 	type VoiceModeration
 } from '../src/lib/core/sync/room-voice-moderation.ts';
-import type { VoiceMember } from '../src/lib/core/sync/room-voice.ts';
+import { nominationVoteHostView } from '../src/lib/core/sync/room-nomination-vote.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
+import { rosterOf, seatsOf } from './room-voice-roster.ts';
 import { sendText } from './room-sockets.ts';
 
-export const MODERATION_KEY = 'voice-moderation';
+const MODERATION_KEY = 'voice-moderation';
 
 /** A device in the voice room, by speaker id. */
 interface VoiceSocket {
@@ -27,12 +31,26 @@ export function loadModeration(ctx: DurableObjectState): Promise<VoiceModeration
 	return ctx.storage.get<VoiceModeration>(MODERATION_KEY);
 }
 
+/** The moderation as it holds in the room now, with any open nomination. */
+export async function moderationIn(ctx: DurableObjectState, room: RoomState) {
+	return moderationNow(await loadModeration(ctx), nominationVoteHostView(room), seatsOf(room));
+}
+
+/** The call went off: what was done to people in it is forgotten. */
+export async function forgetModeration(ctx: DurableObjectState): Promise<void> {
+	const kept = afterCall(await loadModeration(ctx));
+	if (kept) await ctx.storage.put(MODERATION_KEY, kept);
+	else await ctx.storage.delete(MODERATION_KEY);
+}
+
 /** Tells each of `sockets` what it may know of the moderation. */
-export function tellModeration(
-	mod: VoiceModeration | undefined,
-	roster: readonly VoiceMember[],
+export async function tellModeration(
+	ctx: DurableObjectState,
+	room: RoomState,
 	sockets: readonly VoiceSocket[]
-): void {
+): Promise<void> {
+	const mod = await moderationIn(ctx, room);
+	const roster = rosterOf(room);
 	for (const { ws, speaker } of sockets) {
 		const message: ModerationServerMessage = {
 			type: 'voice-moderation',
@@ -51,17 +69,17 @@ export interface ModerationEffects {
 /** A moderation message from `sender`: applied, told, and enforced on the SFU. */
 export async function moderationMessage(
 	ctx: DurableObjectState,
-	roster: readonly VoiceMember[],
+	room: RoomState,
 	sockets: readonly VoiceSocket[],
 	sender: string,
 	message: ModerationClientMessage,
 	effects: ModerationEffects
 ): Promise<void> {
 	const before = (await loadModeration(ctx)) ?? newModeration();
-	const next = applyModeration(before, roster, sender, message, Date.now());
+	const next = applyModeration(before, rosterOf(room), sender, message, Date.now());
 	if (next === before) return;
 	await ctx.storage.put(MODERATION_KEY, next);
-	tellModeration(next, roster, sockets);
+	await tellModeration(ctx, room, sockets);
 	// Someone taken out of the call loses their SFU session, so nothing reaches them either.
 	if (message.type === 'voice-moderate' && message.action === 'remove' && message.on) {
 		if (!isRemoved(before, message.member)) await effects.drop(message.member);

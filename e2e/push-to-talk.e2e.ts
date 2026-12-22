@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 import { withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
+import { takeFirstSeat } from './player-name.ts';
 import { openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -47,6 +48,8 @@ test('Talk is held to be heard, and each person has a volume on this device', as
 	const phone = await context.newPage();
 	await withCallService(phone);
 	await phone.goto(`/join/${code}`);
+
+	await takeFirstSeat(phone, 'Ann');
 
 	// Picked in the set-up before the first call, so the phone joins silent.
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
