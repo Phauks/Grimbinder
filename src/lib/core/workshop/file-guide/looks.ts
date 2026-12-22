@@ -1,0 +1,371 @@
+/** The kinds that change how things look: art packs, backgrounds, laurels and themes. */
+import { EXAMPLE_COLORS } from '#lib/core/themes/example-colors.ts';
+import { DEFAULT_STYLES, THEME_STYLES } from '#lib/core/themes/styles.ts';
+import {
+	ART_PACK_FORMAT,
+	ART_PACK_KIND,
+	MAX_ART_ABOUT,
+	MAX_ART_AUTHOR,
+	MAX_ART_CHARACTERS,
+	MAX_ART_NAME,
+	type ArtPack,
+	type CharacterArt
+} from '#lib/core/art/art-pack.ts';
+import {
+	MAX_BACKGROUND_NAME,
+	type BackgroundFile,
+	type BackgroundScene
+} from '#lib/core/backgrounds/background-file.ts';
+import { MOVING_BACKGROUNDS } from '#lib/core/backgrounds/moving.ts';
+import { paramPreset, type BackgroundParam, type ParamSet } from '#lib/core/backgrounds/params.ts';
+import { STILL_BACKGROUNDS } from '#lib/core/backgrounds/still.ts';
+import {
+	LAUREL_FORMAT,
+	LAUREL_KIND,
+	MAX_LAUREL_ABOUT,
+	MAX_LAUREL_AUTHOR,
+	MAX_LAUREL_NAME,
+	WREATH_LIMITS,
+	type LaurelFile
+} from '#lib/core/frames/laurel-file.ts';
+import {
+	WREATH_LEAVES,
+	WREATH_PATTERNS,
+	type Wreath,
+	type WreathFruit
+} from '#lib/core/frames/laurel.ts';
+import {
+	MAX_THEME_ABOUT,
+	MAX_THEME_AUTHOR,
+	MAX_THEME_NAME,
+	THEME_FORMAT,
+	THEME_KIND,
+	type ThemeFile
+} from '#lib/core/themes/theme-file.ts';
+import type { ThemeColors } from '#lib/core/themes/theme-colors.ts';
+import {
+	aboutRow,
+	authorRow,
+	formatRow,
+	ID_ROW,
+	kindRow,
+	nameRow,
+	one,
+	rows,
+	type FileGuide,
+	type GuideField
+} from './guide.ts';
+
+/** The smallest picture there is, so the example file stays short. */
+const DOT =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+export const ART_PACK_GUIDE: FileGuide = {
+	about: 'Pictures for characters, in place of the app’s own.',
+	notes: [
+		'A pack names characters by id and belongs to no game or script. A character it leaves out keeps its usual picture.',
+		'In the Workshop a pack holds its own pictures. One that links to them is refused, so what people download is what you published.'
+	],
+	limits: [
+		{ name: 'Characters', value: `1 to ${MAX_ART_CHARACTERS}` },
+		{ name: 'Pictures', value: 'PNG, JPEG or WebP, 1024 pixels a side at most' }
+	],
+	objects: [
+		one(
+			'',
+			'The pack itself.',
+			rows<ArtPack>({
+				kind: kindRow(ART_PACK_KIND),
+				format: formatRow(ART_PACK_FORMAT),
+				id: ID_ROW,
+				name: nameRow(MAX_ART_NAME),
+				author: authorRow(MAX_ART_AUTHOR),
+				about: aboutRow(MAX_ART_ABOUT),
+				pictures: {
+					type: 'object by character id',
+					about:
+						'For each character, one picture for every alignment, or an object with the fields below.'
+				}
+			})
+		),
+		one(
+			'pictures.<character id>',
+			'A character’s pictures by alignment. At least one is set, each as data:image/…;base64,…',
+			rows<CharacterArt>({
+				default: {
+					type: 'picture',
+					optional: true,
+					about: 'Shown for any alignment without one of its own.'
+				},
+				good: { type: 'picture', optional: true, about: 'Shown while the character is good.' },
+				evil: { type: 'picture', optional: true, about: 'Shown while the character is evil.' }
+			})
+		)
+	],
+	example: {
+		kind: ART_PACK_KIND,
+		format: ART_PACK_FORMAT,
+		id: 'inked',
+		name: 'Inked',
+		pictures: { seer: DOT, werewolf: { good: DOT, evil: DOT } }
+	}
+};
+
+const paramRow = (p: BackgroundParam): GuideField => ({
+	name: p.id,
+	required: false,
+	type:
+		p.type === 'colour' ? 'colour' : p.type === 'toggle' ? 'true or false' : `${p.min} to ${p.max}`,
+	about: `${p.label}. Left out, ${String(p.value)}.`
+});
+const scene = (kind: BackgroundScene['kind'], [id, set]: [string, ParamSet]) =>
+	one(
+		`scene.params (${id})`,
+		`The settings of ${set.label}, a ${kind === 'moving' ? 'moving' : 'still'} scene.`,
+		set.params.map(paramRow)
+	);
+
+export const BACKGROUND_GUIDE: FileGuide = {
+	about: 'One of the app’s own scenes behind the board, still or moving, with its settings.',
+	notes: [
+		'A background sets up a scene the app already draws. It can’t hold a picture, a video or a drawing of its own.',
+		'A setting outside its limits is moved to the nearest one it allows, and one the scene doesn’t have is left out.',
+		'Colours are written as #rrggbb.'
+	],
+	limits: [
+		{
+			name: 'Scenes',
+			value: String(Object.keys({ ...STILL_BACKGROUNDS, ...MOVING_BACKGROUNDS }).length)
+		}
+	],
+	objects: [
+		one(
+			'',
+			'The background itself.',
+			rows<BackgroundFile>({
+				id: { type: 'text', about: 'Its own among your backgrounds.' },
+				name: nameRow(MAX_BACKGROUND_NAME),
+				scene: { type: 'object', about: 'The scene and its settings.' }
+			})
+		),
+		one(
+			'scene',
+			'Which scene, and how it is set.',
+			rows<BackgroundScene>({
+				kind: {
+					type: 'text',
+					about: 'preset for a still scene, moving for a moving one.',
+					values: ['preset', 'moving']
+				},
+				id: {
+					type: 'text',
+					about: 'The scene.',
+					values: [...Object.keys(STILL_BACKGROUNDS), ...Object.keys(MOVING_BACKGROUNDS)]
+				},
+				params: { type: 'object', about: 'The scene’s own settings, below. Each may be left out.' }
+			})
+		),
+		...Object.entries(STILL_BACKGROUNDS).map((s) => scene('preset', s)),
+		...Object.entries(MOVING_BACKGROUNDS).map((s) => scene('moving', s))
+	],
+	example: {
+		id: 'slate',
+		name: 'Slate',
+		scene: { kind: 'preset', id: 'stone', params: paramPreset(STILL_BACKGROUNDS.stone, 'Slate') }
+	}
+};
+
+const span = (key: keyof typeof WREATH_LIMITS) =>
+	`${WREATH_LIMITS[key].min} to ${WREATH_LIMITS[key].max}`;
+
+export const LAUREL_GUIDE: FileGuide = {
+	about: 'A wreath round a player’s token, drawn by the app from its settings.',
+	notes: [
+		'The wreath must draw inside the token and clear of the face. One that reaches outside is refused.',
+		'Players pick its colour themselves, so the file has none.'
+	],
+	limits: [],
+	objects: [
+		one(
+			'',
+			'The laurel itself.',
+			rows<LaurelFile & { kind: string; format: number }>({
+				kind: kindRow(LAUREL_KIND),
+				format: formatRow(LAUREL_FORMAT),
+				id: ID_ROW,
+				name: nameRow(MAX_LAUREL_NAME),
+				author: authorRow(MAX_LAUREL_AUTHOR),
+				about: aboutRow(MAX_LAUREL_ABOUT),
+				wreath: { type: 'object', about: 'How the wreath is drawn.' }
+			})
+		),
+		one(
+			'wreath',
+			'The leaves and their stem. The token is 100 across.',
+			rows<Wreath>({
+				nodes: { type: span('nodes'), about: 'Groups of leaves round the wreath, a whole number.' },
+				length: { type: span('length'), about: 'How long a leaf is.' },
+				width: { type: span('width'), about: 'How wide a leaf is, as a share of its length.' },
+				outerAngle: {
+					type: span('outerAngle'),
+					about: 'How far the outer leaves lean from the stem, in degrees.'
+				},
+				innerAngle: {
+					type: span('innerAngle'),
+					optional: true,
+					about: 'The same for the inner leaves.'
+				},
+				innerScale: {
+					type: span('innerScale'),
+					optional: true,
+					about: 'The inner leaves’ size beside the outer ones.'
+				},
+				pattern: {
+					type: 'text',
+					about:
+						'How leaves sit on the stem: an outer and inner one together (pairs), inner ones halfway between (stagger), out then in (alternate), or outer ones only (single).',
+					values: WREATH_PATTERNS
+				},
+				shape: { type: 'text', about: 'The leaf’s shape.', values: WREATH_LEAVES },
+				stemRadius: {
+					type: span('stemRadius'),
+					optional: true,
+					about: 'How far the stem is from the token’s centre.'
+				},
+				stemWidth: {
+					type: span('stemWidth'),
+					optional: true,
+					about: 'How thick the stem is. No stem at 0.'
+				},
+				ink: { type: span('ink'), optional: true, about: 'How thick the line round each leaf is.' },
+				wave: { type: span('wave'), optional: true, about: 'How far the stem waves in and out.' },
+				jitter: {
+					type: span('jitter'),
+					optional: true,
+					about: 'How uneven the leaves are, in degrees.'
+				},
+				thorns: { type: 'true or false', optional: true, about: 'Whether the stem has thorns.' },
+				fruit: { type: 'object', optional: true, about: 'Berries along the stem.' }
+			})
+		),
+		one(
+			'wreath.fruit',
+			'The berries.',
+			rows<WreathFruit>({
+				every: { type: '1 to 10', about: 'One berry every this many groups of leaves.' },
+				radius: { type: '0.5 to 3', about: 'How big a berry is.' },
+				out: { type: '0 to 6', about: 'How far it sits from the stem.' },
+				paint: {
+					type: 'text',
+					about: 'The colour it is painted in: the wreath’s own, or its dark.',
+					values: ['base', 'dark']
+				}
+			})
+		)
+	],
+	example: {
+		kind: LAUREL_KIND,
+		format: LAUREL_FORMAT,
+		id: 'olive',
+		name: 'Olive',
+		wreath: {
+			nodes: 15,
+			length: 10.5,
+			width: 0.19,
+			outerAngle: 20,
+			pattern: 'pairs',
+			shape: 'laurel',
+			fruit: { every: 3, radius: 1.2, out: 2, paint: 'dark' }
+		}
+	}
+};
+
+const color = (about: string) => ({ type: 'colour', about });
+
+export const THEME_GUIDE: FileGuide = {
+	about: 'The whole app’s colours, with one of its fonts, icon weights and button styles.',
+	notes: [
+		'Every colour is written as #rrggbb, and every one is named.',
+		'Text must be readable: a theme with words under 4.5:1 contrast on what they sit on is refused, and the check names the two colours.',
+		'Team colours are the app’s own in every theme.'
+	],
+	limits: [{ name: 'Contrast', value: '4.5:1 or more' }],
+	objects: [
+		one(
+			'',
+			'The theme itself.',
+			rows<ThemeFile>({
+				kind: kindRow(THEME_KIND),
+				format: formatRow(THEME_FORMAT),
+				id: ID_ROW,
+				name: nameRow(MAX_THEME_NAME),
+				author: authorRow(MAX_THEME_AUTHOR),
+				about: aboutRow(MAX_THEME_ABOUT),
+				colors: { type: 'object of colours', about: 'Every colour below.' },
+				font: {
+					type: 'font id',
+					optional: true,
+					about: 'One of the app’s fonts. Left out, or unknown, people keep their own.'
+				},
+				icons: {
+					type: 'icon weight id',
+					optional: true,
+					about: 'One of the app’s icon weights. Left out, or unknown, people keep their own.'
+				},
+				buttons: {
+					type: 'text',
+					optional: true,
+					about: `How buttons are drawn. Left out, ${DEFAULT_STYLES.buttons}.`,
+					values: THEME_STYLES.buttons
+				},
+				tabs: {
+					type: 'text',
+					optional: true,
+					about: `How tabs are drawn. Left out, ${DEFAULT_STYLES.tabs}.`,
+					values: THEME_STYLES.tabs
+				},
+				headings: {
+					type: 'text',
+					optional: true,
+					about: `How a section’s heading is drawn. Left out, ${DEFAULT_STYLES.headings}.`,
+					values: THEME_STYLES.headings
+				}
+			})
+		),
+		one(
+			'colors',
+			'The colours, each named for what it colours.',
+			rows<ThemeColors>({
+				background: color('Behind everything.'),
+				glow: color('The light in the background.'),
+				panel: color('Cards, dialogs and the menu.'),
+				selected: color('The chosen row or tab.'),
+				text: color('Words.'),
+				mutedText: color('Quieter words, such as a date.'),
+				heading: color('Headings and names.'),
+				main: color('The main button and what is switched on.'),
+				onMain: color('Words on the main colour.'),
+				focus: color('The ring round what the keyboard is on.'),
+				button: color('Every other button.'),
+				onButton: color('Words on a button.'),
+				traveller: color('The Traveller type’s band.'),
+				onTraveller: color('Words on that band.'),
+				tokenRim: color('The edge of a token.'),
+				flower: color('The setup flower on a token.'),
+				flowerCentre: color('The flower’s centre.'),
+				sheet: color('A script sheet’s paper.'),
+				onSheet: color('Words on the sheet.'),
+				onSheetMuted: color('Quieter words on the sheet.')
+			})
+		)
+	],
+	example: {
+		kind: THEME_KIND,
+		format: THEME_FORMAT,
+		id: 'harbour',
+		name: 'Harbour',
+		colors: EXAMPLE_COLORS,
+		font: 'andika',
+		buttons: 'pill'
+	}
+};

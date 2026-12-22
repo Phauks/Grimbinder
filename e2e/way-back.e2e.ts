@@ -41,7 +41,8 @@ const ANY_ID: Record<string, string> = {
 	'/u/[username]': '/u/nobody',
 	'/workshop/[id]': '/workshop/aaaaaaaaaa',
 	'/workshop/categories/[game]': '/workshop/categories/werewolf',
-	'/workshop/categories/[game]/[kind]': '/workshop/categories/werewolf/script'
+	'/workshop/categories/[game]/[kind]': '/workshop/categories/werewolf/script',
+	'/workshop/guide/[kind]': '/workshop/guide/game'
 };
 
 /** A game's screens, opened on a real game (the start flow's own Back needs one). */

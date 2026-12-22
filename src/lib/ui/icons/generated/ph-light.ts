@@ -100,6 +100,8 @@ import ph_eye_slash_light from '~icons/ph/eye-slash-light';
 import ph_feather_light from '~icons/ph/feather-light';
 import ph_file_arrow_down_light from '~icons/ph/file-arrow-down-light';
 import ph_file_arrow_up_light from '~icons/ph/file-arrow-up-light';
+import ph_file_code_light from '~icons/ph/file-code-light';
+import ph_file_text_light from '~icons/ph/file-text-light';
 import ph_fire_light from '~icons/ph/fire-light';
 import ph_fish_light from '~icons/ph/fish-light';
 import ph_flag_light from '~icons/ph/flag-light';
@@ -393,6 +395,8 @@ const icons: IconMap = {
 	'ph:feather-light': ph_feather_light,
 	'ph:file-arrow-down-light': ph_file_arrow_down_light,
 	'ph:file-arrow-up-light': ph_file_arrow_up_light,
+	'ph:file-code-light': ph_file_code_light,
+	'ph:file-text-light': ph_file_text_light,
 	'ph:fire-light': ph_fire_light,
 	'ph:fish-light': ph_fish_light,
 	'ph:flag-light': ph_flag_light,
