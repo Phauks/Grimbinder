@@ -12,11 +12,9 @@
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
-import { nightRules } from '#lib/core/one-night/rules.ts';
-import { electionFileRules } from '#lib/core/modes/index.ts';
+import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
+import { isElectionFile, tableFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
-import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
-import type { OneNightTitle } from '#lib/features/one-night/roles.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { TABLE_GAME_NAMES, type NamedTableGame } from './table-game-names.ts';
@@ -97,9 +95,20 @@ function make({ teams = [], ...rest }: Written): TableGame {
 
 /** The rules of an election game this device can start: a bundled one, or one in its Library. */
 export function electionGame(id: string): ElectionRules | undefined {
-	const own = customGames.elections.find((game) => game.id === id);
-	return electionRules(id) ?? (own && electionFileRules(own));
+	const own = ownTable(id);
+	return electionRules(id) ?? (own && isElectionFile(own) ? tableFileRules(own) : undefined);
 }
+
+/** The rules of a one night game this device can start: a bundled one, or one in its Library. */
+export function nightGame(id: string): NightRules | undefined {
+	const own = ownTable(id);
+	return (
+		NIGHT_GAMES.find((game) => game.id === id) ??
+		(own && !isElectionFile(own) ? tableFileRules(own) : undefined)
+	);
+}
+
+const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
 
 /** A game's teams as its file names and colours them. */
 const teamsOf = (rules: Pick<ElectionRules, 'alignments'>): TableTeam[] =>
@@ -142,21 +151,28 @@ function stored<K extends string>(
 }
 
 /** Sets a game to each player's own device (one-night/played-on.svelte.ts). */
-const ownDevices = (game: PlayedOnGame) => async () =>
+const ownDevices = (game: string) => async () =>
 	(await import('#lib/features/one-night/played-on.svelte.ts')).playedOn.set(game, 'devices');
 
 /** A one night game's entry, its name and teams read from its file. */
-function oneNight(
-	id: OneNightTitle,
-	rest: Omit<TableGame, 'id' | 'family' | 'name' | 'teams' | 'onOwnDevices'>
-): TableGame {
-	const rules = nightRules(id);
+function oneNight(rules: NightRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	const cards = !!rules.night.cards;
+	const store = async () => {
+		const stores = await import('#lib/features/one-night/night-games.svelte.ts');
+		return cards ? stores.cardNight(id) : stores.diceNight(id);
+	};
 	return {
 		id,
 		family: 'one-night',
-		name: rules.name,
+		name,
 		teams: teamsOf(rules),
-		...rest,
+		// With cards, no one can win, and anyone can be voted out; dice always leave a winner.
+		deaths: cards,
+		nobody: cards,
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
 		onOwnDevices: ownDevices(id)
 	};
 }
@@ -252,16 +268,8 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	}),
 	election('secret-hitler', () => resolve('/secret-hitler')),
 	election('avalon', () => resolve('/avalon')),
-	oneNight('one-night', {
-		deaths: true,
-		nobody: true,
-		screen: () => resolve('/one-night'),
-		...stored(() => import('#lib/features/one-night/one-night-game.svelte.ts'), 'oneNight')
-	}),
-	oneNight('cheese-thief', {
-		screen: () => resolve('/cheese-thief'),
-		...stored(() => import('#lib/features/one-night/cheese-game.svelte.ts'), 'cheeseThief')
-	}),
+	oneNight(nightRules('one-night'), () => resolve('/one-night')),
+	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
 	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
 	make({
 		id: 'two-rooms',
@@ -272,17 +280,21 @@ export const TABLE_GAMES: readonly TableGame[] = [
 
 const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
 
-/** Where a game of elections the app doesn't bring is played. */
+/** Where a game the app doesn't bring, but runs itself, is played. */
 export const electionPage = (id: string): string => resolve('/elections/[game]', { game: id });
+export const nightPage = (id: string): string => resolve('/one-night/[game]', { game: id });
 
 /**
  * The game played on its own screen with this id, or this New game value (`own:<id>`): one of
- * the app's, else a game of elections in this device's Library; none for any other game.
+ * the app's, else one in this device's Library that the app runs itself; none for any other game.
  */
 export function tableGame(id: string): TableGame | undefined {
 	const ownId = id.startsWith(OWN_GAME) ? id.slice(OWN_GAME.length) : undefined;
 	const bundled = ownId === undefined ? BY_ID.get(id) : undefined;
 	if (bundled) return bundled;
-	const own = customGames.elections.find((game) => game.id === (ownId ?? id));
-	return own && election(own.id, () => electionPage(own.id));
+	const own = ownTable(ownId ?? id);
+	if (!own) return undefined;
+	return isElectionFile(own)
+		? election(own.id, () => electionPage(own.id))
+		: oneNight(tableFileRules(own), () => nightPage(own.id));
 }

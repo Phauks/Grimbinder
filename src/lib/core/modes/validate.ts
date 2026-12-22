@@ -15,6 +15,7 @@ import { heldGameNames, readHeldFiles } from './held-files.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { readElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import { readNightParts } from '#lib/core/data/ruleset/read-night.ts';
 import { readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import {
@@ -28,7 +29,9 @@ import {
 	type GameFile,
 	type GameMode,
 	type ModeSection,
-	type SpecialRule
+	type NightFile,
+	type SpecialRule,
+	type TableFile
 } from './types.ts';
 
 export type ParsedMode = { ok: true; mode: GameMode } | { ok: false; issues: string[] };
@@ -68,32 +71,44 @@ export type ParsedRule = { ok: true; rule: SpecialRule } | { ok: false; issues: 
 
 export type ParsedGame = { ok: true; game: GameFile } | { ok: false; issues: string[] };
 
-export type ParsedElection = { ok: true; game: ElectionFile } | { ok: false; issues: string[] };
+export type ParsedTable = { ok: true; game: TableFile } | { ok: false; issues: string[] };
 
 /** Whether a whole game's file is a game of elections, told by the part only those have. */
 export const isElectionFile = <T extends object>(file: T): file is Extract<T, ElectionFile> =>
 	'game' in file && isObject(file.game) && file.game.election !== undefined;
 
+/** Whether it is a one night game: its vote, and a night of cards or dice, are only those's. */
+export const isNightFile = <T extends object>(file: T): file is Extract<T, NightFile> => {
+	if (!('game' in file) || !isObject(file.game)) return false;
+	const { vote, night } = file.game;
+	return vote !== undefined || (isObject(night) && ('cards' in night || 'dice' in night));
+};
+
+/** Whether the app runs the game itself, on a screen of its own, rather than on the board. */
+export const isTableFile = <T extends object>(file: T): file is Extract<T, TableFile> =>
+	isElectionFile(file) || isNightFile(file);
+
 /**
- * Reads a whole game of elections (`ElectionFile`): a game's header, and the parts of one, each
- * checked against its own spec and with each other (`readElectionParts`).
+ * Reads a whole game the app runs itself (`TableFile`): a game's header, and the parts of its
+ * kind, each checked against its own spec and with each other.
  */
-export function parseElection(value: unknown): ParsedElection {
+export function parseTableGame(value: unknown): ParsedTable {
 	if (!isObject(value)) return { ok: false, issues: ['(root): must be an object'] };
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
 	checkHeader(value, add);
 	for (const key of ['setup', 'rules', 'unconfirmed', 'fonts', ...CONTENT_FIELDS])
-		if (value[key] !== undefined) add(key, 'the app runs a game of elections, so it has none');
+		if (value[key] !== undefined) add(key, 'the app runs this game, so it has none');
 	const read = new Issues();
-	const game = readElectionParts(value.game, 'game', read);
+	const readGame = isNightFile(value) ? readNightParts : readElectionParts;
+	const game = readGame(value.game, 'game', read);
 	addAll(read, add);
 	if (issues.length > 0 || !game) return { ok: false, issues };
 	const file: Record<string, unknown> = { ...value, kind: 'game', game };
 	if (categories?.length) file.categories = categories;
 	else delete file.categories;
-	return { ok: true, game: file as unknown as ElectionFile };
+	return { ok: true, game: file as unknown as TableFile };
 }
 
 /** What only a whole game's header has: its version and categories, which it returns. */

@@ -9,6 +9,7 @@ import type { HeldFile } from './held-files.ts';
 import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
+import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 import type { RuleToken } from '#lib/core/model/game-rule.ts';
 import type { GameContents } from './game-contents.ts';
@@ -257,5 +258,13 @@ export interface ElectionFile extends GameFileHeader {
 	game: ElectionParts;
 }
 
+/** A whole one night game: as a game of elections, with the parts a one night game has. */
+export interface NightFile extends GameFileHeader {
+	game: NightParts;
+}
+
+/** A game the app runs itself, on a screen of its own, with nothing for a Storyteller to run. */
+export type TableFile = ElectionFile | NightFile;
+
 /** A whole game's file, whichever way it is played. */
-export type AnyGameFile = GameFile | ElectionFile;
+export type AnyGameFile = GameFile | TableFile;

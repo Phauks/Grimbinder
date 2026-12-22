@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { electionFileValue } from './election-file.test-support.ts';
+import { nightFileValue } from './night-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from './rules/index.ts';
 import { fileKind } from './file-kind.ts';
@@ -58,6 +59,20 @@ describe('checking a shared file', () => {
 		expect(issues({ ...game, game: { ...game.game, day: { kind: 'majority' } } })).toContain('day');
 		expect(issues({ ...game, game: { ...game.game, types: undefined } })).toContain('game.types');
 		expect(issues({ ...game, revision: GAME_MODE_REVISION + 1 })).toContain('Refresh the app');
+	});
+
+	it.each(['cards', 'dice'] as const)('reads a one night game of %s by its own parts', (played) => {
+		const game = nightFileValue(played);
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (value: unknown) => {
+			const check = checkSharedFile('game', value, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		expect(issues({ ...game, rules: { night: [] } })).toContain('rules: ');
+		// Without its vote, its night still says which kind of game it is.
+		expect(issues({ ...game, game: { ...game.game, vote: undefined } })).toContain('game.vote');
+		expect(issues({ ...game, game: { ...game.game, night: {} } })).toContain('cards or dice');
+		expect(issues({ ...game, game: { ...game.game, day: {} } })).toContain('Refresh the app');
 	});
 
 	it('reads scripts, characters and collections as the script loader does', () => {
