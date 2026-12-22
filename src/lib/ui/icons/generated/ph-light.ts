@@ -233,6 +233,7 @@ import ph_sort_descending_light from '~icons/ph/sort-descending-light';
 import ph_spade_light from '~icons/ph/spade-light';
 import ph_sparkle_light from '~icons/ph/sparkle-light';
 import ph_speaker_high_light from '~icons/ph/speaker-high-light';
+import ph_speaker_slash_light from '~icons/ph/speaker-slash-light';
 import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
@@ -518,6 +519,7 @@ const icons: IconMap = {
 	'ph:spade-light': ph_spade_light,
 	'ph:sparkle-light': ph_sparkle_light,
 	'ph:speaker-high-light': ph_speaker_high_light,
+	'ph:speaker-slash-light': ph_speaker_slash_light,
 	'ph:spinner-light': ph_spinner_light,
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
