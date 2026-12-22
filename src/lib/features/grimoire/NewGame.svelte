@@ -310,6 +310,25 @@
 	const canRoom = $derived([!table, hasRoom, host !== 'local'].every(Boolean));
 	const roomKept = $derived(roomMap && canRoom);
 
+	/**
+	 * Why each switch is off when it can't be used, beside it (Trevor, 2026-12-22, option B, after
+	 * a tester asked "unusable toggles?"); none while it can be.
+	 */
+	const seatsOff = $derived.by(() => {
+		if (canKeep) return undefined;
+		if (table && !table.seats) return t('modes.newGame.notYet');
+		return t(compact ? 'modes.newGame.noNames' : 'modes.newGame.noLastGame');
+	});
+	const roomOff = $derived.by(() => {
+		if (canRoom) return undefined;
+		if (table) return t('modes.newGame.needsBoard');
+		return t(host === 'local' ? 'modes.newGame.oneDevice' : 'modes.newGame.noRoom');
+	});
+	const publicOff = $derived.by(() => {
+		if (table?.room) return t('modes.newGame.notYet');
+		return table || host === 'local' ? t('modes.newGame.oneDevice') : undefined;
+	});
+
 	async function findLastSeats() {
 		lastTown = lastLocalTown();
 		try {
@@ -514,19 +533,18 @@
 			label={t('modes.newGame.keepSeats')}
 			checked={seatsKept}
 			disabled={!canKeep}
+			note={seatsOff}
 			onChange={(on) => (keepSeats = on)}
 		/>
 		<Toggle
 			label={t('modes.newGame.roomMap')}
 			checked={roomKept}
 			disabled={!canRoom}
+			note={roomOff}
 			onChange={(on) => (roomMap = on)}
 		/>
 	</PageSection>
-	{#if !compact}<NewGamePublic
-			bind:this={publicSection}
-			disabled={host === 'local' || !!table}
-		/>{/if}
+	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
 
 {#snippet gameStar()}

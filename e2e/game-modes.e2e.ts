@@ -1930,9 +1930,19 @@ test('every game gets the same New game cards, off where the game cannot use the
 	await page.goto('/new');
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
-	for (const [game, how] of [
-		['Imposter (Beta)', 'The app runs Imposter on this device, passed round.'],
-		['Avalon (Beta)', 'The app runs Avalon. Players can join on their own devices.']
+	const roomMap = page.getByRole('checkbox', { name: 'Room map' });
+	const isPublic = page.getByRole('checkbox', { name: 'Public', exact: true });
+	for (const [game, how, unlisted] of [
+		[
+			'Imposter (Beta)',
+			'The app runs Imposter on this device, passed round.',
+			'Played on one device'
+		],
+		[
+			'Avalon (Beta)',
+			'The app runs Avalon. Players can join on their own devices.',
+			'Not in this game yet'
+		]
 	] as const) {
 		await chooseGame(page, game);
 		for (const name of ['Game', 'Host', 'Players', 'Visibility']) {
@@ -1942,14 +1952,25 @@ test('every game gets the same New game cards, off where the game cannot use the
 		await expect(hostChoice).toBeDisabled();
 		await expect(page.getByTestId('host-hint')).toHaveText(how);
 		// No game of it yet, so no players to keep; it has no board for a room map.
+		// Each says why beside it (Trevor, 2026-12-22, option B).
 		await expect(keepSeats).toBeDisabled();
-		await expect(page.getByRole('checkbox', { name: 'Room map' })).toBeDisabled();
-		await expect(page.getByRole('checkbox', { name: 'Public', exact: true })).toBeDisabled();
+		await expect(keepSeats).toHaveAccessibleDescription('No last game yet');
+		await expect(roomMap).toBeDisabled();
+		await expect(roomMap).toHaveAccessibleDescription('Needs a board');
+		await expect(isPublic).toBeDisabled();
+		await expect(isPublic).toHaveAccessibleDescription(unlisted);
 	}
 	// Back to a game with a board: its host is chosen again, and Public goes by it.
 	await chooseGame(page, 'Werewolf');
 	await expect(hostChoice).toBeEnabled();
-	await expect(page.getByRole('checkbox', { name: 'Public', exact: true })).toBeEnabled();
+	await expect(isPublic).toBeEnabled();
+	await expect(isPublic).toHaveAccessibleDescription('');
+	await expect(roomMap).toHaveAccessibleDescription('No saved room yet');
+	// The listing is there to edit only while the game is Public.
+	await expect(page.getByRole('button', { name: 'Public listing' })).toHaveCount(0);
+	await page.goto('/');
+	await page.goto('/new#public');
+	await expect(page.getByRole('button', { name: 'Public listing' })).toBeVisible();
 });
 
 test('Keep seats offers a word game its last players, or none when it is off', async ({ page }) => {
