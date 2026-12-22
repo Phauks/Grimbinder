@@ -221,7 +221,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** The room's account-wide budget temporarily overrides the local camera preference. */
 	#budgetVideoOff = false;
 	#ice: RTCIceServer[] = [];
-	#roomVideoCodec: VideoCodec = 'vp8';
+	#roomVideoCodec: VideoCodec | undefined = 'vp8';
 	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
 	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
 	#encoderStatsPending = false;
@@ -520,21 +520,26 @@ export class VoiceCall extends CallChat implements KeptCall {
 					sendEncodings: [{ maxBitrate: VOICE_BITRATE }]
 				})
 			},
-			{
-				kind: 'video' as const,
-				t: pc.addTransceiver(sentVideo ?? 'video', {
-					direction: 'sendonly',
-					sendEncodings: PICTURES.map((picture) => ({
-						rid: picture.rid,
-						maxBitrate: picture.maxBitrate,
-						maxFramerate: picture.fps,
-						scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
-					}))
-				})
-			}
+			...(this.#roomVideoCodec
+				? [{
+						kind: 'video' as const,
+						t: pc.addTransceiver(sentVideo ?? 'video', {
+							direction: 'sendonly',
+							sendEncodings: PICTURES.map((picture) => ({
+								rid: picture.rid,
+								maxBitrate: picture.maxBitrate,
+								maxFramerate: picture.fps,
+								scaleResolutionDownBy: scaleTo(width ?? picture.width, picture.width)
+							}))
+						})
+					}]
+				: [])
 		];
-		this.#senders = { audio: sent[0].t.sender, video: sent[1].t.sender };
-		setVideoCodecPreference(sent[1].t, this.#roomVideoCodec, 'send');
+		this.#senders = { audio: sent[0].t.sender };
+		if (sent[1]) {
+			this.#senders.video = sent[1].t.sender;
+			setVideoCodecPreference(sent[1].t, this.#roomVideoCodec!, 'send');
+		}
 		if (this.muted.audio) await sent[0].t.sender.replaceTrack(null);
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
@@ -818,8 +823,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			}
 			case 'voice-codec': {
-				const changed = this.#roomVideoCodec !== message.codec;
-				this.#roomVideoCodec = message.codec;
+				const changed = this.#roomVideoCodec !== (message.codec ?? undefined);
+				this.#roomVideoCodec = message.codec ?? undefined;
 				// A room-wide codec change requires a fresh offer/answer; setParameters cannot
 				// switch codecs outside the negotiated SDP envelope.
 				if (changed && this.status === 'in') this.rejoin();
