@@ -16,7 +16,7 @@ export async function publish(author: Device, extra: Record<string, unknown> = {
 		game: 'botc',
 		tags: [],
 		notes: '',
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		file,
 		checksum: await workshopChecksum(file, undefined),

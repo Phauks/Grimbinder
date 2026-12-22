@@ -140,7 +140,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 			game: 'botc',
 			tags: [],
 			notes: 'First version.',
-			listed: false,
+			access: 'link',
 			needs: [],
 			file,
 			checksum: await workshopChecksum(file, undefined)

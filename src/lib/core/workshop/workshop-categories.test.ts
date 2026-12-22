@@ -17,7 +17,7 @@ function item(id: string, kind: WorkshopKind, updated: number, game?: string): W
 		updated,
 		downloads: 0,
 		favourites: 0,
-		listed: true,
+		access: 'everyone',
 		needs: []
 	};
 }

@@ -49,6 +49,12 @@ import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
 import type { ShareEnv } from './share.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
+import type { Reader } from './workshop-share.ts';
+import {
+	BETA_CODE_HEADER,
+	readBetaCode,
+	readShareChange
+} from '../src/lib/core/workshop/workshop-share.ts';
 import type { Named } from './workshop-people.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { fileProblem } from './workshop-check.ts';
@@ -87,23 +93,37 @@ export async function handleWorkshop(
 	}
 
 	const target = parseItemPath(path);
+	const issue = parseIssuePath(path);
+	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	// The beta code they entered for the item, which opens it and its beta versions. A wrong one
+	// counts against the caller's tries, so nobody finds one by trying.
+	const code = readBetaCode(request.headers.get(BETA_CODE_HEADER));
+	if (code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+	/** Reads as anyone with the code may, then again as the signed-in account if that found nothing. */
+	const asReader = async <T>(read: (reader: Reader) => Promise<T | undefined>) => {
+		const found = await read({ code });
+		if (found !== undefined) return found;
+		const account = (await getUser(request, env))?.userId;
+		return account && (await read({ account, code }));
+	};
+
 	if (target && !target.action) {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		const auth = await getUser(request, env);
+		const reader = { account: auth?.userId, code };
 		// A hidden item's page is its author's and the admins'; admin is only asked when it matters.
 		const page =
-			(await store.page(target.id, auth?.userId)) ??
+			(await store.page(target.id, reader)) ??
 			(auth && (await isAdmin(env, url, auth.user.email))
-				? await store.page(target.id, auth.userId, true)
+				? await store.page(target.id, { ...reader, admin: true })
 				: undefined);
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
 	}
 
 	if (target?.action === 'file') {
 		if (method !== 'GET') return fail(405, 'Method not allowed');
-		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const file = await store.file(target.id, target.version);
+		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const file = await asReader((reader) => store.file(target.id, target.version, reader));
 		return file ? json(file) : fail(404, 'This is no longer in the Workshop.');
 	}
 
@@ -111,21 +131,39 @@ export async function handleWorkshop(
 		if (method !== 'GET') return fail(405, 'Method not allowed');
 		// Tests fake this answer, as they do the other sites'.
 		if (env.OTHER_SITES === 'off') return fail(503, 'Other sites are off');
-		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		return connectorScripts(store, target);
+		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const account = (await getUser(request, env))?.userId;
+		return connectorScripts(store, target, { account, code });
 	}
 
 	if (target?.action === 'download') {
 		if (method !== 'POST') return fail(405, 'Method not allowed');
 		// Rate limits key on the caller's address; it is not stored or logged by us.
-		const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
-		const download = await store.download(target.id, target.version);
+		if (!code && !(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const download = await asReader((reader) => store.download(target.id, target.version, reader));
 		return download ? json(download) : fail(404, 'This is no longer in the Workshop.');
 	}
 
-	const issue = parseIssuePath(path);
+	if (target?.action === 'code') {
+		// Entering a beta code needs no account.
+		if (method !== 'POST') return fail(405, 'Method not allowed');
+		if (!(await allowed(env, env.SHARE_LOOKUPS, caller))) return fail(429, TOO_MANY);
+		const entered = readBetaCode((await readBody(request))?.code);
+		return entered && (await store.enterCode(target.id, entered))
+			? json({ ok: true })
+			: fail(404, 'This code does not work.');
+	}
+
+	// Only someone who may open an item writes on it, and reads its issues; a key does neither.
+	const writes = target?.action === 'favourite' || target?.action === 'review';
+	if (issue || (writes && !isKeyRequest(request))) {
+		const id = (issue ?? target)?.id ?? '';
+		const auth = await getUser(request, env);
+		const opens =
+			(await store.opens(id, { account: auth?.userId, code })) ||
+			(auth !== undefined && (await isAdmin(env, url, auth.user.email)));
+		if (!opens) return fail(404, 'This is no longer in the Workshop.');
+	}
 	if (issue) return handleIssue(request, env, url, store, issue);
 
 	if (method !== 'GET' && method !== 'POST') return fail(405, 'Method not allowed');
@@ -144,11 +182,15 @@ export async function handleWorkshop(
 		return json({
 			published: readable(mine.published),
 			shared: readable(mine.shared),
+			given: keyed ? [] : mine.given,
 			// Favourites are their own part ('workshop.favourites:read').
 			favourites: requesterMay(reader, 'workshop.favourites:read') ? mine.favourites : [],
 			// Teams, invitations and who works on what stay with a signed-in session.
 			teams: keyed ? [] : mine.teams,
 			invitations: keyed ? [] : mine.invitations,
+			betas: Object.fromEntries(
+				Object.entries(mine.betas).filter(([id]) => requesterMayItem(reader, id))
+			),
 			collaborators: keyed ? {} : mine.collaborators
 		} satisfies WorkshopMine);
 	}
@@ -198,7 +240,10 @@ export async function handleWorkshop(
 	if (method === 'POST' && (onTeam || target?.action === 'people')) {
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
 		const change = readPeopleChange(await readBody(request));
-		if (!change || (onTeam && change.action === 'hand-over')) return fail(400, 'Bad request.');
+		// A team has members only, and every one of them is asked first.
+		if (!change || (onTeam && (change.action === 'hand-over' || change.role))) {
+			return fail(400, 'Bad request.');
+		}
 		const by: Named = { account: accountId, name: auth.user.username };
 		let invitee: Named | undefined;
 		if (change.action === 'invite') {
@@ -222,6 +267,21 @@ export async function handleWorkshop(
 		return (await store.answer(accountId, answer))
 			? json({ ok: true })
 			: fail(404, 'This invitation is gone.');
+	}
+
+	if (target?.action === 'share' && method === 'POST') {
+		const change = readShareChange(await readBody(request));
+		if (!change) return fail(400, 'Bad request.');
+		const shared = await store.share(accountId, target.id, change);
+		return shared ? json(shared) : fail(404, 'This is no longer in the Workshop.');
+	}
+
+	if (target?.action === 'release' && method === 'POST') {
+		const version = (await readBody(request))?.version;
+		if (!Number.isInteger(version)) return fail(400, 'Bad request.');
+		return (await store.release(accountId, target.id, version as number, Date.now()))
+			? json({ ok: true })
+			: fail(404, 'This version cannot be released.');
 	}
 
 	if (target?.action === 'favourite' && method === 'POST') {

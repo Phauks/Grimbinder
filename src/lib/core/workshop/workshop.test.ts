@@ -37,7 +37,7 @@ const mode = {
 	players: { min: 7, max: 15 },
 	tags: ['Chaotic'],
 	notes: 'First version.',
-	listed: true,
+	access: 'everyone',
 	needs: ['abcdefghij'],
 	file: { id: 'lantern-festival', name: 'Lantern Festival', setup: {} },
 	checksum: `sha256-${'0'.repeat(64)}`

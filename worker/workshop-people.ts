@@ -8,6 +8,7 @@ import {
 	type PeopleRefusal,
 	type WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { ShareRole } from '../src/lib/core/workshop/workshop-share.ts';
 
 /** Its table, made with the object's others. `from_name` is who invited them. */
 export const PEOPLE_TABLE = `
@@ -17,6 +18,7 @@ export const PEOPLE_TABLE = `
 		name TEXT NOT NULL,
 		from_name TEXT NOT NULL,
 		accepted INTEGER NOT NULL DEFAULT 0,
+		role TEXT NOT NULL DEFAULT 'collaborator',
 		at INTEGER NOT NULL,
 		PRIMARY KEY (place, account)
 	);
@@ -34,58 +36,103 @@ export interface Named {
 	name: string;
 }
 
-/** Whether `account` accepted being at `place`. */
+/** Whether `account` accepted working at `place`. */
 export function worksAt(sql: SqlStorage, place: Place, account: string): boolean {
 	return (
 		sql
-			.exec('SELECT 1 FROM person WHERE place = ? AND account = ? AND accepted = 1', place, account)
+			.exec(
+				`SELECT 1 FROM person
+					WHERE place = ? AND account = ? AND accepted = 1 AND role = 'collaborator'`,
+				place,
+				account
+			)
 			.toArray().length > 0
 	);
 }
 
-/** Who is at `place`, in the order they came; those still invited only when asked for. */
-export function peopleAt(sql: SqlStorage, place: Place, invited: boolean): WorkshopPerson[] {
+/** What `account` was added to `place` as, accepted or not. */
+export function addedAs(sql: SqlStorage, place: Place, account: string): ShareRole | undefined {
 	return sql
-		.exec<{ name: string; accepted: number }>(
-			'SELECT name, accepted FROM person WHERE place = ? AND accepted >= ? ORDER BY at, rowid',
+		.exec<{ role: ShareRole }>(
+			'SELECT role FROM person WHERE place = ? AND account = ?',
 			place,
-			invited ? 0 : 1
+			account
 		)
-		.toArray()
-		.map(({ name, accepted }) => ({ name, accepted: accepted === 1 }));
+		.toArray()[0]?.role;
 }
 
-/** The account that accepted being at `place` under `name`. */
+/**
+ * Who is at `place`, in the order they came: the collaborators who accepted, or `all` of them,
+ * with those still invited and those who only download or test.
+ */
+export function peopleAt(sql: SqlStorage, place: Place, all: boolean): WorkshopPerson[] {
+	return sql
+		.exec<{ name: string; accepted: number; role: ShareRole }>(
+			`SELECT name, accepted, role FROM person
+				WHERE place = ? AND (? OR (accepted = 1 AND role = 'collaborator')) ORDER BY at, rowid`,
+			place,
+			all ? 1 : 0
+		)
+		.toArray()
+		.map(({ name, accepted, role }) => ({ name, accepted: accepted === 1, role }));
+}
+
+/** The account that accepted working at `place` under `name`. */
 export function personAt(sql: SqlStorage, place: Place, name: string): Named | undefined {
 	return sql
 		.exec<{ account: string; name: string }>(
 			`SELECT account, name FROM person
-				WHERE place = ? AND name = ? COLLATE NOCASE AND accepted = 1`,
+				WHERE place = ? AND name = ? COLLATE NOCASE AND accepted = 1
+					AND role = 'collaborator'`,
 			place,
 			name
 		)
 		.toArray()[0];
 }
 
-/** Invites someone; why not, or undefined once done. */
+/**
+ * Adds someone, or changes what they were added as; why not, or undefined once done. A
+ * collaborator is asked first; one who only downloads or tests is there at once, as nobody but
+ * the owner sees them.
+ */
 export function invite(
 	sql: SqlStorage,
 	place: Place,
 	who: Named,
+	role: ShareRole,
 	from: string,
 	now: number
 ): PeopleRefusal | undefined {
 	const there = sql
-		.exec<{ account: string }>('SELECT account FROM person WHERE place = ?', place)
+		.exec<{ account: string; role: string }>(
+			'SELECT account, role FROM person WHERE place = ?',
+			place
+		)
 		.toArray();
-	if (there.some((person) => person.account === who.account)) return 'already';
+	const accepted = role === 'collaborator' ? 0 : 1;
+	const before = there.find((person) => person.account === who.account);
+	if (before?.role === role) return 'already';
+	if (before) {
+		sql.exec(
+			'UPDATE person SET role = ?, accepted = ?, from_name = ? WHERE place = ? AND account = ?',
+			role,
+			accepted,
+			from,
+			place,
+			who.account
+		);
+		return undefined;
+	}
 	if (there.length >= MAX_PEOPLE) return 'full';
 	sql.exec(
-		'INSERT INTO person (place, account, name, from_name, at) VALUES (?, ?, ?, ?, ?)',
+		`INSERT INTO person (place, account, name, from_name, role, accepted, at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		place,
 		who.account,
 		who.name,
 		from,
+		role,
+		accepted,
 		now
 	);
 	return undefined;

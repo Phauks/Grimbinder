@@ -21,8 +21,9 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import type { WorkshopAccess } from '#lib/core/workshop/workshop-share.ts';
+	import { accessOptions } from './access-text.ts';
 	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { publishedFromHere, workshopItemAt } from './workshop-library.svelte.ts';
@@ -31,8 +32,8 @@
 	/**
 	 * Publishes a Library item to the Workshop for anyone to find and add (Trevor, 2026-12-17),
 	 * or a new version of one already published
-	 * from this device: name, description, tags from a fixed list, what's new, and whether
-	 * Search lists it. A new item may go up as a team the account is on (mockups-9, 2026-12-22).
+	 * from this device: name, description, tags from a fixed list, what's new, who can see
+	 * it and whether a new version goes to its beta testers first (mockups-13, 2026-12-22). A new item may go up as a team the account is on (mockups-9, 2026-12-22).
 	 * Needs an account with a username, since Search names the author. Mount
 	 * it only while open.
 	 */
@@ -74,7 +75,9 @@
 	let description = $state('');
 	let notes = $state('');
 	let tags = $state<WorkshopTag[]>([]);
-	let listed = $state(true);
+	let access = $state<WorkshopAccess>('everyone');
+	/** A new version may go to the item's beta testers alone until it is released. */
+	let beta = $state(false);
 	let busy = $state(false);
 
 	/** A copy downloaded from the Workshop is a new version of it, for whoever works on it. */
@@ -108,11 +111,17 @@
 				title = last.name;
 				description = last.about;
 				tags = last.tags.filter((tag) => tagsOf(kind).includes(tag));
-				listed = last.listed;
+				access = last.access;
 			}
 			ready = true;
 		});
 	});
+
+	/** Who sees an item is for whoever manages it; a collaborator's version leaves it. */
+	const setsAccess = $derived(
+		!earlier || earlier.author === username || myItems.teams.includes(earlier.author)
+	);
+	const was = $derived(earlier ? myItems.newest(earlier) : 0);
 
 	const signedIn = $derived(account.status === 'signed-in');
 	const named = $derived(Boolean(account.user?.username));
@@ -151,7 +160,8 @@
 					...(game ? { game } : {}),
 					tags,
 					notes: notes.trim(),
-					listed,
+					access,
+					...(earlier && beta ? { beta } : {}),
 					needs,
 					file: signedFile(file),
 					...(checked?.state === 'sent' ? { tests: checked.tests } : {})
@@ -159,7 +169,7 @@
 				earlier ? undefined : as
 			);
 			// The Library's copy is this version now, so Updates doesn't offer it.
-			if (id === from) publishedFromHere(id, version);
+			if (id === from) publishedFromHere(id, version, earlier !== undefined && beta);
 			open = false;
 			toast(t('workshop.publish.done'));
 			await goto(resolve('/workshop/[id]', { id }));
@@ -237,16 +247,35 @@
 				</dd>
 			</dl>
 		{/if}
-		<Toggle
-			label={t('workshop.publish.listed')}
-			checked={listed}
-			onChange={(on) => (listed = on)}
-		/>
+		<div class="two">
+			<Select
+				label={t('workshop.access')}
+				value={access}
+				options={accessOptions()}
+				disabled={!setsAccess}
+				onChange={(value) => (access = value)}
+			/>
+			<!-- The first version is there for everyone who can see it. -->
+			<Select
+				label={t('workshop.publish.releaseTo')}
+				value={beta ? 'beta' : 'all'}
+				options={[
+					{ value: 'all', label: t('workshop.publish.toAll') },
+					{
+						value: 'beta',
+						label: t('workshop.publish.toBeta'),
+						description: t('workshop.publish.toBetaNote')
+					}
+				]}
+				disabled={!earlier}
+				onChange={(value) => (beta = value === 'beta')}
+			/>
+		</div>
 		<p class="version">
 			{earlier
 				? t('workshop.publish.versionNext', {
-						version: earlier.version + 1,
-						was: earlier.version
+						version: was + 1,
+						was
 					})
 				: t('workshop.versionName', { version: 1 })}
 		</p>
@@ -264,6 +293,11 @@
 <style>
 	.form {
 		display: grid;
+		gap: var(--space-3);
+	}
+	.two {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 14), 1fr));
 		gap: var(--space-3);
 	}
 	.tags {
