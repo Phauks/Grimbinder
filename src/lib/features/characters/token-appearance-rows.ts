@@ -11,25 +11,76 @@ import {
  * get the Storyteller's text and token sizes).
  */
 export const TOKEN_APPEARANCE_ROWS = {
-	tokenScale: { label: 'characters.tokenSize', range: TOKEN_SCALE },
-	tokenIconScale: { label: 'characters.tokenIconSize', range: ICON_SCALE },
-	nightBadges: { label: 'characters.nightBadges' },
-	reminderCount: { label: 'characters.reminderCount' },
-	badgeScale: { label: 'characters.badgeSize', range: TOKEN_SCALE },
-	reminderScale: { label: 'characters.reminderSize', range: TOKEN_SCALE },
-	reminderIconScale: { label: 'characters.reminderIconSize', range: ICON_SCALE },
-	reminderLabelWidth: { label: 'characters.reminderLabelWidth', range: REMINDER_LABEL_WIDTH },
-	reminderLabelWrap: { label: 'characters.reminderLabelWrap' },
-	inlineNameTextScale: { label: 'characters.inlineNameTextSize', range: TOKEN_SCALE },
-	inlineNameIconScale: { label: 'characters.inlineNameIconSize', range: TOKEN_SCALE },
-	inlineNameBadgeScale: { label: 'characters.inlineNameBadgeSize', range: TOKEN_SCALE },
-	inlineReminderScale: { label: 'characters.inlineReminderSize', range: TOKEN_SCALE },
-	inlineReminderIconScale: { label: 'characters.inlineReminderIconSize', range: TOKEN_SCALE },
-	inlineReminderBadgeScale: { label: 'characters.inlineReminderBadgeSize', range: TOKEN_SCALE }
+	tokenScale: {
+		label: 'characters.tokenSize',
+		help: 'characters.tokenSizeHelp',
+		range: TOKEN_SCALE
+	},
+	tokenIconScale: {
+		label: 'characters.tokenIconSize',
+		help: 'characters.tokenIconSizeHelp',
+		range: ICON_SCALE
+	},
+	nightBadges: { label: 'characters.nightBadges', help: 'characters.nightBadgesHelp' },
+	reminderCount: { label: 'characters.reminderCount', help: 'characters.reminderCountHelp' },
+	badgeScale: {
+		label: 'characters.badgeSize',
+		help: 'characters.badgeSizeHelp',
+		range: TOKEN_SCALE
+	},
+	reminderScale: {
+		label: 'characters.reminderSize',
+		help: 'characters.reminderSizeHelp',
+		range: TOKEN_SCALE
+	},
+	reminderIconScale: {
+		label: 'characters.reminderIconSize',
+		help: 'characters.reminderIconSizeHelp',
+		range: ICON_SCALE
+	},
+	reminderLabelWidth: {
+		label: 'characters.reminderLabelWidth',
+		help: 'characters.reminderLabelWidthHelp',
+		range: REMINDER_LABEL_WIDTH
+	},
+	reminderLabelWrap: {
+		label: 'characters.reminderLabelWrap',
+		help: 'characters.reminderLabelWrapHelp'
+	},
+	inlineNameTextScale: {
+		label: 'characters.inlineNameTextSize',
+		help: 'characters.inlineNameTextSizeHelp',
+		range: TOKEN_SCALE
+	},
+	inlineNameIconScale: {
+		label: 'characters.inlineNameIconSize',
+		help: 'characters.inlineNameIconSizeHelp',
+		range: TOKEN_SCALE
+	},
+	inlineNameBadgeScale: {
+		label: 'characters.inlineNameBadgeSize',
+		help: 'characters.inlineNameBadgeSizeHelp',
+		range: TOKEN_SCALE
+	},
+	inlineReminderScale: {
+		label: 'characters.inlineReminderSize',
+		help: 'characters.inlineReminderSizeHelp',
+		range: TOKEN_SCALE
+	},
+	inlineReminderIconScale: {
+		label: 'characters.inlineReminderIconSize',
+		help: 'characters.inlineReminderIconSizeHelp',
+		range: TOKEN_SCALE
+	},
+	inlineReminderBadgeScale: {
+		label: 'characters.inlineReminderBadgeSize',
+		help: 'characters.inlineReminderBadgeSizeHelp',
+		range: TOKEN_SCALE
+	}
 } as const satisfies Partial<
 	Record<
 		keyof TokenAppearance,
-		{ label: string; range?: { min: number; max: number; step: number } }
+		{ label: string; help: string; range?: { min: number; max: number; step: number } }
 	>
 >;
 
