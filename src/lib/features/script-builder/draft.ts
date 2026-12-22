@@ -7,7 +7,10 @@ import {
 	type HomebrewEntries,
 	type HomebrewEntry
 } from '#lib/core/rules/setup/script-builder.ts';
-import type { CharacterId } from '#lib/core/data/types.ts';
+import type { CharacterRules } from '#lib/core/data/character-rules.ts';
+import { readMadeFonts, type MadeFonts } from '#lib/core/data/fonts.ts';
+import { loadBootlegger, loadSpecialRules } from '#lib/core/data/script-bootlegger.ts';
+import type { CharacterId, ScriptMeta } from '#lib/core/data/types.ts';
 import type { ScriptSource, VariationOf } from '#lib/features/scripts/saved-scripts.ts';
 import { TEENSYVILLE_MAX_CHARACTERS } from '#lib/features/scripts/picker-rows.ts';
 import { knownGame } from '#lib/core/data/game-characters.ts';
@@ -37,6 +40,8 @@ export interface ScriptDraft {
 	scriptVersion?: string;
 	/** What the script is about (`ScriptMeta.description`), as rich text. */
 	description?: string;
+	/** The fonts chosen for it (`ScriptMeta.fonts`). Optional like `scriptVersion`. */
+	fonts?: MadeFonts;
 	/**
 	 * The game mode the script is made for, when it changes the counts a script is measured
 	 * against (Teensyville; Trevor, 2026-12-18: a Clocktower mode, not a switch). Absent is
@@ -50,6 +55,13 @@ export interface ScriptDraft {
 	 * `mode`, and kept with the draft only.
 	 */
 	expected?: Record<string, number>;
+	/**
+	 * The rules the script brings (Trevor, 2026-12-22): its own lines, one per line of text as
+	 * typed, what they do in play, and whole special rule files. Optional like `mode`.
+	 */
+	rulesText?: string;
+	rulesBlock?: CharacterRules;
+	specialRules?: NonNullable<ScriptMeta['specialRules']>;
 	/** Chosen characters, in the order they were chosen (saving sorts them). */
 	ids: CharacterId[];
 	/** Definitions of the chosen homebrew characters, by id, as their source wrote them. */
@@ -59,6 +71,46 @@ export interface ScriptDraft {
 	editing?: string;
 	/** The script this one was edited from; saved with it. */
 	variationOf?: VariationOf;
+}
+
+type DraftRules = Pick<ScriptDraft, 'rulesText' | 'rulesBlock' | 'specialRules'>;
+
+/** A script's rules as the draft keeps them, for opening it on the builder. */
+export function draftRules(meta: ScriptMeta): DraftRules {
+	return {
+		...(meta.bootlegger?.some((line) => line.trim())
+			? { rulesText: meta.bootlegger.join('\n') }
+			: {}),
+		...(meta.bootleggerRules ? { rulesBlock: meta.bootleggerRules } : {}),
+		...(meta.specialRules?.length ? { specialRules: meta.specialRules } : {})
+	};
+}
+
+/** The draft's rules as the script's `_meta` has them. */
+export function metaRules(
+	draft: ScriptDraft
+): Pick<ScriptMeta, 'bootlegger' | 'bootleggerRules' | 'specialRules'> {
+	return {
+		bootlegger: draft.rulesText?.split('\n') ?? [],
+		...(draft.rulesBlock ? { bootleggerRules: draft.rulesBlock } : {}),
+		...(draft.specialRules ? { specialRules: draft.specialRules } : {})
+	};
+}
+
+/** Stored rules, read as a script's own are. */
+function readRules(raw: Record<string, unknown>): DraftRules {
+	const meta: ScriptMeta = { name: '' };
+	const ignore = () => {};
+	loadBootlegger(
+		{ bootlegger: text(raw.rulesText).split('\n'), bootleggerRules: raw.rulesBlock },
+		meta,
+		ignore
+	);
+	loadSpecialRules({ specialRules: raw.specialRules }, meta, ignore);
+	return {
+		...draftRules(meta),
+		...(text(raw.rulesText) ? { rulesText: text(raw.rulesText) } : {})
+	};
 }
 
 /** An empty script for `game`, the last game chosen (absent: Blood on the Clocktower). */
@@ -121,6 +173,7 @@ export function parseDraft(raw: unknown): ScriptDraft {
 	if (raw.version !== 1 && raw.version !== 2 && raw.version !== DRAFT_VERSION) return emptyDraft();
 	const variationOf = readVariationOf(raw.variationOf);
 	const expected = readExpected(raw.expected);
+	const fonts = readMadeFonts(raw.fonts);
 	const ids = Array.isArray(raw.ids) ? raw.ids.filter((id) => typeof id === 'string') : [];
 	const game = knownGame(raw.game);
 	return {
@@ -130,8 +183,10 @@ export function parseDraft(raw: unknown): ScriptDraft {
 		author: text(raw.author),
 		...(text(raw.scriptVersion) ? { scriptVersion: text(raw.scriptVersion) } : {}),
 		...(text(raw.description) ? { description: text(raw.description) } : {}),
+		...(fonts ? { fonts } : {}),
 		...(typeof raw.mode === 'string' && raw.mode ? { mode: raw.mode } : {}),
 		...(expected ? { expected } : {}),
+		...readRules(raw),
 		ids: [...new Set(ids)],
 		homebrew: readHomebrew(raw.homebrew),
 		credits: readCredits(raw.credits),
@@ -154,7 +209,10 @@ export function isEmptyDraft(draft: ScriptDraft): boolean {
 		!draft.name.trim() &&
 		!draft.author.trim() &&
 		!draft.scriptVersion?.trim() &&
-		!draft.description?.trim()
+		!draft.description?.trim() &&
+		!draft.fonts &&
+		!draft.rulesText?.trim() &&
+		!draft.specialRules?.length
 	);
 }
 

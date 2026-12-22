@@ -7,6 +7,7 @@
 	import BoardBackgroundRows from './sections/BoardBackgroundRows.svelte';
 	import BoardRows from './sections/BoardRows.svelte';
 	import FontPreview from './sections/FontPreview.svelte';
+	import ReadingRows from './sections/ReadingRows.svelte';
 	import IconsSection from './sections/IconsSection.svelte';
 	import ThemeSection from './sections/ThemeSection.svelte';
 
@@ -18,26 +19,61 @@
 	 * components.
 	 */
 
+	const BANDS = [
+		'text',
+		'background',
+		'board',
+		'characterTokens',
+		'reminderTokens',
+		'inText',
+		'icons',
+		'colours'
+	] as const;
+	interface Props {
+		/** Only these bands, for a game whose table shows no more (TableGameScreen); all by default. */
+		bands?: readonly (typeof BANDS)[number][];
+	}
+
+	let { bands = BANDS }: Props = $props();
+
 	const tokens = $derived(preferences.current.tokenAppearance);
 	const setTokens = (tokenAppearance: typeof tokens) => preferences.update({ tokenAppearance });
 </script>
 
 <div class="theme-panel" data-testid="theme-panel">
-	{@render band('theme-background', t('settings.theme.background'), background)}
-	{@render band('theme-board', t('settings.theme.board'), board)}
-	{@render band('theme-character-tokens', t('settings.theme.characterTokens'), characterTokens)}
-	{@render band('theme-reminder-tokens', t('settings.theme.reminderTokens'), reminderTokens)}
-	{@render band('theme-in-text', t('settings.theme.inText'), inText)}
-	{@render band('theme-icons', t('settings.theme.icons'), icons)}
-	{@render band('theme-colours', t('settings.theme.colours'), colours)}
+	{#if bands.includes('text')}
+		{@render band('theme-text', t('settings.sectionText'), readingRows)}
+	{/if}
+	{#if bands.includes('background')}
+		{@render band('theme-background', t('settings.theme.background'), background)}
+	{/if}
+	{#if bands.includes('board')}
+		{@render band('theme-board', t('settings.theme.board'), board)}
+	{/if}
+	{#if bands.includes('characterTokens')}
+		{@render band('theme-character-tokens', t('settings.theme.characterTokens'), characterTokens)}
+	{/if}
+	{#if bands.includes('reminderTokens')}
+		{@render band('theme-reminder-tokens', t('settings.theme.reminderTokens'), reminderTokens)}
+	{/if}
+	{#if bands.includes('inText')}
+		{@render band('theme-in-text', t('settings.theme.inText'), inText)}
+	{/if}
+	{#if bands.includes('icons')}
+		{@render band('theme-icons', t('settings.theme.icons'), icons)}
+	{/if}
+	{#if bands.includes('colours')}
+		{@render band('theme-colours', t('settings.theme.colours'), colours)}
+	{/if}
 </div>
 
 {#snippet band(key: string, title: string, body: Snippet)}
-	<Collapsible {title} storageKey={key} group="theme-panel" band="fill" level={3}>
+	<Collapsible {title} storageKey={key} group="theme-panel" level={3}>
 		<div class="rows">{@render body()}</div>
 	</Collapsible>
 {/snippet}
 
+{#snippet readingRows()}<ReadingRows />{/snippet}
 {#snippet background()}<BoardBackgroundRows />{/snippet}
 {#snippet board()}<BoardRows />{/snippet}
 {#snippet characterTokens()}

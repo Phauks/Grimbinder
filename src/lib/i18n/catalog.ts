@@ -1,3 +1,4 @@
+import type { TypeForm } from '#lib/core/data/ruleset/type-text.ts';
 import type { en } from '#lib/i18n/messages/en.ts';
 
 /**
@@ -25,7 +26,8 @@ type AnyPlaceholders<S> = S extends `${string}{${infer Name}}${infer Rest}`
  * The game's own words (its ruleset's `terms`), which any message may name: `{Host}` as the game
  * writes it ("Storyteller", "Moderator"), `{board}` starting lower case for mid-sentence. Filled
  * from the game on screen (`locale.terms`), never passed by the caller. `host` and `role` are
- * left to messages' own values (a browser's host, a seat's role).
+ * left to messages' own values (a browser's host, a seat's role). A character type is
+ * `{demon_one}`, `{demon_many}`, `{demon_a}` (`type-text.ts`).
  */
 export type GameTermName =
 	| 'Host'
@@ -41,7 +43,8 @@ export type GameTermName =
 	| 'Override'
 	| 'override'
 	| 'Overrides'
-	| 'overrides';
+	| 'overrides'
+	| `${string}_${TypeForm}`;
 type Placeholders<S> = Exclude<AnyPlaceholders<S>, GameTermName>;
 
 type ValueOf<V> = V extends string ? V : V extends PluralForms ? V[keyof V] : never;

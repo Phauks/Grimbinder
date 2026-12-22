@@ -10,6 +10,7 @@ import {
 } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { swapDealt } from '#lib/core/rules/setup/bag-plan.ts';
 import { historyItems, historyStage, itemSeats, seatChanges } from './history.ts';
 
 const data = committedGameData();
@@ -36,6 +37,20 @@ const named = (s: GameSession, name: string) =>
 	s.game.seating.find((id) => s.game.seats[id].playerName === name)!;
 
 describe('historyItems', () => {
+	it('says which night or day the game went back to', () => {
+		const session = play(
+			() => ({ type: 'NewDay' }),
+			() => ({ type: 'NewDay' }),
+			() => ({ type: 'GoToDay', days: 1, phase: 'night' }),
+			() => ({ type: 'GoToDay', days: 0, phase: 'night' })
+		);
+		const items = historyItems(session.log.entries, session.log.cursor, characters);
+		expect(items.slice(0, 2).map((i) => i.parts)).toEqual([
+			[{ kind: 'text', text: 'Went back to Night 1' }],
+			[{ kind: 'text', text: 'Went back to Night 2' }]
+		]);
+	});
+
 	// Trevor (2026-10-18): drawing a token and confirming it are one line, and one step.
 	it('words a confirmed draw as one line saying which token the seat drew', () => {
 		const tile = (s: GameSession) => s.game.bag!.order[0];
@@ -144,6 +159,20 @@ describe('historyItems', () => {
 		expect(voted.parts).toEqual([{ kind: 'text', text: 'Demon voted' }]);
 	});
 
+	it('reads recorded votes as the nomination, not as the ghost vote they spent', () => {
+		const session = play(
+			(s) => ({ type: 'SetDead', seatId: first(s), dead: true }),
+			(s) => ({ type: 'Nominate', nominator: second(s), nominee: s.game.seating[2] }),
+			(s) => ({
+				type: 'RecordVotes',
+				entryId: s.game.today.entries.at(-1)!.entryId,
+				voters: [first(s), second(s)]
+			})
+		);
+		const [voted] = historyItems(session.log.entries, session.log.cursor, characters);
+		expect(voted.parts.at(-1)).toEqual({ kind: 'text', text: ', 2 voted' });
+	});
+
 	// Who a day ability was used on (Trevor, 2026-10-30): whom the Slayer chose
 	// (https://wiki.bloodontheclocktower.com/Slayer), who nominated the Virgin
 	// (https://wiki.bloodontheclocktower.com/Virgin).
@@ -223,6 +252,30 @@ describe('seatChanges', () => {
 		expect(seatChanges(session.log.entries, session.log.cursor, second(session))).toEqual([]);
 		// Undone changes are not shown.
 		expect(seatChanges(session.log.entries, session.log.cursor - 2, seatId)).toEqual([]);
+	});
+
+	// Trevor, 2026-12-22: the deal is checked before anyone sees theirs.
+	it('tells a swap of the deal in one line, and as no change of character', () => {
+		const tiles = ['empath', 'imp'] as const;
+		const dealt = play(
+			() => ({
+				type: 'BuildBag',
+				tiles: tiles.map((id) => ({ shows: id, grimoire: id })),
+				includeTravellers: false,
+				shuffle: false
+			}),
+			(s) => ({ type: 'DrawTile', seatId: first(s) }),
+			(s) => ({ type: 'ConfirmDraw', tileId: Object.keys(s.game.bag!.tiles)[0] }),
+			(s) => ({ type: 'DrawTile', seatId: second(s) }),
+			(s) => ({ type: 'ConfirmDraw', tileId: Object.keys(s.game.bag!.tiles)[1] }),
+			(s) => ({ type: 'MoveDealtTiles', moves: swapDealt(s.game, first(s), second(s)) })
+		);
+		const { entries, cursor } = dealt.log;
+		expect(dealt.game.seats[first(dealt)].characterId).toBe('imp');
+		expect(seatChanges(entries, cursor, first(dealt))).toEqual([]);
+		const [line] = historyItems(entries, cursor, characters);
+		expect(line.parts[0]).toMatchObject({ text: 'Swapped the characters of ' });
+		expect(itemSeats(line)).toEqual([second(dealt), first(dealt)]);
 	});
 });
 

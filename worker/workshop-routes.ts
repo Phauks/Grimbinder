@@ -38,7 +38,8 @@ import {
 } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, json, type FriendsEnv } from './friends/routes.ts';
-import { allowed, type ShareEnv } from './share.ts';
+import { allowed } from './rate-limits.ts';
+import type { ShareEnv } from './share.ts';
 import { workshop, type WorkshopApi } from './workshop.ts';
 import { connectorScripts } from './workshop-connector.ts';
 import { fileProblem } from './workshop-check.ts';

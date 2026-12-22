@@ -41,6 +41,8 @@
 						<Icon name="check" />{t('room.needs.haveOther', { version: have })}
 					{:else if need.kind === 'art-pack'}
 						{t('room.needs.offered')}
+					{:else if need.kind === 'sound-pack'}
+						{t('room.needs.plays')}
 					{:else}
 						{t('room.needs.missing')}
 					{/if}

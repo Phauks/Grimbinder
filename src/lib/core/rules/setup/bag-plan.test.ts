@@ -7,12 +7,17 @@ import {
 	testContext
 } from '#lib/core/model/fixtures.test-support.ts';
 import type { PlayerName } from '#lib/core/data/index.ts';
+import { loadScript } from '#lib/core/data/script.ts';
+import { collectionScripts, SCRIPT_COLLECTIONS } from '#lib/core/data/script-collections.ts';
+import type { ReminderId } from '#lib/core/model/types.ts';
 import { trueCharacter } from '#lib/core/model/selectors.ts';
 import { placeableSetupReminders, setupReminders } from './setup-reminders.ts';
 import {
 	analyseSelection,
 	bagSlots,
+	dealAgain,
 	dealPairs,
+	dealtTiles,
 	nextDrawSeat,
 	openDrawSeats,
 	planBag,
@@ -20,6 +25,7 @@ import {
 	selectedIds,
 	selectionProblems,
 	standInKind,
+	swapDealt,
 	validRandomSelection,
 	listMoreTravellers,
 	moreTravellers,
@@ -372,6 +378,39 @@ describe('travellerRange', () => {
 	});
 });
 
+// The holder also has a dealt role (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook,
+// The Charm), so the character is on no seat and its token comes from what the bag noted.
+describe('a character picked and never dealt that has its own setup token', () => {
+	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'ultimate-werewolf')!;
+	const { script: werewolf } = loadScript(collectionScripts(collection)[0].json, data);
+	const characters = new Map(werewolf!.characters.map((c) => [c.id, c]));
+	const bag = planBag({
+		selection: pick('werewolf', 'seer', 'villager', 'charm'),
+		scriptCharacters: werewolf!.characters,
+		lookup: (id) => characters.get(id)
+	});
+	const { session, seats } = newGame(3);
+	const game = {
+		...session.game,
+		bag: { tiles: {}, order: [], includeTravellers: false, unseated: bag.unseated }
+	};
+
+	it('is offered to any player once', () => {
+		expect(bag.unseated).toEqual([{ characterId: 'charm', label: 'Charm' }]);
+		const offered = setupReminders(game, characters).filter((r) => r.characterId === 'charm');
+		expect(offered).toMatchObject([{ label: 'Charm', candidates: seats }]);
+	});
+
+	it('is not offered again once a player holds it', () => {
+		const held = structuredClone(game);
+		held.seats[seats[1]].reminders.push({
+			reminderId: 'r1' as ReminderId,
+			...bag.unseated[0]
+		});
+		expect(setupReminders(held, characters).filter((r) => r.characterId === 'charm')).toEqual([]);
+	});
+});
+
 describe('the draw', () => {
 	// A 5-player Trouble Brewing-style bag with a Drunk, built with BuildBag.
 	function drawGame() {
@@ -442,6 +481,41 @@ describe('the draw', () => {
 		const { pairs, seatsShort } = dealPairs(session.game, () => 0.5, new Set([seats[0]]));
 		expect(pairs.map((p) => p.seatId)).not.toContain(seats[0]);
 		expect(seatsShort).toBe(1);
+	});
+
+	// Trevor, 2026-12-22: the deal is checked before anyone sees theirs.
+	it('swaps two dealt tiles, or deals them all again, among the seats that hold them', () => {
+		const { session, ctx, seats } = drawGame();
+		const { pairs } = dealPairs(session.game, () => 0.5);
+		const dealt = run(
+			session,
+			ctx,
+			...pairs.flatMap((p) => [
+				{ type: 'DrawTile' as const, seatId: p.seatId, tileId: p.tileId },
+				{ type: 'ConfirmDraw' as const, tileId: p.tileId }
+			])
+		);
+		const had = (id: string) => dealt.game.seats[id].characterId;
+		const [a, b] = dealtTiles(dealt.game).map((d) => d.seatId);
+		const swapped = run(dealt, ctx, { type: 'MoveDealtTiles', moves: swapDealt(dealt.game, a, b) });
+		expect(swapped.game.seats[a].characterId).toBe(had(b));
+		expect(swapped.game.seats[b].characterId).toBe(had(a));
+		// The tile goes too, so each player is shown the character they now have.
+		expect(dealtTiles(swapped.game)).toHaveLength(dealtTiles(dealt.game).length);
+
+		const again = run(dealt, ctx, {
+			type: 'MoveDealtTiles',
+			moves: dealAgain(dealt.game, () => 0)
+		});
+		expect(seats.map((id) => again.game.seats[id].characterId)).not.toEqual(seats.map(had));
+		expect(seats.map((id) => again.game.seats[id].characterId).sort()).toEqual(
+			seats.map(had).sort()
+		);
+
+		// A seat whose character came another way has no tile to swap.
+		const changed = run(dealt, ctx, { type: 'ClearCharacter', seatId: a });
+		expect(swapDealt(changed.game, a, b)).toEqual([]);
+		expect(swapDealt(dealt.game, a, a)).toEqual([]);
 	});
 
 	it('deals in an order set by the random numbers, not the bag order', () => {

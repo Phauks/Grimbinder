@@ -18,7 +18,7 @@
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
 	import { exportFileName } from './export-file.ts';
-	import { planImport, readAccountExport, type ImportPlan } from './import-file.ts';
+	import { fileOf, planImport, readAccountExport, type ImportPlan } from './import-file.ts';
 	import { accountSync } from './sync/sync.svelte.ts';
 	import PasswordDialog from './PasswordDialog.svelte';
 	// Scripts are shown in the Library now, but signing in here still saves the device's
@@ -141,7 +141,10 @@
 	// ---- Import (Trevor, 2026-10-18): a Download my data file read back in ----
 
 	let importInput = $state<HTMLInputElement>();
-	let importing = $state<{ file: string; plan: ImportPlan; skipped: number } | undefined>();
+	// Not deep state: the pictures and sounds in it can be large.
+	let importing = $state.raw<
+		{ file: string; plan: ImportPlan; skipped: number; files: Record<string, string> } | undefined
+	>();
 	let confirmImport = $state(false);
 
 	async function onImportFile(event: Event & { currentTarget: HTMLInputElement }) {
@@ -173,6 +176,7 @@
 			importing = {
 				file: file.name,
 				plan,
+				files: read.files,
 				skipped: read.unknown + read.docs.length - syncing.length
 			};
 			confirmImport = true;
@@ -181,11 +185,18 @@
 
 	const runImport = () =>
 		act(async () => {
-			const plan = importing?.plan;
-			if (!plan) return;
-			for (const doc of plan.add) await accountSync.save(doc.kind, doc.id, doc.body);
+			if (!importing) return;
+			const { plan, files } = importing;
+			let count = 0;
+			for (const doc of plan.add) {
+				const file = fileOf(doc, files);
+				if (file === null) continue;
+				if (file) await accountApi.putFile(file.hash, file.bytes);
+				await accountSync.save(doc.kind, doc.id, doc.body);
+				count++;
+			}
 			await accountSync.syncNow();
-			toast(t('account.import.done', { count: plan.add.length }));
+			toast(t('account.import.done', { count }));
 		});
 
 	function askDelete(): void {
@@ -524,7 +535,7 @@
 	}
 	.import th {
 		text-align: start;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 		padding: var(--space-1) var(--space-4) var(--space-1) 0;
 	}
 	.import td {

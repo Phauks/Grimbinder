@@ -38,6 +38,10 @@ export interface AccountEnv {
 	 * reaches it through `DATA`, so previews add no Durable Object namespace for it.
 	 */
 	ACCOUNT_DIRECTORY?: DurableObjectNamespace<AccountDirectory>;
+	/** Where accounts are copied every night (worker/copies/); only the shared data Worker binds it. */
+	COPIES?: R2Bucket;
+	/** Accounts' pictures and sounds (objects/files.ts), bound to the shared data Worker alone. */
+	ACCOUNT_FILES?: R2Bucket;
 	DATA?: DataBinding;
 }
 
@@ -78,6 +82,11 @@ function accounts(env: AccountEnv): AccountObjects {
 /** The Durable Object of an account. */
 export function userStub(env: AccountEnv, userId: string): DurableObjectStub<AccountUser> {
 	return accounts(env).user(userId);
+}
+
+/** Whether the account said it is 18 or over, which Public games need (Trevor, 2026-12-22). */
+export async function isAdult(env: AccountEnv, userId: string): Promise<boolean> {
+	return (await userStub(env, userId).profile())?.adult === true;
 }
 
 /** The record of one email address: its sign-in codes and which account it belongs to. */

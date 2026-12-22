@@ -28,7 +28,7 @@ import {
 	type NightMarker,
 	type NightSheet
 } from '#lib/core/data/types.ts';
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type { InfoTokenCharacterRules } from '#lib/core/data/parts/info-token-characters.ts';
 import type { NightPlace } from '#lib/core/data/parts/night-order.ts';
 import {
@@ -54,7 +54,7 @@ import {
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom, teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
 import {
-	CLOCKTOWER_TEAM_INFO,
+	MAIN_TEAM_INFO,
 	teamInfoStep,
 	teamInfoSteps,
 	teamInfoWords,
@@ -74,6 +74,11 @@ export interface NightOrderInput {
 	overrides?: readonly NightStepOverride[];
 	/** The official characters by id, to place a homebrew one beside those most like it. */
 	official?: ReadonlyMap<CharacterId, Character>;
+	/**
+	 * The game's own characters, in play or not: a step placed after one that isn't in play goes
+	 * where that one's would be.
+	 */
+	gameCharacters?: readonly Character[];
 	/**
 	 * Every character on the sheet at once (the Reference), not a game: no character's rules
 	 * leave a step out (Tor's missing evil info).
@@ -218,7 +223,7 @@ export const MARKER_TEXT: Record<NightMarker, { name: string; first: string; oth
 };
 
 function ownTeamText(id: string): { name: string; first: string; other: string } {
-	const step = teamInfoStep(CLOCKTOWER_TEAM_INFO, id);
+	const step = teamInfoStep(MAIN_TEAM_INFO, id);
 	return { name: step?.name ?? id, first: step?.first ?? '', other: step?.other ?? '' };
 }
 
@@ -401,7 +406,7 @@ function placeByAbility(
 function standardOrder(input: NightOrderInput, wanted: readonly Character[], markers: string[]) {
 	const { night, sheet } = input;
 	const list = night === 'first' ? sheet.firstNight : sheet.otherNight;
-	const known = [...(input.official?.values() ?? []), ...wanted];
+	const known = [...(input.official?.values() ?? []), ...wanted, ...(input.gameCharacters ?? [])];
 	const positions = sheetPositions(sheetWithOwnPlaces(list, night, known));
 	const dawnPos = positions.get('dawn') ?? Infinity;
 	// A game's own team info step, which TPI's sheet doesn't list, goes where Minion info does.
@@ -487,7 +492,7 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 	const custom = input.customOrder?.length ? input.customOrder : undefined;
 	const customIds = new Set(custom);
 
-	const team = input.teamInfo ?? CLOCKTOWER_TEAM_INFO;
+	const team = input.teamInfo ?? MAIN_TEAM_INFO;
 	const teamIds = team.map((s) => s.id);
 	const markers: string[] = ['dusk'];
 	if (night === 'first') {
@@ -559,11 +564,11 @@ export function nightOrder(input: NightOrderInput): NightOrder {
 		if (!candidate.character) {
 			const marker = candidate.id;
 			const own = teamInfoStep(team, marker);
-			const text = isNightMarker(marker) ? MARKER_TEXT[marker] : own;
+			const text = own ?? (isNightMarker(marker) ? MARKER_TEXT[marker] : undefined);
 			return {
 				id: marker,
 				kind: 'marker',
-				...(own && !isNightMarker(marker) ? { title: own.name } : {}),
+				...(own ? { title: own.name } : {}),
 				...(own ? { team: own.alignment } : {}),
 				reminder: text?.[night],
 				afterDawn,

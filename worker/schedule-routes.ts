@@ -31,7 +31,7 @@ import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
-import { userStub } from './account/objects.ts';
+import { isAdult, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { pushToPhones } from './push.ts';
@@ -169,11 +169,16 @@ async function view(
 	};
 }
 
-/** The draft's groups that `poster` is a member of, its group codes tidied; undefined if any isn't. */
+/**
+ * The draft's groups that `poster` is a member of, its group codes tidied; undefined if any
+ * isn't. One in `before`, which the game already showed in, is dropped instead of refused, so a
+ * poster who left a group can still edit the game.
+ */
 async function checkVisibility(
 	env: Env,
 	poster: string,
-	draft: ScheduleDraft
+	draft: ScheduleDraft,
+	before: string[] = []
 ): Promise<string[] | undefined> {
 	const out: string[] = [];
 	for (const entry of draft.visibility) {
@@ -182,8 +187,9 @@ async function checkVisibility(
 			continue;
 		}
 		const code = normaliseGroupCode(entry);
-		if (!code || !(await friendGroup(env, code).isMember(poster))) return undefined;
-		out.push(code);
+		if (!code) return undefined;
+		if (await friendGroup(env, code).isMember(poster)) out.push(code);
+		else if (!before.includes(code)) return undefined;
 	}
 	return out;
 }
@@ -198,6 +204,9 @@ async function create(env: Env, poster: string, raw: unknown): Promise<ScheduleC
 	if (!mine) return { ok: false, reason: 'invalid' };
 	const posted = (await readList(env, accountList(poster), poster)).length;
 	if (posted >= MAX_POSTED_GAMES) return { ok: false, reason: 'limit' };
+	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
+		return { ok: false, reason: 'age' };
+	}
 	const { host, ...rest } = draft;
 	for (let tries = 0; tries < 5; tries++) {
 		const id = newId();
@@ -226,8 +235,11 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 	const stub = game(env, id);
 	const before = await stub?.get(now);
 	if (!stub || !before || before.poster !== poster) return { ok: false, reason: 'not-found' };
-	const visibility = await checkVisibility(env, poster, draft);
+	const visibility = await checkVisibility(env, poster, draft, before.draft.visibility);
 	if (!visibility) return { ok: false, reason: 'not-member' };
+	if (visibility.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, poster))) {
+		return { ok: false, reason: 'age' };
+	}
 	const { host, ...rest } = draft;
 	if (!(await stub.edit(poster, { ...rest, visibility }, host, now))) {
 		return { ok: false, reason: 'not-found' };
@@ -279,6 +291,13 @@ async function act(
 	const stub = game(env, id);
 	if (!stub) return fail(503, 'Scheduled games are not available on this site.');
 	const now = Date.now();
+	// Going to a public game, or hosting it, is playing with strangers: for 18 or over.
+	if ((action === 'going' && body?.going === true) || (action === 'host' && body?.host === true)) {
+		const visibility = (await stub.get(now))?.draft.visibility;
+		if (visibility?.includes(PUBLIC_VISIBILITY) && !(await isAdult(env, accountId))) {
+			return json({ ok: false, reason: 'age' } satisfies ScheduleChange);
+		}
+	}
 	switch (action) {
 		case 'edit':
 			return json(await edit(env, accountId, id, body?.draft));
@@ -319,6 +338,37 @@ async function act(
 			return json({ ok: true, id } satisfies ScheduleChange);
 	}
 	return fail(404, 'Not found');
+}
+
+/**
+ * A member left the group `code`, or it was deleted (no `poster`): the games they posted, or
+ * all of them, stop showing in it. A game stays with its poster, who can still edit it.
+ */
+export async function unlistFromGroup(env: Env, code: string, poster?: string): Promise<void> {
+	const shown = list(env, groupList(code));
+	if (!shown) return;
+	const now = Date.now();
+	await Promise.all(
+		(await shown.ids()).map(async (id) => {
+			const stub = game(env, id);
+			if (poster && (await stub?.get(now))?.poster !== poster) return;
+			await stub?.hideFrom(code);
+			await shown.remove(id);
+		})
+	);
+}
+
+/** Every game the account posted or is going to, as its page shows it, for "Download my data". */
+export async function accountSchedule(env: Env, accountId: string): Promise<ScheduleView[]> {
+	const ids = (await list(env, accountList(accountId))?.ids()) ?? [];
+	const now = Date.now();
+	const games = await Promise.all(
+		ids.map(async (id) => {
+			const record = await game(env, id)?.get(now);
+			return record && view(env, id, record, accountId);
+		})
+	);
+	return games.filter((g) => g !== undefined);
 }
 
 /** Called when an account is deleted: it leaves every game, and the games it posted go. */

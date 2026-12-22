@@ -4,9 +4,7 @@
  * then the day log's notes). The words are History's own (`historyItems`).
  */
 /* eslint-disable grim/names-as-badges -- a saved text file, where names can only be words */
-import { alignmentLabel } from '#lib/features/reference/game-words.svelte.ts';
-import { isGoodOrEvil } from '#lib/core/data/types.ts';
-import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
+import { loggedOn, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { plainText } from '#lib/core/text/rich.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
@@ -19,7 +17,7 @@ import {
 	type Game,
 	type SeatId
 } from '#lib/core/model/index.ts';
-import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { playerWon, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import type { GameRecap, RecapCharacter } from './recap-html.ts';
 import { causeLabel } from '#lib/features/grimoire/board.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
@@ -34,6 +32,8 @@ export interface RecapSource {
 	characters: CharacterLookup;
 	winner?: Alignment;
 	reason?: EndReason;
+	/** Players not on that team who won too (`EndedGame.alsoWon`). */
+	alsoWon?: readonly SeatId[];
 }
 
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
@@ -81,8 +81,6 @@ export function gameAt(entries: readonly LogEntry[], cursor: number): Game | und
 	return game;
 }
 
-const RESULT = { good: 'Good won', evil: 'Evil won' } as const;
-
 export function buildRecap(source: RecapSource): GameRecap {
 	const { game, characters } = source;
 	const items = historyItems(source.entries, source.cursor, characters)
@@ -122,7 +120,7 @@ export function buildRecap(source: RecapSource): GameRecap {
 			const character = characters.get(entry.characterId)?.name ?? entry.characterId;
 			const who = entry.seatId ? `${seatName(game, entry.seatId)} (${character})` : character;
 			notes.push({
-				about: `${day === 0 ? nightLabel(1) : dayLabel(day)}, ${who}`,
+				about: `${loggedOn(day)}, ${who}`,
 				text: entry.text
 			});
 		}
@@ -135,11 +133,7 @@ export function buildRecap(source: RecapSource): GameRecap {
 		...(game.script.meta?.author ? { author: game.script.meta.author } : {}),
 		...(game.storytellerName ? { storyteller: game.storytellerName } : {}),
 		played: date.format(firstAt),
-		result: source.winner
-			? isGoodOrEvil(source.winner)
-				? RESULT[source.winner]
-				: `${alignmentLabel(source.winner)} won`
-			: 'Winner not recorded',
+		result: winnerText(source.winner),
 		...(source.winner && howEnded ? { howEnded } : {}),
 		days: game.pastDays.length,
 		seats: game.seating.map((seatId, i) => {
@@ -153,6 +147,9 @@ export function buildRecap(source: RecapSource): GameRecap {
 				...(end ? { end } : {}),
 				...(begin ? { start: begin } : {}),
 				dead: seat.dead,
+				...(source.winner
+					? { won: playerWon(game, characters, seatId, source.winner, source.alsoWon) }
+					: {}),
 				...(seat.dead && seat.deathCause
 					? {
 							death: causeLabel(seat.deathCause, characters, isTraveller(game, seatId, characters))

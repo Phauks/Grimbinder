@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
+import { listedAdmin, signIn } from './admin.ts';
 import { openTheme } from './theme.ts';
 import { BRAND } from '../src/lib/core/brand.ts';
 import { previewCode, signInWithCode as signInWith } from './sign-in.ts';
@@ -44,9 +45,13 @@ async function signInWithCode(page: Page, email: string) {
 /** A new account accepts the privacy policy before it is made (Trevor, 2026-10-18). */
 async function acceptPrivacy(page: Page) {
 	const dialog = page.getByRole('alertdialog', { name: 'Privacy policy' });
-	await expect(dialog).toContainText('To create your account, accept the Privacy policy.');
+	await expect(dialog).toContainText(
+		'To create your account, accept the Terms and Privacy policy.'
+	);
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
-	await dialog.getByText('I accept the Privacy policy', { exact: true }).tap();
+	await dialog
+		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.tap();
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 }
 
@@ -65,7 +70,9 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// A new account accepts the Privacy policy before it is made (Trevor, 2026-10-18).
 	const create = page.getByRole('button', { name: 'Create account' });
 	await expect(create).toBeDisabled();
-	await page.getByText('I accept the Privacy policy', { exact: true }).tap();
+	await page
+		.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+		.tap();
 	await create.tap();
 	// A wrong code says so; the last digit of the right one signs in, with no button.
 	const field = page.getByLabel(`Code sent to ${email}`);
@@ -160,9 +167,9 @@ test(
 	{ tag: '@data-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const paste = page.getByRole('dialog', { name: 'Add script' });
-		await paste.getByLabel('Script JSON').fill(JSON.stringify(homebrew));
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
+		await paste.getByLabel('Link or JSON').fill(JSON.stringify(homebrew));
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
 		await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
 
@@ -181,10 +188,10 @@ test(
 
 		// Adding a script while signed in saves it straight away.
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Add script' }).tap();
-		const again = page.getByRole('dialog', { name: 'Add script' });
+		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		const again = page.getByRole('dialog', { name: 'Import', exact: true });
 		await again
-			.getByLabel('Script JSON')
+			.getByLabel('Link or JSON')
 			.fill(JSON.stringify([{ id: '_meta', name: 'Second Wind' }, ...homebrew.slice(1)]));
 		const saving = page.waitForResponse(
 			(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
@@ -199,10 +206,10 @@ test(
 /** Adds a pasted script in the Library. */
 async function addScript(page: Page, name: string) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Add script' }).tap();
-	const paste = page.getByRole('dialog', { name: 'Add script' });
+	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
-		.getByLabel('Script JSON')
+		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name }, ...homebrew.slice(1)]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page.getByTestId('script-details-name')).toHaveText(name);
@@ -287,6 +294,25 @@ test(
 	}
 );
 
+test(
+	'settings still reach a new account when the page closed before they were kept to send',
+	{ tag: '@data-check' },
+	async ({ page }) => {
+		// The device is linked to the account, but its settings were never queued: what leaving
+		// the page right after signing in can do.
+		await page.route('**/api/account/sync', (route) => route.abort());
+		await signInWithCode(page, uniqueEmail('linked'));
+		await page.evaluate(async () => {
+			const { user } = await (await fetch('/api/auth/session')).json();
+			localStorage.setItem('grim-games:settings-linked', user.id);
+		});
+		expect(await profileDocCount(page, 'settings')).toBe(0);
+		await page.unroute('**/api/account/sync');
+		await page.reload();
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
+	}
+);
+
 // Account sync (Storage thread's plan, Trevor 2026-10-18): one account, two devices, kept in step.
 test(
 	'scripts sync between two devices, unless a device turns it off',
@@ -353,6 +379,95 @@ test('deleting the account signs out and removes it', async ({ page }) => {
 	const session = await page.evaluate(async () => (await fetch('/api/auth/session')).json());
 	expect(session.user).toBeNull();
 });
+
+// GDPR review (Trevor, 2026-12-22): a copy of your data is all of it, and deleting the account
+// takes what it sent with it.
+test(
+	'my data holds what is kept outside the account, and deleting the account deletes its reports',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		await signInWithCode(page, uniqueEmail('everything'));
+		const call = (path: string, method = 'GET', body?: unknown) =>
+			page.evaluate(
+				async ([url, how, sent]) => {
+					const response = await fetch(url as string, {
+						method: how as string,
+						...(sent === undefined
+							? {}
+							: { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sent) })
+					});
+					return response.json();
+				},
+				[path, method, body] as const
+			);
+		const title = `Dusk is late ${Date.now()}`;
+		await call('/api/reports', 'POST', {
+			kind: 'bug',
+			title,
+			body: 'The night starts twice.',
+			contact: 'me@example.com',
+			script: JSON.stringify(homebrew),
+			scriptName: 'Storm Front'
+		});
+		const itemTitle = `Bad item ${Date.now()}`;
+		await call('/api/reports', 'POST', {
+			kind: 'workshop',
+			title: itemTitle,
+			body: 'Not suitable.',
+			contact: 'me@example.com'
+		});
+		await call('/api/friends/groups/create', 'POST', { name: 'Tuesday table' });
+
+		const data = await call('/api/account/export');
+		expect(data.reports).toHaveLength(2);
+		expect(data.reports).toContainEqual(
+			expect.objectContaining({
+				title,
+				contact: 'me@example.com',
+				script: JSON.stringify(homebrew)
+			})
+		);
+		expect(data.groups).toEqual([expect.objectContaining({ name: 'Tuesday table' })]);
+		expect(data).toMatchObject({
+			apiKeys: [],
+			friends: { friends: [], blocked: [], notifications: [] },
+			scheduledGames: [],
+			workshop: { published: [], favourites: [] }
+		});
+		expect(JSON.stringify(data)).not.toMatch(/secret|p256dh/i);
+
+		// Someone else signed in sees the bug until the account goes, and never the report about an
+		// item, which only the admins and its sender read.
+		const other = await browser.newContext({ ...testInfo.project.use });
+		const reader = await other.newPage();
+		await signInWithCode(reader, uniqueEmail('reader'));
+		const titles = () =>
+			reader.evaluate(async () => {
+				const list = await (await fetch('/api/reports')).json();
+				return (list.reports as { title: string }[]).map((r) => r.title);
+			});
+		const seen = await titles();
+		expect(seen).toContain(title);
+		expect(seen).not.toContain(itemTitle);
+		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
+		expect(await titles()).not.toContain(title);
+		await other.close();
+		// The open report about an item stays for the admins, no longer from an account.
+		const adminContext = await browser.newContext({ ...testInfo.project.use });
+		const admin = await adminContext.newPage();
+		await signIn(admin, listedAdmin(testInfo, 7));
+		const left = await admin.evaluate(async () => {
+			const list = await (await fetch('/api/reports')).json();
+			return list.reports as { title: string; fromAccount?: boolean; contact?: string }[];
+		});
+		expect(left.map((r) => r.title)).not.toContain(title);
+		const item = left.find((r) => r.title === itemTitle);
+		expect(item).toBeDefined();
+		expect(item).not.toHaveProperty('fromAccount');
+		expect(item).not.toHaveProperty('contact');
+		await adminContext.close();
+	}
+);
 
 test('account changes are refused from other sites', async ({ page }) => {
 	await page.goto('/account');
@@ -435,9 +550,14 @@ test('Profile in the menu shows who is signed in, and Account opens its settings
 	await expect(page.getByLabel('Email address')).toBeVisible();
 	// Signed out, the same card offers Sign in.
 	await page.goto('/profile');
-	await page.getByTestId('profile-account').getByRole('button', { name: 'Sign in' }).tap();
+	await page
+		.getByTestId('profile-account')
+		.getByRole('button', { name: 'Sign in or sign up' })
+		.tap();
 	await expect(
-		page.getByRole('dialog', { name: 'Sign in', exact: true }).getByLabel('Email address')
+		page
+			.getByRole('dialog', { name: 'Sign in or sign up', exact: true })
+			.getByLabel('Email address')
 	).toBeVisible();
 });
 
@@ -449,6 +569,31 @@ test('my data downloads with the account name and the time in its file name', as
 	expect((await download).suggestedFilename()).toMatch(
 		new RegExp(`^${BRAND.fileSlug}-${id}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.json$`)
 	);
+});
+
+test('my data downloads whole when it is more than is read at once', async ({ page }) => {
+	await signInWithCode(page, uniqueEmail('export-large'));
+	const ids = await page.evaluate(async () => {
+		// Over 4 MB together (MAX_SYNC_BYTES), so the server reads them in more than one part.
+		const body = 'x'.repeat(900_000);
+		for (let i = 0; i < 6; i++) {
+			const saved = await fetch('/api/account/sync', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					since: 0,
+					kinds: [],
+					changes: [{ kind: 'notes', id: `large-${i}`, baseRev: 0, body }]
+				})
+			});
+			if (!saved.ok) throw new Error(`Saving answered ${saved.status}`);
+		}
+		const { docs } = await (await fetch('/api/account/export')).json();
+		return docs
+			.filter((doc: { kind: string; body: unknown }) => doc.kind === 'notes' && doc.body === body)
+			.map((doc: { id: string }) => doc.id);
+	});
+	expect(ids).toEqual([0, 1, 2, 3, 4, 5].map((i) => `large-${i}`));
 });
 
 /** The session cookie the browser holds, if any. */
@@ -562,6 +707,8 @@ test(
 		await signInWithCode(page, uniqueEmail('export'));
 		await addScript(page, 'Storm Front');
 		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		// Its settings get there shortly after sign-in too: the file must hold both.
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
 		await page.goto('/account');
 		const downloading = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Download my data' }).tap();
@@ -577,6 +724,7 @@ test(
 		// The new account gets the device's settings shortly after sign-in; an import planned
 		// before then counts them as new too (CI flake, 2026-10-26 and 27).
 		await expect.poll(() => profileDocCount(second, 'settings')).toBe(1);
+		await expect.poll(() => profileDocCount(second, 'profile')).toBe(1);
 		const importOnce = async () => {
 			await second.locator('input[type="file"][aria-label="Import data"]').setInputFiles(file);
 			return second.getByRole('alertdialog', { name: 'Import data' });
@@ -584,15 +732,15 @@ test(
 		let dialog = await importOnce();
 		const plan = dialog.getByTestId('import-plan');
 		await expect(plan.getByRole('row', { name: 'Items to add' })).toContainText('1');
-		// Each account starts with its first device's settings (Trevor, 2026-11-09); both are the
-		// app's defaults, so they are already there.
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('1');
+		// Each account starts with its first device's settings (Trevor, 2026-11-09) and choices, here
+		// the answer about the Storyteller's sounds every test starts with, so both are already there.
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
 		await dialog.getByRole('button', { name: 'Confirm' }).tap();
 		await expect.poll(() => profileScriptNames(second)).toEqual(['Storm Front']);
 
 		// The same file again has nothing to add.
 		dialog = await importOnce();
-		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('2');
+		await expect(plan.getByRole('row', { name: 'Already in your account' })).toContainText('3');
 		await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 		await other.close();
 	}

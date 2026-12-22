@@ -38,10 +38,14 @@ async function phoneJoins(browser: Browser, testInfo: TestInfo, code: string, na
 	return phone;
 }
 
-/** The room this phone's pills say it is in, 1 or 2. */
+/** The seat this player has in the ring on this phone: only their own room sits in it. */
+const seatOf = (phone: Page, name: string) =>
+	phone.locator('[data-testid^="table-seat-"]').filter({ hasText: name });
+
+/** The room this phone's top line says it is in, 1 or 2. */
 async function roomOf(phone: Page): Promise<number> {
-	const pills = await phone.getByTestId('two-rooms').locator('.pill').allTextContents();
-	return Number(pills.find((p) => p.startsWith('Room '))!.slice(5));
+	const status = await phone.getByTestId('two-rooms-status').textContent();
+	return Number(/Room (\d)/.exec(status!)![1]);
 }
 
 test('the host sets up on the game’s own screen and the phones play three rounds', async ({
@@ -71,7 +75,7 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	// Every phone has a card to hold and a room; nobody else's card is on it.
 	for (const phone of phones) {
 		await expect(phone.getByTestId('two-rooms')).toHaveAttribute('data-phase', 'ready');
-		await expect(phone.getByTestId('two-rooms-room').getByTestId('player-badge')).toHaveCount(3);
+		await expect(phone.locator('[data-testid^="table-seat-"]')).toHaveCount(3);
 	}
 	const rooms = await Promise.all(phones.map(roomOf));
 	const byRoom = [1, 2].map((r) => phones.flatMap((p, i) => (rooms[i] === r ? [i] : [])));
@@ -80,15 +84,10 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	const leaders = byRoom.map((seats) => seats[1]);
 	for (const [r, seats] of byRoom.entries()) {
 		const phone = phones[seats[0]];
-		// The drop-down goes once the room has its leader.
-		await phone.getByTestId('two-rooms-appoint').tap();
-		await phone.getByRole('option', { name: names[leaders[r]], exact: true }).tap();
-		await expect(phone.getByTestId('two-rooms-appoint')).toBeHidden();
-		const row = phone
-			.getByTestId('two-rooms-room')
-			.getByRole('listitem')
-			.filter({ hasText: names[leaders[r]] });
-		await expect(row).toContainText('Leader');
+		await expect(phone.getByTestId('two-rooms-line')).toHaveText('Tap who leads this room.');
+		await expect(seatOf(phone, names[seats[0]])).toBeDisabled();
+		await seatOf(phone, names[leaders[r]]).tap();
+		await expect(seatOf(phone, names[leaders[r]])).toContainText('Leader');
 	}
 
 	for (const round of [1, 2, 3]) {
@@ -98,9 +97,15 @@ test('the host sets up on the game’s own screen and the phones play three roun
 			await phones[1].getByRole('button', { name: 'Show card' }).tap();
 			await expect(phones[1].getByTestId('two-rooms')).toHaveAttribute('data-phase', 'showing');
 			await phones[1].getByRole('button', { name: 'Hide' }).tap();
+			// Pointing at a new leader is a tap on their seat, and everyone in the room sees it.
+			const [pointer, , aim] = byRoom[0];
+			await seatOf(phones[pointer], names[aim]).tap();
+			await expect(seatOf(phones[aim], names[aim])).toContainText('Pointing: 1');
+			await seatOf(phones[pointer], names[aim]).tap();
+			await expect(seatOf(phones[aim], names[aim])).not.toContainText('Pointing');
 		}
 		for (const phone of phones)
-			await expect(phone.getByText(`Round ${round} of 3`, { exact: true })).toBeVisible();
+			await expect(phone.getByTestId('two-rooms-status')).toContainText(`Round ${round} of 3`);
 		// The clock runs out on its own; each leader picks one hostage.
 		for (const leader of leaders) {
 			const phone = phones[leader];
@@ -108,9 +113,11 @@ test('the host sets up on the game’s own screen and the phones play three roun
 				timeout: 20_000
 			});
 			await expect(phone.getByText('Pick hostages: 1', { exact: true })).toBeVisible();
-			await phone.getByTestId('two-rooms-pick').locator('[data-part="root"]').first().tap();
-			await phone.getByRole('button', { name: 'Send hostages' }).tap();
+			await phone.locator('[data-testid^="table-seat-"]:enabled').first().tap();
 		}
+		// The other room sending first leaves this leader's pick alone.
+		for (const leader of leaders)
+			await phones[leader].getByRole('button', { name: 'Send hostages' }).tap();
 		// Both leaders meet in the hallway: each sees both rooms' hostages, and swaps.
 		for (const leader of leaders) {
 			const phone = phones[leader];
@@ -135,5 +142,5 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	await expect(page.getByTestId('two-rooms-results')).toContainText('Bomber');
 	// The host starts again from the lobby.
 	await page.getByRole('button', { name: 'New game' }).tap();
-	await expect(page.getByTestId('two-rooms')).toHaveAttribute('data-phase', 'lobby');
+	await expect(page.getByTestId('two-rooms-lobby')).toContainText('Bea');
 });

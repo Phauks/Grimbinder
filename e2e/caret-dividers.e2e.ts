@@ -98,7 +98,7 @@ async function unlined(page: Page, screen: string): Promise<string[]> {
 /** The caret's distance from the left of the tab panel, for each caret on the open tab. */
 async function caretInsets(page: Page): Promise<number[]> {
 	return page
-		.getByRole('tabpanel')
+		.locator('[role="tabpanel"][data-state="open"]')
 		.evaluate((panel) =>
 			[...panel.querySelectorAll('[data-caret]')].map((c) =>
 				Math.round(c.getBoundingClientRect().left - panel.getBoundingClientRect().left)
@@ -132,6 +132,8 @@ test('the player’s tabs share one stack: same inset, a line between sections',
 	await page.goto('/play');
 	await page.getByRole('button', { name: 'Trouble Brewing' }).tap({ timeout: 15_000 });
 	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	// The tabs download beside the page, so its title can show before them.
+	await expect(page.getByRole('tab').first()).toBeVisible();
 	const insets: number[] = [];
 	const seen: string[] = [];
 	for (const tab of ['Script', 'Night', 'Notes']) {

@@ -27,7 +27,7 @@
 	import type { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
 	import type { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
 	import type { SeatHints } from '#lib/features/grimoire/seats/seat-hints.svelte.ts';
-	import type { PhaseFlow } from './phase-flow.svelte.ts';
+	import type { SeatPick } from './board.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatMarksSheet from '#lib/features/grimoire/seats/SeatMarksSheet.svelte';
 	import SeatIssuesSheet from '#lib/features/grimoire/seats/SeatIssuesSheet.svelte';
@@ -80,10 +80,11 @@
 		onReminder: (seatId: SeatId, reminderId: ReminderId) => void;
 		onLooseReminder: (reminderId: ReminderId) => void;
 		/**
-		 * The executed player being tapped (ExecutionPickBar): the seat picked so far is marked,
-		 * today's nominees glow, and a tap anywhere on a seat picks it.
+		 * The board is asking for a seat (BankAsk: the day's Execution, the check of the deal):
+		 * the seats picked so far are marked, those in `glow` glow, and a tap anywhere on a seat
+		 * picks it.
 		 */
-		executionPick?: PhaseFlow;
+		pick?: SeatPick;
 	}
 
 	let {
@@ -109,14 +110,10 @@
 		onSeat,
 		onReminder,
 		onLooseReminder,
-		executionPick
+		pick
 	}: Props = $props();
 
 	const game = $derived(grimoire.game);
-	/** Today's nominees, who glow while the executed player is tapped. */
-	const nominees = $derived(
-		game.today.entries.flatMap((e) => (e.kind === 'nomination' ? [e.nominee] : []))
-	);
 	const characters = $derived(grimoire.open.characters);
 	const seats = $derived(game.seating.map((id) => game.seats[id]));
 	/**
@@ -279,18 +276,18 @@
 					remDrag.drag.target === seat.seatId &&
 					remDrag.drag.from !== seat.seatId) ||
 				hints.tray.target === seat.seatId ||
-				executionPick?.pickedSeat === seat.seatId}
+				!!pick?.picked.includes(seat.seatId)}
 			dragFrom={remDrag.drag !== undefined && remDrag.drag.from === seat.seatId}
 			misfit={hints.misfits.has(seat.seatId)}
-			role={executionPick
-				? nominees.includes(seat.seatId)
+			role={pick
+				? pick.glow?.includes(seat.seatId)
 					? 'target'
 					: undefined
 				: hints.role(seat.seatId)}
 			onTap={(part) =>
 				!seatArr.arranging &&
-				(executionPick
-					? executionPick.pick(seat.seatId)
+				(pick
+					? pick.onPick(seat.seatId)
 					: part === 'marks'
 						? (marksOf = i)
 						: part === 'issues'

@@ -48,6 +48,7 @@ import ph_database from '~icons/ph/database';
 import ph_device_mobile from '~icons/ph/device-mobile';
 import ph_device_tablet from '~icons/ph/device-tablet';
 import ph_door from '~icons/ph/door';
+import ph_door_open from '~icons/ph/door-open';
 import ph_dots_three from '~icons/ph/dots-three';
 import ph_dots_three_vertical from '~icons/ph/dots-three-vertical';
 import ph_download_simple from '~icons/ph/download-simple';
@@ -129,6 +130,7 @@ import ph_scroll from '~icons/ph/scroll';
 import ph_shapes from '~icons/ph/shapes';
 import ph_share_network from '~icons/ph/share-network';
 import ph_shield from '~icons/ph/shield';
+import ph_shield_check from '~icons/ph/shield-check';
 import ph_shuffle from '~icons/ph/shuffle';
 import ph_sidebar_simple from '~icons/ph/sidebar-simple';
 import ph_sign_in from '~icons/ph/sign-in';
@@ -138,6 +140,7 @@ import ph_sliders_horizontal from '~icons/ph/sliders-horizontal';
 import ph_smiley from '~icons/ph/smiley';
 import ph_sparkle from '~icons/ph/sparkle';
 import ph_speaker_high from '~icons/ph/speaker-high';
+import ph_speaker_slash from '~icons/ph/speaker-slash';
 import ph_square from '~icons/ph/square';
 import ph_squares_four from '~icons/ph/squares-four';
 import ph_stack from '~icons/ph/stack';
@@ -218,6 +221,7 @@ const icons: IconMap = {
 	'ph:device-mobile': ph_device_mobile,
 	'ph:device-tablet': ph_device_tablet,
 	'ph:door': ph_door,
+	'ph:door-open': ph_door_open,
 	'ph:dots-three': ph_dots_three,
 	'ph:dots-three-vertical': ph_dots_three_vertical,
 	'ph:download-simple': ph_download_simple,
@@ -299,6 +303,7 @@ const icons: IconMap = {
 	'ph:shapes': ph_shapes,
 	'ph:share-network': ph_share_network,
 	'ph:shield': ph_shield,
+	'ph:shield-check': ph_shield_check,
 	'ph:shuffle': ph_shuffle,
 	'ph:sidebar-simple': ph_sidebar_simple,
 	'ph:sign-in': ph_sign_in,
@@ -308,6 +313,7 @@ const icons: IconMap = {
 	'ph:smiley': ph_smiley,
 	'ph:sparkle': ph_sparkle,
 	'ph:speaker-high': ph_speaker_high,
+	'ph:speaker-slash': ph_speaker_slash,
 	'ph:square': ph_square,
 	'ph:squares-four': ph_squares_four,
 	'ph:stack': ph_stack,

@@ -22,7 +22,8 @@
 		CHARACTER_DRAFT_VERSION,
 		emptyCharacterDraft,
 		type CharacterDraft,
-		type CharacterFormTab
+		type CharacterFormTab,
+		type OwnGame
 	} from './draft.ts';
 	import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 	import type { SavedCharacter } from './saved-characters.ts';
@@ -53,6 +54,11 @@
 		 * builder's, or a game's own): fixed, so the form's Game drop-down is disabled.
 		 */
 		game?: string;
+		/**
+		 * A game of one's own being designed (M136), in place of `game`: its types, in its words,
+		 * and its characters to name.
+		 */
+		own?: OwnGame;
 	}
 
 	let {
@@ -62,7 +68,8 @@
 		entry,
 		onentry,
 		tab = 'character',
-		game
+		game,
+		own
 	}: Props = $props();
 	let formTab = $state<CharacterFormTab>('character');
 
@@ -74,6 +81,14 @@
 
 	function start(): CharacterDraft {
 		const forGame = game && game !== DEFAULT_GAME ? { game } : {};
+		if (own) {
+			const fields = entry
+				? fieldsFromEntry(entry)
+				: emptyCharacterDraft(own.characters.map((c) => c.name)).fields;
+			const types = own.ruleset.types.map((type) => type.id);
+			const team = types.includes(fields.team) ? fields.team : (types[0] ?? fields.team);
+			return { version: CHARACTER_DRAFT_VERSION, fields: { ...fields, team } };
+		}
 		if (entry)
 			return { version: CHARACTER_DRAFT_VERSION, ...forGame, fields: fieldsFromEntry(entry) };
 		const saved = savedId ? savedCharacters.get(savedId) : undefined;
@@ -151,7 +166,7 @@
 		<ErrorBoundary area="character-builder">
 			<aside class="side">
 				<CharacterPreview fields={f} {problems}>
-					{#if !entry}<CollectionField savedId={draft.current.editing} />{/if}
+					{#if !entry && !onentry}<CollectionField savedId={draft.current.editing} />{/if}
 				</CharacterPreview>
 			</aside>
 		</ErrorBoundary>
@@ -162,7 +177,8 @@
 			{#key draft}<CharacterForm
 					{draft}
 					{data}
-					gameFixed={game !== undefined}
+					gameFixed={game !== undefined || own !== undefined}
+					{own}
 					bind:tab={formTab}
 				/>{/key}
 		</div>

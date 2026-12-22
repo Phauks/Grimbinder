@@ -383,7 +383,10 @@ test('no frame or motion paints over the face', async ({ page }) => {
 		};
 		return page.screenshot({ clip, animations: 'allow' });
 	};
-	// The face with no frame, once the dialog has finished opening.
+	// The face with no frame, once the dialog has finished opening. Both groups are open first:
+	// opening one moves the face by part of a pixel, which draws its edges differently.
+	await choose(page, 'Your laurel', 'Olive'); // Motion needs a laurel
+	await choose(page, 'Motion', 'None');
 	await choose(page, 'Your laurel', 'None');
 	await expect(async () => expect(await inner()).toEqual(await inner())).toPass();
 	const bare = await inner();

@@ -1,22 +1,17 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { FontId } from '#lib/core/data/fonts.ts';
 	import {
-		FONT_IDS,
 		FONT_ROLE_INFO,
 		FONT_ROLES,
-		FONTS,
-		fontsFor,
-		fontStack,
 		fontVariable,
 		fontWeightVariable,
-		loadFont,
-		type FontId,
-		type FontInfo,
 		type FontRole
 	} from '#lib/ui/fonts/catalogue.ts';
+	import FontSelect from '#lib/ui/fonts/FontSelect.svelte';
+	import { madeFonts } from '#lib/ui/fonts/made-fonts.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { resolveFonts } from '#lib/ui/preferences.ts';
-	import Select from '#lib/ui/primitives/Select.svelte';
 
 	interface Props {
 		/**
@@ -28,25 +23,20 @@
 	}
 
 	let { roles = FONT_ROLES, testid = 'font-preview' }: Props = $props();
-	const theme = $derived(preferences.theme);
-	const fonts = $derived(resolveFonts(preferences.current, theme));
 	const id = $props.id();
+	/** What each part shows with nothing picked. */
+	const inherited = $derived(
+		resolveFonts({ ...preferences.current, fonts: {} }, preferences.theme, madeFonts.current)
+	);
+	const fromScript = (role: FontRole) =>
+		inherited[role] !== preferences.theme.fonts[role] && !!madeFonts.current;
 
-	// The dropdowns draw every offered font; elsewhere only the chosen ones are fetched.
-	onMount(() => FONT_IDS.forEach(loadFont));
-
-	function choose(role: FontRole, font: FontId) {
+	/** A font picked here stays, even the theme's own; "Theme's font" goes back to the theme's. */
+	function choose(role: FontRole, font: FontId | undefined) {
 		const next = { ...preferences.current.fonts, [role]: font };
-		// Picking the theme's own font clears the override, so a theme change still applies.
-		if (font === theme.fonts[role]) delete next[role];
+		if (!font) delete next[role];
 		preferences.update({ fonts: next });
 	}
-
-	const options = (role: FontRole) =>
-		fontsFor(role).map((font) => ({ value: font.id, label: font.family, description: font.note }));
-	// Short roles set names and titles, so their fonts preview at the weight they will use.
-	const weight = (role: FontRole, font: FontInfo) =>
-		FONT_ROLE_INFO[role].length === 'short' ? font.displayWeight : 400;
 </script>
 
 <!-- One line per role: its name, a sample in the applied font and the font's drop-down, side
@@ -72,29 +62,15 @@
 					{FONT_ROLE_INFO[role].sample}
 				</dd>
 				<dd class="pick">
-					<Select
+					<FontSelect
 						label={FONT_ROLE_INFO[role].label}
 						labelledBy="{id}-{role}"
-						value={fonts[role]}
-						options={options(role)}
+						{role}
+						value={preferences.current.fonts[role]}
+						none={t(fromScript(role) ? 'settings.fontScript' : 'settings.fontTheme')}
+						inherited={inherited[role]}
 						onChange={(font) => choose(role, font)}
-					>
-						{#snippet item(option)}
-							{@const font = FONTS[option.value]}
-							<span
-								class="name"
-								style:font-family={fontStack(font.id)}
-								style:font-weight={weight(role, font)}>{font.family}</span
-							>
-							{#if font.note}<small>{font.note}</small>{/if}
-						{/snippet}
-						{#snippet selected(option)}
-							{@const font = FONTS[option.value]}
-							<span style:font-family={fontStack(font.id)} style:font-weight={weight(role, font)}
-								>{font.family}</span
-							>
-						{/snippet}
-					</Select>
+					/>
 				</dd>
 			</div>
 		{/each}
@@ -133,9 +109,5 @@
 		line-height: 1.6;
 		white-space: nowrap;
 		text-overflow: ellipsis;
-	}
-	.name {
-		font-size: 1.05rem;
-		line-height: 1.3;
 	}
 </style>

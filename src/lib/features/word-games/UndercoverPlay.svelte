@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { freshUndercover, undercoverTableView } from '#lib/core/word-games/undercover-party.ts';
+	import { sameWord } from '#lib/core/word-games/table.ts';
 	import {
 		cardOf,
 		clueGiven,
@@ -9,181 +11,118 @@
 		nextRound,
 		nextToSee,
 		seen,
-		stillIn,
 		voted
 	} from '#lib/core/word-games/undercover.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import ClueTurns from './ClueTurns.svelte';
-	import PassThePhone from './PassThePhone.svelte';
-	import TableVote from './TableVote.svelte';
+	import GuessTurn from './GuessTurn.svelte';
+	import PassTurn from './PassTurn.svelte';
+	import SeatVoteTurn from './SeatVoteTurn.svelte';
+	import SecretCard from './SecretCard.svelte';
 	import { undercover } from './undercover-game.svelte.ts';
-	import UndercoverSetup from './UndercoverSetup.svelte';
-	import WordGameScreen from './WordGameScreen.svelte';
+	import UndercoverResult from './UndercoverResult.svelte';
+	import UndercoverTable from './UndercoverTable.svelte';
+	import WordCard from './WordCard.svelte';
 
 	/**
 	 * Undercover on one phone passed round the table: each player holds to see their word (never
 	 * told which word it is), the clues go round everyone still in, the table votes one player
 	 * out and the phone shows their role, until the Civilians or the Undercover side has won.
-	 * Mr. White, voted out, says a guess at the Civilians' word aloud before it is shown.
+	 * Mr. White, voted out, types a guess and the phone judges it, so a wrong one never shows
+	 * the Civilians' word to a table still playing.
 	 */
 	const game = $derived(undercover.game);
 	const round = $derived(game?.round);
 	const name = (seat: number) => game?.players[seat] ?? '';
-	let wordShown = $state(false);
+	/** Mr. White's guess, while the vote's result shows. */
+	let guess = $state<string>();
+	/** The seat the table voted for, `null` for no one, before it is out. */
+	let vote = $state<number | null>();
 
 	const seeing = $derived(game ? nextToSee(game) : undefined);
-	const card = $derived(game && seeing !== undefined ? cardOf(game, seeing) : undefined);
-	const order = $derived(game ? stillIn(game) : []);
-	const turn = $derived(game ? clueTurn(game) : undefined);
-	const lastOut = $derived(round?.voted ?? undefined);
+	const secret = $derived(game && seeing !== undefined ? cardOf(game, seeing) : undefined);
+	const acting = $derived(seeing ?? (game ? clueTurn(game) : undefined));
+	const table = $derived(
+		game ? undercoverTableView({ ...freshUndercover(game), guess }) : undefined
+	);
 
-	/** Everyone round the table from the first clue giver, those out kept in place. */
-	const turns = $derived.by(() => {
-		if (!game || !round) return [];
-		const count = game.players.length;
-		return game.players.map((_, i) => {
-			const seat = (round.first + i) % count;
-			const at = order.indexOf(seat);
-			return {
-				name: name(seat),
-				state: round.out.includes(seat)
-					? ('out' as const)
-					: at < round.clues
-						? ('said' as const)
-						: seat === turn
-							? ('now' as const)
-							: ('next' as const)
-			};
-		});
-	});
-
-	function guessed(right: boolean) {
-		if (game) undercover.set(mrWhiteGuessed(game, right));
-		wordShown = false;
+	function cast(seat: number | null) {
+		if (game) undercover.set(voted(game, seat));
+		vote = undefined;
+	}
+	function guessed(word: string) {
+		if (!game) return;
+		guess = word.trim();
+		undercover.set(mrWhiteGuessed(game, sameWord(word, game.round.civilianWord)));
+	}
+	function onward() {
+		if (game) undercover.set(nextClueRound(game));
+		guess = undefined;
 	}
 	function again() {
-		if (!game) return;
-		wordShown = false;
-		undercover.set(nextRound(game));
+		if (game) undercover.set(nextRound(game));
+		guess = undefined;
 	}
 </script>
 
-{#if !game || !round}
-	<UndercoverSetup />
-{:else}
-	<WordGameScreen
-		testid="undercover"
-		phase={round.phase}
-		pills={[
-			round.category ?? t('word-games.ownWords'),
-			t('word-games.clueRound', { round: round.clueRound }),
-			t('word-games.stillIn', { count: order.length })
-		]}
+{#if game && round && table}
+	<UndercoverTable
+		{table}
+		waiting={acting === undefined ? [] : [acting]}
+		onseat={round.phase === 'vote' ? (seat) => (vote = seat) : undefined}
+		picked={vote}
 	>
-		{#if round.phase === 'deal' && seeing !== undefined && card}
-			<PassThePhone
-				name={name(seeing)}
-				last={seeing === game.players.length - 1}
-				onseen={() => undercover.set(seen(game))}
-			>
-				{#if card.word === undefined}
-					<span class="kind">{t('word-games.youAre')}</span>
-					<strong>{t('word-games.mrWhite')}</strong>
-				{:else}
-					<span class="kind">{t('word-games.yourWord')}</span>
-					<strong>{card.word}</strong>
-				{/if}
-			</PassThePhone>
-		{:else if round.phase === 'clues'}
-			<p class="lead">{t('word-games.cluesIn')}</p>
-			<ClueTurns {turns} />
-			<div class="actions">
-				<Button variant="accent" onclick={() => undercover.set(clueGiven(game))}
-					>{round.clues === order.length - 1
-						? t('word-games.toVoteOut')
-						: t('word-games.nextPlayer')}</Button
-				>
-			</div>
-		{:else if round.phase === 'vote'}
-			{#key round.clueRound}
-				<TableVote
-					players={order.map((seat) => ({ seat, name: name(seat) }))}
-					revealLabel={t('word-games.voteOut')}
-					onvote={(seat) => undercover.set(voted(game, seat))}
-				/>
-			{/key}
-		{:else if round.phase === 'guess' && lastOut !== undefined}
-			<p class="who">{t('word-games.wasRole.mr-white', { name: name(lastOut) })}</p>
-			<p class="lead">{t('word-games.mrWhiteGuess', { name: name(lastOut) })}</p>
-			<!-- The word's line is kept in place, so nothing moves when it shows. -->
-			<p class="word" data-testid="undercover-word">
-				{wordShown ? t('word-games.theWordWas', { word: round.civilianWord }) : ''}
-			</p>
-			<div class="actions two">
-				{#if wordShown}
-					<Button onclick={() => guessed(false)}>{t('word-games.guessWrong')}</Button>
-					<Button variant="accent" onclick={() => guessed(true)}
-						>{t('word-games.guessRight')}</Button
-					>
-				{:else}
-					<Button variant="accent" onclick={() => (wordShown = true)}
-						>{t('word-games.showWord')}</Button
-					>
-				{/if}
-			</div>
-		{:else if round.phase === 'out'}
-			<p class="who" data-testid="undercover-out">
-				{lastOut === undefined
-					? t('word-games.noOneOut')
-					: t(`word-games.wasRole.${round.roles[lastOut]}`, { name: name(lastOut) })}
-			</p>
-			<ClueTurns {turns} />
-			<div class="actions">
-				<Button variant="accent" onclick={() => undercover.set(nextClueRound(game))}
-					>{t('word-games.nextClueRound')}</Button
-				>
-			</div>
-		{:else if round.phase === 'done' && round.winner}
-			{#if lastOut !== undefined}
-				<p class="lead">
-					{t(`word-games.wasRole.${round.roles[lastOut]}`, { name: name(lastOut) })}
-				</p>
+		{#snippet card()}
+			{#if seeing !== undefined && secret}
+				<SecretCard name={name(seeing)}>
+					<WordCard
+						odd={secret.word === undefined ? t('word-games.mrWhite') : undefined}
+						word={secret.word}
+					/>
+				</SecretCard>
 			{/if}
-			<p class="who" data-testid="undercover-winner">{t(`word-games.winner.${round.winner}`)}</p>
-			<p class="lead">
-				{t('word-games.words2', {
-					civilian: round.civilianWord,
-					undercover: round.undercoverWord
-				})}
-			</p>
-			<ul class="roles" data-testid="undercover-roles">
-				{#each game.players as player, seat (seat)}
-					<li>
-						{t(`word-games.wasRole.${round.roles[seat]}`, { name: player })}
-					</li>
-				{/each}
-			</ul>
-			<div class="actions two">
-				<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
-				<Button variant="accent" onclick={again}>{t('word-games.nextRound')}</Button>
-			</div>
-		{/if}
-	</WordGameScreen>
-{/if}
+		{/snippet}
 
-<style>
-	.actions {
-		display: grid;
-	}
-	.word {
-		margin: 0;
-		min-height: 1lh;
-		font-size: 1.4rem;
-	}
-	.roles {
-		margin: 0;
-		padding-inline-start: 1.2rem;
-		font-size: 1.1rem;
-	}
-</style>
+		{#snippet turn()}
+			{#if round.phase === 'deal' && seeing !== undefined}
+				<PassTurn
+					name={name(seeing)}
+					last={seeing === game.players.length - 1}
+					onseen={() => undercover.set(seen(game))}
+				/>
+			{:else if round.phase === 'clues'}
+				<p class="lead">{t('word-games.cluesIn')}</p>
+				<div class="actions">
+					<Button variant="accent" onclick={() => undercover.set(clueGiven(game))}
+						>{round.clues === table.left.length - 1
+							? t('word-games.toVoteOut')
+							: t('word-games.nextPlayer')}</Button
+					>
+				</div>
+			{:else if round.phase === 'vote'}
+				<SeatVoteTurn bind:vote revealLabel={t('word-games.voteOut')} onvote={cast} />
+			{:else if round.phase === 'guess' && table.out}
+				{@const mrWhite = name(table.out.seat)}
+				<GuessTurn
+					name={mrWhite}
+					mine
+					ask={t('word-games.mrWhiteGuess', { name: mrWhite })}
+					onguess={guessed}
+					testid="undercover"
+				/>
+			{:else}
+				<UndercoverResult {table} />
+				{#if round.phase === 'out'}
+					<div class="actions">
+						<Button variant="accent" onclick={onward}>{t('word-games.nextClueRound')}</Button>
+					</div>
+				{:else}
+					<div class="actions two">
+						<Button icon="add" href={resolve('/new')}>{t('word-games.newGame')}</Button>
+						<Button variant="accent" onclick={again}>{t('word-games.nextRound')}</Button>
+					</div>
+				{/if}
+			{/if}
+		{/snippet}
+	</UndercoverTable>
+{/if}

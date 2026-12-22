@@ -3,6 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import type { LoadedScript } from '#lib/core/data/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
+	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import PlayerSheet from './PlayerSheet.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -66,7 +67,9 @@
 
 	const tabs = $derived([
 		{ value: 'script', label: t('player.tab.script'), icon: 'script' as const },
-		{ value: 'night', label: t('player.tab.night'), icon: 'night' as const },
+		...(gameHasNights()
+			? [{ value: 'night', label: phaseTab('night'), icon: 'night' as const }]
+			: []),
 		...(grim ? [{ value: 'grim', label: t('player.tab.grim'), icon: 'grimoire' as const }] : []),
 		...(notes && !beside
 			? [{ value: 'notes', label: t('player.tab.notes'), icon: 'notes' as const }]

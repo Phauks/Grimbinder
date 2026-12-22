@@ -317,6 +317,12 @@ export type Command =
 	/** The player puts the tile back; it returns to a random place in the bag. */
 	| { type: 'CancelDraw'; tileId: TileId }
 	/**
+	 * Dealt tiles change hands among the seats that hold them, before anyone sees theirs: two
+	 * swapped, or all dealt again (Trevor, 2026-12-22). Each tile brings its character, what
+	 * its player is shown, its alignment and its own reminders to the new seat.
+	 */
+	| { type: 'MoveDealtTiles'; moves: { tileId: TileId; seatId: SeatId }[] }
+	/**
 	 * One more player joins mid-draw instead of as a Traveller (the fair late seat, Trevor,
 	 * 2026-10-30): a seat for them, new characters for the drawn players in `changes`, and
 	 * the tiles still in the bag become `bag`. Each changed player who has confirmed a draw
@@ -527,7 +533,13 @@ export type Command =
 	 * last until dusk (`reminderEnds`, the Poisoner's Poisoned); ticking the night's Dusk step
 	 * sends it. `keepReminders` leaves them, as for New day.
 	 */
-	| { type: 'Dusk'; keepReminders?: boolean };
+	| { type: 'Dusk'; keepReminders?: boolean }
+	/**
+	 * To another day or night with every death and reminder left as it is (Trevor, 2026-12-22):
+	 * `days` is how many days have begun then. Forward starts each day between; back opens that
+	 * day's log again. `phase` is only what History says.
+	 */
+	| { type: 'GoToDay'; days: number; phase: 'night' | 'day' };
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;

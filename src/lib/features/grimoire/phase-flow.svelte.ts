@@ -3,11 +3,13 @@
  * button (Set up, Start game, End night, Run night, Execution) and the questions each asks
  * first. PhaseDialogs draws those questions.
  */
+import { countGame } from '#lib/features/errors/counts.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
 import { executionAsks } from '#lib/core/rules/day/execution-asks.ts';
+import { executionOwed } from '#lib/core/rules/day/execution-limit.ts';
 import {
 	pendingSetupAlignments,
 	type SetupAlignmentTask
@@ -16,6 +18,8 @@ import { storytellerNominee } from '#lib/core/rules/day/nominations.ts';
 import { type ExecutionOutcome } from '#lib/core/rules/day/execution-outcome.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { currentSetupStep } from '#lib/features/setup/setup-steps.ts';
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
@@ -24,7 +28,16 @@ import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.t
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { tonight } from '#lib/core/rules/night/board-steps.ts';
 import { pendingSetup, type TrayItem } from '#lib/features/board/setup-tray.ts';
-import { gameNightNumber, opensWithDay } from '#lib/core/rules/game-phase.ts';
+import {
+	gameNightNumber,
+	nightNumber,
+	opensWithDay,
+	phaseDays,
+	playsNights,
+	type PlayedPhase
+} from '#lib/core/rules/game-phase.ts';
+import { appliedEntries } from '#lib/core/engine/index.ts';
+import { phaseStart } from './phase-start.ts';
 
 /** What the phase flow reads from the board, fresh on each call. */
 export interface PhaseFlowContext {
@@ -59,6 +72,8 @@ export const STORYTELLER = 'storyteller';
 export class PhaseFlow {
 	endNightOpen = $state(false);
 	endDayOpen = $state(false);
+	/** End round asked, in a game with no nights and no day vote. */
+	endRoundOpen = $state(false);
 	/** Start game asked with setup reminders still in the bank: those reminders. */
 	startAskOpen = $state(false);
 	setupLeft = $state<TrayItem[]>([]);
@@ -105,6 +120,11 @@ export class PhaseFlow {
 		const { grimoire, game, nw, setDayOpen } = this.#context();
 		setDayOpen(false);
 		if (liveDayTimer.running) liveDayTimer.toggle();
+		// No night to run: the next round starts (Trevor, 2026-12-22).
+		if (!playsNights(game)) {
+			if (grimoire.nextRound()) grimoire.afterDawnAsk(() => setDayOpen(true));
+			return;
+		}
 		// When the night began, for History's stages (Night 1 is Start game's).
 		if (!grimoire.open.viewOnly) nightStarts.start(game.gameId, gameNightNumber(game));
 		grimoire.beginNight();
@@ -132,8 +152,10 @@ export class PhaseFlow {
 		const entry = game.today.entries.findLast(
 			(e) => e.kind === 'execution' || e.kind === 'storyteller-execution'
 		);
-		this.picked =
-			entry?.kind === 'execution'
+		// A day that owes another execution asks who is next, not who was first.
+		this.picked = executionOwed(game, characters)
+			? undefined
+			: entry?.kind === 'execution'
 				? entry.seatId
 				: entry?.kind === 'storyteller-execution'
 					? STORYTELLER
@@ -182,9 +204,17 @@ export class PhaseFlow {
 			: picked;
 	}
 
+	/** Whether the bank's button is the day's Execution now, so a seat's status can ask it. */
+	readonly #dayVotes = $derived.by(() => {
+		const { grimoire, game, nw, ended, busy } = this.#context();
+		if (this.picking || nw.nightOn || game.pastDays.length === 0) return false;
+		if (grimoire.nightUnderway && preferences.current.assistance.nightWalkthrough) return false;
+		return !(ended || grimoire.open.viewOnly || busy);
+	});
+
 	/** Executed from a seat's status: true when the day's Execution asks, with them chosen. */
 	executeFromSeat(seatId: SeatId): boolean {
-		if (this.run.label !== t('day.execution') || this.run.disabled) return false;
+		if (!this.#dayVotes) return false;
 		this.#context().closeSeat();
 		this.executeChosen = seatId;
 		this.endDayOpen = true;
@@ -260,6 +290,7 @@ export class PhaseFlow {
 	 * (`opensWithDay`, Trevor 2026-12-18: "not all games" open with a night).
 	 */
 	beginGame(): void {
+		countGame('game-started');
 		const { grimoire, game, nw, started, setDayOpen } = this.#context();
 		if (opensWithDay(game)) {
 			if (!grimoire.startFirstDay()) return;
@@ -282,6 +313,43 @@ export class PhaseFlow {
 				? resolve('/game/[gameId]/draw', { gameId: game.gameId })
 				: resolve('/game/[gameId]/setup', { gameId: game.gameId })
 		);
+	}
+
+	/** The night or day picked in the Day or Night view's drop-down, while it asks. */
+	goingTo = $state<PlayedPhase>();
+	/** It is already played, so its board can be put back. */
+	goingEarlier = $state(false);
+
+	/** Where the board of an earlier night or day is in the game's history, if it is known. */
+	phaseCursor(phase: PlayedPhase): number | undefined {
+		const { grimoire, game } = this.#context();
+		const starts = {
+			game: gameStarts.read(game.gameId),
+			nights: nightStarts.read(game.gameId)
+		};
+		return phaseStart(appliedEntries(grimoire.open.session.log), phase, starts, opensWithDay(game));
+	}
+
+	/**
+	 * Goes to any night or day (Trevor, 2026-12-22, "A: Drop-down on Day and Night"), forward or
+	 * back. `putBack` puts the board back as it was then; otherwise it stays as it is.
+	 */
+	goTo(phase: PlayedPhase, putBack: boolean): void {
+		const { grimoire, game, nw, setDayOpen, hand } = this.#context();
+		const cursor = putBack ? this.phaseCursor(phase) : undefined;
+		hand.putDown();
+		this.cancelPick();
+		if (liveDayTimer.running) liveDayTimer.toggle();
+		const dayFirst = opensWithDay(game);
+		if (!grimoire.goToPhase(phase, cursor)) return;
+		nw.walk = undefined;
+		// The nights after it are still to come, so they begin again (History's stages).
+		const night = nightNumber(phaseDays(phase, dayFirst), dayFirst);
+		nightStarts.forgetAfter(game.gameId, phase.kind === 'night' ? night : night - 1);
+		if (phase.kind === 'day') return setDayOpen(true);
+		nightStarts.start(game.gameId, night);
+		setDayOpen(false);
+		if (preferences.current.assistance.nightWalkthrough) nw.run(putBack);
 	}
 
 	/** Ends the night; `then` runs once the day has started (the timer's Start the day?). */
@@ -356,6 +424,21 @@ export class PhaseFlow {
 				icon: dayFirst ? ('day' as const) : ('night' as const),
 				disabled: dayFirst ? grimoire.open.viewOnly || busy : !nw.canRun,
 				onclick: () => this.startGame()
+			};
+		}
+		// A game with no nights ends its round and starts the next (Trevor, 2026-12-22), asking who
+		// was executed first where its day votes.
+		if (!playsNights(game)) {
+			const label = t('day.endRound', { round: dayLabel(game.pastDays.length) });
+			return {
+				label,
+				text: label,
+				icon: 'forward' as const,
+				disabled: ended || grimoire.open.viewOnly || busy,
+				onclick: () => {
+					if (rulesetOf(game.script).day.kind === 'none') this.endRoundOpen = true;
+					else this.startExecution();
+				}
 			};
 		}
 		// Execution in place of End day (Trevor, 2026-10-22): ending a day asks who was executed.

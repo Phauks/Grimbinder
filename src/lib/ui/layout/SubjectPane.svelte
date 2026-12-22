@@ -1,36 +1,54 @@
 <script lang="ts" generics="S extends string, V extends string">
 	import type { Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import type { PaneChoice } from './pane-choice.svelte.ts';
 
 	/**
 	 * A game screen's pane (PaneScreen), the same for players and Storytellers (Trevor,
 	 * 2026-12-17: "storyteller view seems much better, so we should look into consolidation"):
-	 * subjects, each with a smaller rail of its own views under it (Trevor, 2026-11-18: "i like
-	 * nav with sub-nav"). Beside the board the subjects are a rail on top; on a phone the bar
-	 * along the bottom picks the subject, so only its views show. Each role says which subjects
-	 * and views it has, and what each view holds.
+	 * subjects, each with views of its own. Beside the board one rail holds every view, a line
+	 * between the subjects, so any view is one tap (Trevor, 2026-12-22, "A: one side rail"); on
+	 * a phone the bar along the bottom picks the subject and its views are a row of words. Each
+	 * role says which subjects and views it has, and what each view holds.
 	 */
 	interface Props {
 		/** Whose choice of subject and view this is. */
 		choice: PaneChoice<S, V>;
-		/** The pane's name, read out for its subjects' rail. */
+		/** The pane's name, read out for its rail. */
 		label: string;
 		/** The subjects this pane has, as the phone's bar names them too. */
 		subjects: { value: S; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
-		/** A subject's views, in order, each with its name; one with no views shows nothing. */
-		views: (subject: S) => { value: V; label: string }[];
-		/** The name of a subject's views' rail. */
+		/**
+		 * A subject's views, in order; one with no views shows nothing. What waits in a view is
+		 * counted in the rail; on a phone its subject counts it, in the bar.
+		 */
+		views: (
+			subject: S
+		) => { value: V; label: string; icon: IconSlot; count?: number; warn?: boolean }[];
+		/** The name of a subject's row of views, on a phone. */
 		viewsLabel: (subject: string) => string;
 		/** Over every view, at the top of the pane (the day's counts). */
 		head?: Snippet;
 		/** A view's contents. */
 		panel: Snippet<[V]>;
 		testid?: string;
+		/** On a phone, a subject with one view shows it alone, with no row to pick it from (TableGameScreen). */
+		hideLoneRail?: boolean;
 	}
 
-	let { choice, label, subjects, views, viewsLabel, head, panel, testid }: Props = $props();
+	let {
+		choice,
+		label,
+		subjects,
+		views,
+		viewsLabel,
+		head,
+		panel,
+		testid,
+		hideLoneRail = false
+	}: Props = $props();
 
 	// A subject this pane hasn't (a spectator's Players): the first in its place, the store
 	// keeping its choice.
@@ -45,15 +63,14 @@
 
 <div class="subject-pane" data-testid={testid}>
 	{#if head}<div class="head">{@render head()}</div>{/if}
-	{#if choice.beside}
-		<Tabs
-			bind:value={() => subject, (value) => (choice.subject = value)}
-			tabs={subjects}
+	{#if choice.beside && subject}
+		<RailTabs
+			bind:value={() => viewIn(subject), (value) => value && choice.turnTo(value)}
+			groups={subjects.map((own) => views(own.value)).filter((group) => group.length)}
 			{label}
-			segmented
-		>
-			{#snippet panel(subject)}{@render viewsOf(subject)}{/snippet}
-		</Tabs>
+			along={choice.beside === 'side' ? 'left' : 'top'}
+			{panel}
+		/>
 	{:else if subject}
 		<!-- On a phone the bar along the bottom picks the subject (PaneScreen). -->
 		{@render viewsOf(subject)}
@@ -61,19 +78,21 @@
 </div>
 
 {#snippet viewsOf(subject: S)}
+	{@const own = views(subject)}
 	<div class="subject">
-		<Tabs
-			bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
-			tabs={views(subject)}
-			label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
-			segmented="minor"
-		>
-			{#snippet panel(view)}{@render panelOf(view)}{/snippet}
-		</Tabs>
+		{#if hideLoneRail && own.length === 1}
+			{@render panel(own[0].value)}
+		{:else}
+			<Tabs
+				bind:value={() => viewIn(subject), (value) => value && (choice.views[subject] = value)}
+				tabs={own.map(({ value, label }) => ({ value, label }))}
+				label={viewsLabel(subjects.find((s) => s.value === subject)?.label ?? '')}
+				dense
+				{panel}
+			/>
+		{/if}
 	</div>
 {/snippet}
-
-{#snippet panelOf(view: V)}{@render panel(view)}{/snippet}
 
 <style>
 	/* The tabs fill the pane, so a long view scrolls on its own. */
@@ -88,7 +107,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
-		/* Out to the bands' edge below, as the tab track (--band-reach). */
+		/* Out to the bands' edge below, as the rail and the row of tabs (--band-reach). */
 		margin: 0 calc(var(--pane-gutter, 0rem) - var(--band-reach)) var(--space-2);
 	}
 	.head > :global(*) {
@@ -99,7 +118,13 @@
 	.subject-pane :global([data-scope='tabs'][data-part='root'] > :has(> [data-part='list'])) {
 		margin-inline: calc(var(--pane-gutter, 0rem) - var(--band-reach));
 	}
-	.subject-pane > :global([data-scope='tabs'][data-part='root']),
+	.subject-pane > :global(.rail-tabs[data-along='left'] > * > [data-part='list']) {
+		margin-inline-start: calc(var(--pane-gutter, 0rem) - var(--band-reach));
+	}
+	.subject-pane > :global(.rail-tabs[data-along='top'] > * > [data-part='list']) {
+		margin-inline: calc(var(--pane-gutter, 0rem) - var(--band-reach));
+		margin-bottom: var(--space-1);
+	}
 	.subject > :global([data-scope='tabs'][data-part='root']) {
 		display: flex;
 		flex: 1;
@@ -111,6 +136,8 @@
 		flex: 1;
 		flex-direction: column;
 		min-height: 0;
+	}
+	.subject > :global([data-part='root'] > [data-part='content']:not([hidden])) {
 		padding-top: var(--space-2);
 	}
 	.subject {

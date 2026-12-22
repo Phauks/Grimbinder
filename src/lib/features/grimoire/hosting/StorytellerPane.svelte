@@ -5,6 +5,7 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import StorytellerNotes from '#lib/features/room/StorytellerNotes.svelte';
@@ -19,19 +20,20 @@
 		type PaneView
 	} from '#lib/features/room/side-pane.svelte.ts';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
+	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
 	 * The Storyteller's pane (plan M86; the grim as the home screen, Trevor 2026-11-16), beside
 	 * the board where there is room and over it on a phone, where the bar along the bottom picks
-	 * the subject (Trevor, 2026-12-17, "B Bottom tabs"). Three subjects, each
-	 * with a smaller rail of its own views under it (Trevor, 2026-11-18: "i like nav with
-	 * sub-nav"; "only game, players, and more"): Game, the day and night; Players, them and the
+	 * the subject (Trevor, 2026-12-17, "B Bottom tabs"). Beside it every view is one tap in the
+	 * rail (Trevor, 2026-12-22). Three subjects (2026-11-18: "only game, players, and more"):
+	 * Game, the day and night; Players, them and the
 	 * notes; More, what the board's ⋯ menu held. History is Game's last view, so More fits a
 	 * phone without its own ⋯ (Trevor, 2026-11-19). Players counts what waits from them.
 	 *
-	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day, Bluffs and
-	 * History, and More's Session, without the night's steps, the players, the seats or sounds.
+	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day, Bluffs,
+	 * Script and History, and More's Session, without the night's steps, the players, the seats or sounds.
 	 */
 	interface Props {
 		game: OpenGame;
@@ -39,10 +41,12 @@
 		run?: (command: Command) => boolean;
 		/** The Day's contents, from the board. */
 		day: Snippet;
-		/** The Night's contents, from the board; a spectator's pane has none. */
+		/** The Night's contents, from the board; none for a spectator, or a game with no nights. */
 		night?: Snippet;
 		/** The Demon's bluffs; none in a mode without them (Sushi Buffet, Whale Buffet). */
 		bluffs?: Snippet;
+		/** The players' script. */
+		script: Snippet;
 		/** More's views, from the board; a spectator's pane has no Seats or Sounds. */
 		seats?: Snippet;
 		sounds?: Snippet;
@@ -58,6 +62,7 @@
 		day,
 		night,
 		bluffs,
+		script,
 		seats,
 		sounds,
 		history,
@@ -70,26 +75,33 @@
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
 
-	const labels: Record<PaneView, string> = {
-		day: t('room.pane.day'),
-		night: t('room.pane.night'),
-		bluffs: t('room.pane.bluffs'),
-		players: t('room.players.title'),
-		chat: t('voice.chat.title'),
-		notes: t('room.pane.notes'),
-		seats: t('room.pane.seats'),
-		sounds: t('room.pane.sounds'),
-		theme: t('settings.theme.title'),
-		history: t('room.pane.history'),
-		session: t('room.pane.session')
-	};
+	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
+		day: { label: phaseTab('day'), icon: 'day' },
+		night: { label: phaseTab('night'), icon: 'night' },
+		bluffs: { label: t('room.pane.bluffs'), icon: 'yourCharacter' },
+		script: { label: t('player.tab.script'), icon: 'script' },
+		players: { label: t('room.players.title'), icon: 'players' },
+		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		notes: { label: t('room.pane.notes'), icon: 'notes' },
+		seats: { label: t('room.pane.seats'), icon: 'arrange' },
+		sounds: { label: t('room.pane.sounds'), icon: 'sound' },
+		theme: { label: t('settings.theme.title'), icon: 'appearance' },
+		history: { label: t('room.pane.history'), icon: 'history' },
+		session: { label: t('room.pane.session'), icon: 'settings' }
+	});
+	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
+	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
 	const subjects = $derived(paneSubjects(watching, waiting));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
 	const given = $derived<Partial<Record<PaneView, unknown>>>({ bluffs, night, seats, sounds });
 	function views(subject: PaneSubject) {
 		return (PANE_VIEWS[subject] as readonly PaneView[])
 			.filter((view) => !(view in given) || given[view])
-			.map((view) => ({ value: view, label: labels[view] }));
+			.map((view) => ({
+				value: view,
+				...faces[view],
+				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent })
+			}));
 	}
 </script>
 
@@ -121,6 +133,8 @@
 			<div class="phase" data-testid="pane-night">{@render night?.()}</div>
 		{:else if view === 'bluffs'}
 			<div class="phase">{@render bluffs?.()}</div>
+		{:else if view === 'script'}
+			<div class="phase">{@render script()}</div>
 		{:else if view === 'players'}
 			<div class="players"><PlayersPanel {game} {run} /></div>
 		{:else if view === 'chat'}

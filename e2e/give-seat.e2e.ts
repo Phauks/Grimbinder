@@ -1,8 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { pickScript } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
 import { closePane, openPlayerSheet, openPlayers, storytellerPane } from './players.ts';
+import { dealToEveryone } from './deal.ts';
+import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Give a seat (Trevor, 2026-11-06, option A): the Storyteller seats a spectator from Players,
 // once characters are dealt, in an open seat or one a player has (asking first). The new
@@ -49,11 +50,11 @@ test('the Storyteller gives a spectator an open seat, or a player’s seat after
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await choice(page, name).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
@@ -69,14 +70,7 @@ test('the Storyteller gives a spectator an open seat, or a player’s seat after
 	] as const)
 		await nameSeat(page, n, name);
 	await page.goto(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	const deal = page.getByRole('alertdialog', { name: 'Deal at random?' });
-	await deal.getByText('Players can see their character').tap();
-	await expect(
-		deal.getByRole('checkbox', { name: 'Players can see their character', includeHidden: true })
-	).not.toBeChecked();
-	await deal.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByRole('button', { name: /^Tile \d, drawn$/ })).toHaveCount(5);
+	await dealToEveryone(page);
 
 	const bea = await joinAs(browser, use, code, 'Bea');
 	await expect(bea.getByTestId('player-status-row')).toHaveAttribute('data-seat', '1');

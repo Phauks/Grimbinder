@@ -31,7 +31,9 @@ body {
 	background: var(--surface);
 	color: var(--on-surface);
 	font-family: var(--font-body);
-	line-height: 1.45;
+	/* Bolder text and Line spacing (Settings > Text): running text everywhere follows both. */
+	font-weight: var(--text-weight);
+	line-height: calc(1.45 * var(--line-spacing));
 	/* Text alignment setting: inherited, so anything a component centres stays centred. */
 	text-align: var(--text-align);
 	/* Long words (names, script titles, web addresses) wrap instead of widening the page
@@ -100,6 +102,13 @@ body:has(.pinned-bottom) {
 	);
 }
 
+/* The same bar with the call's microphone and camera above its buttons. */
+body:has(.pinned-bottom[data-call]) {
+	padding-bottom: calc(
+		var(--space-4) + 2 * var(--tap-target) + 3 * var(--space-2) + var(--pinned-border)
+	);
+}
+
 h1,
 h2,
 h3 {
@@ -107,7 +116,7 @@ h3 {
 	font-weight: var(--font-heading-weight);
 	color: var(--heading);
 	letter-spacing: 0.01em;
-	line-height: 1.2;
+	line-height: calc(1.2 * var(--line-spacing));
 }
 
 /* Everything inside in the coding font (--font-code), controls and headings too, with none of
@@ -165,6 +174,15 @@ select,
 textarea {
 	font: inherit;
 	color: inherit;
+}
+
+/* Letter spacing (Settings > Text). Set on every element, over a component's own spacing: an
+   inherited em is worked out once at the page's size, so larger text would hardly move. Words
+   whose room is fixed and that cut off with "…" (`data-tight`: a board reminder, the board's
+   corner) keep theirs, as spacing would only hide more of them. */
+:root[data-letter-spacing] *:not([data-tight], [data-tight] *) {
+	letter-spacing: var(--letter-spacing) !important;
+	word-spacing: var(--word-spacing) !important;
 }
 
 /* Notes follow the text alignment setting too. */
@@ -249,6 +267,46 @@ select:focus-visible {
 */
 [data-setting] + [data-setting] {
 	border-top: 1px solid var(--border);
+}
+
+/*
+	A team in one of the colours a game's file may pick beside the good blue and evil red
+	(Trevor, 2026-12-22): anything carrying the team's tone (`teamTone`) reads `--team`,
+	`--on-team` and `--team-text` from here, and the pale and deep shades a player's name takes in
+	a badge. An alignment on a token wins over its type's own colour, so the others weigh nothing.
+*/
+:where([data-tone='team-purple'], [data-type-band='team-purple']),
+[data-team='team-purple'],
+[data-alignment='team-purple'] {
+	--team: var(--team-purple);
+	--on-team: var(--on-team-purple);
+	--team-text: var(--team-purple-text);
+}
+:where([data-tone='team-amber'], [data-type-band='team-amber']),
+[data-team='team-amber'],
+[data-alignment='team-amber'] {
+	--team: var(--team-amber);
+	--on-team: var(--on-team-amber);
+	--team-text: var(--team-amber-text);
+}
+:where([data-tone='team-green'], [data-type-band='team-green']),
+[data-team='team-green'],
+[data-alignment='team-green'] {
+	--team: var(--team-green);
+	--on-team: var(--on-team-green);
+	--team-text: var(--team-green-text);
+}
+:where([data-tone='team-teal'], [data-type-band='team-teal']),
+[data-team='team-teal'],
+[data-alignment='team-teal'] {
+	--team: var(--team-teal);
+	--on-team: var(--on-team-teal);
+	--team-text: var(--team-teal-text);
+}
+[data-type-band^='team-'] {
+	--type-ink: var(--team);
+	--type-band: var(--team);
+	--on-type-band: var(--on-team);
 }
 
 /*

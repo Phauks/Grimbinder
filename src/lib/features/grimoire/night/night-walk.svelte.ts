@@ -1,7 +1,8 @@
 /**
- * Walking through the night on the board (GrimoireBoard): the pane's Night tab shows tonight's
- * steps one at a time (Trevor, 2026-10-16; beside the board since 2026-11-16), and on a phone
- * the strip under the board steps through them too.
+ * Walking through the night on the board (GrimoireBoard): the pane's Night tab opens on
+ * tonight's steps as a checklist, a tap on one opening it (Trevor, 2026-12-22, "A: Checklist
+ * first"; one at a time from 2026-10-16), and on a phone the strip under the board steps
+ * through them too.
  * Both come back after a reload or an update, from what this device saved. Run Night Order
  * leaves out dead players (Trevor, 2026-10-18) unless their ability is set off by dying
  * tonight; the Script screen still lists every step.
@@ -27,7 +28,7 @@ import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
-import { seatName } from './night-steps.ts';
+import { isBookend, seatName } from './night-steps.ts';
 import { boardNightSteps, stepHolders, tonight } from '#lib/core/rules/night/board-steps.ts';
 import { stepReminders, stepTokenCharacter } from '#lib/features/board/reminders.ts';
 
@@ -69,6 +70,8 @@ export class NightWalk {
 	guided = $state<{ step: NightStep; night: Night } | undefined>();
 	/** The Night tab shows the step (on a phone, its sheet is open over the board). */
 	guideOpen = $state(false);
+	/** The Night tab shows tonight's checklist (NightChecklist) rather than the open step. */
+	listed = $state(true);
 	/** The step closed while one of its reminders is in hand, to open again once it is put down. */
 	#placing = $state(false);
 	/** The saved step dialog, until the night order can be worked out. */
@@ -91,6 +94,7 @@ export class NightWalk {
 			if (step) {
 				this.guided = { step, night: pending.night };
 				this.guideOpen = true;
+				this.listed = false;
 			}
 		});
 		$effect(() => {
@@ -98,7 +102,7 @@ export class NightWalk {
 			this.#context().grimoire.saveNightView({
 				walk: walk ? { ...walk } : undefined,
 				guided:
-					(this.guideOpen || this.#placing) && guided
+					!this.listed && (this.guideOpen || this.#placing) && guided
 						? { night: guided.night, stepId: guided.step.id }
 						: this.#pending
 			});
@@ -160,6 +164,59 @@ export class NightWalk {
 		return true;
 	}
 
+	/** A reminder of the Night tab is in hand, for a seat on the board. */
+	get placing(): boolean {
+		return this.#placing;
+	}
+
+	/** Opens one of tonight's steps from the checklist or the strip, in place of the checklist. */
+	openStep(step: NightStep): void {
+		if (!this.walk) return;
+		this.guided = { step, night: this.walk.night };
+		this.#follow(step.id);
+		this.listed = false;
+		this.guideOpen = true;
+	}
+
+	/** The walk-through's place moved to one of tonight's steps, so the board marks who wakes. */
+	#follow(stepId: string): void {
+		const i = this.steps.findIndex((s) => s.id === stepId);
+		if (this.walk && i >= 0 && i !== this.walk.index) this.walk = { ...this.walk, index: i };
+	}
+
+	/**
+	 * A checklist row's token put in hand (`placeOnBoard`), its player marked on the board as
+	 * the one who wakes.
+	 */
+	placeFromList(
+		step: NightStep,
+		reminder: Pick<Reminder, 'characterId' | 'label'>,
+		at?: PlacedAt
+	): boolean {
+		this.#follow(step.id);
+		return this.placeOnBoard(reminder, at);
+	}
+
+	/**
+	 * Ticks or unticks a step on the checklist, and moves the walk-through to the first one left,
+	 * so the board marks who wakes next. The first tick also ticks Dusk, which the checklist
+	 * leaves out, as Next past it does. False when nothing is left to do.
+	 */
+	tick(step: NightStep): boolean {
+		const { walk } = this;
+		if (!walk) return true;
+		const { grimoire } = this.#context();
+		const toggle = (s: { id: string }) =>
+			grimoire.toggleNightStep(walk.night, s, { startDay: false });
+		const done = (s: { id: string }) => grimoire.isNightStepDone(walk.night, s);
+		const dusk = this.steps.find((s) => s.id === 'dusk');
+		if (dusk && !done(dusk)) toggle(dusk);
+		toggle(step);
+		const left = this.checklist.find((s) => !done(s));
+		this.#follow(left?.id ?? 'dawn');
+		return left !== undefined;
+	}
+
 	/** Opens a step of the open step's night; the walk-through follows on tonight's. */
 	open(step: NightStep): void {
 		if (!this.guided) return;
@@ -211,6 +268,20 @@ export class NightWalk {
 		if (!walk) return [];
 		const open = this.guided?.night === walk.night ? this.guided.step.id : undefined;
 		return this.#steps(walk.night).filter((s) => s.id === open || wakes(s));
+	});
+
+	/**
+	 * Tonight's checklist: the walk-through's steps but its bookends, Dusk and Dawn, which have
+	 * nothing to tick. A ticked step stays listed though its player no longer wakes (the Monk
+	 * killed later the same night), so no row goes as the night is run.
+	 */
+	checklist = $derived.by(() => {
+		const { wakes, grimoire } = this.#context();
+		const walk = this.walk;
+		if (!walk) return [];
+		return this.#steps(walk.night).filter(
+			(s) => !isBookend(s) && (wakes(s) || grimoire.isNightStepDone(walk.night, s))
+		);
 	});
 
 	/** The open step's night, for Previous and Next inside it, skipping the dead likewise. */
@@ -337,6 +408,7 @@ export class NightWalk {
 		const steps = this.#steps(night).filter(wakes);
 		const next = fromDusk ? 0 : steps.findIndex((step) => !grimoire.isNightStepDone(night, step));
 		this.walk = { night, index: Math.max(0, next) };
+		this.listed = true;
 	}
 
 	/**

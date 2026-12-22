@@ -1,3 +1,4 @@
+import type { FontId } from '#lib/core/data/fonts.ts';
 import type { Alignment, Character, CharacterId, Jinx } from '#lib/core/data/index.ts';
 
 export interface ShownCharacter {
@@ -19,4 +20,6 @@ export interface ShownInfoCard {
 	detail?: string;
 	/** Each typed line kept whole, not wrapped to fill the card (`InfoToken.nowrap`). */
 	nowrap?: boolean;
+	/** The font its maker chose (`InfoToken.font`). */
+	font?: FontId;
 }

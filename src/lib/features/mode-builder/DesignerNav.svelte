@@ -51,6 +51,8 @@
 							total={section.tally.total}
 							warn={section.tally.count < section.tally.total}
 						/>
+					{:else if section.held !== undefined}
+						<CountBadge count={section.held} />
 					{:else if section.changed}
 						<span class="mark">{t('modes.builder.changed')}</span>
 					{/if}

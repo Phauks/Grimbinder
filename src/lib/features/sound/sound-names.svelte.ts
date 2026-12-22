@@ -2,8 +2,11 @@ import {
 	boardSound,
 	GAME_SOUNDS,
 	isMadeSound,
+	isSoundMoment,
+	type MomentGroup,
 	type SoundMoment
 } from '#lib/core/sound/soundboard.ts';
+import type { PackSlot } from '#lib/core/sound/pack-edit.ts';
 import { isPackSoundId, packSoundId } from '#lib/core/sound/sound-pack.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { soundPacks } from './sound-packs.svelte.ts';
@@ -34,6 +37,16 @@ export function soundOptions(withNone: boolean): { value: string; label: string 
 		value,
 		label: soundName(value)
 	}));
+}
+
+/** A group of moments' heading: whose they are, and who hears them. */
+export function momentGroupName(group: MomentGroup): string {
+	return t(`settings.momentGroup.${group}`);
+}
+
+/** A pack editor row's name: a moment's, a kind of music's, or Other sounds. */
+export function slotName(slot: PackSlot): string {
+	return isSoundMoment(slot) ? momentName(slot) : t(`settings.packEditor.${slot}`);
 }
 
 /** A moment's name, as its row is labelled. */

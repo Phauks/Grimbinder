@@ -7,6 +7,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		fromScript,
+		OFFICIAL_EDITIONS,
 		toScript,
 		type Character,
 		type GameData,
@@ -19,7 +20,6 @@
 	import {
 		bannedIn,
 		campaignRule,
-		JINXED_PAIRS,
 		modeCharacters,
 		NO_RESTRICTIONS,
 		STANDARD,
@@ -28,14 +28,13 @@
 		withRules,
 		combineRules,
 		type GameMode,
-		type JinxedPairs,
 		type StackedPick
 	} from '#lib/core/modes/index.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ScriptCopy from '#lib/features/player/ScriptCopy.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { OpenGame } from '#lib/features/game/session.svelte.ts';
-	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
+	import { currentScript, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
 	import PlayerCountSheet from '#lib/features/setup/PlayerCountSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -43,10 +42,13 @@
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
-	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
-	import AddModeDialog from './AddModeDialog.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
+	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
+	import DraftSettings from './DraftSettings.svelte';
+	import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
 	import { findRule } from './custom-rules.svelte.ts';
+	import { mainScript } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
 	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
@@ -61,7 +63,7 @@
 		type ScriptChoice
 	} from './script-choices.svelte.ts';
 	import { campaigns } from './campaigns.ts';
-	import { switched, type SwitchChoices } from './rule-switches.ts';
+	import { RulePicks } from './rule-picks.svelte.ts';
 	import { continueCampaign, rulesScript, setupHref, startInMode, startTowns } from './start.ts';
 	import { townGroup } from './town-groups.ts';
 	import { townSetupHref } from './town-setup.ts';
@@ -79,11 +81,19 @@
 	 */
 	interface Props {
 		/**
-		 * New game's own Standard game: script, players and Start (Grimoire board thread), given
-		 * the special rules chosen.
+		 * Standard's own screen, given the chosen picks, the Start game step that restates them,
+		 * what uses an import, and the script as it is played (its own lines out while off).
 		 */
-		/** Standard's own screen, given the chosen picks and the Start game step that restates them. */
-		standard: Snippet<[readonly StackedPick[], (go: () => void) => void]>;
+		standard: Snippet<
+			[
+				readonly StackedPick[],
+				(go: () => void) => void,
+				(added: ImportedForGame) => void,
+				(script: LoadedScript) => LoadedScript
+			]
+		>;
+		/** A game was imported, or a script for Standard's own picker: New game plays it. */
+		onimported: (added: ImportedForGame) => void;
 		/** The script Standard's own picker has chosen, for the preview. */
 		standardScript: ScriptChoice;
 		/** Standard's own player count, for the preview's Players breakdown. */
@@ -108,15 +118,16 @@
 		ownGame?: Ruleset;
 		/**
 		 * Just before any game starts, given its player count: false holds the start (New game's
-		 * Public games listing, until the Storyteller signs in or names it).
+		 * Public games listing, until the Storyteller signs in or names it). `go` tries again.
 		 */
-		beforeStart?: (players: number) => boolean;
+		beforeStart?: (players: number, go: () => void) => boolean;
 		/** The room the game starts in: a room's id, or false for None (New game's Room). */
 		room?: string | false;
 	}
 
 	let {
 		standard,
+		onimported,
 		standardScript,
 		standardPlayers,
 		modeId = $bindable(STANDARD.id),
@@ -134,14 +145,15 @@
 	 */
 	function startKeepingDraft(go: () => void) {
 		const count = modeId === STANDARD.id ? standardPlayers : players;
-		if (beforeStart && !beforeStart(count)) return;
+		if (beforeStart && !beforeStart(count, () => startKeepingDraft(go))) return;
 		// Kept so Back from the next step brings New game back as it is now (Trevor, 2026-10-23).
 		saveDraft(
 			{
 				modeId,
 				stackedModeIds,
 				ruleIds,
-				switchChoices: { ...switchChoices },
+				switchChoices: { ...picks.switches },
+				...(picks.off ? { rulesOff: picks.off } : {}),
 				banned: restrictions.banned,
 				allowed: restrictions.allowed,
 				modePlayers: players,
@@ -153,7 +165,7 @@
 	}
 
 	/**
-	 * A shared mode link (mode-share.ts) opens Add mode holding its file, checked and confirmed
+	 * A shared mode link (mode-share.ts) opens Import holding its file, checked and confirmed
 	 * like a pasted one. The hash is cleared so a refresh doesn't ask again.
 	 */
 	async function openSharedMode() {
@@ -161,8 +173,7 @@
 			const file = await modeFileFromHash(location.hash);
 			if (file === undefined) return;
 			history.replaceState(history.state, '', location.pathname);
-			addText = file;
-			adding = true;
+			importer?.open(file);
 		} catch {
 			history.replaceState(history.state, '', location.pathname);
 			toast(t('modes.share.failed'));
@@ -177,7 +188,8 @@
 		if (draft.modeId && findMode(draft.modeId)) modeId = draft.modeId;
 		if (draft.stackedModeIds) stackedModeIds = draft.stackedModeIds.filter((id) => findMode(id));
 		if (draft.ruleIds) ruleIds = draft.ruleIds.filter((id) => findRule(id));
-		if (draft.switchChoices) switchChoices = draft.switchChoices;
+		if (draft.switchChoices) picks.switches = draft.switchChoices;
+		picks.off = draft.rulesOff;
 		if (draft.banned || draft.allowed)
 			restrictions = { banned: draft.banned ?? [], allowed: draft.allowed ?? [] };
 		if (draft.modePlayers) players = draft.modePlayers;
@@ -185,8 +197,7 @@
 	});
 
 	const storyteller = $derived(storytellerName.current);
-	let adding = $state(false);
-	let addText = $state('');
+	let importer = $state<ImportBox>();
 	let picking = $state(false);
 	const mode = $derived<GameMode>(findMode(modeId) ?? STANDARD);
 	/** The game modes picked after the first, each stacked on it like a rule. */
@@ -204,22 +215,27 @@
 	 * setup sections: script, players, settings).
 	 */
 	const isStandard = $derived(modeIds.length === 0);
-	/** Rules whose own switch is on (rule-switches.ts), such as +1 naming its character. */
-	let switchChoices = $state<SwitchChoices>({});
+	/** The special rules on: the script's own, less those switched off, and the ones chosen here. */
+	const picks = new RulePicks(() => ({
+		// A campaign's next game keeps the last game's rules instead.
+		scripts: continuing ? [] : previewBases,
+		ruleset,
+		ruleIds,
+		setRuleIds: (ids) => (ruleIds = ids)
+	}));
 	/** What goes on top of the game's mode: the other modes picked, then the special rules. */
-	const rules = $derived<StackedPick[]>([
-		...stacked,
-		...ruleIds.flatMap((id) => findRule(id) ?? []).map((r) => switched(r, switchChoices))
-	]);
+	const rules = $derived<StackedPick[]>([...stacked, ...picks.kept]);
 	/** The mode as it plays, with the picks folded in. */
 	const played = $derived(withRules(mode, rules));
 	const conflicts = $derived(combineRules(mode, rules).conflicts);
 	/** The picks' names on the button, Standard when there are none. */
 	const pickedNames = $derived(
-		[...(modeId === STANDARD.id ? [] : [mode]), ...rules].map((p) => p.name).join(', ') ||
-			t('modes.pickedNone')
+		[...(modeId === STANDARD.id ? [] : [mode]), ...stacked, ...picks.on]
+			.map((p) => p.name)
+			.join(', ') || t('modes.pickedNone')
 	);
-	const nameOf = (id: string) => [mode, ...rules].find((p) => p.id === id)?.name ?? id;
+	const nameOf = (id: string) =>
+		[mode, ...stacked, ...picks.on].find((p) => p.id === id)?.name ?? id;
 
 	/**
 	 * New game's game modes, picked in the dialog: the first is the game's, its settings
@@ -230,26 +246,27 @@
 		if (lead !== modeId) {
 			modeId = lead;
 			restrictions = NO_RESTRICTIONS;
-			roleRecycling = undefined;
-			jinxedPairs = 'allow';
-			ivoryDraft = false;
-			marionette = false;
-			oneType = undefined;
-			dealsRequired = true;
+			draftChoices = NEW_DRAFT;
 			campaignId = 'new';
 		}
 		stackedModeIds = ids.slice(1);
 	}
-	const pool = $derived(played.setup.pool);
-	const towns = $derived(played.setup.towns);
+	/** Uses what was imported on this screen: a mode is picked, a rule turned on. */
+	function use(added: ImportedForGame) {
+		if (added.kind === 'mode') pickModes([...modeIds.filter((id) => id !== added.id), added.id]);
+		else if (added.kind === 'rule') picks.add(added.id);
+		else if (added.kind === 'script' && !isStandard) script = added.choice;
+		else onimported(added);
+	}
+	/**
+	 * Which scripts are played, and in how many towns, is the modes' alone: a special rule can't
+	 * set either (`STACKING_SECTIONS`), and the script brings rules of its own.
+	 */
+	const modesSetup = $derived(withRules(mode, stacked).setup);
+	const pool = $derived(modesSetup.pool);
+	const towns = $derived(modesSetup.towns);
 	let restrictions = $state(NO_RESTRICTIONS);
-	// Role Recycling is the Storyteller's choice for a draft (Trevor, 2026-10-18); unset, the mode's own.
-	let roleRecycling = $state<boolean | undefined>();
-	let jinxedPairs = $state<JinxedPairs>('allow');
-	let ivoryDraft = $state(false);
-	let marionette = $state(false);
-	let oneType = $state<boolean | undefined>();
-	let dealsRequired = $state(true);
+	let draftChoices = $state.raw<DraftChoices>(NEW_DRAFT);
 	const draft = $derived(
 		played.setup.assignment?.kind === 'draft' ? played.setup.assignment : undefined
 	);
@@ -294,9 +311,9 @@
 	const versionValue = $derived(
 		versions.some((v) => v.value === version) ? version : (versions.at(-1)?.value ?? '')
 	);
-	let script = $state('tb');
+	let script = $state(mainScript());
 	/** Per-town picks, for a mode whose towns' scripts the Storyteller chooses. */
-	let townScripts = $state<string[]>(['tb', 'bmr']);
+	let townScripts = $state<string[]>(OFFICIAL_EDITIONS.slice(0, 2).map((e) => e.id));
 
 	/** How the script is chosen for this mode. */
 	const scriptKind = $derived(
@@ -365,7 +382,7 @@
 			if (scriptKind === 'fixed') return fixedLoaded;
 			if (scriptKind === 'per-town')
 				return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-			return [loadScriptChoice(scriptKind === 'none' ? 'tb' : script, data)];
+			return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
 		} catch {
 			return [];
 		}
@@ -378,7 +395,7 @@
 		const scripts = campaignScript
 			? [campaignScript]
 			: previewBases.map((loaded) =>
-					rulesScript(played, toScript(loaded), loaded.characters, data, restrictions)
+					rulesScript(played, toScript(picks.played(loaded)), loaded.characters, data, restrictions)
 				);
 		return scripts.map((s) => fromScript(s, data).script);
 	});
@@ -390,7 +407,7 @@
 			return Promise.all(pool.scripts.map((link) => loadLinkedScript(link, data)));
 		if (scriptKind === 'per-town')
 			return townScripts.slice(0, towns?.count ?? 2).map((c) => loadScriptChoice(c, data));
-		return [loadScriptChoice(scriptKind === 'none' ? 'tb' : script, data)];
+		return [loadScriptChoice(scriptKind === 'none' ? mainScript() : script, data)];
 	}
 
 	async function openRestricted() {
@@ -439,7 +456,7 @@
 					rules,
 					restrictions,
 					data,
-					scripts: loaded,
+					scripts: loaded.map(picks.played),
 					sizes: sizes ?? Array.from({ length: towns.count }, () => total),
 					create
 				});
@@ -454,15 +471,12 @@
 				rules,
 				restrictions,
 				data,
-				loaded: loaded[0],
+				loaded: picks.played(loaded[0]),
 				...(draft
 					? {
-							roleRecycling: roleRecycling ?? draft.recycleUnchosen,
-							jinxedPairs,
-							ivoryDraft,
-							marionette,
-							oneTypePerOffer: oneType ?? draft.oneTypePerOffer,
-							dealsRequired
+							...draftChoices,
+							roleRecycling: draftChoices.roleRecycling ?? draft.recycleUnchosen,
+							oneTypePerOffer: draftChoices.oneTypePerOffer ?? draft.oneTypePerOffer
 						}
 					: {}),
 				create: (s) => create(s, total)
@@ -486,7 +500,7 @@
 		{@render top?.()}
 		<ModesAndRulesCard
 			names={pickedNames}
-			count={modeIds.length + ruleIds.length}
+			count={modeIds.length + picks.ids.length}
 			{conflicts}
 			{nameOf}
 			onopen={() => (picking = true)}
@@ -496,7 +510,7 @@
 		</ModesAndRulesCard>
 
 		{#if isStandard}
-			{@render standard(rules, startKeepingDraft)}
+			{@render standard(rules, startKeepingDraft, use, picks.played)}
 		{:else}
 			<div class="settings" data-testid="mode-settings">
 				<PageSection title={t('modes.settings')} card>
@@ -528,46 +542,7 @@
 						/>
 					{/if}
 					{#if draft}
-						<SettingToggle
-							label={t('modes.roleRecycling')}
-							description={t('modes.roleRecyclingHint')}
-							checked={roleRecycling ?? draft.recycleUnchosen}
-							onChange={(on) => (roleRecycling = on)}
-						/>
-						<SettingSelect
-							label={t('modes.jinxedPairs')}
-							value={jinxedPairs}
-							defaultValue="allow"
-							options={JINXED_PAIRS.map((value) => ({
-								value,
-								label: t(`modes.jinxedPairs.${value}`)
-							}))}
-							onChange={(v) => (jinxedPairs = v)}
-						/>
-						<SettingToggle
-							label={t('modes.ivoryDraft')}
-							description={t('modes.ivoryDraftHint')}
-							checked={ivoryDraft}
-							onChange={(on) => (ivoryDraft = on)}
-						/>
-						<SettingToggle
-							label={t('modes.marionette')}
-							description={t('modes.marionetteHint')}
-							checked={marionette}
-							onChange={(on) => (marionette = on)}
-						/>
-						<SettingToggle
-							label={t('modes.oneTypePerOffer')}
-							description={t('modes.oneTypePerOfferHint')}
-							checked={oneType ?? draft.oneTypePerOffer}
-							onChange={(on) => (oneType = on)}
-						/>
-						<SettingToggle
-							label={t('modes.dealsRequired')}
-							description={t('modes.dealsRequiredHint')}
-							checked={dealsRequired}
-							onChange={(on) => (dealsRequired = on)}
-						/>
+						<DraftSettings {draft} bind:choices={draftChoices} />
 					{/if}
 					<div class="setting">
 						<Button variant="field" icon="restricted" onclick={openRestricted}>
@@ -588,13 +563,14 @@
 							label={t('modes.script')}
 							value={script}
 							onChange={(v) => (script = v)}
+							onimported={use}
 							list
 						/>
 					{:else if scriptKind === 'per-town'}
 						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
 							<Select
 								label={t('modes.townScript', { number: i + 1 })}
-								value={townScripts[i] ?? 'tb'}
+								value={townScripts[i] ?? mainScript()}
 								options={choices.map((c) => ({
 									value: c.value,
 									label: c.label,
@@ -690,17 +666,22 @@
 	modes={stacked}
 	modePicks={{ ids: modeIds, onChange: pickModes }}
 	{ruleset}
-	{ruleIds}
-	onChange={(ids) => (ruleIds = ids)}
-	choices={switchChoices}
-	onSwitch={(c) => (switchChoices = c)}
-	onadd={() => (adding = true)}
+	fromScript={picks.brought}
+	ruleIds={picks.ids}
+	onChange={picks.pick}
+	choices={picks.choices}
+	onSwitch={(c) => (picks.switches = c)}
+	onadd={() => importer?.open()}
 />
-<AddModeDialog
-	bind:open={adding}
-	bind:text={addText}
-	onadded={(m) => pickModes([...modeIds.filter((id) => id !== m.id), m.id])}
-	onaddedrule={(r) => (ruleIds = [...ruleIds.filter((id) => id !== r.id), r.id])}
+<ImportBox
+	bind:this={importer}
+	button={false}
+	guide
+	onsaved={() => {
+		const saved = currentScript.saved;
+		if (saved) use({ kind: 'script', choice: `recent:${saved.scriptId}` });
+	}}
+	onadded={use}
 />
 <RestrictedDialog
 	bind:open={restricting}

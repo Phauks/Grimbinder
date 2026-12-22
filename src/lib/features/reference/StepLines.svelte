@@ -28,7 +28,7 @@
 		padding: 0;
 		list-style: none;
 		font-family: var(--font-ability);
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 	}
 	.lines :global(> li) {
 		counter-increment: line;

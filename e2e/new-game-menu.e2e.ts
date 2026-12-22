@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
-import { pickNumber } from './number-select.ts';
 import { closePane, openPane, storytellerPane } from './players.ts';
+import { dealToEveryone } from './deal.ts';
+import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 
 // Trevor's playtest (2026-10-26): Game info's New game moves into the board's menu, now the
 // pane's Session (2026-11-18), where it replaces End game once the game has ended. The sidebar
@@ -47,7 +48,7 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	const menu = storytellerPane(page);
 	// Under Session with End game (Trevor, 2026-10-30: "related to pre and post game").
@@ -61,16 +62,12 @@ test("the pane's Session offers Character selection only until the bag is dealt"
 	await closePane(page);
 
 	await page.goto(`${board}/setup`);
+	await openStep(page, 'Characters');
 	for (const name of ['Washerwoman', 'Empath', 'Monk', 'Poisoner', 'Imp'])
 		await page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]')).tap();
-	await page.getByRole('button', { name: 'Build bag' }).tap();
+	await buildBag(page);
 	await expect(page).toHaveURL(`${board}/draw`);
-	await page.getByRole('button', { name: 'Deal' }).tap();
-	await page
-		.getByRole('alertdialog', { name: 'Deal at random?' })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
-	await expect(page.getByRole('button', { name: 'Deal' })).toBeDisabled();
+	await dealToEveryone(page);
 
 	// A full reload skips the flush that in-app navigation does, so the deal may still be
 	// saving on a slow runner: reload until it has landed.
@@ -90,7 +87,7 @@ test('an ended game offers no way back to Character selection', async ({ page })
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
-	await pickNumber(page, 'Players', 5);
+	await setPlayers(page, 5);
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto(board);
 	const menu = storytellerPane(page);

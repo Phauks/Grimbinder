@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 import type { Game, GameId } from '#lib/core/model/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+import type { RulesOff } from './script-rules.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
 
 /**
@@ -21,6 +22,8 @@ export interface NewGameDraft {
 	stackedModeIds?: string[];
 	ruleIds?: string[];
 	switchChoices?: Record<string, boolean>;
+	/** The rules of the chosen script that were switched off (script-rules.ts). */
+	rulesOff?: RulesOff;
 	banned?: string[];
 	allowed?: string[];
 	modePlayers?: number;
@@ -49,6 +52,9 @@ export function readDraft(): NewGameDraft {
 					)
 				)
 			: undefined;
+	const off = r.rulesOff as { key?: unknown; ids?: unknown } | null | undefined;
+	const offKey = text(off?.key);
+	const offIds = strings(off?.ids);
 	const draft: NewGameDraft = {
 		gameId: text(r.gameId) as GameId | undefined,
 		edition: text(r.edition),
@@ -57,6 +63,7 @@ export function readDraft(): NewGameDraft {
 		stackedModeIds: strings(r.stackedModeIds),
 		ruleIds: strings(r.ruleIds),
 		switchChoices: switches,
+		rulesOff: offKey !== undefined && offIds ? { key: offKey, ids: offIds } : undefined,
 		banned: strings(r.banned),
 		allowed: strings(r.allowed),
 		modePlayers: number(r.modePlayers),

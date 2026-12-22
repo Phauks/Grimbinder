@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminWatches } from '#lib/features/room/admin-watching.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
 	import type { Game } from '#lib/core/model/index.ts';
@@ -110,6 +111,7 @@
 	/** The join code under the script's name (a Board setting, on by default). */
 	const showRoomCode = $derived(!!corner?.joinCode);
 	const roomCode = $derived(givenCode ?? roomHost().code);
+	const adminWatching = $derived(adminWatches(roomCode));
 	/**
 	 * How long the game has run, from Start game to End game (Trevor, 2026-10-23), under the
 	 * join code; "Game time: Setup" until the first night begins (Trevor, 2026-10-24).
@@ -241,10 +243,23 @@
 	>
 {/snippet}
 
+<!-- An admin watching from Live games (Trevor, 2026-12-22), in the lower right corner, which is
+     clear of the seats, the script's name, the rule tokens and the timer. -->
+{#if adminWatching}<p
+		class="admin"
+		class:raised={!!game && watching}
+		role="status"
+		data-testid="board-admin-watching"
+	>
+		<Icon name="watchers" />{t('room.adminWatching')}
+	</p>{/if}
+
 {#if showTitle && meta?.name}
 	<!-- Small in the lower left corner, clear of the seats (Trevor, 2026-10-17). -->
 	<p
 		class="corner-title"
+		data-tight
+		data-on-board
 		style:max-width={width > 0 ? `${(cornerFit.room / width) * 100}%` : undefined}
 		class:no-room={width > 0 && cornerFit.room < 2 * rootFont}
 		data-testid="script-title"
@@ -381,6 +396,26 @@
 		font-family: var(--font-control);
 		font-size: 0.9rem;
 		color: var(--on-surface-muted);
+	}
+	.admin {
+		position: absolute;
+		right: var(--edge-right, var(--space-1));
+		bottom: calc(var(--edge-bottom, var(--space-1)) + var(--foot-room, 0rem));
+		z-index: var(--z-above);
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+		margin: 0;
+		padding: var(--space-1) var(--space-2);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		font-size: 0.75rem;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	/* Above the spectators' reminder, which has the corner. */
+	.admin.raised {
+		bottom: calc(var(--edge-bottom, var(--space-1)) + 2.5rem);
 	}
 	.corner-title.no-room {
 		visibility: hidden;

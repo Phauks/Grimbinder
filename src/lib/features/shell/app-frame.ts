@@ -34,6 +34,8 @@ export type GamePage =
 	| '/insider'
 	| '/werewords'
 	| '/fake-artist'
+	| '/heads-up'
+	| '/sounds-fishy'
 	| '/secret-hitler'
 	| '/avalon'
 	| '/two-rooms'
@@ -46,6 +48,8 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/insider',
 	'/werewords',
 	'/fake-artist',
+	'/heads-up',
+	'/sounds-fishy',
 	'/secret-hitler',
 	'/avalon',
 	'/two-rooms',
@@ -53,15 +57,17 @@ const GAME_PAGES: readonly GamePage[] = [
 	'/cheese-thief'
 ];
 
-/** A page that is not in the menu but opens from one that is: Account's API keys. */
-export type SubPage = '/account/api-keys';
-const SUB_PAGES: readonly SubPage[] = ['/account/api-keys'];
+/** A page that is not in the menu but opens from one that is: Account's API keys, the Room's New game. */
+export type SubPage = '/account/api-keys' | '/new';
+const SUB_PAGES: readonly SubPage[] = ['/account/api-keys', '/new'];
 
 /** A frame page's address. */
 export function pagePath(to: FramePage): string {
 	switch (to) {
 		case '/account/api-keys':
 			return resolve('/account/api-keys');
+		case '/new':
+			return resolve('/new');
 		case '/imposter':
 			return resolve('/imposter');
 		case '/undercover':
@@ -74,6 +80,10 @@ export function pagePath(to: FramePage): string {
 			return resolve('/werewords');
 		case '/fake-artist':
 			return resolve('/fake-artist');
+		case '/heads-up':
+			return resolve('/heads-up');
+		case '/sounds-fishy':
+			return resolve('/sounds-fishy');
 		case '/secret-hitler':
 			return resolve('/secret-hitler');
 		case '/avalon':

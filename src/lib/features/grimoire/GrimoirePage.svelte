@@ -4,10 +4,12 @@
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { keptFromSpeaking } from '#lib/core/rules/day/kept-from.ts';
 	import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
@@ -46,10 +48,14 @@
 		() => host.members.map((m) => m.memberId),
 		() => host.code
 	);
-	const gameCall = followGameCall(() => {
-		const socket = host.framed ? undefined : host.voiceSocket;
-		return socket && host.code ? { socket, code: host.code, desk } : undefined;
-	}, 'host');
+	const gameCall = followGameCall(
+		() => {
+			const socket = host.framed ? undefined : host.voiceSocket;
+			return socket && host.code ? { socket, code: host.code, desk } : undefined;
+		},
+		'host',
+		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+	);
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {
@@ -58,26 +64,46 @@
 		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
-	// silent when its death part says they may not speak (Werewolf); sent again on reconnect.
+	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
+	// from speaking today; sent again on reconnect.
 	const callRules = $derived.by(() => {
 		const call = gameCall.call;
 		if (!call?.on || call.status !== 'ready') return '';
 		const ruleset = rulesetOf(grimoire?.open.game.script);
-		return JSON.stringify({ rules: ruleset.communication, deadSpeak: ruleset.death.speak });
+		const silentSeats = grimoire
+			? keptFromSpeaking(grimoire.open.game, grimoire.open.characters)
+			: [];
+		return JSON.stringify({
+			rules: ruleset.communication,
+			deadSpeak: ruleset.death.speak,
+			silentSeats
+		});
 	});
 	$effect(() => {
 		if (!callRules) return;
-		const { rules, deadSpeak } = JSON.parse(callRules) as {
+		const { rules, deadSpeak, silentSeats } = JSON.parse(callRules) as {
 			rules: Communication;
 			deadSpeak: boolean;
+			silentSeats: string[];
 		};
 		untrack(() =>
 			gameCall.call?.control({
 				type: 'voice-communication',
 				rules,
-				...(deadSpeak ? {} : { deadSpeak: false })
+				...(deadSpeak ? {} : { deadSpeak: false }),
+				...(silentSeats.length > 0 ? { silentSeats } : {})
 			})
 		);
+	});
+	// The captions' models spell the script's characters right (call-captions.svelte.ts).
+	const captionWords = $derived.by(() => {
+		const call = gameCall.call;
+		if (!call?.on || call.status !== 'in' || !call.captions.state.available) return '';
+		return JSON.stringify([...(grimoire?.open.characters.values() ?? [])].map((c) => c.name));
+	});
+	$effect(() => {
+		if (!captionWords) return;
+		untrack(() => gameCall.call?.captions.spell(JSON.parse(captionWords) as string[]));
 	});
 	watchModeration(() => gameCall.call);
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
@@ -130,6 +156,7 @@
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
+				<CallSetup {gameCall} />
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

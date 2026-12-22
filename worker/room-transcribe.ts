@@ -1,5 +1,5 @@
 /**
- * Transcription in a room's call (spike, design: https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW).
+ * Captions in a room's call (design: https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW).
  * The room asks the Realtime SFU to stream each opted-in speaker's microphone to the room's
  * Transcriber (transcribe/room-transcriber.ts), which cuts it into spoken lines and asks the
  * models. Each line comes back here and goes only to the people who heard it live, by the
@@ -9,11 +9,16 @@ import {
 	lineReaders,
 	newTranscribeState,
 	optIn,
+	readCaptions,
 	readersOfLine,
 	transcribedSpeakers,
 	type TranscribeState
 } from '../src/lib/core/transcribe/transcribe-rules.ts';
-import type { Hints, TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
+import {
+	cleanVocabulary,
+	type Hints,
+	type TranscriptLine
+} from '../src/lib/core/transcribe/transcriber.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import type {
@@ -71,12 +76,19 @@ type Sockets = { ws: WebSocket; speaker: string }[];
 export type ListenSwitch =
 	| Extract<
 			VoiceClientMessage,
-			{ type: 'voice-transcribe' | 'voice-transcribe-keep' | 'voice-transcribe-me' }
+			{
+				type:
+					| 'voice-captions'
+					| 'voice-caption-words'
+					| 'voice-transcribe-keep'
+					| 'voice-transcribe-me';
+			}
 	  >
 	| RecordMessage;
 
 const LISTEN_SWITCHES: readonly string[] = [
-	'voice-transcribe',
+	'voice-captions',
+	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
 	'voice-record',
@@ -100,7 +112,7 @@ export async function loadTranscribe(ctx: DurableObjectState): Promise<Transcrib
 }
 
 /**
- * Tells each voice socket whether transcription is on, whether it opted in, and who is heard;
+ * Tells each voice socket whether it reads captions, whether it opted in, and everyone who did;
  * and the same for recording (room-record.ts), with the room's `names` when they may have changed.
  */
 export async function tellTranscribing(
@@ -120,10 +132,11 @@ export async function tellTranscribing(
 		send(ws, {
 			type: 'voice-transcribing',
 			available,
-			on: available && state.on,
+			reading: state.reading.includes(speaker),
 			kept: state.kept,
 			me: state.optedIn.includes(speaker),
-			speakers: speakers((stream) => stream.transcribe !== false)
+			// Not whose streams run: at night that would tell everyone who the Storyteller talks to.
+			speakers: state.optedIn
 		});
 	}
 	await tellRecording(
@@ -135,7 +148,7 @@ export async function tellTranscribing(
 	);
 }
 
-/** The Storyteller's switch, or someone opting in or out; `true` when something changed. */
+/** Someone's own choice, or the game's names; `true` when the call's streams may change. */
 export async function transcribeMessage(
 	ctx: DurableObjectState,
 	env: TranscribeRoomEnv,
@@ -151,14 +164,13 @@ export async function transcribeMessage(
 		await ctx.storage.put(STATE_KEY, { ...state, kept: message.on });
 		return true;
 	}
-	const next: TranscribeState =
-		message.type === 'voice-transcribe-me'
-			? optIn(state, speaker, message.on)
-			: {
-					...state,
-					on: message.on,
-					...(message.words && { vocabulary: message.words })
-				};
+	if (message.type === 'voice-caption-words') {
+		// For the lines from the next stream on; nobody is told, as nothing else changes.
+		await ctx.storage.put(STATE_KEY, { ...state, vocabulary: message.words });
+		return false;
+	}
+	const choose = message.type === 'voice-captions' ? readCaptions : optIn<TranscribeState>;
+	const next = choose(state, speaker, message.on);
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
 	return true;
@@ -196,7 +208,8 @@ export async function reconcileStreams(
 	sfu: Sfu,
 	voice: VoiceState | undefined,
 	roster: VoiceMember[],
-	pubs: Record<string, Publication>
+	pubs: Record<string, Publication>,
+	names: Record<string, string> = {}
 ): Promise<boolean> {
 	const streams = (await ctx.storage.get<Record<string, Stream>>(STREAMS_KEY)) ?? {};
 	const state = await loadTranscribe(ctx);
@@ -239,7 +252,9 @@ export async function reconcileStreams(
 	}
 	const origin = await ctx.storage.get<string>(ORIGIN_KEY);
 	if (transcriber && origin) {
-		const hints: Hints = { language: 'en', vocabulary: state.vocabulary };
+		// The players' names first, so a long script never crowds them out.
+		const vocabulary = cleanVocabulary([...Object.values(names), ...state.vocabulary]);
+		const hints: Hints = { language: 'en', vocabulary };
 		for (const speaker of wanted) {
 			const pub = pubs[speaker];
 			const track = pub && mic(pub);
@@ -270,8 +285,8 @@ export async function reconcileStreams(
 }
 
 /**
- * Who reads what `speaker` says now: everyone in the call who hears them, and themselves.
- * None when transcription is off or they opted out since.
+ * Who reads what `speaker` says now: everyone in the call who hears them and reads captions,
+ * and themselves if they do. None when they opted out since.
  */
 export async function transcriptReaders(
 	ctx: DurableObjectState,
@@ -281,8 +296,9 @@ export async function transcriptReaders(
 	speaker: string
 ): Promise<string[]> {
 	const state = await loadTranscribe(ctx);
-	if (!voice || !state.on || !state.optedIn.includes(speaker)) return [];
-	return lineReaders(voice, roster, speaker, inCall);
+	if (!voice || !state.optedIn.includes(speaker)) return [];
+	const reading = inCall.filter((who) => state.reading.includes(who));
+	return lineReaders(voice, roster, speaker, reading);
 }
 
 /** Sends a finished line to those who heard all of it. */

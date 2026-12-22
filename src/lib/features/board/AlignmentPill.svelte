@@ -1,18 +1,22 @@
 <script lang="ts">
+	import type { TeamTone } from '#lib/core/data/character-type.ts';
 	import type { Alignment } from '#lib/core/data/index.ts';
+	import { alignmentLabel, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 
-	/** An alignment in its own colour: Good, Evil, or Not set. */
+	/** An alignment in its team's colour, in the game's words ("Good", "Vampires"), or Not set. */
 	interface Props {
 		alignment: Alignment | undefined;
 		/** Words in place of the alignment's name, such as "Good wins". */
 		text?: string;
+		/** The team's colour in another game than the one on screen (History). */
+		tone?: TeamTone;
 	}
 
-	let { alignment, text }: Props = $props();
+	let { alignment, text, tone = gameTeamTone(alignment) }: Props = $props();
 </script>
 
-<strong class="team" data-team={alignment ?? 'neutral'}
-	>{text ?? (alignment === 'good' ? 'Good' : alignment === 'evil' ? 'Evil' : 'Not set')}</strong
+<strong class="team" data-team={tone ?? 'neutral'}
+	>{text ?? (alignment === undefined ? 'Not set' : alignmentLabel(alignment))}</strong
 >
 
 <style>
@@ -30,5 +34,9 @@
 	.team[data-team='evil'] {
 		background: var(--evil);
 		color: var(--on-evil);
+	}
+	.team[data-team^='team-'] {
+		background: var(--team);
+		color: var(--on-team);
 	}
 </style>

@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { choiceId, isEmptyChoice, type VoteChoice } from '#lib/core/sync/vote-choice.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { forGame } from '#lib/features/modes/game-fit.ts';
@@ -9,7 +10,8 @@
 		firstChoiceOf,
 		gameOfChoice,
 		gameOptions,
-		isScriptless
+		isScriptless,
+		mainScript
 	} from '#lib/features/modes/game-choice.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import type {
@@ -49,9 +51,9 @@
 
 	let { open = $bindable(), number, choice, scripts, others, onSave }: Props = $props();
 
-	let game = $state('botc');
+	let game = $state(MAIN_GAME.id);
 	let withScript = $state(true);
-	let script = $state<ScriptChoice>('tb');
+	let script = $state<ScriptChoice>(mainScript());
 	let mode = $state('');
 	let ruleIds = $state<string[]>([]);
 
@@ -65,17 +67,17 @@
 		ruleset ? forGame(allRules(), ruleset).map((r) => ({ value: r.id, label: r.name })) : []
 	);
 
-	// Each opening starts from the choice it edits, or from Trouble Brewing alone.
+	// Each opening starts from the choice it edits, or from the main game's first script.
 	$effect(() => {
 		if (!open) return;
 		const from = choice;
 		// Only opening, or another choice, starts it again: never what it reads to start.
 		untrack(() => {
 			const chosen = from?.script as ScriptChoice | undefined;
-			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : 'botc');
+			const start = from?.game ?? (chosen ? gameOfChoice(chosen) : MAIN_GAME.id);
 			game = start;
 			withScript = from ? !!from.script : true;
-			script = chosen ?? firstChoiceOf(start) ?? 'tb';
+			script = chosen ?? firstChoiceOf(start) ?? mainScript();
 			mode = from?.mode ?? '';
 			ruleIds = from ? [...from.rules] : [];
 		});

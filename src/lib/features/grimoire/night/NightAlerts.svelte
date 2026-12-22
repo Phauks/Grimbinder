@@ -204,8 +204,9 @@
 						has it and makes the choice ({@render badge(alert.partner)})
 					{:else if alert.kind === 'guessed'}
 						{@render player(alert.seatId)}: {@render badge(sourceId(alert))} may have guessed a living
-						player as {@render badge(alert.partner)} after today's execution; if right, the Demon must
-						choose that player tonight
+						player as {@render badge(alert.partner)} after today's execution; if right, the {typeLabel(
+							'demon'
+						)} must choose that player tonight
 					{:else if alert.kind === 'not-shown-given'}
 						{@render player(alert.seatId)}: {@render badge(sourceId(alert))} with the {@render badge(
 							alert.partner
@@ -272,12 +273,12 @@
 		display: flex;
 		align-items: baseline;
 		gap: var(--space-1);
-		line-height: 1.6;
+		line-height: calc(1.6 * var(--line-spacing));
 		--icon-size: 1em;
 	}
 	.compact .alert {
 		font-size: 0.85rem;
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 	}
 	.alert.off {
 		opacity: 0.75;

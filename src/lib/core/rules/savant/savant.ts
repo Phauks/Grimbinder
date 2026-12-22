@@ -20,6 +20,8 @@
  * truthful one two true ones (https://wiki.bloodontheclocktower.com/Knaves). `savantSituation`
  * says which applies; the Storyteller still picks the mode.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { CharacterId, CharacterType } from '#lib/core/data/types.ts';
 import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import { aliveNeighbours, getSeat, trueCharacter } from '#lib/core/model/selectors.ts';
@@ -178,6 +180,10 @@ export function savantStatements(
 	const worlds = registrationWorlds(game, characters);
 	const [w0] = worlds;
 	if (!w0) return [];
+	const ruleset = rulesetOf(game.script);
+	/** The words of a statement in the game's own type names (`type-text.ts`). */
+	const said = (parts: readonly SavantPart[]): SavantPart[] =>
+		parts.map((p) => ('text' in p ? { ...p, text: inTypeWords(p.text, ruleset) } : p));
 	const out: SavantStatement[] = [];
 	for (const t of SAVANT_TEMPLATES) {
 		const instances = t.instances(f, w0);
@@ -202,11 +208,11 @@ export function savantStatements(
 				key: `${t.id}:${inst.blanks}`,
 				template: t.id,
 				group: t.group,
-				parts: inst.parts,
+				parts: said(inst.parts),
 				truth,
 				byDefault: results[0],
 				dependsOn,
-				why: inst.manual ? [] : whyOf(f, w0, inst, instances)
+				why: inst.manual ? [] : whyOf(f, w0, inst, instances).map(said)
 			});
 		}
 	}
@@ -239,11 +245,12 @@ function seatsFact(f: Grim, head: SavantPart[], seats: readonly SeatId[]): Savan
 	];
 }
 
+/** The types a template's words speak of, by the names it leaves for the game to fill. */
 const TYPE_WORDS: readonly [CharacterType, RegExp][] = [
-	['townsfolk', /\bTownsfolk\b/],
-	['outsider', /\bOutsiders?\b/],
-	['minion', /\bMinions?\b/],
-	['demon', /\bDemons?\b/]
+	['townsfolk', /\{townsfolk_/],
+	['outsider', /\{outsider_/],
+	['minion', /\{minion_/],
+	['demon', /\{demon_/]
 ];
 
 /**

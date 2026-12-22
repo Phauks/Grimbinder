@@ -21,7 +21,9 @@
 	const name = (seat: number) => table.names[seat] ?? '';
 	const entries = $derived([...table.log].reverse());
 	// A quest shows how many fail cards were in it: what the table learns from it.
-	const failCards = $derived((rules.quests?.cards ?? []).filter((c) => c.fails).map((c) => c.id));
+	const failCards = $derived(
+		(rules.election.quests?.cards ?? []).filter((c) => c.fails).map((c) => c.id)
+	);
 </script>
 
 {#if entries.length === 0}
@@ -33,11 +35,11 @@
 				<span class="round">{entry.round}</span>
 				{#if entry.kind === 'election'}
 					<PlayerBadge name={name(entry.leader)} />
-					<span class="arrow">{rules.words.partner}</span>
+					<span class="arrow">{rules.election.words.partner}</span>
 					{#each entry.team as seat (seat)}<PlayerBadge name={name(seat)} />{/each}
 					<span class="result"
 						>{entry.elected
-							? rules.words.yes
+							? rules.election.words.yes
 							: t('elections.failed', {
 									yes: entry.votes.filter((v) => v === true).length,
 									no: entry.votes.filter((v) => v === false).length
@@ -48,14 +50,14 @@
 						>{entry.forced
 							? t('elections.forced', {
 									card: cardName(rules, entry.card),
-									track: rules.words.failTrack
+									track: rules.election.words.failTrack
 								})
 							: cardName(rules, entry.card)}</span
 					>
 				{:else if entry.kind === 'veto'}
 					<span class="result">{t('elections.vetoed')}</span>
 				{:else if entry.kind === 'quest'}
-					<span>{rules.words.round.replace('{number}', String(entry.quest))}</span>
+					<span>{rules.election.words.round.replace('{number}', String(entry.quest))}</span>
 					<span class="result" data-side={sideOfCard(rules, entry.result)}
 						>{cardName(rules, entry.result)}
 						<small
@@ -75,9 +77,9 @@
 					<PlayerBadge name={name(entry.target)} />
 					<span class="result"
 						>{entry.right
-							? roleName(rules, rules.quests?.lastChance?.target ?? '')
+							? roleName(rules, rules.election.quests?.lastChance?.target ?? '')
 							: t('elections.notRole', {
-									role: roleName(rules, rules.quests?.lastChance?.target ?? '')
+									role: roleName(rules, rules.election.quests?.lastChance?.target ?? '')
 								})}</span
 					>
 				{:else}

@@ -1,9 +1,12 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
+import { handleAdminCopies } from './admin-copies.ts';
+import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
+import { appPage } from './app-page.ts';
 import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
 import { handleHomebrewScripts } from './homebrew-scripts.ts';
@@ -31,6 +34,7 @@ import {
 	type MirrorEnv,
 	type MirroredSource
 } from './mirror.ts';
+import { endOldData } from './time-limits.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -57,6 +61,7 @@ export interface Env
 		RoomEnv,
 		LiveGamesEnv,
 		ReportsEnv,
+		CountsEnv,
 		MirrorEnv,
 		TranscribeRoutesEnv,
 		RecordEnv {
@@ -101,6 +106,10 @@ export default {
 		if (publicGames) return publicGames;
 		const adminAccounts = await handleAdminAccounts(request, env, url);
 		if (adminAccounts) return adminAccounts;
+		const adminCopies = await handleAdminCopies(request, env, url);
+		if (adminCopies) return adminCopies;
+		const counts = await handleCounts(request, env, url);
+		if (counts) return counts;
 		const pushKey = await handlePushKey(request, env, url);
 		if (pushKey) return pushKey;
 		// Tests fake these answers; the sites themselves refuse CI machines (BotC Scripts: 403).
@@ -169,11 +178,12 @@ export default {
 		if (url.pathname.startsWith('/api/')) {
 			return new Response('Not found', { status: 404 });
 		}
-		return env.ASSETS.fetch(request);
+		return appPage(request, env.ASSETS, url);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */
-	async scheduled(_controller, env, ctx): Promise<void> {
+	async scheduled(controller, env, ctx): Promise<void> {
 		ctx.waitUntil(refreshAll(env, MIRRORED_SOURCES));
+		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 	}
 } satisfies ExportedHandler<Env>;

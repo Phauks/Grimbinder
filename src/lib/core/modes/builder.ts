@@ -12,7 +12,8 @@ import type { GuideField, GuideSection } from './guide-fields.ts';
 import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
+import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
 
@@ -60,6 +61,10 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'object',
 	// Each game's id and the version of its rules (`games.ts`); a new file starts with one.
 	'list of games',
+	// What a game holds, each with a section of its own in the Game designer (`game-contents.ts`).
+	'list of characters',
+	'list of scripts',
+	'list of info tokens',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',
@@ -80,9 +85,16 @@ export function knownType(type: string): boolean {
 
 /**
  * Top-level fields the builder fills in itself, or shows as parts of their own: the format,
- * revision, setup and the game's parts.
+ * revision, setup, the game's parts and what the game holds.
  */
-const AUTOMATIC = new Set(['kind', 'format', 'revision', 'setup', 'game']);
+const AUTOMATIC: ReadonlySet<string> = new Set([
+	'kind',
+	'format',
+	'revision',
+	'setup',
+	'game',
+	...CONTENT_FIELDS
+]);
 
 /** The file's own fields (id, name, sources and the rest), as the guide lists them. */
 export function topFields(): GuideField[] {
@@ -119,27 +131,27 @@ export function emptyFile(): Record<string, unknown> {
 		revision: GAME_MODE_REVISION,
 		id: '',
 		name: '',
-		games: [currentGame(BOTC)],
+		games: [currentGame(MAIN_GAME)],
 		sources: [],
 		setup: {}
 	};
 }
 
 /**
- * Whether loaded JSON is a mode file, and which kind (the Library's Add takes them beside
- * scripts): an object with a numeric `format` and a `setup` object, labelled by its setup
- * (`fileKind`). A script is a list, and a single character has no `setup`, so neither reads
- * as one.
+ * Whether loaded JSON is a game, mode or rule file, and which kind (Import takes them beside
+ * scripts): an object with a numeric `format`, no other kind named, labelled by its parts
+ * (`fileKind`). One with no `setup` yet still reads as one, so its problems are listed. A script
+ * is a list, and a single character has no `format`, so neither reads as one.
  */
 export function modeFileKind(json: unknown): BuildKind | undefined {
 	if (typeof json !== 'object' || json === null || Array.isArray(json)) return undefined;
 	const file = json as Record<string, unknown>;
-	const parts = file.setup;
-	if (typeof file.format !== 'number' || typeof parts !== 'object' || parts === null) {
-		return undefined;
-	}
-	return Array.isArray(parts) ? undefined : fileKind(file);
+	if (typeof file.format !== 'number' || Array.isArray(file.setup)) return undefined;
+	if (file.kind !== undefined && !FILE_KINDS.includes(file.kind)) return undefined;
+	return fileKind(file);
 }
+
+const FILE_KINDS: readonly unknown[] = ['game', 'game-mode', 'special-rule'] satisfies BuildKind[];
 
 /** A new part or list item: its first kind, or no fields at all. */
 export function newPartValue(part: GuideSection): unknown {

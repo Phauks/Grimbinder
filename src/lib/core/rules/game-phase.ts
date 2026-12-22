@@ -1,5 +1,5 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
+import { hasNights, startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
 
 /**
  * Where a game is up to: Setup, a night or a day, numbered as the day view numbers its days
@@ -9,7 +9,13 @@ import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
  * Pure: callers say whether the game has begun and whether a night is under way, which only
  * the device knows.
  */
-export type GamePhase = { kind: 'setup' } | { kind: 'night' | 'day'; number: number };
+export type GamePhase = { kind: 'setup' } | PlayedPhase;
+
+/** A night or a day, by number. */
+export interface PlayedPhase {
+	kind: 'night' | 'day';
+	number: number;
+}
 
 export function gamePhase(
 	days: number,
@@ -37,9 +43,35 @@ export function isFirstNight(days: number, dayFirst: boolean): boolean {
 	return nightNumber(days, dayFirst) <= 1;
 }
 
+/** The days begun while `phase` is under way: `gamePhase` the other way round. */
+export function phaseDays(phase: PlayedPhase, dayFirst: boolean): number {
+	return phase.kind === 'night' && !dayFirst ? phase.number - 1 : phase.number;
+}
+
+/** The night or day after `phase`. */
+export function phaseAfter({ kind, number }: PlayedPhase, dayFirst: boolean): PlayedPhase {
+	const closes = kind === (dayFirst ? 'night' : 'day');
+	return { kind: kind === 'day' ? 'night' : 'day', number: closes ? number + 1 : number };
+}
+
+/** The night or day before `phase`, or none before the game's first. */
+export function phaseBefore(
+	{ kind, number }: PlayedPhase,
+	dayFirst: boolean
+): PlayedPhase | undefined {
+	const opens = kind === (dayFirst ? 'day' : 'night');
+	if (opens && number <= 1) return undefined;
+	return { kind: kind === 'day' ? 'night' : 'day', number: opens ? number - 1 : number };
+}
+
 /** Whether `game`'s rounds open with a day (its game file's `rounds`). */
 export function opensWithDay(game: { script: Parameters<typeof rulesetOf>[0] }): boolean {
 	return startsWithDay(rulesetOf(game.script));
+}
+
+/** Whether `game`'s rounds have a night (its game file's `rounds`). */
+export function playsNights(game: { script: Parameters<typeof rulesetOf>[0] }): boolean {
+	return hasNights(rulesetOf(game.script));
 }
 
 /** The number of `game`'s next night (or the one under way, during a night). */

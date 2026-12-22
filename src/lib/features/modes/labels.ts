@@ -1,5 +1,6 @@
 import { en } from '#lib/i18n/messages/en.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
+import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import * as PARTS from '#lib/core/data/parts/index.ts';
 
@@ -15,7 +16,7 @@ export function modeLabel(group: 'part' | 'field' | 'kind' | 'value', name: stri
 
 /** A rules block part's own label (`data/parts/`), or its name when it has none. */
 export function rulesPartLabel(name: string): string {
-	return Object.hasOwn(PARTS, name) ? PARTS[name as keyof typeof PARTS].label : name;
+	return Object.hasOwn(PARTS, name) ? typeText(PARTS[name as keyof typeof PARTS].label) : name;
 }
 
 /**

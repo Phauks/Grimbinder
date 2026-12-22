@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, resolveToken } from '#lib/ui/themes/contrast.ts';
+import { contrastRatio, resolveToken } from '#lib/core/themes/contrast.ts';
 import { THEMES } from '#lib/ui/themes/registry.ts';
 
 // Badge text must read on its team colour. A Traveller badge with no alignment is half good,

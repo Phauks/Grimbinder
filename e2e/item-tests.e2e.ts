@@ -23,16 +23,19 @@ const TESTS = {
 const pane = (page: Page, name: string) =>
 	page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
 
-/** Opens the Library's game `name` in the Game designer; its Tests section. */
-async function design(page: Page, name: string) {
+/**
+ * Opens the Library's game `name` in the Game designer; its Tests section. Inside a retry, `timeout`
+ * bounds each tap: one that waits for ever would use up every try.
+ */
+async function design(page: Page, name: string, timeout?: number) {
 	await page.goto('/library');
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.first()
-		.dblclick();
+		.dblclick({ timeout });
 	await pane(page, name)
 		.getByRole('button', { name: `Edit ${name} in the Game designer` })
-		.tap();
+		.tap({ timeout });
 	await expect(page).toHaveURL(/\/build-mode/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(name);
 	return page.getByTestId('designer-tests');
@@ -90,7 +93,7 @@ test('a game made here publishes with its tests, which follow the account and th
 	await second.goto('/account');
 	await signInWithCode(second, email);
 	await expect(async () => {
-		const there = await design(second, name);
+		const there = await design(second, name, 8000);
 		await expect(there.getByTestId('tests-pick')).toContainText('Four votes', { timeout: 2000 });
 	}).toPass({ timeout: 30_000 });
 	await other.close();

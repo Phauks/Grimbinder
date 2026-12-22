@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { characterTone, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import { onMount } from 'svelte';
 	import {
-		defaultAlignment,
 		type Alignment,
 		type Character,
 		type CharacterId,
@@ -11,7 +11,6 @@
 	import PlayerHalf from './PlayerHalf.svelte';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
-	import CharacterDialog from './CharacterDialog.svelte';
 	import { loadOfficialData, officialData } from './game-data.svelte.ts';
 	import { contextCharacters, shownCharacter } from './character-context.ts';
 
@@ -60,7 +59,8 @@
 	const own = $derived(shown?.id() === characterId);
 	const interactive = $derived(tappable && !own);
 	let open = $state(false);
-	// The dialog is only created on first tap: pages like /reference show hundreds of badges.
+	// The dialog is only created, and its code only downloaded, on first tap: pages like
+	// /reference show hundreds of badges, and every page can show one.
 	let used = $state(false);
 
 	onMount(() => void loadOfficialData());
@@ -72,15 +72,7 @@
 	// A Traveller with no alignment yet is half good, half evil, like its token (blue on the
 	// left, red on the right, as in TPI's Traveller icons). Once set, it takes that colour.
 	const team = $derived(
-		alignment ??
-			(character
-				? (defaultAlignment(character.type) ??
-					(character.type === 'traveller' ||
-					character.type === 'fabled' ||
-					character.type === 'loric'
-						? character.type
-						: 'neutral'))
-				: 'neutral')
+		(character ? characterTone(character, alignment) : gameTeamTone(alignment)) ?? 'neutral'
 	);
 	const icon = $derived(character && iconUrl(character, alignment));
 	const fallback = $derived(character && FALLBACK_ICON_URL);
@@ -131,7 +123,11 @@
 		data-character-id={characterId}
 		data-joined={joined}>{@render face()}</span
 	>{/if}{#if character && interactive}
-	{#if used}<CharacterDialog bind:open {character} {alignment} />{/if}
+	{#if used}{#await import('./CharacterDialog.svelte') then { default: CharacterDialog }}<CharacterDialog
+				bind:open
+				{character}
+				{alignment}
+			/>{/await}{/if}
 {/if}
 
 <style>
@@ -199,6 +195,10 @@
 	.badge[data-team='evil'] {
 		--badge-fill: var(--evil);
 		color: var(--on-evil);
+	}
+	.badge[data-team^='team-'] {
+		--badge-fill: var(--team);
+		color: var(--on-team);
 	}
 	/* --on-good reads on both halves (badge-colours.test.ts). */
 	.badge[data-team='traveller'] {
