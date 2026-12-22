@@ -170,9 +170,14 @@
 	{/if}
 {/snippet}
 
-{#snippet accounts(list: FriendAccount[], testid: string, actions: Snippet<[FriendAccount]>)}
+{#snippet accounts(
+	list: FriendAccount[] | undefined,
+	testid: string,
+	actions: Snippet<[FriendAccount]>
+)}
 	<FriendRows
 		items={list}
+		problem={friends.error}
 		key={(other) => other.id}
 		{testid}
 		icon={(other) => other.icon}
@@ -287,37 +292,30 @@
 		{#if account.status === 'signed-in' && account.user}
 			{@const data = friends.data}
 			<PageSection title={t('friends.invites')}>
-				{#if data}
-					<FriendRows
-						items={data.invites ?? []}
-						key={(invite) => invite.id}
-						testid="friend-invites"
-						icon={(invite) => invite.from.icon}
-						label={inviteLabel}
-						actions={inviteActions}
-					/>
-				{:else}
-					<p class="muted">{friends.error || t('friends.loading')}</p>
-				{/if}
+				<FriendRows
+					items={data && (data.invites ?? [])}
+					problem={friends.error}
+					key={(invite) => invite.id}
+					testid="friend-invites"
+					icon={(invite) => invite.from.icon}
+					label={inviteLabel}
+					actions={inviteActions}
+				/>
 			</PageSection>
 
 			<PageSection title={t('friends.requests')}>
-				{#if data}{@render accounts(data.incoming, 'friend-incoming', incomingActions)}{/if}
+				{@render accounts(data?.incoming, 'friend-incoming', incomingActions)}
 			</PageSection>
 
 			<PageSection title={t('friends.scripts.inbox')}>
-				{#if friendScripts.data}
-					<FriendRows
-						items={friendScripts.data.inbox}
-						key={(script) => script.id}
-						testid="friend-scripts"
-						icon={(script) => script.from.icon}
-						label={inboxLabel}
-						actions={inboxActions}
-					/>
-				{:else}
-					<p class="muted">{t('friends.loading')}</p>
-				{/if}
+				<FriendRows
+					items={friendScripts.data?.inbox}
+					key={(script) => script.id}
+					testid="friend-scripts"
+					icon={(script) => script.from.icon}
+					label={inboxLabel}
+					actions={inboxActions}
+				/>
 			</PageSection>
 
 			<PageSection title={t('friends.list')}>
@@ -331,33 +329,27 @@
 						}}>{t('friends.add')}</Button
 					>
 				{/snippet}
-				{#if data}
-					<FriendRows
-						items={data.friends}
-						key={(other) => other.id}
-						testid="friend-list"
-						icon={(other) => other.icon}
-						label={friendLabel}
-						actions={friendActions}
-					/>
-				{:else}
-					<p class="muted">{friends.error || t('friends.loading')}</p>
-				{/if}
+				<FriendRows
+					items={data?.friends}
+					problem={friends.error}
+					key={(other) => other.id}
+					testid="friend-list"
+					icon={(other) => other.icon}
+					label={friendLabel}
+					actions={friendActions}
+				/>
 			</PageSection>
 
 			<PageSection title={t('friends.recent')}>
-				{#if data}
-					<FriendRows
-						items={recent}
-						key={(other) => other.id}
-						testid="friend-recent"
-						icon={(other) => other.icon}
-						label={recentLabel}
-						actions={recentActions}
-					/>
-				{:else}
-					<p class="muted">{friends.error || t('friends.loading')}</p>
-				{/if}
+				<FriendRows
+					items={data && recent}
+					problem={friends.error}
+					key={(other) => other.id}
+					testid="friend-recent"
+					icon={(other) => other.icon}
+					label={recentLabel}
+					actions={recentActions}
+				/>
 			</PageSection>
 
 			<PageSection title={t('friends.code')}>
@@ -385,21 +377,17 @@
 						disabled={!account.user?.username}>{t('friends.profile.open')}</Button
 					>
 				{/snippet}
-				{#if friendScripts.data}
-					<FriendRows
-						items={friendScripts.data.published}
-						key={(script) => script.hash}
-						testid="profile-scripts"
-						label={publishedLabel}
-						actions={publishedActions}
-					/>
-				{:else}
-					<p class="muted">{t('friends.loading')}</p>
-				{/if}
+				<FriendRows
+					items={friendScripts.data?.published}
+					key={(script) => script.hash}
+					testid="profile-scripts"
+					label={publishedLabel}
+					actions={publishedActions}
+				/>
 			</PageSection>
 
 			<PageSection title={t('friends.sent')}>
-				{#if data}{@render accounts(data.outgoing, 'friend-outgoing', outgoingActions)}{/if}
+				{@render accounts(data?.outgoing, 'friend-outgoing', outgoingActions)}
 			</PageSection>
 
 			<PageSection title={t('friends.privacy')}>
@@ -428,7 +416,7 @@
 			</PageSection>
 
 			<PageSection title={t('friends.blocked')}>
-				{#if data}{@render accounts(data.blocked, 'friend-blocked', blockedActions)}{/if}
+				{@render accounts(data?.blocked, 'friend-blocked', blockedActions)}
 			</PageSection>
 		{:else}
 			<section class="card" aria-labelledby="friends-sign-in">
