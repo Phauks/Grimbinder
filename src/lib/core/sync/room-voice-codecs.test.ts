@@ -7,6 +7,7 @@ import {
 	intersectVideoCodecCapabilities,
 	setVideoCodecPreference,
 	selectRoomVideoCodec,
+	isRoomTrackCompatible,
 	supportedVideoCodecs,
 	type VideoCodecParticipant,
 	type VideoCodecTransceiver
@@ -170,6 +171,12 @@ describe('room voice video codecs', () => {
 				{ send: ['vp8'], receive: ['vp8'] }
 			])
 		).toBeUndefined();
+	});
+
+	it('keeps audio subscriptions while disabling video when no codec is shared', () => {
+		expect(isRoomTrackCompatible(undefined, 'audio')).toBe(true);
+		expect(isRoomTrackCompatible(undefined, 'video')).toBe(false);
+		expect(isRoomTrackCompatible('vp8', 'video')).toBe(true);
 	});
 
 	it('uses VP8 for a room with no video participants', () => {
