@@ -27,6 +27,7 @@ import {
 	assessLocalVideoCodecCapabilities,
 	setVideoCodecPreference,
 	shouldCaptureRoomVideo,
+	videoLayerScale,
 	type LocalVideoCodecCapabilities,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
@@ -97,20 +98,6 @@ const VIDEO_ENCODER_PROFILES = [
 ] as const;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
-
-/** Scale an input frame to fit the layer bounds without cropping, in either orientation. */
-function scaleTo(
-	width: number | undefined,
-	height: number | undefined,
-	targetWidth: number,
-	targetHeight: number
-): number {
-	if (!width || !height) return 1;
-	const portrait = height > width;
-	const boundedWidth = portrait ? targetHeight : targetWidth;
-	const boundedHeight = portrait ? targetWidth : targetHeight;
-	return Math.max(1, width / boundedWidth, height / boundedHeight);
-}
 
 /** How long to wait for ICE candidates before sending an offer or answer anyway. */
 const GATHER_MS = 1500;
@@ -564,7 +551,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 								rid: picture.rid,
 								maxBitrate: picture.maxBitrate,
 								maxFramerate: picture.fps,
-								scaleResolutionDownBy: scaleTo(videoSettings?.width, videoSettings?.height, picture.width, picture.height)
+								scaleResolutionDownBy: videoLayerScale(videoSettings?.width, videoSettings?.height, picture.width, picture.height)
 							}))
 						})
 					}]
