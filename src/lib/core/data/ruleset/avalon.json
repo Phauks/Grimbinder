@@ -1,7 +1,7 @@
 {
 	"id": "avalon",
 	"name": "Avalon",
-	"version": 1,
+	"version": 2,
 	"source": "https://rulespal.com/resistance-avalon/rulebook",
 	"alignments": [
 		{
@@ -94,6 +94,7 @@
 		"words": {
 			"leader": "Leader",
 			"partner": "On the team",
+			"partnerShort": "Team",
 			"yes": "Approve",
 			"no": "Reject",
 			"round": "Quest {number}",

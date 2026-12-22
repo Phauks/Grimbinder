@@ -61,7 +61,11 @@
 			steps: [{ probe: 'script.game', is: typeof game === 'string' && game ? game : '' }]
 		};
 		const plays = designer.tableOf(undefined);
-		const script = plays && startingScript(designer.baseGame?.id, plays.ruleset);
+		// A game with characters of its own plays them; no other script is needed.
+		const script =
+			plays && !designer.cast.length
+				? startingScript(designer.baseGame?.id, plays.ruleset)
+				: undefined;
 		modeDraft.setTests(withNewTest(designer.testsJson, test, script));
 		designer.testAt = tests.length;
 	}

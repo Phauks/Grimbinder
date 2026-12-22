@@ -102,6 +102,7 @@
 	style:--name-room="{room.name}px"
 	style:--disc="{room.disc}px"
 	style:--centre="{room.centre}px"
+	style:--centre-height="{room.centreHeight}px"
 >
 	{#each seats as seat, index (index)}
 		{#if onseat}

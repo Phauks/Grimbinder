@@ -132,7 +132,9 @@ describe('a game played from its own file', () => {
 	it('keeps its game when the same file is opened again, and ends it for a changed one', () => {
 		const r = startParty(open(file), { setup: undefined, members: IDS }, 'g1', random, 0);
 		expect(openParty(r, undefined, structuredClone(file))).toBe(r);
-		expect(openParty(r, undefined, { ...file, version: 2 }).party?.game).toBeUndefined();
+		expect(
+			openParty(r, undefined, { ...file, version: file.version + 1 }).party?.game
+		).toBeUndefined();
 	});
 });
 
