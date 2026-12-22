@@ -192,12 +192,12 @@ async function refreshRoomCodec(ctx: DurableObjectState): Promise<void> {
 			sendsVideo
 		};
 	});
-	const selected = selectRoomVideoCodec(participants) ?? 'vp8';
+	const selected = selectRoomVideoCodec(participants);
 	if (state.roomCodec === selected) return;
 	state.roomCodec = selected;
 	await ctx.storage.put(SFU_KEY, state);
 	for (const socket of voiceSockets(ctx))
-		send(socket.ws, { type: 'voice-codec', codec: selected });
+		send(socket.ws, { type: 'voice-codec', codec: selected ?? null });
 }
 
 /** Tells every voice socket what it may know of the voice room. */
@@ -287,7 +287,7 @@ async function syncOne(
 			state,
 			level
 		)
-	);
+	).filter((track) => state.roomCodec !== undefined || state.pubs[track.speaker]?.tracks.find((published) => published.name === track.track)?.kind !== 'video');
 	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
 	if (noChanges(changes)) return false;
 	let closeFailed = false;
@@ -763,8 +763,8 @@ async function voiceStep(
 				await ctx.storage.put(SFU_KEY, codecState);
 				if (codecChanged) {
 					for (const socket of voiceSockets(ctx))
-						send(socket.ws, { type: 'voice-codec', codec: selected });
-				} else send(ws, { type: 'voice-codec', codec: selected });
+						send(socket.ws, { type: 'voice-codec', codec: selected ?? null });
+				} else send(ws, { type: 'voice-codec', codec: selected ?? null });
 				if (!sfu) {
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
