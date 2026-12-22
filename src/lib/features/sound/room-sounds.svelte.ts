@@ -138,7 +138,7 @@ export class RoomSounds {
 		this.#bellFor = key;
 		if (!key || !timer || !known) return;
 		const left = dayTimers.remaining(timer, Date.now());
-		if (left > 0) this.#bell = setTimeout(() => hearGameSound(known), left);
+		if (left > 0) this.#bell = setTimeout(() => hearGameSound(known, 'timeUp'), left);
 	}
 
 	#askForTap(): void {
