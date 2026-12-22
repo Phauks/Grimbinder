@@ -21,6 +21,7 @@ import type {
 	PeopleResult,
 	WorkshopPerson
 } from '../src/lib/core/workshop/workshop-people.ts';
+import type { AiPart } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 import type { WrittenIssue } from './workshop-issues.ts';
@@ -58,6 +59,7 @@ export interface WorkshopApi {
 	): Promise<WorkshopPublishResult>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
 	share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined>;
+	stateAi(account: string, id: string, parts: AiPart[], admin?: boolean): Promise<boolean>;
 	enterCode(id: string, code: string): Promise<boolean>;
 	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
 	review(

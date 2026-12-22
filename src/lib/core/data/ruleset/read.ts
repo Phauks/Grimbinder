@@ -5,6 +5,7 @@
  * mode reader does, so a file can be fixed in one go.
  */
 import { TYPE_ID } from '#lib/core/data/field-spec.ts';
+import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { describe, isObject, Issues } from '#lib/core/data/validate.ts';
@@ -180,7 +181,7 @@ export type GameRead = { ok: true; ruleset: Ruleset } | { ok: false; issues: rea
 
 /**
  * `raw` as a bundled game file (`botc.json`), or as a game a script carries: its id, name,
- * version, source and optional about and info token cards, then its parts.
+ * version, source and optional about, info token cards and fonts, then its parts.
  */
 export function readGame(raw: unknown): GameRead {
 	const issues = new Issues();
@@ -188,14 +189,20 @@ export function readGame(raw: unknown): GameRead {
 		issues.add('', 'expected an object');
 		return { ok: false, issues: issues.list };
 	}
-	const { infoTokens, ...file } = raw;
+	const { infoTokens, fonts, ...file } = raw;
 	const { header, rest } = readHeader(file, issues);
 	const cards = readCards(infoTokens, 'infoTokens', issues);
+	const made = readMadeFonts(fonts);
 	const parts = readGameParts(rest, '', issues, true);
 	return parts && header && issues.list.length === 0
 		? {
 				ok: true,
-				ruleset: { ...header, ...(cards.length ? { infoTokens: cards } : {}), ...parts }
+				ruleset: {
+					...header,
+					...(cards.length ? { infoTokens: cards } : {}),
+					...(made ? { fonts: made } : {}),
+					...parts
+				}
 			}
 		: { ok: false, issues: issues.list };
 }

@@ -25,11 +25,25 @@ export interface ChatMember {
 	since: number;
 }
 
+export interface Channel {
+	id: number;
+	/** Empty for none: the app then calls it by a name of its own. */
+	name: string;
+}
+
+/** A channel as one account's list shows it. */
+export interface ChannelSummary extends Channel {
+	unread: number;
+	muted: boolean;
+}
+
 export interface ChatInfo {
 	kind: ChatKind;
 	name: string;
 	/** A group's owner turned its chat off. */
 	off: boolean;
+	/** A group's channels, the first (0) first. Other chats have just that one. */
+	channels: Channel[];
 	/** Empty for a group: its members are the group's own (worker/friends/group.ts). */
 	members: ChatMember[];
 }
@@ -64,8 +78,8 @@ export class AccountChatRoom extends DurableObject {
 				asked_by TEXT,
 				since INTEGER NOT NULL
 			);
-			-- When each account last read the chat. Never shown to anyone else. A group's chat will
-			-- have channels (Trevor, 2026-12-22), so a line and what was read name theirs; 0 is the first.
+			-- When each account last read the chat. Never shown to anyone else. By
+			-- channel, as lines are: 0 is a group's first, and every other chat's only one.
 			CREATE TABLE IF NOT EXISTS seen (
 				id TEXT NOT NULL,
 				channel INTEGER NOT NULL DEFAULT 0,
@@ -81,6 +95,20 @@ export class AccountChatRoom extends DurableObject {
 				channel INTEGER NOT NULL DEFAULT 0
 			);
 			CREATE INDEX IF NOT EXISTS line_at ON line (at);
+			CREATE INDEX IF NOT EXISTS line_channel ON line (channel, id);
+			-- A group's channels. The first is there without a row, until it is named. A number is
+			-- never used again, so nothing kept about a deleted channel fits a later one.
+			CREATE TABLE IF NOT EXISTS channel (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				name TEXT NOT NULL
+			);
+			CREATE TABLE IF NOT EXISTS mute (
+				id TEXT NOT NULL,
+				channel INTEGER NOT NULL,
+				PRIMARY KEY (id, channel)
+			);
+			-- Who knows that their yes to a group's chat covers its channels.
+			CREATE TABLE IF NOT EXISTS knows_channels (id TEXT PRIMARY KEY);
 			-- What an edited line said before, and when it was replaced.
 			CREATE TABLE IF NOT EXISTS version (
 				line INTEGER NOT NULL,
@@ -125,9 +153,11 @@ export class AccountChatRoom extends DurableObject {
 		);
 	}
 
-	/** Someone leaves, or says no. What they wrote stays. */
+	/** Someone leaves, or says no. What they wrote stays; which channels they muted goes. */
 	async leave(id: string): Promise<void> {
-		this.sql.exec('DELETE FROM member WHERE id = ?', id);
+		for (const table of ['member', 'mute']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+		}
 	}
 
 	async info(): Promise<ChatInfo | undefined> {
@@ -141,7 +171,61 @@ export class AccountChatRoom extends DurableObject {
 			)
 			.toArray()
 			.map(({ id, state, asked_by: by, since }) => ({ id, state, by, since }));
-		return { kind: row.kind, name: row.name, off: row.off === 1, members };
+		return {
+			kind: row.kind,
+			name: row.name,
+			off: row.off === 1,
+			channels: this.channels(),
+			members
+		};
+	}
+
+	private channels(): Channel[] {
+		const named = this.sql
+			.exec<{ id: number; name: string }>('SELECT id, name FROM channel ORDER BY id')
+			.toArray();
+		return named[0]?.id === 0 ? named : [{ id: 0, name: '' }, ...named];
+	}
+
+	/** Adds a channel; undefined when there are `most` already. */
+	async addChannel(name: string, most: number): Promise<number | undefined> {
+		if (this.channels().length >= most) return undefined;
+		return this.sql
+			.exec<{ id: number }>('INSERT INTO channel (name) VALUES (?) RETURNING id', name)
+			.one().id;
+	}
+
+	async nameChannel(channel: number, name: string): Promise<void> {
+		this.sql.exec(
+			`INSERT INTO channel (id, name) VALUES (?, ?)
+			ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
+			channel,
+			name
+		);
+	}
+
+	/** A channel goes, with everything written in it. */
+	async deleteChannel(channel: number): Promise<void> {
+		this.dropLines('channel = ?', channel);
+		for (const table of ['seen', 'mute']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE channel = ?`, channel);
+		}
+		this.sql.exec('DELETE FROM channel WHERE id = ?', channel);
+	}
+
+	async mute(me: string, channel: number, on: boolean): Promise<void> {
+		this.sql.exec(
+			on
+				? 'INSERT OR IGNORE INTO mute (id, channel) VALUES (?, ?)'
+				: 'DELETE FROM mute WHERE id = ? AND channel = ?',
+			me,
+			channel
+		);
+	}
+
+	/** `me` knows that their yes to the chat covers its channels. */
+	async knowChannels(me: string): Promise<void> {
+		this.sql.exec('INSERT OR IGNORE INTO knows_channels (id) VALUES (?)', me);
 	}
 
 	async switchOff(off: boolean): Promise<void> {
@@ -190,21 +274,33 @@ export class AccountChatRoom extends DurableObject {
 		return [...lines.values()];
 	}
 
-	/** One line as it is now. */
-	private line(id: number): ChatLine | undefined {
+	/** One line as it is now, if it is in that channel. */
+	private line(channel: number, id: number): ChatLine | undefined {
 		return this.withDetails(
 			this.sql
-				.exec<Row>('SELECT id, sender, text, at, reply_to FROM line WHERE id = ?', id)
+				.exec<Row>(
+					'SELECT id, sender, text, at, reply_to FROM line WHERE id = ? AND channel = ?',
+					id,
+					channel
+				)
 				.toArray()
 		)[0];
 	}
 
-	/** The newest page of lines sent from `since` on, oldest first; `before` a line, the page before it. */
-	async lines(since: number, before?: number): Promise<{ lines: ChatLine[]; more: boolean }> {
+	/**
+	 * A channel's newest page of lines sent from `since` on, oldest first; `before` a line, the
+	 * page before it.
+	 */
+	async lines(
+		channel: number,
+		since: number,
+		before?: number
+	): Promise<{ lines: ChatLine[]; more: boolean }> {
 		const rows = this.sql
 			.exec<Row>(
 				`SELECT id, sender, text, at, reply_to FROM line
-				WHERE at >= ? AND id < ? ORDER BY id DESC LIMIT ?`,
+				WHERE channel = ? AND at >= ? AND id < ? ORDER BY id DESC LIMIT ?`,
+				channel,
 				since,
 				before ?? Number.MAX_SAFE_INTEGER,
 				LINES_PER_PAGE + 1
@@ -215,49 +311,88 @@ export class AccountChatRoom extends DurableObject {
 	}
 
 	/**
-	 * The newest line for `me`'s list and how many they haven't read, leaving out `hidden`'s. In
-	 * a chat they never opened, lines count as unread from `unreadFrom` on.
+	 * The chat as `me`'s list shows it, leaving out `hidden`'s lines: its newest line and which
+	 * channel that is in, and what is unread in each. In a channel they never opened, lines count
+	 * as unread from `since` on. A muted channel counts nothing, and its newest line shows only
+	 * when every channel is muted.
 	 */
 	async summary(
 		me: string,
 		hidden: string[],
-		since: number,
-		unreadFrom: number
-	): Promise<{ last?: ChatLine; unread: number }> {
-		this.sql.exec('INSERT OR IGNORE INTO seen (id, at) VALUES (?, ?)', me, unreadFrom);
-		const { at: read } = this.sql
-			.exec<{ at: number }>('SELECT at FROM seen WHERE id = ?', me)
-			.one();
+		visibleFrom: number,
+		since: number
+	): Promise<{
+		last?: ChatLine;
+		lastIn: number;
+		channels: ChannelSummary[];
+		knowsChannels: boolean;
+	}> {
 		// The ids as one JSON value: a statement takes only so many bound values.
 		const out = JSON.stringify(hidden);
-		const last = this.sql
-			.exec<Row>(
-				`SELECT id, sender, text, at, reply_to FROM line
-				WHERE at >= ? AND sender NOT IN (SELECT value FROM json_each(?))
-				ORDER BY id DESC LIMIT 1`,
-				since,
-				out
-			)
-			.toArray();
-		const { n: unread } = this.sql
-			.exec<{ n: number }>(
-				`SELECT COUNT(*) AS n FROM line WHERE at >= ? AND at > ? AND sender != ?
-				AND sender NOT IN (SELECT value FROM json_each(?))`,
-				since,
-				read,
+		const muted = new Set(
+			this.sql
+				.exec<{ channel: number }>('SELECT channel FROM mute WHERE id = ?', me)
+				.toArray()
+				.map(({ channel }) => channel)
+		);
+		const channels = this.channels().map(({ id, name }): ChannelSummary => {
+			this.sql.exec(
+				'INSERT OR IGNORE INTO seen (id, channel, at) VALUES (?, ?, ?)',
 				me,
-				out
+				id,
+				since - 1
+			);
+			if (muted.has(id)) return { id, name, unread: 0, muted: true };
+			const { n } = this.sql
+				.exec<{ n: number }>(
+					`SELECT COUNT(*) AS n FROM line WHERE channel = ? AND at >= ?
+					AND at > (SELECT at FROM seen WHERE id = ? AND channel = ?)
+					AND sender != ? AND sender NOT IN (SELECT value FROM json_each(?))`,
+					id,
+					visibleFrom,
+					me,
+					id,
+					me,
+					out
+				)
+				.one();
+			return { id, name, unread: n, muted: false };
+		});
+		const heard = channels.filter((channel) => !channel.muted);
+		const last = (heard.length ? heard : channels)
+			.flatMap(({ id: channel }) =>
+				this.sql
+					.exec<Row>(
+						`SELECT id, sender, text, at, reply_to FROM line
+						WHERE channel = ? AND at >= ? AND sender NOT IN (SELECT value FROM json_each(?))
+						ORDER BY id DESC LIMIT 1`,
+						channel,
+						visibleFrom,
+						out
+					)
+					.toArray()
+					.map((row) => ({ row, channel }))
 			)
-			.one();
-		return { ...(last.length ? { last: this.withDetails(last)[0] } : {}), unread };
+			.reduce<{ row: Row; channel: number } | undefined>(
+				(newest, one) => (newest && newest.row.id > one.row.id ? newest : one),
+				undefined
+			);
+		return {
+			...(last ? { last: this.withDetails([last.row])[0] } : {}),
+			lastIn: last?.channel ?? 0,
+			channels,
+			knowsChannels:
+				this.sql.exec('SELECT 1 FROM knows_channels WHERE id = ?', me).toArray().length > 0
+		};
 	}
 
-	/** Read up to `at`; never back. */
-	async read(me: string, at: number): Promise<void> {
+	/** Read a channel up to `at`; never back. */
+	async read(me: string, channel: number, at: number): Promise<void> {
 		this.sql.exec(
-			`INSERT INTO seen (id, at) VALUES (?, ?)
+			`INSERT INTO seen (id, channel, at) VALUES (?, ?, ?)
 			ON CONFLICT (id, channel) DO UPDATE SET at = MAX(at, excluded.at)`,
 			me,
+			channel,
 			at
 		);
 	}
@@ -265,7 +400,7 @@ export class AccountChatRoom extends DurableObject {
 	/** Accounts that read the chat since then: who a big group's new lines are sent to at once. */
 	async readers(since: number): Promise<string[]> {
 		return this.sql
-			.exec<{ id: string }>('SELECT id FROM seen WHERE at >= ?', since)
+			.exec<{ id: string }>('SELECT DISTINCT id FROM seen WHERE at >= ?', since)
 			.toArray()
 			.map((row) => row.id);
 	}
@@ -273,6 +408,7 @@ export class AccountChatRoom extends DurableObject {
 	/** Adds a line; undefined when its sender has just sent too many. */
 	async send(
 		me: string,
+		channel: number,
 		text: string,
 		replyTo: number | undefined,
 		now: number
@@ -287,39 +423,51 @@ export class AccountChatRoom extends DurableObject {
 		if (n >= CHAT_BURST) return undefined;
 		const { id } = this.sql
 			.exec<{ id: number }>(
-				'INSERT INTO line (sender, text, at, reply_to) VALUES (?, ?, ?, ?) RETURNING id',
+				`INSERT INTO line (sender, text, at, reply_to, channel) VALUES (?, ?, ?, ?, ?)
+				RETURNING id`,
 				me,
 				text,
 				now,
-				replyTo ?? null
+				replyTo ?? null,
+				channel
 			)
 			.one();
-		await this.read(me, now);
+		await this.read(me, channel, now);
 		if ((await this.ctx.storage.getAlarm()) === null) {
 			await this.ctx.storage.setAlarm(now + MESSAGE_TTL_MS);
 		}
-		return this.line(id);
+		return this.line(channel, id);
 	}
 
 	/** Changes `me`'s own line, keeping what it said; undefined when it isn't theirs. */
-	async edit(me: string, id: number, text: string, now: number): Promise<ChatLine | undefined> {
-		const line = this.line(id);
+	async edit(
+		me: string,
+		channel: number,
+		id: number,
+		text: string,
+		now: number
+	): Promise<ChatLine | undefined> {
+		const line = this.line(channel, id);
 		if (line?.from !== me) return undefined;
 		if (line.text === text) return line;
 		this.sql.exec('INSERT INTO version (line, text, at) VALUES (?, ?, ?)', id, line.text, now);
 		this.sql.exec('UPDATE line SET text = ? WHERE id = ?', text, id);
-		return this.line(id);
+		return this.line(channel, id);
 	}
 
 	/** Who wrote a line sent from `since` on, and what it says. */
-	async wrote(id: number, since: number): Promise<{ from: string; text: string } | undefined> {
-		const line = this.line(id);
+	async wrote(
+		channel: number,
+		id: number,
+		since: number
+	): Promise<{ from: string; text: string } | undefined> {
+		const line = this.line(channel, id);
 		return line && line.at >= since ? { from: line.from, text: line.text } : undefined;
 	}
 
 	/** Deletes a line, `me`'s own unless they may delete `any`. False when there was none. */
-	async deleteLine(me: string, id: number, any: boolean): Promise<boolean> {
-		const line = this.line(id);
+	async deleteLine(me: string, channel: number, id: number, any: boolean): Promise<boolean> {
+		const line = this.line(channel, id);
 		if (!line || (line.from !== me && !any)) return false;
 		this.dropLines('id = ?', id);
 		return true;
@@ -331,12 +479,13 @@ export class AccountChatRoom extends DurableObject {
 	 */
 	async react(
 		me: string,
+		channel: number,
 		id: number,
 		emoji: Reaction,
 		on: boolean,
 		since: number
 	): Promise<ChatLine | undefined> {
-		if ((this.line(id)?.at ?? -1) < since) return undefined;
+		if ((this.line(channel, id)?.at ?? -1) < since) return undefined;
 		if (on) {
 			this.sql.exec(
 				'INSERT OR IGNORE INTO reaction (line, who, emoji) VALUES (?, ?, ?)',
@@ -347,7 +496,7 @@ export class AccountChatRoom extends DurableObject {
 		} else {
 			this.sql.exec('DELETE FROM reaction WHERE line = ? AND who = ? AND emoji = ?', id, me, emoji);
 		}
-		return this.line(id);
+		return this.line(channel, id);
 	}
 
 	/** Deletes the lines `where` holds for, with everything kept about them. */
@@ -362,15 +511,20 @@ export class AccountChatRoom extends DurableObject {
 	}
 
 	/** What `me` wrote and reacted, for "Download my data". */
-	async sentBy(
-		me: string
-	): Promise<{ lines: ChatLine[]; reactions: { to: number; emoji: string }[] }> {
+	async sentBy(me: string): Promise<{
+		lines: (ChatLine & { channel: string })[];
+		reactions: { to: number; emoji: string }[];
+	}> {
 		const rows = this.sql
-			.exec<Row>('SELECT id, sender, text, at, reply_to FROM line WHERE sender = ? ORDER BY id', me)
+			.exec<Row & { channel: string }>(
+				`SELECT line.id, sender, text, at, reply_to, COALESCE(channel.name, '') AS channel
+				FROM line LEFT JOIN channel ON channel.id = line.channel WHERE sender = ? ORDER BY line.id`,
+				me
+			)
 			.toArray();
-		const lines = this.withDetails(rows).map(({ reactions, ...line }) => {
+		const lines = this.withDetails(rows).map(({ reactions, ...line }, i) => {
 			void reactions;
-			return line;
+			return { ...line, channel: rows[i].channel };
 		});
 		const reactions = this.sql
 			.exec<{ to: number; emoji: string }>(
@@ -386,8 +540,9 @@ export class AccountChatRoom extends DurableObject {
 	async forget(id: string): Promise<ChatMember[]> {
 		this.dropLines('sender = ?', id);
 		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
-		this.sql.exec('DELETE FROM seen WHERE id = ?', id);
-		this.sql.exec('DELETE FROM member WHERE id = ?', id);
+		for (const table of ['seen', 'mute', 'knows_channels', 'member']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+		}
 		this.sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);
 		return (await this.info())?.members ?? [];
 	}

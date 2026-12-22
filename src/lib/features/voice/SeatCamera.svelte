@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
+	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
 	import TalkMark from './talks/TalkMark.svelte';
 	import { talkOfOther } from './talks/talk-now.ts';
@@ -12,7 +13,7 @@
 	 * else small at its top left so the token stays readable. Lit up while they talk, as their
 	 * tile is (Trevor, 2026-12-17: "you should see their video get highlighted"), and a seat
 	 * with neither camera nor picture still lights up. Shows only: the seat beneath takes the tap.
-	 * Big faces (CameraViewMenu) fill the seat and the token shrinks to a badge on them (Trevor,
+	 * Big faces (CallView) fill the seat and the token shrinks to a badge on them (Trevor,
 	 * 2026-12-17: "takes up the space of the token, and the token they are is small"); the frame
 	 * is this device's shape, a circle, a square or the camera's own rectangle.
 	 */
@@ -93,6 +94,7 @@
 		{/if}
 		{#if muted || cameraOff}<span class="marks"><CallMarks {muted} {cameraOff} /></span>{/if}
 	</span>{/if}
+{#if who}<span class="hand"><HandMark {who} /></span>{/if}
 {#if outside}<span class="outside" data-testid="talk-outside"></span>{/if}
 {#if apart?.length && gameCall?.call}<TalkMark call={gameCall.call} others={apart} />{/if}
 
@@ -103,6 +105,14 @@
 		border-radius: 50%;
 		background: var(--call-outside);
 		pointer-events: none;
+	}
+	/* A hand up to speak, at the seat's top right, over the face. */
+	.hand {
+		position: absolute;
+		z-index: var(--z-above);
+		inset-block-start: -12%;
+		inset-inline-end: -16%;
+		display: flex;
 	}
 	.seat-camera {
 		position: absolute;

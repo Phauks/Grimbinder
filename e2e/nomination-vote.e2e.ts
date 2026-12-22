@@ -191,7 +191,7 @@ test('a player nominates from their phone, everyone sees it, and the others are 
 }, info) => {
 	test.slow();
 	const code = await demoRoom(page);
-	const session = await openPane(page, 'Session');
+	const session = await openPane(page, 'Call');
 	const mute = session.getByRole('checkbox', {
 		name: 'Mute others in nominations',
 		includeHidden: true

@@ -55,6 +55,7 @@ describe('checking a shared file', () => {
 		};
 		expect(issues({ ...game, setup: {} })).toContain('setup: ');
 		expect(issues({ ...game, rules: { night: [] } })).toContain('rules: ');
+		expect(issues({ ...game, fonts: { heading: 'creepster' } })).toContain('fonts: ');
 		expect(issues({ ...game, game: { ...game.game, day: { kind: 'majority' } } })).toContain('day');
 		expect(issues({ ...game, game: { ...game.game, types: undefined } })).toContain('game.types');
 		expect(issues({ ...game, revision: GAME_MODE_REVISION + 1 })).toContain('Refresh the app');

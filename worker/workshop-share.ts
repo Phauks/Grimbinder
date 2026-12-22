@@ -9,6 +9,7 @@ import {
 	type ShareChange,
 	type ShareResult
 } from '../src/lib/core/workshop/workshop-share.ts';
+import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { WorkshopRole } from '../src/lib/core/workshop/workshop-people.ts';
 import { accessColumns, accessOf, type ItemRow } from './workshop-item.ts';
 import { addedAs, itemPlace } from './workshop-people.ts';
@@ -88,7 +89,10 @@ export const needsPrivate = (
 
 /** What publishing sets on an item, from its columns `DETAILS`; a beta keeps it until released. */
 export type Details = readonly (string | null)[];
-const DETAILS = ['name', 'about', 'game', 'players', 'tags', 'needs', 'facets'] as const;
+const DETAILS = ['name', 'about', 'game', 'players', 'tags', 'needs', 'facets', 'ai'] as const;
+
+/** An admin's correction of what an item says about AI stays until an admin changes it. */
+const ADMINS_AI = `COALESCE(json_extract(ai, '$.admin'), 0)`;
 
 /** Makes `version` the item's version for everyone, with the details it was published with. */
 export function setVersion(
@@ -99,9 +103,10 @@ export function setVersion(
 	now: number
 ): void {
 	sql.exec(
-		`UPDATE item SET ${DETAILS.map((name) => `${name} = ?`).join(', ')}, version = ?, updated = ?
-			WHERE id = ?`,
-		...details,
+		`UPDATE item SET ${DETAILS.map((name) =>
+			name === 'ai' ? `ai = CASE WHEN ${ADMINS_AI} THEN ai ELSE ? END` : `${name} = ?`
+		).join(', ')}, version = ?, updated = ? WHERE id = ?`,
+		...DETAILS.map((_, i) => details[i] ?? null),
 		version,
 		now,
 		id
@@ -139,4 +144,35 @@ export function release(
 		version
 	);
 	return true;
+}
+
+/** What an item says about AI from now on; false when an admin's correction stands. */
+export function stateAi(sql: SqlStorage, id: string, parts: AiPart[], admin: boolean): boolean {
+	const ai: AiStatement = { parts, ...(admin ? { admin } : {}) };
+	return (
+		sql.exec(
+			`UPDATE item SET ai = ?1 WHERE id = ?2 AND (?3 OR NOT ${ADMINS_AI})`,
+			JSON.stringify(ai),
+			id,
+			admin ? 1 : 0
+		).rowsWritten > 0
+	);
+}
+
+/** The newest beta version waiting on each item `account` works on, by item id. */
+export function betasOf(sql: SqlStorage, account: string): Record<string, number> {
+	return Object.fromEntries(
+		sql
+			.exec<{ id: string; version: number }>(
+				`SELECT item.id, MAX(version.version) AS version FROM item
+					JOIN version ON version.item = item.id AND version.version > item.version
+					WHERE item.author = ?1 OR EXISTS (SELECT 1 FROM person
+						WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
+							AND person.place IN ('item:' || item.id, 'team:' || item.author))
+					GROUP BY item.id`,
+				account
+			)
+			.toArray()
+			.map(({ id, version }) => [id, version])
+	);
 }

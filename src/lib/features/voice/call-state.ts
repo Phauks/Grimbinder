@@ -8,7 +8,7 @@ export function callWaiting(call: VoiceCall): string | undefined {
 	return call.keeper.reconnecting ? t('voice.health.reconnecting') : undefined;
 }
 
-/** Something stops this device from being heard or seen: Faces and its set-up warn. */
-export function callTrouble(call: VoiceCall): boolean {
-	return call.on && (!!(call.problem ?? call.keeper.problem) || call.keeper.silent > 0);
+/** Something stops this device from being heard or seen: the Call view and its set-up warn. */
+export function callTrouble(call: VoiceCall | undefined): boolean {
+	return !!call?.on && (!!(call.problem ?? call.keeper.problem) || call.keeper.silent > 0);
 }

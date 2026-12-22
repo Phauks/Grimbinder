@@ -62,6 +62,7 @@ import {
 import { accessColumns, accessOf, type ItemRow, newId, toItem } from './workshop-item.ts';
 import {
 	betaCodeOf,
+	betasOf,
 	type Details,
 	needsPrivate,
 	opened,
@@ -69,9 +70,11 @@ import {
 	type Reader,
 	release,
 	setVersion,
-	share
+	share,
+	stateAi
 } from './workshop-share.ts';
 import { fileKey, openTables } from './workshop-tables.ts';
+import type { AiPart, AiStatement } from '../src/lib/core/workshop/workshop-ai.ts';
 import type { ShareChange, ShareResult } from '../src/lib/core/workshop/workshop-share.ts';
 import {
 	answerAt,
@@ -321,7 +324,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			item.players ? JSON.stringify(item.players) : null,
 			JSON.stringify(item.tags),
 			JSON.stringify(item.needs),
-			JSON.stringify(itemFacets(item.kind, item.file))
+			JSON.stringify(itemFacets(item.kind, item.file)),
+			JSON.stringify({ parts: item.ai } satisfies AiStatement)
 		];
 
 		let id = item.id;
@@ -332,9 +336,9 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			do id = newId();
 			while (this.row(id));
 			this.sql.exec(
-				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets,
+				`INSERT INTO item (id, kind, name, about, game, players, tags, needs, facets, ai,
 					author_name, listed, people_only, author, version, published, updated)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 				id,
 				item.kind,
 				...details,
@@ -405,6 +409,13 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const row = this.row(id);
 		if (!row || !managesItem(this.role(row, account))) return undefined;
 		return share(this.sql, id, (other) => this.row(other), change);
+	}
+
+	/** Says whether AI was used, for whoever works on the item; an admin's stays until an admin's. */
+	async stateAi(account: string, id: string, parts: AiPart[], admin = false): Promise<boolean> {
+		const row = this.row(id);
+		if (!row || (!admin && !this.role(row, account))) return false;
+		return stateAi(this.sql, id, parts, admin);
 	}
 
 	/** Someone entered an item's beta code; false when it isn't the one. */
@@ -574,7 +585,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				.map((row) => row.item),
 			teams: teamsOf(this.sql, account).map((team) => team.name),
 			invitations: this.invitations(account),
-			betas: this.betas(account),
+			betas: betasOf(this.sql, account),
 			collaborators: Object.fromEntries(
 				published.flatMap(({ id }) => {
 					const people = peopleAt(this.sql, itemPlace(id), false);
@@ -582,24 +593,6 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				})
 			)
 		};
-	}
-
-	/** The newest beta version waiting on each item `account` works on, by item id. */
-	private betas(account: string): Record<string, number> {
-		return Object.fromEntries(
-			this.sql
-				.exec<{ id: string; version: number }>(
-					`SELECT item.id, MAX(version.version) AS version FROM item
-						JOIN version ON version.item = item.id AND version.version > item.version
-						WHERE item.author = ?1 OR EXISTS (SELECT 1 FROM person
-							WHERE person.account = ?1 AND person.accepted = 1 AND person.role = 'collaborator'
-								AND person.place IN ('item:' || item.id, 'team:' || item.author))
-						GROUP BY item.id`,
-					account
-				)
-				.toArray()
-				.map(({ id, version }) => [id, version])
-		);
 	}
 
 	async written(account: string): Promise<WorkshopWritten> {

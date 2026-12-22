@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { sayNoAi } from './publish-dialog.ts';
 import { signedIn, unique } from './friends.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -108,6 +109,7 @@ test('a game made here publishes with its tests, which follow the account and th
 	await pane(author, name).getByRole('button', { name: 'Publish to the Workshop' }).tap();
 	const publish = author.getByRole('dialog', { name: `Publish ${name}` });
 	await expect(publish.getByTestId('publish-tests')).toContainText('1 of 2 pass');
+	await sayNoAi(publish);
 	await publish.getByLabel("What's new").fill('First version.');
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(author).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
