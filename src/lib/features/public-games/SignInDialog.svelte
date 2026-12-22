@@ -28,6 +28,6 @@
 	p {
 		margin: 0;
 		max-inline-size: 40ch;
-		line-height: 1.45;
+		line-height: calc(1.45 * var(--line-spacing));
 	}
 </style>

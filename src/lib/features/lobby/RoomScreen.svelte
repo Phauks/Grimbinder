@@ -142,7 +142,7 @@
 	{seats}
 	{centre}
 	{turn}
-	turnLabel={t('room.lobby.title')}
+	turnView={{ label: t('room.lobby.title'), icon: 'room' }}
 	{people}
 	{tools}
 	{session}

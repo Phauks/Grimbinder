@@ -1,7 +1,7 @@
 /**
  * The files a room keeps beside its state, served from the room's own paths: its pictures
- * (core/sync/room-images.ts), the Storyteller's art pack (core/sync/room-art.ts) and the
- * game's script file (core/sync/own-files.ts).
+ * (core/sync/room-images.ts), the Storyteller's art and sound packs (core/sync/room-art.ts,
+ * core/sync/room-sound-packs.ts) and the game's script file (core/sync/own-files.ts).
  */
 import { sha256Hex } from '../src/lib/core/codes/hash.ts';
 import type { Script } from '../src/lib/core/data/types.ts';
@@ -13,9 +13,10 @@ import {
 } from '../src/lib/core/sync/own-files.ts';
 import type { ScriptView } from '../src/lib/core/sync/room-protocol.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
+import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
-import { roomArt } from './room-art-store.ts';
+import { roomArt, roomSoundPack } from './room-pack-store.ts';
 import { roomImage } from './room-image-store.ts';
 
 /** The answer for a request to one of the room's files; undefined for any other path. */
@@ -30,6 +31,8 @@ export function roomFile(
 	if (image) return roomImage(storage, request, room, image.hash, touch);
 	const art = parseRoomArtPath(pathname);
 	if (art) return roomArt(storage, request, room, art.hash, touch);
+	const sounds = parseRoomSoundPackPath(pathname);
+	if (sounds) return roomSoundPack(storage, request, room, sounds.hash, touch);
 	const script = parseRoomScriptPath(pathname);
 	if (script) return roomScript(storage, request, room, script.hash);
 	return undefined;

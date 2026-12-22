@@ -397,7 +397,6 @@ export const room = {
 	'room.feedback.accoladeCount': '{accolade} × {count}',
 	'room.feedback.entries': 'From players',
 	// Players' own characters on their phones (Trevor, 2026-10-26)
-	'room.roles.toggle': 'Players can see their character',
 	'room.roles.show': 'Show characters',
 	'room.roles.hideLeft': 'Hide characters, {time} left',
 	'room.roles.noPhoneTitle': 'Players with no phone',
@@ -576,6 +575,7 @@ export const room = {
 	'room.needs.haveOther': 'Version {version} in your Library',
 	'room.needs.missing': 'Not in your Library',
 	'room.needs.offered': 'Offered, yours to pick',
+	'room.needs.plays': 'Plays in this game',
 	'room.needs.addLibrary': 'Add to Library',
 	'room.needs.addSession': 'Add for this Session',
 	'room.needs.added': 'Added to your Library',
@@ -601,6 +601,7 @@ export const room = {
 	'room.own.unchanged': 'Unchanged since the {Host} offered it',
 	'room.own.changed': 'Changed since the {Host} offered it, so it will not load',
 	'room.own.loading': 'Loading the file',
+	'room.own.sounds': 'Sounds',
 	'room.own.inFile': '{count} in the file (PNG, JPEG, WebP)',
 	'room.own.noneInFile': 'None in the file',
 	'room.own.sites': 'Other sites',

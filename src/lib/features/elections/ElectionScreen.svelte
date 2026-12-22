@@ -47,7 +47,7 @@
 	let height = $state(0);
 	const placement = $derived(besidePlacement(width, height, rootRem()));
 	$effect(() => {
-		choice.beside = !!placement;
+		choice.beside = placement;
 	});
 </script>
 
@@ -97,8 +97,8 @@
 			label={t('elections.pane')}
 			subjects={[{ value: 'game', label: t('elections.game'), icon: 'script' }]}
 			views={() => [
-				{ value: 'turn', label: t('elections.turn') },
-				{ value: 'history', label: t('elections.history') }
+				{ value: 'turn', label: t('elections.turn'), icon: 'vote' },
+				{ value: 'history', label: t('elections.history'), icon: 'history' }
 			]}
 			viewsLabel={(s) => s}
 			head={counts}
