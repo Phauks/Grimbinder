@@ -8,6 +8,7 @@ import { linkedDeaths, type LinkedDeaths } from '#lib/core/rules/abilities/linke
 import { explosionOf, type Explosion } from '#lib/core/rules/day/explosion.ts';
 import { remindersRunOutByDawn } from '#lib/core/rules/reminders/reminder-ends.ts';
 import { counterMoves } from '#lib/core/rules/reminders/counters.ts';
+import { opensWithDay, phaseDays, type PlayedPhase } from '#lib/core/rules/game-phase.ts';
 import { tonight as tonightOf } from '#lib/core/rules/night/board-steps.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
 import { doneKey } from '#lib/features/grimoire/night/night-steps.ts';
@@ -293,6 +294,37 @@ export class Grimoire {
 		}
 		if (this.nightDay !== this.game.pastDays.length) return false;
 		return this.beginDay();
+	}
+
+	/**
+	 * Goes to another night or day (Trevor, 2026-12-22). With `cursor`, the board is put back as
+	 * it was then, from the game's history; without, every death and reminder stays as it is.
+	 * The ticks of the nights after it go, and its own too when the board is put back.
+	 */
+	goToPhase(phase: PlayedPhase, cursor?: number): boolean {
+		if (this.open.viewOnly) {
+			toast('Not done', this.open.readOnlyMessage);
+			return false;
+		}
+		const days = phaseDays(phase, opensWithDay(this.game));
+		if (cursor !== undefined) this.open.goTo(cursor);
+		else if (
+			days !== this.game.pastDays.length &&
+			!this.run({ type: 'GoToDay', days, phase: phase.kind })
+		)
+			return false;
+		const last = phase.kind === 'night' && cursor === undefined ? days : days - 1;
+		this.nightDone = this.nightDone.filter((key) => Number.parseInt(key, 10) <= last);
+		this.nightDay = this.game.pastDays.length;
+		// A night put back plays its Dusk again; one gone to with the board kept only starts.
+		if (phase.kind === 'night') {
+			const night = tonightOf(this.game);
+			if (cursor !== undefined) this.toggleNightStep(night, { id: 'dusk' });
+			else if (!this.isNightStepDone(night, { id: 'dusk' }))
+				this.nightDone = [...this.nightDone, doneKey(days, night, { id: 'dusk' })];
+		}
+		nightViews.write(this.game.gameId, { day: this.nightDay, done: [...this.nightDone] });
+		return true;
 	}
 
 	/** Where reminders were dropped, for reminders that stay where they are dropped. */

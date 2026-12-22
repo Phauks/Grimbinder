@@ -126,7 +126,7 @@
 		display: flex;
 		flex-direction: column;
 		font-size: 0.8rem;
-		line-height: 1.35;
+		line-height: calc(1.35 * var(--line-spacing));
 		color: var(--on-surface-muted);
 	}
 	.corner.static {

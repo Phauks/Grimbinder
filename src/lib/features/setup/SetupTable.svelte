@@ -189,7 +189,7 @@
 		font-size: 1.1em;
 	}
 	.printed thead th[scope='row'] {
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.printed tbody tr:last-child td {
 		border-bottom: 0.1em solid var(--print-ink);

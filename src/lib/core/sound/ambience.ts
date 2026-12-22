@@ -8,6 +8,8 @@
  * only once they play.
  */
 
+import { isPackSoundId } from './soundboard.ts';
+
 /** What a recording is of: a night, a day, or weather or a fire that suits either. */
 export type AmbienceKind = 'night' | 'day' | 'weather' | 'fire';
 
@@ -260,9 +262,17 @@ export function ambienceOptions(scene: AmbienceScene): AmbienceMix[] {
 	return order.flatMap((kind) => AMBIENCE_MIXES.filter((mix) => mix.kind === kind));
 }
 
-/** A scene's stored recording, as any build saved it; an unknown one becomes the default. */
+/** Whether an id may be a scene's sound: one of the recordings, or a sound pack's music. */
+export function isAmbienceId(id: unknown): id is string {
+	return typeof id === 'string' && (ambienceMix(id) !== undefined || isPackSoundId(id));
+}
+
+/**
+ * A scene's stored recording, as any build saved it; an unknown one becomes the default. A
+ * pack's music is kept even while its pack isn't on this device.
+ */
 export function parseAmbience(scene: AmbienceScene, raw: unknown): string {
-	return ambienceOptions(scene).some((mix) => mix.id === raw)
+	return isPackSoundId(raw) || ambienceOptions(scene).some((mix) => mix.id === raw)
 		? (raw as string)
 		: DEFAULT_AMBIENCE[scene];
 }

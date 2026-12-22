@@ -128,6 +128,7 @@ export const DAY_DECIDERS: Deciders<
 	| 'RemoveDayEntry'
 	| 'NewDay'
 	| 'Dusk'
+	| 'GoToDay'
 > = {
 	Nominate(game, command, ctx, warn) {
 		const nominator = seatOf(game, command.nominator).seatId;
@@ -597,6 +598,19 @@ export const DAY_DECIDERS: Deciders<
 			);
 		}
 		return command.keepReminders ? [] : endingAt(game, 'dusk', ctx);
+	},
+
+	GoToDay(game, { days, phase }, ctx, warn) {
+		if (!Number.isInteger(days) || days < 0) {
+			refuse('invalid-day', 'the days begun are a whole number, 0 or more');
+		}
+		const now = game.pastDays.length;
+		if (days === now) {
+			warn('no-change', 'that many days have begun');
+			return [];
+		}
+		if (days < now) return [{ type: 'DayReopened', days, phase }];
+		return Array.from({ length: days - now }, () => ({ type: 'DayStarted', at: ctx.now() }));
 	}
 };
 
