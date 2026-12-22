@@ -112,6 +112,8 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 		'Town'
 	);
 	await expect(ann.getByTestId('chat-list-item').filter({ hasText: 'Ben' })).toBeVisible();
+	// Ben is in the chat too before Ann writes: a line goes to who is there then.
+	await expect(ben.getByTestId('chat-list-item').filter({ hasText: 'Ann' })).toBeVisible();
 
 	// An @ offers the people in that chat; picking one puts their name in.
 	const town = await openChat(ann, { id: 'room' });

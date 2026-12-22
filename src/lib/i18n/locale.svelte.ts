@@ -15,7 +15,7 @@ import {
 	type LocaleId
 } from '#lib/i18n/locales.ts';
 import { en } from '#lib/i18n/messages/en.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
@@ -54,7 +54,7 @@ class LocaleStore {
 	current = $state<LocaleId>(SOURCE_LOCALE);
 	#translation = $state.raw<Translation>({});
 	/** The words of the game on screen (`{Host}` and the rest), or Blood on the Clocktower's. */
-	terms = $state.raw(termWords(BOTC));
+	terms = $state.raw(termWords(MAIN_GAME));
 	translate = $derived(createTranslator(this.current, this.#translation, en, this.terms));
 
 	/** Fills every message's game words from this game (`useGameWords`). */
