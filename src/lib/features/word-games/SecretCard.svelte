@@ -1,22 +1,30 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import HoldToSee from '#lib/ui/primitives/HoldToSee.svelte';
 
 	/**
-	 * A player's card in a secret word game: held to see, and drawn in a token's round face so
-	 * seeing it moves nothing. Inside, `strong` is the word or role and `.kind` a small line.
-	 * On a phone passed round the next player's is a new card, so it is never still held.
+	 * A player's secret card: held to see, drawn in a token's round face so seeing it moves
+	 * nothing. On a phone passed round the next player's is a new card, never still held.
 	 */
 	interface Props {
-		label: string;
+		/** Whose card; left out on that player's own device. */
+		name?: string;
+		/** Told the first time it is held. */
+		onseen?: () => void;
+		/** What the card says, inside the token face. */
 		children: Snippet;
 	}
 
-	let { label, children }: Props = $props();
+	let { name, onseen, children }: Props = $props();
 </script>
 
-{#key label}
-	<HoldToSee {label} testid="word-game-card">
+{#key name}
+	<HoldToSee
+		label={name ? t('word-games.holdToSee', { name }) : t('word-games.holdYourCard')}
+		onhold={(on) => on && onseen?.()}
+		testid="word-game-card"
+	>
 		<span class="secret" data-testid="word-game-secret">{@render children()}</span>
 	</HoldToSee>
 {/key}

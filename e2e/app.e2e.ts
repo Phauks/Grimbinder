@@ -213,7 +213,7 @@ test('a game in progress hides the sidebar, so a stray tap cannot leave it', asy
 
 	// Character setup is part of the game too (Trevor, 2026-10-23): no sidebar or menu there.
 	await page.goto(`${new URL(page.url()).pathname}/setup`);
-	await expect(page.getByRole('heading', { name: 'Characters', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Build the bag', level: 1 })).toBeVisible();
 	await expect(page.locator('.app-body.bare')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
 });

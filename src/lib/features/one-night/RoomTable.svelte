@@ -18,6 +18,7 @@
 >
 	import type { Snippet } from 'svelte';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
+	import { roomClock } from '#lib/features/room/room-clock.ts';
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -67,12 +68,7 @@
 	}: Props = $props();
 	const mine = $derived(room.mine);
 	const count = $derived(table.players.length);
-	const clock = $derived(
-		table.clock &&
-			(table.clock.running
-				? { left: table.clock.left, since: room.received }
-				: { left: table.clock.left })
-	);
+	const clock = $derived(table.clock && roomClock(table.clock, room.received));
 
 	/** This phone's own seat, and in the day who has voted. */
 	const marksOf = (seat: number): SeatMark[] => [

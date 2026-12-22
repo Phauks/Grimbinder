@@ -5,12 +5,14 @@ import { characterLookup, type CharacterLookup, type Game } from '#lib/core/mode
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import {
 	believerAmong,
+	bluffSetFor,
 	charactersReallyInPlay,
 	lunaticInPlay,
 	randomBelieverBluffs,
 	randomBluffs,
+	setBluffs,
 	showableBluffSets,
-	toggleDemonBluff
+	toggleBluff
 } from './bluffs.ts';
 
 const data = committedGameData();
@@ -120,13 +122,13 @@ describe('random Demon bluffs', () => {
 	});
 });
 
-describe('toggleDemonBluff', () => {
+describe('toggleBluff', () => {
 	it('adds a character, takes it out again, and stops at three', () => {
-		expect(toggleDemonBluff([], 'soldier')).toEqual(['soldier']);
-		expect(toggleDemonBluff(['soldier', 'monk'], 'soldier')).toEqual(['monk']);
-		expect(toggleDemonBluff(['soldier', 'monk', 'chef'], 'mayor')).toBeUndefined();
+		expect(toggleBluff([], 'soldier')).toEqual(['soldier']);
+		expect(toggleBluff(['soldier', 'monk'], 'soldier')).toEqual(['monk']);
+		expect(toggleBluff(['soldier', 'monk', 'chef'], 'mayor')).toBeUndefined();
 		// Taking one out of a full set still works.
-		expect(toggleDemonBluff(['soldier', 'monk', 'chef'], 'chef')).toEqual(['soldier', 'monk']);
+		expect(toggleBluff(['soldier', 'monk', 'chef'], 'chef')).toEqual(['soldier', 'monk']);
 	});
 });
 
@@ -154,5 +156,39 @@ describe("the Lunatic's bluffs on the Characters screen (https://wiki.bloodonthe
 			() => 0
 		);
 		expect(picked).toEqual(['sailor', 'goon', 'fool']);
+	});
+});
+
+describe('setBluffs', () => {
+	it('fills a set, making any missing before it empty first', () => {
+		const { game: g } = game('tb', ['chef', 'imp']);
+		expect(setBluffs(g, 0, ['monk'])).toEqual([
+			{ type: 'SetBluffs', set: 0, characterIds: ['monk'] }
+		]);
+		expect(setBluffs(g, 1, ['monk'])).toEqual([
+			{ type: 'SetBluffs', set: 0, characterIds: [] },
+			{ type: 'SetBluffs', set: 1, characterIds: ['monk'] }
+		]);
+	});
+});
+
+describe('who a bluff set is for', () => {
+	const { game: g, characters } = game('bmr', ['sailor', 'lunatic', 'zombuul']);
+	const at = (...ids: string[]) => ({
+		script: g.script,
+		inPlay: ids.map((id) => data.byId.get(id)!),
+		players: 7,
+		characters
+	});
+
+	it("is the Demon for the first, and the Lunatic for the second while they're chosen", () => {
+		const inPlay = at('sailor', 'lunatic', 'zombuul');
+		expect(bluffSetFor(0, inPlay)).toMatchObject({ shown: true, character: { id: 'zombuul' } });
+		expect(bluffSetFor(1, inPlay)).toMatchObject({ shown: true, character: { id: 'lunatic' } });
+	});
+
+	it('is nobody named for a set the Storyteller added', () => {
+		expect(bluffSetFor(1, at('sailor', 'zombuul'))).toBeUndefined();
+		expect(bluffSetFor(2, at('sailor', 'lunatic', 'zombuul'))).toBeUndefined();
 	});
 });

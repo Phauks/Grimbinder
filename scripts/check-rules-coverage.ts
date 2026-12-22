@@ -13,7 +13,7 @@
  *
  * Fix a missing file with `npm run scaffold:rules-tests`.
  */
-import { placeholderProblems } from '../src/lib/core/rules/night/night-text.ts';
+import { placeholderProblems } from '../src/lib/core/testing/night-text-check.ts';
 import { readGameData, readItemTestFiles } from './lib/game-data-files.ts';
 import { checkCoverage, gapCounts, ITEM_TESTS_DIR, renderGapList } from './lib/rules-tests.ts';
 

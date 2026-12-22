@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript, toBoard } from './new-game.ts';
+import { openStep } from './bag-steps.ts';
 import { choose } from './night-two.ts';
 import { boardSeat, putReminder } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
@@ -30,6 +31,7 @@ test('Classic Werewolf starts from New game with two Werewolves and the rest Vil
 	await expect(table.locator('tbody tr')).toHaveCount(2);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['5', '2']);
 	await expect(table.locator('thead [data-current]')).toHaveText('7');
+	await openStep(page, 'Characters');
 	// Its three characters are listed to choose from.
 	for (const name of ['Villager', 'Seer', 'Werewolf'])
 		await expect(
@@ -63,6 +65,7 @@ test('Ultimate Werewolf starts from New game with its own roles and one Werewolf
 	const table = page.getByTestId('setup-table');
 	await expect(table.locator('tbody th')).toHaveText(['Villagers', 'Werewolves']);
 	await expect(table.locator('tbody [data-current]')).toHaveText(['6', '1']);
+	await openStep(page, 'Characters');
 	for (const name of ['Bodyguard', 'Witch', 'Lycan', 'Apprentice Seer', 'Wolf Cub', 'Minion'])
 		await expect(
 			page.getByRole('button', { name, exact: true }).and(page.locator('[aria-pressed]'))
