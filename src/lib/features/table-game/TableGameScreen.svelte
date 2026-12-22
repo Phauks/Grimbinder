@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import { whenChanged } from '#lib/ui/when-changed.svelte.ts';
 
 	/** A view a game adds to its Game subject, after its turn (points, a list of places). */
 	export interface TableView {
@@ -49,13 +50,29 @@
 		onseat?: (seat: number) => void;
 		/** The middle of the table; told whether it has a wide table's room. */
 		centre?: Snippet<[wide: boolean]>;
+		/**
+		 * On a phone, in the ring's place while the middle needs all of its width (a drawing drawn
+		 * by finger). A wide table keeps its ring and middle.
+		 */
+		stage?: Snippet;
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
 		testid: string;
 	}
 
-	let { name, status, phase, seats, onseat, centre, turn, views = [], testid }: Props = $props();
+	let {
+		name,
+		status,
+		phase,
+		seats,
+		onseat,
+		centre,
+		stage,
+		turn,
+		views = [],
+		testid
+	}: Props = $props();
 
 	type Subject = 'game' | 'more';
 	// A game's views never change while it is played.
@@ -72,10 +89,10 @@
 		choice.beside = wide;
 	});
 	// A new phase asks something new, so the pane shows it, whatever it was turned to.
-	$effect.pre(() => {
-		void phase;
-		untrack(() => choice.turnTo('turn'));
-	});
+	whenChanged(
+		() => phase,
+		() => choice.turnTo('turn')
+	);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
@@ -158,11 +175,15 @@
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
-					<div class="ring" style:--seats={seats.length}>
-						<SeatRing {seats} {onseat} testid="table-seat">
-							{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
-						</SeatRing>
-					</div>
+					{#if stage && !wide}
+						<div class="stage">{@render stage()}</div>
+					{:else}
+						<div class="ring" style:--seats={seats.length}>
+							<SeatRing {seats} {onseat} testid="table-seat">
+								{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
+							</SeatRing>
+						</div>
+					{/if}
 					{#if !wide}<div class="turn under">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
@@ -214,6 +235,13 @@
 		flex: 1;
 		min-height: max(20rem, calc(var(--seats) * 1.4rem));
 		margin: var(--space-2) var(--space-2) var(--space-6);
+	}
+	.stage {
+		display: grid;
+		flex: 1;
+		align-content: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
 	}
 	/* A short phone: the turn under the ring fits too. */
 	@media (max-height: 40rem) {

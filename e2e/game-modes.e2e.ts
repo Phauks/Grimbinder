@@ -1931,7 +1931,7 @@ test('every game gets the same New game cards, off where the game cannot use the
 	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
 	const hostChoice = page.getByRole('combobox', { name: 'Host' });
 	for (const [game, how] of [
-		['Imposter (Beta)', 'The app runs Imposter on this device, passed round.'],
+		['Imposter (Beta)', 'The app runs Imposter. Players can join on their own devices.'],
 		['Avalon (Beta)', 'The app runs Avalon. Players can join on their own devices.']
 	] as const) {
 		await chooseGame(page, game);

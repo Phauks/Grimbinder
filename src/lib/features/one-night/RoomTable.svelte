@@ -18,6 +18,7 @@
 >
 	import type { Snippet } from 'svelte';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
+	import { roomClock } from '#lib/features/room/room-clock.ts';
 	import WordGameScreen from '#lib/features/word-games/WordGameScreen.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -48,12 +49,7 @@
 	let { room, table, testid, turn, end, other }: Props = $props();
 	const mine = $derived(room.mine);
 	const count = $derived(table.players.length);
-	const clock = $derived(
-		table.clock &&
-			(table.clock.running
-				? { left: table.clock.left, since: room.received }
-				: { left: table.clock.left })
-	);
+	const clock = $derived(table.clock && roomClock(table.clock, room.received));
 </script>
 
 <WordGameScreen {testid} phase={table.phase} pills={phasePills(table.phase)}>

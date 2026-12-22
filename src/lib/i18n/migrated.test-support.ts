@@ -20,6 +20,8 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/secret-hitler/',
 	'src/routes/avalon/',
 	'src/routes/fake-artist/',
+	'src/routes/heads-up/',
+	'src/routes/sounds-fishy/',
 	'src/lib/features/modes/',
 	'src/lib/features/about/',
 	'src/lib/features/settings/',

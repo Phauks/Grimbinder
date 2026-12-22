@@ -198,6 +198,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/fake-artist' }
 			},
 			{
+				id: 'heads-up',
+				icon: 'players',
+				title: 'showcase.headsUp',
+				line: 'showcase.headsUpLine',
+				target: { page: '/heads-up' }
+			},
+			{
+				id: 'sounds-fishy',
+				icon: 'players',
+				title: 'showcase.soundsFishy',
+				line: 'showcase.soundsFishyLine',
+				target: { page: '/sounds-fishy' }
+			},
+			{
 				id: 'one-night',
 				icon: 'players',
 				title: 'showcase.oneNight',
