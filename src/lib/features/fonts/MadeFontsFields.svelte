@@ -126,6 +126,10 @@
 		gap: var(--space-3);
 		min-width: 0;
 	}
+	/* The name is what the preview is for, so on a phone a homebrew tag never cuts it short. */
+	.words :global([data-testid='custom-tag']) {
+		display: none;
+	}
 	.title {
 		margin: 0;
 		font-family: var(--font-heading);
