@@ -391,9 +391,13 @@ describe("a group's channels", () => {
 		const cat = await newPerson();
 		expect((await act(cat, 'open', { chat: games })).status).toBe(404);
 		expect((await act(ben, 'open', { chat: `${chat}.99` })).status).toBe(404);
+		await done(ben, 'mute', { chat: games, on: true });
 		await done(ben, 'leave', { chat });
 		expect((await act(ben, 'open', { chat: games })).status).toBe(404);
 		expect((await list(ben))[0].channels).toBeUndefined();
+		// What they muted was forgotten.
+		await done(ben, 'answer', { chat, join: true });
+		expect((await list(ben))[0].channels![1].muted).toBeUndefined();
 		await done(ann, 'switch', { chat, off: true });
 		expect((await act(ann, 'send', { chat: games, text: 'Hi' })).status).toBe(409);
 	});
@@ -426,10 +430,11 @@ describe("a group's channels", () => {
 	it('are in what an account downloads, and go with it', async () => {
 		const { ann, ben, games } = await withChannel();
 		await say(ben, games, 'From Ben');
+		await done(ben, 'mute', { chat: games, on: true });
 		const file = await (await ben.get('/api/account/export')).text();
 		expect(file).toContain('From Ben');
 		expect(JSON.parse(file)).toMatchObject({
-			messages: [{ messages: [{ text: 'From Ben', channel: 'games' }] }]
+			messages: [{ muted: ['games'], messages: [{ text: 'From Ben', channel: 'games' }] }]
 		});
 		await testEnv.DATA!.forgetMessages(ben.id);
 		expect(await texts(ann, games)).toEqual([]);

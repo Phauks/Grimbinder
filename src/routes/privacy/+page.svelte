@@ -481,13 +481,15 @@
 			then on; someone who joins a group's chat also sees its earlier messages. A group's chat can
 			have several channels: saying yes to the chat covers all of them, and any added later, and
 			leaving it leaves them all. A group's owner can delete any message in its chat, add, rename
-			and delete channels, and turn the chat off. Deleting a channel deletes its messages. You can
-			block whoever wrote a message, and then you don't see what they write.
+			and delete channels, and turn the chat off. Deleting a channel deletes its messages the same
+			way as deleting your own, and a message someone reported stays with the report. You can block
+			whoever wrote a message, and then you don't see what they write.
 		</p>
 		<p>
 			The app gives its admins no way to open a chat. They read a message only when someone reports
-			it, and can delete that message. They can do the same with a channel's name. Messages are
-			encrypted on their way to and from our server and in its storage, but not end to end.
+			it, and can delete that message. If someone reports a channel's name, an admin can read that
+			name and remove it. Messages are encrypted on their way to and from our server and in its
+			storage, but not end to end.
 		</p>
 		<p>
 			"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote. Deleting
@@ -525,7 +527,7 @@
 			<li>
 				When you report a chat message, its words and who sent it, and the room's code, only if you
 				leave them in. A report of a message between accounts always goes with that message's words,
-				so an admin can check it and delete it.
+				and one of a channel's name with that name, so an admin can check it and delete it.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses

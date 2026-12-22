@@ -671,7 +671,11 @@ export async function exportMessages(env: MessagesEnv, me: string): Promise<obje
 					? { kind: chat.kind, name: chat.name, people: chat.people.map((p) => p.username) }
 					: { left: true }),
 				...(chat?.channels?.some((channel) => channel.muted)
-					? { muted: chat.channels.filter((channel) => channel.muted).map(({ name }) => name) }
+					? {
+							muted: chat.channels
+								.filter((channel) => channel.muted)
+								.map(({ name }) => name || 'general')
+						}
 					: {}),
 				messages: sent.lines.map(({ text, at, channel, history }) => ({
 					text,

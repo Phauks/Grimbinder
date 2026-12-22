@@ -153,9 +153,11 @@ export class AccountChatRoom extends DurableObject {
 		);
 	}
 
-	/** Someone leaves, or says no. What they wrote stays. */
+	/** Someone leaves, or says no. What they wrote stays; which channels they muted goes. */
 	async leave(id: string): Promise<void> {
-		this.sql.exec('DELETE FROM member WHERE id = ?', id);
+		for (const table of ['member', 'mute']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+		}
 	}
 
 	async info(): Promise<ChatInfo | undefined> {
