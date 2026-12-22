@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SYNC_CHANGES, type ProfileDoc } from '../account-protocol.ts';
 import {
+	asSent,
 	collapse,
 	nextBatch,
+	onOwnEarlierSave,
 	onOwnSaves,
 	ownSave,
 	resolveConflict,
@@ -45,6 +47,34 @@ describe('changes made while the last one was being saved', () => {
 		expect(onOwnSaves(1, own)).toBe(1);
 		expect(onOwnSaves(5, own)).toBe(5);
 		expect(onOwnSaves(1, undefined)).toBe(1);
+	});
+});
+
+// The account saved a change, but the page was left or the connection dropped before its answer
+// came. The next change then meets this device's own save, not another device's.
+describe('a save whose answer never came', () => {
+	const sent = asSent(entry({ body: { name: 'one', size: 1 } }));
+	const next = collapse(sent, entry({ body: { name: 'two' }, queuedAt: 20, changedAt: 20 }));
+	const saved = doc({ body: { size: 1, name: 'one' } });
+
+	it('has the next change go on top of it', () => {
+		expect(onOwnEarlierSave(asSent(next), saved)).toEqual({
+			keep: saved,
+			requeue: { kind: 'script', id: 'a', baseRev: 3, body: { name: 'two' } }
+		});
+		const gone = collapse(sent, entry({ body: undefined, deleted: true, changedAt: 20 }));
+		expect(onOwnEarlierSave(asSent(gone), saved)).toEqual({
+			keep: saved,
+			requeue: { kind: 'script', id: 'a', baseRev: 3, deleted: true }
+		});
+	});
+	it('needs nothing more when nothing changed since', () => {
+		expect(onOwnEarlierSave(asSent(sent), saved)).toEqual({ keep: saved });
+	});
+	it('is told from another device’s save', () => {
+		expect(onOwnEarlierSave(asSent(next), doc())).toBeUndefined();
+		expect(onOwnEarlierSave(entry(), saved)).toBeUndefined();
+		expect(onOwnEarlierSave(asSent(next), doc({ deleted: true, body: undefined }))).toBeUndefined();
 	});
 });
 

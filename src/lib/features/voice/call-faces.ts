@@ -68,6 +68,13 @@ export function everyoneElse(
 		.sort(storytellerThenName);
 }
 
+/** The room's names without the Storyteller's, for a room that has none (a party game, the Room). */
+export function withoutStoryteller(
+	names: Readonly<Record<string, string>>
+): Record<string, string> {
+	return Object.fromEntries(Object.entries(names).filter(([id]) => id !== STORYTELLER));
+}
+
 function storytellerThenName(a: { id: string; name: string }, b: { id: string; name: string }) {
 	return (
 		Number(b.id === STORYTELLER) - Number(a.id === STORYTELLER) || a.name.localeCompare(b.name)

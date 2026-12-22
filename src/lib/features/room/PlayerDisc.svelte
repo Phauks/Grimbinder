@@ -18,7 +18,8 @@
 		/** 1-based seat number, or none for a phone with no seat. */
 		seat?: number;
 		name: PlayerName;
-		phone: Phone;
+		/** None where this device can't know, as on another player's: their avatar, with no claim. */
+		phone?: Phone;
 		avatar?: AvatarId;
 		picture?: string;
 	}
@@ -36,8 +37,8 @@
 	data-testid="room-player-phone"
 	data-phone={phone}
 	role="img"
-	aria-label={t('room.players.phone', { state: t(PHONE_TEXT[phone]) })}
-	title={t(PHONE_TEXT[phone])}
+	aria-label={phone ? t('room.players.phone', { state: t(PHONE_TEXT[phone]) }) : name}
+	title={phone && t(PHONE_TEXT[phone])}
 >
 	{#if phone === 'none'}<span class="ring"></span>{:else}<span class="face"
 			><AvatarFace {avatar} {name} {picture} /></span

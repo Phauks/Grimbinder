@@ -143,6 +143,19 @@ test('each player plays on their own phone: the room deals and runs a government
 	// The call goes on in the game: your microphone and camera are one place, the bottom bar on a
 	// phone and the top bar beside the pane, and the opener's switches in its Faces panel.
 	const phoneBar = testInfo.project.name === 'phone' ? 1 : 0;
+	// The people in the room are beside the game, with nothing for the game to pass.
+	for (const device of [page, other]) {
+		await device
+			.getByRole('tab', { name: /^Players/ })
+			.first()
+			.tap();
+		await expect(device.getByTestId('table-person').first()).toBeVisible();
+		// Back to the table: a phone's own tab, or the pane's Turn beside a wide one.
+		await device
+			.getByRole('tab', { name: /^(Table|Turn)$/ })
+			.first()
+			.tap();
+	}
 	await expect(other.getByTestId('call-mic')).toBeVisible();
 	await expect(other.getByRole('toolbar', { name: 'Game' }).getByTestId('call-mic')).toHaveCount(
 		1 - phoneBar
