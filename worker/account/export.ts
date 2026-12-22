@@ -31,10 +31,11 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	// When friends were last on is theirs, and changes by the hour.
 	const { presence, ...ownFriends } = friends;
 	void presence;
-	const [groups, scheduledGames, published, reports] = await Promise.all([
+	const [groups, scheduledGames, published, written, reports] = await Promise.all([
 		accountGroups(env, userId),
 		accountSchedule(env, userId),
 		workshop(env)?.mine(userId),
+		workshop(env)?.written(userId),
 		sentReports(env, userId)
 	]);
 	return {
@@ -49,7 +50,10 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		},
 		groups,
 		scheduledGames,
-		workshop: published ?? { published: [], favourites: [] },
+		workshop: {
+			...(published ?? { published: [], favourites: [] }),
+			...(written ?? { reviews: [], issues: [] })
+		},
 		reports
 	};
 }

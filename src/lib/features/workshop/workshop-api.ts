@@ -1,6 +1,6 @@
 /**
  * The app's side of the Workshop (src/lib/core/workshop/workshop.ts): reading items, which
- * needs no account, and favourites, taking an item down and hiding it, which do.
+ * needs no account, and favourites, reviews, issues, taking an item down and hiding it, which do.
  */
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import {
@@ -12,6 +12,15 @@ import {
 	type WorkshopPage,
 	workshopChecksum
 } from '#lib/core/workshop/workshop.ts';
+import {
+	issuePath,
+	type WorkshopIssueRequest,
+	type WorkshopIssueThread
+} from '#lib/core/workshop/workshop-issues.ts';
+import type {
+	WorkshopReviewRequest,
+	WorkshopReviews
+} from '#lib/core/workshop/workshop-reviews.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
@@ -60,6 +69,39 @@ export function setFavourite(
 	on: boolean
 ): Promise<{ favourite: boolean; favourites: number }> {
 	return call(itemPath(id, 'favourite'), 'POST', { on });
+}
+
+/** Posts the account's review of an item, or changes the one it has; the item's reviews after it. */
+export function postReview(id: string, review: WorkshopReviewRequest): Promise<WorkshopReviews> {
+	return call(itemPath(id, 'review'), 'POST', { ...review });
+}
+
+/** Deletes a review: its writer's own, or any for an admin. */
+export function removeReview(id: string, review: string): Promise<WorkshopReviews> {
+	return call(itemPath(id, 'remove-review'), 'POST', { review });
+}
+
+/** One issue opened, with its replies. */
+export function fetchIssue(id: string, n: number): Promise<WorkshopIssueThread> {
+	return call(issuePath(id, n));
+}
+
+export function openIssue(id: string, issue: WorkshopIssueRequest): Promise<WorkshopIssueThread> {
+	return call(issuePath(id), 'POST', { ...issue });
+}
+
+export function replyToIssue(id: string, n: number, text: string): Promise<WorkshopIssueThread> {
+	return call(issuePath(id, n, 'reply'), 'POST', { text });
+}
+
+/** Closes an issue or opens it again: the item's author, whoever opened it, or an admin. */
+export function setIssueOpen(id: string, n: number, open: boolean): Promise<WorkshopIssueThread> {
+	return call(issuePath(id, n, 'state'), 'POST', { open });
+}
+
+/** Deletes an issue, or one of its replies: its writer's own, or any for an admin. */
+export async function removeFromIssue(id: string, n: number, reply?: string): Promise<void> {
+	await call(issuePath(id, n, 'remove'), 'POST', reply === undefined ? {} : { reply });
 }
 
 /** Takes an item down for good: its author, or an admin. */
