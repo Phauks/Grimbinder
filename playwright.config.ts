@@ -42,6 +42,7 @@ const RULE_CHECK_FILES = [
 /** Files that only check what is stored, synced or sent between devices, run on the phone alone. */
 const DATA_CHECK_FILES = [
 	'account-keys.e2e.ts',
+	'payments.e2e.ts',
 	'library-sync.e2e.ts',
 	'role-privacy.e2e.ts',
 	'script-rating.e2e.ts',
@@ -128,9 +129,10 @@ export default defineConfig({
 		// refuse CI machines; tests that need their answers fake them with page.route.
 		// ADMIN_EMAILS: admins from the start, as Trevor is in Cloudflare (e2e/reports.e2e.ts).
 		// ADMINS_TRUST_PREVIEW_SIGN_IN: admin accounts count although local sign-in shows its code.
+		// PAYMENT_PROVIDER: the pretend one, which takes no money (worker/payments/adapters/practice.ts).
 		// quiet-server-log: leaves out workerd's report of each browser that hung up mid-reply.
 		// Both configs: the app's DATA binding needs the shared data Worker running beside it.
-		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,phone-admin-6@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com,tablet-admin-6@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on 2>&1 | node scripts/quiet-server-log.ts --run`,
+		command: `npm run build && npx wrangler dev -c wrangler.jsonc -c wrangler.data.jsonc --port ${PORT} --ip 127.0.0.1 --var SHARE_LIMITS:off --var OTHER_SITES:off --var ADMIN_EMAILS:phone-admin-1@example.com,phone-admin-2@example.com,phone-admin-3@example.com,phone-admin-4@example.com,phone-admin-5@example.com,phone-admin-6@example.com,tablet-admin-1@example.com,tablet-admin-2@example.com,tablet-admin-3@example.com,tablet-admin-4@example.com,tablet-admin-5@example.com,tablet-admin-6@example.com --var ADMINS_TRUST_PREVIEW_SIGN_IN:on --var PAYMENT_PROVIDER:practice-test 2>&1 | node scripts/quiet-server-log.ts --run`,
 		url: `http://localhost:${PORT}/api/health`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 180_000

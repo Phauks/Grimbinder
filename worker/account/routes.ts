@@ -69,6 +69,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
+import { endSubscriptions, type PaymentEnv } from '../payments/providers.ts';
 import { workshop } from '../workshop.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import {
@@ -86,10 +87,14 @@ import {
 export type Env = AccountEnv &
 	EmailEnv &
 	AdminsEnv &
+	PaymentEnv &
 	FriendsEnv & { AUTH_STARTS?: RateLimit; AUTH_PASSWORDS?: RateLimit };
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
 const WRONG_PASSWORD = 'That email and password do not match. Check them, or sign in with a code.';
+/** Why an account with a paid subscription wasn't deleted. */
+export const SUBSCRIPTION_KEPT =
+	'Your subscription could not be cancelled, so your account is still here. Try again in a minute.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
@@ -653,7 +658,9 @@ async function setUsername(
  * Deletes an account and everything stored for it, and frees its email and username: from
  * Account settings, or by an admin (plan S27).
  */
-export async function deleteAccount(env: Env, userId: string): Promise<void> {
+/** False, with nothing deleted, when a paid subscription couldn't be ended first. */
+export async function deleteAccount(env: Env, url: URL, userId: string): Promise<boolean> {
+	if (!(await endSubscriptions(env, url, userStub(env, userId)))) return false;
 	// Everyone this account was friends with, asked or blocked forgets it first.
 	await forgetFriends(env, userId);
 	// It leaves every scheduled game, and the games it posted are cancelled.
@@ -667,6 +674,7 @@ export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	if (username) {
 		await nameStub(env, usernameKey(username)).release(userId);
 	}
+	return true;
 }
 
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */
@@ -757,7 +765,7 @@ export async function handleAccount(
 		});
 	}
 	if (path === '/api/account' && method === 'DELETE') {
-		await deleteAccount(env, auth.userId);
+		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
 		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
 	}
 

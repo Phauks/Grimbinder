@@ -29,9 +29,11 @@ import {
 	type KeyScope
 } from '../../../src/lib/features/account/account-keys.ts';
 import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
+import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
+import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
 
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
@@ -87,6 +89,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	private createTables(): void {
+		this.sql.exec(SUBSCRIPTION_TABLE);
 		this.sql.exec(`
 			CREATE TABLE IF NOT EXISTS profile (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -709,6 +712,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
+		subscriptions: KeptSubscription[];
 		docs: ProfileDoc[];
 	}> {
 		return {
@@ -719,6 +723,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				void current;
 				return stored;
 			}),
+			subscriptions: await this.subscriptions(),
 			docs: this.sql
 				.exec<DocRow>(
 					'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE deleted = 0 ORDER BY kind, updated_at DESC'
@@ -728,7 +733,17 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		};
 	}
 
-	/** Deletes the user and everything stored for them. Returns the email and name to release. */
+	/** The account's paid subscriptions (core/payments/subscriptions.ts `SubscriptionStore`). */
+	async subscriptions(): Promise<KeptSubscription[]> {
+		return readSubscriptions(this.sql);
+	}
+
+	async keepSubscription(subscription: KeptSubscription, askedAt: number): Promise<boolean> {
+		if (!this.user()) return false;
+		writeSubscription(this.sql, subscription, askedAt);
+		return true;
+	}
+
 	/**
 	 * Players' feedback on a game this account told (Trevor, 2026-11-16: "Server should save
 	 * because it can tie to an account or accounts"). The room adds what arrived to the account's
@@ -751,6 +766,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
 	}
 
+	/** Deletes the user and everything stored for them. Returns the email and name to release. */
 	async deleteAccount(): Promise<{ email?: string; username?: string }> {
 		const user = this.user();
 		if (user) await this.directory()?.remove(user.id);

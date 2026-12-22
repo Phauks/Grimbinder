@@ -10,7 +10,7 @@ import {
 	type AdminAccountResponse
 } from '../src/lib/features/account/admin-accounts-protocol.ts';
 import { directoryStub, nameStub, userStub } from './account/objects.ts';
-import { deleteAccount, getUser, type Env } from './account/routes.ts';
+import { deleteAccount, getUser, SUBSCRIPTION_KEPT, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
 
 /**
@@ -84,7 +84,7 @@ export async function handleAdminAccounts(
 	const user = userStub(env, target.id);
 	if (!(await user.profile())) return text('Not found', 404);
 	if (!target.action && request.method === 'DELETE') {
-		await deleteAccount(env, target.id);
+		if (!(await deleteAccount(env, url, target.id))) return text(SUBSCRIPTION_KEPT, 502);
 		return new Response(null, { status: 204, headers: noStore });
 	}
 	if (target.action === 'sign-out' && request.method === 'POST') {
