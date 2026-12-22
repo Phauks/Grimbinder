@@ -47,8 +47,15 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
 	await befriend(ann, bob);
 
-	await newChat(ann.page, [bob.username]);
+	// From the friend's row; the profile's button opens the same chat.
+	await ann.page.goto('/friends');
+	const message = { name: `Message ${bob.username}` };
+	await ann.page.getByTestId('friend-list').getByRole('button', message).tap();
+	await expect(ann.page).toHaveURL(/\/messages$/);
 	await write(ann.page, bob.username, 'Good game last night!');
+	await ann.page.goto(`/u/${bob.username}`);
+	await ann.page.getByRole('button', message).tap();
+	await expect(lines(ann.page)).toContainText('Good game last night!');
 
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');

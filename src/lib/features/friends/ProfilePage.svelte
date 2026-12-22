@@ -5,6 +5,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -67,6 +68,10 @@
 				(other) => other.username?.toLowerCase() === key
 			)
 	);
+	/** Only friends can write to each other. */
+	const friend = $derived(
+		friends.data?.friends.find((other) => other.username?.toLowerCase() === key)
+	);
 </script>
 
 {#snippet scriptLabel(script: PublishedScript)}{script.name}{/snippet}
@@ -117,6 +122,7 @@
 				disabled={!profile || own || known !== false}
 				onclick={() => (adding = true)}
 			/>
+			<MessageButton to={friend?.id} name={profile?.username ?? username} />
 		{/if}
 	{/snippet}
 	<ErrorBoundary area="friends">
