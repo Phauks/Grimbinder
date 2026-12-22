@@ -1,8 +1,20 @@
-import { B, NUM, obj, oneOf, opt, optObj, TOKEN, typeOf, typesOf } from '../field-spec.ts';
+import {
+	B,
+	CHARACTERS,
+	NUM,
+	obj,
+	oneOf,
+	opt,
+	optObj,
+	TOKEN,
+	typeOf,
+	typesOf
+} from '../field-spec.ts';
 import {
 	ALIGNMENTS,
 	CHARACTER_TYPES,
 	type Alignment,
+	type CharacterId,
 	type CharacterType,
 	type ReminderLabel
 } from '../types.ts';
@@ -154,6 +166,10 @@ export interface Learns {
 	alive?: true;
 	/** For a block: who matches. */
 	types?: readonly CharacterType[];
+	/** For a block: never a player who is one of these characters (the Medium's plain Villagers). */
+	notCharacters?: readonly CharacterId[];
+	/** For `any-of`: a living neighbour of a chosen player counts too (the Psychic Detective). */
+	neighbours?: true;
 	alignment?: Alignment;
 	reminders?: { target?: ReminderLabel; other?: ReminderLabel; each?: ReminderLabel };
 }
@@ -181,7 +197,9 @@ export const learns = partWords(
 			to: opt(typesOf(CHARACTER_TYPES)),
 			atLeast: opt(B),
 			killer: opt(B),
-			differsFromToken: opt(TOKEN)
+			differsFromToken: opt(TOKEN),
+			notCharacters: opt(CHARACTERS),
+			neighbours: opt(B)
 		}),
 		(value, path, issues): Learns | undefined => {
 			const before = issues.list.length;
@@ -209,6 +227,11 @@ export const learns = partWords(
 			if (value.self) out.self = true;
 			if (value.alive) out.alive = true;
 			if (types) out.types = types;
+			if (value.notCharacters) out.notCharacters = value.notCharacters;
+			if (value.neighbours) {
+				if (block !== 'any-of') issues.add(`${path}.neighbours`, 'only `any-of` takes it');
+				else out.neighbours = true;
+			}
 			if (alignment) out.alignment = alignment;
 			if (to) {
 				if (block !== 'distance') issues.add(`${path}.to`, 'only `distance` takes it');
@@ -274,6 +297,12 @@ export const learns = partWords(
 		},
 		types: {
 			label: 'Matching types'
+		},
+		notCharacters: {
+			label: 'Never these characters'
+		},
+		neighbours: {
+			label: 'Or a living neighbour of theirs'
 		},
 		alignment: {
 			label: 'Matching alignment'

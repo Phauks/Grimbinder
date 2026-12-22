@@ -58,7 +58,8 @@ const FORMAT_HASH: Record<number, string> = {
 	36: '64523393d0e5c69a',
 	37: '64523393d0e5c69a',
 	38: '64523393d0e5c69a',
-	39: '90b8beec18878064'
+	39: '64523393d0e5c69a',
+	40: '90b8beec18878064'
 };
 
 function formatHash(): string {
