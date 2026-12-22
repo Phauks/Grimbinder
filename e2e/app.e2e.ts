@@ -353,3 +353,22 @@ test("every screen's backdrop fades into the phone's bars", async ({ page }) => 
 	expect(image).toContain(await surface());
 	expect(image).toMatch(/radial-gradient/);
 });
+
+test('only the fonts in use are fetched', { tag: '@data-check' }, async ({ page }) => {
+	await page.goto('/');
+	const dialog = await openSettingsDialog(page);
+	await dialog
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Text', exact: true })
+		.tap();
+	await dialog.getByRole('combobox', { name: 'Ability and rules text' }).tap();
+	await page.getByRole('option', { name: /^Lexend/ }).tap();
+	await expect(page.getByRole('listbox')).toBeHidden();
+
+	// Settings itself fetches every font, to draw its lists. After a reload only the chosen ones
+	// are there. The app built as one file has them all, so this belongs to the deployed build.
+	await page.reload();
+	const families = () => page.evaluate(() => [...document.fonts].map((face) => face.family).join());
+	await expect.poll(families).toContain('Lexend');
+	expect(await families()).not.toContain('IM Fell');
+});
