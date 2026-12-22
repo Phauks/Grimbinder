@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { DEFAULT_PREFERENCES } from '#lib/ui/preferences.ts';
+	import { STYLE_PARTS, THEME_STYLES, type StylePart } from '#lib/core/themes/styles.ts';
+	import { DEFAULT_PREFERENCES, resolveStyles } from '#lib/ui/preferences.ts';
 	import SettingCollapsible from '#lib/ui/settings/SettingCollapsible.svelte';
 	import SettingChoice from '#lib/ui/settings/SettingChoice.svelte';
 	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
@@ -37,6 +38,19 @@
 	const name = (token: ColorToken) => t(`settings.color.${token.slice(2)}` as PlainMessageKey);
 
 	let saving = $state(false);
+	/** Something here is the person's own, so there is a theme to save. */
+	const changed = $derived(
+		Object.keys(colors).length > 0 || Object.keys(preferences.current.styles).length > 0
+	);
+
+	/** Picks a style; the theme's own is no change to it. */
+	function setStyle(part: StylePart, value: string) {
+		const next = { ...preferences.current.styles, [part]: value };
+		if (value === resolveStyles({ ...preferences.current, styles: {} }, theme)[part]) {
+			delete next[part];
+		}
+		preferences.update({ styles: next });
+	}
 
 	function setColor(token: ColorToken, value: string | undefined) {
 		const next = { ...colors };
@@ -79,20 +93,24 @@
 		</span>
 	{/snippet}
 </SettingChoice>
-<!-- The colours changed below, kept as a theme in the Library, from where it can be shared
+<!-- What is changed below, kept as a theme in the Library, from where it can be shared
      (Trevor, 2026-12-22). In place but disabled until one is changed. -->
 <SettingRow label={t('themes.yours')}>
 	{#snippet control()}
-		<Button
-			icon="appearance"
-			disabled={Object.keys(colors).length === 0}
-			onclick={() => (saving = true)}
-		>
+		<Button icon="appearance" disabled={!changed} onclick={() => (saving = true)}>
 			{t('themes.save')}
 		</Button>
 	{/snippet}
 </SettingRow>
 <SaveThemeDialog bind:open={saving} />
+{#if flat}
+	<SettingHeading title={t('themes.styles')} />
+	{@render styles()}
+{:else}
+	<SettingCollapsible title={t('themes.styles')} storageKey="settings-styles">
+		{@render styles()}
+	</SettingCollapsible>
+{/if}
 <AnimationsSetting />
 {#each groups as [group, tokens] (group)}
 	{#if flat}
@@ -108,6 +126,23 @@
 		</SettingCollapsible>
 	{/if}
 {/each}
+
+<!-- Buttons, tabs and headings, each in a style of its own (Trevor, 2026-12-22, picked "A"). -->
+{#snippet styles()}
+	{#each STYLE_PARTS as part (part)}
+		<SettingChoice
+			label={t(`themes.styles.${part}`)}
+			layout="joined"
+			value={preferences.styles[part] as string}
+			defaultValue={resolveStyles({ ...preferences.current, styles: {} }, theme)[part] as string}
+			options={THEME_STYLES[part].map((style) => ({
+				value: style as string,
+				label: t(`themes.style.${style}`)
+			}))}
+			onChange={(style) => setStyle(part, style)}
+		/>
+	{/each}
+{/snippet}
 
 {#snippet colour(token: ColorToken)}
 	<SettingColor

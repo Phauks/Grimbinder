@@ -1,11 +1,13 @@
 import type { ThemeFile } from '#lib/core/themes/theme-file.ts';
 import {
+	styleTokens,
 	THEME_COLORS,
 	themeScheme,
 	themeTokens,
 	type ThemeColorName,
 	type ThemeColors
 } from '#lib/core/themes/theme-colors.ts';
+import { knownStyles } from '#lib/core/themes/styles.ts';
 import { parseHex } from '#lib/core/themes/contrast.ts';
 import { FONT_ROLES, isFontFor } from '#lib/ui/fonts/catalogue.ts';
 import { isIconSetId } from '#lib/ui/icons/catalogue.ts';
@@ -39,17 +41,17 @@ export function themeOfFile(file: ThemeFile): Theme {
 			'--surface-texture':
 				'radial-gradient(circle at 50% 25%, var(--surface-glow), var(--surface) 75%)'
 		},
-		components:
-			scheme === 'light'
-				? {
-						'--vignette-rgb': dimmed(colors.background),
-						// Over a background picture, which is dark: Grimoire's light ink.
-						'--picture-heading': grimoire.palette['--palette-gold-400'],
-						'--picture-ink': grimoire.palette['--palette-parchment-200'],
-						'--picture-ink-muted': grimoire.palette['--palette-parchment-400'],
-						'--picture-halo': grimoire.palette['--palette-leather-950']
-					}
-				: {},
+		components: {
+			...styleTokens(colors),
+			...(scheme === 'light' && {
+				'--vignette-rgb': dimmed(colors.background),
+				// Over a background picture, which is dark: Grimoire's light ink.
+				'--picture-heading': grimoire.palette['--palette-gold-400'],
+				'--picture-ink': grimoire.palette['--palette-parchment-200'],
+				'--picture-ink-muted': grimoire.palette['--palette-parchment-400'],
+				'--picture-halo': grimoire.palette['--palette-leather-950']
+			})
+		},
 		fonts: {
 			...grimoire.fonts,
 			...Object.fromEntries(
@@ -57,7 +59,8 @@ export function themeOfFile(file: ThemeFile): Theme {
 			)
 		},
 		icons: grimoire.icons,
-		iconSet: isIconSetId(icons) ? icons : grimoire.iconSet
+		iconSet: isIconSetId(icons) ? icons : grimoire.iconSet,
+		styles: knownStyles(file)
 	};
 }
 

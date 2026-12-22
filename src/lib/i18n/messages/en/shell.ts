@@ -65,6 +65,7 @@ export const shell = {
 	'shell.terms': 'Terms',
 	'shell.security': 'Security and rules',
 	'shell.navFeatures': 'Features',
+	'shell.faq': 'FAQ',
 	'shell.about': 'About',
 	'shell.credits': 'Credits',
 	'shell.support': 'Support',
