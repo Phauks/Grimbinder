@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { holding } from './holding.ts';
 
 	/**
 	 * Something secret shown only while a finger, mouse button or Space is held on it, so a
@@ -57,12 +58,7 @@
 		held = on;
 		onhold?.(on);
 	}
-	function onVisibility() {
-		if (document.visibilityState !== 'visible') hold(false);
-	}
 </script>
-
-<svelte:document onvisibilitychange={onVisibility} />
 
 <!-- Held down to show; let go (or lose the pointer) to hide again. -->
 <button
@@ -72,21 +68,7 @@
 	aria-pressed={held}
 	aria-label={label}
 	data-preloaded={preloaded ? '' : undefined}
-	onpointerdown={(e) => {
-		e.currentTarget.setPointerCapture?.(e.pointerId);
-		hold(true);
-	}}
-	onpointerup={() => hold(false)}
-	onpointercancel={() => hold(false)}
-	onlostpointercapture={() => hold(false)}
-	onkeydown={(e) => {
-		if (e.key === ' ' && !e.repeat) {
-			e.preventDefault();
-			hold(true);
-		}
-	}}
-	onkeyup={(e) => e.key === ' ' && hold(false)}
-	onblur={() => hold(false)}
+	{@attach holding(hold)}
 >
 	<!-- With images to show, the secret stays mounted under the face, unseen and out of the
 	     accessibility tree, so they are already loaded and drawn the moment it is held (a newly
@@ -111,7 +93,6 @@
 		border-radius: 50%;
 		background: none;
 		color: inherit;
-		touch-action: none;
 		user-select: none;
 		-webkit-touch-callout: none;
 		-webkit-user-select: none;
