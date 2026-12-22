@@ -9,7 +9,7 @@
  * Election games are data (core/elections), so their names and teams come from their files; only
  * their screens are named here.
  */
-import type { TeamTone } from '#lib/core/data/character-type.ts';
+import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules } from '#lib/core/elections/rules.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
@@ -85,7 +85,12 @@ function election(id: string, screen: () => string): TableGame {
 			return rules()?.name ?? id;
 		},
 		get teams() {
-			return (rules()?.teams ?? []).map(({ id, name, side }) => ({ id, name, side }));
+			const game = rules();
+			return (game?.alignments ?? []).map(({ id, name }) => ({
+				id,
+				name,
+				side: teamTone(id, game!)
+			}));
 		},
 		rounds: true,
 		deaths: true,

@@ -254,11 +254,11 @@ export function electionResult(game: ElectionGame): TableResult | undefined {
 		rounds: game.round,
 		seats: game.names.map((name, seat) => {
 			const role = roleOf(rules, game.roles[seat]);
-			const side = role?.team ?? '';
+			const side = role?.alignment ?? '';
 			return {
 				name,
 				role: game.roles[seat],
-				roleName: role?.name ?? game.roles[seat],
+				roleName: role?.one ?? game.roles[seat],
 				team: side,
 				won: side === winner,
 				dead: game.dead[seat]

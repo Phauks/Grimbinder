@@ -1,0 +1,159 @@
+/**
+ * An election game's file is read by the checks every game file goes through (`read.ts`), then
+ * by those of its own rounds: each problem that would leave a table stuck is named by its path.
+ */
+import { describe, expect, it } from 'vitest';
+import avalon from './avalon.json' with { type: 'json' };
+import secretHitler from './secret-hitler.json' with { type: 'json' };
+import { readElection } from './read-election.ts';
+import { readGame } from './read.ts';
+
+type Json = Record<string, unknown>;
+
+/** `file` with the value at each dotted path replaced, or taken out when undefined. */
+function changed(file: unknown, changes: Record<string, unknown>): Json {
+	const copy = structuredClone(file) as Json;
+	for (const [path, value] of Object.entries(changes)) {
+		const keys = path.split('.');
+		const last = keys.pop()!;
+		const at = keys.reduce((node, key) => node[key] as Json, copy);
+		if (value === undefined) delete at[last];
+		else at[last] = value;
+	}
+	return copy;
+}
+
+function issues(file: unknown): readonly string[] {
+	const read = readElection(file);
+	return read.ok ? [] : read.issues;
+}
+
+describe('an election game file', () => {
+	it('reads the bundled games', () => {
+		expect(issues(secretHitler)).toEqual([]);
+		expect(issues(avalon)).toEqual([]);
+	});
+
+	it('is not a game for the board', () => {
+		const read = readGame(avalon);
+		expect(read.ok ? [] : read.issues).toContain('election: unknown part');
+	});
+
+	it.each<[string, unknown, Record<string, unknown>, string]>([
+		['its header', avalon, { version: 0 }, 'version: expected a whole number from 1'],
+		['a part left out', avalon, { setup: undefined }, 'setup: missing'],
+		['an unknown part', avalon, { night: {} }, 'night: unknown part'],
+		[
+			'a side no team has',
+			avalon,
+			{ 'types.0.alignment': 'blue' },
+			'types[0].alignment: no alignment “blue”'
+		],
+		[
+			'a sheet that deals too few',
+			avalon,
+			{ 'setup.counts.5.merlin': 0 },
+			'setup.counts.5: deals 4 characters to 5 players'
+		],
+		[
+			'a role with no side',
+			avalon,
+			{ 'types.0.alignment': undefined },
+			'types[0].alignment: missing'
+		],
+		[
+			'a role it sees',
+			avalon,
+			{ 'types.0.sees': ['oberon'] },
+			'types[0].sees[0]: no type “oberon”'
+		],
+		[
+			'a round with no number',
+			avalon,
+			{ 'election.words.round': 'Quest' },
+			'election.words.round: must hold {number}'
+		],
+		[
+			'neither policies nor quests',
+			avalon,
+			{ 'election.quests': undefined },
+			'election: must set policies or quests, and not both'
+		],
+		[
+			'a table size with no quests',
+			avalon,
+			{ 'election.quests.sizes.7': undefined },
+			'election.quests.sizes.7: missing'
+		],
+		[
+			'too few quests to win',
+			avalon,
+			{ 'election.quests.sizes.5': [2, 3, 2, 3] },
+			'election.quests.sizes.5: must be 5 quests, so one side wins 3'
+		],
+		[
+			'a quest bigger than the table',
+			avalon,
+			{ 'election.quests.sizes.5': [2, 3, 2, 3, 6] },
+			'election.quests.sizes.5[4]: must be 1 to 5'
+		],
+		[
+			'more fails than a quest has players',
+			avalon,
+			{ 'election.quests.moreFails.fails': 5 },
+			'election.quests.moreFails.fails: more than the 4 players on that quest'
+		],
+		[
+			'a side with no card to play',
+			avalon,
+			{ 'election.quests.cards.0.playedBy': ['evil'] },
+			'election.quests.cards: “good” has no card to play'
+		],
+		[
+			'a last chance for a role it lacks',
+			avalon,
+			{ 'election.quests.lastChance.target': 'percival' },
+			'election.quests.lastChance.target: no type “percival”'
+		],
+		[
+			'a deck that runs out',
+			secretHitler,
+			{ 'election.policies.deck.fascist': 5 },
+			'election.policies.deck: must hold at least 12 cards, or it runs out'
+		],
+		[
+			'a leader with nothing to pass on',
+			secretHitler,
+			{ 'election.policies.draw': 1 },
+			'election.policies.draw: must be at least 2'
+		],
+		[
+			'a card with no track',
+			secretHitler,
+			{ 'election.policies.tracks.0.card': 'fascist' },
+			'election.policies.tracks: one for “liberal”'
+		],
+		[
+			'more powers than the track has spaces',
+			secretHitler,
+			{ 'election.policies.tracks.1.length': 4 },
+			'election.policies.tracks[1].powers[0].spaces: more than the track’s 4'
+		],
+		[
+			'deaths that leave nobody to nominate',
+			secretHitler,
+			{
+				'election.policies.tracks.1.powers.0.spaces': ['none', 'execute', 'execute', 'execute']
+			},
+			'election.policies.tracks: at 5 players, 2 alive leaves nobody to choose'
+		],
+		[
+			'a role killed that it lacks',
+			secretHitler,
+			{ 'election.policies.killedWin.role': 'stalin' },
+			'election.policies.killedWin.role: no type “stalin”'
+		]
+	])('names %s', (_what, file, changes, issue) => {
+		expect(issues(changed(file, changes))).toContain(issue);
+	});
+});

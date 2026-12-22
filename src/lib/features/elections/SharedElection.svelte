@@ -45,8 +45,8 @@
 		problem === 'players'
 			? t('elections.problem.players', {
 					game: rules?.name ?? game,
-					least: rules?.players.min ?? 0,
-					most: rules?.players.max ?? 0
+					least: rules?.setup.min ?? 0,
+					most: rules?.setup.max ?? 0
 				})
 			: problem
 				? t('elections.problem.names')

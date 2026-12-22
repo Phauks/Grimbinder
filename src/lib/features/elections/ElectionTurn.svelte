@@ -28,7 +28,7 @@
 
 	let { rules, table, mine, onact }: Props = $props();
 
-	const words = $derived(rules.words);
+	const words = $derived(rules.election.words);
 	const name = (seat: number | undefined) => (seat === undefined ? '' : (table.names[seat] ?? ''));
 	const living = $derived(table.names.filter((_, seat) => !table.dead[seat]).length);
 	const votedCount = $derived(table.voted.filter(Boolean).length);
@@ -59,7 +59,7 @@
 		onact(action);
 	}
 
-	const chance = $derived(rules.quests?.lastChance);
+	const chance = $derived(rules.election.quests?.lastChance);
 </script>
 
 {#snippet seats(choices: number[], testid: string)}
@@ -121,8 +121,8 @@
 				})}
 			{:else}
 				{@const role =
-					rules.policies?.[table.winner.reason === 'elected' ? 'electedWin' : 'killedWin']?.role ??
-					''}
+					rules.election.policies?.[table.winner.reason === 'elected' ? 'electedWin' : 'killedWin']
+						?.role ?? ''}
 				{t(`elections.wonBy.${table.winner.reason}`, {
 					role: roleName(rules, role),
 					partner: words.partner
@@ -155,7 +155,7 @@
 		</p>
 	{:else if table.phase === 'nominate'}
 		<p class="ask">
-			{rules.quests
+			{rules.election.quests
 				? t('elections.pickTeam', { count: table.teamSize, picked: picked.length })
 				: t('elections.nominate', { partner: words.partner })}
 		</p>
@@ -250,7 +250,7 @@
 		<p class="ask">
 			{powerName(power)}: {t(`elections.powerLine.${power}`, {
 				leader: words.leader,
-				count: rules.policies?.draw ?? 0
+				count: rules.election.policies?.draw ?? 0
 			})}
 		</p>
 		{#if power === 'peek'}

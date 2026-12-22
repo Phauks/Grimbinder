@@ -74,8 +74,8 @@ describe('deal', () => {
 			const count = (role: string) => game.roles.filter((r) => r === role).length;
 			expect(game.roles).toHaveLength(players);
 			expect(count('hitler')).toBe(1);
-			expect(count('liberal')).toBe(rules.deal[String(players)]!.liberal);
-			expect(count('fascist')).toBe(rules.deal[String(players)]!.fascist);
+			expect(count('liberal')).toBe(rules.setup.counts[players]!.liberal);
+			expect(count('fascist')).toBe(rules.setup.counts[players]!.fascist);
 		}
 	});
 

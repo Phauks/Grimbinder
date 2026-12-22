@@ -43,10 +43,13 @@
 	function marksOf(seat: number): { text: string; kind?: 'office' | 'off' | 'done' }[] {
 		const marks: { text: string; kind?: 'office' | 'off' | 'done' }[] = [];
 		if (table.phase === 'over') return marks;
-		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'office' });
+		if (seat === table.leader) marks.push({ text: rules.election.words.leader, kind: 'office' });
 		if (table.nominated.includes(seat))
 			marks.push({
-				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
+				text:
+					table.phase === 'vote'
+						? `${rules.election.words.partner}?`
+						: rules.election.words.partner,
 				kind: 'office'
 			});
 		if (table.termLimited.includes(seat))

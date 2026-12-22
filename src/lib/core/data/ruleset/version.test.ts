@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { ALL_RULESETS } from './index.ts';
 
 /**
@@ -53,7 +54,9 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		7: 'c38abb121eb598b2',
 		8: 'ee9dbadbfaf17187',
 		9: 'f44f8c21731fe6be'
-	}
+	},
+	'secret-hitler': { 1: '61d27326b4be42b4' },
+	avalon: { 1: '2475b094473a3326' }
 };
 
 function fileHash(id: string): string {
@@ -65,7 +68,7 @@ function fileHash(id: string): string {
 }
 
 describe('ruleset versions', () => {
-	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))(
+	it.each([...ALL_RULESETS, ...ELECTION_GAMES].map((r) => [r.id, r] as const))(
 		'%s goes up a version whenever its file changes',
 		(id, ruleset) => {
 			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);

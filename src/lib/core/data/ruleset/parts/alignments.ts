@@ -50,19 +50,24 @@ const WIN = variants(
 	}
 );
 
+/** What every game's file says of a side, whichever way the game is played. */
+export const TEAM_FIELDS = {
+	id: about('Lower-case id that character types name.', STR),
+	name: about('Its name, as players read it.', STR),
+	colour: opt(
+		about(
+			'The colour of its players and counts. Left out, good is blue, evil is red and any other side has none.',
+			oneOf(TEAM_COLOURS)
+		)
+	)
+};
+
 export const ALIGNMENTS = gamePart(
 	about(
 		'The sides of the game, and what each needs to win.',
 		list(
 			obj({
-				id: about('Lower-case id that character types name.', STR),
-				name: about('Its name, as players read it.', STR),
-				colour: opt(
-					about(
-						'The colour of its players and counts. Left out, good is blue, evil is red and any other side has none.',
-						oneOf(TEAM_COLOURS)
-					)
-				),
+				...TEAM_FIELDS,
 				informed: about('Its players learn each other at the start.', B),
 				informedFrom: opt(
 					about(

@@ -141,7 +141,7 @@ export function startProblem(
 	names: readonly string[]
 ): 'players' | 'names' | undefined {
 	const trimmed = names.map((n) => n.trim());
-	if (trimmed.length < rules.players.min || trimmed.length > rules.players.max) return 'players';
+	if (trimmed.length < rules.setup.min || trimmed.length > rules.setup.max) return 'players';
 	if (
 		trimmed.some((n) => !n) ||
 		new Set(trimmed.map((n) => n.toLowerCase())).size !== trimmed.length
@@ -157,13 +157,15 @@ export function startGame(
 ): ElectionGame {
 	const problem = startProblem(rules, names);
 	if (problem) throw new Error(`can't start: ${problem}`);
-	const deal = rules.deal[String(names.length)] ?? {};
+	const deal = rules.setup.counts[names.length] ?? {};
 	const roles = shuffled(
 		Object.entries(deal).flatMap(([role, count]) => Array<string>(count).fill(role)),
 		random
 	);
 	const deck = shuffled(
-		Object.entries(rules.policies?.deck ?? {}).flatMap(([card, n]) => Array<string>(n).fill(card)),
+		Object.entries(rules.election.policies?.deck ?? {}).flatMap(([card, n]) =>
+			Array<string>(n).fill(card)
+		),
 		random
 	);
 	return {
@@ -203,7 +205,7 @@ function nextAlive(game: ElectionGame, from: number): number {
 
 /** The quest being played or next, from 0; none in a game of policies. */
 export function questIndex(game: ElectionGame): number | undefined {
-	return rulesOf(game).quests ? Math.min(game.results.length, 4) : undefined;
+	return rulesOf(game).election.quests ? Math.min(game.results.length, 4) : undefined;
 }
 
 /** How many seats the leader nominates: the quest's team, or one partner. */
@@ -219,7 +221,7 @@ export function teamSize(game: ElectionGame): number {
  */
 export function nominees(game: ElectionGame): number[] {
 	const rules = rulesOf(game);
-	if (rules.quests) return living(game);
+	if (rules.election.quests) return living(game);
 	const limit = rules.election.leaderLimitAbove;
 	const limitLeader = limit !== undefined && living(game).length > limit;
 	return living(game).filter(
@@ -232,7 +234,7 @@ export function nominees(game: ElectionGame): number[] {
 
 /** The seat that has the last chance, while it is theirs. */
 function lastChanceSeat(game: ElectionGame): number | undefined {
-	const role = rulesOf(game).quests?.lastChance?.role;
+	const role = rulesOf(game).election.quests?.lastChance?.role;
 	const seat = game.roles.indexOf(role ?? '');
 	return seat < 0 ? undefined : seat;
 }
@@ -242,10 +244,10 @@ export function powerTargets(game: ElectionGame): number[] {
 	if (game.phase === 'last-chance') {
 		const rules = rulesOf(game);
 		const by = lastChanceSeat(game);
-		const team = roleOf(rules, game.roles[by ?? -1] ?? '')?.team;
+		const team = roleOf(rules, game.roles[by ?? -1] ?? '')?.alignment;
 		return game.names
 			.map((_, i) => i)
-			.filter((seat) => roleOf(rules, game.roles[seat] ?? '')?.team !== team);
+			.filter((seat) => roleOf(rules, game.roles[seat] ?? '')?.alignment !== team);
 	}
 	if (game.phase !== 'power' || game.power === 'peek') return [];
 	return living(game).filter(
@@ -255,7 +257,7 @@ export function powerTargets(game: ElectionGame): number[] {
 }
 
 export function vetoOpen(game: ElectionGame): boolean {
-	const veto = rulesOf(game).policies?.veto;
+	const veto = rulesOf(game).election.policies?.veto;
 	return !!veto && (game.enacted[veto.card] ?? 0) >= veto.from;
 }
 
@@ -284,7 +286,7 @@ export function waitingOn(game: ElectionGame): number[] {
 
 /** Refills the deck from the discards when fewer cards are left than a government draws. */
 function refill(game: ElectionGame, random: Random): ElectionGame {
-	const draw = rulesOf(game).policies?.draw ?? 0;
+	const draw = rulesOf(game).election.policies?.draw ?? 0;
 	if (!draw || game.deck.length >= draw) return game;
 	return { ...game, deck: [...game.deck, ...shuffled(game.discard, random)], discard: [] };
 }
@@ -292,9 +294,9 @@ function refill(game: ElectionGame, random: Random): ElectionGame {
 /** A track filled to its length wins for the card's team. */
 function trackWinner(game: ElectionGame): ElectionGame {
 	const rules = rulesOf(game);
-	for (const track of rules.policies?.tracks ?? []) {
+	for (const track of rules.election.policies?.tracks ?? []) {
 		if ((game.enacted[track.card] ?? 0) < track.length) continue;
-		const team = cardsOf(rules).find((c) => c.id === track.card)?.team;
+		const team = cardsOf(rules).find((c) => c.id === track.card)?.alignment;
 		if (team) return over(game, team, 'track');
 	}
 	return game;
@@ -442,7 +444,7 @@ function play(game: ElectionGame, by: number, card: string): ElectionGame | Refu
 	if (game.phase !== 'quest') return 'not-now';
 	const rules = rulesOf(game);
 	const rule = cardsOf(rules).find((c) => c.id === card);
-	const team = roleOf(rules, game.roles[by] ?? '')?.team ?? '';
+	const team = roleOf(rules, game.roles[by] ?? '')?.alignment ?? '';
 	if (!rule || (rule.playedBy && !rule.playedBy.includes(team))) return 'no-such-card';
 	const played = game.played.map((c, seat) => (seat === by ? card : c));
 	const cast = { ...game, played };
@@ -452,7 +454,7 @@ function play(game: ElectionGame, by: number, card: string): ElectionGame | Refu
 
 function settleQuest(game: ElectionGame): ElectionGame {
 	const rules = rulesOf(game);
-	const quests = rules.quests!;
+	const quests = rules.election.quests!;
 	const index = game.results.length;
 	const needed = questsAt(rules, game.names.length)[index]?.fails ?? 1;
 	const cards: Record<string, number> = Object.fromEntries(quests.cards.map((c) => [c.id, 0]));
@@ -480,9 +482,9 @@ function settleQuest(game: ElectionGame): ElectionGame {
 		]
 	};
 	if (won < quests.wins) return nextRound(next);
-	const team = quests.cards.find((c) => c.id === result)?.team ?? '';
+	const team = quests.cards.find((c) => c.id === result)?.alignment ?? '';
 	const chance = quests.lastChance;
-	if (chance && roleOf(rules, chance.role)?.team !== team && game.roles.includes(chance.role))
+	if (chance && roleOf(rules, chance.role)?.alignment !== team && game.roles.includes(chance.role))
 		return { ...next, phase: 'last-chance', nominated: [] };
 	return over(next, team, 'track');
 }
@@ -492,14 +494,14 @@ function name(game: ElectionGame, by: number, target: number): ElectionGame | Re
 	if (game.phase !== 'last-chance') return 'not-now';
 	if (!powerTargets(game).includes(target)) return 'not-eligible';
 	const rules = rulesOf(game);
-	const chance = rules.quests!.lastChance!;
+	const chance = rules.election.quests!.lastChance!;
 	const right = game.roles[target] === chance.target;
 	const logged: ElectionGame = {
 		...game,
 		log: [...game.log, { kind: 'named', round: game.round, by, target, right }]
 	};
-	const team = roleOf(rules, chance.role)?.team ?? '';
-	const other = rules.teams.find((t) => t.id !== team)?.id ?? '';
+	const team = roleOf(rules, chance.role)?.alignment ?? '';
+	const other = rules.alignments.find((t) => t.id !== team)?.id ?? '';
 	return right ? over(logged, team, 'named') : over(logged, other, 'missed');
 }
 
@@ -524,11 +526,12 @@ function tally(game: ElectionGame, random: Random): ElectionGame {
 		]
 	};
 	if (!elected) return nextRound(failOne(logged, random));
-	if (rules.quests) return { ...logged, phase: 'quest', played: game.names.map(() => null) };
-	const policies = rules.policies!;
+	if (rules.election.quests)
+		return { ...logged, phase: 'quest', played: game.names.map(() => null) };
+	const policies = rules.election.policies!;
 	const win = policies.electedWin;
 	if (win && game.roles[partner] === win.role && (game.enacted[win.card] ?? 0) >= win.from) {
-		const team = roleOf(rules, win.role)?.team;
+		const team = roleOf(rules, win.role)?.alignment;
 		if (team) return over(logged, team, 'elected');
 	}
 	const drawn = logged.deck.slice(0, policies.draw);
@@ -556,7 +559,7 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 	const learn = (fact: Learned): Learned[][] =>
 		game.learned.map((own, seat) => (seat === game.leader ? [...own, fact] : own));
 	if (power === 'peek') {
-		const top = game.deck.slice(0, rules.policies?.draw ?? 0);
+		const top = game.deck.slice(0, rules.election.policies?.draw ?? 0);
 		return nextRound({
 			...game,
 			learned: learn({ kind: 'top', cards: top }),
@@ -567,7 +570,7 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 	const logged = { ...game, log: [...game.log, entry(target)] };
 	switch (power) {
 		case 'investigate': {
-			const team = roleOf(rules, game.roles[target] as string)?.team ?? '';
+			const team = roleOf(rules, game.roles[target] as string)?.alignment ?? '';
 			return nextRound({
 				...logged,
 				investigated: [...game.investigated, target],
@@ -589,8 +592,8 @@ function usePower(game: ElectionGame, target: number | undefined): ElectionGame 
 			};
 		case 'execute': {
 			const killed = { ...logged, dead: game.dead.map((d, i) => d || i === target) };
-			const win = rules.policies?.killedWin;
-			if (win && game.roles[target] === win.role) return over(killed, win.team, 'killed');
+			const win = rules.election.policies?.killedWin;
+			if (win && game.roles[target] === win.role) return over(killed, win.alignment, 'killed');
 			return nextRound(killed);
 		}
 	}
@@ -631,26 +634,28 @@ export function seatView(game: ElectionGame, seat: number): SeatView {
 		(game.phase === 'leader-cards' && seat === game.leader) ||
 		((game.phase === 'partner-cards' || game.phase === 'veto') && seat === game.nominated[0]);
 	const questing = game.phase === 'quest' && waitingOn(game).includes(seat);
-	const cards = rules.quests?.cards ?? [];
+	const cards = rules.election.quests?.cards ?? [];
 	return {
 		seat,
 		role: role?.id ?? '',
-		team: role?.team ?? '',
+		team: role?.alignment ?? '',
 		knows: game.roles
 			.map((r, i): Known =>
 				role?.seesAs === 'team'
-					? { seat: i, team: roleOf(rules, r)?.team ?? '' }
+					? { seat: i, team: roleOf(rules, r)?.alignment ?? '' }
 					: { seat: i, role: r }
 			)
 			.filter((k) => k.seat !== seat && sees.includes(game.roles[k.seat] ?? '')),
 		hand: holding ? game.hand : questing ? cards.map((c) => c.id) : [],
 		unplayable: questing
-			? cards.filter((c) => c.playedBy && !c.playedBy.includes(role?.team ?? '')).map((c) => c.id)
+			? cards
+					.filter((c) => c.playedBy && !c.playedBy.includes(role?.alignment ?? ''))
+					.map((c) => c.id)
 			: [],
 		learned: game.learned[seat] ?? [],
 		peek:
 			game.phase === 'power' && game.power === 'peek' && seat === game.leader
-				? game.deck.slice(0, rules.policies?.draw ?? 0)
+				? game.deck.slice(0, rules.election.policies?.draw ?? 0)
 				: [],
 		vote: game.phase === 'vote' ? (game.votes[seat] ?? null) : null,
 		acting: waitingOn(game).includes(seat)
@@ -743,7 +748,7 @@ export function readElectionGame(raw: unknown): ElectionGame | undefined {
 	if (!rules || game.version !== rules.version) return undefined;
 	const seats = game.names?.length ?? 0;
 	const arrays = [game.roles, game.dead, game.votes, game.played, game.learned];
-	if (!Array.isArray(game.names) || seats < rules.players.min || seats > rules.players.max)
+	if (!Array.isArray(game.names) || seats < rules.setup.min || seats > rules.setup.max)
 		return undefined;
 	if (arrays.some((a) => !Array.isArray(a) || a.length !== seats)) return undefined;
 	const lists = [game.deck, game.discard, game.hand, game.nominated, game.results];

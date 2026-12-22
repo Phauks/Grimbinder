@@ -1,7 +1,7 @@
 /**
  * Election games (src/lib/features/elections): Secret Hitler, and Avalon after it. The game's own
  * words (President, Chancellor, Ja!, the roles and cards) come from its data file
- * (src/lib/core/elections/<game>.json), never from here; this is the app's text around them.
+ * (src/lib/core/data/ruleset/<game>.json), never from here; this is the app's text around them.
  */
 export const elections = {
 	'elections.game': 'Game',

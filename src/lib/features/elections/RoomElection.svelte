@@ -39,7 +39,7 @@
 	const problem = $derived.by(() => {
 		if (room.offline) return t('room.party.offline');
 		if (!rules) return undefined;
-		const { min, max } = rules.players;
+		const { min, max } = rules.setup;
 		return room.lobby.length < min || room.lobby.length > max
 			? t('elections.problem.players', { game: rules.name, least: min, most: max })
 			: undefined;
