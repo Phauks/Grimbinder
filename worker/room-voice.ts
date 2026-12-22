@@ -79,7 +79,7 @@ import {
 import { recordReaders } from './room-record.ts';
 import { closeRetiredSessions } from './room-voice-cleanup.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
-import { selectRoomVideoCodec, type VideoCodec, type VideoCodecParticipant } from '../src/lib/core/sync/room-voice-codecs.ts';
+import { isRoomTrackCompatible, selectRoomVideoCodec, type VideoCodec, type VideoCodecParticipant } from '../src/lib/core/sync/room-voice-codecs.ts';
 
 /** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
 interface SfuState {
@@ -287,7 +287,10 @@ async function syncOne(
 			state,
 			level
 		)
-	).filter((track) => state.roomCodec !== undefined || state.pubs[track.speaker]?.tracks.find((published) => published.name === track.track)?.kind !== 'video');
+	).filter((track) => {
+		const kind = state.pubs[track.speaker]?.tracks.find((published) => published.name === track.track)?.kind;
+		return kind !== 'video' && kind !== 'audio' ? true : isRoomTrackCompatible(state.roomCodec, kind);
+	});
 	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
 	if (noChanges(changes)) return false;
 	let closeFailed = false;
