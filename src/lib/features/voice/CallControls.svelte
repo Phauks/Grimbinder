@@ -23,6 +23,8 @@
 	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
+	 * Beside them a player raises a hand to speak (Trevor, 2026-12-22), filled while it is up.
+	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *
 	 * While the room talks on Discord (CallPlace), one button that opens it takes their place.
@@ -37,6 +39,8 @@
 	let { call, only, bar = false }: Props = $props();
 	const talk = gameCallOf()?.talk;
 
+	/** The third button raises your hand to speak; whoever runs the call has none. */
+	const hands = $derived(!only && call.raisesHand);
 	const inCall = $derived(call.status === 'in');
 	const usable = $derived(
 		call.on &&
@@ -136,7 +140,13 @@
 	{/if}
 {/snippet}
 
-<span class="controls" class:bar class:one-button={!!call.discord} data-testid="call-controls">
+<span
+	class="controls"
+	class:bar
+	class:hands
+	class:one-button={!!call.discord}
+	data-testid="call-controls"
+>
 	{#if call.discord}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- an https address, checked (call-link.ts) -->
 		{#if bar}<a
@@ -153,6 +163,34 @@
 	{:else}
 		{#if only !== 'video'}{@render control('audio', mic)}{/if}
 		{#if only !== 'audio'}{@render control('video', camera)}{/if}
+		{#if hands}
+			{@const label = call.handUp ? t('voice.hand.lower') : t('voice.hand.raise')}
+			{@const press = () => call.raiseHand(!call.handUp)}
+			{@const disabled = !call.on || !!call.moderation.removed}
+			{#if bar}<button
+					type="button"
+					class="in-bar"
+					aria-label={label}
+					title={label}
+					aria-pressed={call.handUp}
+					data-off={call.handUp || undefined}
+					data-testid="call-hand"
+					{disabled}
+					onclick={press}
+					><span class="disc"><Icon name="callHand" /></span><span>{t('voice.bar.hand')}</span
+					></button
+				>{:else}<span class="one" data-off={call.handUp || undefined}
+					><IconButton
+						outlined
+						icon="callHand"
+						{label}
+						aria-pressed={call.handUp}
+						data-testid="call-hand"
+						{disabled}
+						onclick={press}
+					/></span
+				>{/if}
+		{/if}
 	{/if}
 </span>
 
@@ -169,7 +207,10 @@
 		inline-size: 100%;
 		block-size: 100%;
 	}
-	.controls.one-button {
+	.controls.bar.hands {
+		grid-template-columns: 1fr 1fr 1fr;
+	}
+	.controls.bar.one-button {
 		grid-template-columns: 1fr;
 	}
 	.one {

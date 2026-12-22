@@ -37,6 +37,9 @@ export const showcase = {
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+	'showcase.raiseHand': 'Raise hand',
+	'showcase.raiseHandLine':
+		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
 	'showcase.notesLine': 'Notes on each player and on the whole game.',
 	'showcase.history': 'History',

@@ -24,6 +24,16 @@
 	label={t('voice.moderation.menu', { name })}
 	triggerAttrs={{ 'data-testid': 'call-moderation-menu', 'data-member': member }}
 	items={[
+		...(call.hands.includes(member)
+			? [
+					{
+						value: 'lower-hand',
+						icon: 'callHand' as const,
+						label: t('voice.hand.lower'),
+						onSelect: () => call.lowerHand(member)
+					}
+				]
+			: []),
 		{
 			value: 'mute',
 			icon: 'micOff',
