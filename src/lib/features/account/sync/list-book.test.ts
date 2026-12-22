@@ -47,6 +47,16 @@ describe('what changed here since the account was last seen', () => {
 	});
 });
 
+it('still counts a change the account refused as one to send', () => {
+	const here = [at('a', 'too large now'), at('b', 'two'), at('c', 'too large and new')];
+	const account = [there('a', 'one', 3), there('b', 'two', 4)];
+	const after = bookOf('me', here, account, ['a', 'c'], book);
+	expect(changesSince(after, here, account).save).toEqual([
+		{ id: 'a', baseRev: 3 },
+		{ id: 'c', baseRev: 0 }
+	]);
+});
+
 it('reads an item the same whichever order its fields were written in', () => {
 	expect(signature({ a: 1, b: { c: 2, d: [3] } })).toBe(signature({ b: { d: [3], c: 2 }, a: 1 }));
 	expect(signature({ a: 1 })).not.toBe(signature({ a: 2 }));

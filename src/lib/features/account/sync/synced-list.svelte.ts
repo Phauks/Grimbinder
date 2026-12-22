@@ -158,7 +158,9 @@ export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 			bookOf(
 				userId,
 				o.current().map(state),
-				docs.map(({ item, rev }) => ({ id: o.docId(item), rev }))
+				docs.map(({ item, rev }) => ({ id: o.docId(item), rev })),
+				o.current().filter(refused).map(o.docId),
+				readBook()
 			)
 		);
 	}

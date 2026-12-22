@@ -69,15 +69,22 @@ export function changesSince(
 
 /**
  * The book once this device shows the account's list. An item the account hasn't answered for
- * yet (revision 0) is left out, so it still counts as this device's own.
+ * yet (revision 0) is left out, so it still counts as this device's own. One it refused keeps
+ * what `before` said, so it is still a change to send next time.
  */
 export function bookOf(
 	user: string,
 	here: readonly ListItemState[],
-	account: readonly { id: string; rev: number }[]
+	account: readonly { id: string; rev: number }[],
+	refused: readonly string[] = [],
+	before?: ListBook
 ): ListBook {
 	const revs = new Map(account.map((item) => [item.id, item.rev]));
 	const items = here.flatMap(({ id, sig }) => {
+		if (refused.includes(id)) {
+			const known = before?.user === user ? before.items[id] : undefined;
+			return known ? [[id, known] as const] : [];
+		}
 		const rev = revs.get(id);
 		return !rev ? [] : [[id, { rev, sig }] as const];
 	});
