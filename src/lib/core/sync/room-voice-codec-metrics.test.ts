@@ -110,3 +110,31 @@ describe('outbound video encoder health', () => {
 		});
 	});
 });
+
+
+describe('adaptive video encoding profile', () => {
+	it('reduces bitrate, frame rate, and resolution in two cumulative stages', () => {
+		const initial = [{ rid: 'h', maxBitrate: 500_000, maxFramerate: 15, scaleResolutionDownBy: 1 }];
+		const first = reduceVideoEncodingProfile(initial, 1);
+		expect(first).toEqual([{ rid: 'h', maxBitrate: 375_000, maxFramerate: 12, scaleResolutionDownBy: 1.5 }]);
+		expect(reduceVideoEncodingProfile(first, 2)).toEqual([
+			{ rid: 'h', maxBitrate: 187_500, maxFramerate: 8, scaleResolutionDownBy: 2 }
+		]);
+	});
+
+	it('preserves unrelated encoding parameters and never raises an existing limit', () => {
+		const result = reduceVideoEncodingProfile(
+			[{ rid: 'l', active: true, maxBitrate: 80_000, maxFramerate: 10, scaleResolutionDownBy: 2 }],
+			1
+		);
+		expect(result).toEqual([
+			{ rid: 'l', active: true, maxBitrate: 60_000, maxFramerate: 10, scaleResolutionDownBy: 2 }
+		]);
+	});
+
+	it('does not create a bitrate cap when the browser omitted one', () => {
+		expect(reduceVideoEncodingProfile([{ rid: 'h' }], 1)).toEqual([
+			{ rid: 'h', maxFramerate: 12, scaleResolutionDownBy: 1.5 }
+		]);
+	});
+});
