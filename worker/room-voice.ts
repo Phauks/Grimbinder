@@ -68,6 +68,7 @@ import {
 	deliverLine,
 	isListenSwitch,
 	noteCleanupRetry,
+	notePullCleanupRetry,
 	reconcileStreams,
 	tellTranscribing,
 	transcribeMessage,
@@ -226,16 +227,16 @@ async function syncOne(
 	speaker: string,
 	mod: VoiceModeration | undefined,
 	level: BudgetLevel
-): Promise<void> {
+): Promise<boolean> {
 	const pub = state.pubs[speaker];
-	if (!pub) return;
+	if (!pub) return false;
 	if (state.pending[speaker]) {
 		state.dirty[speaker] = true;
-		return;
+		return false;
 	}
 	const have = state.pulls[speaker] ?? [];
 	// Its `voice-connected` brings it back here once its connection is up.
-	if (!canReceive(pub, have)) return;
+	if (!canReceive(pub, have)) return false;
 	// The Storyteller's moderation (room-voice-moderation.ts) on top of who would hear whom.
 	const wanted = allowedTracks(
 		mod,
@@ -255,17 +256,19 @@ async function syncOne(
 		)
 	);
 	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
-	if (noChanges(changes)) return;
+	if (noChanges(changes)) return false;
+	let closeFailed = false;
 	if (changes.close.length) {
 		const requested = changes.close.map((pull) => pull.mid);
-		const { closed } = await sfu.close(pub.sessionId, requested);
+		const { closed, failed } = await sfu.close(pub.sessionId, requested);
+		closeFailed = failed.length > 0;
 		if (closed.length) {
 			const confirmed = new Set(closed);
 			state.pulls[speaker] = have.filter((pull) => !confirmed.has(pull.mid));
 			toSpeaker(ctx, speaker, { type: 'voice-closed', mids: closed });
 		}
-		// Keep failed mids in durable state. A later room sync retries their close; never tell
-		// the client a track stopped, or forget the subscription, until the SFU confirms it.
+		// Keep failed mids in durable state. A durable alarm retries even without another room event;
+		// never tell the client a track stopped until the SFU confirms it.
 	}
 	if (changes.relayer.length) {
 		await sfu.setLayers(
@@ -299,6 +302,7 @@ async function syncOne(
 			toSpeaker(ctx, speaker, { type: 'voice-offer', sdp: result.offer, tracks: offered });
 		}
 	}
+	return closeFailed;
 }
 
 /**
@@ -346,16 +350,21 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		// Every phone's session at once: the SFU lets different sessions change side by side, and
 		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
 		// held up every phone, and every message the room had queued, for the sum of them.
-		await Promise.all(
+		const closeResults = await Promise.all(
 			Object.keys(state.pubs).map(async (speaker) => {
 				try {
-					await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
+					return await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
 				} catch (error) {
 					// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
 					if (!(error instanceof SfuError && error.status === 425))
 						console.error('voice sync', speaker, String(error));
+					return false;
 				}
 			})
+		);
+		await notePullCleanupRetry(
+			host.ctx,
+			closeResults.some(Boolean) || Object.keys(state.pending).length > 0
 		);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -420,6 +429,12 @@ export async function retryVoiceCleanup(
 			{};
 		await noteCleanupRetry(host.ctx, Object.keys(streams).length > 0);
 		return;
+	}
+	if (!off) {
+		await serial(host.ctx, async () => {
+			const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+			if (voice && hasMedia(voice)) await syncAll(host, sfu, room);
+		});
 	}
 	await streamsFor(host, sfu, room, off);
 }
