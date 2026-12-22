@@ -6,6 +6,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import {
+	isClosedStatus,
 	REPORT_OPTIONAL_FIELDS,
 	type Report,
 	type ReportDraft,
@@ -105,6 +106,10 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		if (!columns.some((c) => c.name === 'game')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN game TEXT');
 		}
+		// When it was closed, for `dropClosed`; one closed before this was kept counts from its start.
+		if (!columns.some((c) => c.name === 'closed_at')) {
+			this.sql.exec('ALTER TABLE reports ADD COLUMN closed_at INTEGER');
+		}
 		if (!columns.some((c) => c.name === 'send_id')) {
 			this.sql.exec('ALTER TABLE reports ADD COLUMN send_id TEXT');
 		}
@@ -166,11 +171,43 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 		withScripts = false,
 		withGames = false
 	): Promise<(Report & { userId?: string })[]> {
+		return this.#rows(fromAccounts ? 'WHERE user_id IS NOT NULL' : '', [], withScripts, withGames);
+	}
+
+	/** Every report the account sent, for "Download my data". */
+	async sentBy(userId: string): Promise<(Report & { userId?: string })[]> {
+		return this.#rows('WHERE user_id = ?', [userId], true, true);
+	}
+
+	/**
+	 * The account was deleted: what it sent goes. An open report about a Workshop item or harmful
+	 * content stays, so what it is about can't outlast it, without anything saying who sent it.
+	 */
+	async forget(userId: string): Promise<void> {
+		this.sql.exec(
+			`DELETE FROM reports WHERE user_id = ?
+			 AND (kind NOT IN ('workshop', 'removal') OR status IN ('done', 'declined'))`,
+			userId
+		);
+		this.sql.exec(
+			`UPDATE reports SET user_id = NULL, contact = NULL, details = NULL, device = NULL,
+			 script = NULL, script_name = NULL, game = NULL WHERE user_id = ?`,
+			userId
+		);
+	}
+
+	#rows(
+		where: string,
+		values: SqlStorageValue[],
+		withScripts: boolean,
+		withGames: boolean
+	): (Report & { userId?: string })[] {
 		return this.sql
 			.exec<Row>(
 				`SELECT id, kind, title, body, details, contact, page, build, device, status, created_at,
 				 user_id, script_name, script IS NOT NULL AS has_script, game IS NOT NULL AS has_game
-				 FROM reports ${fromAccounts ? 'WHERE user_id IS NOT NULL' : ''} ORDER BY id DESC`
+				 FROM reports ${where} ORDER BY id DESC`,
+				...values
 			)
 			.toArray()
 			.map((row) => {
@@ -221,7 +258,24 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	async setStatus(id: number, status: ReportStatus): Promise<boolean> {
-		return this.sql.exec('UPDATE reports SET status = ? WHERE id = ?', status, id).rowsWritten > 0;
+		const closedAt = isClosedStatus(status) ? Date.now() : null;
+		return (
+			this.sql.exec(
+				'UPDATE reports SET status = ?, closed_at = ? WHERE id = ?',
+				status,
+				closedAt,
+				id
+			).rowsWritten > 0
+		);
+	}
+
+	/** Deletes every report closed before `before` (worker/time-limits.ts). */
+	async dropClosed(before: number): Promise<void> {
+		this.sql.exec(
+			`DELETE FROM reports WHERE status IN ('done', 'declined')
+			 AND COALESCE(closed_at, created_at) < ?`,
+			before
+		);
 	}
 
 	async remove(id: number): Promise<boolean> {

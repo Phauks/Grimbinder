@@ -361,7 +361,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **Linked death.** The players with its reminder die together.
 
 - Part: `src/lib/core/data/parts/linked-death.ts`
-- Read by: `core/rules/abilities/linked-death.ts`
+- Read by: `core/rules/abilities/linked-death.ts`, `core/rules/game-end/linked-team.ts`, `features/modes/HowToWin.svelte`
 
 ### madAs
 
@@ -697,7 +697,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **How the table votes.** Changes who may vote, whether ghost votes are spent, the votes needed, secrecy or vote tokens, for everyone.
 
 - Part: `src/lib/core/data/parts/voting.ts`
-- Read by: `core/data/tpi-special-hooks.ts`, `core/rules/day/voting-table.ts`, `features/day/FinalDay.svelte`
+- Read by: `core/data/tpi-special-hooks.ts`, `core/rules/day/voting-table.ts`, `core/sync/phone-vote.ts`, `features/day/FinalDay.svelte`
 
 ### wakesWhen
 

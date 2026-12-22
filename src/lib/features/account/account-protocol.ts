@@ -29,7 +29,7 @@ export const MAX_PASSWORD_FAILURES = 10;
  * this value. Creating an account means accepting it (Trevor, 2026-10-18); changing it asks
  * every account to accept again at its next sign-in.
  */
-export const PRIVACY_VERSION = '2026-12-19';
+export const PRIVACY_VERSION = '2026-12-23';
 /** Name of the HttpOnly session cookie. */
 export const SESSION_COOKIE = 'gg_session';
 
@@ -77,6 +77,8 @@ export interface AccountUser {
 	icon: string | null;
 	/** Whether the account has a password; without one, it signs in with emailed codes. */
 	hasPassword: boolean;
+	/** Said they are 18 or over, which Public games ask (`PUT /api/account/adult`). */
+	adult: boolean;
 	createdAt: number;
 }
 
@@ -92,6 +94,14 @@ export interface ChangeEmailVerifyRequest {
 /** `PUT /api/account/icon` body: a character id, or null for the default icon. */
 export interface SetIconRequest {
 	icon: string | null;
+}
+/**
+ * `PUT /api/account/adult` body: the person says they are 18 or over, asked once, the first
+ * time they list or join a public game (Trevor, 2026-12-22: "13 for accounts, 18 for public
+ * games"). Being 13 or over is part of accepting the privacy policy.
+ */
+export interface ConfirmAdultRequest {
+	adult: true;
 }
 /** `PUT /api/account/username` body. */
 export interface SetUsernameRequest {

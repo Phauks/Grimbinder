@@ -8,6 +8,7 @@
  * the sheet and their own text. Another game's step goes where Minion info would.
  */
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import {
 	shownGroups,
 	startingAlignment,
@@ -50,7 +51,7 @@ const OWN_TEXT: Readonly<Record<string, Pick<TeamInfoStep, 'name' | 'first' | 'o
 };
 
 /** The game's team info steps, in its type order; none in a game where no team learns itself. */
-export function teamInfoSteps(ruleset: Ruleset = BOTC): TeamInfoStep[] {
+export function teamInfoSteps(ruleset: Ruleset = MAIN_GAME): TeamInfoStep[] {
 	const informed = new Set(ruleset.alignments.filter((a) => a.informed).map((a) => a.id));
 	return shownGroups(ruleset).flatMap(({ type, members }) => {
 		const alignment = startingAlignment(ruleset, type);

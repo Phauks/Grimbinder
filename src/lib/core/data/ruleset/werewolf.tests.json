@@ -197,6 +197,19 @@
 					"is": 0
 				}
 			]
+		},
+		{
+			"name": "Random repeats the Werewolf and the Villager to fill the table",
+			"source": "Trevor, 2026-12-18: Random adds copies of the Werewolf and Villager.",
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 12,
+					"selection": {},
+					"random": 0,
+					"is": { "werewolf": 2, "villager": 9, "seer": 1 }
+				}
+			]
 		}
 	]
 }
