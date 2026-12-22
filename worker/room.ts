@@ -175,21 +175,24 @@ export class Room extends DurableObject<RoomEnv> {
 			(await this.ctx.storage.get<number>('room-idle-at')) ??
 			(await this.ctx.storage.getAlarm()) ??
 			now;
+		const pendingFinish = await this.ctx.storage.get<{
+			finish: 'closed' | 'expired';
+			ended: number;
+		}>('room-finish');
+		if (pendingFinish && (await this.ctx.storage.get<number>('voice-transcribe-retry-at'))! <= now) {
+			const room = await this.load();
+			if (room) await this.finishWhenClean(pendingFinish.finish, pendingFinish.ended, room);
+			return;
+		}
 		if (idleAt <= now) {
 			const room = await this.load();
-			// Stop every transcription/recording adapter before deleting its durable identifiers.
-			// If Cloudflare cannot confirm closure, keep the room state and retry instead of
-			// orphaning a billable WebSocket stream.
-			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
-			const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
-			if (retryAt !== undefined) {
-				await this.ctx.storage.put('room-idle-at', retryAt);
-				await scheduleRoomAlarm(this.ctx);
-				return;
+			if (room) {
+				// Its game stopped being played when the room last heard from anyone.
+				await this.finishWhenClean('expired', idleAt - ROOM_IDLE_MS, room);
+			} else {
+				this.broadcastClosed('Room expired');
+				await this.forget('expired', idleAt - ROOM_IDLE_MS);
 			}
-			this.broadcastClosed('Room expired');
-			// Its game stopped being played when the room last heard from anyone.
-			await this.forget('expired', idleAt - ROOM_IDLE_MS);
 			return;
 		}
 		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
@@ -198,6 +201,25 @@ export class Room extends DurableObject<RoomEnv> {
 			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room);
 		}
 		await scheduleRoomAlarm(this.ctx);
+	}
+
+	/** A room is only forgotten after every transcription/recording adapter is confirmed closed. */
+	private async finishWhenClean(
+		finish: 'closed' | 'expired',
+		ended: number,
+		room: RoomState
+	): Promise<void> {
+		await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room, true);
+		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+		if (retryAt !== undefined) {
+			await this.ctx.storage.put('room-finish', { finish, ended });
+			await this.ctx.storage.put('room-idle-at', retryAt);
+			await scheduleRoomAlarm(this.ctx);
+			return;
+		}
+		await this.ctx.storage.delete('room-finish');
+		this.broadcastClosed(finish === 'closed' ? 'Room closed' : 'Room expired');
+		await this.forget(finish, ended);
 	}
 
 	/**
@@ -710,8 +732,7 @@ export class Room extends DurableObject<RoomEnv> {
 				room = partyHostMessage(room, message, () => crypto.randomUUID(), cryptoRandom, Date.now());
 				break;
 			case 'close':
-				this.broadcastClosed('Room closed');
-				await this.forget('closed', Date.now());
+				await this.finishWhenClean('closed', Date.now(), room);
 				return;
 			default:
 				return;
