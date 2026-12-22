@@ -53,15 +53,17 @@
 			<CallHealth keeper={call.keeper} callProblem={call.problem}>
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
 				{#snippet talk()}<TalkChoice talk={gameCall.talk} />{/snippet}
+				{#snippet camera()}
+					<Toggle
+						label={t('voice.setup.signs')}
+						description={t('voice.setup.signsHint')}
+						checked={callSettings.current.signs}
+						onChange={(signs) => callSettings.update({ signs })}
+					/>
+				{/snippet}
 			</CallHealth>
-			<div class="own">
-				<Toggle
-					label={t('voice.setup.signs')}
-					description={t('voice.setup.signsHint')}
-					checked={callSettings.current.signs}
-					onChange={(signs) => callSettings.update({ signs })}
-				/>
-				{#if call.captions.state.available}
+			{#if call.captions.state.available}
+				<div class="own">
 					<Toggle
 						label={t('voice.setup.captions')}
 						description={t('voice.setup.captionsHint')}
@@ -74,8 +76,8 @@
 						checked={callSettings.current.captionMe}
 						onChange={(captionMe) => callSettings.update({ captionMe })}
 					/>
-				{/if}
-			</div>
+				</div>
+			{/if}
 			{#if call.status === 'in' && gameCall.volumes}
 				<VolumeList {call} volumes={gameCall.volumes} />
 			{/if}

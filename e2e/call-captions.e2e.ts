@@ -87,6 +87,8 @@ test('each person turns captions on for themselves, and reads them under every t
 		const own = setup.getByRole('checkbox', { name });
 		await expect(own).not.toBeChecked();
 	}
+	// A signer sees their switch without scrolling, beside the camera's.
+	await expect(setup.getByText('I sign', { exact: true })).toBeInViewport({ ratio: 1 });
 	await setup.getByText('Show captions', { exact: true }).tap();
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
