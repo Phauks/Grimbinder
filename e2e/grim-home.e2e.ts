@@ -138,7 +138,7 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	}
 	// Every view is on it, a whole tap target each, none scrolled out of reach.
 	const tabs = await rail.getByRole('tab').all();
-	expect(tabs).toHaveLength(12);
+	expect(tabs).toHaveLength(13);
 	for (const tab of tabs) {
 		await expect(tab).toBeInViewport({ ratio: 1 });
 		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -151,7 +151,7 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	});
 	// The arrow keys walk it, as every row of tabs.
 	await rail.getByRole('tab', { name: 'Night', exact: true }).press('ArrowDown');
-	await expect(rail.getByRole('tab', { name: 'Bluffs', exact: true })).toBeFocused();
+	await expect(rail.getByRole('tab', { name: 'Votes', exact: true })).toBeFocused();
 });
 
 test("tonight's checklist is the pane's Night tab, and a phone has the strip", async ({ page }) => {

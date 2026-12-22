@@ -121,7 +121,8 @@ export const VOTES_DECIDERS: Deciders<'RecordVotes' | 'GiveVoteToken' | 'RegainG
 		if (tokens.length > 0) votes.tokens = inOrder(tokens);
 		const count = voters.reduce((sum, s) => sum + voteWorth(game, s, characters), 0);
 		if (count !== voters.length) votes.count = count;
-		const { needed } = blockThreshold(game, characters);
+		// Corrected later, a vote keeps what it needed then: an execution since changes the living.
+		const needed = old?.needed ?? blockThreshold(game, characters).needed;
 		if (needed !== undefined) votes.needed = needed;
 		return [...events, { type: 'DayEntryReplaced', entry: { ...entry, votes } }];
 	},

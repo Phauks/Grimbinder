@@ -8,7 +8,6 @@
 import { sha256Hex } from '../../../src/lib/core/codes/hash.ts';
 import {
 	MAX_FILE_BYTES,
-	MAX_FILES_BYTES,
 	type FileRefusal
 } from '../../../src/lib/features/account/account-files.ts';
 
@@ -48,8 +47,17 @@ export class AccountFiles {
 		return this.sql.exec('SELECT 1 FROM file WHERE hash = ?', hash).toArray().length > 0;
 	}
 
-	/** Keeps a file, unless the account is full; one already kept only has its time renewed. */
-	async put(hash: string, data: ArrayBuffer, now: number): Promise<FileRefusal | undefined> {
+	/**
+	 * Keeps a file, unless the account then holds more than `room` bytes (core/payments/plans.ts
+	 * `FILE_ROOM`); one already kept only has its time renewed. An account over its room, after its
+	 * paid plan ended, keeps what it has.
+	 */
+	async put(
+		hash: string,
+		data: ArrayBuffer,
+		now: number,
+		room: number
+	): Promise<FileRefusal | undefined> {
 		if (!this.bucket) return 'unavailable';
 		if (data.byteLength > MAX_FILE_BYTES) return 'too-large';
 		if ((await sha256Hex(new Uint8Array(data))) !== hash) return 'wrong-hash';
@@ -61,7 +69,7 @@ export class AccountFiles {
 		const { used } = this.sql
 			.exec<{ used: number }>('SELECT COALESCE(SUM(bytes), 0) AS used FROM file')
 			.one();
-		if (used + data.byteLength > MAX_FILES_BYTES) return 'full';
+		if (used + data.byteLength > room) return 'full';
 		// Counted before it is stored, so two uploads at once can't pass the cap together.
 		this.sql.exec(
 			'INSERT OR REPLACE INTO file (hash, bytes, at) VALUES (?, ?, ?)',
