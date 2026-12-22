@@ -74,6 +74,12 @@ describe('two-peer browser codec renegotiation', () => {
 		const receiverPc = new RTCPeerConnection();
 		const sender = senderPc.addTrack(videoTrack, source);
 		senderPc.addTrack(audioTrack, source);
+		senderPc.onicecandidate = ({ candidate }) => {
+			if (candidate) void receiverPc.addIceCandidate(candidate).catch(() => {});
+		};
+		receiverPc.onicecandidate = ({ candidate }) => {
+			if (candidate) void senderPc.addIceCandidate(candidate).catch(() => {});
+		};
 		const videoTransceiver = senderPc.getTransceivers().find((item) => item.sender === sender);
 		if (!videoTransceiver) throw new Error('Video transceiver was not created');
 
@@ -97,6 +103,23 @@ describe('two-peer browser codec renegotiation', () => {
 			await receiverPc.setLocalDescription(answer);
 			await senderPc.setRemoteDescription(answer);
 		};
+		const waitConnected = async () => {
+			if (senderPc.connectionState === 'connected') return;
+			await new Promise<void>((resolve, reject) => {
+				const timer = setTimeout(() => {
+					senderPc.removeEventListener('connectionstatechange', changed);
+					reject(new Error('Peer connection did not connect'));
+				}, 10_000);
+				const changed = () => {
+					if (senderPc.connectionState !== 'connected') return;
+					clearTimeout(timer);
+					senderPc.removeEventListener('connectionstatechange', changed);
+					resolve();
+				};
+				senderPc.addEventListener('connectionstatechange', changed);
+				changed();
+			});
+		};
 		const negotiatedVideoCodec = async () => {
 			const stats = await sender.getStats();
 			for (const report of stats.values()) {
@@ -112,6 +135,7 @@ describe('two-peer browser codec renegotiation', () => {
 			expect(vp8.length).toBeGreaterThan(0);
 			videoTransceiver.setCodecPreferences(vp8);
 			await negotiate();
+			await waitConnected();
 			expect((await negotiatedVideoCodec()) ?? '').toBe('video/vp8');
 
 			videoTransceiver.setCodecPreferences(advancedCodecs);
