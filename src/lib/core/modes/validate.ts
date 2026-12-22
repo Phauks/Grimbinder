@@ -8,6 +8,7 @@ import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
 import { checkRuleToken } from './rule-token.ts';
+import { CONTENT_FIELDS, readGameContents, typeIdsOf } from './game-contents.ts';
 import { checkGames } from './games.ts';
 import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
@@ -61,7 +62,8 @@ export type ParsedGame = { ok: true; game: GameFile } | { ok: false; issues: str
 
 /**
  * Reads a whole game of one's own (`GameFile`): a mode's header, its version, and every part of
- * the game, each checked against its own spec and with each other (`readGameParts`).
+ * the game, each checked against its own spec and with each other (`readGameParts`), then what the
+ * game holds (`readGameContents`).
  */
 export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
 	if (!isObject(value)) return { ok: false, issues: ['(root): must be an object'] };
@@ -72,23 +74,37 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	if (!Number.isInteger(value.version) || (value.version as number) < 1)
 		add('version', 'must be a whole number above 0');
 	if (value.games !== undefined) add('games', 'a game of its own changes no other game');
-	checkFile(value, FILE_SECTIONS, add, known);
+	// A setup section or rule of the game's may name the game's own characters.
+	const named = known && new Set([...known, ...ownCharacterIds(value)]);
+	checkFile(value, FILE_SECTIONS, add, named);
 	rulesOnly(value, 'a game', add);
 	const read = new Issues();
 	const categories = readCategories(value.categories, 'categories', read);
 	const game = readGameParts(value.game, 'game', read, true);
 	addAll(read, add);
-	const rules = readRules(value, add, known);
+	const types = isObject(value.game) ? typeIdsOf(value.game.types) : [];
+	const contents = readGameContents(value, types, add);
+	const rules = readRules(value, add, named);
 	if (issues.length > 0 || !game) return { ok: false, issues };
 	const file: Record<string, unknown> = {
 		...value,
 		kind: 'game',
 		game,
+		...contents,
 		...(rules ? { rules } : {})
 	};
 	if (categories?.length) file.categories = categories;
 	else delete file.categories;
+	for (const field of CONTENT_FIELDS) if (!contents[field]) delete file[field];
 	return { ok: true, game: file as unknown as GameFile };
+}
+
+/** The ids of the characters a game file holds, whatever else is wrong with them. */
+function ownCharacterIds(value: Record<string, unknown>): CharacterId[] {
+	if (!Array.isArray(value.characters)) return [];
+	return value.characters.flatMap((c) =>
+		isObject(c) && typeof c.id === 'string' ? [c.id as CharacterId] : []
+	);
 }
 
 /** The parts of its game a mode or rule changes, each checked against its own spec. */
@@ -244,6 +260,8 @@ function checkFile(
 	if (fileKind(value) !== 'game') {
 		checkGames(value.games, add);
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
+		for (const field of CONTENT_FIELDS)
+			if (value[field] !== undefined) add(field, 'only a game of its own holds these');
 	}
 	if (value.about !== undefined && typeof value.about !== 'string') add('about', 'must be text');
 	if (value.revision !== undefined && !Number.isInteger(value.revision))
