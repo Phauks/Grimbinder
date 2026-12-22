@@ -27,7 +27,7 @@ export const BRAND = {
 	 * `domain`, except `/service-worker.js`: there the Worker serves one that retires the copy of
 	 * the app a device kept, so it opens the new address too (`worker/former-domain.ts`).
 	 */
-	formerDomains: ['grimbinder.com'],
+	formerDomains: ['grimbinder.com', 'beta.grimbinder.com'],
 	/** The address sign-in emails come from (Cloudflare Email Service, onboarded per domain). */
 	signInEmail: 'sign-in@themidnightsaloon.com',
 	/** The start of every file the app names for a download, such as an account export. */
