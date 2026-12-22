@@ -62,6 +62,20 @@ for (const [what, files] of [
 		await expect(page.locator('#boot-failure')).toHaveCount(0);
 	});
 
+// The changeover of one deploy outlasted three tries in 25 seconds (2026-12-22).
+test('a start keeps trying while a deploy takes half a minute to arrive @data-check', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	const arrived = Date.now() + 30_000;
+	await page.route('**/_app/immutable/chunks/**', (route) =>
+		Date.now() < arrived ? route.fulfill({ status: 404, body: 'Not found' }) : route.fallback()
+	);
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 70_000 });
+	await expect(page.locator('#boot-failure')).toHaveCount(0);
+});
+
 // A server of its own in front of the app's, as a routed page has no browser cache.
 test("a build file the browser kept as the app's page is asked for again @data-check", async ({
 	page,
