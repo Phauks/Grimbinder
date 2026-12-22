@@ -225,5 +225,9 @@
 	"cheese-thief/thief": "mouse-face",
 	"cheese-thief/sleepyhead": "sleeping-face",
 	"cheese-thief/fallmouse": "dizzy",
-	"ultimate-werewolf/cupid": "heart-with-arrow"
+	"ultimate-werewolf/cupid": "heart-with-arrow",
+	"ultimate-werewolf/lonewolf": "new-moon",
+	"ultimate-werewolf/tanner": "ox",
+	"ultimate-werewolf/bandit": "money-with-wings",
+	"ultimate-werewolf/uwcultleader": "candle"
 }

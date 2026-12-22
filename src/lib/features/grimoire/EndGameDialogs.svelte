@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { teamWonLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { tick } from 'svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
@@ -64,7 +65,7 @@
 		endGameRequest.pending = undefined;
 		if (ended) return;
 		winner = pending.winner;
-		alsoWon = [];
+		alsoWon = ownWinners(grimoire.game, grimoire.open.characters);
 		endOpen = true;
 		void tick().then(() => (endReason = pending.reason));
 	});
@@ -103,7 +104,7 @@
 		<dd>
 			<AlignmentPill
 				alignment={winner}
-				text={`Game over: ${winner === 'good' ? 'Good won' : winner === 'evil' ? 'Evil won' : 'Winner not recorded'}`}
+				text={`Game over: ${winner ? teamWonLabel(winner) : 'Winner not recorded'}`}
 			/>
 		</dd>
 	</dl>

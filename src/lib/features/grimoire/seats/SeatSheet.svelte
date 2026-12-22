@@ -57,10 +57,12 @@
 	import VoteTokens from '#lib/features/grimoire/VoteTokens.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
-	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { nominationsTracked } from '#lib/features/nomination-vote/phone-votes.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 
+	const call = gameCallOf();
 	interface Props {
 		open: boolean;
 		grimoire: Grimoire;
@@ -478,7 +480,7 @@
 
 			<!-- Nomination tracking (Trevor, 2026-10-22: "if enabled, just add beneath dead vote the
 			     same area there to track it"). Both rows always show while the setting is on. -->
-			{#if gameSettings.current.trackNominations}
+			{#if nominationsTracked(game.gameId, call)}
 				<div class="row">
 					<span class="label" id={`nominated-${seat.seatId}`}>Nominated</span>
 					<button
