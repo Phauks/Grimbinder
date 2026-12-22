@@ -663,6 +663,8 @@ test(
 		await signInWithCode(page, uniqueEmail('export'));
 		await addScript(page, 'Storm Front');
 		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
+		// Its settings get there shortly after sign-in too: the file must hold both.
+		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
 		await page.goto('/account');
 		const downloading = page.waitForEvent('download');
 		await page.getByRole('button', { name: 'Download my data' }).tap();
