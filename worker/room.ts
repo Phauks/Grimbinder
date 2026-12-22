@@ -179,7 +179,8 @@ export class Room extends DurableObject<RoomEnv> {
 			finish: 'closed' | 'expired';
 			ended: number;
 		}>('room-finish');
-		if (pendingFinish && (await this.ctx.storage.get<number>('voice-transcribe-retry-at'))! <= now) {
+		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
+		if (pendingFinish && retryAt !== undefined && retryAt <= now) {
 			const room = await this.load();
 			if (room) await this.finishWhenClean(pendingFinish.finish, pendingFinish.ended, room);
 			return;
@@ -195,7 +196,6 @@ export class Room extends DurableObject<RoomEnv> {
 			}
 			return;
 		}
-		const retryAt = await this.ctx.storage.get<number>('voice-transcribe-retry-at');
 		if (retryAt !== undefined && retryAt <= now) {
 			const room = await this.load();
 			if (room) await voice.retryVoiceCleanup({ ctx: this.ctx, env: this.env }, room);
