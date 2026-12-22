@@ -107,6 +107,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'mode-games.e2e.ts',
 			'narrator.e2e.ts',
 			'night-walk-own-wake.e2e.ts',
+			'no-official-data.e2e.ts',
 			'not-in-play.e2e.ts',
 			'philosopher.e2e.ts',
 			'poisoned-info.e2e.ts',

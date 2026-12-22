@@ -24,12 +24,12 @@ export type Material = readonly [base: string, light: string, dark: string, ink:
 
 // Laurels are pictures, so their colours are their own, like the frames' and the backgrounds'.
 export const LAUREL_COLOURS = {
-	// The theme's own accent, mixed lighter and darker, so a frame can follow the theme.
+	// The theme's own token rim, mixed lighter and darker, so a frame can follow the theme.
 	accent: [
-		'var(--accent)',
-		'color-mix(in oklch, var(--accent) 60%, white)',
-		'color-mix(in oklch, var(--accent) 65%, black)',
-		'color-mix(in oklch, var(--accent) 35%, black)'
+		'var(--token-rim)',
+		'color-mix(in oklch, var(--token-rim) 60%, white)',
+		'color-mix(in oklch, var(--token-rim) 65%, black)',
+		'color-mix(in oklch, var(--token-rim) 35%, black)'
 	],
 	bronze: [
 		'oklch(0.62 0.1 55)',
