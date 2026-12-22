@@ -86,10 +86,13 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	33: (file) => file,
 	// 35 added `linkedDeath.ownTeam`: older files read unchanged.
 	34: (file) => file,
-	// 36 added a team's optional `colour`: files read unchanged.
+	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
+	// read unchanged.
 	35: (file) => file,
-	// 37 let a game's rounds be a day alone, with no night: files read unchanged.
-	36: (file) => file
+	// 37 added a team's optional `colour`: files read unchanged.
+	36: (file) => file,
+	// 38 let a game's rounds be a day alone, with no night: files read unchanged.
+	37: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

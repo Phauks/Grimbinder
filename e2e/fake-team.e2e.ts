@@ -1,4 +1,4 @@
-import { walkThrough } from './night-step.ts';
+import { leaveChecklist, walkThrough } from './night-step.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickNumber } from './number-select.ts';
 import { toBoard, chooseScript } from './new-game.ts';
@@ -80,6 +80,7 @@ test('the Storyteller fakes a seat as a Minion, marked on the board and woken at
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(strip).toBeVisible();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && (await name.textContent()) !== 'Fake Poisoner'; i++) await next.tap();
