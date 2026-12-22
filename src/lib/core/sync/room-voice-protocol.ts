@@ -95,9 +95,14 @@ export type VoiceClientMessage =
 	| { type: 'voice-spectators'; on: boolean }
 	/**
 	 * How the game lets people talk: its communication part, and whether its dead may speak (its
-	 * death part's `speak`; left out, they may).
+	 * death part's `speak`; left out, they may), and the seats that may not speak by day.
 	 */
-	| { type: 'voice-communication'; rules: Communication; deadSpeak?: boolean }
+	| {
+			type: 'voice-communication';
+			rules: Communication;
+			deadSpeak?: boolean;
+			silentSeats?: string[];
+	  }
 	/** Transcription for the game, with names a model should spell right (spike). */
 	| { type: 'voice-transcribe'; on: boolean; words?: string[] }
 	/** Each device keeps the lines it heard after the game (`on`), or forgets them (spike). */
@@ -235,6 +240,8 @@ const CLIENT_TYPES = new Set([
 
 /** The largest offer a device joins with: its own microphone and camera, on a new connection. */
 const MAX_SDP = 64 * 1024;
+/** More seats than a game has. */
+const MAX_SILENT_SEATS = 64;
 /** The largest answer a device gives: its offer stops growing at `FULL_OFFER`. */
 const MAX_ANSWER = 224 * 1024;
 /**
@@ -365,9 +372,15 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
-			return m.deadSpeak === false
-				? { type: 'voice-communication', rules, deadSpeak: false }
-				: { type: 'voice-communication', rules };
+			const silentSeats = Array.isArray(m.silentSeats)
+				? m.silentSeats.filter(isId).slice(0, MAX_SILENT_SEATS)
+				: [];
+			return {
+				type: 'voice-communication',
+				rules,
+				...(m.deadSpeak === false && { deadSpeak: false }),
+				...(silentSeats.length > 0 && { silentSeats })
+			};
 		}
 		case 'voice-spotlight':
 			if (m.speaker === undefined) return { type: 'voice-spotlight' };

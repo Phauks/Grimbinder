@@ -10,6 +10,8 @@ import { addPlayers, createGame } from './new-game.ts';
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const KEY = 'grim-games:werewords-game:v1';
 
+const seat = (page: Page, index: number) => page.getByTestId(`table-seat-${index}`);
+
 interface Saved {
 	round: { mayor: number; seer: number; werewolves: number[]; word: string };
 }
@@ -61,7 +63,8 @@ test('the Mayor answers from the board, the word is found and the werewolves mis
 	await page.getByRole('button', { name: 'Correct' }).tap();
 	await expect(page.getByText(`${round.word} was found.`, { exact: false })).toBeVisible();
 	const wrong = PLAYERS.find((_, seat) => seat !== round.mayor && seat !== round.seer)!;
-	await page.getByRole('radiogroup').getByText(wrong, { exact: true }).tap();
+	await expect(seat(page, round.mayor)).toBeDisabled();
+	await seat(page, PLAYERS.indexOf(wrong)).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
 		`The werewolves named ${wrong}, not the Seer. The village wins.`
@@ -81,7 +84,7 @@ test('when time runs out, the table points at the werewolf and catches them', as
 	await page.getByRole('button', { name: 'Start the clock' }).tap();
 	await expect(page.getByText('Time is up.')).toBeVisible();
 	const werewolf = PLAYERS[round.werewolves[0]];
-	await page.getByRole('radiogroup').getByText(werewolf, { exact: true }).tap();
+	await seat(page, round.werewolves[0]).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('werewords-outcome')).toHaveText(
 		`${werewolf} was a werewolf. The village wins.`
