@@ -130,8 +130,11 @@ test('"You are mad as" sits under Character-Specific with the Cerenovus', async 
 
 /** Picks what a new card asks to fill in. */
 async function fillIn(page: Page, kind: string) {
-	await page.getByRole('combobox', { name: 'Fill in' }).tap();
+	const trigger = page.getByRole('combobox', { name: 'Fill in' });
+	await trigger.tap();
 	await page.getByRole('option', { name: kind, exact: true }).tap();
+	// The closing list gives the focus back, which would take it from a field typed in next.
+	await expect(trigger).toBeFocused();
 }
 
 test('a fill-in card asks for its word each time and shows it', async ({ page }) => {
