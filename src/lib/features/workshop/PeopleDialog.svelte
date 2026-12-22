@@ -133,7 +133,7 @@
 		display: block;
 		color: var(--on-surface-muted);
 		font-size: 0.9em;
-		font-weight: normal;
+		font-weight: var(--text-weight);
 	}
 	.invite {
 		display: grid;
