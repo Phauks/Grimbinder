@@ -32,6 +32,7 @@ import { addressAllowed } from '../../../src/lib/features/account/key-addresses.
 import type { KeptSubscription } from '../../../src/lib/core/payments/subscriptions.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
+import { toDoc, type DocRow } from './doc-row.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
 import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
@@ -52,26 +53,6 @@ type KeyRow = {
 
 /** `last_seen_at` is written at most this often, so reads don't each cost a write. */
 const SEEN_GRANULARITY_MS = HOUR_MS;
-
-interface DocRow extends Record<string, SqlStorageValue> {
-	kind: string;
-	id: string;
-	rev: number;
-	updated_at: number;
-	deleted: number;
-	body: string | null;
-}
-
-function toDoc(row: DocRow): ProfileDoc {
-	return {
-		id: row.id,
-		kind: row.kind as DocKind,
-		rev: row.rev,
-		updatedAt: row.updated_at,
-		deleted: row.deleted === 1,
-		...(row.body === null ? {} : { body: JSON.parse(row.body) as unknown })
-	};
-}
 
 export type PutResult =
 	| { ok: true; doc: ProfileDoc }
