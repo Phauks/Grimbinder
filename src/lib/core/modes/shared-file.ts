@@ -24,9 +24,10 @@ import {
 	readAnyGameFile,
 	readGameModeFile,
 	readSpecialRuleFile,
-	upgradeFile
+	upgradeFile,
+	withRefreshHint
 } from './kept-files.ts';
-import { isElectionFile } from './validate.ts';
+import { checkFileFields, isElectionFile } from './validate.ts';
 
 /** Every kind of file people share, as the Workshop and the Library name them. */
 export const SHARED_KINDS = [
@@ -93,7 +94,8 @@ export function checkSharedFile(
 			readGameContents(up.file, typeIdsOf(up.file.game.types), (path, message) =>
 				issues.add(path, message)
 			);
-			return issues.list.length ? { ok: false, issues: [...issues.list] } : up;
+			checkFileFields(up.file, (path, message) => issues.add(path, message));
+			return issues.list.length ? { ok: false, issues: withRefreshHint(issues.list) } : up;
 		}
 		case 'script': {
 			if (!Array.isArray(file)) return failed('(file): a script is a list');
