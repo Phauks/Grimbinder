@@ -13,7 +13,7 @@ import {
 	type Report,
 	type ReportList
 } from '../src/lib/features/reports/reports-protocol.ts';
-import { userStub, type AccountEnv } from './account/objects.ts';
+import { userStub } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
