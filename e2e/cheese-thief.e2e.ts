@@ -105,7 +105,7 @@ test('each player plays on their own device: the hours chosen at once, then ever
 		await expect(phone.getByTestId('cheese-thief')).toHaveAttribute('data-phase', 'night');
 		await expect(phone.getByTestId('dice').locator('strong')).toHaveCount(2);
 		const hours = phone.getByRole('radiogroup');
-		if (await hours.isVisible()) await hours.getByRole('radio').first().tap({ force: true });
+		if (await hours.isVisible()) await hours.getByText('o’clock').first().tap();
 		await phone.getByTestId('turn-done').tap();
 	}
 	for (const phone of phones) {
