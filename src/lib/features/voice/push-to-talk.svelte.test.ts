@@ -49,6 +49,20 @@ async function join(mic = true): Promise<void> {
 }
 
 describe('push to talk', () => {
+	it('lets nothing through while others are muted for a nomination, and works after it', async () => {
+		await join();
+		talk.choose('push');
+		say({ type: 'voice-moderation', view: { heard: [], quiet: true } });
+		expect(talk.ready).toBe(false);
+		key('keydown');
+		expect(heard()).toBe(false);
+		key('keyup');
+		say({ type: 'voice-moderation', view: {} });
+		expect(heard()).toBe(false);
+		key('keydown');
+		expect(heard()).toBe(true);
+	});
+
 	it('lets the microphone through only while the key is held', async () => {
 		await join();
 		expect(heard()).toBe(true);

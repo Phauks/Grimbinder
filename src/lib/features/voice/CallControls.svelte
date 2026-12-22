@@ -18,8 +18,9 @@
 	 * board. Before this device is in the call they set how it joins; in it they turn each on and
 	 * off, and either way are remembered for the next game. Each stays in place, disabled, while
 	 * the Storyteller has the call's voice or video off (CallSwitch) or in a browser that can't send
-	 * cameras in calls (send-media.ts), and says Joining until this device is in. One that is off is filled, so a glance tells; the microphone has a green ring
-	 * while this device is heard, as a talking face.
+	 * cameras in calls (send-media.ts), the microphone while others are muted for a nomination, and
+	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
+	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 */
@@ -80,7 +81,7 @@
 					label: micOn ? t('voice.call.micOff') : t('voice.call.micOn'),
 					word: micOn ? t('voice.bar.mic') : t('voice.bar.micOff'),
 					'aria-pressed': !micOn,
-					disabled: !usable || !call.voiceOn
+					disabled: !usable || !call.canTalk
 				}
 	);
 	const camera = $derived<Control>({

@@ -253,6 +253,8 @@ import ph_text_aa_duotone from '~icons/ph/text-aa-duotone';
 import ph_text_align_left_duotone from '~icons/ph/text-align-left-duotone';
 import ph_text_t_duotone from '~icons/ph/text-t-duotone';
 import ph_textbox_duotone from '~icons/ph/textbox-duotone';
+import ph_thumbs_down_duotone from '~icons/ph/thumbs-down-duotone';
+import ph_thumbs_up_duotone from '~icons/ph/thumbs-up-duotone';
 import ph_timer_duotone from '~icons/ph/timer-duotone';
 import ph_tote_duotone from '~icons/ph/tote-duotone';
 import ph_translate_duotone from '~icons/ph/translate-duotone';
@@ -539,6 +541,8 @@ const icons: IconMap = {
 	'ph:text-align-left-duotone': ph_text_align_left_duotone,
 	'ph:text-t-duotone': ph_text_t_duotone,
 	'ph:textbox-duotone': ph_textbox_duotone,
+	'ph:thumbs-down-duotone': ph_thumbs_down_duotone,
+	'ph:thumbs-up-duotone': ph_thumbs_up_duotone,
 	'ph:timer-duotone': ph_timer_duotone,
 	'ph:tote-duotone': ph_tote_duotone,
 	'ph:translate-duotone': ph_translate_duotone,

@@ -170,6 +170,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'player-messages.e2e.ts',
 			'player-status.e2e.ts',
 			'player-view-parity.e2e.ts',
+			'private-talks.e2e.ts',
 			'players-feedback.e2e.ts',
 			'public-games.e2e.ts',
 			'public-town.e2e.ts',
