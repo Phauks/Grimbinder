@@ -8,6 +8,7 @@ import { coverFees } from '../../../src/lib/core/payments/covered-fees.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
+	LastPayment,
 	Notice,
 	PaymentProvider,
 	PlanOffer,
@@ -22,6 +23,8 @@ export class PracticePayments implements PaymentProvider {
 	readonly id = 'practice-test';
 	readonly plans = ['monthly', 'yearly'];
 	readonly #sold = new Map<string, FoundSubscription>();
+	/** By subscription: each is paid for once, and never renews. */
+	readonly #paid = new Map<string, LastPayment>();
 
 	async offers(): Promise<PlanOffer[]> {
 		return [
@@ -33,12 +36,17 @@ export class PracticePayments implements PaymentProvider {
 	/** Paid as soon as it is asked for: the page to pay on is the way back, naming the purchase. */
 	async checkout({ accountId, plan, coversFees, returnTo }: CheckoutOrder): Promise<string> {
 		const id = crypto.randomUUID();
+		const from = Date.now();
+		const until = from + (plan === 'yearly' ? 12 : 1) * MONTH_MS;
+		const { amount, currency, covering } = (await this.offers()).find((it) => it.plan === plan)!;
+		const paid = coversFees ? covering!.total : amount;
+		this.#paid.set(id, { id, paidAt: from, paid, currency, refunded: 0, from, until });
 		this.#sold.set(id, {
 			id,
 			accountId,
 			plan,
 			state: 'active',
-			paidUntil: Date.now() + (plan === 'yearly' ? 12 : 1) * MONTH_MS,
+			paidUntil: until,
 			cancels: false,
 			coversFees,
 			customerId: undefined
@@ -70,5 +78,16 @@ export class PracticePayments implements PaymentProvider {
 		if (!sold) return;
 		sold.cancels = true;
 		if (when === 'now') sold.state = 'ended';
+	}
+
+	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
+		const payment = this.#paid.get(subscriptionId);
+		return payment && { ...payment };
+	}
+
+	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
+		const payment = this.#paid.get(id);
+		// Asked again with the payment as it was before: done already.
+		if (payment?.refunded === refunded) payment.refunded += amount;
 	}
 }

@@ -9,11 +9,17 @@ import {
 	CHECKOUT_API,
 	COVER_FEES_API,
 	MANAGE_API,
-	NOTICES_API
+	NOTICES_API,
+	REFUND_API
 } from '../../src/lib/core/payments/payments-api.ts';
-import type { PaymentsPage, PaymentsStatus } from '../../src/lib/core/payments/payments-api.ts';
+import type {
+	PaymentsPage,
+	PaymentsRefund,
+	PaymentsStatus
+} from '../../src/lib/core/payments/payments-api.ts';
 import { mayAskToCover } from '../../src/lib/core/payments/covered-fees.ts';
 import type { PaymentProvider, PlanOffer } from '../../src/lib/core/payments/payment-provider.ts';
+import { quoteFor, refundAndEnd } from '../../src/lib/core/payments/refunds.ts';
 import {
 	currentSubscriptions,
 	pays,
@@ -34,7 +40,10 @@ const MAX_NOTICE_BYTES = 256_000;
 
 const NO_COVERING = 'Covering the fees is not offered for this plan.';
 
-const answer = (body: PaymentsStatus | PaymentsPage) => Response.json(body, { headers: noStore });
+const NO_SUBSCRIPTION = 'This account has no subscription.';
+
+const answer = (body: PaymentsStatus | PaymentsPage | PaymentsRefund) =>
+	Response.json(body, { headers: noStore });
 
 /** Undefined for any other path. */
 export async function handlePayments(
@@ -108,7 +117,21 @@ async function handleAccountPayments(
 	const covering = async (provider: PaymentProvider, plan: string) =>
 		(await offersOf(provider)).find((offer) => offer.plan === plan)?.covering;
 
-	if (request.method === 'GET') return path === PAYMENTS_API ? status() : text('Not found', 404);
+	/** The subscription that pays for the account now, with its provider. */
+	const paying = async () => {
+		const mine = await currentSubscriptions(providers, user, now);
+		const subscription = mine.find((each) => pays(each, now));
+		const provider = providers.find(({ id }) => id === subscription?.provider);
+		return subscription && provider ? { subscription, provider } : undefined;
+	};
+
+	if (request.method === 'GET') {
+		if (path === PAYMENTS_API) return status();
+		if (path !== REFUND_API) return text('Not found', 404);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		return answer({ refund: (await quoteFor(it.provider, it.subscription, now)) ?? null });
+	}
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return text('This request must come from the app.', 403);
 
@@ -135,19 +158,28 @@ async function handleAccountPayments(
 	if (path === COVER_FEES_API) {
 		const coversFees = (await readBody(request))?.coversFees;
 		if (typeof coversFees !== 'boolean') return text('Say whether to cover the fees.', 400);
-		const mine = await currentSubscriptions(providers, user, now);
-		const paying = mine.find((each) => pays(each, now));
-		const provider = providers.find(({ id }) => id === paying?.provider);
-		if (!paying || !provider) return text('This account has no subscription.', 404);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		const { subscription, provider } = it;
 		// Stopping is always possible, wherever they are.
-		if (coversFees && !(await covering(provider, paying.plan))) return text(NO_COVERING, 400);
-		await provider.coverFees(paying.id, coversFees);
-		await refresh(provider, paying.id, () => user);
+		if (coversFees && !(await covering(provider, subscription.plan))) {
+			return text(NO_COVERING, 400);
+		}
+		await provider.coverFees(subscription.id, coversFees);
+		await refresh(provider, subscription.id, () => user);
 		return status();
 	}
 	if (path === CANCEL_API) {
 		await stopRenewing(providers, user);
 		return status();
+	}
+	if (path === REFUND_API) {
+		const back = (await readBody(request))?.back;
+		if (typeof back !== 'number') return text('Say how much comes back.', 400);
+		const it = await paying();
+		if (!it) return text(NO_SUBSCRIPTION, 404);
+		const done = await refundAndEnd(it.provider, it.subscription, user, back, now);
+		return done ? status() : text('The amount has changed. Look at it again.', 409);
 	}
 	if (path === MANAGE_API) {
 		const newest = newestOf(await currentSubscriptions(providers, user, now), now);

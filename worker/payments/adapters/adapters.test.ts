@@ -8,6 +8,7 @@ import { StripePayments } from './stripe.ts';
 
 const SECRET = 'whsec_test';
 const END = 1_900_000_000;
+const PAID = END - 300 * 86_400;
 /** Cents and how often; the covering ones are the plain ones worked out with `FEES`. */
 const PRICES: Record<string, [number, 'month' | 'year']> = {
 	price_m: [500, 'month'],
@@ -18,10 +19,12 @@ const PRICES: Record<string, [number, 'month' | 'year']> = {
 };
 const FEES = { rate: 0.071, fixed: 30 };
 
-/** Enough of Stripe's API, in the shapes its reference gives, to buy, read and cancel. */
+/** Enough of Stripe's API, in the shapes its reference gives, to buy, read, cancel and refund. */
 function fakeStripe() {
 	const calls: { method: string; path: string; fields: URLSearchParams; headers: Headers }[] = [];
 	const sold = new Map<string, Record<string, unknown>>();
+	const charge = { amount_refunded: 0, disputed: false };
+	const refunds = new Set<string>();
 	const send = async (url: string, init: RequestInit): Promise<Response> => {
 		const path = url.replace('https://api.stripe.com/v1', '');
 		const fields = new URLSearchParams(init.body as string | undefined);
@@ -52,6 +55,37 @@ function fakeStripe() {
 		}
 		if (path === '/billing_portal/sessions')
 			return Response.json({ url: 'https://billing.stripe.com/p/session' });
+		if (path.startsWith('/invoices?')) {
+			const query = new URLSearchParams(path.split('?')[1]);
+			const subscription = sold.get(query.get('subscription')!) as
+				{ items: { data: { price: { id: string } }[] } } | undefined;
+			if (!subscription) return Response.json({ data: [] });
+			const [amount_paid] = PRICES[subscription.items.data[0].price.id];
+			const lines = { data: [{ period: { start: END - 365 * 86_400, end: END } }] };
+			const invoice = { currency: 'usd', status_transitions: { paid_at: PAID }, lines };
+			const payment = { type: 'payment_intent', payment_intent: 'pi_1' };
+			const payments = {
+				data: [
+					{ status: 'canceled', payment: { ...payment, payment_intent: 'pi_0' } },
+					{ status: 'paid', payment }
+				]
+			};
+			// The newest took no money, as one a coupon covers doesn't.
+			return Response.json({
+				data: [
+					{ ...invoice, amount_paid: 0, payments: { data: [] } },
+					{ ...invoice, amount_paid, payments }
+				]
+			});
+		}
+		if (path === '/payment_intents/pi_1?expand[]=latest_charge')
+			return Response.json({ latest_charge: charge });
+		if (path === '/refunds') {
+			const key = calls.at(-1)!.headers.get('Idempotency-Key')!;
+			if (!refunds.has(key)) charge.amount_refunded += Number(fields.get('amount'));
+			refunds.add(key);
+			return Response.json({ id: 're_1', status: 'succeeded' });
+		}
 		if (path.startsWith('/prices/')) {
 			const price = PRICES[path.replace('/prices/', '')];
 			if (!price) return Response.json({}, { status: 404 });
@@ -75,7 +109,7 @@ function fakeStripe() {
 		if (fields.get('cancel_at_period_end') === 'true') subscription.cancel_at_period_end = true;
 		return Response.json(subscription);
 	};
-	return { calls, sold, send };
+	return { calls, sold, charge, send };
 }
 
 function stripe(send?: ReturnType<typeof fakeStripe>['send'], managed = false, key = 'sk_test_1') {
@@ -172,6 +206,22 @@ describe.each(adapters)('the payment port: %s', (_name, make) => {
 		expect(await provider.find(id)).toMatchObject({ state: 'ended' });
 	});
 
+	it('gives a payment back in parts, and once however often it is asked', async () => {
+		const { provider, idFrom } = make();
+		const id = idFrom(await provider.checkout({ ...order, coversFees: true }));
+		const payment = (await provider.lastPayment(id))!;
+		expect(payment).toMatchObject({ paid: 5414, currency: 'USD', refunded: 0 });
+		expect(payment.until).toBeGreaterThan(payment.from);
+		await provider.refund(payment, 1000);
+		await provider.refund(payment, 1000);
+		const after = (await provider.lastPayment(id))!;
+		expect(after.refunded).toBe(1000);
+		await provider.refund(after, 4414);
+		expect((await provider.lastPayment(id))!.refunded).toBe(5414);
+		expect(await provider.find(id)).toMatchObject({ state: 'active' });
+		expect(await provider.lastPayment('nobody')).toBeUndefined();
+	});
+
 	it('knows nothing of an id it never sold, and refuses an unsigned notice', async () => {
 		const { provider } = make();
 		expect(await provider.find('nobody')).toBeUndefined();
@@ -214,6 +264,31 @@ describe('Stripe', () => {
 			'items[0][price]': 'price_m',
 			proration_behavior: 'none'
 		});
+	});
+
+	it('reads the last payment that took money, and refunds it by its own id', async () => {
+		const { calls, charge, send } = fakeStripe();
+		const provider = stripe(send);
+		await provider.checkout({ accountId: 'a', plan: 'yearly', coversFees: false, returnTo: 'x' });
+		const payment = (await provider.lastPayment('sub_1'))!;
+		expect(payment).toEqual({
+			id: 'pi_1',
+			paidAt: PAID * 1000,
+			paid: 5000,
+			currency: 'USD',
+			refunded: 0,
+			from: (END - 365 * 86_400) * 1000,
+			until: END * 1000
+		});
+		await provider.refund(payment, 3333);
+		expect(Object.fromEntries(calls.at(-1)!.fields)).toEqual({
+			payment_intent: 'pi_1',
+			amount: '3333',
+			reason: 'requested_by_customer'
+		});
+		// The bank decides a dispute, so nothing more is ours to give back.
+		charge.disputed = true;
+		expect((await provider.lastPayment('sub_1'))!.refunded).toBe(5000);
 	});
 
 	it('never offers a covering price that is not the sum people would see', async () => {

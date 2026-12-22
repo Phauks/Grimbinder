@@ -11,6 +11,7 @@ import { coverFees, type PaymentFees } from '../../../src/lib/core/payments/cove
 import type {
 	CheckoutOrder,
 	FoundSubscription,
+	LastPayment,
 	Notice,
 	PaymentProvider,
 	PlanOffer,
@@ -73,6 +74,16 @@ interface StripeSubscription {
 	cancel_at_period_end: boolean;
 	metadata: Record<string, string>;
 	items: { data: { id: string; current_period_end: number; price: { id: string } }[] };
+}
+interface StripeInvoice {
+	amount_paid: number;
+	currency: string;
+	status_transitions: { paid_at: number | null };
+	lines: { data: { period: { start: number; end: number } }[] };
+	payments?: { data: { status: string; payment: { payment_intent?: string } }[] };
+}
+interface StripeIntent {
+	latest_charge: { amount_refunded: number; disputed: boolean } | null;
 }
 
 export class StripePayments implements PaymentProvider {
@@ -188,6 +199,46 @@ export class StripePayments implements PaymentProvider {
 		}
 	}
 
+	async lastPayment(subscriptionId: string): Promise<LastPayment | undefined> {
+		const query = new URLSearchParams({
+			subscription: subscriptionId,
+			status: 'paid',
+			'expand[]': 'data.payments'
+		});
+		// Newest first (docs.stripe.com/api/invoices/list).
+		const invoices = await this.#ask<{ data: StripeInvoice[] }>('GET', `/invoices?${query}`);
+		const invoice = invoices?.data.find(({ amount_paid }) => amount_paid > 0);
+		const id = invoice?.payments?.data.find(({ status }) => status === 'paid')?.payment
+			.payment_intent;
+		if (!invoice || !id) return undefined;
+		const intent = await this.#ask<StripeIntent>(
+			'GET',
+			`/payment_intents/${encodeURIComponent(id)}?expand[]=latest_charge`
+		);
+		const charge = intent?.latest_charge;
+		const periods = invoice.lines.data.map(({ period }) => period);
+		return {
+			id,
+			paidAt: (invoice.status_transitions.paid_at ?? 0) * 1000,
+			paid: invoice.amount_paid,
+			currency: invoice.currency.toUpperCase(),
+			refunded: charge?.disputed ? invoice.amount_paid : (charge?.amount_refunded ?? 0),
+			from: Math.min(...periods.map(({ start }) => start)) * 1000,
+			until: Math.max(...periods.map(({ end }) => end)) * 1000
+		};
+	}
+
+	async refund({ id, refunded }: LastPayment, amount: number): Promise<void> {
+		await this.#ask(
+			'POST',
+			'/refunds',
+			{ payment_intent: id, amount: String(amount), reason: 'requested_by_customer' },
+			// Two taps at once carry the same key, and Stripe acts on it once
+			// (docs.stripe.com/api/idempotent_requests).
+			`refund-${id}-${refunded}`
+		);
+	}
+
 	async managePage(customerId: string, returnTo: string): Promise<string> {
 		const session = await this.#ask<{ url: string }>('POST', '/billing_portal/sessions', {
 			customer: customerId,
@@ -219,7 +270,8 @@ export class StripePayments implements PaymentProvider {
 	async #ask<T>(
 		method: 'GET' | 'POST' | 'DELETE',
 		path: string,
-		fields?: Record<string, string>
+		fields?: Record<string, string>,
+		idempotencyKey?: string
 	): Promise<T | undefined> {
 		const send = this.#settings.send ?? ((url, init) => fetch(url, init));
 		const response = await send(`${API}${path}`, {
@@ -227,7 +279,8 @@ export class StripePayments implements PaymentProvider {
 			headers: {
 				Authorization: `Bearer ${this.#settings.key}`,
 				'Stripe-Version': API_VERSION,
-				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' })
+				...(fields && { 'Content-Type': 'application/x-www-form-urlencoded' }),
+				...(idempotencyKey && { 'Idempotency-Key': idempotencyKey })
 			},
 			body: fields && new URLSearchParams(fields).toString(),
 			signal: AbortSignal.timeout(TIMEOUT_MS)
@@ -239,7 +292,7 @@ export class StripePayments implements PaymentProvider {
 				error?: { type?: string; code?: string; param?: string };
 			};
 			const why = [error?.type, error?.code, error?.param].filter(Boolean).join(' ');
-			throw new Error(`stripe: ${method} ${path.split('/')[1]} ${response.status} ${why}`);
+			throw new Error(`stripe: ${method} ${path.split(/[/?]/)[1]} ${response.status} ${why}`);
 		}
 		return (await response.json()) as T;
 	}

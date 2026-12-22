@@ -39,6 +39,8 @@ function provider(found: Partial<FoundSubscription> | undefined, id = 'one') {
 		checkout: vi.fn(),
 		coverFees: vi.fn(),
 		readNotice: vi.fn(),
+		lastPayment: vi.fn(),
+		refund: vi.fn(),
 		find: vi.fn(async () => now && { ...now }),
 		cancel: vi.fn(async (_id: string, when: string) => {
 			if (!now) return;

@@ -53,6 +53,25 @@ export interface PlanOffer {
 	covering?: CoveredPrice;
 }
 
+/** The newest payment taken for a subscription, for giving it back (refunds.ts). */
+export interface LastPayment {
+	/** The provider's own id for it. */
+	id: string;
+	paidAt: number;
+	/** All that was paid, sales tax included, in the currency's smallest unit (cents). */
+	paid: number;
+	/** Three letters, such as `USD`. */
+	currency: string;
+	/**
+	 * How much of it has gone back already, whoever sent it. All of it while the person disputes
+	 * it with their bank: the bank decides then, and must not pay it back a second time.
+	 */
+	refunded: number;
+	/** The time it paid for (ms since 1970). */
+	from: number;
+	until: number;
+}
+
 export interface CheckoutOrder {
 	accountId: string;
 	/** One of the provider's `plans`. */
@@ -93,6 +112,13 @@ export interface PaymentProvider {
 	coverFees(subscriptionId: string, covers: boolean): Promise<void>;
 	/** Stops renewing at the end of the time paid for, or ends it now. Done already is fine. */
 	cancel(subscriptionId: string, when: 'period-end' | 'now'): Promise<void>;
+	/** The newest payment that took any money; undefined when none has. */
+	lastPayment(subscriptionId: string): Promise<LastPayment | undefined>;
+	/**
+	 * Sends `amount` of a payment back to where it came from. Asked again with the same
+	 * `payment`, it gives nothing back a second time. The subscription goes on.
+	 */
+	refund(payment: LastPayment, amount: number): Promise<void>;
 	/** A page to change the card or see receipts, from a provider that has one. */
 	managePage?(customerId: string, returnTo: string): Promise<string>;
 }
