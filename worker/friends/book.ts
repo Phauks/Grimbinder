@@ -100,6 +100,11 @@ export class FriendBook extends DurableObject {
 				created_at INTEGER NOT NULL
 			);
 			CREATE TABLE IF NOT EXISTS block (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
+			-- Requests this account declined, so asking again doesn't bring them back; kept as long
+			-- as a request is.
+			CREATE TABLE IF NOT EXISTS declined (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+			-- Accounts that blocked this one, only so that deleting it clears their blocks.
+			CREATE TABLE IF NOT EXISTS blocked_by (id TEXT PRIMARY KEY);
 			-- When each request was sent, for the day's limit; cancelling one doesn't give it back.
 			CREATE TABLE IF NOT EXISTS sent (at INTEGER NOT NULL);
 			CREATE TABLE IF NOT EXISTS settings (
@@ -187,6 +192,7 @@ export class FriendBook extends DurableObject {
 	/** Drops requests nobody answered in time. */
 	private expire(now: number): void {
 		this.sql.exec('DELETE FROM request WHERE created_at < ?', now - REQUEST_TTL_MS);
+		this.sql.exec('DELETE FROM declined WHERE at < ?', now - REQUEST_TTL_MS);
 		this.sql.exec('DELETE FROM sent WHERE at < ?', now - DAY_MS);
 	}
 
@@ -197,7 +203,8 @@ export class FriendBook extends DurableObject {
 			friend: has('SELECT 1 FROM friend WHERE id = ?', id),
 			incoming: has("SELECT 1 FROM request WHERE id = ? AND direction = 'in'", id),
 			outgoing: has("SELECT 1 FROM request WHERE id = ? AND direction = 'out'", id),
-			blocked: has('SELECT 1 FROM block WHERE id = ?', id)
+			blocked: has('SELECT 1 FROM block WHERE id = ?', id),
+			declined: has('SELECT 1 FROM declined WHERE id = ?', id)
 		};
 	}
 
@@ -212,6 +219,7 @@ export class FriendBook extends DurableObject {
 
 	private addFriend(id: string, now: number): void {
 		this.sql.exec('DELETE FROM request WHERE id = ?', id);
+		this.sql.exec('DELETE FROM declined WHERE id = ?', id);
 		this.sql.exec('INSERT OR IGNORE INTO friend (id, since) VALUES (?, ?)', id, now);
 	}
 
@@ -247,6 +255,8 @@ export class FriendBook extends DurableObject {
 		this.expire(now);
 		const plan = planSend(this.relation(id), this.counts());
 		if (plan.kind === 'refuse') return { ok: false, reason: plan.reason };
+		// Asking someone takes back an earlier decline of theirs.
+		this.sql.exec('DELETE FROM declined WHERE id = ?', id);
 		if (plan.kind === 'accept') {
 			this.addFriend(id, now);
 			return { ok: true, next: 'befriend' };
@@ -294,8 +304,13 @@ export class FriendBook extends DurableObject {
 		return true;
 	}
 
-	/** Declines `id`'s request. The asker isn't told: theirs waits until it expires. */
-	async decline(id: string): Promise<void> {
+	/**
+	 * Declines `id`'s request. The asker isn't told: theirs waits until it expires, and asking
+	 * again meanwhile changes nothing here.
+	 */
+	async decline(id: string, now: number): Promise<void> {
+		if (!this.relation(id).incoming) return;
+		this.sql.exec('INSERT OR REPLACE INTO declined (id, at) VALUES (?, ?)', id, now);
 		this.sql.exec("DELETE FROM request WHERE id = ? AND direction = 'in'", id);
 	}
 
@@ -336,6 +351,12 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM block WHERE id = ?', id);
 	}
 
+	/** `id` blocked this account, or unblocked it: kept for `erase`, never shown to anyone. */
+	async blockedBy(id: string, on: boolean): Promise<void> {
+		if (on) this.sql.exec('INSERT OR IGNORE INTO blocked_by (id) VALUES (?)', id);
+		else this.sql.exec('DELETE FROM blocked_by WHERE id = ?', id);
+	}
+
 	/** What this account holds about `id`. */
 	async relationTo(id: string): Promise<Relation> {
 		return this.relation(id);
@@ -352,6 +373,8 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM friend WHERE id = ?', id);
 		this.sql.exec('DELETE FROM request WHERE id = ?', id);
 		this.sql.exec('DELETE FROM block WHERE id = ?', id);
+		this.sql.exec('DELETE FROM declined WHERE id = ?', id);
+		this.sql.exec('DELETE FROM blocked_by WHERE id = ?', id);
 		this.sql.exec('DELETE FROM inbox WHERE sender = ?', id);
 		this.sql.exec('DELETE FROM recent WHERE id = ?', id);
 		this.sql.exec('DELETE FROM invite WHERE sender = ?', id);
@@ -683,13 +706,16 @@ export class FriendBook extends DurableObject {
 
 	/** This account was deleted: returns everyone it was linked to, and keeps nothing. */
 	async erase(): Promise<string[]> {
-		const ids = this.sql
-			.exec<{ id: string }>(
-				'SELECT id FROM friend UNION SELECT id FROM request UNION SELECT id FROM block UNION SELECT id FROM recent'
+		// One table at a time: the server refuses one UNION over all six.
+		const ids = new Set(
+			['friend', 'request', 'block', 'recent', 'declined', 'blocked_by'].flatMap((table) =>
+				this.sql
+					.exec<{ id: string }>(`SELECT id FROM ${table}`)
+					.toArray()
+					.map((row) => row.id)
 			)
-			.toArray()
-			.map((row) => row.id);
+		);
 		await this.ctx.storage.deleteAll();
-		return ids;
+		return [...ids];
 	}
 }

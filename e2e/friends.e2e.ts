@@ -126,6 +126,65 @@ test('a block is silent, and hiding from search stops new requests', async ({ br
 	await expect(dialog.getByRole('status')).toHaveText('No one can be found with that username.');
 });
 
+test(
+	'a declined request stays declined, until the one who declined asks',
+	{
+		tag: '@data-check'
+	},
+	async ({ browser }) => {
+		const ann = await signedIn(browser, 'ann');
+		const bob = await signedIn(browser, 'bob');
+		await bob.page.goto('/friends');
+		await sendRequest(bob.page, ann.username);
+		await expect(bob.page.getByTestId('friend-outgoing')).toContainText(ann.username);
+		await ann.page.goto('/friends');
+		const incoming = ann.page.getByTestId('friend-incoming');
+		await incoming.getByRole('button', { name: 'Decline' }).tap();
+		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+
+		// Bob isn't told, and asking again, or cancelling and asking, never reaches Ann.
+		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
+		const sent = bob.page.getByTestId('friend-outgoing');
+		await sent.getByRole('button', { name: 'Cancel request' }).tap();
+		await expect(bob.page.getByTestId('friend-outgoing-none')).toBeVisible();
+		await expect(await sendRequest(bob.page, ann.username)).toBeHidden();
+		await expect(sent).toContainText(ann.username);
+		await ann.page.reload();
+		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+
+		// Ann changes her mind: asking Bob, who still waits, makes them friends.
+		await expect(await sendRequest(ann.page, bob.username)).toBeHidden();
+		await expect(ann.page.getByTestId('friend-list')).toContainText(bob.username);
+	}
+);
+
+test(
+	'a deleted account leaves nothing on the list of a friend who blocked it',
+	{
+		tag: '@data-check'
+	},
+	async ({ browser }) => {
+		const ann = await signedIn(browser, 'ann');
+		const bob = await signedIn(browser, 'bob');
+		await befriend(ann, bob);
+		await ann.page.reload();
+		const id = await ann.page.evaluate(
+			async () => (await (await fetch('/api/friends')).json()).friends[0].id as string
+		);
+		const act = (page: Page, path: string, method: string, body: object) =>
+			page.evaluate(
+				async ([path, method, body]) =>
+					(await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body }))
+						.status,
+				[path, method, JSON.stringify(body)] as const
+			);
+		expect(await act(ann.page, '/api/friends/block', 'POST', { id })).toBe(200);
+		expect(await act(bob.page, '/api/account', 'DELETE', {})).toBe(200);
+		// Nothing is held about the account, so there is nothing to unblock.
+		expect(await act(ann.page, '/api/friends/unblock', 'POST', { id })).toBe(404);
+	}
+);
+
 test('a friend code, scanned or opened, fills in Add friend', async ({ browser }) => {
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');

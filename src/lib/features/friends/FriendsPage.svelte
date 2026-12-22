@@ -60,8 +60,6 @@
 	 * waits on the device while the page shows sign-in (plan F12).
 	 */
 	let waiting = $state<string | undefined>();
-	/** Whether a waiting link already asked a new account for its username. */
-	let askedUsername = false;
 
 	function openFriendLink(): void {
 		const username = readFriendLink(location.hash);
@@ -71,15 +69,9 @@
 		waiting = username;
 	}
 
-	// Signed in, the waiting name opens Add friend. An account without a username picks one
-	// first, or the request would be refused.
+	// Signed in, the waiting name opens Add friend, which asks a new account for its username.
 	$effect(() => {
-		if (account.status !== 'signed-in' || !waiting || editUsername) return;
-		if (!account.user?.username && !askedUsername) {
-			askedUsername = true;
-			editUsername = true;
-			return;
-		}
+		if (account.status !== 'signed-in' || !waiting) return;
 		linked = waiting;
 		adding = true;
 		waiting = undefined;

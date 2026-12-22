@@ -158,3 +158,52 @@ test("a game scheduled from a group's page shows in that group's Coming up", asy
 	await ann.page.goto(groupPage);
 	await expect(ann.page.getByTestId('coming-up')).toContainText(name);
 });
+
+test(
+	'a game leaves the group with the member who posted it, who can still edit it',
+	{
+		tag: '@data-check'
+	},
+	async ({ browser }) => {
+		test.slow();
+		const ann = await signedIn(browser, 'owner');
+		const bob = await signedIn(browser, 'poster');
+		await ann.page.goto('/groups');
+		await ann.page.getByRole('button', { name: 'Add a group' }).tap();
+		await ann.page.getByRole('menuitem', { name: 'New group' }).tap();
+		const group = ann.page.getByRole('dialog', { name: 'New group' });
+		await group.getByLabel('Name').fill('Board Game Cafe');
+		await group.getByRole('button', { name: 'Create' }).tap();
+		await expect(ann.page).toHaveURL(/\/groups\/[A-Z2-9]{8}$/);
+		const groupPage = ann.page.url();
+		await bob.page.goto('/groups');
+		await bob.page.getByRole('button', { name: 'Add a group' }).tap();
+		await bob.page.getByRole('menuitem', { name: 'Join a group' }).tap();
+		const join = bob.page.getByRole('dialog', { name: 'Join a group' });
+		await join.getByLabel('Join code').fill(groupPage.slice(-8));
+		await join.getByRole('button', { name: 'Ask to join' }).tap();
+		await expect(join).toBeHidden();
+		await ann.page.reload();
+		await ann.page.getByTestId('group-requests').getByRole('button', { name: 'Approve' }).tap();
+		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(2);
+
+		const name = unique('Cafe night ');
+		const path = await schedule(bob.page, name, { visibility: ['Board Game Cafe'] });
+		await ann.page.reload();
+		await expect(ann.page.getByTestId('coming-up')).toContainText(name);
+
+		await ann.page.getByRole('button', { name: `Remove ${bob.username} from the group` }).tap();
+		await expect(ann.page.getByTestId('group-members').getByRole('listitem')).toHaveCount(1);
+		await ann.page.reload();
+		await expect(ann.page.getByTestId('group-requests-none')).toBeVisible();
+		await expect(ann.page.getByText(name)).toHaveCount(0);
+
+		await bob.page.goto(path);
+		await expect(bob.page.locator('dl')).not.toContainText('Board Game Cafe');
+		await (await pageAction(bob.page, 'Edit')).tap();
+		const form = bob.page.getByTestId('schedule-form');
+		await form.getByLabel('Place').fill('Upstairs');
+		await bob.page.getByRole('button', { name: 'Save', exact: true }).tap();
+		await expect(bob.page.locator('dl')).toContainText('Upstairs');
+	}
+);

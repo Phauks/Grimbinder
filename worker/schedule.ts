@@ -142,6 +142,14 @@ export class ScheduledGame extends DurableObject {
 		return true;
 	}
 
+	/** No longer shown in the group `code`: its poster left it, or it was deleted. */
+	async hideFrom(code: string): Promise<void> {
+		const game = this.#read();
+		if (!game?.draft.visibility.includes(code)) return;
+		game.draft.visibility = game.draft.visibility.filter((v) => v !== code);
+		this.#write(game);
+	}
+
 	/** The poster cancels it: everyone who had it on a list, so each can forget it. */
 	async cancel(poster: string): Promise<{ people: string[]; visibility: string[] } | undefined> {
 		const game = this.#read();
