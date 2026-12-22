@@ -1,5 +1,6 @@
 <script lang="ts" module>
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 
 	/** A view a game adds to its Game subject, after its turn (points, a list of places). */
 	export interface TableView {
@@ -10,6 +11,15 @@
 		/** Only beside a wide table; a phone shows it under the ring instead. */
 		wideOnly?: boolean;
 	}
+
+	/** A player in the ring. */
+	export interface TableSeat extends RingSeat {
+		/**
+		 * Whose face goes on it in a call (SeatCamera's seat), where that isn't its place in the
+		 * ring: their seat's number in Two Rooms, whose ring shows one room's players.
+		 */
+		seat?: number | string;
+	}
 </script>
 
 <script lang="ts">
@@ -17,20 +27,22 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
-	import GameLead from '#lib/features/shell/GameLead.svelte';
-	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
 	import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import SeatRing, { type RingSeat } from '#lib/ui/seating/SeatRing.svelte';
+	import SeatRing from '#lib/ui/seating/SeatRing.svelte';
 
 	/**
 	 * The screen of a game with no grim, on the one game screen every game has (Trevor,
@@ -49,7 +61,7 @@
 		status: string;
 		/** The game's phase: a new one brings the pane back to the turn. */
 		phase: string;
-		seats: readonly RingSeat[];
+		seats: readonly TableSeat[];
 		/** Tapping a seat answers what the turn asks; none while seats only show. */
 		onseat?: (seat: number) => void;
 		/** The middle of the table; told whether it has a wide table's room. */
@@ -57,8 +69,6 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
-		/** What goes over a seat's token: the player's face, in a room's call (SeatCamera). */
-		face?: Snippet<[seat: number, covers: boolean]>;
 		/** The people in its room; with it the pane gains Players: these, and the room's chat. */
 		people?: Snippet;
 		/** The game's own buttons at the top right (Share). */
@@ -79,19 +89,12 @@
 		centre,
 		turn,
 		views = [],
-		face,
 		people,
 		tools,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		testid
 	}: Props = $props();
-
-	// The room's call (Trevor, 2026-12-22: video and audio for all games); none on one device
-	// passed round. Your microphone and camera are in the top bar beside the pane, and in the
-	// middle of a phone's bottom bar, as on every game screen.
-	const gameCall = gameCallOf();
-	const call = $derived(gameCall?.call);
 
 	type Subject = 'game' | 'players' | 'more';
 	// A game's views never change while it is played.
@@ -113,6 +116,14 @@
 		void phase;
 		untrack(() => choice.turnTo('turn'));
 	});
+
+	// The room's call (Trevor, 2026-12-22: "We want video and Audio for all games"); none on one
+	// device passed round. Everyone's face is on their seat, yours too. Your microphone and camera
+	// are in the top bar beside the pane, and in the middle of a phone's bottom bar, as on every
+	// game screen. The seats grow for faces only while there is a call to show.
+	const gameCall = gameCallOf();
+	const call = $derived(gameCall?.call);
+	const faces = $derived(!!call?.on && !!gameCall?.onSeats.size);
 
 	const shownViews = $derived(views.filter((v) => wide || !v.wideOnly));
 
@@ -159,6 +170,11 @@
 </script>
 
 <svelte:window bind:innerWidth={width} bind:innerHeight={height} />
+
+{#snippet seatFace(at: number, covers: boolean)}<SeatCamera
+		seatId={String(seats[at]?.seat ?? at)}
+		{covers}
+	/>{/snippet}
 
 {#snippet pane()}
 	<div class="pane">
@@ -231,9 +247,11 @@
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
 					<div class="ring" style:--seats={seats.length}>
-						<SeatRing {seats} {onseat} {face} testid="table-seat">
-							{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
-						</SeatRing>
+						<CallBeside>
+							<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
+								{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
+							</SeatRing>
+						</CallBeside>
 					</div>
 					{#if !wide}<div class="turn under">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
@@ -288,16 +306,15 @@
 	/* The ring takes the room the turn leaves, never less than its seats need. Under it is room
 	   for the foot seat's own name and mark. */
 	.ring {
+		display: grid;
 		position: relative;
 		flex: 1;
-		min-height: max(20rem, calc(var(--seats) * 1.4rem));
+		min-height: max(16rem, calc(var(--seats) * 1.4rem));
 		margin: var(--space-2) var(--space-2) var(--space-6);
 	}
-	/* A short phone: the turn under the ring fits too. */
-	@media (max-height: 40rem) {
-		.ring {
-			min-height: max(16rem, calc(var(--seats) * 1.4rem));
-		}
+	/* Nothing in the middle: the ring gives its room to the turn, so a short phone shows it all. */
+	.ring:not(:has(:global(.middle > *))) {
+		min-height: max(12rem, calc(var(--seats) * 1.4rem));
 	}
 	.middle,
 	.turn {
@@ -340,23 +357,17 @@
 	.screen :global(.actions.two > *) {
 		flex: 1 0 auto;
 	}
-	/* On a short phone the buttons stay in reach while the table scrolls behind them. */
+	/* On a phone the buttons stay in reach as a bar of their own above the tabs, so what scrolls
+	   under them never shows between them. */
 	.turn.under :global(.actions) {
 		position: sticky;
-		bottom: var(--space-2);
+		bottom: 0;
+		margin: 0 calc(-1 * var(--space-3));
+		padding: var(--space-2) var(--space-3);
+		background: var(--surface);
 	}
-	/* There they are a bar of their own above the tabs, so what scrolls under them never shows
-	   between them. */
-	@media (max-height: 40rem) {
-		.turn.under :global(.actions) {
-			bottom: 0;
-			margin: 0 calc(-1 * var(--space-3));
-			padding: var(--space-2) var(--space-3);
-			background: var(--surface);
-		}
-		.turn.under {
-			padding-bottom: 0;
-		}
+	.turn.under {
+		padding-bottom: 0;
 	}
 	/* The pane's own inset, inside each view's scroll box, as a player's (PlayerPane). */
 	.pane {

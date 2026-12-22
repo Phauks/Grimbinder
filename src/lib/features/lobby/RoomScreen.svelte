@@ -5,14 +5,12 @@
 	import { formatRoomCode, normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
 	import { tableGame } from '#lib/features/modes/table-games.ts';
-	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
+	import TableGameScreen, { type TableSeat } from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
-	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
-	import type { RingSeat } from '#lib/ui/seating/SeatRing.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 	import { roomPlace } from '#lib/features/room/party-route.ts';
@@ -75,7 +73,8 @@
 
 	const online = $derived(room.place === 'online');
 	const seats = $derived(
-		room.people.map((person): RingSeat => ({
+		room.people.map((person): TableSeat => ({
+			seat: person.id,
 			name: person.name,
 			// At one table the seats are only numbered; apart, each shows who it is.
 			...(online && {
@@ -110,10 +109,6 @@
 </script>
 
 <GameCallSound />
-{#snippet face(seat: number, covers: boolean)}
-	{@const person = room.people[seat]}
-	{#if person}<SeatCamera seatId={person.id} {covers} />{/if}
-{/snippet}
 {#snippet tools()}
 	<Button variant="quiet" icon="share" disabled={!room.code} onclick={() => (sharing = true)}
 		><span class="tool-label">{t('room.share')}</span></Button
@@ -146,7 +141,6 @@
 	{people}
 	{tools}
 	{session}
-	face={online ? face : undefined}
 	testid="room"
 />
 
