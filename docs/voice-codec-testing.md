@@ -229,3 +229,98 @@ Only after the single-codec baseline is reliable, test publishing multiple codec
 camera source and routing exactly one compatible version to each subscriber. Measure whether the
 egress reduction outweighs additional encoders, publisher upload, device load, and subscription
 startup latency. Cloudflare SFU ingress being free does not eliminate those client-side costs.
+
+
+## Multi-codec publication proof of concept (not enabled in the room)
+
+### Question and hypothesis
+
+Can a publisher provide more than one encoded version of the same camera feed so that each recipient receives one codec it can decode efficiently, reducing SFU egress without making every participant use the least-efficient common codec?
+
+The experiment is not enabled in production. The current room-wide codec negotiation and existing simulcast path remain unchanged.
+
+### POC scope
+
+- Publish a VP8 compatibility variant plus **at most one** advanced variant per camera. Prefer VP9 for the first experiment; use AV1 only as a later comparison when the device's actual encoder preflight and runtime measurements justify it.
+- Do not publish VP8 + VP9 + AV1 simultaneously in the first experiment. Two encoders are already a meaningful increase in CPU, battery, heat, and publisher uplink.
+- Give each variant a distinct publication name, for example `camera-vp8` and `camera-vp9`, while keeping the same logical camera/source identity in application state.
+- Select exactly one variant per recipient, using that recipient's **receive** capabilities and an explicit preference order. VP8 is the fallback when available.
+- If no offered variant is decodable, do not subscribe that recipient to video; keep Opus audio and the existing no-video fallback behavior.
+- Never subscribe a recipient to two codec variants of the same logical camera. A codec switch closes the old subscription and requests the replacement through the room's existing serialized per-session SFU mutation queue.
+- Preserve existing room privacy, moderation, visibility, camera-off, spotlight, budget and cleanup decisions. Codec selection must happen only after the room has decided that the recipient is authorized to receive that camera.
+- Keep existing simulcast layers within each codec publication as a separate concern. The first POC should initially compare one fixed camera profile per codec to isolate codec savings; layer tuning follows separately.
+
+### Publisher eligibility and safety
+
+- VP8 must be available as the compatibility publication for this POC. If it is not, do not start the experiment.
+- Add one advanced variant only if sender capability and the profile-specific MediaCapabilities preflight both pass.
+- Start with VP9. AV1 is a later trial, not an additional simultaneous encoder in the first pass.
+- Enforce a maximum of two active camera encoders per publisher for the experiment.
+- Use the existing runtime outbound-RTCPeerConnection stats and CPU-overload hysteresis. If either encoder is CPU-limited, reduce the publishing profile first; if sustained overload remains, stop the advanced publication and retain VP8.
+- Do not treat `powerEfficient` as a hard gate, but record it as a device-energy signal. Do not persist device model identifiers.
+- A publisher that cannot sustain the extra encoder must continue on the existing single-codec path without blocking voice or the camera.
+
+### Recipient routing
+
+The pure policy in `room-voice-multicodec.ts` currently defines and tests:
+- Publisher variant planning: VP8 plus at most one suitable advanced codec.
+- Recipient selection: one available variant that the recipient can decode, with VP8 fallback.
+- No selection when no offered variant is decodable.
+- Egress estimation from the selected variant bitrate, not the sum of all publisher variants.
+
+This is policy scaffolding only. It is **not yet wired** to `voice-ready`, published-track metadata, `wantedTracks()`, or Cloudflare SFU track requests. Before wiring it, the protocol must carry a validated mapping from logical source to per-codec track name and codec, and the room must persist publication readiness independently for each variant. Do not infer a track's codec from its name or assume that successful session negotiation means every publication is ready.
+
+### Cost and measurement methodology
+
+Compare two treatments using the same participants, camera source, frame size, frame rate, room topology and observation window:
+
+1. Baseline: current single-codec room behavior.
+2. Treatment: VP8 + one advanced publication, with each receiver subscribed to exactly one variant.
+
+Record per publisher:
+- bytes sent by codec/publication, frames encoded, total encode time, frames per second and dropped frames;
+- CPU limitation duration/reason, encoder profile, and whether the advanced publication was disabled;
+- total camera uplink bytes and number of active encoders.
+
+Record per recipient:
+- bytes received by codec/publication, frames decoded/dropped, freeze duration and rendered frame rate;
+- selected variant and reason for selection;
+- total inbound video bytes across all camera sources.
+
+Record room-level:
+- SFU egress bytes from receiver-side inbound RTP counters, aggregated across recipients;
+- publisher upload bytes separately (not counted as SFU egress);
+- subscription count and any overlap period during codec switches;
+- voice continuity and time to recover after a failed/removed variant.
+
+Use counter deltas over matched windows, not lifetime totals. Prefer actual receiver-side bytes and Cloudflare usage reports for billing reconciliation. WebRTC `bytesReceived` includes RTP payload/transport accounting according to browser implementation and is not an exact invoice meter; document the difference. Do not use configured target bitrate as measured egress.
+
+A useful initial success gate is:
+- no recipient receives both codec variants for the same camera after the switch settles;
+- no regression in audio continuity or room authorization;
+- no sustained CPU-limited publisher or material frame-drop increase versus baseline;
+- measurable aggregate egress reduction after accounting for all recipients;
+- added publisher upload and encoder cost remain acceptable on the weakest supported phone class.
+
+### Rollout stages
+
+1. Unit-test policy and estimator (added in this PR).
+2. Add protocol and persisted publication metadata behind a disabled feature flag; keep current routing as default.
+3. Implement a single-publisher/two-recipient Cloudflare integration test: one VP9-capable receiver and one VP8-only receiver. Verify each receives exactly one correct variant and audio remains Opus.
+4. Add switch tests for receiver capability changes, advanced publication failure, publisher overload, camera-off, leave/rejoin, room moves, and cleanup retries.
+5. Run controlled device tests on representative Android/iOS hardware, including low-end devices and thermal/battery observation.
+6. Enable for a small internal cohort only after the above; compare measured egress and device cost against the baseline. Keep a kill switch that returns rooms to current single-codec negotiation.
+
+### Explicit non-goals for this POC
+
+- No SFU transcoding; Cloudflare forwards the publication selected by the application.
+- No three-codec simultaneous publishing.
+- No multi-codec screen-share implementation.
+- No change to Opus audio.
+- No production routing change until Cloudflare integration and real-device evidence exist.
+
+References:
+- Cloudflare simulcast and per-subscriber layer selection: https://developers.cloudflare.com/realtime/sfu/features/simulcast/
+- Cloudflare sessions, publications and subscriptions: https://developers.cloudflare.com/realtime/sfu/concepts/sessions-tracks/
+- Cloudflare track API and per-session mutation ordering: https://developers.cloudflare.com/realtime/sfu/api/
+- Cloudflare codec support and current limits: https://developers.cloudflare.com/realtime/sfu/platform/limits/
