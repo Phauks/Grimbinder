@@ -85,7 +85,10 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// older files read unchanged.
 	33: (file) => file,
 	// 35 added `linkedDeath.ownTeam`: older files read unchanged.
-	34: (file) => file
+	34: (file) => file,
+	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
+	// read unchanged.
+	35: (file) => file
 };
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */

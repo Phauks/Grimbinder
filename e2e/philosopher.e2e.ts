@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { placeFromStep } from './reminder-bank.ts';
-import { nightStep, walkThrough, openWalkStep } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 
 /**
  * The Philosopher's choice on its night step (https://wiki.bloodontheclocktower.com/Philosopher;
@@ -48,6 +48,7 @@ async function openStep(page: Page, character: string) {
 	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 	for (let i = 0; i < 30 && (await name.textContent()) !== character; i++) await next.tap();
