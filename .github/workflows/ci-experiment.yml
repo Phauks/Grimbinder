@@ -1,0 +1,48 @@
+# Throwaway: compares Playwright worker counts on CI's runners. Never merged.
+name: CI experiment
+on:
+  push:
+    branches: [claude/project-thread-suxhv2]
+permissions:
+  contents: read
+jobs:
+  workers:
+    name: ${{ matrix.area }} ${{ matrix.part }} w${{ matrix.workers }} r${{ matrix.rep }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        area: [scripts, rooms]
+        workers: [2, 3, 4]
+        rep: [1, 2]
+        include:
+          - { area: scripts, part: 1/1 }
+          - { area: rooms, part: 2/2 }
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p /usr/share/fonts/truetype/dejavu
+          cp /opt/runner-dejavu/*.ttf /usr/share/fonts/truetype/dejavu/
+          fc-cache -f || true
+          nproc; free -g; grep -m1 'model name' /proc/cpuinfo
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: node scripts/e2e-area.ts --run ${{ matrix.area }} ${{ matrix.part }} --workers=${{ matrix.workers }}
+      - if: always()
+        run: node scripts/flaky-summary.ts --run
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: exp-${{ matrix.area }}-w${{ matrix.workers }}-r${{ matrix.rep }}
+          path: |
+            test-results/results.json
+            playwright-report
+          retention-days: 7
