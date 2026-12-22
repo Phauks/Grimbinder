@@ -23,7 +23,8 @@
 	 * says Joining until this device is in. One that is off is filled, so a glance tells; the
 	 * microphone has a green ring while this device is heard, as a talking face.
 	 *
-	 * Beside them a player raises a hand to speak (Trevor, 2026-12-22), filled while it is up.
+	 * Beside them a player raises a hand to speak (Trevor, 2026-12-22), filled while it is up. It is
+	 * called Ask to speak, as Raise hand is what a vote's button says (nomination-vote/RaiseHand).
 	 *
 	 * With push to talk on, the microphone is held to talk instead.
 	 *

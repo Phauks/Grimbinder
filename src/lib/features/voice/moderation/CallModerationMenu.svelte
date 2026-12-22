@@ -29,7 +29,7 @@
 					{
 						value: 'lower-hand',
 						icon: 'callHand' as const,
-						label: t('voice.hand.lower'),
+						label: t('voice.hand.lowerTheirs'),
 						onSelect: () => call.lowerHand(member)
 					}
 				]

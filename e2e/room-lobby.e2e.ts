@@ -201,13 +201,13 @@ test('people raise a hand to speak, in line, and whoever runs the room lowers on
 	const seat = (device: Page, at: number) =>
 		device.getByTestId(`table-seat-${at}`).getByTestId('hand-mark');
 	const hand = (device: Page) => device.getByTestId('call-hand');
-	await expect(hand(page)).toHaveAccessibleName('Raise hand');
+	await expect(hand(page)).toHaveAccessibleName('Ask to speak');
 	const box = (await hand(bob).boundingBox())!;
 	expect(box.width).toBeGreaterThanOrEqual(44);
 	expect(box.height).toBeGreaterThanOrEqual(44);
 
 	await hand(bob).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Lower hand');
+	await expect(hand(bob)).toHaveAccessibleName('Stop asking to speak');
 	for (const device of [page, bob]) await expect(seat(device, 1)).toHaveText('1');
 	await hand(page).tap();
 	for (const device of [page, bob]) await expect(seat(device, 0)).toHaveText('2');
@@ -218,7 +218,7 @@ test('people raise a hand to speak, in line, and whoever runs the room lowers on
 	await expect(people.filter({ hasText: 'Bob' }).getByTestId('hand-mark')).toHaveText('1');
 	await page.getByRole('button', { name: 'More for Bob' }).tap();
 	await page.getByRole('menuitem', { name: 'Lower hand' }).tap();
-	await expect(hand(bob)).toHaveAccessibleName('Raise hand');
+	await expect(hand(bob)).toHaveAccessibleName('Ask to speak');
 	await expect(people.filter({ hasText: 'Ann' }).getByTestId('hand-mark')).toHaveText('1');
 	await expect(seat(bob, 1)).toHaveCount(0);
 	await expect(seat(bob, 0)).toHaveText('1');
