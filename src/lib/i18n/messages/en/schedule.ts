@@ -72,6 +72,7 @@ export const schedule = {
 	'schedule.refused.full': 'Every seat is taken.',
 	'schedule.refused.not-found': 'This game is no longer scheduled.',
 	'schedule.refused.taken': 'Someone else is hosting it now.',
+	'schedule.refused.age': 'Public games are for people 18 or over.',
 	'schedule.refused.not-member': 'You are not in one of those groups.',
 	// The notification when the host opens it.
 	'schedule.push.title': '{name} is open',

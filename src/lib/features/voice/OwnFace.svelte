@@ -3,6 +3,7 @@
 	import type { CallFace } from './call-faces.ts';
 	import CallControls from './CallControls.svelte';
 	import CallFaceView from './CallFaceView.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerNameDialog from '#lib/features/room/PlayerNameDialog.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
@@ -32,6 +33,8 @@
 					? t('voice.health.reconnecting')
 					: undefined
 	);
+	/** Something stops this device from being heard or seen: the cog turns into a warning. */
+	const trouble = $derived(!!(call.problem ?? call.keeper.problem) || call.keeper.silent > 0);
 </script>
 
 <span class="own" data-testid="call-own-face">
@@ -41,7 +44,15 @@
 		onRename={player ? () => (naming = true) : undefined}
 		{waiting}
 	/>
-	<span class="controls"><CallControls {call} /></span>
+	<span class="controls"
+		><CallControls {call} />{#if gameCall}<IconButton
+				outlined
+				icon={trouble ? 'warning' : 'settings'}
+				label={t(trouble ? 'voice.setup.trouble' : 'voice.setup.title')}
+				data-testid="call-setup-open"
+				onclick={() => (gameCall.setupOpen = true)}
+			/>{/if}</span
+	>
 </span>
 {#if player}<PlayerNameDialog bind:open={naming} {player} />{/if}
 
@@ -55,6 +66,8 @@
 	   2026-12-17: "need better placement of controls"; mockup A). */
 	.controls {
 		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
 		justify-content: center;
 	}
 </style>

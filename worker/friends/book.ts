@@ -314,6 +314,12 @@ export class FriendBook extends DurableObject {
 		this.sql.exec("DELETE FROM request WHERE id = ? AND direction = 'in'", id);
 	}
 
+	/** Whose requests this account declined, while that is kept, for "Download my data". */
+	async declined(now: number): Promise<BookEntry[]> {
+		this.expire(now);
+		return this.entries('SELECT id, at FROM declined ORDER BY at DESC');
+	}
+
 	/** Withdraws this account's request to `id`. */
 	async cancel(id: string): Promise<boolean> {
 		const had = this.relation(id).outgoing;
@@ -513,6 +519,13 @@ export class FriendBook extends DurableObject {
 	/** These devices stop getting `kind` notifications: turned off, or gone. */
 	async dropPushDevices(endpoints: string[], kind: PushKind = 'invites'): Promise<void> {
 		this.keepPushDevices(kind, dropPushDevices(this.pushRows(kind), endpoints));
+	}
+
+	/** Every device that gets notifications, for "Download my data": its push address, not its keys. */
+	async pushDevices(): Promise<{ kind: PushKind; endpoint: string; at: number }[]> {
+		return (Object.keys(PUSH_TABLES) as PushKind[]).flatMap((kind) =>
+			this.pushRows(kind).map(({ endpoint, at }) => ({ kind, endpoint, at }))
+		);
 	}
 
 	/** Whether the device at `endpoint` gets `kind` notifications, and when one was last pushed. */

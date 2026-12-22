@@ -151,6 +151,15 @@ test(
 		await expect(sent).toContainText(ann.username);
 		await ann.page.reload();
 		await expect(ann.page.getByTestId('friend-incoming-none')).toBeVisible();
+		// Ann's download says whom she declined; Bob's doesn't say that he was.
+		const declinedBy = (page: Page) =>
+			page.evaluate(async () =>
+				(await (await fetch('/api/account/export')).json()).friends.declined.map(
+					({ username }: { username: string }) => username
+				)
+			);
+		expect(await declinedBy(ann.page)).toEqual([bob.username]);
+		expect(await declinedBy(bob.page)).toEqual([]);
 
 		// Ann changes her mind: asking Bob, who still waits, makes them friends.
 		await expect(await sendRequest(ann.page, bob.username)).toBeHidden();
@@ -397,6 +406,13 @@ test('people from a finished game are on Recent players, with Add friend', async
 	// The game counts on both profiles, which anyone can open (plan F11).
 	await ann.page.goto(`/u/${bob.username}`);
 	await expect(ann.page.getByTestId('profile-games')).toHaveText('Games played: 1');
+	// Its Report goes to the site's admins (Trevor, 2026-12-22).
+	await ann.page.getByRole('button', { name: 'Report', exact: true }).tap();
+	await expect(
+		ann.page
+			.getByRole('dialog', { name: 'Report', exact: true })
+			.getByRole('textbox', { name: 'Title' })
+	).toHaveValue(`Profile ${bob.username}`);
 });
 
 /** Ends the board's game from ⋯, as it stands. */
