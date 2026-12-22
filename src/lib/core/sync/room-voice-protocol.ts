@@ -134,7 +134,7 @@ export type VoiceServerMessage =
 	 */
 	| { type: 'voice-unavailable'; reason: 'not-set-up' | 'off' | 'full' | 'budget' }
 	/** The one video codec shared by the active members of this voice room. */
-	| { type: 'voice-codec'; codec: VideoCodec }
+	| { type: 'voice-codec'; codec: VideoCodec | null }
 	/** Cameras stopped for everyone: this month's data is nearly used up. Voice carries on. */
 	| { type: 'voice-cameras-off' }
 	/** The account budget recovered: devices may restore cameras if their own settings allow. */
