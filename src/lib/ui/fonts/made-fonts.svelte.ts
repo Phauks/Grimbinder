@@ -34,7 +34,7 @@ export const madeFonts = new ScreenFonts();
 export function useMadeFonts(get: () => MadeFonts | undefined): void {
 	$effect(() => {
 		const fonts = get();
-		for (const id of new Set(Object.values(fonts ?? {}))) {
+		for (const id of Object.values(fonts ?? {})) {
 			const { family, displayWeight } = FONTS[id];
 			void loadFont(id).then(() =>
 				Promise.all(
