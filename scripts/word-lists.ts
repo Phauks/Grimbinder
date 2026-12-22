@@ -32,7 +32,10 @@ import {
 } from './lib/word-lists.ts';
 import { option } from './lib/sync-utils.ts';
 import { readViews, sleep, wikidata } from './lib/wikimedia.ts';
-import { GRID_SIZE } from '#lib/core/word-games/imposter.ts';
+import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
+
+/** The largest word grid a game shows. */
+const GRID_SIZE = Math.max(...WORD_GAMES.map((game) => game.word.grid ?? 0));
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECIPE = path.join(ROOT, 'scripts', 'word-lists', 'recipe.json');
@@ -190,7 +193,7 @@ for (const list of recipe.wordnet) {
 	lists.push({ id: list.id, name: list.name, ranked });
 }
 
-// A list too short for Imposter's word grid is left out until a later month fills it.
+// A list too short for a game's word grid is left out until a later month fills it.
 for (const { name, ranked } of lists)
 	if (ranked.length < GRID_SIZE) console.log(`${name}: left out, under ${GRID_SIZE} words`);
 const kept = lists.filter(({ ranked }) => ranked.length >= GRID_SIZE);

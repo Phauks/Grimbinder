@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
+import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import { ALL_RULESETS } from './index.ts';
 
 /**
@@ -62,7 +63,10 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 	'secret-hitler': { 1: '466d0b432abde0dc' },
 	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71' },
 	'one-night': { 1: '6c3760f7b6c73e91' },
-	'cheese-thief': { 1: '2ed343b8998e51b0' }
+	'cheese-thief': { 1: '2ed343b8998e51b0' },
+	imposter: { 1: 'e26971ba4da4d165' },
+	undercover: { 1: '7028f07776838052' },
+	'fake-artist': { 1: '440985708ce4e92a' }
 };
 
 function fileHash(id: string): string {
@@ -74,13 +78,12 @@ function fileHash(id: string): string {
 }
 
 describe('ruleset versions', () => {
-	it.each([...ALL_RULESETS, ...ELECTION_GAMES, ...NIGHT_GAMES].map((r) => [r.id, r] as const))(
-		'%s goes up a version whenever its file changes',
-		(id, ruleset) => {
-			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
-			expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(
-				fileHash(id)
-			);
-		}
-	);
+	it.each(
+		[...ALL_RULESETS, ...ELECTION_GAMES, ...NIGHT_GAMES, ...WORD_GAMES].map(
+			(r) => [r.id, r] as const
+		)
+	)('%s goes up a version whenever its file changes', (id, ruleset) => {
+		expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
+		expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(fileHash(id));
+	});
 });
