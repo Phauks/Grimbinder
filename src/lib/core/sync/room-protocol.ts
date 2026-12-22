@@ -10,7 +10,7 @@ import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/pr
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
-import type { TownSoundCommand } from './room-sound.ts';
+import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type {
 	ScriptVoteKind,
@@ -33,6 +33,7 @@ import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
+import type { NominationVote, NominationVoteView, VoteCounting } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
@@ -125,6 +126,8 @@ export type ClientMessage =
 	 * `free`: only if no one holds it yet, as this phone saw it.
 	 */
 	| { type: 'count'; number: number | null; free?: true }
+	/** This player's own hand in the open vote on a nomination (room-nomination-vote.ts). */
+	| { type: 'raise-hand'; voteId: string; up: boolean }
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
@@ -170,6 +173,26 @@ export type ClientMessage =
 	| { type: 'seat'; memberId: string; seatId: SeatId }
 	| { type: 'open-vote'; voteId: string; options: SeatId[]; ability?: string }
 	| { type: 'close-vote' }
+	/**
+	 * Opens the vote on a nomination (room-nomination-vote.ts): the seats in the order they are
+	 * counted, those with no vote to give, and whether the tally is kept secret.
+	 */
+	| {
+			type: 'open-nomination-vote';
+			voteId: string;
+			nominator: SeatId;
+			nominee: SeatId;
+			counting: VoteCounting;
+			order: SeatId[];
+			barred?: SeatId[];
+			needed?: number;
+			secret?: boolean;
+	  }
+	/** How many seats of that order the count has reached. */
+	| { type: 'move-nomination-vote'; voteId: string; counted: number }
+	/** Raises or lowers a hand for a player, such as one with no phone. */
+	| { type: 'nomination-hand'; voteId: string; seatId: SeatId; up: boolean }
+	| { type: 'close-nomination-vote' }
 	/** Gives exactly these members Grim view (Trevor, 2026-11-16: a switch per person). */
 	| { type: 'grim-viewers'; members: string[] }
 	/** The whole grimoire, for admins watching from Live games and a transfer bringing it. */
@@ -231,7 +254,7 @@ export type ClientMessage =
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
 	 */
-	| ({ type: 'town-sound'; to?: SoundOutput } & TownSoundCommand)
+	| ({ type: 'town-sound'; to?: SoundOutput } & SoundFor & TownSoundCommand)
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
@@ -302,6 +325,7 @@ export interface HostView {
 	removed?: RemovedMember[]; // Phones removed from the room this game (plan J37).
 	seatingOpen?: true; // Phones may move their own seat (plan J38).
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
+	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
@@ -379,6 +403,7 @@ export interface PlayerView {
 	twoWay?: true;
 	seatingOpen?: true; // This phone may drag its own disc (plan J38).
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
+	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
@@ -398,6 +423,8 @@ export interface TownView {
 	ended?: Omit<GameOver, 'gameId'>;
 	pictures?: Partial<Record<SeatId, string>>;
 	profiles?: Partial<Record<SeatId, ProfileWords>>;
+	/** The vote on a nomination, as the whole table sees it. */
+	nominationVote?: NominationVoteView;
 }
 
 /** The game's script, sent to a phone when it joins and whenever the Storyteller changes it. */
@@ -443,8 +470,13 @@ export type ServerMessage =
 	/** To the Public Town or phones: play, stop, pause or resume soundboard sounds (plan U10). */
 	| ({ type: 'town-sound' } & TownSoundCommand)
 	/**
+	 * To every device in the room: an admin is watching it from Live games now, or stopped
+	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
+	 */
+	| { type: 'admin-watching'; on: boolean }
+	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
-	 * games (plan J31), or stop. The app shows nothing for it; older apps ignore it.
+	 * games (plan J31), or stop; older apps ignore it.
 	 */
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a device taking over: the code is right, and this comes with the room. */
@@ -474,9 +506,10 @@ export type ServerMessage =
 	| { type: 'refused'; reason: RefusedReason }
 	/**
 	 * To the Storyteller's device: the room's public listing now, after it changed or when it
-	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in).
+	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
+	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'invalid' }
+	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
 	| { type: 'closed' };
 
 /**
@@ -484,7 +517,8 @@ export type ServerMessage =
  * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
  * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
+ * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'rules';
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'age' | 'rules';

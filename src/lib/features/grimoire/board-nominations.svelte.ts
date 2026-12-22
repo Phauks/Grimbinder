@@ -1,0 +1,72 @@
+/**
+ * Nominations on the Storyteller's board: the marks on the seats, the question a tapped mark
+ * asks (NominationChooser), what a recorded nomination sets off (NominationAsk), and the vote it
+ * opens on players' phones (NominationCount).
+ */
+import type { CharacterLookup, SeatId } from '#lib/core/model/index.ts';
+import {
+	characterNominationPrompts,
+	nominationMarks,
+	type CharacterNominationPrompt
+} from '#lib/core/rules/day/nominations.ts';
+import {
+	nominationPrompts,
+	ruleSources,
+	type NominationPrompt,
+	type RuleFile
+} from '#lib/core/rules/rule-sources.ts';
+import { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
+import { nominationsTracked, phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
+import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+import type { Grimoire } from './grimoire.svelte.ts';
+
+interface Context {
+	grimoire: Grimoire;
+	characters: CharacterLookup;
+	gameRules: readonly RuleFile[];
+}
+
+export class BoardNominations {
+	readonly #context: () => Context;
+	readonly #call = gameCallOf();
+	/** The open vote on players' phones. */
+	readonly votes: NominationCount;
+	/** What a recorded nomination sets off under the game's rules (The Warrens, The Djinn's Bargain). */
+	asks = $state<(NominationPrompt | CharacterNominationPrompt)[]>([]);
+	/** The seat whose marks were tapped, and the side being chosen. */
+	asking = $state<{ seatId: SeatId; side: 'made' | 'received' }>();
+
+	/** From the board's setup. */
+	constructor(context: () => Context) {
+		this.#context = context;
+		this.votes = new NominationCount(context);
+	}
+
+	/** Today's nomination marks on the seats, while nominations are tracked. */
+	readonly marks = $derived.by(() => {
+		const { grimoire, characters } = this.#context();
+		return nominationsTracked(grimoire.game.gameId, this.#call)
+			? nominationMarks(grimoire.game, characters)
+			: () => undefined;
+	});
+
+	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
+	nominated = (pair: { nominator: SeatId; nominee: SeatId }): void => {
+		const { grimoire, characters, gameRules } = this.#context();
+		const { game } = grimoire;
+		if (phoneVotesOn(game.gameId, this.#call)) this.votes.open(pair);
+		this.asks = [
+			...nominationPrompts(game, pair, ruleSources(game, characters, gameRules), characters),
+			...characterNominationPrompts(game, pair, characters)
+		];
+	};
+
+	/**
+	 * The seat whose nomination marks were tapped: who did they nominate? A player who may
+	 * not nominate (the dead) is asked who nominated them instead.
+	 */
+	ask(seatId: SeatId): void {
+		const made = this.marks(seatId)?.made;
+		this.asking = { seatId, side: made === undefined ? 'received' : 'made' };
+	}
+}

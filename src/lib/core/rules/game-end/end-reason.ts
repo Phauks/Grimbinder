@@ -6,11 +6,12 @@
  * shot, Trevor 2026-10-25), or the Storyteller's call (`other`).
  */
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
-import { trueCharacter } from '#lib/core/model/selectors.ts';
+import { alignmentOf, ruleCharacterIds, trueCharacter, typeOf } from '#lib/core/model/selectors.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
+import { aliveForEnd, aliveNonTravellers, carrying } from './game-end-helpers.ts';
 import { gameEnds, type GameEnd, type GameEndOptions } from './game-end.ts';
+import { linkedTeams, teamPlayedFor } from './linked-team.ts';
 import { isExecution } from '#lib/core/rules/abilities/death-causes.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 
@@ -83,7 +84,7 @@ export function detectedEndReason(
 /**
  * The characters End game offers: those on the script, in a seat, or in play as a rule
  * character (the Fiddler) whose ability can decide the game, plus `extra` (a saved reason).
- * First those `gameEnds` checks (`gameEnd.ends`), then those whose ability can kill the
+ * First those `gameEnds` checks (`gameEnd.ends`, and a linked team's: `linkedTeams`), then those whose ability can kill the
  * Demon (`killsDemon`), then those only the Storyteller can judge
  * (`gameEnd.decidedByStoryteller`: a public claim, guess or choice; `gameEnd.joinsWinner`: a
  * player who may win with either team), each in the order found.
@@ -104,10 +105,12 @@ export function endCharacters(
 	}
 	const saved = endReasonCharacter(extra);
 	if (saved) present.add(saved);
+	const linkers = linkedTeams(game, characters).map((t) => t.characterId);
 	const rules = (id: CharacterId) => rulesFor(game, id, characters)?.gameEnd;
 	const listed = [
 		...[...present].filter((id) => (rules(id)?.ends?.length ?? 0) > 0),
-		...[...present].filter((id) => killsDemon(game, id, characters)),
+		...linkers.filter((id) => (rules(id)?.ends?.length ?? 0) === 0),
+		...[...present].filter((id) => !linkers.includes(id) && killsDemon(game, id, characters)),
 		...[...present].filter((id) => rules(id)?.decidedByStoryteller || rules(id)?.joinsWinner)
 	];
 	return saved && !listed.includes(saved) ? [...listed, saved] : listed;
@@ -128,6 +131,55 @@ export function joinsWinners(game: Game, characters: CharacterLookup, winner: Al
 			rules.alwaysWinsWith !== winner
 		);
 	});
+}
+
+/**
+ * The players who win on their own as the game stands (`gameEnd.winsAlone`), whichever team
+ * won: Ultimate Werewolf's Tanner once dead. In seating order. Asked once the game is over.
+ * Not a player who left for a linked team (`linkedTeams`): they win only with that.
+ */
+export function ownWinners(game: Game, characters: CharacterLookup): SeatId[] {
+	const linked = new Set(linkedTeams(game, characters).flatMap((t) => t.seats));
+	return game.seating.filter((seatId) => {
+		const characterId = trueCharacter(game, seatId, characters);
+		const rule = winRules(game, seatId, characters)?.winsAlone;
+		if (!characterId || !rule || linked.has(seatId)) return false;
+		const living = aliveNonTravellers(game, characters);
+		const others = living.filter((id) => id !== seatId);
+		if (rule.player && (rule.player === 'alive') !== aliveForEnd(game, seatId, characters))
+			return false;
+		if (rule.aliveAtMost !== undefined && living.length > rule.aliveAtMost) return false;
+		if (rule.noneAlive) {
+			const barred: readonly string[] = rule.noneAlive;
+			if (others.some((id) => barred.includes(typeOf(game, id, characters) ?? ''))) return false;
+		}
+		if (rule.token && rule.marked) {
+			const marked = carrying(game, characterId, rule.token);
+			if (rule.marked === 'all-living') return others.every((id) => marked.includes(id));
+			// Nobody marked yet: there is no one whose death it waits for.
+			return marked.length > 0 && !marked.some((id) => aliveForEnd(game, id, characters));
+		}
+		return true;
+	});
+}
+
+/**
+ * Whether this player won a game `winner` won: named among `alsoWon`, or on that team, unless
+ * their character only ever wins on its own (`gameEnd.winsAlone`).
+ */
+export function playerWon(
+	game: Game,
+	characters: CharacterLookup,
+	seatId: SeatId,
+	winner: Alignment,
+	alsoWon: readonly SeatId[] = []
+): boolean {
+	if (alsoWon.includes(seatId)) return true;
+	const team = teamPlayedFor(game, seatId, characters);
+	if (team !== alignmentOf(game, seatId)) return team === winner;
+	const rules = winRules(game, seatId, characters);
+	if (rules?.winsAlone) return false;
+	return rules?.alwaysWinsWith === winner || team === winner;
 }
 
 /** The `gameEnd` rules of the seat's true character. */

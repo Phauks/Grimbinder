@@ -7,7 +7,7 @@
  * in `voting-table.ts`.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
@@ -104,7 +104,7 @@ export interface TownCounts extends BlockThreshold {
 export function townCounts(
 	all: readonly TownSeat[],
 	table: TownVoting = {},
-	ruleset: Ruleset = BOTC
+	ruleset: Ruleset = MAIN_GAME
 ): TownCounts {
 	const seats = all.filter((s) => !s.notInPlay);
 	const alive = seats.filter((s) => !s.dead).length;
