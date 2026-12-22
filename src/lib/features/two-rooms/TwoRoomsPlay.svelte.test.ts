@@ -31,7 +31,7 @@ it('keeps a leader’s half-made pick when the room sends its table again', asyn
 	const screen = render(TwoRoomsPlay, props());
 	const send = screen.getByRole('button', { name: 'Send hostages' });
 	await expect.element(send).toBeDisabled();
-	await screen.getByText('Bea').last().click();
+	await screen.getByTestId('table-seat-1').click();
 	await expect.element(send).toBeEnabled();
 	await screen.rerender(props());
 	await expect.element(send).toBeEnabled();
