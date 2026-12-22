@@ -92,7 +92,7 @@
 		color: var(--on-surface);
 		font: inherit;
 		font-size: 0.82rem;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 		text-align: center;
 		overflow-wrap: anywhere;
 		cursor: pointer;
