@@ -12,19 +12,16 @@ import type { SeatId } from '#lib/core/model/index.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
-import {
-	isNewerBuild,
-	ROOM_PROTOCOL,
-	parseTownSound,
-	removedProbe,
-	type PlayerView,
-	type SharedGrimoire
-} from '#lib/core/sync/room.ts';
+import type { PlayerView, SharedGrimoire } from '#lib/core/sync/room.ts';
+import { removedProbe } from '#lib/core/sync/room-removed.ts';
+import { parseTownSound } from '#lib/core/sync/room-sound.ts';
+import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
 import type { PublicRule, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
 import type { Reaction } from '#lib/core/sync/room-chat.ts';
 import { readStored, readStoredText, writeStored, writeStoredText } from '#lib/ui/stored.ts';
-import { forgetRecentRoom, rememberRoom } from './recent-rooms.ts';
+import { countGame } from '#lib/features/errors/counts.ts';
+import { forgetRecentRoom, recentRooms, rememberRoom } from './recent-rooms.ts';
 import { lookForNewerBuild } from './newer-build.ts';
 import { randomKey, RoomSocket } from './room-socket.svelte.ts';
 import { travellersInPlay, type TravellerInPlay } from '#lib/features/player/travellers-in-play.ts';
@@ -255,6 +252,8 @@ export class RoomPlayer {
 	constructor(code: string) {
 		this.code = code;
 		writeStoredText(LAST_ROOM_KEY, code);
+		/** Joining counts once: not each time this phone comes back to the room. */
+		let joining = !recentRooms().some((room) => room.code === code);
 		rememberRoom(code);
 		this.#socket = new RoomSocket(
 			code,
@@ -277,6 +276,10 @@ export class RoomPlayer {
 						);
 					}
 					this.view = m;
+					if (joining && m.me?.name) {
+						joining = false;
+						countGame('game-joined');
+					}
 					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
 					this.sounds.offer(this.code, m.soundPacks ?? []);

@@ -32,14 +32,20 @@
 
 	let { player, open = $bindable() }: Props = $props();
 
+	/**
+	 * What this sheet sent last, and for which game: the room's answer takes a moment, and until
+	 * then the view still has what came before (reopened at once, the sheet looked unsent).
+	 */
+	let sent: { gameId?: string; feedback: GameFeedback } | undefined;
+	const lastSent = () =>
+		sent && sent.gameId === player.view?.endedGameId ? sent.feedback : player.view?.feedback;
+
 	let draft = $state<GameFeedback>(emptyFeedback());
 	// Only on opening: the room sends every phone a new view whenever anyone in it acts (another
 	// player sending theirs too), and following the view here wiped what was being entered.
 	$effect(() => {
 		if (open)
-			draft = untrack(
-				() => structuredClone($state.snapshot(player.view?.feedback)) ?? emptyFeedback()
-			);
+			draft = untrack(() => structuredClone($state.snapshot(lastSent())) ?? emptyFeedback());
 	});
 
 	/** Tapping a star rates it; tapping the same star again takes off half. */
@@ -56,7 +62,9 @@
 		const comment = draft.comment?.trim();
 		const feedback: GameFeedback = { ...$state.snapshot(draft), comment: comment || undefined };
 		if (!comment) delete feedback.comment;
-		if (player.sendFeedback(feedback)) open = false;
+		if (!player.sendFeedback(feedback)) return;
+		sent = { gameId: player.view?.endedGameId, feedback };
+		open = false;
 	}
 </script>
 

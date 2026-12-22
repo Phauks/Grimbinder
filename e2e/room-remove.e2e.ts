@@ -66,6 +66,8 @@ test('a removed phone leaves the game, is turned away at the code, and Unblock s
 	const phone = await joinAs(browser, testInfo, code, 'Ana');
 	// Seated by name in seat 1, and in the game: the script's tabs show.
 	const ana = players.filter({ hasText: 'Ana' });
+	// Seat 1 lists Ana before the phone is there, so wait for the phone in it.
+	await expect(ana.getByRole('button', { name: 'Phone: Here Ana', exact: true })).toBeVisible();
 	await expect(ana).toHaveCount(1);
 	await expect(unseated).toHaveCount(0);
 	await expect(playerFrame(phone).first()).toBeVisible();

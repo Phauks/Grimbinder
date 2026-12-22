@@ -5,6 +5,7 @@
  * The one rename: TPI's files call the character type `team`; here it is `type`, because
  * alignment (good/evil) is the team (04-architecture.md §3).
  */
+import type { MadeFonts } from './fonts.ts';
 import type { CharacterRules } from './character-rules.ts';
 import type { JinxRules } from './jinx-rules.ts';
 import type { Ruleset } from './ruleset/types.ts';
@@ -250,6 +251,23 @@ export interface ScriptMeta {
 	 * the lines stay the text people read and other tools still load the script.
 	 */
 	bootleggerRules?: CharacterRules;
+	/**
+	 * The fonts its creator chose (fonts.ts, Trevor 2026-12-22). Not in TPI's schema (which
+	 * allows extra keys): an app extension.
+	 */
+	fonts?: MadeFonts;
+	/**
+	 * Whole special rule files the script brings (Trevor, 2026-12-22: rules inside a script), as
+	 * their authors wrote them: read, checked and switched on by the modes (`modes/script-files.ts`).
+	 * An app extension like `bootleggerRules`.
+	 */
+	specialRules?: readonly Readonly<Record<string, unknown>>[];
+	/**
+	 * The script's own `bootlegger` lines and their block while the Storyteller has them switched
+	 * off in a game (`setScriptText`), kept so they can go back on. Never read from a script file
+	 * nor written to one.
+	 */
+	textOff?: { bootlegger: string[]; bootleggerRules?: CharacterRules };
 	/**
 	 * The game the script plays (`data/ruleset/index.ts`), such as "werewolf". Not in TPI's
 	 * schema (which allows extra keys): an app extension. Left out, the script plays Blood on the

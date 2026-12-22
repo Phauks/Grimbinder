@@ -13,9 +13,9 @@ import {
 	type Reminder,
 	type SeatId
 } from '#lib/core/model/index.ts';
+import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
-import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { DAY_MARKS, type DayMark } from '#lib/core/data/parts/day-mark.ts';
 import { actsTwice, dayUsesAllowed } from '#lib/core/rules/abilities/acts-twice.ts';
@@ -27,6 +27,7 @@ import {
 } from '#lib/core/rules/day/day-marks.ts';
 import { dayUseOpen, dayUseUsers, isDayUseAlly } from '#lib/core/rules/day/day-claims.ts';
 import { executionSavers, exileSavers, protection } from '#lib/core/rules/abilities/protection.ts';
+import { executionsAllowed, executionsToday } from '#lib/core/rules/day/execution-limit.ts';
 import { extraExecutionOpen } from '#lib/core/rules/day/nominations.ts';
 import { mayBeFalseSource } from '#lib/core/rules/night/info/reliability.ts';
 import {
@@ -80,15 +81,12 @@ function answerNote(
 
 /**
  * Whether today already has the executions the game allows a day (its `nominations` part: one
- * in Blood on the Clocktower), a player's or the Storyteller's. Never, in a game with no limit.
+ * in Blood on the Clocktower), a player's or the Storyteller's, and those a reminder adds
+ * (`extraExecutions`). Never, in a game with no limit.
  */
-function executedToday(game: Game): boolean {
-	const limit = rulesetOf(game.script).nominations.executionsPerDay;
-	if (limit === undefined) return false;
-	const executions = game.today.entries.filter(
-		(e) => e.kind === 'execution' || e.kind === 'storyteller-execution'
-	);
-	return executions.length >= limit;
+function executedToday(game: Game, characters: CharacterLookup): boolean {
+	const limit = executionsAllowed(game, characters);
+	return limit !== undefined && executionsToday(game) >= limit;
 }
 
 /**
@@ -247,11 +245,14 @@ export const DAY_DECIDERS: Deciders<
 		const forced = outcome?.kind === 'forced' && used ? { forcedBy: used.by } : {};
 		const before = used?.events ?? [];
 		// A second execution an extra nomination made possible is no surprise (the Butcher).
-		if (executedToday(game) && !extraExecutionOpen(game, seat.seatId, ctx.characters)) {
+		if (
+			executedToday(game, ctx.characters) &&
+			!extraExecutionOpen(game, seat.seatId, ctx.characters)
+		) {
 			warn('already-executed', 'there is usually one execution a day');
 		}
 		if (isTraveller(game, seat.seatId, ctx.characters)) {
-			warn('traveller-executed', 'Travellers are exiled, not executed');
+			warn('traveller-executed', '{traveller_many} are exiled, not executed');
 		}
 		const entry: DayEntry = {
 			kind: 'execution',
@@ -300,7 +301,8 @@ export const DAY_DECIDERS: Deciders<
 	},
 
 	ExecuteStoryteller(game, command, ctx, warn) {
-		if (executedToday(game)) warn('already-executed', 'there is usually one execution a day');
+		if (executedToday(game, ctx.characters))
+			warn('already-executed', 'there is usually one execution a day');
 		return [
 			{ type: 'DayEntryAdded', entry: { kind: 'storyteller-execution', entryId: ctx.newId() } }
 		];
@@ -309,7 +311,7 @@ export const DAY_DECIDERS: Deciders<
 	Exile(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
 		if (!isTraveller(game, seat.seatId, ctx.characters)) {
-			warn('not-traveller', 'only Travellers are exiled');
+			warn('not-traveller', 'only {traveller_many} are exiled');
 		}
 		const entry: DayEntry = {
 			kind: 'exile',

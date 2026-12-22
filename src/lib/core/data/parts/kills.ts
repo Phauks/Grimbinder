@@ -34,7 +34,7 @@ export const kills = partWords(
 		by: {
 			label: 'Whose kill',
 			names: {
-				demon: 'The Demon’s',
+				demon: 'The {demon_one}’s',
 				other: 'Another ability’s'
 			}
 		},

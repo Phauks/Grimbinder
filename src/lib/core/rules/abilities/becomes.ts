@@ -9,7 +9,7 @@ import { rulesFor } from '#lib/core/rules/rules-for.ts';
 import { abilityState } from './ability.ts';
 import { baseCounts } from '#lib/core/rules/setup/distribution.ts';
 import type { Alignment, CharacterId } from '#lib/core/data/types.ts';
-import type { CharacterLookup } from '#lib/core/model/characters.ts';
+import { scriptCharacterIds, type CharacterLookup } from '#lib/core/model/characters.ts';
 import { abilityHolders } from './gained-abilities.ts';
 import { earlierTokens, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
 import {
@@ -86,11 +86,18 @@ export function replacingReminder(
  * - `demon`: `seatId` becomes `characterId`, the Demon taken over, as evil;
  * - `evil`: `seatId`, playing `characterId`, turns evil;
  * - `swap`: `seatId`, a Demon, and `withSeatId` swap characters and alignments;
- * - `alignment`: `seatId`, playing `characterId`, takes `alignment` (the carrier's).
+ * - `alignment`: `seatId`, playing `characterId`, takes `alignment` (the carrier's);
+ * - `character`: `seatId` becomes `characterId`, the character of a player who died, with that
+ *   player's `alignment` (`inheritedCharacterOffer`).
  */
 export type BecomesOffer =
 	| { into: 'demon' | 'evil'; seatId: SeatId; characterId: CharacterId }
-	| { into: 'alignment'; seatId: SeatId; characterId: CharacterId; alignment: Alignment }
+	| {
+			into: 'alignment' | 'character';
+			seatId: SeatId;
+			characterId: CharacterId;
+			alignment: Alignment;
+	  }
 	| { into: 'swap'; seatId: SeatId; withSeatId: SeatId };
 
 /**
@@ -106,7 +113,7 @@ export function becomesOffer(
 ): BecomesOffer | undefined {
 	const rule = rulesFor(game, reminder.characterId, characters)?.becomes;
 	if (rule?.token !== reminder.label || (rule.when ?? 'placed') !== when) return undefined;
-	if (!game.seats[seatId]) return undefined;
+	if (rule.into === 'carrier-character' || !game.seats[seatId]) return undefined;
 	// Its player's ability must work, unless the rule says even if drunk or poisoned: anyone
 	// with its ability, gained or held too.
 	const owners = abilityHolders(game, reminder.characterId, characters);
@@ -160,14 +167,50 @@ export function becomesOffer(
 		const withSeatId = swapPartner(game, reminder.characterId, characters, seatId);
 		return isDemon && withSeatId !== undefined ? { into: 'swap', seatId, withSeatId } : undefined;
 	}
-	// The dead Demon's character (the one taken over), else another Demon in play.
+	// The character the token is named after, when that is one of the Demon type on the script
+	// (Ultimate Werewolf's Werewolf token), else the dead Demon's (the one taken over), else
+	// another Demon in play.
 	if (isDemon) return undefined;
+	const named = scriptCharacterIds(game.script).find((id) => {
+		const c = characters.get(id);
+		return c?.name === reminder.label && isDemonType(game, c.type);
+	});
+	if (named !== undefined) return { into: 'demon', seatId, characterId: named };
 	const demons = game.seating.filter(
 		(id) => id !== seatId && isDemonType(game, typeOf(game, id, characters))
 	);
 	const taken = demons.find((id) => game.seats[id].dead) ?? demons[0];
 	const characterId = taken === undefined ? undefined : trueCharacter(game, taken, characters);
 	return characterId === undefined ? undefined : { into: 'demon', seatId, characterId };
+}
+
+/**
+ * The change `seatId`'s death offers: a living player whose character takes over the character
+ * of the player its token marks (`becomes.into` `carrier-character`, Ultimate Werewolf's
+ * Doppelganger) becomes the dead player's character, on their team. None when nobody marked
+ * them, or that player's ability doesn't work.
+ */
+export function inheritedCharacterOffer(
+	game: Game,
+	seatId: SeatId,
+	characters: CharacterLookup
+): Extract<BecomesOffer, { into: 'alignment' | 'character' }> | undefined {
+	const seat = game.seats[seatId];
+	const characterId = trueCharacter(game, seatId, characters);
+	const alignment = alignmentOf(game, seatId);
+	if (!seat?.dead || characterId === undefined || alignment === undefined) return undefined;
+	for (const r of seat.reminders) {
+		const rule = rulesFor(game, r.characterId, characters)?.becomes;
+		if (rule?.into !== 'carrier-character' || rule.token !== r.label) continue;
+		const heir = abilityHolders(game, r.characterId, characters).find(
+			(id) =>
+				id !== seatId &&
+				!game.seats[id].dead &&
+				(rule.evenIfImpaired || abilityState(game, id, characters).works)
+		);
+		if (heir !== undefined) return { into: 'character', seatId: heir, characterId, alignment };
+	}
+	return undefined;
 }
 
 /**

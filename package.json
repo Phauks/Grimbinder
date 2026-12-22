@@ -25,6 +25,7 @@
 		"lint:knip:prod": "node scripts/check-knip-prod.ts --run",
 		"check:rules-coverage": "node scripts/check-rules-coverage.ts",
 		"check:parity": "node scripts/check-parity.ts",
+		"check:load-size": "node scripts/check-load-size.ts --run",
 		"format": "prettier --write .",
 		"icons": "node scripts/generate-icons.ts --write",
 		"icons:characters": "node scripts/generate-character-icons.ts --write",
@@ -38,6 +39,7 @@
 		"deploy:staging": "npm run build && wrangler deploy --env staging",
 		"sync:data": "node scripts/sync-data.ts",
 		"words:generate": "node scripts/word-lists.ts",
+		"questions:generate": "node scripts/questions.ts",
 		"bots": "node scripts/room-bots.ts",
 		"brand:sync": "node scripts/brand-sync.ts",
 		"scaffold:rules-tests": "node scripts/scaffold-rules-tests.ts",
@@ -45,6 +47,7 @@
 		"export:reminder-placeholders": "node scripts/export-reminder-placeholders.ts"
 	},
 	"devDependencies": {
+		"@cloudflare/vitest-plugin": "1.4.11",
 		"@eslint/js": "^10.0.1",
 		"@iconify-json/noto": "1.2.10",
 		"@iconify-json/ph": "1.2.2",

@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import FontSelect from '#lib/ui/fonts/FontSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
@@ -26,8 +27,14 @@
 		type CharacterCount,
 		type EditorFields
 	} from './custom-token-editor.ts';
-	import { MAX_CARD_TEXT, MAX_CHOICE_TEXT, MAX_CHOICES } from '#lib/core/data/info-token-cards.ts';
-	import type { CustomInfoToken } from './custom-tokens.ts';
+	import {
+		MAX_CARD_TEXT,
+		MAX_CHOICE_TEXT,
+		MAX_CHOICES,
+		parseAsks,
+		type MadeCard,
+		type SetCard
+	} from '#lib/core/data/info-token-cards.ts';
 	import { customInfoTokens } from './custom-tokens.svelte.ts';
 	import CardEditorLayout from './CardEditorLayout.svelte';
 	import RichTextField from '#lib/ui/primitives/RichTextField.svelte';
@@ -37,9 +44,14 @@
 		characters: readonly Character[];
 		/** The game a new card is worded for. */
 		game: string;
+		/**
+		 * Given, Confirm hands the card here instead of keeping it on this device (a game of one's
+		 * own keeps its cards in its file). A new card has no id yet.
+		 */
+		onsave?: (card: Omit<SetCard, 'id'> & { id?: string }) => void;
 	}
 
-	let { characters, game }: Props = $props();
+	let { characters, game, onsave }: Props = $props();
 
 	let open = $state(false);
 	/** The edit dialog shows the card's text, or the characters it belongs to. */
@@ -56,7 +68,7 @@
 	const editorDetail = $derived(detailOf(editing));
 
 	/** Opens a card to edit, or a new one. */
-	export function edit(token?: CustomInfoToken) {
+	export function edit(token?: MadeCard) {
 		editing = editorFor(token);
 		editView = 'text';
 		open = true;
@@ -70,11 +82,26 @@
 
 	function save() {
 		if (!plainText(editing.text).trim()) return;
+		if (onsave) {
+			const asks = parseAsks(editorAsks(editing));
+			onsave({
+				...(editing.id === undefined ? {} : { id: editing.id }),
+				text: editing.text.trim(),
+				source: 'custom',
+				group: editing.group,
+				...(asks ? { asks } : {}),
+				...(asks?.value && editing.answerOnly ? { answerOnly: true as const } : {}),
+				...(editing.characterIds.length ? { characterIds: [...editing.characterIds] } : {})
+			});
+			open = false;
+			return;
+		}
 		customInfoTokens.save(editing.text, game, editing.id, {
 			characterIds: editing.characterIds,
 			asks: editorAsks(editing),
 			answerOnly: editing.answerOnly,
-			group: editing.group
+			group: editing.group,
+			font: editing.font
 		});
 		open = false;
 	}
@@ -111,6 +138,7 @@
 					? editing.text
 					: t('info-tokens.text')}
 			detail={editorDetail}
+			font={editing.font}
 		>
 			<RichTextField
 				bind:value={editing.text}
@@ -119,6 +147,14 @@
 				multiline
 				lists
 				display
+			/>
+			<!-- The font of its words (Trevor, 2026-12-22). -->
+			<FontSelect
+				label={t('info-tokens.font')}
+				role="heading"
+				value={editing.font}
+				none={t('info-tokens.gameFont')}
+				onChange={(font) => (editing.font = font)}
 			/>
 			<!-- Its section (Trevor, 2026-12-16) once shared in an info token set. -->
 			<Select

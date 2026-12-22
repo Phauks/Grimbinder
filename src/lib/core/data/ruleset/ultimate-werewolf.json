@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 9,
+	"version": 10,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"categories": ["Execution games"],
 	"terms": {
@@ -42,6 +42,7 @@
 		{
 			"id": "vampires",
 			"name": "Vampires",
+			"colour": "purple",
 			"informed": true,
 			"win": [
 				{ "eliminatedTag": "villager" },
@@ -71,6 +72,7 @@
 	},
 	"day": { "kind": "majority", "votes": "together" },
 	"nominations": { "perDay": 1, "livingOnly": true, "nominatedOnce": true, "executionsPerDay": 1 },
+	"host": { "by": "either" },
 	"death": { "reveal": "character", "speak": false, "vote": "none" },
-	"night": { "kind": "host", "narrated": true }
+	"night": { "kind": "host" }
 }

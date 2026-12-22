@@ -16,6 +16,7 @@ import {
 import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
+import { workerTests } from './worker/testing/vitest-project.ts';
 
 // Lets sandboxes with a preinstalled Chromium skip `playwright install`.
 const executablePath = chromiumPath();
@@ -198,7 +199,14 @@ export default defineConfig({
 		// the files don't point at them, so browsers never download them; and without the
 		// source text, only names and positions, which the public repository already shows.
 		sourcemap: 'hidden',
-		rollupOptions: { output: { sourcemapExcludeSources: true } }
+		rollupOptions: {
+			output: { sourcemapExcludeSources: true },
+			// Core is pure TypeScript: loading one of its files does nothing by itself. Told so, the
+			// bundler gives a screen only the core files it uses, not everything an `index.ts` lists.
+			treeshake: {
+				moduleSideEffects: (id) => (id.includes('/src/lib/core/') ? false : undefined)
+			}
+		}
 	},
 	define: {
 		__BUILD_INFO__: JSON.stringify(buildInfo),
@@ -276,7 +284,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['{src,scripts,worker}/**/*.{test,spec}.{js,ts}'],
+					include: ['{src,scripts}/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', ...rulesTests]
 				}
 			},
@@ -291,7 +299,10 @@ export default defineConfig({
 					include: rulesTests,
 					isolate: false
 				}
-			}
+			},
+
+			// The server's own tests, inside Cloudflare's runtime (worker/testing/).
+			workerTests
 		]
 	}
 });

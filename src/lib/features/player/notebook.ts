@@ -1,7 +1,7 @@
 /**
  * The player's own notebook for one script: titled notes (Trevor, 2026-10-15: e.g. an evil
- * player keeps their real information apart from their bluff). Private to the player's device
- * (09-player-script-view.md "Privacy and storage").
+ * player keeps their real information apart from their bluff). Private to the player: on their
+ * device, and in their account when they are signed in (notes-sync.svelte.ts).
  *
  * Each note has its own "Hide contents" switch (Trevor, 2026-10-17).
  *
@@ -68,6 +68,52 @@ export function updateNote(
 
 export function deleteNote(book: PlayerNotebook, noteId: string): PlayerNotebook {
 	return { ...book, notes: book.notes.filter((x) => x.noteId !== noteId) };
+}
+
+const sameNote = (a: PlayerNote, b: PlayerNote) =>
+	a.title === b.title && a.text === b.text && a.hidden === b.hidden;
+
+/**
+ * One notebook from two devices' versions of it, note by note. `base` is the version both
+ * started from, when known. A note changed on one device takes that change, one deleted on one
+ * and untouched on the other goes, and one changed on both is kept twice.
+ */
+export function mergeNotebooks(
+	base: PlayerNotebook | undefined,
+	mine: PlayerNotebook,
+	theirs: PlayerNotebook
+): PlayerNotebook {
+	const find = (book: PlayerNotebook | undefined, id: string) =>
+		book?.notes.find((note) => note.noteId === id);
+	const notes: PlayerNote[] = [];
+	const twice: PlayerNote[] = [];
+	for (const note of theirs.notes) {
+		const here = find(mine, note.noteId);
+		const was = find(base, note.noteId);
+		if (!here) {
+			if (!was || !sameNote(was, note)) notes.push(note);
+		} else if (sameNote(here, note) || (was && sameNote(was, here))) notes.push(note);
+		else if (was && sameNote(was, note)) notes.push(here);
+		else {
+			notes.push(note);
+			twice.push(here);
+		}
+	}
+	for (const note of mine.notes) {
+		if (find(theirs, note.noteId)) continue;
+		const was = find(base, note.noteId);
+		if (!was || !sameNote(was, note)) notes.push(note);
+	}
+	let merged: PlayerNotebook = {
+		...theirs,
+		notes,
+		updatedAt: Math.max(mine.updatedAt, theirs.updatedAt)
+	};
+	for (const { title, text, hidden } of twice) {
+		const added = addNote(merged);
+		merged = updateNote(added.book, added.noteId, { title, text, hidden });
+	}
+	return merged;
 }
 
 const isString = (v: unknown): v is string => typeof v === 'string';

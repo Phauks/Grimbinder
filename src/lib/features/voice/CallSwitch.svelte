@@ -14,13 +14,18 @@
 	 */
 	interface Props {
 		call: VoiceCall;
-		/** This game's nominations open on players' devices, so the room knows of them. */
-		nominations: boolean;
+		/** The three side by side, where there is a line for them (a party game's lobby). */
+		row?: boolean;
+		/**
+		 * This game's nominations open on players' devices, so the room knows of them. Left out by
+		 * a game with none, which has no switch for them.
+		 */
+		nominations?: boolean;
 	}
-	let { call, nominations }: Props = $props();
+	let { call, row = false, nominations }: Props = $props();
 </script>
 
-<span class="switches" data-testid="call-switch">
+<span class="switches" class:row data-testid="call-switch">
 	<Toggle
 		label={t('voice.call.voice')}
 		checked={call.on && call.voiceOn}
@@ -36,17 +41,23 @@
 		checked={call.chatOn}
 		onChange={(on) => call.control({ type: 'voice-on', on, kind: 'chat' })}
 	/>
-	<Toggle
-		label={t('voice.call.muteOthers')}
-		checked={call.moderation.quietNominations ?? false}
-		disabled={!nominations || !call.on || !call.voiceOn}
-		onChange={(on) => call.control({ type: 'voice-quiet-nominations', on })}
-	/>
+	{#if nominations !== undefined}
+		<Toggle
+			label={t('voice.call.muteOthers')}
+			checked={call.moderation.quietNominations ?? false}
+			disabled={!nominations || !call.on || !call.voiceOn}
+			onChange={(on) => call.control({ type: 'voice-quiet-nominations', on })}
+		/>
+	{/if}
 </span>
 
 <style>
 	.switches {
 		display: grid;
 		gap: var(--space-2);
+	}
+	.row {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		column-gap: var(--space-4);
 	}
 </style>

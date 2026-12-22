@@ -1,5 +1,5 @@
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
+import { hasNights, startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
 
 /**
  * Where a game is up to: Setup, a night or a day, numbered as the day view numbers its days
@@ -67,6 +67,11 @@ export function phaseBefore(
 /** Whether `game`'s rounds open with a day (its game file's `rounds`). */
 export function opensWithDay(game: { script: Parameters<typeof rulesetOf>[0] }): boolean {
 	return startsWithDay(rulesetOf(game.script));
+}
+
+/** Whether `game`'s rounds have a night (its game file's `rounds`). */
+export function playsNights(game: { script: Parameters<typeof rulesetOf>[0] }): boolean {
+	return hasNights(rulesetOf(game.script));
 }
 
 /** The number of `game`'s next night (or the one under way, during a night). */

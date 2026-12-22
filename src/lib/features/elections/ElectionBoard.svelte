@@ -4,6 +4,8 @@
 	import type { ElectionRules } from '#lib/core/elections/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatRing, { type SeatMark } from '#lib/ui/seating/SeatRing.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import ElectionTracks from './ElectionTracks.svelte';
 
 	/**
@@ -27,13 +29,21 @@
 
 	let { rules, table, phone, under = false, corner, toolbar }: Props = $props();
 
+	// The room's call puts everyone's face on their seat (Trevor, 2026-12-22: video and audio for
+	// all games); the seats grow to make room for them only while there is a call to show.
+	const gameCall = gameCallOf();
+	const faces = $derived(!!gameCall?.call?.on && gameCall.onSeats.size > 0);
+
 	function marksOf(seat: number): SeatMark[] {
 		const marks: SeatMark[] = [];
 		if (table.phase === 'over') return marks;
-		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'now' });
+		if (seat === table.leader) marks.push({ text: rules.election.words.leader, kind: 'now' });
 		if (table.nominated.includes(seat))
 			marks.push({
-				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
+				text:
+					table.phase === 'vote'
+						? `${rules.election.words.partner}?`
+						: rules.election.words.partner,
 				kind: 'now'
 			});
 		if (table.termLimited.includes(seat))
@@ -54,6 +64,11 @@
 	}
 </script>
 
+{#snippet seatFace(seat: number, covers: boolean)}<SeatCamera
+		seatId={String(seat)}
+		{covers}
+	/>{/snippet}
+
 <div
 	class="board"
 	data-phone={phone || undefined}
@@ -69,6 +84,7 @@
 				marks: marksOf(seat),
 				acting: table.waitingOn.includes(seat)
 			}))}
+			face={faces ? seatFace : undefined}
 			testid="election-seat"
 		>
 			{#if !phone}<div class="centre"><ElectionTracks {rules} {table} /></div>{/if}

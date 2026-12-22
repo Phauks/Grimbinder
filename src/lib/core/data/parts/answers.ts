@@ -227,17 +227,17 @@ export const answers = partWords(
 				characters: 'The characters in play of a type',
 				statement: 'Whether today’s statement was true',
 				storyteller: 'The Storyteller’s own call',
-				'outsider-died': 'Whether an Outsider died today',
+				'outsider-died': 'Whether {outsider_a} died today',
 				'correct-guesses': 'How many guesses were right',
 				'statement-true': 'Today’s statement was true',
 				'winning-alignment': 'Which team is winning',
 				'evil-dead': 'How many dead players are evil',
 				'evil-marked': 'How many marked players are evil',
 				'abnormal-abilities': 'How many abilities worked abnormally',
-				'minion-nominated': 'Whether a Minion nominated today',
-				'demon-voted': 'Whether the Demon voted today',
+				'minion-nominated': 'Whether {minion_a} nominated today',
+				'demon-voted': 'Whether the {demon_one} voted today',
 				'executed-character': 'The character executed today',
-				'outsiders-in-play': 'The Outsiders in play'
+				'outsiders-in-play': 'The {outsider_many} in play'
 			}
 		},
 		among: {
@@ -265,8 +265,8 @@ export const answers = partWords(
 			label: 'Answered by the day mark',
 			about: 'The Storyteller’s mark from the day, used when set.',
 			names: {
-				'demon-voted': 'Demon voted',
-				'minion-nominated': 'Minion nominated'
+				'demon-voted': '{demon_one} voted',
+				'minion-nominated': '{minion_one} nominated'
 			}
 		},
 		onlyYes: {

@@ -18,7 +18,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import type { DayPort } from './day-port.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { gameHasNights, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
 
 	/** The day's Announcements section: who died or came back, and what to read out (moved from DayPanel). */
 	interface Props {
@@ -40,9 +40,15 @@
 	 */
 	function spokenDeath(seatId: SeatId): string {
 		const seat = g.seating.indexOf(seatId) + 1;
-		const said = g.seats[seatId].playerName
-			? t('day.announce.died', { name: slot('player'), seat })
-			: t('day.announce.diedUnnamed', { seat });
+		const { playerName } = g.seats[seatId];
+		// A game with no nights has no night to die in.
+		const said = gameHasNights()
+			? playerName
+				? t('day.announce.died', { name: slot('player'), seat })
+				: t('day.announce.diedUnnamed', { seat })
+			: playerName
+				? t('day.announce.diedInRound', { name: slot('player'), seat })
+				: t('day.announce.diedInRoundUnnamed', { seat });
 		return reveals && g.seats[seatId].characterId
 			? `${said} ${t('day.announce.revealed', { character: slot('character') })}`
 			: said;
@@ -87,7 +93,7 @@
 		appliedEntries(game.log).some((e) => e.events.some((ev) => ev.type === 'DayStarted'))
 	);
 	/** "Nobody died in the night", from the second day on (see the list below). */
-	const nobodyDied = $derived(died.length === 0 && dawned && dayNumber(g) > 1);
+	const nobodyDied = $derived(gameHasNights() && died.length === 0 && dawned && dayNumber(g) > 1);
 	/**
 	 * With "I See Dead People" on, deaths are never announced (World Cup thread, 2026-10-19):
 	 * the spoken line says so instead.

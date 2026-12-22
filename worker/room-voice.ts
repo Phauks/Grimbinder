@@ -260,8 +260,10 @@ function streamsFor(host: VoiceHost, sfu: Sfu, room: RoomState, off = false): Pr
 			try {
 				const voice = off ? undefined : await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const { pubs } = await loadSfu(host.ctx);
-				if (await reconcileStreams(host.ctx, host.env, sfu, voice, rosterOf(room), pubs))
-					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
+				const roster = rosterOf(room);
+				const names = namesOf(room);
+				if (await reconcileStreams(host.ctx, host.env, sfu, voice, roster, pubs, names))
+					await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), names);
 			} catch (error) {
 				console.error('transcribe sync', String(error));
 			}
@@ -475,6 +477,23 @@ async function voiceStep(
 				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
 				return;
 			}
+			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
+			// call service, and while only chat is on (its night rule needs the night too).
+			const next = voice && changed(voice, rosterOf(room), speaker, message);
+			if (next) {
+				if (next === voice) return;
+				await ctx.storage.put(VOICE_KEY, next);
+				tellViews(ctx, next, room);
+				const by = speaker === STORYTELLER ? 'storyteller' : 'self';
+				const moves = movesBetween(voice, next, Date.now(), by);
+				if (moves.length) {
+					const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
+					await ctx.storage.put(MOVES_KEY, history);
+					toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
+				}
+				if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
+				return;
+			}
 			if (!sfu) return send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 			if (!hasMedia(voice)) return send(ws, { type: 'voice-unavailable', reason: 'off' });
 			if (message.type === 'voice-join') {
@@ -600,18 +619,6 @@ async function voiceStep(
 				await drop(host, sfu, room, speaker);
 				return;
 			}
-			const next = changed(voice, rosterOf(room), speaker, message);
-			if (!next || next === voice) return;
-			await ctx.storage.put(VOICE_KEY, next);
-			tellViews(ctx, next, room);
-			const by = speaker === STORYTELLER ? 'storyteller' : 'self';
-			const moves = movesBetween(voice, next, Date.now(), by);
-			if (moves.length) {
-				const history = withMoves((await ctx.storage.get<VoiceMove[]>(MOVES_KEY)) ?? [], moves);
-				await ctx.storage.put(MOVES_KEY, history);
-				toSpeaker(ctx, STORYTELLER, { type: 'voice-history', moves: history });
-			}
-			await syncAll(host, sfu, room);
 		} catch (error) {
 			console.error('voice', message.type, String(error));
 			send(ws, { type: 'voice-error', reason: message.type });

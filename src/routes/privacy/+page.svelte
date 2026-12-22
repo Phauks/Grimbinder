@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
+	import { APP_NAME } from '#lib/core/brand.ts';
 	// Describes only what the app does today: update it in the same PR as any feature that sends
 	// or stores something new. The sections on reasons, rights and where data goes are what GDPR
 	// Article 13 asks a privacy notice to say (Trevor, 2026-12-22).
@@ -7,6 +7,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import AccountsSection from './AccountsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -27,40 +28,44 @@
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
-			and settings stay on your device. Our server stores a custom script only when you share it, a live
-			room's public table only while it is open (and the whole grimoire only while its view-only link
-			is on or an admin watches), a short record of each game played in a live room with no names in it
-			(below), a report only when you send one, and your account only if you sign in. Voice, video and
-			room chat in online play are passed on, never recorded or stored. On test copies of the app, if
-			you turn on transcription for your own voice, it is turned into text that only the people who heard
-			you receive (below), and if you agree to be recorded, what you say is kept for 30 days for the people
-			who heard you (below).
+			and settings stay on your device unless you sign in. Our server stores a custom script only when
+			you share it, a live room's public table only while it is open (and the whole grimoire only while
+			its view-only link is on or an admin watches), a short record of each game played in a live room
+			with no names in it (below), a report only when you send one, and your account only if you sign
+			in. Voice, video and room chat in online play are passed on, never recorded or stored. On test copies
+			of the app, if you turn on Caption my voice, what you say is turned into text that only the people
+			who heard you receive (below), and if you agree to be recorded, what you say is kept for 30 days
+			for the people who heard you (below). The app also counts games and errors without saying who or
+			which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
 		<ul>
 			<li>
-				Your games, ended games, player notes, scratch-pad drawings and grimoire backgrounds,
+				Your saved and ended games, player notes, scratch-pad drawings and grimoire backgrounds,
 				including pictures you add (IndexedDB). A background picture also goes to a live room you
-				share, below.
+				share, below; all but the drawings also go to your account if you sign in.
 			</li>
 			<li>
 				Your own picture for your seat, if you choose one, and the whole picture it was cut from so
-				you can move it later (browser storage). A copy goes to each live room you join, below.
+				you can move it later (browser storage). A copy goes to each live room you join, below, and
+				to your account if you sign in.
 			</li>
 			<li>
-				Character art packs you add, with their pictures (IndexedDB). The one you show also goes to
-				a live room you share, below.
+				Character art packs you add, with their pictures, and a picture you choose for the middle of
+				QR codes. They also go to your account if you sign in, and the art pack you show goes to a
+				live room you share, below.
 			</li>
 			<li>
-				Sound packs you add or make, with their recordings (IndexedDB). The ones your game uses also
-				go to a live room you share, below.
+				Sound packs you add or make, with their recordings (IndexedDB). They also go to your account
+				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
-				character collections and settings, and any changes still waiting to reach it, so they work
-				offline (IndexedDB).
+				character collections, characters, info tokens, saved games, game history, player notes,
+				Profile and settings, and any changes still waiting to reach it, so they work offline
+				(IndexedDB).
 			</li>
 			<li>
 				Your settings and screen choices, such as theme, fonts, text size, language, column widths
@@ -88,9 +93,10 @@
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
-			None of this is sent to us, apart from a script you share, a game recap you share, a live
-			room's public table (and the grimoire, while its view-only link is on), a report you send, and
-			your scripts if you sign in (below). When the app opens it asks your browser to keep this data
+			None of this is sent to us, apart from the counts of games and errors (below), a script you
+			share, a game recap you share, a live room's public table (and the grimoire, while its
+			view-only link is on), a report you send, and your scripts, characters, games, history, notes
+			and Profile if you sign in (below). When the app opens it asks your browser to keep this data
 			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
 			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
 			settings resets your settings.
@@ -280,22 +286,22 @@
 			</li>
 		</ul>
 		<p>
-			Transcription is a test, offered only on test copies of the app and not on this site. It is
-			off until the Storyteller turns it on, and even then your voice is transcribed only if you
-			turn on Transcribe my voice yourself. While it is on, Cloudflare's Realtime service also sends
-			your microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper and Deepgram's Nova-3, both run
-			by Cloudflare). Workers AI keeps neither the audio nor the text once it answers, and does not
-			train on them (<a
+			Captions are a test, offered only on test copies of the app and not on this site. Your voice
+			is captioned only if you turn on Caption my voice yourself, and only while someone who hears
+			you has Show captions on. While that is so, Cloudflare's Realtime service also sends your
+			microphone to our server, which leaves out the silence and sends each thing you say to
+			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare), with the
+			names in the room and the script to help it spell them. Workers AI keeps neither the audio nor
+			the text once it answers, and does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
-			>). Each line of text goes only to you and the people who heard you say it, and only if they
-			heard all of it. Our server keeps no audio and no text. Your device keeps the lines until you
-			close the app, unless the Storyteller turns on Keep transcripts after the game: then each
-			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
-			Storyteller turns it off again or you clear the site's data. Everyone sees which it is before
-			turning on Transcribe my voice.
+			>). Each line of text goes only to the people who heard you say it and have Show captions on,
+			you too if you have, and only if they heard all of it. Our server keeps no audio and no text.
+			Your device keeps the lines until you close the app, unless the Storyteller turns on Keep
+			transcripts after the game on the voice test page: then each device keeps the lines it heard,
+			in that browser only, for its 20 most recent games, until the Storyteller turns it off again
+			or you clear the site's data. The voice test page says which it is.
 		</p>
 		<p>
 			Recording is also offered only on test copies of the app. It is off until the Storyteller
@@ -308,112 +314,7 @@
 			game's timeline to their recording, which only they can read.
 		</p>
 	</PageSection>
-	<PageSection title="Accounts (optional)">
-		<p>
-			Signing in is optional. Without an account you can still run games and join a room by its
-			code; public games, friends, groups and publishing need one. When you sign in, we store, in
-			Cloudflare Durable Object storage:
-		</p>
-		<ul>
-			<li>Your email address.</li>
-			<li>
-				Which version of this policy you accepted, and when. Accepting it also says you are 13 or
-				over.
-			</li>
-			<li>
-				When you said you are 18 or over, if you did. The app asks once, before your first public
-				game.
-			</li>
-			<li>
-				Your sign-in sessions: a random token, stored only as a hash, with a short device
-				description such as "Chrome on Android", the rough place it was last used from (the city and
-				country Cloudflare estimates from your IP address; the address itself is not kept), and when
-				the session was created and last used. A session ends when you sign out, or after 180 days
-				unused. "Keep me signed in" keeps you signed in on that device; without it, the session ends
-				when the browser closes, or after 12 hours unused.
-			</li>
-			<li>
-				Your password, only if you choose to set one (passwords are optional; a sign-in code always
-				works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself.
-				After 10 wrong passwords for one address in an hour, that address has to wait or use a code.
-			</li>
-			<li>
-				Your profile icon, if you choose one: only the id of an official character (such as "imp"),
-				never an image.
-			</li>
-			<li>
-				Your scripts: every script you add while signed in, and, if you choose to when you first
-				sign in on a device, the scripts already in its Recent list. Every device you sign in on
-				keeps them in step; you can remove them on the Account page, or stop a device syncing them
-				in Settings, Data.
-			</li>
-			<li>
-				Your Library's folders, tags and the names you give items there, and your character
-				collections, including the first time you sign in on a device. Every device you sign in on
-				keeps them in step; you can stop a device syncing either in Settings, Data.
-			</li>
-			<li>
-				Players' feedback on games you told: when a player sends a rating, accolades or a comment
-				after a game in a live room, the room keeps a copy on the account of each signed-in
-				Storyteller of that game. It holds the player's name and seat only if they turned Anonymous
-				off, never their account. Deleting the game on a device removes it from your account; you
-				can stop a device syncing it in Settings, Data.
-			</li>
-			<li>
-				Script ratings are public: when players rate a game told by a signed-in Storyteller, the
-				ratings and accolade counts of players in a seat are added to that script's rating, which
-				anyone can see in the script's details. Only the numbers are kept, under a code made from
-				the script's name and author; never a comment, a name or an account.
-			</li>
-			<li>
-				What you publish in the Workshop is public: the game, game mode, special rule, script or
-				character, its name, description, tags and notes, each version you publish, its download and
-				favourite counts, and your username as its author. Anyone can find it in Search and download
-				it. Your favourites are kept on your account and only their count is shown. Taking an item
-				down, or deleting your account, removes it and every version of it.
-			</li>
-			<li>
-				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
-				first device you sign in on. Sizes, such as text and token sizes, stay on each device. A
-				background picture you add is not synced; it leaves the device only for a live room you
-				share, as above. You can stop a device syncing them in Settings, Data.
-			</li>
-			<li>
-				API keys you make, which let another app use your account: each key's name, what it may do,
-				any Workshop items and network addresses you limit it to, when it was made, starts and ends,
-				and when it was last used. The key itself is stored only as a hash. Revoking a key deletes
-				it.
-			</li>
-		</ul>
-		<p>
-			Your browser keeps the session in a cookie that is sent only to our server and read only when
-			you sign in or use your account; it is not used for tracking. Sign-in codes are kept as hashes
-			and expire after 10 minutes, and one email address can be sent at most 5 codes an hour.
-			Sign-in requests are limited per network address using Cloudflare's rate limiter; we do not
-			store the address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of
-			everything your account holds, or delete the account. Deleting it also removes your friends, group
-			memberships, scheduled games, Workshop items and the reports you sent. A report about a Workshop
-			item or harmful content stays until we have dealt with it, with nothing left in it that says who
-			sent it.
-		</p>
-		<p>
-			An account nobody has used for two years is deleted, with everything in it. We email you 30
-			days before, and signing in once keeps it. An account with items in the Workshop stays,
-			because other people use them.
-		</p>
-		<p>
-			To look after the service, the site's admins can see a list of every account. For each one
-			they see its email address, username, whether it has a password, how many devices are signed
-			in and when it was made and last used, never its scripts or games. They can sign it out of
-			every device, remove a username that breaks the rules, or delete the account when you ask them
-			to.
-		</p>
-		<p>
-			When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-			from {BRAND.signInEmail} through Cloudflare Email Service. We also email you when your account's
-			address changes, and before we delete an account nobody uses. Nothing else is emailed.
-		</p>
-	</PageSection>
+	<AccountsSection />
 	<PageSection title="Age">
 		<p>
 			Accounts are for people 13 or over. Public games, live or scheduled, are played with people
@@ -451,7 +352,7 @@
 			<li>
 				If you add friends, your account keeps a list of your friends, the friend requests you sent
 				and received, and the accounts you blocked. A request that is not answered is removed after
-				30 days.
+				30 days, and one you decline is remembered for 30 days so that it stays declined.
 			</li>
 			<li>
 				Other people see only your username and profile icon, the scripts you chose to show on your
@@ -517,8 +418,10 @@
 				turned it on are sent anything.
 			</li>
 			<li>
-				Blocking someone is not shown to them. Requests are limited per account using Cloudflare's
-				rate limiter.
+				Blocking someone is not shown to them. So that deleting an account also clears blocks of it,
+				we keep a hidden list with each account of who blocked it. It is used for nothing else, and
+				Download my data leaves it out to protect the person who blocked. Requests are limited per
+				account using Cloudflare's rate limiter.
 			</li>
 			<li>
 				Deleting your account removes it from everyone's friends, requests, blocks and recent
@@ -572,6 +475,58 @@
 			is not stored with the report. A report is deleted a year after we close it, or sooner when
 			storage fills.
 		</p>
+	</PageSection>
+	<PageSection title="Counts of games and errors">
+		<p>
+			So we can tell when a new version of the app breaks, the app tells our server when it starts a
+			game, when it joins a live room and when it runs into an error. Each one only adds to a number
+			for that day.
+		</p>
+		<ul>
+			<li>
+				A count holds the app's version. An error's also holds its type (such as TypeError), the
+				part of the app, the line of our code it came from and whether the app dealt with it.
+			</li>
+			<li>
+				It never holds the error's message, anything you typed, the page you were on, anything about
+				your games, your account, a cookie or anything that tells your device from another.
+			</li>
+			<li>
+				We use your IP address only to limit how many counts it can send each minute, and do not
+				store it with them.
+			</li>
+			<li>Nothing is counted while you are offline, and nothing is kept to send later.</li>
+			<li>You can turn this off in Settings, Data.</li>
+			<li>Only the site's admins see the numbers, and each day's are deleted after 90 days.</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Copies of our server's data">
+		<p>
+			So we can put things right after a fault or an accidental delete, our server copies its
+			accounts, the Workshop, reports and the game history every night, and before anything is put
+			back. The copies are kept in Cloudflare R2 storage and each is deleted within 30 days.
+		</p>
+		<ul>
+			<li>
+				An account's copy holds its email address, username, icon, accepted policy version and
+				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
+				API keys, friends or groups.
+			</li>
+			<li>
+				When you delete something, or your whole account, or we delete it because its time is up, it
+				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
+				back only if its owner asks us to, and a report put back after its sender's account was
+				deleted comes back without their account or contact details.
+			</li>
+			<li>
+				Only the site's admins can use the copies. They see email addresses, the names of Workshop
+				items and the titles of reports in them, never your scripts or games.
+			</li>
+			<li>
+				Cloudflare also keeps up to 30 days of history of the storage our server runs on, so that a
+				fault can be undone.
+			</li>
+		</ul>
 	</PageSection>
 	<PageSection title="Hosting">
 		<p>
@@ -639,8 +594,9 @@
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-				on how often something can be done, the list of accounts, the game history, reports, and admins
-				watching a room to look after the service.
+				on how often something can be done, the list of accounts, the game history, reports, the counts
+				of games and errors, the copies of our server's data, and admins watching a room to look after
+				the service.
 			</li>
 		</ul>
 		<p>
@@ -660,11 +616,6 @@
 			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
 			standard contract terms. Apart from what you share or publish yourself, and the other services
 			named on this page, we give your data to nobody else unless the law makes us.
-		</p>
-		<p>
-			When we delete something, it is gone from the app at once. Cloudflare keeps a recovery history
-			of our databases for 30 days, so that we can undo a fault, and the deleted data leaves that
-			history when the 30 days are up.
 		</p>
 	</PageSection>
 	<PageSection title="Your rights">
