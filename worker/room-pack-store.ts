@@ -1,0 +1,138 @@
+/**
+ * The packs a Storyteller's device puts in its room: the character art it offers
+ * (core/sync/room-art.ts) and the sound packs its moments play (core/sync/room-sound-packs.ts).
+ */
+import { readArtPack } from '../src/lib/core/art/art-pack.ts';
+import { sha256Hex as sha256 } from '../src/lib/core/codes/hash.ts';
+import { readSoundPack } from '../src/lib/core/sound/sound-pack.ts';
+import { MAX_ROOM_ART_BYTES, setRoomArt } from '../src/lib/core/sync/room-art.ts';
+import { splitUpload } from '../src/lib/core/sync/room-images.ts';
+import { setRoomNeeds } from '../src/lib/core/sync/room-needs.ts';
+import type { ClientMessage } from '../src/lib/core/sync/room-protocol.ts';
+import {
+	MAX_ROOM_SOUND_PACK_BYTES,
+	setRoomSoundPacks
+} from '../src/lib/core/sync/room-sound-packs.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
+
+interface StoredPack {
+	hash: string;
+	bytes: ArrayBuffer;
+}
+
+/** Where a kind of pack is kept, and what the app's own reader takes. */
+interface PackKind {
+	key: string;
+	max: number;
+	reads: (json: unknown, size: number) => boolean;
+	/** Makes room for a new pack, before it is stored. */
+	tidy?: () => Promise<void>;
+}
+
+/**
+ * One pack: the Storyteller's device uploads it (PUT, its room key ahead of the file) and the
+ * room's devices load it (GET). Named by the hash of its text, so a stored pack never changes
+ * and can be cached for as long as the room lasts.
+ */
+async function roomPack(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string,
+	touch: () => Promise<void>,
+	{ key, max, reads, tidy }: PackKind
+): Promise<Response> {
+	if (!room) return new Response('No such room', { status: 404 });
+	if (request.method === 'GET') {
+		const pack = await storage.get<StoredPack>(key);
+		if (pack?.hash !== hash) return new Response('No such pack', { status: 404 });
+		return new Response(pack.bytes, {
+			headers: {
+				'Content-Type': 'application/json',
+				'Cache-Control': 'private, max-age=86400, immutable',
+				'X-Content-Type-Options': 'nosniff'
+			}
+		});
+	}
+	if (request.method !== 'PUT') return new Response('Method not allowed', { status: 405 });
+	const body = new Uint8Array(await request.arrayBuffer());
+	if (body.length > max + 130) return new Response('Too large', { status: 413 });
+	const upload = splitUpload(body);
+	if (!upload) return new Response('Bad request', { status: 400 });
+	if ((await sha256(upload.key)) !== room.hostKeyHash)
+		return new Response('Not the Storyteller', { status: 403 });
+	if (upload.image.length > max) return new Response('Too large', { status: 413 });
+	if ((await sha256(upload.image)) !== hash) return new Response('Wrong hash', { status: 400 });
+	// Only a pack the app's own reader takes is kept: phones are offered nothing else.
+	if (!isPack(upload.image, reads)) return new Response('Not a pack', { status: 422 });
+	await tidy?.();
+	await storage.put(key, { hash, bytes: upload.image.slice().buffer } satisfies StoredPack);
+	await touch();
+	return new Response(null, { status: 204 });
+}
+
+function isPack(bytes: Uint8Array, reads: PackKind['reads']): boolean {
+	try {
+		const text = new TextDecoder().decode(bytes);
+		return reads(JSON.parse(text), text.length);
+	} catch {
+		return false;
+	}
+}
+
+/** The room's character art pack. The room keeps one; uploading another replaces it. */
+export function roomArt(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string,
+	touch: () => Promise<void>
+): Promise<Response> {
+	return roomPack(storage, request, room, hash, touch, {
+		key: 'art',
+		max: MAX_ROOM_ART_BYTES,
+		reads: (json, size) => readArtPack(json, size).ok
+	});
+}
+
+const SOUNDS = 'sounds:';
+
+/** One of the room's sound packs, kept while the room names it (`offeredMessage`). */
+export function roomSoundPack(
+	storage: DurableObjectStorage,
+	request: Request,
+	room: RoomState | undefined,
+	hash: string,
+	touch: () => Promise<void>
+): Promise<Response> {
+	return roomPack(storage, request, room, hash, touch, {
+		key: SOUNDS + hash,
+		max: MAX_ROOM_SOUND_PACK_BYTES,
+		reads: (json, size) => readSoundPack(json, size).ok,
+		// Uploaded and never named: gone, so a room holds one more than it names at most.
+		tidy: () => dropUnnamed(storage, room)
+	});
+}
+
+async function dropUnnamed(
+	storage: DurableObjectStorage,
+	room: RoomState | undefined
+): Promise<void> {
+	const named = new Set((room?.soundPacks ?? []).map((pack) => SOUNDS + pack.hash));
+	const kept = await storage.list({ prefix: SOUNDS });
+	const gone = [...kept.keys()].filter((key) => !named.has(key));
+	if (gone.length) await storage.delete(gone);
+}
+
+/** The Storyteller's device says what it offers the room: its art, sound packs or Workshop items. */
+export async function offeredMessage(
+	storage: DurableObjectStorage,
+	room: RoomState,
+	message: Extract<ClientMessage, { type: 'art' | 'sound-packs' | 'needs' }>
+): Promise<RoomState> {
+	if (message.type === 'art') return setRoomArt(room, message.art);
+	if (message.type === 'needs') return setRoomNeeds(room, message.needs);
+	const next = setRoomSoundPacks(room, message.packs);
+	if (next !== room) await dropUnnamed(storage, next);
+	return next;
+}

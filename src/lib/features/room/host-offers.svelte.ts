@@ -1,6 +1,7 @@
 /**
  * What the Storyteller's device offers its open room beside the game, kept in step by effects:
- * the character art it shows (Trevor, 2026-12-17: offered to phones, art/room-offer.ts) and the
+ * the character art it shows (Trevor, 2026-12-17: offered to phones, art/room-offer.ts), the
+ * sound packs the game's moments play (Trevor, 2026-12-22, sound/room-offer.svelte.ts) and the
  * Workshop items the game uses (core/sync/room-needs.ts), so phones can ask their players.
  */
 import type { Game } from '#lib/core/model/index.ts';
@@ -9,6 +10,7 @@ import type { ClientMessage } from '#lib/core/sync/room-protocol.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import { offerArt } from '#lib/features/art/room-offer.ts';
 import { gameRules } from '#lib/features/modes/game-rules.svelte.ts';
+import { offerSounds, roomSoundPacks } from '#lib/features/sound/room-offer.svelte.ts';
 import { workshopItemOf } from '#lib/features/workshop/workshop-library.svelte.ts';
 import { readStored } from '#lib/ui/stored.ts';
 import { STORAGE_KEY, type StoredRoom } from './host-storage.ts';
@@ -37,6 +39,17 @@ export function followOffers(
 		if (!open) return;
 		const listed = pack !== undefined && workshopItemOf('art-pack', pack.id) !== undefined;
 		void offerArt(open.code, open.key, pack, listed, (art) => send({ type: 'art', art }));
+	});
+	$effect(() => {
+		const packs = roomSoundPacks().map((pack) => ({
+			pack,
+			listed: workshopItemOf('sound-pack', pack.id) !== undefined
+		}));
+		const open = room();
+		if (!open) return;
+		void offerSounds(open.code, open.key, packs, (named) =>
+			send({ type: 'sound-packs', packs: named })
+		);
 	});
 	$effect(() => {
 		void gameRules.version;

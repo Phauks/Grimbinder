@@ -23,6 +23,11 @@ class SoundPacks {
 	 * moments play its sounds, and on this device, as no one else is at that table.
 	 */
 	trial = $state<string>();
+	/**
+	 * The packs of the room this device is in, loaded from it (room-packs.ts) and kept only
+	 * while it is there. The Storyteller's version of a pack comes before this device's own.
+	 */
+	room = $state.raw<readonly SoundPack[]>([]);
 	#loading: Promise<void> | undefined;
 
 	/** Reads the packs on this device, once; later calls wait for the same read. */
@@ -72,7 +77,7 @@ class SoundPacks {
 	}
 
 	pack(id: string): SoundPack | undefined {
-		return this.packs.find((p) => p.id === id);
+		return this.room.find((p) => p.id === id) ?? this.packs.find((p) => p.id === id);
 	}
 
 	/** The sound a `pack:` id names, while its pack is on this device. */

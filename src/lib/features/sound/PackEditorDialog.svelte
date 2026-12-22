@@ -17,6 +17,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
+	import { madeOwn } from '#lib/features/workshop/workshop-library.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -123,7 +124,10 @@
 	}
 
 	async function save() {
-		if (draft) await soundPacks.add(draft);
+		if (draft) {
+			await soundPacks.add(draft);
+			madeOwn('sound-pack', draft.id);
+		}
 		open = false;
 	}
 

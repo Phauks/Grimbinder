@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { OwnFile } from '#lib/core/sync/own-files.ts';
 	import { ownFilePreview } from '#lib/core/sync/room-art.ts';
+	import { countText } from '#lib/features/workshop/workshop-text.ts';
 	import { loadOwnFileText } from './room-needs.svelte.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -64,7 +65,10 @@
 						name="warning"
 					/>{t('room.own.changed')}{:else}<Icon name="check" />{t('room.own.unchanged')}{/if}
 			</dd>
-			{#if file.own}
+			{#if file.own?.sounds}
+				<dt>{t('room.own.sounds')}</dt>
+				<dd>{countText('sound-pack', file.own.sounds)}</dd>
+			{:else if file.own}
 				<dt>{t('room.own.picturesLabel')}</dt>
 				<dd>
 					{file.own.pictures

@@ -6,6 +6,7 @@ import { makeRoomCode, normaliseRoomCode } from '../src/lib/core/sync/room-code.
 import { parseRoomImagePath } from '../src/lib/core/sync/room-images.ts';
 import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
+import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { withAccount } from './room-accounts.ts';
 import type { RoomEnv } from './room.ts';
@@ -16,7 +17,8 @@ const clientAddress = (request: Request) => request.headers.get('CF-Connecting-I
  * `POST /api/rooms` opens a room (body: the host key's hash) and returns its code;
  * `GET /api/room/<code>` says whether it is open and what game it holds (`RoomPreview`), or
  * upgrades to the room's WebSocket; `/api/room/<code>/image/<hash>` uploads (PUT) or loads
- * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack.
+ * (GET) one of its pictures, and `/api/room/<code>/art/<hash>` its character art pack
+ * and `/api/room/<code>/sounds/<hash>` a sound pack.
  * Returns undefined for other paths.
  */
 export async function handleRoom(
@@ -47,6 +49,7 @@ export async function handleRoom(
 	const image =
 		parseRoomImagePath(url.pathname) ??
 		parseRoomArtPath(url.pathname) ??
+		parseRoomSoundPackPath(url.pathname) ??
 		parseRoomScriptPath(url.pathname);
 	if (image) {
 		const code = normaliseRoomCode(image.code);
