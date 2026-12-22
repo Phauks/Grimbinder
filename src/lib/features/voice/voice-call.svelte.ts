@@ -720,6 +720,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 						if (profileReduced) return;
 					}
 					if (
+						this.#roomVideoCodec !== undefined &&
 						this.#roomVideoCodec !== 'vp8' &&
 						this.#localVideoCodecs.send.includes(this.#roomVideoCodec) &&
 						this.#localVideoCodecs.send.includes('vp8')
@@ -891,7 +892,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					for (const track of message.tracks) this.#incoming[track.mid] = track;
 					await pc.setRemoteDescription({ type: 'offer', sdp: withOpusDtx(message.sdp) });
 					for (const transceiver of pc.getTransceivers()) {
-						if (transceiver.receiver.track.kind === 'video')
+						if (this.#roomVideoCodec && transceiver.receiver.track.kind === 'video')
 							setVideoCodecPreference(transceiver, this.#roomVideoCodec, 'receive');
 					}
 					await pc.setLocalDescription(await pc.createAnswer());
