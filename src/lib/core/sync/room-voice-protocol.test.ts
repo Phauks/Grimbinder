@@ -121,6 +121,17 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 			rules
 		});
 	});
+
+	it('carries the seats that may not speak, and drops anything that is no seat', () => {
+		const rules = DEFAULT_COMMUNICATION;
+		expect(
+			parseVoiceMessage({ type: 'voice-communication', rules, silentSeats: ['s1', 7, ''] })
+		).toEqual({ type: 'voice-communication', rules, silentSeats: ['s1'] });
+		expect(parseVoiceMessage({ type: 'voice-communication', rules, silentSeats: 's1' })).toEqual({
+			type: 'voice-communication',
+			rules
+		});
+	});
 });
 
 describe('voice protocol: a mirrored camera', () => {

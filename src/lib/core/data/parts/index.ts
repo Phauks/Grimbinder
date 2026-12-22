@@ -49,6 +49,7 @@ export { infoTokenCharacters } from './info-token-characters.ts';
 export { jinxes } from './jinxes.ts';
 export { jinxesOnly } from './jinxes-only.ts';
 export { keepsAbility } from './keeps-ability.ts';
+export { keepsFrom } from './keeps-from.ts';
 export { kills } from './kills.ts';
 export { learns } from './learns.ts';
 export { limitsExtraEvil } from './limits-extra-evil.ts';
