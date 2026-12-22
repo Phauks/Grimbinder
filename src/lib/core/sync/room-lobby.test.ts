@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import type { SeatId } from '#lib/core/model/index.ts';
+import {
+	becomeStoryteller,
+	declineStoryteller,
+	lobbyHostMessage,
+	mayBecomeStoryteller
+} from './room-lobby.ts';
+import { partyHostMessage } from './room-party.ts';
+import { leaveRoom, removeMember } from './room-removed.ts';
+import {
+	gameOver,
+	hostView,
+	join,
+	newRoom,
+	playerView,
+	publish,
+	seat,
+	setName,
+	type RoomState
+} from './room.ts';
+
+const KEY = 'a'.repeat(64);
+const table = (...ids: string[]) => ({
+	seats: ids.map((id, i) => ({ seatId: id as SeatId, seatNumber: i + 1, dead: false })),
+	today: { nominations: [], executions: [] }
+});
+
+function room(...names: string[]): RoomState {
+	let state = newRoom('host');
+	for (const name of names) {
+		const id = name.toLowerCase();
+		state = setName(join(state, id)!, id, { name });
+	}
+	return state;
+}
+const lobby = (...names: string[]) =>
+	lobbyHostMessage(room(...names), { type: 'lobby', place: 'online' });
+
+describe('the room before a game', () => {
+	it('opens where the host says, and shows everyone who is here', () => {
+		const state = lobby('Ana', 'Ben', 'Cy');
+		const view = playerView(state, 'ben', new Set(['ana', 'ben'])).lobby!;
+		expect(view).toEqual({
+			open: true,
+			place: 'online',
+			people: [
+				{ id: 'ana', name: 'Ana' },
+				{ id: 'ben', name: 'Ben' }
+			]
+		});
+		expect(lobbyHostMessage(state, { type: 'lobby', place: 'moon' })).toBe(state);
+	});
+
+	it('numbers a name two people share, and leaves out a phone with no name yet', () => {
+		let state = lobby('Ana', 'Ben');
+		state = join(state, 'new')!;
+		state = setName(state, 'ben', { name: 'Ana' });
+		expect(hostView(state).lobby!.people.map((p) => p.name)).toEqual(['Ana', 'Ana 2']);
+	});
+
+	it('closes when a game starts, and the Storyteller stays known', () => {
+		let state = lobby('Ana', 'Ben');
+		state = lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: 'ana' });
+		state = publish(state, 'g1', table('a'));
+		expect(playerView(state, 'ben').lobby).toEqual({
+			place: 'online',
+			people: [],
+			storyteller: 'ana'
+		});
+		// The same game told again (a reconnect) after it is over changes nothing.
+		state = lobbyHostMessage(gameOver(state, 'g1'), { type: 'lobby', place: 'online' });
+		expect(state.lobby?.open).toBe(true);
+		expect(publish(state, 'g1', table('a')).lobby?.open).toBe(true);
+	});
+
+	it('closes when a party game opens its own', () => {
+		const state = partyHostMessage(
+			lobby('Ana'),
+			{ type: 'party', kind: 'two-rooms' },
+			() => 'g',
+			() => 0,
+			0
+		);
+		expect(state.party?.kind).toBe('two-rooms');
+		expect(state.lobby?.open).toBeUndefined();
+		const back = lobbyHostMessage(state, { type: 'lobby', place: 'online' });
+		expect(back.party).toBeUndefined();
+		expect(back.lobby?.open).toBe(true);
+	});
+
+	it('never opens over a game being played, unless the host clears it', () => {
+		let state = seat(publish(room('Ana'), 'g1', table('a')), 'ana', 'a' as SeatId);
+		expect(lobbyHostMessage(state, { type: 'lobby', place: 'phones' })).toBe(state);
+		state = lobbyHostMessage(state, { type: 'lobby', place: 'phones', clear: true });
+		expect(state.gameId).toBeUndefined();
+		expect(state.public).toBeUndefined();
+		expect(state.members).toEqual([{ memberId: 'ana', name: 'Ana' }]);
+		expect(state.lobby?.open).toBe(true);
+	});
+});
+
+describe('becoming the Storyteller', () => {
+	it('lets anyone take it while nobody has it, and the room changes hands', () => {
+		const state = lobby('Ana', 'Ben');
+		const next = becomeStoryteller(state, 'ben', KEY)!;
+		expect(next.hostKeyHash).toBe(KEY);
+		expect(next.lobby).toEqual({ open: true, place: 'online', storyteller: 'ben' });
+		expect(becomeStoryteller(next, 'ana', KEY)).toBeUndefined();
+	});
+
+	it('needs a name, a real key and an open lobby', () => {
+		const state = lobby('Ana');
+		expect(becomeStoryteller(join(state, 'new')!, 'new', KEY)).toBeUndefined();
+		expect(becomeStoryteller(state, 'ana', 'short')).toBeUndefined();
+		expect(becomeStoryteller(state, 'stranger', KEY)).toBeUndefined();
+		expect(becomeStoryteller(publish(state, 'g1', table('a')), 'ana', KEY)).toBeUndefined();
+	});
+
+	it('hands over only to the person asked, who can say no', () => {
+		let state = lobby('Ana', 'Ben', 'Cy');
+		state = lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: 'ana' });
+		state = lobbyHostMessage(state, { type: 'lobby-offer', memberId: 'ben' });
+		expect(playerView(state, 'ben').lobby?.offered).toBe('ben');
+		expect(playerView(state, 'cy').lobby?.offered).toBeUndefined();
+		expect(hostView(state).lobby?.offered).toBe('ben');
+		expect(mayBecomeStoryteller(state, 'cy')).toBe(false);
+		expect(declineStoryteller(state, 'cy')).toBe(state);
+		expect(declineStoryteller(state, 'ben').lobby?.offered).toBeUndefined();
+		expect(becomeStoryteller(state, 'ben', KEY)?.lobby?.storyteller).toBe('ben');
+	});
+
+	it('steps down, and is given up by leaving or being removed', () => {
+		let state = lobby('Ana', 'Ben');
+		state = lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: 'ana' });
+		for (const next of [
+			lobbyHostMessage(state, { type: 'lobby-storyteller', memberId: null }),
+			leaveRoom(state, 'ana'),
+			removeMember(state, 'ana')
+		])
+			expect(next.lobby?.storyteller).toBeUndefined();
+		expect(leaveRoom(state, 'ben').lobby?.storyteller).toBe('ana');
+	});
+});

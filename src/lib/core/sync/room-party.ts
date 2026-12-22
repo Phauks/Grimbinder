@@ -7,6 +7,7 @@
  */
 import type { AnyPartyRules, Actor, Random } from '#lib/core/party/types.ts';
 import { partyRules } from '#lib/core/party/registry.ts';
+import { closeLobby } from './room-lobby.ts';
 import type { RoomState } from './room.ts';
 import type { Communication } from './room-voice.ts';
 
@@ -104,7 +105,7 @@ export function partySeats(
 export function openParty(room: RoomState, kind: unknown): RoomState {
 	const rules = partyRules(kind);
 	if (!rules || room.party?.kind === rules.kind) return room;
-	return { ...room, party: { kind: rules.kind } };
+	return { ...closeLobby(room), party: { kind: rules.kind } };
 }
 
 /** The host starts a game with `members` in seat order; anything wrong changes nothing. */

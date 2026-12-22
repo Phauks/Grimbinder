@@ -17,7 +17,9 @@ import {
 	ROOM_PROTOCOL,
 	parseTownSound,
 	removedProbe,
+	type ClientMessage,
 	type PlayerView,
+	type ServerMessage,
 	type SharedGrimoire
 } from '#lib/core/sync/room.ts';
 import type { ScriptView } from '#lib/core/sync/room-protocol.ts';
@@ -221,6 +223,8 @@ export class RoomPlayer {
 	 * Room transfer with no code (JoinPanel).
 	 */
 	transferOffers = $state(0);
+	/** Hears the room first (room-lobby.svelte.ts: this phone becomes the Storyteller). */
+	onMessage: ((message: ServerMessage) => void) | undefined;
 	/** Pictures this phone reported, by hash, so its menu says so (no success popup). */
 	reported = $state.raw<readonly string[]>([]);
 	readonly code: string;
@@ -257,6 +261,7 @@ export class RoomPlayer {
 				...withAccepted(code)
 			},
 			(m) => {
+				this.onMessage?.(m);
 				if (m.type === 'player-view') {
 					// Another player has this name: say so once, so the player can change it.
 					if (m.shownAs && m.shownAs !== this.view?.shownAs && m.me.name) {
@@ -430,6 +435,11 @@ export class RoomPlayer {
 	setName(name: string): boolean {
 		playerName.set(name);
 		return this.#socket.send({ type: 'request', name });
+	}
+
+	/** Sends to the room now; false when offline. */
+	send(message: ClientMessage): boolean {
+		return this.#socket.send(message);
 	}
 
 	leaveSeat(): void {

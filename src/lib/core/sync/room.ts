@@ -38,6 +38,7 @@ import type { RoomArt } from './room-art.ts';
 import type { RoomNeed } from './room-needs.ts';
 import { countOffView, endCountOff, type CountOff } from './room-count-off.ts';
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
+import { closeLobby, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
 	closeTravellerPick,
 	travellerPickHostView,
@@ -143,6 +144,8 @@ export interface RoomState {
 	needs?: RoomNeed[];
 	/** A game with no Storyteller the room runs itself (room-party.ts), or its lobby. */
 	party?: RoomParty;
+	/** The room before a game: where its people are and who its Storyteller is (room-lobby.ts). */
+	lobby?: RoomLobby;
 }
 
 /**
@@ -221,6 +224,7 @@ export {
 	type PartyPlayerView
 } from './room-party.ts';
 export * from './room-traveller-pick.ts';
+export * from './room-lobby.ts';
 
 /**
  * A light shape check of a script from the Storyteller's device: the room only stores and
@@ -281,6 +285,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (room.countOff) view.countOff = countOffView(room, present);
 	const party = partyHostView(room, Date.now(), present);
 	if (party) view.party = party;
+	const lobby = lobbyView(room, present);
+	if (lobby) view.lobby = lobby;
 	const travellers = travellerPickHostView(room);
 	if (travellers) view.travellerPick = travellers;
 	if (room.transfer) {
@@ -368,6 +374,8 @@ export function playerView(
 	if (room.countOff) view.countOff = countOffView(room, present, memberId);
 	const party = partyPlayerView(room, memberId, Date.now(), present);
 	if (party) view.party = party;
+	const lobby = lobbyView(room, present, memberId);
+	if (lobby) view.lobby = lobby;
 	const travellers = travellerPickPlayerView(room, memberId, present);
 	if (travellers) view.travellerPick = travellers;
 	const role = memberRole(room, memberId);
@@ -522,8 +530,10 @@ export function publish(
 				false
 			)
 		: room;
+	// A game the room wasn't on takes the lobby's people to it (room-lobby.ts).
+	const next = newGame ? closeTravellerPick(endCountOff(base)) : base;
 	return {
-		...(newGame ? closeTravellerPick(endCountOff(base)) : base),
+		...(room.gameId !== gameId ? closeLobby(next) : next),
 		gameId,
 		public: state,
 		members: room.members.map((m) => {

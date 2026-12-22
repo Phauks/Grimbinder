@@ -96,7 +96,8 @@ class RoomTransferHost {
 		// The room no longer has this transfer: it ran out, or wrong codes ended it.
 		if (message.type === 'host-view' && !message.transfer && this.code) this.#reset();
 		if (message.type === 'transfer-offer-refused') toast(t('room.transfer.offerFailed'));
-		if (message.type !== 'handed-over') return;
+		// Someone in the room became its Storyteller: this device stays in it, on the same screen.
+		if (message.type !== 'handed-over' || message.lobby) return;
 		const room = roomHost().code;
 		this.#reset();
 		// Put out of the room (Trevor, 2026-10-28: "when room transfer has occurred, force the
