@@ -470,18 +470,24 @@
 				Who is in each chat, who asked them, the name you gave it, and when you last opened it, to
 				count what is new to you. Nobody else is shown when you read something.
 			</li>
+			<li>
+				The channels in a group's chat, their names, and which ones you mute. Nobody else is shown
+				what you mute.
+			</li>
 		</ul>
 		<p>
 			Only the people in a chat can read it. You join a chat with several people, or a group's chat,
 			only if you say yes, and you can leave it. Someone asked in later sees only what is sent from
-			then on; someone who joins a group's chat also sees its earlier messages. A group's owner can
-			delete any message in its chat and turn the chat off. You can block whoever wrote a message,
-			and then you don't see what they write.
+			then on; someone who joins a group's chat also sees its earlier messages. A group's chat can
+			have several channels: saying yes to the chat covers all of them, and any added later, and
+			leaving it leaves them all. A group's owner can delete any message in its chat, add, rename
+			and delete channels, and turn the chat off. Deleting a channel deletes its messages. You can
+			block whoever wrote a message, and then you don't see what they write.
 		</p>
 		<p>
 			The app gives its admins no way to open a chat. They read a message only when someone reports
-			it, and can delete that message. Messages are encrypted on their way to and from our server
-			and in its storage, but not end to end.
+			it, and can delete that message. They can do the same with a channel's name. Messages are
+			encrypted on their way to and from our server and in its storage, but not end to end.
 		</p>
 		<p>
 			"Download my data" on the <a href={resolve('/account')}>Account</a> page holds what you wrote. Deleting

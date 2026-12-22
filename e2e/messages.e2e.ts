@@ -222,6 +222,22 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		channelRow(bob.page, 'sunday-games').getByRole('img', { name: 'Muted' })
 	).toBeVisible();
 
+	// Someone who joined before the chat had channels is told once that their yes covers them.
+	await bob.page.route('**/api/messages', async (route) => {
+		const answer = await route.fetch();
+		const { chats } = (await answer.json()) as { chats: object[] };
+		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
+	});
+	await bob.page.goto('/messages');
+	await toList(bob.page);
+	await channelRow(bob.page, 'general').tap();
+	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	const known = bob.page.waitForResponse('**/api/messages/know-channels');
+	await bob.page.unroute('**/api/messages');
+	await notice.getByRole('button', { name: 'Got it' }).tap();
+	expect((await known).ok()).toBe(true);
+	await expect(notice).toBeHidden();
+
 	// Deleting it takes it, and whoever has it open, back to the group's first channel.
 	await ann.page.getByRole('button', { name: 'Chat details' }).tap();
 	await details(ann.page).getByRole('button', { name: 'Delete sunday-games' }).tap();

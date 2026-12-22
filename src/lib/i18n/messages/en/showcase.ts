@@ -179,7 +179,7 @@ export const showcase = {
 	'showcase.friends': 'Friends',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
-	'showcase.messagesLine': 'Chats with friends and groups, outside a game.',
+	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',
