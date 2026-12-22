@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
+	import NightProgress from './NightProgress.svelte';
 	import { countedPlace, nightProgress } from './night-steps.ts';
 
 	/**
@@ -47,18 +47,7 @@
 		onclick={() => go(-1)}
 	/>
 	<!-- Reserved when not shown, so the arrows never move. -->
-	<span class="progress" aria-hidden={!shown} data-hidden={!shown || undefined}
-		><span class="track" data-testid="step-progress"
-			><span class="done" style:inline-size="{fill * 100}%"></span></span
-		><span class="step-of"
-			>{#if shown}<CountBadge
-					count={counted.place + 1}
-					total={counted.of}
-					plain
-					testid="step-count"
-				/>{/if}</span
-		></span
-	>
+	<NightProgress count={counted.place + 1} total={counted.of} {fill} {shown} />
 	{#if onEndNight && last}<Button icon="day" data-testid="step-end-night" onclick={onEndNight}
 			>End night</Button
 		>{:else}<IconButton
@@ -81,37 +70,5 @@
 		margin-inline: var(--pane-gutter, 0rem);
 		padding-block: var(--space-2);
 		border-top: var(--card-border);
-	}
-	.progress {
-		display: grid;
-		flex: 1;
-		justify-items: center;
-		gap: var(--space-1);
-		min-width: 0;
-		padding-inline: var(--space-2);
-	}
-	.progress[data-hidden] {
-		visibility: hidden;
-	}
-	.track {
-		position: relative;
-		overflow: hidden;
-		inline-size: 100%;
-		block-size: 0.35rem;
-		border-radius: var(--radius-full);
-		background: var(--surface-selected);
-	}
-	.done {
-		position: absolute;
-		inset-block: 0;
-		inset-inline-start: 0;
-		background: var(--heading);
-	}
-	/* The badge's height kept on a step not in tonight's list, so nothing moves. */
-	.step-of {
-		display: flex;
-		justify-content: center;
-		min-block-size: 1.6em;
-		font-size: 0.8rem;
 	}
 </style>
