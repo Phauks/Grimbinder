@@ -10,6 +10,7 @@ import { typeRole } from '#lib/core/data/ruleset/ports.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type { DeadKeepAbilities } from '#lib/core/data/character-rules.ts';
 import type { GameData } from '#lib/core/data/game-data.ts';
+import { DEFAULT_GAME, gameCharacters } from '#lib/core/data/game-characters.ts';
 import type { Character, CharacterId } from '#lib/core/data/types.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Night } from '#lib/core/model/overrides.ts';
@@ -50,6 +51,22 @@ import { wakeConditionMet } from '#lib/core/rules/night/wakes-when.ts';
 import { infoDelayOf, withHeldInfoSteps } from '#lib/core/rules/night/info/held-info.ts';
 import { gameNightNumber, isFirstNight, opensWithDay } from '#lib/core/rules/game-phase.ts';
 
+/** Each game's own characters, read once: they never change. */
+const OWN = new WeakMap<GameData, Map<string, readonly Character[]>>();
+
+/**
+ * The bundled characters of a game that has its own, so a step placed after one that isn't in
+ * play keeps its place in the night. None for the game whose characters are `data`'s.
+ */
+function ownCharacters(game: string, data: GameData): readonly Character[] {
+	if (game === DEFAULT_GAME) return [];
+	const games = OWN.get(data) ?? new Map<string, readonly Character[]>();
+	OWN.set(data, games);
+	const read = games.get(game) ?? gameCharacters(game, data);
+	games.set(game, read);
+	return read;
+}
+
 export function boardNightSteps(
 	game: Game,
 	characters: CharacterLookup,
@@ -82,11 +99,13 @@ export function boardNightSteps(
 		const c = characters.get(id);
 		if (c) inPlay.push(c);
 	}
+	const own = ownCharacters(ruleset.id, data);
 	const order = (pretending: readonly Character[]) =>
 		nightOrder({
 			night,
 			sheet: data.nightSheet,
 			official: data.byId,
+			gameCharacters: own,
 			inPlay: [...inPlay, ...pretending],
 			// Players dealt a character: not the game's rules, nor those who joined beyond the table.
 			players: inPlay.filter((c) => (typeRole(ruleset, c.type) ?? 'dealt') === 'dealt').length,
@@ -132,7 +151,7 @@ export function boardNightSteps(
 	const number = night === 'first' ? 1 : gameNightNumber(game);
 	// A player whose ability works twice tonight wakes again straight after each of their steps.
 	const sources = ruleSources(game, characters, rules);
-	const known = [...data.byId.values(), ...characters.values()];
+	const known = [...data.byId.values(), ...characters.values(), ...own];
 	return duskToDawn([
 		...ruleNightSteps(sources, number),
 		// Under a rule that delays information (One Day More), a player wakes to receive last

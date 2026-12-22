@@ -1153,6 +1153,374 @@
 					"is": ["@1", "@2", "@3", "@4", "@5"]
 				}
 			]
+		},
+		{
+			"name": "the Psychic Detective learns a Werewolf is the chosen player or beside them",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Psychic Detective",
+			"quote": "The Moderator tells the Detective whether there are any Werewolves among that player's neighborhood (the chosen player themselves or their neighbors to the left and right).",
+			"cast": [
+				"psychicdetective",
+				"villager",
+				"villager",
+				"werewolf",
+				"villager",
+				"villager",
+				"seer"
+			],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@2"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@3"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@4"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@5"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "a dead neighbor's seat closes up for the Psychic Detective",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Your First Game",
+			"quote": "they leave their seat as the circle of players closes back up",
+			"cast": [
+				"psychicdetective",
+				"villager",
+				"villager",
+				"werewolf",
+				"villager",
+				"villager",
+				"seer"
+			],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "psychicdetective",
+					"includes": {
+						"seats": ["@1"],
+						"yes": true
+					}
+				}
+			]
+		},
+		{
+			"name": "the Medium finds special roles, not plain Villagers or Werewolves",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Medium",
+			"quote": "The Medium looks for players with special roles — that is, players who are neither plain Villagers nor Werewolves.",
+			"cast": [
+				"uwmedium",
+				"villager",
+				"seer",
+				"werewolf",
+				"sorceress",
+				"tanner",
+				"wolfcub",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@1"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@2"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@3"],
+						"yes": false
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@4"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@5"],
+						"yes": true
+					}
+				},
+				{
+					"probe": "validInformation",
+					"seat": 0,
+					"character": "uwmedium",
+					"includes": {
+						"seats": ["@6"],
+						"yes": false
+					}
+				}
+			]
+		},
+		{
+			"name": "the Sorcerer saves and eliminates as the Witch does",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Sorcerer",
+			"quote": "The Sorcerer's abilities are identical to the Witch's.",
+			"cast": ["werewolf", "uwsorcerer", "uwwitch", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "uwwitch", "uwsorcerer", "dawn"]
+				},
+				{
+					"reminder": [3, "uwsorcerer", "Saved"]
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "demon",
+					"matches": {
+						"characterId": "uwsorcerer"
+					}
+				}
+			]
+		},
+		{
+			"name": "the roles wake in the rulebook's call order after the Seer",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Night Call Order",
+			"quote": "Seer/Seeress Psychic Detective Medium Sorceress Enchantress Old Hag Cult Leader",
+			"cast": [
+				"werewolf",
+				"uwcultleader",
+				"oldhag",
+				"enchantress",
+				"sorceress",
+				"uwmedium",
+				"psychicdetective",
+				"seer",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": [
+						"dusk",
+						"werewolf",
+						"seer",
+						"psychicdetective",
+						"uwmedium",
+						"sorceress",
+						"enchantress",
+						"oldhag",
+						"uwcultleader",
+						"dawn"
+					]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": [
+						"dusk",
+						"werewolf",
+						"seer",
+						"psychicdetective",
+						"uwmedium",
+						"sorceress",
+						"enchantress",
+						"oldhag",
+						"uwcultleader",
+						"dawn"
+					]
+				}
+			]
+		},
+		{
+			"name": "a player the Enchantress silenced can't speak, but votes and nominates",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Enchantress",
+			"quote": "silence them for the entire next day (the player can't speak, but can vote and communicate with gestures)",
+			"cast": ["werewolf", "enchantress", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [3, "enchantress", "Silenced"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 3,
+					"is": ["speaking"]
+				},
+				{
+					"probe": "voteNotes",
+					"is": []
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@3",
+						"nominee": "@4"
+					},
+					"is": []
+				},
+				{
+					"probe": "remindersEndingAt",
+					"turn": "dusk",
+					"is": [],
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "a player the Old Hag sent away takes no part in the day",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Old Hag",
+			"quote": "They don't take part in discussions, the execution vote, or anything else that happens (the banished player can't be killed by the Hunter's shot or by any other means).",
+			"cast": ["werewolf", "oldhag", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [3, "oldhag", "Banished"]
+				},
+				{
+					"probe": "keptFrom",
+					"seat": 3,
+					"is": ["speaking", "voting", "nominating", "nominated", "dying"]
+				},
+				{
+					"probe": "voteNotes",
+					"matches": [
+						{
+							"seatId": "@3",
+							"mayNotVote": {
+								"characterId": "oldhag"
+							}
+						}
+					]
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@3",
+						"nominee": "@4"
+					},
+					"contains": "kept-from-nominating"
+				},
+				{
+					"probe": "warned",
+					"command": {
+						"type": "Nominate",
+						"nominator": "@4",
+						"nominee": "@3"
+					},
+					"contains": "kept-from-nominated"
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "day",
+					"matches": {
+						"characterId": "oldhag"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "execution",
+					"matches": {
+						"characterId": "oldhag"
+					}
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "demon",
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "a player stays away for the day once the Old Hag is dead",
+			"source": "Ultimate Edition rulebook (https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook), Old Hag",
+			"quote": "That player leaves the village for the entire following day.",
+			"cast": ["werewolf", "oldhag", "seer", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"reminder": [3, "oldhag", "Banished"]
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "protection",
+					"seat": 3,
+					"by": "day",
+					"matches": {
+						"characterId": "oldhag"
+					}
+				},
+				{
+					"probe": "voteHints",
+					"includes": {
+						"seatId": "@3",
+						"mayNotVote": {
+							"characterId": "oldhag"
+						}
+					}
+				}
+			]
 		}
 	]
 }
