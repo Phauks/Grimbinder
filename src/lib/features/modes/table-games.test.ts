@@ -31,7 +31,11 @@ describe('the games played on their own screen', () => {
 		expect(tableGame('botc')).toBeUndefined();
 	});
 
-	it('gives History the teams of every game but Two Rooms', () => {
-		for (const game of TABLE_GAMES) expect(game.teams.length > 1).toBe(game.id !== 'two-rooms');
+	it('gives History the teams of every game but Two Rooms, one where nobody has a side', () => {
+		for (const game of TABLE_GAMES) {
+			const teams =
+				game.id === 'two-rooms' ? 0 : ['heads-up', 'sounds-fishy'].includes(game.id) ? 1 : 2;
+			expect(Math.min(2, game.teams.length)).toBe(teams);
+		}
 	});
 });

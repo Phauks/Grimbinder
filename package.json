@@ -39,6 +39,7 @@
 		"deploy:staging": "npm run build && wrangler deploy --env staging",
 		"sync:data": "node scripts/sync-data.ts",
 		"words:generate": "node scripts/word-lists.ts",
+		"questions:generate": "node scripts/questions.ts",
 		"bots": "node scripts/room-bots.ts",
 		"brand:sync": "node scripts/brand-sync.ts",
 		"scaffold:rules-tests": "node scripts/scaffold-rules-tests.ts",
