@@ -4,6 +4,7 @@ import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCollection, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
+import { openTab } from './tabs.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -16,6 +17,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
 	const session = (await openPane(host.page, 'Session')).getByTestId('pane-session');
+	const errors: string[] = [];
+	host.page.on('pageerror', (error) => errors.push(error.message));
 	await session.getByRole('button', { name: 'Public listing' }).tap();
 	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
 	// Off until listed: nothing to fill in yet.
@@ -79,6 +82,25 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await asked.getByRole('button', { name: 'Accept and join' }).tap();
 	await expect(asked).toBeHidden();
 	await expectInRoom(coder.page);
+
+	// What they accepted stays under the room's chats, after the app is opened again too
+	// (Trevor, 2026-12-22: "always be able to see the rules of conduct they accepted").
+	await coder.page.reload();
+	await expectInRoom(coder.page);
+	await openTab(coder.page, 'Chat');
+	const chats = coder.page.getByTestId('chat-panel');
+	const conduct = chats.getByTestId('chat-conduct-open');
+	await expect(conduct).toContainText('Accepted');
+	await conduct.tap();
+	await expect(chats.getByTestId('chat-conduct').getByTestId('join-rules')).toContainText(
+		'No phones at the table'
+	);
+	// The Storyteller has them in the same place, as they set them.
+	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
+	await hostChats.getByTestId('chat-conduct-open').tap();
+	await expect(hostChats.getByTestId('chat-conduct')).toContainText('Be kind.');
+	// Opening the listing used to run its own effect for ever (2026-12-22).
+	expect(errors).toEqual([]);
 
 	// Taken off the list, its page says so.
 	await (
