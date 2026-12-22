@@ -74,7 +74,7 @@ export interface VideoEncoderAssessment {
 	powerEfficient: boolean;
 	/** Whether this device should publish this codec at the requested profile. */
 	suitable: boolean;
-	reason: 'unsupported' | 'not-smooth' | 'not-power-efficient' | 'suitable' | 'unknown';
+	reason: 'unsupported' | 'not-smooth' | 'suitable' | 'unknown';
 }
 
 export interface VideoEncodingProfile {
@@ -102,7 +102,9 @@ export async function assessVideoEncoder(
 	codec: VideoCodec,
 	profile: VideoEncodingProfile,
 	mediaCapabilities: VideoMediaCapabilities | undefined =
-		typeof navigator !== 'undefined'\n\t\t\t? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)\n\t\t\t: undefined
+		typeof navigator !== 'undefined'
+			? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)
+			: undefined
 ): Promise<VideoEncoderAssessment> {
 	const unknown = (reason: VideoEncoderAssessment['reason']): VideoEncoderAssessment => ({
 		codec, supported: false, smooth: false, powerEfficient: false, suitable: false, reason
@@ -121,12 +123,36 @@ export async function assessVideoEncoder(
 		});
 		if (!result.supported) return { codec, ...result, suitable: false, reason: 'unsupported' };
 		if (!result.smooth) return { codec, ...result, suitable: false, reason: 'not-smooth' };
-		if (!result.powerEfficient)
-			return { codec, ...result, suitable: false, reason: 'not-power-efficient' };
+		// Power efficiency is an energy signal, not a real-time smoothness gate. A codec
+		// that is supported and smooth remains viable even when software encoding uses more power.
 		return { codec, ...result, suitable: true, reason: 'suitable' };
 	} catch {
 		return unknown('unknown');
 	}
+}
+
+/**
+ * Filters advanced send codecs through a profile-specific encoder preflight.
+ * VP8 remains the compatibility baseline; unknown advanced-codec results are not advertised.
+ */
+export async function assessLocalVideoCodecCapabilities(
+	profile: VideoEncodingProfile,
+	capabilities: LocalVideoCodecCapabilities = detectLocalVideoCodecCapabilities(),
+	mediaCapabilities: VideoMediaCapabilities | undefined =
+		typeof navigator !== 'undefined'
+			? (navigator.mediaCapabilities as unknown as VideoMediaCapabilities)
+			: undefined
+): Promise<LocalVideoCodecCapabilities> {
+	const assessments = await Promise.all(
+		capabilities.send.map((codec) => assessVideoEncoder(codec, profile, mediaCapabilities))
+	);
+	const suitable = new Set(
+		assessments.filter((assessment) => assessment.suitable).map((assessment) => assessment.codec)
+	);
+	return {
+		send: capabilities.send.filter((codec) => codec === 'vp8' || suitable.has(codec)),
+		receive: capabilities.receive
+	};
 }
 
 /** Chooses the highest-priority codec that is both common and suitable for this publisher. */
