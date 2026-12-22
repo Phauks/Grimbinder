@@ -9,7 +9,12 @@ import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { collectionGame, OFFICIAL_EDITIONS, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
+import {
+	collectionGame,
+	OFFICIAL_EDITIONS,
+	SCRIPT_COLLECTIONS,
+	type LoadedScript
+} from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
@@ -140,6 +145,10 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 	const file = ownGameFile(choice);
 	return file ? gameFileRuleset(file) : undefined;
 }
+
+/** A script as a game of one's own plays it, carrying the game whole; as it is with none. */
+export const playedAs = (loaded: LoadedScript, own: Ruleset | undefined): LoadedScript =>
+	own ? { ...loaded, meta: { ...loaded.meta, game: own, ruleset: own.id } } : loaded;
 
 /** The game a script choice plays: its own game's or collection's, else the app's main game. */
 export function gameOfChoice(choice: ScriptChoice): string {

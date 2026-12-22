@@ -7,7 +7,8 @@
  * the Storyteller decides (warn, never lock).
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
+import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
 import { readCards } from '#lib/core/data/info-token-cards.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
@@ -41,8 +42,30 @@ export function gameFit(file: { games: readonly GameVersion[] }, ruleset: Rulese
 	return named.version < ruleset.version ? 'older' : 'newer';
 }
 
+/**
+ * What a reader knows of a game a file names: its name, and its parts where it has them, or
+ * undefined for a game no file may name.
+ */
+export type GameNames = (id: string) => { name: string; parts?: Partial<GameParts> } | undefined;
+
+/** The games the app plays, which any file may name. */
+export const appGames: GameNames = (id) => {
+	const ruleset = rulesetById(id);
+	return ruleset && { name: ruleset.name, parts: partsOfGame(ruleset) };
+};
+
+/**
+ * Those and any other: for a file kept with a game or script, which may be from inside a game
+ * of one's own (`held-files.ts`) that this device doesn't have.
+ */
+export const anyGames: GameNames = (id) => appGames(id) ?? { name: id };
+
 /** Reads a file's `games`, adding each problem under its path. */
-export function checkGames(value: unknown, add: (path: string, message: string) => void): void {
+export function checkGames(
+	value: unknown,
+	add: (path: string, message: string) => void,
+	named: GameNames = appGames
+): void {
 	if (!Array.isArray(value) || value.length === 0) {
 		add('games', 'must name at least one game, each { "id": …, "version": … }');
 		return;
@@ -51,7 +74,7 @@ export function checkGames(value: unknown, add: (path: string, message: string) 
 	value.forEach((game, i) => {
 		const at = `games[${i}]`;
 		if (!isObject(game)) return add(at, 'must be { "id": …, "version": … }');
-		if (typeof game.id !== 'string' || !rulesetById(game.id))
+		if (typeof game.id !== 'string' || !named(game.id))
 			add(
 				`${at}.id`,
 				`must be a game this app plays (${ALL_RULESETS.map((r) => r.id).join(', ')})`

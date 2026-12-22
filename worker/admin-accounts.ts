@@ -36,12 +36,13 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 	const user = userStub(env, id);
 	const profile = await user.profile();
 	if (!profile) return null;
-	const sessions = await user.sessions('');
+	const [sessions, hasLook] = await Promise.all([user.sessions(''), user.hasLook()]);
 	return {
 		id,
 		email: profile.email,
 		username: profile.username,
 		hasPassword: profile.hasPassword,
+		hasProfile: hasLook,
 		createdAt: profile.createdAt,
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
@@ -95,6 +96,10 @@ export async function handleAdminAccounts(
 	if (target.action === 'remove-username' && request.method === 'POST') {
 		const { old } = await user.clearUsername();
 		if (old !== null) await nameStub(env, usernameKey(old)).release(target.id);
+		return answer(await adminAccount(env, url, target.id));
+	}
+	if (target.action === 'clear-profile' && request.method === 'POST') {
+		await user.clearLook(Date.now());
 		return answer(await adminAccount(env, url, target.id));
 	}
 	return text('Method not allowed', 405);

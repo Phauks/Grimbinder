@@ -369,7 +369,7 @@ export class RoomPlayer {
 	 * down is not sent again until something in it changes.
 	 */
 	async sendLook(): Promise<void> {
-		const { avatar, frame, flavour: tagline, details } = playerSettings.current;
+		const { avatar, frame, pronouns, flavour: tagline, details } = playerSettings.current;
 		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
 		const me = this.view?.me;
@@ -378,6 +378,7 @@ export class RoomPlayer {
 			me.avatar === avatar &&
 			me.frame === frame &&
 			me.picture === picture &&
+			me.pronouns === pronouns &&
 			me.tagline === tagline &&
 			sameDetails(me.details, details) &&
 			sameAchievements(me.achievements, achievements)
@@ -388,6 +389,7 @@ export class RoomPlayer {
 			avatar,
 			frame,
 			picture,
+			pronouns,
 			tagline,
 			details,
 			achievements
@@ -398,6 +400,7 @@ export class RoomPlayer {
 			...(avatar ? { avatar } : {}),
 			...(frame ? { frame } : {}),
 			...(picture ? { picture } : {}),
+			...(pronouns ? { pronouns } : {}),
 			...(tagline ? { tagline } : {}),
 			...(details?.length ? { details } : {}),
 			...(achievements.length ? { achievements } : {})

@@ -2,7 +2,8 @@
  * The mode file on the Mode builder, kept on this device on every change, as the Character
  * builder keeps its character. `editing` is the id of the custom mode or rule it was opened
  * from, so Save replaces that one and Delete removes it. `tests` is its tests file (M100), kept
- * beside the file as a Workshop item keeps it. The key carries a version; a stored
+ * beside the file as a Workshop item keeps it. `inside` is the mode or rule of a game of one's own
+ * that is open on the builder, by its place in the game's file. The key carries a version; a stored
  * draft that no longer reads starts again empty.
  */
 import { emptyFile } from '#lib/core/modes/index.ts';
@@ -15,6 +16,7 @@ export interface ModeDraft {
 	editing?: string;
 	/** Its tests file as written; left out when it has none. */
 	tests?: unknown;
+	inside?: number;
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -25,12 +27,17 @@ function parse(raw: unknown): ModeDraft {
 	return {
 		file: raw.file,
 		...(typeof raw.editing === 'string' ? { editing: raw.editing } : {}),
-		...(raw.tests === undefined ? {} : { tests: raw.tests })
+		...(raw.tests === undefined ? {} : { tests: raw.tests }),
+		...(typeof raw.inside === 'number' ? { inside: raw.inside } : {})
 	};
 }
 
 /** The draft with one optional field set, or left out when undefined. */
-function withField<K extends 'editing' | 'tests'>(d: ModeDraft, key: K, value: ModeDraft[K]) {
+function withField<K extends 'editing' | 'tests' | 'inside'>(
+	d: ModeDraft,
+	key: K,
+	value: ModeDraft[K]
+) {
 	const next: ModeDraft = { ...d };
 	if (value === undefined) delete next[key];
 	else next[key] = value;
@@ -74,6 +81,9 @@ export const modeDraft = {
 	},
 	setTests(tests: unknown) {
 		set(withField(draft, 'tests', tests));
+	},
+	setInside(at: number | undefined) {
+		set(withField(draft, 'inside', at));
 	},
 	/** Puts parts aside under `key`; `parked` gives them back. */
 	park(key: string, aside: Parked) {

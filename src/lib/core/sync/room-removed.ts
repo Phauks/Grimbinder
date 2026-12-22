@@ -21,8 +21,8 @@ export function removeMember(room: RoomState, memberId: string): RoomState {
 	const member = room.members.find((m) => m.memberId === memberId);
 	if (!member || isRemoved(room, memberId)) return room;
 	// Their look, not the words on their profile, which may be why they were removed.
-	const { tagline: _t, details: _d, achievements: _h, ...look } = lookOf(member);
-	void [_t, _d, _h];
+	const { pronouns: _n, tagline: _t, details: _d, achievements: _h, ...look } = lookOf(member);
+	void [_n, _t, _d, _h];
 	const removed: RemovedMember = {
 		memberId,
 		...(member.name === undefined ? {} : { name: member.name }),

@@ -24,6 +24,7 @@
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { customRules, findRule } from './custom-rules.svelte.ts';
 	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
+	import { heldModes, heldRules } from './held-picks.ts';
 	import { betaName, forGame } from './game-fit.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
@@ -126,7 +127,8 @@
 	const listed = (rules: readonly SpecialRule[]) =>
 		forGame(rules, ruleset).filter((r) => !fromScript.some((s) => s.id === r.id));
 	const shownFromScript = $derived(matchingRules(fromScript, term));
-	const shown = $derived(matchingRules(listed(SPECIAL_RULES), term));
+	// With those a game of one's own comes with, which are its author's to change, not this list's.
+	const shown = $derived(matchingRules(listed([...SPECIAL_RULES, ...heldRules()]), term));
 	const shownCustom = $derived(matchingRules(listed(customRules.list), term));
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
@@ -135,7 +137,7 @@
 	const shownModes = $derived(
 		modePicks
 			? matchingRules(
-					allModes().filter(
+					[...allModes(), ...heldModes()].filter(
 						(m) =>
 							m.id !== STANDARD.id &&
 							(modePicks.ids.includes(m.id) || forGame([m], ruleset).length > 0)

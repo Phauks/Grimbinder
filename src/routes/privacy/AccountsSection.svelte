@@ -84,10 +84,10 @@
 			such as other players' names. Only you can open them.
 		</li>
 		<li>
-			Your Profile and choices about you: your tag-line, details and what else you say about
-			yourself there, your character token, laurel and the achievements you show, your print and
-			sheet settings, language, starred games, and whether the Storyteller's sounds play on your
-			devices.
+			Your Profile, who may see it, and choices about you: your pronouns, tag-line, details and what
+			else you say about yourself there, your character token, laurel and the achievements you show,
+			your print and sheet settings, language, starred games, and whether the Storyteller's sounds
+			play on your devices.
 		</li>
 		<li>
 			You can stop a device syncing any of these in Settings, Data, and deleting one on a device

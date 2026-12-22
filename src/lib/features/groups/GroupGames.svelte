@@ -45,7 +45,7 @@
 			items={games}
 			key={(game) => `${game.group}:${game.room}`}
 			testid="join-group-games"
-			icon={(game) => game.storyteller.icon}
+			person={(game) => game.storyteller}
 			{label}
 			{actions}
 		/>

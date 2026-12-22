@@ -31,6 +31,7 @@
 <style>
 	.account-card {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-3);
@@ -39,7 +40,9 @@
 		border-radius: var(--card-radius);
 		background: var(--card-background);
 	}
+	/* Too narrow for both, the button goes under who this is rather than breaking its words. */
 	.who {
+		flex: 1 1 8rem;
 		display: grid;
 		min-inline-size: 0;
 	}
