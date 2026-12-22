@@ -2,7 +2,9 @@
  * How Workshop items read in the app, shared by Search's table and an item's own page.
  */
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
@@ -49,6 +51,12 @@ const KIND_TEXT: Readonly<Record<WorkshopKind, KindText>> = {
 /** Each kind's icon: the one its builder or Library list uses. */
 export const kindIcon = (kind: WorkshopKind): IconSlot => KIND_TEXT[kind].icon;
 
+/** How long ago, in one unit: "this hour", "3 days ago". */
+export function sinceText(at: number): string {
+	const { value, unit } = sinceUnit(at, Date.now());
+	return intl.relative(value, unit);
+}
+
 /** The players an item suits: "7 to 15", one number, or "Any". */
 export function playersText(item: WorkshopItem): string {
 	if (!item.players) return t('workshop.playersAny');
@@ -64,6 +72,11 @@ export function playersText(item: WorkshopItem): string {
 export function gameName(game: string | undefined, games: readonly WorkshopItem[]): string {
 	if (!game) return '';
 	return rulesetById(game)?.name ?? games.find((g) => g.id === game)?.name ?? game;
+}
+
+/** A game category's name: its game's, or "Any game" for `ANY_GAME`. */
+export function categoryName(game: string, games: readonly WorkshopItem[]): string {
+	return game === ANY_GAME ? t('workshop.categories.anyGame') : gameName(game, games);
 }
 
 /** A character type in its game's own words ("Villager"); the engine's id when unknown. */
