@@ -49,6 +49,14 @@ separately; it does not model the combined cost of simultaneous simulcast encode
 conservative gate avoids advertising an advanced codec that fails after a phone rotates. The query is advisory and can be optimistic before the
 browser has runtime data.
 
+When a camera track is replaced or reopened, the sender reads that track's actual width and
+height and recalculates each simulcast layer's `scaleResolutionDownBy` using its RID and
+orientation-aware target bounds. The update preserves each layer's bitrate and frame-rate caps.
+If a browser rejects the live scale update, the replacement camera remains active and the
+existing runtime encoder adaptation remains the fallback. This covers camera/device changes and
+camera reactivation; it does not claim to detect every in-place sensor-orientation change on an
+already-running track.
+
 The pure helpers `assessVideoEncoder()` and `assessLocalVideoCodecCapabilities()` implement
 this query and are unit tested. The client now sends its preflight-filtered send list in
 `voice-ready`: VP8 remains the compatibility baseline, while an advanced codec is advertised
