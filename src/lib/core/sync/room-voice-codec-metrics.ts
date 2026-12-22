@@ -65,7 +65,7 @@ export interface CodecRecoveryState {
 export function updateCodecRecoveryState(
 	previousStableSamples: number,
 	eligible: boolean,
-	requiredStableSamples = 120
+	requiredStableSamples = 12
 ): CodecRecoveryState {
 	const stableSamples = eligible ? previousStableSamples + 1 : 0;
 	return {
