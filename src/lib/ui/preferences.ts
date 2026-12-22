@@ -28,7 +28,8 @@ import { parseColors, type CustomColors } from '#lib/ui/themes/colors.ts';
 import {
 	DAY_SECONDS_PER_ALIVE,
 	DAY_SECONDS_PER_ALIVE_MAX,
-	DAY_SECONDS_PER_ALIVE_MIN
+	DAY_SECONDS_PER_ALIVE_MIN,
+	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
 import { SETUP_LOOKS, type SetupLook } from '#lib/core/rules/game-phase.ts';
 import { DEFAULT_AMBIENCE, parseAmbience } from '#lib/core/sound/ambience.ts';
@@ -158,6 +159,8 @@ export interface Preferences {
 	timerKeepAwake: boolean;
 	/** The day timer's starting seconds per living player (Trevor, 2026-10-19). */
 	timerPerPlayer: number;
+	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
+	timerMinutes: number;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -399,6 +402,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	speaker: '',
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
+	timerMinutes: 0,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -524,7 +528,8 @@ export function parsePreferences(raw: unknown): Preferences {
 			(input.timerPerPlayer as number) >= DAY_SECONDS_PER_ALIVE_MIN &&
 			(input.timerPerPlayer as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (input.timerPerPlayer as number)
-				: DEFAULT_PREFERENCES.timerPerPlayer
+				: DEFAULT_PREFERENCES.timerPerPlayer,
+		timerMinutes: timerMinutesOf(input.timerMinutes)
 	};
 }
 

@@ -149,7 +149,7 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	const listed = async (category: string) => {
 		await chooseGameCategory(page, category);
 		return (
-			await page.getByTestId('new-game-games').locator('[data-part="item"]').allTextContents()
+			await page.getByTestId('new-game-games').locator('[data-game-name]').allTextContents()
 		).map((o) => o.trim());
 	};
 	expect(await listed('Homebrew games')).toEqual(['No Minions (Custom)']);
@@ -176,6 +176,10 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 test('a starred game is listed under Favourites, and stays starred', async ({ page }) => {
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
+	// The app can run it (Trevor, 2026-12-22), which its line says after its name.
+	await expect(
+		page.getByRole('radio', { name: 'Werewolf No Storyteller needed', exact: true })
+	).toBeChecked();
 	const star = page.getByRole('button', { name: 'Add Werewolf to Favourites' });
 	await star.tap();
 	await expect(page.getByRole('button', { name: 'Take Werewolf off Favourites' })).toHaveAttribute(
@@ -184,7 +188,7 @@ test('a starred game is listed under Favourites, and stays starred', async ({ pa
 	);
 	const favourites = async () => {
 		await chooseGameCategory(page, 'Favourites');
-		await expect(page.getByTestId('new-game-games').locator('[data-part="item"]')).toHaveText([
+		await expect(page.getByTestId('new-game-games').locator('[data-game-name]')).toHaveText([
 			'Werewolf'
 		]);
 	};

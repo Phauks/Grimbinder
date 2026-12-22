@@ -13,6 +13,7 @@ export const settings = {
 	'settings.groupNight': 'Night',
 	'settings.groupSetup': 'Bag draw',
 	'settings.groupDay': 'Day',
+	'settings.groupPhones': 'Players’ phones',
 	'settings.groupSetupPhase': 'Setup',
 	'settings.groupReminders': 'Reminders',
 	'settings.icons': 'Icons',

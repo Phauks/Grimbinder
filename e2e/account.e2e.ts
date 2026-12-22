@@ -550,9 +550,14 @@ test('Profile in the menu shows who is signed in, and Account opens its settings
 	await expect(page.getByLabel('Email address')).toBeVisible();
 	// Signed out, the same card offers Sign in.
 	await page.goto('/profile');
-	await page.getByTestId('profile-account').getByRole('button', { name: 'Sign in' }).tap();
+	await page
+		.getByTestId('profile-account')
+		.getByRole('button', { name: 'Sign in or sign up' })
+		.tap();
 	await expect(
-		page.getByRole('dialog', { name: 'Sign in', exact: true }).getByLabel('Email address')
+		page
+			.getByRole('dialog', { name: 'Sign in or sign up', exact: true })
+			.getByLabel('Email address')
 	).toBeVisible();
 });
 
@@ -702,7 +707,7 @@ test(
 		await signInWithCode(page, uniqueEmail('export'));
 		await addScript(page, 'Storm Front');
 		await expect.poll(() => profileScriptNames(page)).toContain('Storm Front');
-		// Its settings reach the account on their own; a file saved before then has none to compare.
+		// Its settings get there shortly after sign-in too: the file must hold both.
 		await expect.poll(() => profileDocCount(page, 'settings')).toBe(1);
 		await page.goto('/account');
 		const downloading = page.waitForEvent('download');
