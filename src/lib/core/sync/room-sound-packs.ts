@@ -94,12 +94,16 @@ export function ownSoundFacts(pack: SoundPack, bytes: number): OwnSoundFacts {
 }
 
 /**
- * The packs, by id, whose sounds the game's moments play in the room, as Settings > Sound has
- * them. The app's own sounds (a button, a notification) play on the device that chose them.
+ * The packs, by id, whose sounds play in the room, as Settings > Sound has them: the moments'
+ * and, in `music`, those of day and night sound. The app's own sounds (a button, a notification) play on the device that chose them.
  */
-export function packsPlayed(momentSounds: Record<SoundMoment, string>): string[] {
-	const ids = [...MOMENT_GROUPS.everyone, ...MOMENT_GROUPS.player].flatMap(
-		(moment) => parsePackSoundId(momentSounds[moment])?.pack ?? []
+export function packsPlayed(
+	momentSounds: Record<SoundMoment, string>,
+	music: readonly string[] = []
+): string[] {
+	const moments = [...MOMENT_GROUPS.everyone, ...MOMENT_GROUPS.player];
+	const ids = [...moments.map((moment) => momentSounds[moment]), ...music].flatMap(
+		(id) => parsePackSoundId(id)?.pack ?? []
 	);
 	return [...new Set(ids)];
 }

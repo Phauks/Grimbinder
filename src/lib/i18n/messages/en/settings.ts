@@ -61,7 +61,8 @@ export const settings = {
 	'settings.soundPack.problem.not-a-pack': 'This file is not a sound pack.',
 	'settings.soundPack.problem.other-format':
 		'This sound pack was made for another version of the app.',
-	'settings.soundPack.problem.too-large': 'This sound pack is too large (most 1.9 MB).',
+	'settings.soundPack.problem.too-large':
+		'This sound pack is too large (most 8 MB, about 6 minutes of MP3).',
 	'settings.soundPack.problem.no-id': 'This sound pack has no id.',
 	'settings.soundPack.problem.no-name': 'Give the sound pack a name.',
 	'settings.soundPack.problem.too-long': "The sound pack's {where} is too long.",
@@ -75,6 +76,10 @@ export const settings = {
 	'settings.packEditor.choose': 'Add files for {name}',
 	'settings.packEditor.remove': 'Remove recordings from {name}',
 	'settings.packEditor.other': 'Other sounds',
+	'settings.packEditor.musicGroup': 'Music · Loops during the game',
+	'settings.packEditor.music-day': 'Day music',
+	'settings.packEditor.music-night': 'Night music',
+	'settings.packEditor.music-any': 'Day or night music',
 	'settings.packEditor.otherGroup': 'Other · Played by hand',
 	'settings.momentGroup.everyone': 'Everyone · Heard by the whole room',
 	'settings.momentGroup.player': 'Player · Heard on that player’s device only',

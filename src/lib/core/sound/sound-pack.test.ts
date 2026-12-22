@@ -1,7 +1,10 @@
+import { isAmbienceId, parseAmbience } from './ambience.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	isPackSoundId,
 	MAX_SOUND_PACK_CHARS,
+	musicFor,
+	packMusic,
 	packFromRecordings,
 	packMoments,
 	packSoundId,
@@ -132,5 +135,61 @@ describe('a pack made from recordings', () => {
 		]);
 		expect(pack.sounds.map((s) => s.id)).toEqual(['bell', 'bell-2']);
 		expect(readSoundPack(pack)).toEqual({ ok: true, pack });
+	});
+});
+
+// "I'll make a bunch of music themes" (a sound designer's list, 2026-12-22): `Music_` files.
+describe('a pack’s music', () => {
+	const audio = 'data:audio/mpeg;base64,SUQz';
+	const themes = packFromRecordings('themes', 'Themes', [
+		{ fileName: 'Music_Theme_1.mp3', audio },
+		{ fileName: 'Music_Day.mp3', audio },
+		{ fileName: 'Music_Night.mp3', audio },
+		{ fileName: 'Lobby_GameStart.mp3', audio }
+	]);
+
+	it('is read from file names, apart from the moments', () => {
+		expect(themes.sounds.map(({ music, moment }) => music ?? moment)).toEqual([
+			'any',
+			'day',
+			'night',
+			'gameStart'
+		]);
+	});
+
+	it('plays under its own scene first, then what suits either', () => {
+		expect(musicFor(themes, 'night').map((sound) => sound.id)).toEqual([
+			'music-night',
+			'music-theme-1'
+		]);
+		expect(packMusic(themes)).toEqual({
+			day: 'pack:themes:music-day',
+			night: 'pack:themes:music-night'
+		});
+		expect(packMusic({ ...themes, sounds: [themes.sounds[3]] })).toEqual({});
+	});
+
+	it('is read back, and refused with a moment or an unknown scene', () => {
+		const read = readSoundPack(JSON.parse(soundPackText(themes)));
+		expect(read).toEqual({ ok: true, pack: themes });
+		const [theme] = themes.sounds;
+		for (const bad of [
+			{ ...theme, music: 'dusk' },
+			{ ...theme, moment: 'dusk' }
+		])
+			expect(readSoundPack({ ...themes, sounds: [bad] })).toMatchObject({ problem: 'bad-sound' });
+	});
+
+	it('is kept as a scene’s sound while its pack is away', () => {
+		expect(parseAmbience('night', 'pack:themes:music-night')).toBe('pack:themes:music-night');
+		expect(isAmbienceId('pack:themes:music-night')).toBe(true);
+		expect(isAmbienceId('night-somewhere')).toBe(false);
+	});
+
+	it('takes a recording as long as a pack may be', () => {
+		const long = `data:audio/mpeg;base64,${'A'.repeat(MAX_SOUND_PACK_CHARS - 1000)}`;
+		expect(readSoundPack({ ...themes, sounds: [{ ...themes.sounds[0], audio: long }] }).ok).toBe(
+			true
+		);
 	});
 });

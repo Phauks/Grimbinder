@@ -38,7 +38,7 @@ describe('the sound packs a Storyteller puts in the room', () => {
 			[{ ...harbour, name: ' ' }],
 			[{ ...harbour, name: 'x'.repeat(61) }],
 			[{ ...harbour, own: { bytes: 0, sounds: 1 } }],
-			[{ ...harbour, own: { bytes: 3_000_000, sounds: 1 } }],
+			[{ ...harbour, own: { bytes: 9_000_000, sounds: 1 } }],
 			[{ ...harbour, own: { bytes: 10, sounds: 51 } }],
 			Array.from({ length: 5 }, (_, i) => ({ ...harbour, hash: `${i}`.repeat(64), id: `p${i}` }))
 		])
@@ -85,5 +85,8 @@ describe('packsPlayed', () => {
 				button: 'pack:clicks:tap'
 			})
 		).toEqual(['harbour', 'birds']);
+		expect(packsPlayed(DEFAULT_MOMENT_SOUNDS, ['night-meadow', 'pack:themes:night'])).toEqual([
+			'themes'
+		]);
 	});
 });

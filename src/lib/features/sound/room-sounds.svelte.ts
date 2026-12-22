@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
-import { ambienceMix } from '#lib/core/sound/ambience.ts';
+import { isAmbienceId } from '#lib/core/sound/ambience.ts';
 import {
 	hearsAmbience,
 	hearsSound,
@@ -43,18 +43,16 @@ const chosen = (part: 'timerSound' | 'chatEnter' | 'chatLeave', sound: string) =
 export function gameSound(phase: PlayersPhase | undefined): PublicSound {
 	const prefs = preferences.current;
 	const scene =
-		phase?.kind === 'night'
-			? 'night'
-			: phase?.kind === 'day' || phase?.kind === 'town'
-				? 'day'
-				: undefined;
-	const mix =
-		scene && prefs.ambienceOn && !soundboard.paused
-			? ambienceMix(scene === 'night' ? prefs.nightAmbience : prefs.dayAmbience)
+		!phase || phase.kind === 'setup' ? undefined : phase.kind === 'night' ? 'night' : 'day';
+	const chosenAmbience =
+		scene && phase && phase.kind !== 'setup' && prefs.ambienceOn && !soundboard.paused
+			? soundPacks.music(prefs[`${scene}Ambience`], scene, phase.number)
 			: undefined;
 	return {
 		on: prefs.soundOutput,
-		...(mix ? { ambience: { id: mix.id, level: prefs.ambienceLevel } } : {}),
+		...(isAmbienceId(chosenAmbience)
+			? { ambience: { id: chosenAmbience, level: prefs.ambienceLevel } }
+			: {}),
 		...chosen('timerSound', prefs.momentSounds.timeUp),
 		...chosen('chatEnter', prefs.momentSounds.chatEnter),
 		...chosen('chatLeave', prefs.momentSounds.chatLeave)
@@ -85,10 +83,13 @@ export class RoomSounds {
 	constructor(listener: SoundListener, trusts: (pack: RoomSoundPack) => boolean = () => true) {
 		this.#listener = listener;
 		unlockOnFirstTap();
-		// This device's Volume changes what plays now, not at the next copy.
+		// This device's Volume, and a pack arriving, change what plays now, not at the next copy.
 		this.#stopFollowing = $effect.root(() => {
 			$effect(() => {
 				void preferences.current.soundVolume;
+				// Music starts once its pack is here from the room.
+				void soundPacks.room;
+				void soundPacks.packs;
 				untrack(() => {
 					ambience.refresh();
 					soundboard.applyVolume();

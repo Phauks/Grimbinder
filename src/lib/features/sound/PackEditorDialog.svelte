@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		soundsFor,
+		MUSIC_SLOTS,
 		withoutSounds,
 		withRecordings,
 		type PackSlot
@@ -13,7 +14,12 @@
 		type PackRecording,
 		type SoundPack
 	} from '#lib/core/sound/sound-pack.ts';
-	import { MOMENT_GROUPS, SOUND_MOMENTS, type MomentGroup } from '#lib/core/sound/soundboard.ts';
+	import {
+		isSoundMoment,
+		MOMENT_GROUPS,
+		SOUND_MOMENTS,
+		type MomentGroup
+	} from '#lib/core/sound/soundboard.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
@@ -65,14 +71,15 @@
 		if (open) player.measure(edited.sounds);
 	});
 
-	const columns: readonly (readonly (MomentGroup | 'other')[])[] = [
-		['everyone'],
-		['player', 'app', 'other']
+	type Group = MomentGroup | 'music' | 'other';
+	const columns: readonly (readonly Group[])[] = [
+		['everyone', 'other'],
+		['player', 'app', 'music']
 	];
-	const slotsOf = (group: MomentGroup | 'other'): readonly PackSlot[] =>
-		group === 'other' ? ['other'] : MOMENT_GROUPS[group];
+	const slotsOf = (group: Group): readonly PackSlot[] =>
+		group === 'other' ? ['other'] : group === 'music' ? MUSIC_SLOTS : MOMENT_GROUPS[group];
 	const slotName = (slot: PackSlot) =>
-		slot === 'other' ? t('settings.packEditor.other') : momentName(slot);
+		isSoundMoment(slot) ? momentName(slot) : t(`settings.packEditor.${slot}`);
 	const filled = $derived(
 		SOUND_MOMENTS.filter((moment) => soundsFor(edited, moment).length > 0).length
 	);
@@ -179,8 +186,8 @@
 					<section>
 						<SettingHeading
 							first={g === 0}
-							title={group === 'other'
-								? t('settings.packEditor.otherGroup')
+							title={group === 'other' || group === 'music'
+								? t(`settings.packEditor.${group}Group`)
 								: momentGroupName(group)}
 						/>
 						<ul>

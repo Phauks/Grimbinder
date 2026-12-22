@@ -17,7 +17,47 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 
 interface StoredPack {
 	hash: string;
+	/** The file, or its first part when `parts` says there are more. */
 	bytes: ArrayBuffer;
+	/** How many more parts there are, each kept beside this one (`partKey`). */
+	parts?: number;
+}
+
+/** One stored value stays under Cloudflare's 2 MB, so a larger pack is kept in parts. */
+const PART_BYTES = 1_900_000;
+const partKey = (key: string, part: number) => `${key}:${part}`;
+
+async function readPack(
+	storage: DurableObjectStorage,
+	key: string,
+	hash: string
+): Promise<Blob | undefined> {
+	const pack = await storage.get<StoredPack>(key);
+	if (pack?.hash !== hash) return undefined;
+	const parts = [pack.bytes];
+	for (let part = 1; part <= (pack.parts ?? 0); part++) {
+		const bytes = await storage.get<ArrayBuffer>(partKey(key, part));
+		if (!bytes) return undefined;
+		parts.push(bytes);
+	}
+	return new Blob(parts);
+}
+
+async function writePack(
+	storage: DurableObjectStorage,
+	key: string,
+	hash: string,
+	file: Uint8Array
+): Promise<void> {
+	const part = (n: number) => file.slice(n * PART_BYTES, (n + 1) * PART_BYTES).buffer;
+	const parts = Math.ceil(file.length / PART_BYTES) - 1;
+	for (let n = 1; n <= parts; n++) await storage.put(partKey(key, n), part(n));
+	// Last, so a pack is there only with all its parts.
+	await storage.put(key, {
+		hash,
+		bytes: part(0),
+		...(parts > 0 ? { parts } : {})
+	} satisfies StoredPack);
 }
 
 /** Where a kind of pack is kept, and what the app's own reader takes. */
@@ -44,9 +84,9 @@ async function roomPack(
 ): Promise<Response> {
 	if (!room) return new Response('No such room', { status: 404 });
 	if (request.method === 'GET') {
-		const pack = await storage.get<StoredPack>(key);
-		if (pack?.hash !== hash) return new Response('No such pack', { status: 404 });
-		return new Response(pack.bytes, {
+		const pack = await readPack(storage, key, hash);
+		if (!pack) return new Response('No such pack', { status: 404 });
+		return new Response(pack, {
 			headers: {
 				'Content-Type': 'application/json',
 				'Cache-Control': 'private, max-age=86400, immutable',
@@ -66,7 +106,7 @@ async function roomPack(
 	// Only a pack the app's own reader takes is kept: phones are offered nothing else.
 	if (!isPack(upload.image, reads)) return new Response('Not a pack', { status: 422 });
 	await tidy?.();
-	await storage.put(key, { hash, bytes: upload.image.slice().buffer } satisfies StoredPack);
+	await writePack(storage, key, hash, upload.image);
 	await touch();
 	return new Response(null, { status: 204 });
 }
@@ -118,9 +158,10 @@ async function dropUnnamed(
 	storage: DurableObjectStorage,
 	room: RoomState | undefined
 ): Promise<void> {
-	const named = new Set((room?.soundPacks ?? []).map((pack) => SOUNDS + pack.hash));
+	const named = (room?.soundPacks ?? []).map((pack) => SOUNDS + pack.hash);
 	const kept = await storage.list({ prefix: SOUNDS });
-	const gone = [...kept.keys()].filter((key) => !named.has(key));
+	// A pack's parts are named after it.
+	const gone = [...kept.keys()].filter((key) => !named.some((name) => key.startsWith(name)));
 	if (gone.length) await storage.delete(gone);
 }
 

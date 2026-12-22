@@ -22,9 +22,10 @@ import { soundPacks } from './sound-packs.svelte.ts';
 /** Packs no moment plays, but the Storyteller played from the pane's Sounds. */
 let played = $state.raw<readonly string[]>([]);
 
-/** The packs the room needs now: the moments', then any played from the pane. */
+/** The packs the room needs now: the moments' and music, then any played from the pane. */
 export function roomSoundPacks(): SoundPack[] {
-	const moments = packsPlayed(preferences.current.momentSounds);
+	const { momentSounds, ambienceOn, dayAmbience, nightAmbience } = preferences.current;
+	const moments = packsPlayed(momentSounds, ambienceOn ? [dayAmbience, nightAmbience] : []);
 	return [...moments, ...played.filter((id) => !moments.includes(id))]
 		.flatMap((id) => soundPacks.packs.find((pack) => pack.id === id) ?? [])
 		.slice(0, MAX_ROOM_SOUND_PACKS);
