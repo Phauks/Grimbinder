@@ -411,10 +411,10 @@ test('empty check sections are closed until they have something', async ({ page 
 	await expect(needs).toHaveAttribute('aria-expanded', 'false');
 });
 
-// Trevor, 2026-10-18: Add script on the builder too, so a script can be the base for a new
+// Trevor, 2026-10-18: Import on the builder too, so a script can be the base for a new
 // one. It fills the builder (version included) and is not saved until the builder saves it;
 // changes already on the builder are only replaced once confirmed.
-test('Add script starts the builder from a script, without saving it', async ({ page }) => {
+test('Import starts the builder from a script, without saving it', async ({ page }) => {
 	await page.goto('/build-script');
 	await character(page, 'Saint').tap();
 	await page.getByLabel('Script file').setInputFiles({

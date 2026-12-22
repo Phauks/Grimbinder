@@ -487,6 +487,19 @@ function describeEntry(
 				seatPart(before, b.seatId)
 			];
 	}
+	// The deal, checked before anyone sees theirs (Trevor, 2026-12-22): two swapped, or all
+	// dealt again.
+	if (entry.command === 'MoveDealtTiles') {
+		const moved = entry.events.flatMap((e) => (e.type === 'TileDrawn' ? [e.seatId] : []));
+		return moved.length === 2
+			? [
+					text('Swapped the characters of '),
+					seatName(before, moved[0]),
+					text(' and '),
+					seatName(before, moved[1])
+				]
+			: [text('Dealt the characters again')];
+	}
 	// A note given to the game or a player (Trevor, 2026-11-19) is one line: whose it is now.
 	if (entry.command === 'MoveNote') {
 		const kept = entry.events[1];
@@ -594,7 +607,8 @@ export type SeatChange =
  * A seat's character and alignment changes, oldest first, from the applied log entries: a
  * Fang Gu jumping into an Outsider, a Snake Charmer swap, a Pit-Hag, a turned alignment.
  * The first character a seat gets is not a change; a character removed and later replaced
- * counts as one change from the old character to the new.
+ * counts as one change from the old character to the new. A deal put right before anyone
+ * sees theirs is no change either: the seat starts with what it ends up with.
  */
 export function seatChanges(
 	entries: readonly LogEntry[],
@@ -613,6 +627,7 @@ export function seatChanges(
 		for (const event of entry.events) {
 			if (!('seatId' in event) || event.seatId !== seatId) continue;
 			if (event.type === 'CharacterAssigned') {
+				if (entry.command === 'MoveDealtTiles') character = alignment = undefined;
 				if (character !== undefined && character !== event.characterId)
 					out.push({ kind: 'character', at: entry.at, from: character, to: event.characterId });
 				character = event.characterId;

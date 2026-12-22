@@ -140,6 +140,8 @@
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
+	import DealCheckBar from './DealCheckBar.svelte';
+	import { SeatAsks } from './seat-asks.svelte.ts';
 	import NominationAsk from '#lib/features/grimoire/night/NominationAsk.svelte';
 	import BoardMiddle from './BoardMiddle.svelte';
 	import { BoardNominations } from './board-nominations.svelte.ts';
@@ -522,6 +524,14 @@
 		askSavant: (next) => (savant ? savant.ask(next) : next())
 	}));
 
+	// ── What the board asks to tap seats for: the Execution, the check of the deal ──
+	const asks = new SeatAsks(() => ({
+		game,
+		characters,
+		flow,
+		readOnly: watching || !!grimoire.open.viewOnly || !!ended
+	}));
+
 	// ── End game (Trevor, 2026-10-16): the game moves to History ──
 	// The Storyteller stays on the board, which says the game is over (Trevor, 2026-10-17).
 	// The live room stays open and tells its phones the game is over, so the table can see the
@@ -830,7 +840,7 @@
 				onSeat={tapSeat}
 				onReminder={(seatId, id) => holdReminder(id, seatId)}
 				onLooseReminder={(id) => holdReminder(id)}
-				executionPick={flow.picking ? flow : undefined}
+				pick={asks.pick}
 			/>
 			<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
 			{#if nw.walk && !ended && !paneAt}
@@ -860,10 +870,11 @@
 					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
 					focusMode={stepFocus.current.mode}
 					onHints={(h) => (hints.tray = h)}
-					run={votes.vote && flow.run ? { ...flow.run, disabled: true } : flow.run}
+					run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
 					disabled={watching}
 				>
-					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />{/if}
+					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
+					{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
 				</ReminderBank>
 				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
 			{/if}

@@ -55,6 +55,10 @@
 				picture you choose for the middle of QR codes. They also go to your account if you sign in,
 				and the art pack you show goes to a live room you share, below.
 			</li>
+			<li>
+				Sound packs you add or make, with their recordings (IndexedDB). The ones your game uses also
+				go to a live room you share, below.
+			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
@@ -181,6 +185,11 @@
 			When the Storyteller shows a character art pack, their device uploads a copy of it to the
 			room, so each phone there can choose to show it. The room keeps one pack, which anyone with
 			the room code and the pack's long name can load, and deletes it with the room.
+		</p>
+		<p>
+			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
+			so phones and table displays there can play them. The room keeps at most four, which anyone
+			with the room code and a pack's long name can load, and deletes them with the room.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to

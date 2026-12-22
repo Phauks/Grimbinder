@@ -304,6 +304,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
 			'glossary.e2e.ts',
+			'import.e2e.ts',
 			'library.e2e.ts',
 			'library-sync.e2e.ts',
 			'live-scan.e2e.ts',
