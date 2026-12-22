@@ -69,6 +69,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'scratch-pad.e2e.ts',
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
+			'night-checklist.e2e.ts',
 			'step-seat-badge.e2e.ts',
 			'table-columns.e2e.ts',
 			'table-resize.e2e.ts',
