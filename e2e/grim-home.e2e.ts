@@ -148,30 +148,23 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	await expect(rail.getByRole('tab', { name: 'Bluffs', exact: true })).toBeFocused();
 });
 
-test("tonight's step is the pane's Night tab, with the strip's Next", async ({ page }) => {
+test("tonight's checklist is the pane's Night tab, and a phone has the strip", async ({ page }) => {
 	await newGame(page);
 	await firstNight(page);
 	await expect(walkThrough(page)).toBeVisible();
+	// Beside the board there is no strip: the pane has tonight's checklist (Trevor, 2026-12-22).
+	// With no characters nobody wakes, so there is nothing on it, and no count.
+	if (!(await paneIsSheet(page))) {
+		await expect(page.getByTestId('night-strip')).toHaveCount(0);
+		const list = storytellerPane(page).getByRole('region', { name: 'First night' });
+		await expect(list).toContainText('None');
+		await expect(list.getByTestId('step-progress')).toBeHidden();
+		await expect(list.getByRole('button', { name: 'End night' })).toBeVisible();
+		return;
+	}
 	await expect(walkName(page)).toHaveText('Dusk');
 	await walkNext(page).tap();
 	await expect(walkName(page)).not.toHaveText('Dusk');
-
-	if (!(await paneIsSheet(page))) {
-		// Beside the board there is no strip: the pane has the step and its arrows. With no
-		// characters the night is only Dusk and Dawn, its bookends, which have no count (Trevor,
-		// 2026-11-18: "Dawn and dusk shouldn't count as night order steps").
-		await expect(page.getByTestId('night-strip')).toHaveCount(0);
-		const step = storytellerPane(page).getByRole('region', { name: 'First night' });
-		await expect(walkName(page)).toHaveText('Dawn');
-		await expect(step.getByTestId('step-count')).toHaveCount(0);
-		// No bar on Dawn or Dusk (Trevor, 2026-11-19: "there should be no progress bar when on
-		// dusk or dawn").
-		await expect(step.getByTestId('step-progress')).toBeHidden();
-		await step.getByRole('button', { name: 'Previous step', exact: true }).tap();
-		await expect(walkName(page)).toHaveText('Dusk');
-		await expect(step.getByTestId('step-count')).toHaveCount(0);
-		await expect(step.getByTestId('step-progress')).toBeHidden();
-	}
 });
 
 test('starting the timer at night asks to start the day', async ({ page }) => {

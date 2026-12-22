@@ -19,9 +19,10 @@ export function paneBar(page: Page): Locator {
 }
 
 /** A tap on a touch screen, a click where the page has only a mouse. */
-async function press(target: Locator) {
-	if (await target.page().evaluate(() => navigator.maxTouchPoints > 0)) await target.tap();
-	else await target.click();
+async function press(target: Locator, timeout?: number) {
+	if (await target.page().evaluate(() => navigator.maxTouchPoints > 0))
+		await target.tap({ timeout });
+	else await target.click({ timeout });
 }
 
 /** The pane's views, each under the subject a phone's bar names (Trevor, 2026-11-18). */
@@ -48,13 +49,19 @@ async function choose(pane: Locator, rail: string, name: string) {
 	const list = pane.getByRole('tablist', { name: rail, exact: true });
 	const trigger = list.getByRole('tab', { name: new RegExp(`^${name}`) });
 	await expect(list).toBeVisible();
-	if (!(await trigger.count())) {
-		await press(list.locator('..').getByRole('button', { name: 'More tabs' }));
-		await press(
-			pane.page().getByRole('dialog', { name: 'More tabs' }).getByRole('button', { name })
-		);
-	} else if ((await trigger.getAttribute('aria-selected')) !== 'true') await press(trigger);
-	await expect(trigger).toHaveAttribute('aria-selected', 'true');
+	const more = list.locator('..').getByRole('button', { name: 'More tabs' });
+	const rest = pane.page().getByRole('dialog', { name: 'More tabs' });
+	// The rail measures its room a moment after it shows, so the view can move out of (or into)
+	// More tabs between the look and the tap: a tap that finds its target gone looks again.
+	await expect(async () => {
+		if (await rest.isVisible()) await press(rest.getByRole('button', { name }), 2_000);
+		else if (!(await trigger.count())) {
+			await press(more, 2_000);
+			await press(rest.getByRole('button', { name }), 2_000);
+		} else if ((await trigger.getAttribute('aria-selected')) !== 'true')
+			await press(trigger, 2_000);
+		await expect(trigger).toHaveAttribute('aria-selected', 'true', { timeout: 2_000 });
+	}).toPass();
 }
 
 /**

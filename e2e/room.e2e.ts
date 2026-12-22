@@ -1491,6 +1491,8 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 						JSON.stringify({ type: 'hello', role: 'player', key: 'a'.repeat(64), protocol: 0 })
 					);
 				ws.onmessage = (event) => done(String(event.data));
+				// A room that hangs up without a word fails here with its reason, not on a timeout.
+				ws.onclose = (event) => done(JSON.stringify(`closed: ${event.code} ${event.reason}`));
 			}),
 		`${new URL(page.url()).origin.replace(/^http/, 'ws')}/api/room/${code}`
 	);
@@ -3058,7 +3060,10 @@ test("Scan a code on Join game reads the Share screen's QR code into the code bo
 	await aimCamera(phone, `data:image/png;base64,${png.toString('base64')}`);
 	await phone.goto('/join');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
-	await expect(phone.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
+	// The camera can read the code before the dialog is seen.
+	await expect(
+		phone.getByRole('dialog', { name: 'Scan a code' }).or(phone.getByTestId('room-preview')).first()
+	).toBeVisible();
 	// The code fills the boxes and shows its game, so the phone still picks Join as player or
 	// ⋯ > Public Town (Trevor, 2026-10-26: one QR for both).
 	await expect(phone.getByTestId('room-preview')).toContainText('Trouble Brewing', {

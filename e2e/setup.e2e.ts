@@ -13,6 +13,7 @@ import { menuButton } from './shell.ts';
 import { pageAction } from './page-actions.ts';
 import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
+import { takenFocus } from './overlays.ts';
 
 // Character selection, the bag and the draw (ROADMAP Phase 2 Setup).
 
@@ -1667,6 +1668,7 @@ test('the PIN sheet is typed with the keyboard alone and stays above it', async 
 	const dialog = page.getByRole('dialog', { name: 'Lock the draw' });
 	const first = dialog.getByLabel('PIN', { exact: true });
 	await expect(first).toHaveAttribute('enterkeyhint', 'next');
+	await takenFocus(dialog);
 	await first.focus();
 	await page.keyboard.type('1357');
 	await expect(dialog.getByLabel('PIN again')).toBeFocused();
@@ -1686,6 +1688,7 @@ test('the PIN sheet is typed with the keyboard alone and stays above it', async 
 	await page.getByTestId('draw-lock').tap();
 	const pin = page.getByRole('dialog', { name: 'Enter the Storyteller PIN' });
 	await expect(pin.getByLabel('PIN', { exact: true })).toHaveAttribute('enterkeyhint', 'done');
+	await takenFocus(pin);
 	await pin.getByLabel('PIN', { exact: true }).focus();
 	await page.keyboard.type('1357');
 	await expect(page.getByTestId('draw-lock')).toHaveAttribute('aria-pressed', 'false');
