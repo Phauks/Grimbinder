@@ -39,10 +39,11 @@
 	const seat = $derived(picked.length === 1 ? picked[0] : undefined);
 	/** How many seats this step picks: the team for a nomination, else one. */
 	const most = $derived(table.phase === 'nominate' ? table.teamSize : 1);
-	// A new step starts with nothing picked. The step alone, as every message from the room brings
-	// a new table: someone else's vote arriving must not clear a pick.
+	// Derived, so the table arriving again in the same step, as it does whenever anyone acts,
+	// leaves the picks alone.
 	const step = $derived(`${table.phase} ${table.round}`);
 	$effect(() => {
+		// A new step starts with nothing picked.
 		void step;
 		picked = [];
 		card = undefined;
