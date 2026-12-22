@@ -110,7 +110,7 @@ test('the host sets up on the game’s own screen and the phones play three roun
 			await expect(phone.getByText('Pick hostages: 1', { exact: true })).toBeVisible();
 			await phone.getByTestId('two-rooms-pick').locator('[data-part="root"]').first().tap();
 		}
-		// Both have picked before either sends: one room's message never undoes the other's pick.
+		// The other room sending first leaves this leader's pick alone.
 		for (const leader of leaders)
 			await phones[leader].getByRole('button', { name: 'Send hostages' }).tap();
 		// Both leaders meet in the hallway: each sees both rooms' hostages, and swaps.

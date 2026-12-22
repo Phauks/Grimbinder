@@ -55,8 +55,8 @@
 	let held = $state(false);
 	let hostages = $state<number[]>([]);
 	let answer = $state<Prediction>('blue');
-	// Each round's leader picks afresh. The round is read by itself: the room sends a new table
-	// each time anyone acts, and the other leader's hostages must not undo this one's pick.
+	// Each round's leader picks afresh. Derived, so the table arriving again in the same round,
+	// as it does whenever anyone acts, leaves the picks alone.
 	const round = $derived(table.round);
 	$effect(() => {
 		void round;
