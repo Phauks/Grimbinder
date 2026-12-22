@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { heldOf } from '#lib/core/sync/room-voice-moderation.ts';
+	import { marksOf } from '#lib/core/sync/room-voice-moderation.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -33,7 +33,7 @@
 			<CallFaceView
 				{face}
 				speaking={call.speaking.includes(face.id)}
-				{...heldOf(call.moderation, face.id)}
+				{...marksOf(call.moderation, face.id)}
 			/>
 		</div>
 		<div class="bar">

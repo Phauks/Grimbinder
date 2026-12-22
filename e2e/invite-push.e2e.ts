@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { befriend, liveRoom, signedIn } from './friends.ts';
+import { befriend, closeFriendSettings, friendSettings, liveRoom, signedIn } from './friends.ts';
 import { ENDPOINT, fakePush } from './push.ts';
 import { openSettingsDialog } from './shell.ts';
 
@@ -44,6 +44,7 @@ test('invite notifications start off, and turning them on keeps this device on t
 	const bob = await signedIn(browser, 'bob', { serviceWorkers: 'allow' });
 	await fakePush(bob.page);
 	await bob.page.goto('/friends');
+	await friendSettings(bob.page);
 	const toggle = bob.page.getByRole('checkbox', { name: LABEL });
 	await expect(toggle).not.toBeChecked();
 	await expect(toggle).toBeEnabled();
@@ -53,6 +54,7 @@ test('invite notifications start off, and turning them on keeps this device on t
 	await bob.page.getByText(LABEL, { exact: true }).tap();
 	await expect(toggle).toBeChecked();
 	await expect.poll(() => pushState(bob.page)).toEqual({ on: true });
+	await closeFriendSettings(bob.page);
 
 	// The device's one subscription is shared, but Back to town alerts stay off (plan U12).
 	await openSettingsDialog(bob.page);
@@ -68,6 +70,7 @@ test('invite notifications start off, and turning them on keeps this device on t
 
 	// Opened again, the switch shows what the account keeps.
 	await bob.page.reload();
+	await friendSettings(bob.page);
 	await expect(toggle).toBeChecked();
 
 	await bob.page.getByText(LABEL, { exact: true }).tap();
@@ -84,6 +87,7 @@ test("a friend's invite is pushed to a device with invite notifications on", asy
 	await fakePush(bob.page);
 	await befriend(ann, bob);
 	await bob.page.goto('/friends');
+	await friendSettings(bob.page);
 	await serviceWorkerReady(bob.page);
 	await bob.page.getByText(LABEL, { exact: true }).tap();
 	await expect(bob.page.getByRole('checkbox', { name: LABEL })).toBeChecked();
@@ -108,6 +112,7 @@ test('invite notifications are off and disabled where the browser has no push', 
 		delete (window as { PushManager?: unknown }).PushManager;
 	});
 	await bob.page.goto('/friends');
+	await friendSettings(bob.page);
 	const toggle = bob.page.getByRole('checkbox', { name: LABEL });
 	await expect(toggle).toBeDisabled();
 	await expect(toggle).not.toBeChecked();

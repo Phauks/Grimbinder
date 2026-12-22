@@ -87,7 +87,10 @@ describe('room chat: who receives a message', () => {
 	it("hides a spectator's messages unless spectators may speak", () => {
 		const voice = newVoiceState();
 		expect(chatRecipients(voice, members, 'spec', everyone)).toEqual([]);
-		const speaking = { ...voice, spectatorsSpeak: true as const };
+		const speaking = {
+			...voice,
+			communication: { ...DEFAULT_COMMUNICATION, spectatorVoice: true }
+		};
 		expect(chatRecipients(speaking, members, 'spec', everyone)).toEqual([
 			STORYTELLER,
 			'ann',
@@ -107,7 +110,8 @@ describe('room chat: who may type', () => {
 
 	it('lets spectators type only when they may speak', () => {
 		expect(canChat(newVoiceState(), members, 'spec')).toBe(false);
-		expect(canChat({ ...newVoiceState(), spectatorsSpeak: true }, members, 'spec')).toBe(true);
+		const communication = { ...DEFAULT_COMMUNICATION, spectatorVoice: true };
+		expect(canChat({ ...newVoiceState(), communication }, members, 'spec')).toBe(true);
 	});
 
 	it("lets only the Storyteller's call type at night", () => {

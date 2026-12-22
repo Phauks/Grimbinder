@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import botc from '#lib/core/data/ruleset/botc.json' with { type: 'json' };
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
+import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
 import { specialRuleById } from './rules/index.ts';
 import {
 	gameRuleOf,
@@ -121,7 +122,26 @@ describe('a whole game written before revision 24', () => {
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
 		expect(read.game.game.setup.kind).toBe('table');
-		expect(read.game.game.nominations).toEqual(botc.nominations);
+		const { by, ...limits } = botc.nominations;
+		expect(by).toBe('players');
+		// Its host records nominations, as before games said who makes them (revision 34).
+		expect(read.game.game.nominations).toEqual(limits);
+	});
+
+	it('keeps spectators listening in a game that set how people talk before they could', () => {
+		const { day, night, storyteller } = DEFAULT_COMMUNICATION;
+		const old = { day, night, storyteller, chatOnMove: 'keep', spectatorChat: true };
+		const read = readGameFile({
+			...game,
+			game: { ...game.game, communication: old },
+			revision: 45
+		});
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		expect(read.game.game.communication).toEqual({
+			...old,
+			spectatorVoice: false,
+			spectatorVideo: false
+		});
 	});
 
 	it('keeps the parts it set', () => {

@@ -17,6 +17,8 @@ import {
 } from './friend-scripts-protocol.ts';
 
 let data = $state.raw<FriendScriptsResponse | undefined>(undefined);
+/** The last load failed, so there is nothing to wait for. */
+let failed = $state(false);
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
 let generation = 0;
 /** A screen asked for them: loaded again once the account is known or changes. */
@@ -38,6 +40,10 @@ export const friendScripts = {
 	get data(): FriendScriptsResponse | undefined {
 		return data;
 	},
+	/** They loaded, or couldn't: a screen that waits for them can show the rest. */
+	get settled(): boolean {
+		return !!data || failed;
+	},
 	/** Whether the script with this hash is on this account's profile. */
 	isPublished(hash: string): boolean {
 		return data?.published.some((script) => script.hash === hash) ?? false;
@@ -45,7 +51,9 @@ export const friendScripts = {
 	load(): Promise<void> {
 		wanted = true;
 		if (account.status !== 'signed-in') return Promise.resolve();
-		return update(() => call<FriendScriptsResponse>(FRIEND_SCRIPTS_API)).catch(() => {});
+		return update(() => call<FriendScriptsResponse>(FRIEND_SCRIPTS_API)).catch(
+			() => void (failed = true)
+		);
 	},
 	/** Sends a script to a friend, by the friend's account id. */
 	send(to: string, script: FriendScript): Promise<SendScriptResponse> {
@@ -67,5 +75,6 @@ export const friendScripts = {
 account.onChange((user) => {
 	generation++;
 	data = undefined;
+	failed = false;
 	if (user && wanted) void friendScripts.load();
 });

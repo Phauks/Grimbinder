@@ -6,7 +6,7 @@
  * leaves a limit out has none. Breaking one is a warning, never a lock, and a character's ability
  * still changes it (the Butcher, the Golem).
  */
-import { about, B, INT, obj, opt } from '#lib/core/data/field-spec.ts';
+import { about, B, INT, obj, oneOf, opt } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
 export const NOMINATIONS = gamePart(
@@ -16,6 +16,12 @@ export const NOMINATIONS = gamePart(
 			perDay: opt(about('Nominations each living player may make a day.', INT)),
 			livingOnly: opt(about('Only the living may nominate.', B)),
 			nominatedOnce: opt(about('Each player may be nominated only once a day.', B)),
+			by: opt(
+				about(
+					'Who makes a nomination in a game on the players’ own devices: `players`, each from their own, or `host`, who records it for them (left out, `host`). The host may always record one.',
+					oneOf(['host', 'players'])
+				)
+			),
 			executionsPerDay: opt(about('Executions a day.', INT))
 		})
 	),

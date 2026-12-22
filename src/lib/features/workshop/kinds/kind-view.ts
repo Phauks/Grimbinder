@@ -5,7 +5,7 @@
  * button and its sections share.
  */
 import type { Component } from 'svelte';
-import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
+import type { WorkshopItem, WorkshopPage } from '#lib/core/workshop/workshop.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 /** A kind's own state on its page, read from the item's file, and its button. */
@@ -32,6 +32,16 @@ export interface KindSectionProps {
 	item: WorkshopItem;
 	hidden: boolean;
 	view: KindView | undefined;
+	/** Everything it needs, as far as each is still published. */
+	needs: readonly WorkshopItem[];
+}
+
+/** One of a kind's own facts on its page. */
+export interface KindFact {
+	label: string;
+	value: string;
+	/** `data-testid` of the value. */
+	testid: string;
 }
 
 /** A kind's extras on its page. */
@@ -42,6 +52,13 @@ export interface KindPage {
 	above?: Component<KindSectionProps>;
 	/** Shown below About: what the item holds. */
 	below?: Component<KindSectionProps>;
+	/** More rows of the page's facts. */
+	facts?: (page: WorkshopPage) => KindFact[];
+	/**
+	 * Subscribe in place of Download (a collection, Trevor 2026-12-18): everything it holds
+	 * downloads with it, always, and `below` lists it; tapping Subscribed stops the updates.
+	 */
+	subscribes?: true;
 	/** Shown last, after Versions. */
 	end?: Component<KindSectionProps>;
 	/** Play opens it: a script plays at once; a mode or rule is added, then New game opens. */

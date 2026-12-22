@@ -4,7 +4,13 @@ import type { GameData } from '#lib/core/data/game-data.ts';
 import { fitsKind } from '#lib/core/workshop/workshop.ts';
 import harbour from './harbour.fixture.json' with { type: 'json' };
 import { FIXED_COLORS } from './team-colors.ts';
-import { THEME_COLORS, themeClashes, themeScheme, themeTokens } from './theme-colors.ts';
+import {
+	styleTokens,
+	THEME_COLORS,
+	themeClashes,
+	themeScheme,
+	themeTokens
+} from './theme-colors.ts';
 import { isThemeFile, readThemeFile } from './theme-file.ts';
 import { contrastRatio } from './contrast.ts';
 import { EDGE_PAIRS } from './tokens.test-support.ts';
@@ -61,6 +67,17 @@ describe('theme files', () => {
 		});
 	});
 
+	it('takes names for its button, tab and heading styles', () => {
+		const styled = { ...harbour, buttons: 'pill', tabs: 'folder', headings: 'band' };
+		expect(readThemeFile(styled)).toEqual({ ok: true, theme: styled });
+		// One a later build adds is kept; this build draws its own default for it.
+		expect(readThemeFile({ ...harbour, buttons: 'glass' })).toMatchObject({ ok: true });
+		expect(readThemeFile({ ...harbour, tabs: 'x; } body {' })).toMatchObject({
+			problem: 'bad-choice',
+			where: 'tabs'
+		});
+	});
+
 	it('leaves out anything it does not know', () => {
 		const read = readThemeFile({
 			...withColors({ evil: '#00ff00', '--evil': '#00ff00' }),
@@ -111,6 +128,16 @@ describe("a theme's other colours", () => {
 		expect(themeClashes(near)).toEqual([]);
 		const tokens = themeTokens(near);
 		expect(contrastRatio(tokens['--button-edge'], tokens['--surface'])).toBeGreaterThan(2);
+	});
+
+	it('keeps the band and pill styles readable, changing nothing where they already are', () => {
+		expect(styleTokens(colors)).toEqual({});
+		// Text only just readable: a wash of itself behind it would take it under.
+		const near = { ...colors, panel: '#333333', selected: '#555555', text: '#9f9f9f' };
+		const faint = { ...near, heading: '#8f8f8f' };
+		const styled = styleTokens(faint);
+		expect(styled['--heading-on-band']).toBe(near.text);
+		expect(contrastRatio(near.text, styled['--button-pill'])).toBeGreaterThanOrEqual(4.5);
 	});
 
 	it('knows a light theme from a dark one', () => {

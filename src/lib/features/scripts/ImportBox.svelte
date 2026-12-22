@@ -16,6 +16,7 @@
 	import {
 		achievementsKey,
 		artKey,
+		bundleKey,
 		laurelKey,
 		themeKey,
 		cardSetKey,
@@ -27,6 +28,8 @@
 	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 	import { infoTokenSets } from '#lib/features/info-tokens/info-token-sets.svelte.ts';
 	import { isArtPackFile, readArtPack } from '#lib/core/art/art-pack.ts';
+	import { isBundleFile, readBundleFile } from '#lib/core/workshop/bundle-file.ts';
+	import { bundles } from '#lib/features/workshop/bundles.svelte.ts';
 	import { isThemeFile, readThemeFile } from '#lib/core/themes/theme-file.ts';
 	import { themeProblem } from '#lib/features/themes/theme-text.ts';
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
@@ -181,6 +184,7 @@
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
 			if (isLaurelFile(json)) return addLaurel(json);
+			if (isBundleFile(json)) return addBundle(json);
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
@@ -281,6 +285,18 @@
 		libraryThemes.add(read.theme);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: themeKey(read.theme.id) });
+	}
+
+	/** A collection of Workshop items goes into this device's own and opens in the Library. */
+	function addBundle(json: unknown) {
+		const read = readBundleFile(json);
+		if (!read.ok) {
+			fail([t('scripts.add.badCollection')]);
+			return;
+		}
+		bundles.add(read.file);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: bundleKey(read.file.id) });
 	}
 
 	/** Adds what the kind confirmation settled on. */

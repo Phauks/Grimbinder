@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { callSettings } from './call-settings.svelte.ts';
 import CallSetupTest from './CallSetup.test-support.svelte';
+import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
@@ -21,13 +22,15 @@ function room() {
 	return {
 		sent,
 		socket,
-		start() {
+		/** The call is on; a spectator who only listens may send neither. */
+		start(cantSend: MediaKind[] = []) {
 			receive({ type: 'voice-ice', iceServers: [] });
 			receive({
 				type: 'voice-view',
 				on: true,
 				view: { here: 'town', rooms: [], communication: {} },
-				names: {}
+				names: {},
+				cantSend
 			});
 		}
 	};
@@ -54,6 +57,19 @@ describe('voice and video set-up', () => {
 		await expect.element(screen.getByTestId('call-setup')).not.toBeInTheDocument();
 		await expect.poll(() => joins(sent)).toBe(1);
 		expect(callSettings.current.ready).toBe(true);
+	});
+
+	it('waits for a seat when the game has spectators only listen', async () => {
+		callSettings.update({ ready: false });
+		const { sent, socket, start } = room();
+		const screen = render(CallSetupTest, { socket });
+		start(['audio', 'video']);
+		await expect.poll(() => joins(sent)).toBe(1);
+		await expect.element(screen.getByTestId('call-setup')).not.toBeInTheDocument();
+		expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+		// Seated: what they may send now is set up first.
+		start();
+		await expect.element(screen.getByTestId('call-setup')).toBeVisible();
 	});
 
 	it('joins unasked after that, and Faces says when the microphone is blocked', async () => {

@@ -5,7 +5,7 @@
  * when people move "is something designed into the game", not a choice for a Storyteller). A game
  * that leaves it out plays as Blood on the Clocktower does online.
  */
-import { about, B, obj, oneOf } from '#lib/core/data/field-spec.ts';
+import { about, B, obj, oneOf, opt, worded } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
 const channel = (what: string) =>
@@ -28,17 +28,36 @@ const phase = (when: string) =>
 		})
 	);
 
+const talks = (when: string) =>
+	about(
+		`Private talks ${when}, where players invite each other to talk apart in the call: \`shown\`, everyone sees who is talking; \`hidden\`, only the Storyteller does; or \`off\`, the same as leaving it out. What they say is private either way.`,
+		worded(
+			{ names: { shown: 'Everyone sees who is talking', hidden: 'Hidden', off: 'Off' } },
+			oneOf(['shown', 'hidden', 'off'])
+		)
+	);
+
 export const COMMUNICATION = gamePart(
 	about(
 		'How people talk in an online game.',
 		obj({
 			day: phase('by day'),
 			night: phase('at night'),
+			talksDay: opt(talks('by day')),
+			talksNight: opt(talks('at night')),
 			chatOnMove: about(
 				'When a player moves to another room: `forget` clears their typed chat, `keep` keeps it.',
 				oneOf(['forget', 'keep'])
 			),
 			spectatorChat: about('Spectators chat among themselves, and the Storyteller reads it.', B),
+			spectatorVoice: about(
+				'Spectators may talk, and type in the chat, with everyone in Town while voice is open there; otherwise they only listen.',
+				B
+			),
+			spectatorVideo: about(
+				'Spectators may show their cameras to everyone in Town while cameras are open there; otherwise they only watch.',
+				B
+			),
 			storyteller: about(
 				"Players' messages to the Storyteller, at a table (`inPerson`) and online: `one-way`, the Storyteller reads and nothing comes back, not even the player's own message; or `two-way`, a chat both can write in.",
 				obj({
@@ -51,8 +70,15 @@ export const COMMUNICATION = gamePart(
 	{
 		day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 		night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
+		// As at a table, where everyone sees who walks off together (Trevor, 2026-12-22).
+		talksDay: 'shown',
+		talksNight: 'off',
 		chatOnMove: 'forget',
 		spectatorChat: true,
+		// Trevor, 2026-12-22: "Spectators likely won't be allowed to use cameras in clocktower, but we
+		// should have functionality so they can for other games"; "Same with voice".
+		spectatorVoice: false,
+		spectatorVideo: false,
 		// Trevor, 2026-12-17: "Chat directionality is a game rule, that may depend if the game is
 		// in person or not". At a table, players can't see a message once sent (2026-10-27);
 		// online, as in the official app, it is a chat.

@@ -48,7 +48,7 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// whole game written before it played with Blood on the Clocktower's, so it keeps them.
 	24: (file) =>
 		fileKind(file) === 'game' && isObject(file.game)
-			? { ...file, game: { nominations: botc.nominations, ...file.game } }
+			? { ...file, game: { nominations: CLOCKTOWER_LIMITS_BEFORE_25, ...file.game } }
 			: file,
 	// 26 added a type's `role`, dealt when left out. Before it, the Traveller type joined beyond
 	// the table and the Fabled and Loric types were rules, so a whole game keeps them that way.
@@ -110,7 +110,28 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	41: (file) => file,
 	// 43 gave a game of elections a short word for the partner's mark, which it may leave out:
 	// files read unchanged.
-	42: (file) => file
+	42: (file) => file,
+	// 44 let a game say whether the table sees private talks (`communication.talksDay` and
+	// `talksNight`): older files read unchanged, with none.
+	43: (file) => file,
+	// 45 added who nominates (`nominations.by`), the host when left out: files read unchanged.
+	44: (file) => file,
+	// 46 let a game say whether spectators talk and show their cameras. Before it they never did,
+	// so a file that sets how people talk online keeps them listening.
+	45: (file) =>
+		isObject(file.game) && isObject(file.game.communication)
+			? {
+					...file,
+					game: {
+						...file.game,
+						communication: {
+							spectatorVoice: false,
+							spectatorVideo: false,
+							...file.game.communication
+						}
+					}
+				}
+			: file
 };
 
 /** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */
@@ -151,6 +172,14 @@ const CLOCKTOWER_PARTS_BEFORE_24 = {
 	setup: botc.setup,
 	day: { kind: 'block', votes: 'sequence' },
 	death: { reveal: 'none', speak: true, vote: 'once' }
+};
+
+/** The nomination limits of every game until revision 25, whose host recorded each nomination. */
+const CLOCKTOWER_LIMITS_BEFORE_25 = {
+	perDay: 1,
+	livingOnly: true,
+	nominatedOnce: true,
+	executionsPerDay: 1
 };
 
 export type Upgraded = { ok: true; file: unknown } | { ok: false; issues: string[] };

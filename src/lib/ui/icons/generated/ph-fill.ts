@@ -118,6 +118,7 @@ import ph_gear_six_fill from '~icons/ph/gear-six-fill';
 import ph_ghost_fill from '~icons/ph/ghost-fill';
 import ph_git_diff_fill from '~icons/ph/git-diff-fill';
 import ph_globe_fill from '~icons/ph/globe-fill';
+import ph_grid_four_fill from '~icons/ph/grid-four-fill';
 import ph_hammer_fill from '~icons/ph/hammer-fill';
 import ph_hand_arrow_up_fill from '~icons/ph/hand-arrow-up-fill';
 import ph_hand_coins_fill from '~icons/ph/hand-coins-fill';
@@ -238,6 +239,7 @@ import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
 import ph_squares_four_fill from '~icons/ph/squares-four-fill';
+import ph_stack_fill from '~icons/ph/stack-fill';
 import ph_stamp_fill from '~icons/ph/stamp-fill';
 import ph_star_fill from '~icons/ph/star-fill';
 import ph_star_half_fill from '~icons/ph/star-half-fill';
@@ -253,6 +255,8 @@ import ph_text_aa_fill from '~icons/ph/text-aa-fill';
 import ph_text_align_left_fill from '~icons/ph/text-align-left-fill';
 import ph_text_t_fill from '~icons/ph/text-t-fill';
 import ph_textbox_fill from '~icons/ph/textbox-fill';
+import ph_thumbs_down_fill from '~icons/ph/thumbs-down-fill';
+import ph_thumbs_up_fill from '~icons/ph/thumbs-up-fill';
 import ph_timer_fill from '~icons/ph/timer-fill';
 import ph_tote_fill from '~icons/ph/tote-fill';
 import ph_translate_fill from '~icons/ph/translate-fill';
@@ -404,6 +408,7 @@ const icons: IconMap = {
 	'ph:ghost-fill': ph_ghost_fill,
 	'ph:git-diff-fill': ph_git_diff_fill,
 	'ph:globe-fill': ph_globe_fill,
+	'ph:grid-four-fill': ph_grid_four_fill,
 	'ph:hammer-fill': ph_hammer_fill,
 	'ph:hand-arrow-up-fill': ph_hand_arrow_up_fill,
 	'ph:hand-coins-fill': ph_hand_coins_fill,
@@ -524,6 +529,7 @@ const icons: IconMap = {
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
 	'ph:squares-four-fill': ph_squares_four_fill,
+	'ph:stack-fill': ph_stack_fill,
 	'ph:stamp-fill': ph_stamp_fill,
 	'ph:star-fill': ph_star_fill,
 	'ph:star-half-fill': ph_star_half_fill,
@@ -539,6 +545,8 @@ const icons: IconMap = {
 	'ph:text-align-left-fill': ph_text_align_left_fill,
 	'ph:text-t-fill': ph_text_t_fill,
 	'ph:textbox-fill': ph_textbox_fill,
+	'ph:thumbs-down-fill': ph_thumbs_down_fill,
+	'ph:thumbs-up-fill': ph_thumbs_up_fill,
 	'ph:timer-fill': ph_timer_fill,
 	'ph:tote-fill': ph_tote_fill,
 	'ph:translate-fill': ph_translate_fill,

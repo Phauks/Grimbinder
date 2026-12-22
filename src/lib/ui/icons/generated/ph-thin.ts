@@ -118,6 +118,7 @@ import ph_gear_six_thin from '~icons/ph/gear-six-thin';
 import ph_ghost_thin from '~icons/ph/ghost-thin';
 import ph_git_diff_thin from '~icons/ph/git-diff-thin';
 import ph_globe_thin from '~icons/ph/globe-thin';
+import ph_grid_four_thin from '~icons/ph/grid-four-thin';
 import ph_hammer_thin from '~icons/ph/hammer-thin';
 import ph_hand_arrow_up_thin from '~icons/ph/hand-arrow-up-thin';
 import ph_hand_coins_thin from '~icons/ph/hand-coins-thin';
@@ -238,6 +239,7 @@ import ph_spinner_thin from '~icons/ph/spinner-thin';
 import ph_square_thin from '~icons/ph/square-thin';
 import ph_square_split_horizontal_thin from '~icons/ph/square-split-horizontal-thin';
 import ph_squares_four_thin from '~icons/ph/squares-four-thin';
+import ph_stack_thin from '~icons/ph/stack-thin';
 import ph_stamp_thin from '~icons/ph/stamp-thin';
 import ph_star_thin from '~icons/ph/star-thin';
 import ph_star_half_thin from '~icons/ph/star-half-thin';
@@ -253,6 +255,8 @@ import ph_text_aa_thin from '~icons/ph/text-aa-thin';
 import ph_text_align_left_thin from '~icons/ph/text-align-left-thin';
 import ph_text_t_thin from '~icons/ph/text-t-thin';
 import ph_textbox_thin from '~icons/ph/textbox-thin';
+import ph_thumbs_down_thin from '~icons/ph/thumbs-down-thin';
+import ph_thumbs_up_thin from '~icons/ph/thumbs-up-thin';
 import ph_timer_thin from '~icons/ph/timer-thin';
 import ph_tote_thin from '~icons/ph/tote-thin';
 import ph_translate_thin from '~icons/ph/translate-thin';
@@ -404,6 +408,7 @@ const icons: IconMap = {
 	'ph:ghost-thin': ph_ghost_thin,
 	'ph:git-diff-thin': ph_git_diff_thin,
 	'ph:globe-thin': ph_globe_thin,
+	'ph:grid-four-thin': ph_grid_four_thin,
 	'ph:hammer-thin': ph_hammer_thin,
 	'ph:hand-arrow-up-thin': ph_hand_arrow_up_thin,
 	'ph:hand-coins-thin': ph_hand_coins_thin,
@@ -524,6 +529,7 @@ const icons: IconMap = {
 	'ph:square-thin': ph_square_thin,
 	'ph:square-split-horizontal-thin': ph_square_split_horizontal_thin,
 	'ph:squares-four-thin': ph_squares_four_thin,
+	'ph:stack-thin': ph_stack_thin,
 	'ph:stamp-thin': ph_stamp_thin,
 	'ph:star-thin': ph_star_thin,
 	'ph:star-half-thin': ph_star_half_thin,
@@ -539,6 +545,8 @@ const icons: IconMap = {
 	'ph:text-align-left-thin': ph_text_align_left_thin,
 	'ph:text-t-thin': ph_text_t_thin,
 	'ph:textbox-thin': ph_textbox_thin,
+	'ph:thumbs-down-thin': ph_thumbs_down_thin,
+	'ph:thumbs-up-thin': ph_thumbs_up_thin,
 	'ph:timer-thin': ph_timer_thin,
 	'ph:tote-thin': ph_tote_thin,
 	'ph:translate-thin': ph_translate_thin,
