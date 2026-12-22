@@ -4,6 +4,7 @@
  * This device remembers each game's share and its delete key, so the Storyteller can stop
  * sharing later; losing that only means the recap lasts until it expires.
  */
+import { savedGameChanges } from '#lib/features/game/saved-game-changes.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import type { GameId } from '#lib/core/model/types.ts';
@@ -106,10 +107,16 @@ export const recapShares = {
 	},
 	write(gameId: GameId, share: RecapShare): void {
 		writeShares({ ...readShares(), [gameId]: share });
+		savedGameChanges.changed(gameId);
 	},
 	remove(gameId: GameId): void {
+		this.set(gameId, undefined);
+		savedGameChanges.changed(gameId);
+	},
+	/** Puts the account's copy of the game's share here, or none. */
+	set(gameId: GameId, share: unknown): void {
 		const shares = readShares();
 		delete shares[gameId];
-		writeShares(shares);
+		writeShares(isShare(share) ? { ...shares, [gameId]: share } : shares);
 	}
 };

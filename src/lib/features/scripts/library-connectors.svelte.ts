@@ -1,7 +1,7 @@
 /**
  * Connectors in the Library (Trevor, 2026-12-18): ones added from the Workshop, each another
  * site's list of scripts, listed in Search's Sources under Connectors and turned on or off
- * there. Kept on this device only. Their lists come through our server
+ * there. Their lists come through our server
  * (`worker/workshop-connector.ts`), which reads only the link the published connector holds,
  * and each script is checked like any other before it is listed.
  */
@@ -22,19 +22,23 @@ export interface LibraryConnector {
 	on: boolean;
 }
 
-const KEY = 'grim-games:connectors:library:v1';
+export const CONNECTORS_KEY = 'grim-games:connectors:library:v1';
+
+/** A connector as stored or synced, or undefined when it isn't one. */
+export function parseConnector(raw: unknown): LibraryConnector | undefined {
+	if (typeof raw !== 'object' || raw === null) return undefined;
+	const { item, version, file, on } = raw as Record<string, unknown>;
+	const read = readConnectorFile(file);
+	return typeof item === 'string' && Number.isInteger(version) && read.ok
+		? { item, version: version as number, file: read.file, on: on !== false }
+		: undefined;
+}
 
 function read(): LibraryConnector[] {
-	const stored = readStored(KEY);
-	if (!Array.isArray(stored)) return [];
-	return stored.flatMap((raw: unknown) => {
-		if (typeof raw !== 'object' || raw === null) return [];
-		const { item, version, file, on } = raw as Record<string, unknown>;
-		const read = readConnectorFile(file);
-		return typeof item === 'string' && Number.isInteger(version) && read.ok
-			? [{ item, version: version as number, file: read.file, on: on !== false }]
-			: [];
-	});
+	const stored = readStored(CONNECTORS_KEY);
+	return Array.isArray(stored)
+		? stored.map(parseConnector).filter((connector) => connector !== undefined)
+		: [];
 }
 
 type ListState =
@@ -47,7 +51,7 @@ let lists = $state.raw<Record<string, ListState>>({});
 function keep(next: LibraryConnector[]) {
 	list = next;
 	// Storage blocked: it is still offered until the app closes.
-	writeStored(KEY, list);
+	writeStored(CONNECTORS_KEY, list);
 }
 
 const listKey = (c: LibraryConnector) => `${c.item}:${c.version}`;
@@ -69,6 +73,10 @@ export const libraryConnectors = {
 		const next = { item, version, file, on: at < 0 ? true : list[at].on };
 		keep(at < 0 ? [...list, next] : list.with(at, next));
 		return item;
+	},
+	/** Shows the account's connectors (library-items-sync.svelte.ts). */
+	show(connectors: LibraryConnector[]): void {
+		keep(connectors);
 	},
 	remove(item: string): void {
 		keep(list.filter((c) => c.item !== item));

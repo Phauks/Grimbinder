@@ -127,6 +127,28 @@ describe('builtScriptJson', () => {
 	});
 });
 
+describe('a script’s rules', () => {
+	const built = (rules: object) =>
+		builtScriptJson(['imp'], { name: 'Ruled', author: '', rules }, data)[0];
+
+	it('go in its details, its lines without empty ones', () => {
+		const specialRules = [{ id: 'quiet-days' }];
+		expect(built({ bootlegger: ['One. ', ''], specialRules })).toEqual({
+			id: '_meta',
+			name: 'Ruled',
+			bootlegger: ['One.'],
+			specialRules
+		});
+	});
+
+	it('leave no trace when there are none, nor a block without its lines', () => {
+		expect(built({ bootlegger: [''], bootleggerRules: {}, specialRules: [] })).toEqual({
+			id: '_meta',
+			name: 'Ruled'
+		});
+	});
+});
+
 describe('expectedScriptCounts', () => {
 	it("is the game's usual counts, or its game mode's, when nothing is set", () => {
 		expect(expectedScriptCounts(usualScriptCounts(BOTC))).toEqual({

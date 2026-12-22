@@ -7,6 +7,7 @@
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { oneNight } from './one-night-game.svelte.ts';
@@ -27,6 +28,7 @@
 	const room = partyRoom<OneNightTableView, OneNightSeatView>(ONE_NIGHT_PARTY.kind, () => joined);
 </script>
 
+<GameCallSound />
 {#if room.table}
 	<OneNightRoomPlay {room} table={room.table} />
 {:else}

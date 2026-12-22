@@ -7,6 +7,7 @@
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { partyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
+	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { fakeArtist } from './fake-artist-game.svelte.ts';
 	import FakeArtistRoomPlay from './FakeArtistRoomPlay.svelte';
@@ -31,6 +32,7 @@
 
 {#snippet seats()}<PartyLobby {room} testid="fake-artist" />{/snippet}
 
+<GameCallSound />
 {#if room.table}
 	<FakeArtistRoomPlay {room} table={room.table} />
 {:else if room.hosting}

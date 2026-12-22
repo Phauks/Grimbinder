@@ -1,7 +1,7 @@
 /**
- * The player's notebook, kept in this browser's IndexedDB only (database
- * `grim-games-player`, one record per script). Nothing here is sent anywhere: notes are
- * private to the player's device (09-player-script-view.md).
+ * The player's notebook, kept in this browser's IndexedDB (database `grim-games-player`, one
+ * record per script). Notes are private to the player: they go nowhere but their own account,
+ * when they are signed in (notes-sync.svelte.ts).
  *
  * The database is separate from the Storyteller's saved games (`grim-games`) so the two
  * never share a schema upgrade, and so player mode never reads Storyteller state.
@@ -10,6 +10,7 @@ import {
 	addNote,
 	deleteNote,
 	emptyNotebook,
+	mergeNotebooks,
 	readNotebook,
 	updateNote,
 	type PlayerNotebook
@@ -56,14 +57,49 @@ async function read(key: string): Promise<unknown> {
 	});
 }
 
-async function write(book: PlayerNotebook): Promise<void> {
+async function put(book: PlayerNotebook): Promise<void> {
 	const tx = (await open()).transaction(NOTEBOOKS, 'readwrite');
-	tx.objectStore(NOTEBOOKS).put($state.snapshot(book));
+	tx.objectStore(NOTEBOOKS).put(book);
 	await new Promise<void>((resolve, reject) => {
 		tx.oncomplete = () => resolve();
 		tx.onerror = () => reject(tx.error);
 	});
 }
+
+let onWrite: ((book: PlayerNotebook) => void) | undefined;
+
+async function write(book: PlayerNotebook): Promise<void> {
+	const plain = $state.snapshot(book);
+	await put(plain);
+	onWrite?.(plain);
+}
+
+/** Notebooks on screen now, by key: another device's notes show in them as they arrive. */
+// Not shown anywhere, so not reactive.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const opened = new Map<string, NotebookState>();
+
+/** Every notebook on this device, for account sync (notes-sync.svelte.ts). */
+export const notebooks = {
+	async all(): Promise<PlayerNotebook[]> {
+		const store = (await open()).transaction(NOTEBOOKS).objectStore(NOTEBOOKS);
+		return new Promise((resolve, reject) => {
+			const request = store.getAll() as IDBRequest<unknown[]>;
+			request.onsuccess = () =>
+				resolve(request.result.map(readNotebook).filter((book) => book !== undefined));
+			request.onerror = () => reject(request.error);
+		});
+	},
+	/** Runs `listener` after every change made here is stored. */
+	onChange(listener: (book: PlayerNotebook) => void): void {
+		onWrite = listener;
+	},
+	/** Stores and shows the account's notebook in place of `before`, what this device had. */
+	async show(book: PlayerNotebook, before: PlayerNotebook | undefined): Promise<void> {
+		opened.get(book.scriptKey)?.arrived(book, before);
+		await put(book);
+	}
+};
 
 /**
  * Each notebook's save still waiting for its delay, by key. Deleting a notebook drops it, so a
@@ -102,6 +138,7 @@ export class NotebookState {
 		try {
 			const saved = readNotebook(await read(this.key));
 			if (saved && saved.scriptKey === this.key) this.book = saved;
+			opened.set(this.key, this);
 		} catch (e) {
 			// The panel says this browser cannot save, so only logged. IndexedDB errors carry
 			// no notebook content (notes never go into an error).
@@ -129,6 +166,13 @@ export class NotebookState {
 			clearTimeout(timer);
 			waiting.delete(this.key);
 		});
+	}
+
+	/** Another device's version: shown as it is, or with what was just typed here put into it. */
+	arrived(book: PlayerNotebook, before: PlayerNotebook | undefined): void {
+		if (waiting.has(this.key))
+			this.#change(mergeNotebooks(before, $state.snapshot(this.book), book));
+		else this.book = book;
 	}
 
 	/** Adds an empty note and returns its id. */
