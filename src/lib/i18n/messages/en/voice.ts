@@ -6,6 +6,14 @@
 export const voice = {
 	// The call bar and camera tiles in a game (Trevor, 2026-12-17: "i meant actual in-game";
 	// the tiles beside the board as mocked, picked "Build as mocked").
+	'voice.discord.open': 'Discord call',
+	'voice.discord.change': 'Change call',
+	'voice.discord.where': 'Where',
+	'voice.discord.here': 'In app',
+	'voice.discord.there': 'Discord',
+	'voice.discord.link': 'Discord invite or channel link',
+	'voice.discord.bad': 'That is not a Discord invite or channel link.',
+	'voice.discord.note': 'On Discord, the app has no faces, private talks or captions. Chat stays.',
 	'voice.call.title': 'Call',
 	'voice.call.voice': 'Voice',
 	'voice.call.video': 'Video',

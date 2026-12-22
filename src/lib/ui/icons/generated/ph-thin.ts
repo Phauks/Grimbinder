@@ -189,6 +189,8 @@ import ph_pen_nib_thin from '~icons/ph/pen-nib-thin';
 import ph_pencil_simple_thin from '~icons/ph/pencil-simple-thin';
 import ph_pencil_simple_line_thin from '~icons/ph/pencil-simple-line-thin';
 import ph_person_simple_walk_thin from '~icons/ph/person-simple-walk-thin';
+import ph_phone_thin from '~icons/ph/phone-thin';
+import ph_phone_call_thin from '~icons/ph/phone-call-thin';
 import ph_phone_x_thin from '~icons/ph/phone-x-thin';
 import ph_plant_thin from '~icons/ph/plant-thin';
 import ph_play_thin from '~icons/ph/play-thin';
@@ -479,6 +481,8 @@ const icons: IconMap = {
 	'ph:pencil-simple-thin': ph_pencil_simple_thin,
 	'ph:pencil-simple-line-thin': ph_pencil_simple_line_thin,
 	'ph:person-simple-walk-thin': ph_person_simple_walk_thin,
+	'ph:phone-thin': ph_phone_thin,
+	'ph:phone-call-thin': ph_phone_call_thin,
 	'ph:phone-x-thin': ph_phone_x_thin,
 	'ph:plant-thin': ph_plant_thin,
 	'ph:play-thin': ph_play_thin,

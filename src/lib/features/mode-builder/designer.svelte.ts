@@ -8,19 +8,24 @@ import {
 	heldAlone,
 	heldGameNames,
 	heldIn,
+	isElectionFile,
 	knownIn,
+	parseElection,
 	parseModeOrRule,
 	scriptsWithout,
 	setAt,
 	splitIssue,
 	STANDARD,
+	type AnyGameFile,
 	type ContentField,
-	type GameFile,
 	type GameMode,
 	type SpecialRule,
 	type StackedPick
 } from '#lib/core/modes/index.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import { draftParts, startingParts } from '#lib/core/elections/edit.ts';
+import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import type { CharacterId, GameData } from '#lib/core/data/index.ts';
 import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
@@ -55,6 +60,12 @@ export const BASE_GAMES: readonly BaseGame[] = ALL_RULESETS.map((r) => ({
 /** The Game drop-down's option for a game of one's own. */
 export const NEW_GAME = 'new-game';
 
+/** Played on the board, day and night (`Designer.playedAs`). */
+export const BOARD = 'board';
+
+/** The fields that say how a game is played, which another way of playing it has its own of. */
+const PLAY_FIELDS = ['game', 'setup', 'rules', 'unconfirmed', ...CONTENT_FIELDS];
+
 /** The id the game being designed goes by while it is on the designer. */
 const OWN_RULESET = 'designed-game';
 
@@ -71,8 +82,8 @@ export interface HeldPick {
 	pick?: StackedPick;
 }
 
-type ReadFile = ReturnType<typeof parseModeOrRule>;
-const fileOf = (parsed: ReadFile): GameMode | SpecialRule | GameFile | undefined =>
+type ReadFile = ReturnType<typeof parseModeOrRule> | ReturnType<typeof parseElection>;
+const fileOf = (parsed: ReadFile): GameMode | SpecialRule | AnyGameFile | undefined =>
 	parsed.ok
 		? 'mode' in parsed
 			? parsed.mode
@@ -101,6 +112,8 @@ export class Designer {
 	ran = $state.raw<{ on: string; results: TestResult[] }>();
 	/** The test in view in the Tests piece, by its place in the tests file. */
 	testAt = $state(0);
+	/** The app's game of elections last started from, which choosing Elections goes back to. */
+	lastElection = $state(ELECTION_GAMES[0]!.id);
 
 	/** The ids of a game's modes and rules being tried in How it plays, in the order tried. */
 	triedIds = $state.raw<readonly string[]>([]);
@@ -109,7 +122,11 @@ export class Designer {
 	/** The file on the designer, which Save keeps: a game, mode or rule. */
 	readonly whole = $derived(this.draft.file);
 	private readonly wholeKind = $derived(fileKind(this.whole));
-	private readonly wholeParsed = $derived(parseModeOrRule(this.whole, this.known));
+	/** Whether it is a game of elections, which the app runs, rather than one on the board. */
+	readonly election = $derived(this.wholeKind === 'game' && isElectionFile(this.whole));
+	private readonly wholeParsed = $derived<ReadFile>(
+		this.election ? parseElection(this.whole) : parseModeOrRule(this.whole, this.known)
+	);
 	readonly wholeBuilt = $derived(fileOf(this.wholeParsed));
 	readonly wholeName = $derived(textOf(this.whole.name));
 
@@ -121,7 +138,7 @@ export class Designer {
 		parts: objectOf(this.whole.game)
 	});
 	private readonly heldFiles = $derived(
-		this.wholeKind === 'game' && Array.isArray(this.whole.modesAndRules)
+		this.wholeKind === 'game' && !this.election && Array.isArray(this.whole.modesAndRules)
 			? this.whole.modesAndRules.map(objectOf)
 			: []
 	);
@@ -193,6 +210,17 @@ export class Designer {
 	readonly gameChoice = $derived(this.kind === 'game' ? NEW_GAME : this.baseGame?.id);
 	/** The game parts the file sets itself. */
 	readonly gameParts = $derived(objectOf(this.file.game));
+	/** A game of elections' parts as far as they are written, the rest blank. */
+	readonly electionParts = $derived<ElectionParts>(draftParts(this.gameParts));
+	/**
+	 * How the game is played: `board`, or the id of the app's game of elections whose rounds are
+	 * shaped like its own (cards on tracks, or quests).
+	 */
+	readonly playedAs = $derived.by(() => {
+		if (!this.election) return BOARD;
+		const quests = this.electionParts.election.quests !== undefined;
+		return ELECTION_GAMES.find((g) => (g.election.quests !== undefined) === quests)?.id ?? BOARD;
+	});
 	/** The setup parts the file sets. */
 	readonly setupParts = $derived(objectOf(this.file.setup));
 
@@ -355,10 +383,36 @@ export class Designer {
 		this.setContents('scripts', scriptsWithout(this.scripts, id));
 	}
 
+	/** Changes a game of elections, one part and all that follows from it (`elections/edit.ts`). */
+	changeElection(change: (game: ElectionParts) => ElectionParts) {
+		this.set(['game'], change(this.electionParts));
+	}
+
+	/**
+	 * Plays the game on the board, or as one of the app's games of elections, starting from its
+	 * parts. What the file had is put aside, and comes back when it is played that way again.
+	 */
+	playAs(way: string) {
+		if (way === this.playedAs) return;
+		if (this.election) this.lastElection = this.playedAs;
+		const own = Object.entries(this.whole);
+		modeDraft.park(
+			this.playedAs,
+			Object.fromEntries(own.filter(([key]) => PLAY_FIELDS.includes(key)))
+		);
+		modeDraft.setFile({
+			...Object.fromEntries(own.filter(([key]) => !PLAY_FIELDS.includes(key))),
+			...(modeDraft.parked(way) ??
+				(way === BOARD ? { game: {}, setup: {} } : { game: startingParts(way) }))
+		});
+	}
+
 	/** Writes the file for a game the app plays, or as a game of its own. */
 	chooseGame(id: string) {
 		// A mode or rule in a game is for that game alone.
 		if (this.holder) return;
+		// A game of elections changes no other game: its parts stay behind.
+		if (id !== NEW_GAME) this.playAs(BOARD);
 		let next: Record<string, unknown> = { ...this.file };
 		if (id === NEW_GAME) {
 			delete next.games;
@@ -367,6 +421,7 @@ export class Designer {
 			const game = BASE_GAMES.find((g) => g.id === id);
 			if (!game) return;
 			delete next.version;
+			if (Object.keys(objectOf(next.game)).length === 0) delete next.game;
 			// Only a game of its own holds characters, scripts and cards.
 			for (const field of CONTENT_FIELDS) delete next[field];
 			next.games = [{ id: game.id, version: game.version }];
@@ -386,7 +441,7 @@ export class Designer {
 	readonly tested = $derived<TestedFile>({
 		name: this.name,
 		...(this.baseGame ? { game: this.baseGame.id } : {}),
-		...(this.built ? { built: this.built } : {})
+		...(this.built && !isElectionFile(this.built) ? { built: this.built } : {})
 	});
 
 	/** Runs every test on the file as it is now: its game, or its game's parts over the script's. */

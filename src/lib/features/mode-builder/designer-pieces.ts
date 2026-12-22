@@ -3,6 +3,7 @@ import {
 	buildParts,
 	CONTENT_FIELDS,
 	GAME_GUIDE_SECTIONS,
+	splitIssue,
 	type ContentField,
 	type GuideSection
 } from '#lib/core/modes/index.ts';
@@ -13,6 +14,8 @@ import type { Designer } from './designer.svelte.ts';
 import DetailsPiece from './DetailsPiece.svelte';
 import PartPiece from './PartPiece.svelte';
 import TestsPiece from './TestsPiece.svelte';
+import ElectionPiece from './elections/ElectionPiece.svelte';
+import { electionSections, sectionOf } from './elections/election-sections.ts';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
 import GameModesPiece from './contents/GameModesPiece.svelte';
@@ -130,7 +133,8 @@ function contentSection(
 	icon: IconSlot,
 	held: number
 ): DesignerSection[] {
-	if (designer.kind !== 'game') return [];
+	// A game of elections is all rules: it holds nothing.
+	if (designer.kind !== 'game' || designer.election) return [];
 	return [
 		{
 			id: field,
@@ -151,7 +155,9 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				label: t('modes.builder.details'),
 				icon: 'edit',
 				code: true,
-				problems: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...CONTENT_PATHS])
+				problems: d.election
+					? d.shownIssues.filter((i) => !sectionOf(splitIssue(i).path)).length
+					: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...CONTENT_PATHS])
 			}
 		],
 		component: DetailsPiece
@@ -160,7 +166,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		// What a game of its own holds (Trevor, 2026-12-18); a mode or rule changes a game, so it
 		// holds nothing.
 		id: 'characters',
-		heading: (d) => (d.kind === 'game' ? t('modes.contents.heading') : undefined),
+		heading: (d) => (d.kind === 'game' && !d.election ? t('modes.contents.heading') : undefined),
 		sections: (d) => contentSection(d, 'characters', 'characters', 'players', d.characters.length),
 		component: GameCharactersPiece
 	},
@@ -180,32 +186,42 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		component: GameModesPiece
 	},
 	{
+		// A game of elections' own parts, in place of the board's.
+		id: 'election',
+		heading: (d) => (d.election ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (d.election ? electionSections(d) : []),
+		component: ElectionPiece
+	},
+	{
 		id: 'game',
 		heading: (d) =>
-			d.baseGame
-				? t('modes.builder.parts.gameOf', { game: d.baseGame.name })
-				: t('modes.builder.parts.game'),
-		sections: (d) => partSections(d, GAME_GUIDE_SECTIONS, 'game'),
+			d.election
+				? undefined
+				: d.baseGame
+					? t('modes.builder.parts.gameOf', { game: d.baseGame.name })
+					: t('modes.builder.parts.game'),
+		sections: (d) => (d.election ? [] : partSections(d, GAME_GUIDE_SECTIONS, 'game')),
 		component: PartPiece
 	},
 	{
 		id: 'any',
-		heading: () => t('modes.builder.parts.any'),
-		sections: (d) => partSections(d, groups.any, 'setup'),
+		heading: (d) => (d.election ? undefined : t('modes.builder.parts.any')),
+		sections: (d) => (d.election ? [] : partSections(d, groups.any, 'setup')),
 		component: PartPiece
 	},
 	{
 		id: 'wholeGame',
-		heading: () => t('modes.builder.parts.wholeGame'),
-		sections: (d) => partSections(d, groups.wholeGame, 'setup'),
+		heading: (d) => (d.election ? undefined : t('modes.builder.parts.wholeGame')),
+		sections: (d) => (d.election ? [] : partSections(d, groups.wholeGame, 'setup')),
 		component: PartPiece
 	},
 	{
 		// The game's own tests (M100), each played on the file as it is now; a mode or rule inside a
-		// game has none of its own.
+		// game has none of its own. A game of elections' tests have steps of their own, which have
+		// no forms here yet.
 		id: 'tests',
 		sections: (d) =>
-			d.holder
+			d.holder || d.election
 				? []
 				: [
 						{
