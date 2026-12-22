@@ -4,6 +4,7 @@
  * against `known` when it is given.
  */
 import { parseCharacterRules } from '#lib/core/data/character-rules.ts';
+import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { isObject, Issues } from '#lib/core/data/validate.ts';
 import type { CharacterId } from '#lib/core/data/types.ts';
 import { fileKind } from './file-kind.ts';
@@ -83,7 +84,7 @@ export function parseElection(value: unknown): ParsedElection {
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
 	checkHeader(value, add);
-	for (const key of ['setup', 'rules', 'unconfirmed', ...CONTENT_FIELDS])
+	for (const key of ['setup', 'rules', 'unconfirmed', 'fonts', ...CONTENT_FIELDS])
 		if (value[key] !== undefined) add(key, 'the app runs a game of elections, so it has none');
 	const read = new Issues();
 	const game = readElectionParts(value.game, 'game', read);
@@ -122,6 +123,8 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	const issues: string[] = [];
 	const add = (path: string, message: string) => issues.push(`${path}: ${message}`);
 	const categories = checkGameHeader(value, add);
+	if (value.fonts !== undefined && !isObject(value.fonts))
+		add('fonts', 'must be the fonts by part, { "heading": …, "character": …, "ability": … }');
 	// A setup section or rule of the game's may name the game's own characters.
 	const named = knownIn(value, known);
 	checkFile(value, FILE_SECTIONS, add, named);
@@ -159,6 +162,10 @@ export function parseGame(value: unknown, known?: ReadonlySet<CharacterId>): Par
 	};
 	if (categories?.length) file.categories = categories;
 	else delete file.categories;
+	// A font this build doesn't have is left out, so the game still plays in the reader's own.
+	const fonts = readMadeFonts(value.fonts);
+	if (fonts) file.fonts = fonts;
+	else delete file.fonts;
 	if (held.length) file.modesAndRules = held;
 	for (const field of CONTENT_FIELDS)
 		if (field === 'modesAndRules' ? !held.length : !contents[field]) delete file[field];
@@ -340,6 +347,7 @@ const FILE_FIELDS: readonly string[] = [
 	'setup',
 	'version',
 	'categories',
+	'fonts',
 	...CONTENT_FIELDS,
 	'game',
 	'group',
@@ -373,6 +381,7 @@ function checkHeader(
 	if (fileKind(value) !== 'game') {
 		checkGames(value.games, add, named);
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
+		if (value.fonts !== undefined) add('fonts', 'only a game of its own has fonts');
 		for (const field of CONTENT_FIELDS)
 			if (value[field] !== undefined) add(field, 'only a game of its own holds these');
 	}
