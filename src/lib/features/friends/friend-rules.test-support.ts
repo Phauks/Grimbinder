@@ -5,5 +5,6 @@ export const NO_RELATION: Relation = {
 	friend: false,
 	incoming: false,
 	outgoing: false,
-	blocked: false
+	blocked: false,
+	declined: false
 };

@@ -37,3 +37,23 @@ export function loadBootlegger(raw: Json, meta: ScriptMeta, warn: (message: stri
 	const parsed = parseCharacterRules(rules, 'bootleggerRules', new Issues());
 	if (parsed && Object.keys(parsed).length > 0) meta.bootleggerRules = parsed;
 }
+
+/**
+ * The special rule files a script brings (`_meta.specialRules`): kept as they came, since what a
+ * rule file may hold is the modes' to read. Anything that isn't an object is left out.
+ */
+export function loadSpecialRules(
+	raw: Json,
+	meta: ScriptMeta,
+	warn: (message: string) => void
+): void {
+	if (raw.specialRules === undefined) return;
+	if (!Array.isArray(raw.specialRules)) {
+		warn('Ignored its special rules (specialRules): expected a list of rules.');
+		return;
+	}
+	const files = raw.specialRules.filter(isObject);
+	if (files.length < raw.specialRules.length)
+		warn('Ignored a special rule (specialRules) that is not a rule file.');
+	if (files.length) meta.specialRules = files;
+}
