@@ -16,6 +16,7 @@ import {
 	type CharacterType,
 	type ScriptMeta
 } from '#lib/core/data/types.ts';
+import { scriptRules } from '#lib/core/data/script-rules.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { GameMode } from '#lib/core/modes/types.ts';
 
@@ -74,6 +75,8 @@ export interface BuiltScriptDetails {
 	 * none plays.
 	 */
 	game?: string;
+	/** The rules the script brings, each left out of `_meta` when it has none. */
+	rules?: Pick<ScriptMeta, 'bootlegger' | 'bootleggerRules' | 'specialRules'>;
 }
 
 /**
@@ -94,6 +97,13 @@ export function builtScriptJson(
 	const description = details.description?.trim();
 	if (description) meta.description = description;
 	if (details.game && details.game !== DEFAULT_GAME) meta.ruleset = details.game;
+	const lines = scriptRules(details.rules);
+	if (lines.length) {
+		meta.bootlegger = lines;
+		// What the lines do means nothing without them.
+		if (details.rules?.bootleggerRules) meta.bootleggerRules = details.rules.bootleggerRules;
+	}
+	if (details.rules?.specialRules?.length) meta.specialRules = details.rules.specialRules;
 	return [
 		meta,
 		...scriptOrder(ids, data, homebrew, typeOrder(builderRuleset(details.game))).map((id) =>

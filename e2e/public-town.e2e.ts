@@ -206,6 +206,13 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	const tablet = await tabletContext.newPage();
 	await tablet.goto(`/town/${code}`);
 	await expect(tablet.getByTestId('player-grim').getByTestId('grim-seat')).toHaveCount(8);
+	// Its own screen on a laptop too, as every game's is (Trevor, 2026-12-22): no sidebar, only
+	// the menu button.
+	const upright = tablet.viewportSize()!;
+	await tablet.setViewportSize({ width: 1440, height: 900 });
+	await expect(tablet.getByRole('navigation', { name: 'Menu', exact: true })).toBeHidden();
+	await expect(tablet.getByRole('button', { name: 'Menu', exact: true })).toBeVisible();
+	await tablet.setViewportSize(upright);
 
 	// Listed by number, connected, drawn in the Storyteller's board's shape (the default).
 	const row = towns.getByTestId('room-town');

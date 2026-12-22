@@ -41,7 +41,7 @@ export {
 	Workshop
 };
 
-type DataEnv = Omit<AccountEnv, 'DATA'> &
+export type DataEnv = Omit<AccountEnv, 'DATA'> &
 	Pick<ShareEnv, 'SHARED_SCRIPTS'> &
 	Pick<ReportBoxEnv, 'REPORTS'> & {
 		FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;

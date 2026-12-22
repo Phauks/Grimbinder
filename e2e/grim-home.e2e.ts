@@ -143,6 +143,12 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 		await expect(tab).toBeInViewport({ ratio: 1 });
 		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	}
+	// A tablet on its side has room for a whole view beside the rail.
+	await page.setViewportSize({ width: 1024, height: 768 });
+	expect((await pane.getByTestId('pane-night').boundingBox())!.width).toBeGreaterThanOrEqual(320);
+	await expect(rail.getByRole('tab', { name: 'Session', exact: true })).toBeInViewport({
+		ratio: 1
+	});
 	// The arrow keys walk it, as every row of tabs.
 	await rail.getByRole('tab', { name: 'Night', exact: true }).press('ArrowDown');
 	await expect(rail.getByRole('tab', { name: 'Bluffs', exact: true })).toBeFocused();

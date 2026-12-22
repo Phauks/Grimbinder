@@ -33,6 +33,10 @@ export const modes = {
 	'modes.newGame.ask': 'Start a new game?',
 	'modes.newGame.askText': 'The room and players stay.',
 	'modes.newGame.keepSeats': 'Keep seats',
+	'modes.newGame.noLastGame': 'No last game yet',
+	'modes.newGame.noNames': 'No names to keep',
+	'modes.newGame.oneDevice': 'Played on one device',
+	'modes.newGame.notYet': 'Not in this game yet',
 	'modes.newGame.appRuns': 'The app runs {game}. Players can join on their own devices.',
 	'modes.newGame.appRunsHere': 'The app runs {game} on this device, passed round.',
 	'modes.newGame.room': 'Room',
@@ -287,6 +291,9 @@ export const modes = {
 		'{second} isn’t meant to be played with {first}. Turn one off, or keep both and decide yourself.',
 	'modes.conflictMode': 'Game mode: {name}',
 	'modes.searchRules': 'Search special rules',
+	/** Trevor, 2026-12-22: the rules inside the chosen script, on with it, each with its switch. */
+	'modes.fromScript': 'From this script',
+	'modes.scriptText': 'Script rules',
 	/** Trevor, 2026-10-31: the app's own rules, then a Custom section with the ones added here. */
 	'modes.allRules': 'Built-in special rules',
 	'modes.customRules': 'Custom special rules',
