@@ -569,7 +569,8 @@
 			cursor,
 			characters,
 			winner: ended?.winner,
-			reason: ended?.reason
+			reason: ended?.reason,
+			alsoWon: ended?.alsoWon
 		};
 	};
 	// Reopening puts it back in Join game.

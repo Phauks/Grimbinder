@@ -17,7 +17,7 @@ import {
 	type Game,
 	type SeatId
 } from '#lib/core/model/index.ts';
-import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+import { playerWon, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 import type { GameRecap, RecapCharacter } from './recap-html.ts';
 import { causeLabel } from '#lib/features/grimoire/board.ts';
 import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
@@ -32,6 +32,8 @@ export interface RecapSource {
 	characters: CharacterLookup;
 	winner?: Alignment;
 	reason?: EndReason;
+	/** Players not on that team who won too (`EndedGame.alsoWon`). */
+	alsoWon?: readonly SeatId[];
 }
 
 const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
@@ -145,6 +147,9 @@ export function buildRecap(source: RecapSource): GameRecap {
 				...(end ? { end } : {}),
 				...(begin ? { start: begin } : {}),
 				dead: seat.dead,
+				...(source.winner
+					? { won: playerWon(game, characters, seatId, source.winner, source.alsoWon) }
+					: {}),
 				...(seat.dead && seat.deathCause
 					? {
 							death: causeLabel(seat.deathCause, characters, isTraveller(game, seatId, characters))

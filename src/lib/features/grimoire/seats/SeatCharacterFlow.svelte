@@ -9,8 +9,12 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Alignment, CharacterId } from '#lib/core/data/index.ts';
 	import { charactersInPlay, trueCharacter, type SeatId } from '#lib/core/model/index.ts';
-	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { alignmentLabel, typeText } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		alignmentLabel,
+		startsOn,
+		typeText,
+		winningTeamIds
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesOf } from '#lib/core/data/rules/index.ts';
 	import { abilityGivers } from '#lib/core/rules/abilities/gained-abilities.ts';
 	import { barredAbilities, jinxedPartners } from '#lib/core/rules/jinxes/jinxes.ts';
@@ -50,8 +54,11 @@
 	const character = $derived(seat?.characterId ? characters.get(seat.characterId) : undefined);
 	const title = $derived(seat ? (seat.playerName ?? t('common.seat', { number })) : '');
 
-	/** The game's teams, every one a seat may be on. */
-	const teams = $derived(rulesetOf(game.script).alignments.map((a) => a.id));
+	/** The teams a seat may be on: those that win as a team, and the one its character starts on. */
+	const teams = $derived.by(() => {
+		const own = character && startsOn(character);
+		return winningTeamIds(own ? [own] : []);
+	});
 
 	let pickerOpen = $state(false);
 	let alignmentFor = $state<CharacterId | undefined>();

@@ -53,7 +53,9 @@
 		);
 	});
 	const alignment = $derived(end?.alignment ?? (character ? startsOn(character) : undefined));
-	const won = $derived(!!alignment && alignment === winner);
+	// A player may win alone, or with a team they aren't on: the Storyteller's result says so.
+	const seatWon = $derived(result?.recap.seats.find((s) => s.seatId === seatId)?.won);
+	const won = $derived(seatWon ?? (!!alignment && alignment === winner));
 	const url = $derived(result && id ? `${location.origin}${recapPagePath(id)}` : undefined);
 	const text = $derived.by(() => {
 		if (!result) return '';
