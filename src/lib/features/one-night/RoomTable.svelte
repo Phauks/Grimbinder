@@ -18,13 +18,13 @@
 >
 	import type { Snippet } from 'svelte';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
-	import WordGameScreen from '#lib/features/word-games/WordGameScreen.svelte';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import DayClock from './DayClock.svelte';
-	import SeatVote from './SeatVote.svelte';
-	import { phasePills } from './table-words.ts';
+	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
+	import NightTable from './NightTable.svelte';
+	import OwnVoteTurn from './OwnVoteTurn.svelte';
+	import { phaseLine } from './table-words.ts';
 
 	/**
 	 * A One Night game on each player's own device (One Night, Cheese Thief; Trevor, 2026-12-18:
@@ -37,6 +37,13 @@
 		room: PartyRoom<T, S>;
 		table: T;
 		testid: string;
+		name: string;
+		picks: SeatPicks;
+		/** Tapping a seat, when the game has more to change with it (One Night's centre cards). */
+		onpick?: (seat: number) => void;
+		dead?: readonly number[];
+		/** The middle of the table outside the day. */
+		middle?: Snippet;
 		/** This seat's own turn, in the night or the second round. */
 		turn: Snippet<[S]>;
 		/** Every card shown, once the game is over. */
@@ -45,7 +52,19 @@
 		other?: Snippet;
 	}
 
-	let { room, table, testid, turn, end, other }: Props = $props();
+	let {
+		room,
+		table,
+		testid,
+		name,
+		picks,
+		onpick,
+		dead,
+		middle,
+		turn: ownTurn,
+		end,
+		other
+	}: Props = $props();
 	const mine = $derived(room.mine);
 	const count = $derived(table.players.length);
 	const clock = $derived(
@@ -54,48 +73,68 @@
 				? { left: table.clock.left, since: room.received }
 				: { left: table.clock.left })
 	);
+
+	/** This phone's own seat, and in the day who has voted. */
+	const marksOf = (seat: number): SeatMark[] => [
+		...(seat === mine?.seat ? [{ text: t('one-night.you') }] : []),
+		...(table.phase === 'day' && table.voted[seat]
+			? [{ text: t('one-night.voted'), kind: 'done' as const }]
+			: [])
+	];
 </script>
 
-<WordGameScreen {testid} phase={table.phase} pills={phasePills(table.phase)}>
-	{#if mine}<p class="who"><PlayerBadge name={table.players[mine.seat]} /></p>{/if}
-	{#if table.phase === 'night' || table.phase === 'learn'}
-		{#if mine && !mine.done}
-			{@render turn(mine)}
-		{:else}
-			{#if !mine}<p class="lead">{t('one-night.watching')}</p>{/if}
-			<p class="lead" data-testid="waiting">
-				{t('one-night.waiting', { ready: table.ready, count })}
+<NightTable
+	{testid}
+	{name}
+	status={phaseLine(table.phase)}
+	phase={table.phase}
+	players={table.players}
+	{picks}
+	{onpick}
+	marks={marksOf}
+	{dead}
+	{clock}
+	onrun={room.hosting ? (run) => room.hostAct({ type: 'clock', run }) : undefined}
+	{middle}
+>
+	{#snippet turn()}
+		{#if table.phase === 'night' || table.phase === 'learn'}
+			{#if mine && !mine.done}
+				{@render ownTurn(mine)}
+			{:else}
+				{#if !mine}<p class="lead">{t('one-night.watching')}</p>{/if}
+				<p class="lead" data-testid="waiting">
+					{t('one-night.waiting', { ready: table.ready, count })}
+				</p>
+			{/if}
+		{:else if table.phase === 'day'}
+			<p class="lead">{t('one-night.talk')}</p>
+			<p class="lead" data-testid="votes-in">
+				{t('one-night.votesIn', { count: table.voted.filter(Boolean).length, total: count })}
 			</p>
+			{#if mine}
+				<OwnVoteTurn
+					{picks}
+					players={table.players}
+					seat={mine.seat}
+					vote={mine.vote}
+					onvote={(seat) => room.act({ type: 'vote', seat })}
+				/>
+			{/if}
+		{:else if table.end}
+			{@render end(table.end as NonNullable<T['end']>)}
+			{#if room.hosting}
+				<div class="actions">
+					<Button
+						variant="accent"
+						icon="add"
+						onclick={() => room.newGame()}
+						data-testid="play-again">{t('one-night.playAgain')}</Button
+					>
+				</div>
+			{/if}
+		{:else}
+			{@render other?.()}
 		{/if}
-	{:else if table.phase === 'day'}
-		{#if clock}
-			<DayClock
-				{clock}
-				onrun={room.hosting ? (run) => room.hostAct({ type: 'clock', run }) : undefined}
-			/>
-		{/if}
-		<p class="lead">{t('one-night.talk')}</p>
-		{#if mine}
-			<SeatVote
-				players={table.players}
-				seat={mine.seat}
-				vote={mine.vote}
-				onvote={(seat) => room.act({ type: 'vote', seat })}
-			/>
-		{/if}
-		<p class="lead" data-testid="votes-in">
-			{t('one-night.votesIn', { count: table.voted.filter(Boolean).length, total: count })}
-		</p>
-	{:else if table.end}
-		{@render end(table.end as NonNullable<T['end']>)}
-		{#if room.hosting}
-			<div class="actions">
-				<Button variant="accent" icon="add" onclick={() => room.newGame()} data-testid="play-again"
-					>{t('one-night.playAgain')}</Button
-				>
-			</div>
-		{/if}
-	{:else}
-		{@render other?.()}
-	{/if}
-</WordGameScreen>
+	{/snippet}
+</NightTable>

@@ -9,6 +9,7 @@
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Page from '#lib/ui/layout/Page.svelte';
 	import { cheeseThief } from './cheese-game.svelte.ts';
 	import CheeseRoomPlay from './CheeseRoomPlay.svelte';
 	import CheeseSetup from './CheeseSetup.svelte';
@@ -30,20 +31,24 @@
 <GameCallSound />
 {#if room.table}
 	<CheeseRoomPlay {room} table={room.table} />
-{:else if room.hosting}
-	<CheeseSetup
-		players={seatNames(room.lobby.map((m) => m.name))}
-		problem={room.offline ? t('room.party.offline') : undefined}
-		onstart={(setup) => {
-			cheeseThief.remember(setup);
-			room.start(setup);
-		}}
-	>
-		{#snippet seats()}<PartyLobby {room} testid="cheese-thief" />{/snippet}
-	</CheeseSetup>
 {:else}
-	<PartyLobby {room} testid="cheese-thief" />
-	<p class="waiting">{t('one-night.waitingDeal')}</p>
+	<Page title={t('one-night.cheeseThief')} gameMenu>
+		{#if room.hosting}
+			<CheeseSetup
+				players={seatNames(room.lobby.map((m) => m.name))}
+				problem={room.offline ? t('room.party.offline') : undefined}
+				onstart={(setup) => {
+					cheeseThief.remember(setup);
+					room.start(setup);
+				}}
+			>
+				{#snippet seats()}<PartyLobby {room} testid="cheese-thief" />{/snippet}
+			</CheeseSetup>
+		{:else}
+			<PartyLobby {room} testid="cheese-thief" />
+			<p class="waiting">{t('one-night.waitingDeal')}</p>
+		{/if}
+	</Page>
 {/if}
 
 <style>
