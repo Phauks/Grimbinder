@@ -46,6 +46,16 @@ export const voice = {
 	'voice.setup.open': 'Microphone and camera',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
+	// Each person's own choices for reading and being read (CallSetup), and the captions strip.
+	'voice.setup.signs': 'I sign',
+	'voice.setup.signsHint': 'Keeps your camera smooth',
+	'voice.setup.captions': 'Show captions',
+	'voice.setup.captionsHint': 'Read what people say',
+	'voice.setup.captionMe': 'Caption my voice',
+	'voice.setup.captionMeHint': 'Only for people who hear you',
+	'voice.captions.title': 'Captions',
+	'voice.captions.from': 'Captions on for {names}',
+	'voice.captions.none': 'Nobody else captions their voice yet',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
 	'voice.talk.mode': 'Talk',
 	'voice.talk.open': 'Open microphone',

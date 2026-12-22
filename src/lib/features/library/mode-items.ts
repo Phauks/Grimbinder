@@ -4,7 +4,7 @@
  * 2026-12-22). They stay in their own stores, which New game and Special rules read; the
  * Library lists them with folders and tags kept under `game:<id>`, `mode:<id>` and `rule:<id>`.
  */
-import type { GameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
+import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 import { foldForSearch } from '#lib/core/text/fold.ts';
 import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
@@ -13,7 +13,7 @@ import { modeFileText } from '#lib/features/modes/mode-share.ts';
 import { gameKey, modeKey, ruleKey, type LibraryItem } from './library-items.ts';
 
 /** What the Game designer makes: a game, a game mode or a special rule. */
-export type DesignerFile = GameFile | GameMode | SpecialRule;
+export type DesignerFile = AnyGameFile | GameMode | SpecialRule;
 type DesignerKind = 'game' | 'mode' | 'rule';
 
 const KEYS: Record<DesignerKind, (id: string) => string> = {
@@ -49,7 +49,7 @@ function item(mode: DesignerFile): ModeItem {
 
 /** Every game, then every mode, then every rule, added on this device. */
 export function modeItems(): ModeItem[] {
-	return [...customGames.list, ...customModes.list, ...customRules.list].map(item);
+	return [...customGames.all, ...customModes.list, ...customRules.list].map(item);
 }
 
 /** The game, mode or rule behind a Library key, while it is still on this device. */

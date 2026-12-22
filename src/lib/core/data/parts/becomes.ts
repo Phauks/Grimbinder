@@ -60,9 +60,9 @@ export const becomes = partWords(
 		into: {
 			label: 'What changes',
 			names: {
-				demon: 'The marked player becomes the Demon',
+				demon: 'The marked player becomes the {demon_one}',
 				evil: 'The marked player turns evil',
-				swap: 'A marked Demon swaps with its player',
+				swap: 'A marked {demon_one} swaps with its player',
 				'carrier-alignment': 'Its player takes the marked player’s alignment',
 				'carrier-character': 'Its player becomes the marked player’s character when they die'
 			}

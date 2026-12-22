@@ -287,8 +287,8 @@ test('a game address opens with no stored app page and no network', async ({ pag
 	}).toPass({ timeout: 20_000 });
 });
 
-// Wrangler's single-page-application setting answers a build file that is not deployed yet
-// with the app's page, status 200. Stored as the script, it stopped the app starting on every
+// Until 2026-12-22 the server answered a build file that is not deployed yet with the app's
+// page, status 200. Stored as the script, it stopped the app starting on every
 // launch (2026-12-17); the service worker now drops such a copy and fetches the file again.
 test('a stored app page in place of a build file is dropped, and the app starts', async ({
 	page,

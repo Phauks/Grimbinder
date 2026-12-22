@@ -20,5 +20,5 @@ export const narrator = {
 	'narrator.hostApp': 'The app (Beta)',
 	'narrator.hostAppHint':
 		'The app reads each night step aloud, so everyone plays. For games that need no {Host}.',
-	'narrator.hostAppNeedsGame': '{game} needs a {Host}. Choose a Werewolf script.'
+	'narrator.hostAppNeedsGame': '{game} needs a {Host}.'
 } as const;

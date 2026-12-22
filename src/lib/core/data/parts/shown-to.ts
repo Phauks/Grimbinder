@@ -21,7 +21,7 @@ export const shownTo = partWords(
 	),
 	{
 		minions: {
-			label: 'Every Minion'
+			label: 'Every {minion_one}'
 		},
 		carrier: {
 			label: 'Player with',

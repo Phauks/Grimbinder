@@ -53,6 +53,10 @@
 		--pale: var(--evil-pale);
 		--deep: var(--evil-deep);
 	}
+	.player-half[data-team^='team-'] {
+		--pale: var(--team-pale);
+		--deep: var(--team-deep);
+	}
 	.player-half[data-team='fabled'] {
 		--pale: var(--fabled-pale);
 		--deep: var(--fabled-deep);

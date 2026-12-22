@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { typeText, typeWithArticle } from '#lib/features/reference/game-words.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import type { Alignment, CharacterId, CharacterType } from '#lib/core/data/index.ts';
@@ -375,7 +376,7 @@
 		const by = abilityId;
 		if (!by || seatId === undefined) return undefined;
 		const near = neighbourBecoming(game, by, characterId, seatId, characters);
-		return near && !near.fits ? `Must neighbour ${TYPE_ARTICLE[near.type]}` : undefined;
+		return near && !near.fits ? `Must neighbour ${typeWithArticle(near.type)}` : undefined;
 	}
 	const inPlayNow = $derived(
 		game.seating.flatMap((id) => trueCharacter(game, id, characters) ?? [])
@@ -394,15 +395,6 @@
 		...(early ? script.filter((id) => !early.includes(id)) : [])
 	]);
 	const playerName = (seatId: SeatId) => seatName(game, seatId);
-	const TYPE_ARTICLE: Record<CharacterType, string> = {
-		townsfolk: 'a Townsfolk',
-		outsider: 'an Outsider',
-		minion: 'a Minion',
-		demon: 'a Demon',
-		traveller: 'a Traveller',
-		fabled: 'a Fabled',
-		loric: 'a Loric'
-	};
 </script>
 
 {#snippet newCharacter(seatId: SeatId, characterId: CharacterId | undefined)}
@@ -491,7 +483,7 @@
 {/if}
 
 {#if rule && (acts || made.length)}
-	<h3>{onlyDemons ? 'New Demon' : 'New character'}</h3>
+	<h3>{onlyDemons ? typeText('New {demon_one}') : 'New character'}</h3>
 	<div class="row" data-testid="change-character">
 		{#each made as change (change.seatId)}
 			{@render newCharacter(change.seatId, change.characterId)}
@@ -509,7 +501,7 @@
 				characterId={note.id}
 				character={characters.get(note.id)}
 				interactive={false}
-			/>: whoever chooses it also chooses {TYPE_ARTICLE[note.type]} to become.
+			/>: whoever chooses it also chooses {typeWithArticle(note.type)} to become.
 		</p>
 	{/each}
 	{#each allEvil as id (id)}
@@ -529,7 +521,7 @@
 				characterId={note.id}
 				character={characters.get(note.id)}
 				interactive={false}
-			/>: if created, they must neighbour {TYPE_ARTICLE[note.type]}, and their other neighbour
+			/>: if created, they must neighbour {typeWithArticle(note.type)}, and their other neighbour
 			becomes an evil one.
 		</p>
 	{/each}
@@ -542,9 +534,9 @@
 			data-testid="arbitrary-deaths"
 		>
 			{#if arbitraryNow}
-				A second living Demon: deaths tonight are arbitrary.
+				{typeText('A second living {demon_one}: deaths tonight are arbitrary.')}
 			{:else}
-				If this makes a second living Demon, deaths tonight are arbitrary.
+				{typeText('If this makes a second living {demon_one}, deaths tonight are arbitrary.')}
 			{/if}
 		</p>
 	{/if}
@@ -602,7 +594,7 @@
 	{/each}
 	<SeatChooser
 		bind:open={seatOpen}
-		title={onlyDemons ? 'Becomes the Demon' : 'Changes character'}
+		title={onlyDemons ? typeText('Becomes the {demon_one}') : 'Changes character'}
 		{game}
 		{characters}
 		offer={(id) => offered.has(id)}
@@ -610,7 +602,7 @@
 	/>
 	<CharacterPicker
 		bind:open={characterOpen}
-		title={onlyDemons ? 'Choose a Demon' : 'Choose a character'}
+		title={onlyDemons ? typeText('Choose {demon_a}') : 'Choose a character'}
 		{characters}
 		script={game.script}
 		types={pickTypes}
@@ -621,7 +613,7 @@
 	<CharacterPicker
 		bind:open={neighbourOpen}
 		title={neighbourType
-			? `Neighbour becomes ${TYPE_ARTICLE[neighbourType]}`
+			? `Neighbour becomes ${typeWithArticle(neighbourType)}`
 			: 'Neighbour becomes a character'}
 		{characters}
 		script={game.script}
@@ -632,7 +624,7 @@
 	/>
 	<CharacterPicker
 		bind:open={alsoOpen}
-		title={alsoType ? `Also choose ${TYPE_ARTICLE[alsoType]}` : 'Also choose a character'}
+		title={alsoType ? `Also choose ${typeWithArticle(alsoType)}` : 'Also choose a character'}
 		{characters}
 		script={game.script}
 		types={alsoType ? [alsoType] : []}

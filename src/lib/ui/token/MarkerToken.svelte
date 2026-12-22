@@ -3,11 +3,11 @@
 
 	interface Props {
 		/**
-		 * Which night-order step: Dusk, Minion info, Demon info or Dawn, or a game's own team info
-		 * step (`team-info.ts`), drawn with its name's first letter.
+		 * Which night-order step: Dusk, Dawn or a team info step (`team-info.ts`), drawn with its
+		 * name's first letter.
 		 */
 		marker: string;
-		/** A game's own team info step's name (Werewolf info). */
+		/** A team info step's name in the game's words (Minion info, Werewolf info). */
 		title?: string;
 		/** Fixed size in px, like character tokens. */
 		size?: number;
@@ -23,14 +23,12 @@
 
 	let { marker, title, size = 56, label, fill = false }: Props = $props();
 	const name = $derived(
-		label ?? (isNightMarker(marker) ? MARKER_TEXT[marker].name : (title ?? marker))
+		label ?? title ?? (isNightMarker(marker) ? MARKER_TEXT[marker].name : marker)
 	);
 	const letter = $derived(
-		marker === 'minioninfo'
-			? 'M'
-			: marker === 'demoninfo'
-				? 'D'
-				: (title ?? marker).charAt(0).toLocaleUpperCase()
+		(title ?? (isNightMarker(marker) ? MARKER_TEXT[marker].name : marker))
+			.charAt(0)
+			.toLocaleUpperCase()
 	);
 	// Our own art (Trevor, 2026-10-16): the same parchment face as a character token, with a
 	// simple glyph. Dusk: the sun sinking under the horizon below the first stars. Dawn: the sun

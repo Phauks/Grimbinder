@@ -169,16 +169,16 @@ export function playerNight(
 		...order.steps.filter((s) => s.id === 'dawn')
 	];
 	for (const step of steps) {
-		if (step.kind === 'marker' && isNightMarker(step.id))
+		if (step.kind === 'marker' && step.team !== undefined) entries.push(teamInfoEntry(step));
+		else if (step.kind === 'marker' && isNightMarker(step.id))
 			entries.push({ kind: 'marker', id: step.id });
-		else if (step.kind === 'marker' && step.team !== undefined) entries.push(teamInfoEntry(step));
 		else if (step.kind === 'character' && step.character)
 			entries.push({ kind: 'character', character: step.character, text: step.reminder });
 	}
 	return { night, entries };
 }
 
-/** A game's own team info step (`team-info.ts`), as a player's night order lists it. */
+/** A team info step in the game's words (`team-info.ts`), as a player's night order lists it. */
 export function teamInfoEntry(step: NightStep): PlayerNightEntry {
 	return {
 		kind: 'marker',

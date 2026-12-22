@@ -169,7 +169,7 @@ export const SEATS_DECIDERS: Deciders<
 				seat.characterId !== undefined &&
 				!isTraveller(game, seat.seatId, ctx.characters)
 			) {
-				warn('not-traveller', 'only a Traveller can be not in play');
+				warn('not-traveller', 'only {traveller_a} can be not in play');
 			}
 			events.push({ type: 'SeatInPlaySet', seatId: seat.seatId, inPlay: command.inPlay });
 		}
