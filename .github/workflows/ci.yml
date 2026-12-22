@@ -90,6 +90,8 @@ jobs:
       - run: npm run test:unit -- --run
       - run: npm run check:parity
       - run: npm run build
+      # What each screen downloads before it opens (under a second, from the build above).
+      - run: npm run check:load-size
 
   # Which e2e areas (e2e/areas.ts) this run needs. A PR runs the areas its changed files belong
   # to, and every area once it touches anything outside them (core, ui, routes, the Worker,
