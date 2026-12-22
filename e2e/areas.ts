@@ -292,6 +292,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'library.e2e.ts',
 			'library-sync.e2e.ts',
 			'live-scan.e2e.ts',
+			'item-tests.e2e.ts',
 			'mode-builder.e2e.ts',
 			'photo-script.e2e.ts',
 			'print-sheet.e2e.ts',

@@ -3,9 +3,11 @@ import {
 	BOARD_SOUNDS,
 	boardSound,
 	boardSoundUrl,
+	DEFAULT_MOMENT_SOUNDS,
 	isGameSound,
 	isMadeSound,
-	soundLoops
+	soundLoops,
+	type SoundMoment
 } from '#lib/core/sound/soundboard.ts';
 import type { TownSoundCommand } from '#lib/core/sync/room-sound.ts';
 import { keepOffline } from '#lib/features/offline/keep-offline.ts';
@@ -102,11 +104,11 @@ class Soundboard {
 		} else this.play(id);
 	}
 
-	/** Plays a sound in the room, cutting off the one before. */
-	play(id: string): void {
+	/** Plays a sound in the room, cutting off the one before; `moment` is what it plays for. */
+	play(id: string, moment?: SoundMoment): void {
 		if (!isGameSound(id)) return;
 		this.#hear(false);
-		this.town?.({ command: 'play', id });
+		this.town?.({ command: 'play', id, ...(moment ? { moment } : {}) });
 		this.#endPause();
 		void this.#play(id);
 	}
@@ -123,7 +125,7 @@ class Soundboard {
 		this.#hear(true);
 		if (command.command === 'play') {
 			this.#endPause();
-			void this.#play(command.id);
+			void this.#play(command.id, command.moment);
 		} else if (command.command === 'stop') this.#stopHere();
 		else if (command.command === 'pause') this.#pauseHere();
 		else this.#resumeHere();
@@ -141,15 +143,17 @@ class Soundboard {
 		return this.#heard ? preferences.current.soundVolume : 0;
 	}
 
-	async #play(id: string): Promise<void> {
+	async #play(id: string, moment?: SoundMoment): Promise<void> {
 		this.#stopHere();
 		if (isMadeSound(id)) {
 			if (this.#heard) playSound(id);
 			return;
 		}
-		// A sound pack's recording is held in its pack; one whose pack isn't here plays nothing.
+		// A sound pack's recording is held in its pack. A device without the pack plays the
+		// moment's own default, so a phone or the Town Square isn't silent at Dusk.
 		if (isPackSoundId(id)) await soundPacks.load();
 		const packed = soundPacks.sound(id)?.sound;
+		if (!packed && isPackSoundId(id) && moment) return this.#play(DEFAULT_MOMENT_SOUNDS[moment]);
 		const sound = boardSound(id);
 		const url = packed ? packed.audio : sound && boardSoundUrl(sound);
 		const ctx = audio();
@@ -279,9 +283,13 @@ export const soundboard = new Soundboard();
  * A sound the Storyteller's room sent with the timer running out or Back to town: played here
  * as any other of their sounds, after a vibration where the phone's settings allow it.
  */
-export function hearGameSound(id: string | undefined, { buzz = false } = {}): void {
+export function hearGameSound(
+	id: string | undefined,
+	moment: SoundMoment,
+	{ buzz = false } = {}
+): void {
 	if (buzz && preferences.current.timerVibrate) vibrate();
-	if (id && isGameSound(id)) soundboard.fromStoryteller({ command: 'play', id });
+	if (id && isGameSound(id)) soundboard.fromStoryteller({ command: 'play', id, moment });
 }
 
 /** Plays a sound on this device alone, as it is chosen in Settings. */

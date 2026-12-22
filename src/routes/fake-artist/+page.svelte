@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import FakeArtistPlay from '#lib/features/word-games/FakeArtistPlay.svelte';
+	import FakeArtistPage from '#lib/features/word-games/FakeArtistPage.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 </script>
@@ -12,6 +12,6 @@
 
 <Page title={t('word-games.fake-artist')}>
 	<ErrorBoundary area="grimoire">
-		<FakeArtistPlay />
+		<FakeArtistPage />
 	</ErrorBoundary>
 </Page>

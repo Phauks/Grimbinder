@@ -26,18 +26,7 @@ import {
 	type VoiceState
 } from '../src/lib/core/sync/room-voice.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
-import {
-	canReceive,
-	markEmpty,
-	nextEmptyRetry,
-	noChanges,
-	onlySending,
-	pullChanges,
-	wantedTracks,
-	type Publication,
-	type Pull,
-	type Unseen
-} from '../src/lib/core/sync/room-voice-pulls.ts';
+import type { Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
 	storytellerOnly,
@@ -47,12 +36,7 @@ import {
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
-import {
-	allowedTracks,
-	isRemoved,
-	parseModerationMessage,
-	type VoiceModeration
-} from '../src/lib/core/sync/room-voice-moderation.ts';
+import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
 	loadModeration,
 	MODERATION_KEY,
@@ -61,6 +45,7 @@ import {
 } from './room-voice-moderation.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
+import { nextRetry, syncOne, type SfuState } from './room-voice-sync.ts';
 import { voiceBudget } from './voice-budget.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
@@ -76,24 +61,6 @@ import {
 } from './room-transcribe.ts';
 import { recordReaders } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
-
-/** What the room keeps of its SFU sessions, under one storage key so it changes all at once. */
-interface SfuState {
-	/** Each speaker's session and published tracks. */
-	pubs: Record<string, Publication>;
-	/** What each speaker's device receives now. */
-	pulls: Record<string, Pull[]>;
-	/** Tracks offered to a device that hasn't answered yet. */
-	pending: Record<string, Pull[]>;
-	/** Devices whose tracks changed while they had an offer unanswered: looked at again after. */
-	dirty: Record<string, true>;
-	/** The one face each device shows big, by speaker id. */
-	spotlight?: Record<string, string>;
-	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
-	unseen?: Record<string, Unseen>;
-	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
-	mirrored?: Record<string, true>;
-}
 
 const VOICE_KEY = 'voice';
 const SFU_KEY = 'voice-sfu';
@@ -212,115 +179,12 @@ function switchTrack(pub: Publication, type: 'voice-camera' | 'voice-mic', on: b
 	return true;
 }
 
-/**
- * Brings one device's received tracks up to date: closes what it may no longer receive at
- * once, and offers what it now may. Skipped (and marked) while it owes an answer.
- */
-async function syncOne(
-	ctx: DurableObjectState,
-	sfu: Sfu,
-	state: SfuState,
-	voice: VoiceState,
-	roster: VoiceMember[],
-	speaker: string,
-	mod: VoiceModeration | undefined,
-	level: BudgetLevel
-): Promise<void> {
-	const pub = state.pubs[speaker];
-	if (!pub) return;
-	if (state.pending[speaker]) {
-		state.dirty[speaker] = true;
-		return;
-	}
-	const have = state.pulls[speaker] ?? [];
-	// Its `voice-connected` brings it back here once its connection is up.
-	if (!canReceive(pub, have)) return;
-	// The Storyteller's moderation (room-voice-moderation.ts) on top of who would hear whom.
-	const wanted = allowedTracks(
-		mod,
-		state.pubs,
-		speaker,
-		affordable(
-			wantedTracks(
-				voice,
-				roster,
-				state.pubs,
-				speaker,
-				state.spotlight?.[speaker],
-				state.unseen?.[speaker]
-			),
-			state,
-			level
-		)
-	);
-	const changes = onlySending(pullChanges(have, wanted), state.pubs, Date.now());
-	if (noChanges(changes)) return;
-	if (changes.close.length) {
-		const mids = changes.close.map((pull) => pull.mid);
-		await sfu.close(pub.sessionId, mids);
-		state.pulls[speaker] = have.filter((pull) => !mids.includes(pull.mid));
-		toSpeaker(ctx, speaker, { type: 'voice-closed', mids });
-	}
-	if (changes.relayer.length) {
-		await sfu.setLayers(
-			pub.sessionId,
-			changes.relayer.map(({ pull, layer }) => ({ mid: pull.mid, rid: layer }))
-		);
-		const swapped = new Map(changes.relayer.map(({ pull, layer }) => [pull.mid, layer]));
-		state.pulls[speaker] = (state.pulls[speaker] ?? []).map((pull) =>
-			swapped.has(pull.mid) ? { ...pull, layer: swapped.get(pull.mid) } : pull
-		);
-	}
-	if (changes.add.length) {
-		const result = await sfu.pull(
-			pub.sessionId,
-			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track, rid: t.layer }))
-		);
-		const offered: Pull[] = [];
-		changes.add.forEach((wanted, i) => {
-			const got = result.tracks[i];
-			const from = state.pubs[wanted.speaker];
-			if (got?.errorCode === 'empty_track_error' && from) markEmpty(from, wanted.track, Date.now());
-			else if (got?.mid && !got.errorCode) delete from?.empty?.[wanted.track];
-			if (got?.mid && !got.errorCode) {
-				const pull: Pull = { speaker: wanted.speaker, track: wanted.track, mid: got.mid };
-				if (wanted.layer) pull.layer = wanted.layer;
-				offered.push(pull);
-			}
-		});
-		if (result.offer && offered.length) {
-			state.pending[speaker] = offered;
-			toSpeaker(ctx, speaker, { type: 'voice-offer', sdp: result.offer, tracks: offered });
-		}
-	}
-}
-
-/**
- * What the account's data this month allows of `wanted` (voice-limits.ts): everything, voice
- * only, or nothing.
- */
-function affordable<T extends { speaker: string; track: string }>(
-	wanted: T[],
-	state: SfuState,
-	level: BudgetLevel
-): T[] {
-	if (level === 'ok') return wanted;
-	if (level === 'stop') return [];
-	return wanted.filter(
-		(want) =>
-			state.pubs[want.speaker]?.tracks.find((track) => track.name === want.track)?.kind !== 'video'
-	);
-}
-
-/** Tells every device in the call that the data limit changed what it receives. */
-function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel): void {
-	if (level === 'ok') return;
-	const message: VoiceServerMessage =
-		level === 'stop'
-			? { type: 'voice-unavailable', reason: 'budget' }
-			: { type: 'voice-cameras-off' };
-	for (const speaker of Object.keys(state.pubs)) toSpeaker(ctx, speaker, message);
-}
+/** What a device in the call is told of the data limit: it opens or lets go of its camera. */
+const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
+	ok: { type: 'voice-cameras-on' },
+	'audio-only': { type: 'voice-cameras-off' },
+	stop: { type: 'voice-unavailable', reason: 'budget' }
+};
 
 const LEVEL_KEY = 'voice-level';
 
@@ -332,9 +196,10 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		const roster = rosterOf(room);
 		const { level } = await voiceBudget(host.env);
 		// Said once per change, not on every sync.
-		if ((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) !== level) {
+		if (((await host.ctx.storage.get<BudgetLevel>(LEVEL_KEY)) ?? 'ok') !== level) {
 			await host.ctx.storage.put(LEVEL_KEY, level);
-			tellLevel(host.ctx, state, level);
+			for (const speaker of Object.keys(state.pubs))
+				toSpeaker(host.ctx, speaker, LEVEL_MESSAGE[level]);
 		}
 		// Every phone's session at once: the SFU lets different sessions change side by side, and
 		// adding tracks to one can take seconds (measured Dec 17: 8 s each), so one after another
@@ -342,7 +207,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 		await Promise.all(
 			Object.keys(state.pubs).map(async (speaker) => {
 				try {
-					await syncOne(host.ctx, sfu, state, voice, roster, speaker, mod, level);
+					await syncOne(sfu, state, { voice, roster, speaker, mod, level }, (message) =>
+						toSpeaker(host.ctx, speaker, message)
+					);
 				} catch (error) {
 					// 425: the SFU isn't ready for that session yet; its `voice-connected` retries.
 					if (!(error instanceof SfuError && error.status === 425))
@@ -353,21 +220,23 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
-	retryEmpty(host, sfu, room, nextEmptyRetry(state.pubs));
+	retryLater(host, sfu, room, nextRetry(state, Date.now()));
 }
 
 /** The room each call's last sync saw, so a timed retry follows later joins and moves. */
 const lastRoom = new WeakMap<DurableObjectState, RoomState>();
-const retrying = new WeakSet<DurableObjectState>();
+/** Each call's next timed sync, and when it runs. */
+const retries = new WeakMap<DurableObjectState, { at: number; timer: number }>();
 
-/** Asks again for tracks the SFU called empty once they may be, unless a sync already will. */
-function retryEmpty(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | undefined): void {
+/** Syncs again at `at`, for what the SFU refused or didn't stop (`nextRetry`), or sooner if one will. */
+function retryLater(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | undefined): void {
 	lastRoom.set(host.ctx, room);
-	if (at === undefined || retrying.has(host.ctx)) return;
-	retrying.add(host.ctx);
-	setTimeout(
+	const planned = retries.get(host.ctx);
+	if (at === undefined || (planned && planned.at <= at)) return;
+	if (planned) clearTimeout(planned.timer);
+	const timer = setTimeout(
 		() => {
-			retrying.delete(host.ctx);
+			retries.delete(host.ctx);
 			void serial(host.ctx, async () => {
 				const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 				const latest = lastRoom.get(host.ctx);
@@ -376,6 +245,7 @@ function retryEmpty(host: VoiceHost, sfu: Sfu, room: RoomState, at: number | und
 		},
 		Math.max(0, at - Date.now()) + 100
 	);
+	retries.set(host.ctx, { at, timer });
 }
 
 /**
@@ -436,6 +306,7 @@ async function drop(
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
 	delete state.dirty[speaker];
+	delete state.unclosed?.[speaker];
 	delete state.spotlight?.[speaker];
 	delete state.unseen?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
@@ -653,8 +524,8 @@ async function voiceStep(
 				await ctx.storage.put(SFU_KEY, state);
 				send(ws, answer ? { type: 'voice-joined', sdp: answer } : { type: 'voice-joined' });
 				if (message.mirrored) tellMirrors(ctx, state);
-				// Someone joining after cameras went off is told too.
-				if (budget.level === 'audio-only') send(ws, { type: 'voice-cameras-off' });
+				// Someone joining after cameras went off is told too, or back on while they were away.
+				send(ws, LEVEL_MESSAGE[budget.level]);
 				await syncAll(host, sfu, room);
 				return;
 			}
