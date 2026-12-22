@@ -60,7 +60,7 @@ const FORMAT_HASH: Record<number, string> = {
 	38: '403472c8cac6c362',
 	39: '403472c8cac6c362',
 	40: '403472c8cac6c362',
-	41: 'FIXME'
+	41: '8056273128152e59'
 };
 
 function formatHash(): string {
