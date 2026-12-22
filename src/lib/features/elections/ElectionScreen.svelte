@@ -38,23 +38,16 @@
 		if (seat === table.leader) marks.push({ text: rules.words.leader, kind: 'now' });
 		if (table.nominated.includes(seat))
 			marks.push({
-				text: table.phase === 'vote' ? `${rules.words.partner}?` : rules.words.partner,
+				text: table.phase === 'vote' ? `${rules.words.partnerShort}?` : rules.words.partnerShort,
 				kind: 'now'
 			});
 		if (table.termLimited.includes(seat))
 			marks.push({ text: t('elections.mark.lastTerm'), kind: 'off' });
-		if (table.phase === 'vote' && !table.dead[seat])
-			marks.push(
-				table.voted[seat]
-					? { text: t('elections.mark.voted'), kind: 'done' }
-					: { text: t('elections.mark.voting') }
-			);
-		if (table.phase === 'quest' && table.nominated.includes(seat))
-			marks.push(
-				table.played[seat]
-					? { text: t('elections.mark.played'), kind: 'done' }
-					: { text: t('elections.mark.playing') }
-			);
+		// The seats still to vote or play are the ringed ones, so only those done are marked.
+		if (table.phase === 'vote' && table.voted[seat])
+			marks.push({ text: t('elections.mark.voted'), kind: 'done' });
+		if (table.phase === 'quest' && table.played[seat])
+			marks.push({ text: t('elections.mark.played'), kind: 'done' });
 		return marks;
 	}
 </script>
@@ -100,7 +93,7 @@
 >
 	{#snippet centre(wide)}
 		{#if wide}
-			<div class="tracks"><ElectionTracks {rules} {table} /></div>
+			<div class="tracks" class:two={!!rules.policies}><ElectionTracks {rules} {table} /></div>
 		{:else}{@render counts()}{/if}
 	{/snippet}
 	{#snippet turn(wide)}
@@ -113,6 +106,10 @@
 	.tracks {
 		width: 100%;
 		max-width: 34rem;
+	}
+	/* Two rows of slots and their names, no taller than the seats over and under leave. */
+	.tracks.two {
+		max-width: clamp(14rem, calc((var(--centre-height) - 5.75rem) * 2), 34rem);
 	}
 	/* In a phone's ring: one under another, as small as the words. */
 	.counts {

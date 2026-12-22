@@ -55,7 +55,7 @@
 <style>
 	/* Small enough that a phone shows it whole, between the ring and the buttons. */
 	.hold {
-		--hold-size: 7.5rem;
+		--hold-size: 6rem;
 
 		display: grid;
 		justify-items: center;

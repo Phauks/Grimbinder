@@ -66,13 +66,15 @@ export interface ElectionRules {
 	/** The game's own words for its parts; `round` holds `{number}`. */
 	words: {
 		leader: string;
-		/** A nominated seat's mark: the partner, or a team member. */
+		/** A nominated seat: the partner, or a team member. */
 		partner: string;
+		/** The same as a mark on a seat, where room is short. */
+		partnerShort: string;
 		yes: string;
 		no: string;
 		round: string;
 		failTrack: string;
-		/** The fail track's name where room is short (the pane's count). */
+		/** The fail track's name where room is short (the count in a phone's ring). */
 		failShort: string;
 	};
 	election: {

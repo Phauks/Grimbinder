@@ -43,6 +43,7 @@
 	"words": {
 		"leader": "Leader",
 		"partner": "On the team",
+		"partnerShort": "Team",
 		"yes": "Approve",
 		"no": "Reject",
 		"round": "Quest {number}",
