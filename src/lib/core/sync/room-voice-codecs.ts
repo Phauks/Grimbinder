@@ -273,6 +273,30 @@ export function scaleVideoEncodingLayers<T extends { rid?: string; scaleResoluti
 	});
 }
 
+export interface VideoDimensionsState {
+	applied?: string;
+	pending?: string;
+	samples: number;
+}
+
+/** Requires stable consecutive dimensions before changing a live sender's simulcast profile. */
+export function observeVideoDimensions(
+	state: VideoDimensionsState,
+	width: number | undefined,
+	height: number | undefined,
+	requiredSamples = 2
+): { state: VideoDimensionsState; shouldApply: boolean } {
+	if (!width || !height) return { state, shouldApply: false };
+	const dimensions = `${width}x${height}`;
+	if (dimensions === state.applied)
+		return { state: { ...state, pending: undefined, samples: 0 }, shouldApply: false };
+	const next =
+		dimensions === state.pending
+			? { ...state, samples: state.samples + 1 }
+			: { ...state, pending: dimensions, samples: 1 };
+	return { state: next, shouldApply: next.samples >= requiredSamples };
+}
+
 /** Applies the current camera dimensions to a live sender without changing its other parameters. */
 export async function updateVideoSenderLayerScale<
 	E extends { rid?: string; scaleResolutionDownBy?: number },
