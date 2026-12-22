@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, testCharacters as characters } from '#lib/core/model/fixtures.test-support.ts';
 import { infoPicker } from './picker.ts';
-import { learnedRoles } from './learned-roles.ts';
+import { learnedRoleKey, learnedRoles } from './learned-roles.ts';
 
 function rolesOf(cast: string[], character: string, ...extra: ((seats: string[]) => Command)[]) {
 	const { game: g, seats } = castGame(cast, ...extra);
@@ -117,5 +117,16 @@ describe('learnedRoles', () => {
 		);
 		expect(roles.rows[0]).toMatchObject({ target: seats[3], reason: 'invalid', marked: true });
 		expect(roles.rows[1]).toMatchObject({ target: seats[1], characterIds: ['baron'] });
+	});
+
+	// Two rows with one key crashed the night step (tester report, 2026-12-20): a player who may
+	// register as two types has a row for each, with the same player and the same reason.
+	it('gives every row its own key when one player may register as two types', () => {
+		const cast = ['ravenkeeper', 'spy', 'imp', 'chef', 'monk'];
+		const { roles, seats } = rolesOf(cast, 'ravenkeeper');
+		const spy = roles.rows.filter((r) => r.target === seats[1] && r.reason === 'registers');
+		expect(spy).toHaveLength(2);
+		const keys = roles.rows.map((r) => learnedRoleKey({ seatId: seats[0] }, r));
+		expect(new Set(keys).size).toBe(keys.length);
 	});
 });

@@ -32,7 +32,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Character builder',
 		'Game designer',
 		'Info tokens',
-		'Room map',
+		'Rooms',
 		'Character Analyzer',
 		'Profile'
 	]) {
@@ -75,7 +75,7 @@ test('on a phone, the header menu opens a drawer with every destination', async 
 		'Character builder',
 		'Game designer',
 		'Info tokens',
-		'Room map',
+		'Rooms',
 		'Character Analyzer'
 	]);
 	await drawer.getByRole('link', { name: 'Search' }).tap();

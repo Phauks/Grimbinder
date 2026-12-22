@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '#lib/core/data/index.ts';
 import { MemoryGameStore, type EngineContext } from '#lib/core/engine/index.ts';
-import { endedGames, roomMaps, seatLayouts } from '#lib/features/board/device-notes.ts';
+import type { GameId } from '#lib/core/model/index.ts';
+import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { addBlocker, addSpot, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
 import { OpenGame } from './session.svelte.ts';
@@ -144,33 +145,73 @@ describe('OpenGame', () => {
 	});
 });
 
-describe('the room map a new game starts in', () => {
+describe('the room a new game starts in', () => {
 	function named(prefix: string): EngineContext {
 		let id = 0;
 		return { ...context(), newId: () => `${prefix}-${++id}` };
 	}
 	// Trevor, 2026-12-18: "you should be able to design a room so that certain seats always
-	// show up on a couch or chair": seat 2's spot, and a table.
+	// show up on a couch or chair": seat 2's spot, and a table. 2026-12-19: several rooms.
 	const map = addBlocker(addSpot(EMPTY_ROOM_MAP, { x: 50, y: 80 }, 2), 'box');
+	const pub = addBlocker(EMPTY_ROOM_MAP, 'round');
 
-	it('starts every new game in the room, each seat with a spot on it', async () => {
+	it('starts a new game in the room picked, each seat with a spot on it', async () => {
 		const store = new MemoryGameStore();
-		roomMaps.remember(map);
+		const living = rooms.add('Living room', map);
+		const back = rooms.add('Pub back room', pub);
 		try {
-			expect(roomMaps.read()).toEqual(map);
-
-			// No players kept: seat 2 still sits on its spot.
+			// The first room built is offered first.
+			expect(rooms.chosen()?.id).toBe(living.id);
 			const fresh = await OpenGame.create(data, script, 5, store, named('room-fresh'));
 			expect(seatLayouts.read(fresh.game.gameId).map).toEqual(map);
 
+			// Another room, by its id.
+			const other = await OpenGame.create(data, script, 5, store, named('room-other'), undefined, {
+				room: back.id
+			});
+			expect(seatLayouts.read(other.game.gameId).map).toEqual(pub);
+			expect(rooms.ofGame(other.game.gameId)?.id).toBe(back.id);
+
 			// Asked for none (the demo game): no room map.
 			const bare = await OpenGame.create(data, script, 5, store, named('room-bare'), undefined, {
-				map: false
+				room: false
 			});
 			expect(seatLayouts.read(bare.game.gameId).map).toEqual(EMPTY_ROOM_MAP);
+			expect(rooms.ofGame(bare.game.gameId)).toBeUndefined();
+
+			// None picked in New game: the next game starts with no room.
+			rooms.choose(null);
+			const none = await OpenGame.create(data, script, 5, store, named('room-none'));
+			expect(seatLayouts.read(none.game.gameId).map).toEqual(EMPTY_ROOM_MAP);
 		} finally {
-			roomMaps.remember(EMPTY_ROOM_MAP);
+			rooms.remove(living.id);
+			rooms.remove(back.id);
 		}
-		expect(roomMaps.read()).toBeUndefined();
+	});
+
+	it("keeps a map arranged in a game in that game's room, or a new room", () => {
+		const living = rooms.add('Living room', map);
+		try {
+			rooms.startIn('kept-1' as GameId, living.id);
+			rooms.keepFromGame('kept-1' as GameId, pub, 6, () => 'Room 2');
+			expect(rooms.get(living.id)?.map).toEqual(pub);
+
+			// A game with no room: nothing until its map has something, then a new room.
+			rooms.keepFromGame('kept-2' as GameId, EMPTY_ROOM_MAP, 6, () => 'Room 2');
+			expect(rooms.read().rooms).toHaveLength(1);
+			rooms.keepFromGame('kept-2' as GameId, map, 6, () => 'Room 2');
+			const made = rooms.ofGame('kept-2' as GameId);
+			expect(made?.name).toBe('Room 2');
+			expect(made?.map).toEqual(map);
+			expect(rooms.chosen()?.id).toBe(made?.id);
+
+			// Forgetting the game forgets which room it was in, not the room.
+			seatLayouts.forget('kept-2' as GameId);
+			expect(rooms.ofGame('kept-2' as GameId)).toBeUndefined();
+			expect(rooms.get(made!.id)).toBeDefined();
+			rooms.remove(made!.id);
+		} finally {
+			rooms.remove(living.id);
+		}
 	});
 });
