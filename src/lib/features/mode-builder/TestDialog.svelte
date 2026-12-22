@@ -39,6 +39,7 @@
 	const game = $derived(designer.baseGame?.id);
 	const scripts = $derived([
 		...(before === LIST ? [{ value: LIST, label: t('modes.tests.scriptList') }] : []),
+		...designer.scripts.map((s) => ({ value: s.id, label: s.name, group: designer.name })),
 		...BUNDLED_SCRIPTS.filter((s) => !game || s.game === game || s.key === before).map((s) => ({
 			value: s.key,
 			label: s.name,
