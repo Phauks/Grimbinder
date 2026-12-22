@@ -55,6 +55,11 @@ async function sit(
 			.getByRole('button', { name: 'Confirm' })
 			.tap();
 		await expect(phone.getByRole('alertdialog')).toHaveCount(0);
+		// Until the phone hears it sits here, tapping any other open seat asks to sit there.
+		await expect(seatOf(phone, seat)).toHaveAttribute(
+			'aria-label',
+			new RegExp(`^Seat ${seat}: ${name}`)
+		);
 	}
 	await expect(phone.getByTestId('call-controls')).toBeVisible();
 	return { phone, context };

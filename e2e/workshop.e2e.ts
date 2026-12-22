@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
+import { encodeSharedScript, sharedRefHash } from '../src/lib/features/scripts/share.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
@@ -1358,8 +1359,9 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await post(author.page, '/api/workshop/publish', rule);
 
 	await page.goto('/workshop/categories');
-	await page.getByRole('link', { name: /^Werewolf/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Werewolf', exact: true })).toBeVisible();
+	// No test publishes a rule for Mafia, so this server has none.
+	await page.getByRole('link', { name: /^Mafia/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
@@ -1773,4 +1775,62 @@ test('deleting an account hands an item over to its collaborator and takes the r
 		people: []
 	});
 	expect((await get(helper.page, `/api/workshop/items/${ids[1]}`)).status).toBe(404);
+});
+
+// A profile lists what someone published, one section per game (Trevor, 2026-12-22: "Scripts
+// could be for multiple games. Should be by game"; mockups-11 A).
+test('a profile lists items and scripts by game, and its owner publishes a script from it', async ({
+	browser
+}, testInfo) => {
+	const { page, username } = await signedIn(browser, 'lister');
+	const names = ['Dusk Rule', 'Village Rule', 'Village Script', 'Friday Script'].map((name) =>
+		runName(name, testInfo)
+	);
+	const [dusk, village, villageScript, friday] = names;
+	await post(page, '/api/workshop/publish', quietRule('dusk-rule', dusk, []));
+	await post(page, '/api/workshop/publish', {
+		...quietRule('village-rule', village, []),
+		game: 'werewolf'
+	});
+	for (const [name, meta] of [
+		[villageScript, { ruleset: 'werewolf' }],
+		[friday, {}]
+	] as const) {
+		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
+		const hash = sharedRefHash({ kind: 'inline', payload: await encodeSharedScript(json) });
+		expect((await post(page, '/api/friends/scripts/publish', { name, hash })).status).toBe(200);
+	}
+
+	// Anyone sees them, each under its game, with no way to publish.
+	const stranger = await (await browser.newContext(testInfo.project.use)).newPage();
+	await stranger.goto(`/u/${username}`);
+	const section = (on: Page, game: string) =>
+		on
+			.getByTestId('profile-items')
+			.locator('section')
+			.filter({ has: on.getByRole('heading', { name: game }) });
+	const clocktower = section(stranger, 'Blood on the Clocktower').getByRole('listitem');
+	await expect(clocktower).toHaveCount(2);
+	await expect(clocktower.first()).toContainText(dusk);
+	await expect(clocktower.last()).toContainText('Script, only on this profile');
+	const werewolf = section(stranger, 'Werewolf').getByRole('listitem');
+	await expect(werewolf).toHaveCount(2);
+	await expect(werewolf.first()).toContainText(village);
+	await expect(werewolf.last()).toContainText(villageScript);
+	await expect(stranger.getByRole('button', { name: /to the Workshop$/ })).toHaveCount(0);
+	await clocktower.first().getByRole('link').tap();
+	await expect(stranger).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+
+	// Its owner publishes one, which is then listed once, as a Workshop item.
+	await page.goto(`/u/${username}`);
+	await page.getByRole('button', { name: `Publish ${friday} to the Workshop` }).tap();
+	const publish = page.getByRole('dialog', { name: `Publish ${friday}` });
+	await publish.getByLabel("What's new").fill('First version.');
+	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
+	await expect(page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	await page.goto(`/u/${username}`);
+	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
+	await expect(mine).toHaveCount(2);
+	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
+	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
 });

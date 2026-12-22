@@ -686,7 +686,7 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 	// A stranger sees none of it until Bob opens his profile to everyone.
 	const stranger = await (await browser.newContext(test.info().project.use)).newPage();
 	await stranger.goto(`/u/${bob.username}`);
-	await expect(stranger.getByTestId('profile-page-scripts-none')).toBeVisible();
+	await expect(stranger.getByTestId('profile-items-none')).toBeVisible();
 	await expect(stranger.getByTestId('profile-look')).toHaveCount(0);
 	await bob.page.getByText('Show my profile to everyone', { exact: true }).tap();
 	await expect(async () => {
@@ -750,13 +750,13 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 	await bob.page.getByTestId('friend-list').getByRole('link', { name: ann.username }).tap();
 	await expect(bob.page).toHaveURL(new RegExp(`/u/${ann.username}$`));
 	await expect(bob.page.getByRole('heading', { name: ann.username, level: 1 })).toBeVisible();
-	await expect(bob.page.getByTestId('profile-page-scripts')).toContainText('Friend Night');
+	await expect(bob.page.getByTestId('profile-items')).toContainText('Friend Night');
 	await expect(bob.page.getByRole('button', { name: 'Add friend' })).toBeDisabled();
 
 	// Signed out, the same link opens it, with no Add friend.
 	const stranger = await (await browser.newContext(test.info().project.use)).newPage();
 	await stranger.goto(`/u/${ann.username.toUpperCase()}`);
-	const scripts = stranger.getByTestId('profile-page-scripts');
+	const scripts = stranger.getByTestId('profile-items');
 	await expect(scripts).toContainText('Friend Night');
 	await expect(stranger.getByRole('button', { name: 'Add friend' })).toHaveCount(0);
 	await scripts.getByRole('link', { name: 'Open' }).tap();
@@ -770,7 +770,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 		ann.page.getByRole('checkbox', { name: 'Let people find me by username', includeHidden: true })
 	).not.toBeChecked();
 	await stranger.goto(`/u/${ann.username}`);
-	await expect(stranger.getByTestId('profile-page-scripts')).toContainText('Friend Night');
+	await expect(stranger.getByTestId('profile-items')).toContainText('Friend Night');
 
 	// Ann takes it off her profile in Friend settings.
 	await ann.page
@@ -779,7 +779,7 @@ test('a script sent to a friend, and one shown on a profile anyone can open', as
 		.tap();
 	await expect(ann.page.getByTestId('profile-scripts-none')).toBeVisible();
 	await stranger.goto(`/u/${ann.username}`);
-	await expect(stranger.getByTestId('profile-page-scripts-none')).toBeVisible();
+	await expect(stranger.getByTestId('profile-items-none')).toBeVisible();
 	await stranger.goto(`/u/${unique('nobody')}`);
 	await expect(stranger.getByRole('status')).toHaveText('No one can be found with that username.');
 });

@@ -84,7 +84,9 @@ export const friends = {
 	'friends.scripts.notFriends': 'You are no longer friends.',
 	'friends.profile': 'Your profile',
 	'friends.profile.open': 'Open profile',
-	'friends.profile.scripts': 'Scripts',
+	/** A script on a profile that isn't in the Workshop. */
+	'friends.profile.onlyHere': 'Script, only on this profile',
+	'friends.profile.publish': 'Publish {name} to the Workshop',
 	'friends.profile.games': 'Games played: {games}',
 	'friends.profile.tooMany': 'Too many tries. Wait a minute and try again.'
 } as const;
