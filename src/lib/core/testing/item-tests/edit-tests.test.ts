@@ -10,19 +10,22 @@ import {
 	withTest,
 	type RawTest
 } from '#lib/core/item-tests/edit-tests.ts';
+import { ELECTION_FORMS, type ElectionFormId } from '#lib/core/item-tests/election-forms.ts';
+import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import {
 	entryForm,
 	formOf,
 	rawEntry,
-	type EntryFormId,
+	type BoardFormId,
 	type EntryValues,
 	type RawEntry
 } from '#lib/core/item-tests/entry-forms.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BOARD_TESTS, bundledContext } from './bundled.ts';
+import { BOARD_TESTS, bundledContext, ELECTION_TESTS, electionOf } from './bundled.ts';
 
 const FILES = Object.entries(BOARD_TESTS);
+const ELECTION_FILES = Object.entries(ELECTION_TESTS);
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -45,7 +48,7 @@ describe("a test's entries as forms", () => {
 		);
 	});
 
-	it.each<[EntryFormId, EntryValues, RawEntry]>([
+	it.each<[BoardFormId, EntryValues, RawEntry]>([
 		['dies', { seat: 1 }, { dies: 1 }],
 		['dies', { seat: 1, cause: 'execution' }, { dies: [1, 'execution'] }],
 		['becomes', { seat: 1, character: 'seer' }, { becomes: [1, 'seer'] }],
@@ -71,6 +74,63 @@ describe("a test's entries as forms", () => {
 		expect(entryForm(id).write(values)).toEqual(raw);
 		expect(formOf(raw)).toEqual({ id, values });
 	});
+});
+
+describe("an election game's entries as forms", () => {
+	it('reads every bundled step and check into a form that writes it back the same', () => {
+		expect(ELECTION_FILES.length).toBeGreaterThan(1);
+		for (const [path, file] of ELECTION_FILES) {
+			for (const test of rawTests(file)) {
+				for (const entry of test.steps as RawEntry[]) {
+					const form = formOf(entry, ELECTION_FORMS);
+					expect(form, `${path}: ${JSON.stringify(entry)}`).toBeDefined();
+					expect(entryForm(form!.id, ELECTION_FORMS).write(form!.values)).toEqual(entry);
+				}
+			}
+		}
+	});
+
+	it.each<[ElectionFormId, EntryValues, RawEntry]>([
+		['elect', { elected: [0, 1] }, { elect: [0, 1] }],
+		['power', {}, { power: true }],
+		['power', { target: 0 }, { power: 0 }],
+		['veto', {}, { veto: true }],
+		['vetoAnswer', { agree: false }, { vetoAnswer: false }],
+		['enacted', { counts: { fascist: 3 } }, { enacted: { fascist: 3 } }],
+		['deck', { top: ['liberal'] }, { deck: ['liberal'] }],
+		['wins', { team: 'good' }, { probe: 'election.table', matches: { winner: { team: 'good' } } }],
+		['goesOn', {}, { probe: 'election.table', not: true, matches: { phase: 'over' } }],
+		[
+			'onTrack',
+			{ card: 'liberal', count: 2 },
+			{ probe: 'election.table', at: 'enacted.liberal', is: 2 }
+		],
+		['failed', { count: 1 }, { probe: 'election.table', at: 'failed', is: 1 }],
+		['leads', { seat: 3 }, { probe: 'election.table', at: 'leader', is: '@3' }],
+		['leads', { seat: 'hitler' }, { probe: 'election.table', at: 'leader', is: '@hitler' }],
+		[
+			'deals',
+			{ players: 7, type: 'fascist', count: 2 },
+			{ probe: 'election.deal', players: 7, matches: { fascist: 2 } }
+		]
+	])('%s %o', (id, values, raw) => {
+		expect(entryForm(id, ELECTION_FORMS).write(values)).toEqual(raw);
+		expect(formOf(raw, ELECTION_FORMS)).toEqual({ id, values });
+	});
+
+	it.each(ELECTION_FILES)(
+		'names seats by place without changing what a test comes to: %s',
+		(path, raw) => {
+			const file = raw as Record<string, unknown>;
+			const outcomes = (tests: unknown[]) => {
+				const read = parseItemTests({ ...file, tests }, ELECTION_KIT);
+				expect(read.problems).toEqual([]);
+				return runElectionTests(electionOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+			};
+			const tests = rawTests(file);
+			expect(outcomes(tests.map((t) => byPlace(t, ELECTION_FORMS)))).toEqual(outcomes(tests));
+		}
+	);
 });
 
 describe('editing a tests file', () => {
@@ -132,7 +192,7 @@ describe('editing a tests file', () => {
 	it.each(FILES)('names seats by place without changing what a test comes to: %s', (_, raw) => {
 		const contextOf = (script: TestScript | undefined) => bundledContext(script);
 		const file = raw as Record<string, unknown>;
-		const placed = parseItemTests({ ...file, tests: rawTests(file).map(byPlace) });
+		const placed = parseItemTests({ ...file, tests: rawTests(file).map((t) => byPlace(t)) });
 		expect(placed.problems).toEqual([]);
 		const outcomes = runTestsFile(placed.file!, contextOf).map((r) => [r.name, r.outcome]);
 		const before = runTestsFile(parseItemTests(file).file!, contextOf);

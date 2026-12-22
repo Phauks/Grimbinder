@@ -37,15 +37,20 @@ function withField<K extends 'editing' | 'tests'>(d: ModeDraft, key: K, value: M
 	return next;
 }
 
+interface Parked {
+	parts: Record<string, unknown>;
+	tests?: unknown;
+}
+
 let draft = $state.raw<ModeDraft>(readParsed(KEY, parse));
 
 /**
- * The parts the file had before it changed how it is played, by how that was, so changing back
+ * The parts and tests the file had before it changed how it is played, by how that was, so changing back
  * finds them as they were. Kept for this visit, until another file is opened.
  */
 // Read only as the way of playing changes, so nothing needs to follow it.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
-const parked = new Map<string, Record<string, unknown>>();
+const parked = new Map<string, Parked>();
 
 function set(next: ModeDraft) {
 	draft = next;
@@ -71,8 +76,8 @@ export const modeDraft = {
 		set(withField(draft, 'tests', tests));
 	},
 	/** Puts parts aside under `key`; `parked` gives them back. */
-	park(key: string, parts: Record<string, unknown>) {
-		parked.set(key, parts);
+	park(key: string, aside: Parked) {
+		parked.set(key, aside);
 	},
 	parked: (key: string) => parked.get(key),
 	clear() {
