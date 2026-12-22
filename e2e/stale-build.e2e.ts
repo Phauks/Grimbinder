@@ -44,7 +44,9 @@ for (const [what, files] of [
 	['shared files', '**/_app/immutable/chunks/**'],
 	['styles', '**/_app/immutable/assets/*.css']
 ])
-	test(`a start whose ${what} have not arrived yet tries again by itself`, async ({ page }) => {
+	test(`a start whose ${what} have not arrived yet tries again by itself @data-check`, async ({
+		page
+	}) => {
 		test.setTimeout(60_000);
 		let loads = 0;
 		page.on('request', (request) => {
@@ -61,43 +63,49 @@ for (const [what, files] of [
 	});
 
 // A server of its own in front of the app's, as a routed page has no browser cache.
-test("a build file the browser kept as the app's page is asked for again", async ({
+test("a build file the browser kept as the app's page is asked for again @data-check", async ({
 	page,
 	baseURL
 }) => {
 	test.setTimeout(60_000);
-	const asked: number[] = [];
+	const get = (path: string) => fetch(new URL(path, baseURL));
+	const chunks = Object.keys((await (await get('/precache-chunks.json')).json()) as object);
+	const files = new Map(
+		await Promise.all(
+			['/', '/boot-failure.js', ...chunks].map(async (path) => {
+				const answer = await get(path);
+				const type = answer.headers.get('Content-Type') ?? 'text/plain';
+				return [path, { type, body: Buffer.from(await answer.arrayBuffer()) }] as const;
+			})
+		)
+	);
+	let asked = 0;
 	const server = createServer((request, response) => {
-		void (async () => {
-			const answer = await fetch(new URL(request.url!, baseURL));
-			const body = Buffer.from(await answer.arrayBuffer());
-			const type = answer.headers.get('Content-Type') ?? 'text/plain';
-			const build = request.url!.startsWith('/_app/immutable/');
-			const cache = build ? 'public, max-age=31536000, immutable' : 'no-cache';
-			if (/\/entry\/start\./.test(request.url!) && asked.push(Date.now()) === 1) {
-				// What the server answered until 2026-12-22, and the browser kept for a year.
-				const html = await (await fetch(new URL('/', baseURL))).text();
-				response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': cache });
-				response.end(html);
-				return;
-			}
-			response.writeHead(answer.status, { 'Content-Type': type, 'Cache-Control': cache });
-			response.end(body);
-		})().catch(() => response.destroy());
+		const path = request.url ?? '/';
+		// What the server answered until 2026-12-22, and the browser kept for a year.
+		const wrong = /\/entry\/start\./.test(path) && ++asked === 1;
+		const file = files.get(wrong ? '/' : path);
+		response.writeHead(file ? 200 : 404, {
+			'Content-Type': file?.type ?? 'text/plain',
+			'Cache-Control': path.startsWith('/_app/immutable/')
+				? 'public, max-age=31536000, immutable'
+				: 'no-cache'
+		});
+		response.end(file?.body);
 	});
 	await new Promise<void>((done) => server.listen(0, 'localhost', done));
 	try {
 		await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 40_000 });
 		// Asked for again once, by the start screen; the reload took the browser's new copy.
-		expect(asked).toHaveLength(2);
+		expect(asked).toBe(2);
 	} finally {
 		server.closeAllConnections();
 		server.close();
 	}
 });
 
-test('a build file the server does not have is a 404 that is not kept, and a route is the page', async ({
+test('a build file the server does not have is a 404 that is not kept, and a route is the page @data-check', async ({
 	request
 }) => {
 	const missing = await request.get('/_app/immutable/chunks/NotAFile.js');
