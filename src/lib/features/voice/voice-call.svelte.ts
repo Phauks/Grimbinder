@@ -227,6 +227,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
 	#encoderStatsPending = false;
 	#runtimeRejectedCodecs = new Set<VideoCodec>();
+	#runtimeCodecRecoveryAttempted = false;
+	#stableVp8Samples = 0;
 	#cpuLimitedSamples = 0;
 	#encoderProfileStage = 0;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
@@ -677,6 +679,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
 		this.#encoderStatsTimer = undefined;
 		this.#cpuLimitedSamples = 0;
+		this.#stableVp8Samples = 0;
 	}
 
 	#startEncoderMonitoring(pc: RTCPeerConnection): void {
@@ -694,6 +697,29 @@ export class VoiceCall extends CallChat implements KeptCall {
 					);
 					const state = updateEncoderOverloadState(this.#cpuLimitedSamples, health);
 					this.#cpuLimitedSamples = state.consecutiveCpuLimitedSamples;
+					const recovery = updateCodecRecoveryState(
+						this.#stableVp8Samples,
+						this.#roomVideoCodec === 'vp8' && health.streams > 0 && !health.cpuLimited &&
+							this.#runtimeRejectedCodecs.size > 0 && !this.#runtimeCodecRecoveryAttempted
+					);
+					this.#stableVp8Samples = recovery.stableSamples;
+					if (recovery.shouldAttempt) {
+						this.#runtimeCodecRecoveryAttempted = true;
+						try {
+							const codecs = await assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE);
+							if (pc !== this.#pc || this.#roomVideoCodec !== 'vp8') return;
+							const recovered = codecs.send.some((codec) => this.#runtimeRejectedCodecs.has(codec));
+						if (recovered) {
+							this.#runtimeRejectedCodecs.clear();
+							this.#localVideoCodecs = codecs;
+							this.#send({ type: 'voice-ready', codecs });
+						}
+						return;
+					} catch {
+						// A failed preflight is not a reason to disturb the working VP8 call.
+						return;
+					}
+					}
 					if (!state.shouldDowngrade) return;
 					this.#cpuLimitedSamples = 0;
 					const sender = this.#senders.video;
