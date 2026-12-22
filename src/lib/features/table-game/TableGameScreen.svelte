@@ -16,6 +16,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CallSetupButton from '#lib/features/voice/CallSetupButton.svelte';
 	import CameraViewMenu from '#lib/features/voice/CameraViewMenu.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
@@ -210,6 +211,7 @@
 				{#if call}
 					<span class="tools">
 						<CallControls {call} />
+						<CallSetupButton />
 						<CameraViewMenu />
 					</span>
 				{/if}
