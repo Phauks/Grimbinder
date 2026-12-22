@@ -18,7 +18,7 @@
  *   the grimoire (https://wiki.bloodontheclocktower.com/Hermit, second example).
  * - Fabled and Loric are rule characters and never go in the bag.
  */
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type { Character, CharacterId, CharacterType, Jinx } from '#lib/core/data/types.ts';
 import type { Bag, Game, Reminder, SeatId, TileId } from '#lib/core/model/types.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';

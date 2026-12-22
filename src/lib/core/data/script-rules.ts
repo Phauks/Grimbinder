@@ -13,7 +13,7 @@
  *   script has rules (Trevor, 2026-10-18) or homebrew characters (the wiki's Bootlegger). A `jinxesOnly` character (the Djinn) is left out: the
  *   app never mentions it, since jinxes show on their own (Trevor, 2026-10-17).
  */
-import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';

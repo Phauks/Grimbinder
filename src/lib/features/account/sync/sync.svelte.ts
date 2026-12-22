@@ -234,6 +234,20 @@ async function round(userId: string): Promise<boolean> {
 	return response.more || (batch.length > 0 && [...outbox.values()].some((e) => isOn(e.kind)));
 }
 
+let registering: Promise<unknown> | undefined;
+/**
+ * Every kind, registered before the first request: a kind missing from one would have its
+ * changes skipped for good, since the cursor moves on.
+ */
+function allKinds(): Promise<unknown> {
+	registering ??= import('../signed-in.ts').catch((e: unknown) => {
+		// Tried again at the next sync.
+		registering = undefined;
+		throw e;
+	});
+	return registering;
+}
+
 async function run(): Promise<void> {
 	const user = account.user;
 	if (!user) return;
@@ -241,6 +255,7 @@ async function run(): Promise<void> {
 	status = 'syncing';
 	lastError = undefined;
 	try {
+		await allKinds();
 		for (let i = 0; i < MAX_ROUNDS && (await round(user.id)); i++);
 		if (account.user?.id === user.id) {
 			status = 'idle';

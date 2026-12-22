@@ -1,6 +1,6 @@
 import type { InfoCard } from '#lib/core/data/parts/info-card.ts';
 import type { Character, CharacterId } from '#lib/core/data/index.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import type { CharacterLookup, Game } from '#lib/core/model/index.ts';
 import { charactersInPlay } from '#lib/core/model/selectors.ts';
 import { scriptCharacterIds } from '#lib/core/model/characters.ts';

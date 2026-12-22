@@ -1,5 +1,5 @@
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { BLUFFS_PER_SET } from '#lib/core/engine/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';

@@ -12,7 +12,7 @@
  * Tokens already in the grimoire are not suggested again. Placed suggestions are normal
  * reminders (`ApplySetupReminders`), so the Storyteller can move or remove any of them.
  */
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import type {
 	SeatFilter,
