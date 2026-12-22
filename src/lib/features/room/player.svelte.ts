@@ -3,7 +3,7 @@
  * public table and asks the Storyteller for a name and a seat. The phone's key is its own
  * secret, kept on the device, so it is the same member when it comes back.
  */
-import { acceptedRoomRules } from '#lib/features/join-rules/accepted.ts';
+import { acceptedRoomRules, forgetRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
@@ -171,6 +171,7 @@ export function leaveLastRoom(): void {
 /** Forgets the last room when it is `code` (it closed, or refused this phone). */
 export function forgetRoom(code: string): void {
 	forgetRecentRoom(code);
+	forgetRoomRules(code);
 	if (lastRoom() !== code) return;
 	writeStoredText(LAST_ROOM_KEY, undefined);
 	setTable(code, {});
@@ -230,7 +231,7 @@ export class RoomPlayer {
 	/** Stops telling the room about Back to town alerts and the app being on screen (plan U12). */
 	readonly #stopPush: () => void;
 	/** The Storyteller's sounds, when Play on includes players' phones (Trevor, 2026-10-30). */
-	readonly #sounds = new RoomSounds('phones');
+	readonly sounds = new RoomSounds('phones');
 
 	/** The room's socket, for online play's call to ride (features/voice). */
 	get voiceSocket(): Pick<RoomSocket, 'send' | 'listenForVoice'> {
@@ -264,7 +265,7 @@ export class RoomPlayer {
 					this.view = m;
 					// A pack not on the Workshop loads only once this player trusts it (Trevor, 2026-12-18).
 					characterArt.offer(this.code, mayLoad(this.code, m.art) ? m.art : undefined);
-					this.#sounds.follow(m.public);
+					this.sounds.follow(m.public);
 					// No name in this room yet: the Profile's name goes, once.
 					if (!m.me?.name && playerName.current && !this.#offeredName) {
 						this.#offeredName = true;
@@ -303,7 +304,7 @@ export class RoomPlayer {
 					toast(t('room.callTownHeard'));
 				} else if (m.type === 'town-sound') {
 					const command = parseTownSound(m);
-					if (command) this.#sounds.hear(command);
+					if (command) this.sounds.hear(command);
 				} else if (m.type === 'transfer-offer') {
 					this.transferOffers++;
 				} else if (m.type === 'message-delivered') {
@@ -443,6 +444,12 @@ export class RoomPlayer {
 		return voteId ? this.#socket.send({ type: 'vote', voteId, choice }) : false;
 	}
 
+	/** This player's own hand in the open vote on a nomination. */
+	raiseHand(up: boolean): boolean {
+		const voteId = this.view?.nominationVote?.voteId;
+		return voteId ? this.#socket.send({ type: 'raise-hand', voteId, up }) : false;
+	}
+
 	/** This phone's ballot in the script vote (plan R1); a new one replaces the last. */
 	scriptBallot(choices: string[]): boolean {
 		const voteId = this.view?.scriptVote?.voteId;
@@ -524,11 +531,11 @@ export class RoomPlayer {
 		characterArt.withdraw(this.code);
 		this.#stopPush();
 		this.#socket.stop();
-		this.#sounds.stop();
+		this.sounds.stop();
 	}
 }
 
 function withAccepted(code: string): { rules?: number } {
-	const at = acceptedRoomRules(code);
+	const at = acceptedRoomRules(code)?.rules.at;
 	return at === undefined ? {} : { rules: at };
 }

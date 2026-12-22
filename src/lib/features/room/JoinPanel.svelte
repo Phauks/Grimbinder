@@ -20,7 +20,7 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
-	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.ts';
+	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 	import { partyHref } from './party-route.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
@@ -282,10 +282,10 @@
 	let rulesGate = $state<{ code: string; name: string; rules: JoinRules; retry: boolean }>();
 	let acceptingRules = $state(false);
 
-	function acceptRules(at: number) {
+	function acceptRules(rules: JoinRules) {
 		const gate = rulesGate;
 		if (!gate) return;
-		acceptRoomRules(gate.code, at);
+		acceptRoomRules(gate.code, rules);
 		acceptingRules = false;
 		if (!gate.retry) return openRoom(gate.code);
 		if (player) dropRoom(player);
@@ -296,7 +296,7 @@
 		event.preventDefault();
 		if (!lookup || !canJoin) return;
 		const rules = found?.joinRules;
-		if (rules && acceptedRoomRules(lookup.code) !== rules.rules.at) {
+		if (rules && acceptedRoomRules(lookup.code)?.rules.at !== rules.rules.at) {
 			rulesGate = { code: lookup.code, ...rules, retry: false };
 			acceptingRules = true;
 			return;

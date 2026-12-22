@@ -70,6 +70,8 @@
 		 * camera can sit at its edge rather than hide a token.
 		 */
 		camera?: Snippet<[covers: boolean]>;
+		/** The caller shows the name itself, under the token (SeatRing), so none is drawn on it. */
+		nameBelow?: boolean;
 	}
 
 	let {
@@ -90,7 +92,8 @@
 		drop = false,
 		from = false,
 		growIn = true,
-		camera
+		camera,
+		nameBelow = false
 	}: Props = $props();
 
 	const framed = $derived(frame !== undefined && frame.drawing.length > 0);
@@ -144,7 +147,7 @@
 		{#if camera}{@render camera(!face)}{/if}
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
-		<PlayerNameMark {name} />
+		{#if !nameBelow}<PlayerNameMark {name} />{/if}
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}
 		{#if marks}{@render marks()}{/if}
 		{#if notInPlay}<span class="not-in-play" data-testid="not-in-play">{notInPlay}</span>{/if}

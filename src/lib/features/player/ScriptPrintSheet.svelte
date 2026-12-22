@@ -277,6 +277,8 @@
 		--on-surface: var(--print-ink);
 		--on-surface-muted: var(--print-muted);
 		--heading: var(--print-ink);
+		--accent: var(--print-accent);
+		--on-accent: var(--print-paper);
 		--border: var(--print-rule);
 		background: var(--print-paper);
 		color: var(--print-ink);

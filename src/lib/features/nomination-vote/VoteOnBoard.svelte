@@ -1,0 +1,186 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { SeatId } from '#lib/core/model/index.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import RimPill from '#lib/ui/seating/RimPill.svelte';
+	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import { clockHand, ringMiddle, type DialPress, type ShownVote } from './vote-clock.ts';
+	import VoteDial from './VoteDial.svelte';
+
+	/**
+	 * A vote on a nomination, over a board's seats (Trevor's pick, 2026-12-17: B, on the board):
+	 * a hand on every seat that has one up, solid once it is counted, the clock hand on the seat
+	 * the count has reached, and in the middle a clock face (VoteDial) with who is nominated, the
+	 * votes so far and this device's own `controls`. The same on players' phones, Public Town and the
+	 * Storyteller's board. It lies over the board and moves nothing; only its controls take taps.
+	 */
+	interface Props {
+		vote: ShownVote;
+		seats: readonly { seatId: SeatId; name: string; votes?: number }[];
+		/** Each seat's place, in the order of `seats`, in percent of the board. */
+		points: readonly (SeatPoint | undefined)[];
+		/** A token's width in px. */
+		size: number;
+		board: { width: number; height: number };
+		/** Marks who nominated whom on their seats: not on a board that has those marks already. */
+		pair?: boolean;
+		controls?: Snippet;
+		/** The Storyteller's: what a tap on the clock does, and Cancel on its edge. */
+		press?: DialPress;
+		onCancel?: () => void;
+		/** Where the middle is on the board, in px, for what keeps clear of it. */
+		box?: { x: number; y: number; w: number; h: number };
+	}
+
+	let {
+		vote,
+		seats,
+		points,
+		size,
+		board,
+		pair = false,
+		controls,
+		press,
+		onCancel,
+		// eslint-disable-next-line no-useless-assignment -- bindable: the grim's reminders keep clear of it
+		box = $bindable()
+	}: Props = $props();
+
+	const places = $derived(
+		new Map(seats.flatMap((s, i) => (points[i] ? [[s.seatId, points[i]] as const] : [])))
+	);
+	const centre = $derived(ringMiddle(places.values()));
+	const angles = $derived(
+		new Map(
+			[...places].map(([id, p]) => [
+				id,
+				(Math.atan2(
+					((p.y - centre.y) / 100) * board.height,
+					((p.x - centre.x) / 100) * board.width
+				) *
+					180) /
+					Math.PI
+			])
+		)
+	);
+	/** No clock hand when everyone is counted at once. */
+	const hand = $derived(
+		vote.counting === 'sequence' ? clockHand({ vote, places, board, size }) : undefined
+	);
+	const counted = $derived(new Set(vote.order.slice(0, vote.counted)));
+
+	/** The clock face, and what sits on its foot, in px. */
+	let dial = $state(0);
+	let foot = $state({ w: 0, h: 0 });
+	$effect(() => {
+		box = {
+			x: (centre.x / 100) * board.width,
+			y: (centre.y / 100) * board.height + foot.h / 2,
+			w: Math.max(dial, foot.w),
+			h: dial + foot.h
+		};
+	});
+	$effect(() => () => (box = undefined));
+</script>
+
+{#if hand}
+	<span
+		class="clock-hand"
+		data-testid="vote-clock-hand"
+		aria-hidden="true"
+		style:left="{centre.x}%"
+		style:top="{centre.y}%"
+		style:width="{hand.length}px"
+		style:rotate="{hand.angle}deg"
+	></span>
+{/if}
+{#each seats as seat, i (seat.seatId)}
+	{@const point = points[i]}
+	{@const up = vote.hands.includes(seat.seatId)}
+	{@const role = !pair
+		? undefined
+		: seat.seatId === vote.nominee
+			? 'nominated'
+			: seat.seatId === vote.nominator
+				? 'nominator'
+				: undefined}
+	{#if point && (up || role)}
+		<span
+			class="seat-marks"
+			style:left="{point.x}%"
+			style:top="{point.y}%"
+			style:--size="{size}px"
+			aria-hidden="true"
+		>
+			{#if role}<RimPill side="left" testid="vote-{role}"
+					><span class="slot" data-on><Icon name={role} /></span></RimPill
+				>{/if}
+			{#if up}<RimPill side="right" testid="vote-hand"
+					><span class="slot" data-on={counted.has(seat.seatId) || undefined}
+						><Icon name="vote" weight={counted.has(seat.seatId) ? 'fill' : undefined} /></span
+					></RimPill
+				>{/if}
+		</span>
+	{/if}
+{/each}
+<div
+	class="middle"
+	role="group"
+	aria-label={t('nomination-vote.title')}
+	data-testid="nomination-vote"
+	style:left="{centre.x}%"
+	style:top="{centre.y}%"
+	style:--board="{Math.min(board.width, board.height)}px"
+>
+	<VoteDial {vote} {seats} {angles} {controls} {press} {onCancel} bind:width={dial} bind:foot />
+</div>
+
+<style>
+	/* Over the board's floor and under its seats' marks; it turns about the ring's middle. */
+	.clock-hand {
+		position: absolute;
+		z-index: var(--z-above);
+		block-size: calc(0.3 * var(--u));
+		translate: 0 -50%;
+		transform-origin: 0 50%;
+		border-radius: var(--radius-full);
+		background: var(--accent);
+		box-shadow: 0 0 0 calc(0.06 * var(--u)) var(--surface);
+		pointer-events: none;
+		transition:
+			rotate var(--duration-slow) var(--ease-out),
+			width var(--duration-slow) var(--ease-out);
+	}
+	:global(:root[data-motion-off]) .clock-hand {
+		transition: none;
+	}
+	/* A token's own box, so the marks sit on its rim as the seat's other marks do. */
+	.seat-marks {
+		position: absolute;
+		z-index: var(--z-above-2);
+		inline-size: var(--size);
+		block-size: var(--size);
+		translate: -50% -50%;
+		pointer-events: none;
+	}
+	.slot {
+		display: grid;
+		place-items: center;
+		inline-size: var(--slot);
+		block-size: var(--slot);
+		border-radius: 50%;
+		color: var(--on-surface);
+		--icon-size: calc(var(--slot) * 0.75);
+	}
+	/* Counted, and the pair: the nomination marks' one neutral fill (SeatToken). */
+	.slot[data-on] {
+		background: var(--on-surface);
+		color: var(--surface);
+	}
+	.middle {
+		position: absolute;
+		z-index: var(--z-above-2);
+		translate: -50% -50%;
+	}
+</style>

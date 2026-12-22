@@ -4,10 +4,12 @@ import { expectInRoom } from './player-status.ts';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+	addPlayers,
 	chooseCollection,
 	chooseGame,
 	chooseRulesOnSetup,
 	chooseScript,
+	createGame,
 	modesAndRules,
 	openCustomSheet,
 	openModesAndRules,
@@ -1917,6 +1919,59 @@ test('New game groups its settings in cards, and the script is a line in a list 
 	const before = await list.boundingBox();
 	await chooseCollection(page, 'Crowd favourites');
 	expect((await list.boundingBox())?.height).toBe(before?.height);
+});
+
+test('every game gets the same New game cards, off where the game cannot use them yet', async ({
+	page
+}) => {
+	// Trevor, 2026-12-19: "these items on the new game screen should not disappear for each game.
+	// they should appear for all games".
+	await page.goto('/new');
+	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
+	const hostChoice = page.getByRole('combobox', { name: 'Host' });
+	for (const [game, how] of [
+		['Imposter (Beta)', 'The app runs Imposter on this device, passed round.'],
+		['Avalon (Beta)', 'The app runs Avalon. Players can join on their own devices.']
+	] as const) {
+		await chooseGame(page, game);
+		for (const name of ['Game', 'Host', 'Players', 'Visibility']) {
+			await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+		}
+		await expect(page.getByTestId('game-about')).toBeVisible();
+		await expect(hostChoice).toBeDisabled();
+		await expect(page.getByTestId('host-hint')).toHaveText(how);
+		// No game of it yet, so no players to keep; it has no board for a room.
+		await expect(keepSeats).toBeDisabled();
+		await expect(page.getByRole('combobox', { name: 'Room', exact: true })).toBeDisabled();
+		await expect(page.getByRole('checkbox', { name: 'Public', exact: true })).toBeDisabled();
+	}
+	// Back to a game with a board: its host is chosen again, and Public goes by it.
+	await chooseGame(page, 'Werewolf');
+	await expect(hostChoice).toBeEnabled();
+	await expect(page.getByRole('checkbox', { name: 'Public', exact: true })).toBeEnabled();
+});
+
+test('Keep seats offers a word game its last players, or none when it is off', async ({ page }) => {
+	await createGame(page, 'Imposter (Beta)', /\/imposter$/);
+	await addPlayers(page, ['Ann', 'Ben', 'Cat', 'Dan']);
+	await page.getByRole('button', { name: 'Start', exact: true }).tap();
+	await expect(page.getByTestId('word-game-card')).toBeVisible();
+
+	await page.goto('/new');
+	await chooseGame(page, 'Imposter (Beta)');
+	const keepSeats = page.getByRole('checkbox', { name: 'Keep seats' });
+	await expect(keepSeats).toBeChecked();
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	const players = page.getByTestId('word-game-player');
+	await expect(players).toHaveText([/Ann/, /Ben/, /Cat/, /Dan/]);
+
+	await page.goto('/new');
+	await chooseGame(page, 'Imposter (Beta)');
+	await page.getByText('Keep seats', { exact: true }).tap();
+	await expect(keepSeats).not.toBeChecked();
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await expect(page.getByTestId('word-game-add-player')).toBeVisible();
+	await expect(players).toHaveCount(0);
 });
 
 test('the Game card says what the chosen game is, as the Game mode card does for the mode', async ({
