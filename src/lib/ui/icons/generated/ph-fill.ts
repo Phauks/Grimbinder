@@ -252,6 +252,8 @@ import ph_text_aa_fill from '~icons/ph/text-aa-fill';
 import ph_text_align_left_fill from '~icons/ph/text-align-left-fill';
 import ph_text_t_fill from '~icons/ph/text-t-fill';
 import ph_textbox_fill from '~icons/ph/textbox-fill';
+import ph_thumbs_down_fill from '~icons/ph/thumbs-down-fill';
+import ph_thumbs_up_fill from '~icons/ph/thumbs-up-fill';
 import ph_timer_fill from '~icons/ph/timer-fill';
 import ph_tote_fill from '~icons/ph/tote-fill';
 import ph_translate_fill from '~icons/ph/translate-fill';
@@ -537,6 +539,8 @@ const icons: IconMap = {
 	'ph:text-align-left-fill': ph_text_align_left_fill,
 	'ph:text-t-fill': ph_text_t_fill,
 	'ph:textbox-fill': ph_textbox_fill,
+	'ph:thumbs-down-fill': ph_thumbs_down_fill,
+	'ph:thumbs-up-fill': ph_thumbs_up_fill,
 	'ph:timer-fill': ph_timer_fill,
 	'ph:tote-fill': ph_tote_fill,
 	'ph:translate-fill': ph_translate_fill,

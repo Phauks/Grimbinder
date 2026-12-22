@@ -38,9 +38,12 @@
 	a {
 		position: relative;
 		display: block;
-		min-width: 0;
 		min-height: 0;
 		color: inherit;
+	}
+	/* Only a long name is cut short: "Search" keeps its room, and what the page is gives way. */
+	a:not(:only-of-type) {
+		min-width: 0;
 	}
 	a::after {
 		content: '';
@@ -56,10 +59,14 @@
 		white-space: nowrap;
 	}
 	.here {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
+		flex: 1;
 		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.here :global(svg) {
+		margin-right: 0.35em;
+		vertical-align: middle;
 	}
 </style>

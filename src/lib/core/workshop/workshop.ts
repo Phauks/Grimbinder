@@ -15,6 +15,9 @@ import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { plainText } from './plain-text.ts';
+import type { WorkshopIssues } from './workshop-issues.ts';
+import type { WorkshopReviews } from './workshop-reviews.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
@@ -190,6 +193,8 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** The signed-in account published it. */
 	mine: boolean;
+	reviews: WorkshopReviews;
+	issues: WorkshopIssues;
 	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
 	hidden: boolean;
 }
@@ -232,7 +237,8 @@ export function workshopItemHref(id: string): string {
 }
 
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
-export type WorkshopAction = 'download' | 'file' | 'connector' | 'favourite' | 'remove' | 'hide';
+export type WorkshopAction =
+	'download' | 'file' | 'connector' | 'favourite' | 'review' | 'remove-review' | 'remove' | 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
 const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
@@ -254,7 +260,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -263,20 +269,6 @@ export function parseItemPath(path: string): ItemTarget | undefined {
 	}
 	const action = match[4] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
-}
-
-/**
- * Characters that change how text reads without showing: direction overrides and isolates,
- * and zero-width ones. A name with them could pass for another item's or another author's
- * (security review W8, 2026-12-18), so item text never keeps them.
- */
-const HIDDEN_CHARACTERS = /[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
-
-/** Plain text of at most `max` characters, without hidden characters, trimmed; undefined when it isn't text. */
-function text(value: unknown, max: number): string | undefined {
-	if (typeof value !== 'string') return undefined;
-	const trimmed = value.replace(HIDDEN_CHARACTERS, '').trim();
-	return trimmed.length <= max ? trimmed : undefined;
 }
 
 function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
@@ -389,9 +381,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
 	const kind = WORKSHOP_KINDS.find((k) => k === body.kind);
-	const name = text(body.name, MAX_NAME);
-	const about = text(body.about, MAX_ABOUT);
-	const notes = text(body.notes, MAX_NOTES);
+	const name = plainText(body.name, MAX_NAME);
+	const about = plainText(body.about, MAX_ABOUT);
+	const notes = plainText(body.notes, MAX_NOTES);
 	if (!kind || !name || about === undefined || notes === undefined) return undefined;
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	if (typeof body.listed !== 'boolean') return undefined;

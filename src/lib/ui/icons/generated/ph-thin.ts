@@ -252,6 +252,8 @@ import ph_text_aa_thin from '~icons/ph/text-aa-thin';
 import ph_text_align_left_thin from '~icons/ph/text-align-left-thin';
 import ph_text_t_thin from '~icons/ph/text-t-thin';
 import ph_textbox_thin from '~icons/ph/textbox-thin';
+import ph_thumbs_down_thin from '~icons/ph/thumbs-down-thin';
+import ph_thumbs_up_thin from '~icons/ph/thumbs-up-thin';
 import ph_timer_thin from '~icons/ph/timer-thin';
 import ph_tote_thin from '~icons/ph/tote-thin';
 import ph_translate_thin from '~icons/ph/translate-thin';
@@ -537,6 +539,8 @@ const icons: IconMap = {
 	'ph:text-align-left-thin': ph_text_align_left_thin,
 	'ph:text-t-thin': ph_text_t_thin,
 	'ph:textbox-thin': ph_textbox_thin,
+	'ph:thumbs-down-thin': ph_thumbs_down_thin,
+	'ph:thumbs-up-thin': ph_thumbs_up_thin,
 	'ph:timer-thin': ph_timer_thin,
 	'ph:tote-thin': ph_tote_thin,
 	'ph:translate-thin': ph_translate_thin,

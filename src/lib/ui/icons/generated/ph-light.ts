@@ -252,6 +252,8 @@ import ph_text_aa_light from '~icons/ph/text-aa-light';
 import ph_text_align_left_light from '~icons/ph/text-align-left-light';
 import ph_text_t_light from '~icons/ph/text-t-light';
 import ph_textbox_light from '~icons/ph/textbox-light';
+import ph_thumbs_down_light from '~icons/ph/thumbs-down-light';
+import ph_thumbs_up_light from '~icons/ph/thumbs-up-light';
 import ph_timer_light from '~icons/ph/timer-light';
 import ph_tote_light from '~icons/ph/tote-light';
 import ph_translate_light from '~icons/ph/translate-light';
@@ -537,6 +539,8 @@ const icons: IconMap = {
 	'ph:text-align-left-light': ph_text_align_left_light,
 	'ph:text-t-light': ph_text_t_light,
 	'ph:textbox-light': ph_textbox_light,
+	'ph:thumbs-down-light': ph_thumbs_down_light,
+	'ph:thumbs-up-light': ph_thumbs_up_light,
 	'ph:timer-light': ph_timer_light,
 	'ph:tote-light': ph_tote_light,
 	'ph:translate-light': ph_translate_light,

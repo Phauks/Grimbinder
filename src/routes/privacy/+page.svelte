@@ -347,8 +347,10 @@
 				What you publish in the Workshop is public: the game, game mode, special rule, script or
 				character, its name, description, tags and notes, each version you publish, its download and
 				favourite counts, and your username as its author. Anyone can find it in Search and download
-				it. Your favourites are kept on your account and only their count is shown. Taking an item
-				down, or deleting your account, removes it and every version of it.
+				it. Your favourites are kept on your account and only their count is shown. A review, issue
+				or reply you write there is public too, with your username and its date. Taking an item
+				down, or deleting your account, removes it and every version of it; you can delete what you
+				wrote at any time, and deleting your account deletes all of it.
 			</li>
 			<li>
 				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the

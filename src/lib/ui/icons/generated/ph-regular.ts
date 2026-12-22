@@ -149,6 +149,8 @@ import ph_swap from '~icons/ph/swap';
 import ph_tag from '~icons/ph/tag';
 import ph_text_aa from '~icons/ph/text-aa';
 import ph_text_t from '~icons/ph/text-t';
+import ph_thumbs_down from '~icons/ph/thumbs-down';
+import ph_thumbs_up from '~icons/ph/thumbs-up';
 import ph_timer from '~icons/ph/timer';
 import ph_translate from '~icons/ph/translate';
 import ph_trash from '~icons/ph/trash';
@@ -315,6 +317,8 @@ const icons: IconMap = {
 	'ph:tag': ph_tag,
 	'ph:text-aa': ph_text_aa,
 	'ph:text-t': ph_text_t,
+	'ph:thumbs-down': ph_thumbs_down,
+	'ph:thumbs-up': ph_thumbs_up,
 	'ph:timer': ph_timer,
 	'ph:translate': ph_translate,
 	'ph:trash': ph_trash,

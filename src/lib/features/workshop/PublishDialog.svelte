@@ -21,6 +21,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import NeedsUsername from './NeedsUsername.svelte';
 	import { loadMine, publishedItem, publishItem } from './workshop-publish.svelte.ts';
 
 	/**
@@ -128,12 +129,10 @@
 		: t('workshop.publish.title', { name })}
 >
 	<div class="form">
-		{#if !signedIn || !named}
-			<p class="needs-account">
-				{signedIn ? t('workshop.publish.needsUsername') : t('workshop.publish.needsAccount')}
-				<a href={resolve('/account')}>{t('workshop.publish.toAccount')}</a>
-			</p>
-		{/if}
+		<NeedsUsername
+			signedOut={t('workshop.publish.needsAccount')}
+			unnamed={t('workshop.publish.needsUsername')}
+		/>
 		<TextField label={t('workshop.publish.name')} bind:value={title} maxlength={MAX_NAME} />
 		<TextField
 			label={t('workshop.publish.about')}
@@ -187,9 +186,6 @@
 	.form {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.needs-account {
-		margin: 0;
 	}
 	.tags {
 		border: 0;

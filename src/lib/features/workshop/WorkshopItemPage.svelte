@@ -8,11 +8,11 @@
 		type WorkshopItem,
 		type WorkshopPage
 	} from '#lib/core/workshop/workshop.ts';
+	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
-	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import { playScript } from '#lib/features/scripts/current-script.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -26,7 +26,13 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ItemFiles from './ItemFiles.svelte';
+	import AuthorLink from './AuthorLink.svelte';
+	import ItemFeedback from './ItemFeedback.svelte';
+	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
+	import ItemReviews from './ItemReviews.svelte';
+	import NewIssueDialog from './NewIssueDialog.svelte';
+	import ReviewDialog from './ReviewDialog.svelte';
 	import VersionList from './VersionList.svelte';
 	import PictureHosts from './PictureHosts.svelte';
 	import { KIND_PAGES } from './kinds/kind-pages.ts';
@@ -57,7 +63,7 @@
 	/** Why the page can't be shown; empty while it loads or once it has. */
 	let problem = $state('');
 	/** Overview, then what the item is made of and what changed (round 2, Trevor 2026-12-18). */
-	type ItemTab = 'overview' | 'files' | 'versions';
+	type ItemTab = 'overview' | 'files' | 'reviews' | 'issues' | 'versions';
 	let tab = $state<ItemTab>('overview');
 	let withNeeds = $state(true);
 	let busy = $state(false);
@@ -66,6 +72,11 @@
 	let takingDown = $state(false);
 	/** What a download would replace in the Library, until the person says it may. */
 	let replacing = $state<string | undefined>();
+	/** Writing a review, set to the Yes or No tapped to get there. */
+	let reviewing = $state(false);
+	let recommend = $state<boolean | undefined>();
+	/** A new issue is being written. */
+	let newIssue = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -126,6 +137,8 @@
 	const tabs = $derived<{ value: ItemTab; label: string; count?: number }[]>([
 		{ value: 'overview', label: t('workshop.overview') },
 		{ value: 'files', label: t('workshop.files') },
+		{ value: 'reviews', label: t('workshop.reviews'), count: page?.reviews.count },
+		{ value: 'issues', label: t('workshop.issues'), count: page?.issues.open },
 		{ value: 'versions', label: t('workshop.versions'), count: page?.versions.length }
 	]);
 	/** What it needs that isn't in the Library yet, as the newest versions go. */
@@ -204,6 +217,11 @@
 		}
 	}
 
+	function writeReview(answer?: boolean) {
+		recommend = answer;
+		reviewing = true;
+	}
+
 	const shareUrl = $derived(
 		typeof location === 'undefined' ? undefined : `${location.origin}${workshopItemHref(id)}`
 	);
@@ -212,7 +230,7 @@
 {#snippet facts(i: WorkshopItem)}
 	<dl class="facts">
 		<dt>{t('workshop.fact.author')}</dt>
-		<dd><a class="link" href={profileHref(i.author)}>{i.author}</a></dd>
+		<dd><AuthorLink name={i.author} /></dd>
 		{#if i.kind !== 'game'}
 			<dt>{t('workshop.fact.game')}</dt>
 			<!-- A laurel or background fits any game. -->
@@ -238,8 +256,6 @@
 		<dd>{date(i.published)}</dd>
 		<dt>{t('workshop.fact.downloads')}</dt>
 		<dd class="num" data-testid="workshop-downloads">{intl.number(i.downloads)}</dd>
-		<dt>{t('workshop.fact.favourites')}</dt>
-		<dd class="num" data-testid="workshop-favourites">{intl.number(i.favourites)}</dd>
 		<dt>{t('workshop.fact.tags')}</dt>
 		<dd>
 			{#if i.tags.length === 0}
@@ -258,6 +274,22 @@
 		{@const shown = page}
 		{#if which === 'files'}
 			<ItemFiles item={shown.item} versions={shown.versions} hidden={shown.hidden} />
+		{:else if which === 'reviews'}
+			<ItemReviews
+				item={shown.item}
+				reviews={shown.reviews}
+				mine={shown.mine}
+				onWrite={writeReview}
+				onChanged={(reviews) => (page = page && { ...page, reviews })}
+			/>
+		{:else if which === 'issues'}
+			<ItemIssues
+				item={shown.item}
+				issues={shown.issues}
+				mine={shown.mine}
+				onNew={() => (newIssue = true)}
+				onChanged={(issues) => (page = page && { ...page, issues })}
+			/>
 		{:else if which === 'versions'}
 			<VersionList versions={shown.versions} testid="workshop-versions" full />
 		{:else}
@@ -299,13 +331,6 @@
 	{/snippet}
 	{#snippet actions()}
 		<IconButton
-			icon="favourite"
-			label={page?.favourite ? t('workshop.unfavourite') : t('workshop.favourite')}
-			aria-pressed={page?.favourite ?? false}
-			disabled={!page}
-			onclick={toggleFavourite}
-		/>
-		<IconButton
 			icon="share"
 			label={t('workshop.share')}
 			disabled={!page}
@@ -313,7 +338,7 @@
 		/>
 		<!-- Reports go to the admins' inbox, with this page's path (Trevor, 2026-12-18). -->
 		<IconButton
-			icon="report"
+			icon="flag"
 			label={t('workshop.report')}
 			disabled={!page}
 			onclick={() =>
@@ -355,6 +380,14 @@
 				{/if}
 			</div>
 			{#if item}{@render facts(item)}{/if}
+			{#if page}
+				<ItemFeedback
+					{page}
+					onReview={() => writeReview()}
+					onFavourite={toggleFavourite}
+					onIssue={() => (newIssue = true)}
+				/>
+			{/if}
 			{#if page && (page.mine || account.admin)}
 				<div class="manage" data-testid="workshop-manage">
 					<DeleteButton
@@ -397,6 +430,34 @@
 	<VersionList versions={newer} testid="workshop-whats-new" />
 </ConfirmDialog>
 
+{#if page && reviewing}
+	{@const shown = page}
+	<ReviewDialog
+		bind:open={reviewing}
+		{id}
+		name={shown.item.name}
+		version={have ?? shown.item.version}
+		mine={shown.reviews.mine}
+		{recommend}
+		onPosted={(reviews) => {
+			page = { ...shown, reviews };
+			tab = 'reviews';
+		}}
+	/>
+{/if}
+
+{#if page && newIssue}
+	<NewIssueDialog
+		bind:open={newIssue}
+		item={page.item}
+		version={have ?? page.item.version}
+		onOpened={({ issue }) => {
+			page = page && { ...page, issues: withIssue(page.issues, issue.n, issue) };
+			tab = 'issues';
+		}}
+	/>
+{/if}
+
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />
 
 <ConfirmDialog
@@ -419,11 +480,6 @@
 </Dialog>
 
 <style>
-	.link {
-		color: var(--accent-text, var(--accent));
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-	}
 	.manage {
 		display: flex;
 		align-items: center;
@@ -450,6 +506,10 @@
 		grid-template-columns: auto 1fr;
 		gap: var(--space-2) var(--space-3);
 		margin: 0;
+	}
+	.facts dt,
+	.facts dd {
+		align-self: center;
 	}
 	.facts dt {
 		color: var(--on-surface-muted);

@@ -252,6 +252,8 @@ import ph_text_aa_bold from '~icons/ph/text-aa-bold';
 import ph_text_align_left_bold from '~icons/ph/text-align-left-bold';
 import ph_text_t_bold from '~icons/ph/text-t-bold';
 import ph_textbox_bold from '~icons/ph/textbox-bold';
+import ph_thumbs_down_bold from '~icons/ph/thumbs-down-bold';
+import ph_thumbs_up_bold from '~icons/ph/thumbs-up-bold';
 import ph_timer_bold from '~icons/ph/timer-bold';
 import ph_tote_bold from '~icons/ph/tote-bold';
 import ph_translate_bold from '~icons/ph/translate-bold';
@@ -537,6 +539,8 @@ const icons: IconMap = {
 	'ph:text-align-left-bold': ph_text_align_left_bold,
 	'ph:text-t-bold': ph_text_t_bold,
 	'ph:textbox-bold': ph_textbox_bold,
+	'ph:thumbs-down-bold': ph_thumbs_down_bold,
+	'ph:thumbs-up-bold': ph_thumbs_up_bold,
 	'ph:timer-bold': ph_timer_bold,
 	'ph:tote-bold': ph_tote_bold,
 	'ph:translate-bold': ph_translate_bold,
