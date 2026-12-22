@@ -107,7 +107,10 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 			? { ...file, game: hostBefore41(file.game, file.game.night) }
 			: file,
 	// 42 let a whole game be one of elections (`election`): files read unchanged.
-	41: (file) => file
+	41: (file) => file,
+	// 43 gave a game of elections a short word for the partner's mark, which it may leave out:
+	// files read unchanged.
+	42: (file) => file
 };
 
 /** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */

@@ -8,7 +8,7 @@
 	import type { SeatMark } from '#lib/ui/seating/SeatRing.svelte';
 	import ElectionHistory from './ElectionHistory.svelte';
 	import ElectionTracks from './ElectionTracks.svelte';
-	import { cardName, roundName, sideOfCard } from './election-words.ts';
+	import { cardName, partnerMark, roundName, sideOfCard } from './election-words.ts';
 
 	/**
 	 * An election game's screen, on the one game screen (TableGameScreen): the seats round the
@@ -38,10 +38,7 @@
 		if (seat === table.leader) marks.push({ text: rules.election.words.leader, kind: 'now' });
 		if (table.nominated.includes(seat))
 			marks.push({
-				text:
-					table.phase === 'vote'
-						? `${rules.election.words.partnerShort}?`
-						: rules.election.words.partnerShort,
+				text: table.phase === 'vote' ? `${partnerMark(rules)}?` : partnerMark(rules),
 				kind: 'now'
 			});
 		if (table.termLimited.includes(seat))

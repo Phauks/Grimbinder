@@ -95,7 +95,6 @@ function checkElection(game: ElectionParts, add: Add): void {
 		if (!roles.has(id)) add(at, `no type “${id}”`);
 	};
 	game.types.forEach((type, i) => {
-		if (type.alignment === undefined) add(`types[${i}].alignment`, 'missing');
 		type.sees?.forEach((id, n) => role(`types[${i}].sees[${n}]`, id));
 	});
 	if (!election.words.round.includes('{number}')) {

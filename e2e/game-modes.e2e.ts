@@ -1284,7 +1284,7 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	// Every part of the one format for game modes and special rules (2026-11-01), less the five
 	// that moved into the file's rules block (M61e).
-	await expect(sections.getByRole('button')).toHaveCount(23);
+	await expect(sections.getByRole('button')).toHaveCount(24);
 	await sections.getByRole('button', { name: 'Character pool', exact: true }).tap();
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))
@@ -1296,6 +1296,12 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
+	// A whole game of elections: every object of the file, and Avalon's to start from.
+	if (!(await sections.isVisible()))
+		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
+	await sections.getByRole('button', { name: 'A game of elections', exact: true }).tap();
+	await expect(guide.locator('section[data-part="game.election.quests"]')).toBeVisible();
+	await expect(guide.getByText('"id": "my-avalon"')).toBeVisible();
 	await noSidewaysScroll(page);
 	// The whole guide downloads as Markdown or plain text.
 	await guide.getByRole('button', { name: 'Download the guide' }).tap();

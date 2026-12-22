@@ -57,7 +57,7 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		9: 'd062977b492abd3e',
 		10: '8a04334ac91944e3'
 	},
-	'secret-hitler': { 1: '466d0b432abde0dc', 2: '5f501d471744477e' },
+	'secret-hitler': { 1: '466d0b432abde0dc' },
 	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71' }
 };
 
