@@ -229,6 +229,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#roomVideoCodec: VideoCodec | undefined = 'vp8';
 	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
 	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
+	#videoOrientationTimer: ReturnType<typeof setInterval> | undefined;
+	#videoOrientationPending: string | undefined;
+	#videoOrientationSamples = 0;
+	#videoOrientationApplied: string | undefined;
 	#encoderStatsPending = false;
 	#runtimeRejectedCodecs = new Set<VideoCodec>();
 	#runtimeCodecRecoveryAttempted = false;
@@ -739,13 +743,27 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	#stopEncoderMonitoring(): void {
 		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
+		if (this.#videoOrientationTimer !== undefined) clearInterval(this.#videoOrientationTimer);
 		this.#encoderStatsTimer = undefined;
+		this.#videoOrientationTimer = undefined;
+		this.#videoOrientationPending = undefined;
+		this.#videoOrientationSamples = 0;
+		this.#videoOrientationApplied = undefined;
 		this.#cpuLimitedSamples = 0;
 		this.#stableVp8Samples = 0;
 	}
 
 	#startEncoderMonitoring(pc: RTCPeerConnection): void {
 		if (this.#encoderStatsTimer !== undefined || !this.#senders.video) return;
+		const initialSettings = this.#senders.video.track?.getSettings();
+		if (initialSettings?.width && initialSettings.height)
+			this.#videoOrientationApplied = `${initialSettings.width}x${initialSettings.height}`;
+		// MediaStreamTrack has no dependable cross-browser orientation-change event. Poll its
+		// current settings: the Media Capture spec requires getSettings() to reflect rotated
+		// output dimensions on systems that automatically rotate camera frames.
+		this.#videoOrientationTimer = setInterval(() => {
+			void this.#refreshVideoOrientation(pc);
+		}, 1_000);
 		this.#encoderStatsTimer = setInterval(() => {
 			if (this.#encoderStatsPending) return;
 			this.#encoderStatsPending = true;
@@ -824,6 +842,45 @@ export class VoiceCall extends CallChat implements KeptCall {
 				this.#encoderStatsPending = false;
 			});
 		}, 5_000);
+	}
+
+	async #refreshVideoOrientation(pc: RTCPeerConnection): Promise<void> {
+		if (this.#encoderStatsPending || pc !== this.#pc || pc.connectionState !== 'connected') return;
+		const sender = this.#senders.video;
+		const track = sender?.track;
+		if (!sender || !track || track.readyState !== 'live') return;
+		const { width, height } = track.getSettings();
+		if (!width || !height) return;
+		const dimensions = `${width}x${height}`;
+		if (dimensions === this.#videoOrientationApplied) {
+			this.#videoOrientationPending = undefined;
+			this.#videoOrientationSamples = 0;
+			return;
+		}
+		if (dimensions === this.#videoOrientationPending) this.#videoOrientationSamples += 1;
+		else {
+			this.#videoOrientationPending = dimensions;
+			this.#videoOrientationSamples = 1;
+		}
+		// Require two consecutive readings to avoid reacting to a transient camera reconfigure.
+		if (this.#videoOrientationSamples < 2) return;
+		this.#encoderStatsPending = true;
+		try {
+			const parameters = sender.getParameters();
+			if (!parameters.encodings.length) return;
+			parameters.encodings = scaleVideoEncodingLayers(parameters.encodings, width, height, PICTURES);
+			await sender.setParameters(parameters);
+			if (pc === this.#pc && sender === this.#senders.video) {
+				this.#videoOrientationApplied = dimensions;
+				this.#videoOrientationPending = undefined;
+				this.#videoOrientationSamples = 0;
+			}
+		} catch {
+			// Keep the call alive if a browser cannot update simulcast parameters mid-call.
+			// A later poll retries; a failed orientation update never triggers codec fallback.
+		} finally {
+			this.#encoderStatsPending = false;
+		}
 	}
 
 	#connection(keep?: MediaStream): RTCPeerConnection {
