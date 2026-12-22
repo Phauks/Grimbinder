@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from './host.svelte.ts';
@@ -20,7 +19,6 @@
 		const { names, seats, pictures } = call;
 		const order = (id: string) => (seats[id] === undefined ? Infinity : Number(seats[id]));
 		return Object.entries(names)
-			.filter(([id]) => id !== STORYTELLER)
 			.sort(([a, one], [b, two]) => {
 				const [x, y] = [order(a), order(b)];
 				return x === y ? one.localeCompare(two) : x < y ? -1 : 1;

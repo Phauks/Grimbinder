@@ -174,6 +174,7 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	const calls = page.getByTestId('call-switch');
 	await calls.getByText('Voice', { exact: true }).tap();
 	await calls.getByText('Video', { exact: true }).tap();
+	await calls.getByText('Chat', { exact: true }).tap();
 	await expect(phones[1].getByTestId('call-own-face')).toBeVisible();
 	await page.getByText('Word grid', { exact: true }).tap();
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
@@ -204,6 +205,8 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 		await pane(phone, 'Chat');
 		await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
 	}
+	// A word game has no Town: the chat is the room's.
+	await expect(phones[1].getByTestId('chat-panel')).not.toContainText('Town');
 	await phones[1].getByTestId('chat-thread').getByRole('textbox').fill('Who starts?');
 	await phones[1].getByTestId('chat-thread').getByRole('textbox').press('Enter');
 	await expect(page.getByTestId('chat-line-text').filter({ hasText: 'Who starts?' })).toBeVisible();
