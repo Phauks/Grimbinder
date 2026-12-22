@@ -54,9 +54,9 @@
 		/**
 		 * Top tabs only: the tabs sit in one rounded track and the chosen one is a gold pill
 		 * that slides between them, as the gold section pills below them (Trevor, 2026-11-17,
-		 * picked "B Segmented track" for the Game pane).
+		 * picked "B Segmented track"; Join game's Private and Public).
 		 */
-		segmented?: boolean | 'minor';
+		segmented?: boolean;
 		/**
 		 * Bottom bar only: a button at the end of the bar, drawn as a tab is and filled while
 		 * on, that shows `aside` beside whichever tab is chosen (the player screen's Notes
@@ -172,12 +172,7 @@
 {/snippet}
 
 <Tabs.Root
-	class={[
-		bottom && 'bottom',
-		dense && 'dense',
-		segmented && !bottom && 'segmented',
-		segmented === 'minor' && !bottom && 'minor'
-	]}
+	class={[bottom && 'bottom', dense && 'dense', segmented && !bottom && 'segmented']}
 	value={selected}
 	onValueChange={(details) => (value = details.value as T)}
 	lazyMount={!steady}
@@ -390,23 +385,6 @@
 		height: var(--height);
 		border-radius: var(--radius-full);
 		background: var(--heading);
-	}
-	/* A view's rail under its subject's (Trevor, 2026-11-18: "a repetition of the nav, but in a
-	   slightly different color with slightly smaller font"; "the red pill, but it needs a rail"). */
-	/* Its smaller names need less room each, so five views fit across a phone. */
-	:global(.minor) > .bar > :global([data-part='list']) > :global([data-part='trigger']) {
-		font-size: 0.85em;
-		padding-inline: var(--space-1);
-	}
-	:global(.minor)
-		> .bar
-		> :global([data-part='list'])
-		> :global([data-part='trigger'][data-selected]) {
-		color: var(--heading);
-	}
-	:global(.minor) > .bar > :global([data-part='list']) > :global([data-part='indicator']) {
-		background: var(--surface-raised);
-		box-shadow: var(--button-ring);
 	}
 	/* All panels in one cell: the hidden ones keep their room but can't be seen or reached. */
 	.steady {

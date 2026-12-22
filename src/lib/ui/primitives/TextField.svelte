@@ -57,6 +57,8 @@
 		/** Enter in a single-line field; it blurs the field afterwards unless this returns false. */
 		oncommit?: () => boolean | void;
 		oninput?: (value: string) => void;
+		/** A paste into a single-line field, which strips line breaks from what it keeps. */
+		onpaste?: (event: ClipboardEvent) => void;
 		/** Keeps only what it returns as the field is typed in (numbers: digits only). */
 		filter?: (value: string) => string;
 		/** A single-line field's one extra icon button, just before its X (ClearableField `end`). */
@@ -90,6 +92,7 @@
 		hideLabel = false,
 		oncommit,
 		oninput,
+		onpaste,
 		filter,
 		end,
 		testid,
@@ -216,6 +219,7 @@
 				aria-invalid={invalid || undefined}
 				data-testid={testid}
 				{onkeydown}
+				{onpaste}
 				oninput={(e) => {
 					if (filter) {
 						const kept = filter(e.currentTarget.value);

@@ -50,6 +50,18 @@ describe('editing a sound pack', () => {
 		]);
 	});
 
+	it('keeps music on rows of its own', () => {
+		const next = withRecordings(pack, [file('Music_Night.mp3'), file('Music_Theme_2.mp3')]);
+		expect(ids(soundsFor(next, 'music-night'))).toEqual(['music-night']);
+		expect(ids(soundsFor(next, 'music-any'))).toEqual(['music-theme-2']);
+		const moved = withRecordings(next, [file('creak.wav')], 'music-day');
+		expect(soundsFor(moved, 'music-day')).toMatchObject([{ id: 'creak', music: 'day' }]);
+		expect(soundsFor(moved, 'other')).toEqual([]);
+		// A new take keeps its row.
+		const again = withRecordings(moved, [file('creak.wav', TAKE_2)]);
+		expect(soundsFor(again, 'music-day')).toMatchObject([{ id: 'creak', audio: TAKE_2 }]);
+	});
+
 	it('clears a row', () => {
 		expect(ids(withoutSounds(pack, 'playerDies').sounds)).toEqual(['creak']);
 	});

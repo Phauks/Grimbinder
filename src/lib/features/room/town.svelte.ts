@@ -66,6 +66,7 @@ export class RoomTown {
 			(m) => {
 				if (m.type === 'town-view') {
 					this.view = m;
+					this.#sounds?.offer(code, m.soundPacks ?? []);
 					this.#sounds?.follow(m.public);
 					// The game runs again, or a new one began: the finished grimoire goes.
 					if (!m.ended) this.revealed = undefined;
