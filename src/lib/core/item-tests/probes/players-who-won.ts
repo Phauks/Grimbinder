@@ -8,7 +8,7 @@ export const probe: Probe = {
 	args: { winner: { kind: 'text' } },
 	run: (input, { winner }) => {
 		const { game, characters } = gameOf(input);
-		const own = ownWinners(game, characters);
+		const own = ownWinners(game, characters, String(winner));
 		return game.seating.filter((id) => playerWon(game, characters, id, String(winner), own));
 	}
 };

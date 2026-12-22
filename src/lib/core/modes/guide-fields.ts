@@ -6,12 +6,13 @@ import type { GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import type { ModeSection, RuleOnlySection } from './types.ts';
 
 /**
- * The rolling revision of the format while it is developed (Trevor, 2026-10-18): it goes up
- * with every change to the format, however small. A file says which revision it was written
- * for in `revision`; from `KEPT_FROM_REVISION` on it is upgraded as it is read (kept-files.ts),
- * so raising this needs that file's step too.
+ * The format's revision. It goes up only when files already shared must be converted to keep
+ * their meaning (Trevor, 2026-12-22): a field moved, renamed or removed, or a default changed.
+ * Something new and optional leaves it alone. A file says which revision it was written for in
+ * `revision`; from `KEPT_FROM_REVISION` on it is upgraded as it is read, by the step that
+ * raising this adds (kept-files.ts).
  */
-export const GAME_MODE_REVISION = 46;
+export const GAME_MODE_REVISION = 47;
 
 /** The first revision whose files every later build reads (kept-files.ts, Trevor 2026-12-17). */
 export const KEPT_FROM_REVISION = 22;

@@ -51,7 +51,7 @@ function write(next: AnyGameFile[], { fromAccount = false } = {}) {
 }
 
 export const customGames = {
-	/** The games played on the board, which the Game designer edits. */
+	/** The games played on the board. */
 	get list(): readonly GameFile[] {
 		return list.filter((g): g is GameFile => !isElectionFile(g));
 	},

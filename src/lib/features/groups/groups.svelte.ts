@@ -6,15 +6,18 @@
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
+import { friends } from '#lib/features/friends/friends.svelte.ts';
 import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 import {
 	GROUP_APPROVE_API,
 	GROUP_CREATE_API,
 	GROUP_DECLINE_API,
+	GROUP_DELETE_API,
 	GROUP_JOIN_API,
 	GROUP_LEAVE_API,
 	GROUP_MEMBERS_API,
 	GROUP_NOTIFY_API,
+	GROUP_OWNER_API,
 	GROUP_REMOVE_API,
 	GROUP_ROOM_API,
 	GROUP_SET_RULES_API,
@@ -39,7 +42,10 @@ async function update<T extends GroupsResponse | GroupChangeResponse>(
 	const started = generation;
 	try {
 		const next = await load();
-		if (started === generation && 'groups' in next) data = next.groups;
+		if (started === generation && 'groups' in next) {
+			data = next.groups;
+			friends.count({ groupRequests: data.reduce((n, group) => n + (group.requests ?? 0), 0) });
+		}
 		return next;
 	} catch (e) {
 		if (!(e instanceof AccountApiError)) reportError(e, { area: 'friends', notify: false });
@@ -76,9 +82,17 @@ export const groups = {
 	async setRules(code: string, rules: JoinRulesText | null): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_SET_RULES_API, 'POST', { code, rules }));
 	},
-	/** Leaves the group, or cancels a request to join it; its owner's leaving deletes it. */
+	/** Leaves the group, or cancels a request to join it; an owner's goes to someone else. */
 	async leave(code: string): Promise<void> {
 		await update(() => call<GroupsResponse>(GROUP_LEAVE_API, 'POST', { code }));
+	},
+	/** Its owner deletes the group for everyone in it. */
+	async delete(code: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_DELETE_API, 'POST', { code }));
+	},
+	/** Its owner makes another member the owner, and stays in it. */
+	async handOver(code: string, id: string): Promise<void> {
+		await update(() => call<GroupsResponse>(GROUP_OWNER_API, 'POST', { code, id }));
 	},
 	/** This account's notifications of the group's new games, on or off. */
 	async notify(code: string, notify: boolean): Promise<void> {

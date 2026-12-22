@@ -37,7 +37,20 @@ function withField<K extends 'editing' | 'tests'>(d: ModeDraft, key: K, value: M
 	return next;
 }
 
+interface Parked {
+	parts: Record<string, unknown>;
+	tests?: unknown;
+}
+
 let draft = $state.raw<ModeDraft>(readParsed(KEY, parse));
+
+/**
+ * The parts and tests the file had before it changed how it is played, by how that was, so changing back
+ * finds them as they were. Kept for this visit, until another file is opened.
+ */
+// Read only as the way of playing changes, so nothing needs to follow it.
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const parked = new Map<string, Parked>();
 
 function set(next: ModeDraft) {
 	draft = next;
@@ -53,6 +66,7 @@ export const modeDraft = {
 		set({ ...draft, file });
 	},
 	replace(next: ModeDraft) {
+		parked.clear();
 		set(next);
 	},
 	setEditing(id: string | undefined) {
@@ -61,7 +75,13 @@ export const modeDraft = {
 	setTests(tests: unknown) {
 		set(withField(draft, 'tests', tests));
 	},
+	/** Puts parts aside under `key`; `parked` gives them back. */
+	park(key: string, aside: Parked) {
+		parked.set(key, aside);
+	},
+	parked: (key: string) => parked.get(key),
 	clear() {
+		parked.clear();
 		set({ file: emptyFile() });
 	}
 };
@@ -75,6 +95,7 @@ export function isEmptyDraft(d: ModeDraft): boolean {
 		!f.id &&
 		!f.name &&
 		(!isObject(f.setup) || Object.keys(f.setup).length === 0) &&
+		(!isObject(f.game) || Object.keys(f.game).length === 0) &&
 		(!Array.isArray(f.sources) || f.sources.length === 0)
 	);
 }

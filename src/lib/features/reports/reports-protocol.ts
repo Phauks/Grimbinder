@@ -22,6 +22,7 @@ export const REPORTS_API = '/api/reports';
  * The same kinds as `.github/ISSUE_TEMPLATE/`, and a Workshop item (Trevor, 2026-12-18:
  * "allow reporting on each workshop item"), which is for the admins, not GitHub. `removal` is
  * harmful or private content someone wants taken down (Trevor, 2026-12-22; the Terms page).
+ * `security` is a hole someone found, told to us before anyone else (the Security page).
  */
 export const REPORT_KINDS = [
 	'bug',
@@ -30,15 +31,17 @@ export const REPORT_KINDS = [
 	'data',
 	'question',
 	'workshop',
-	'removal'
+	'removal',
+	'security'
 ] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 /**
  * Kinds only the admins and the sender read, never the other signed-in accounts: a report of
- * harm names people and says what was done to them.
+ * harm names people and says what was done to them, and a security problem stays private until
+ * it is fixed.
  */
-export const PRIVATE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'workshop'];
+export const PRIVATE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'security', 'workshop'];
 
 /**
  * The usual work flow (Trevor, 2026-10-27: "look at what programmers usually use"): New

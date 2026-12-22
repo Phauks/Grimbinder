@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildParts, GAME_GUIDE_SECTIONS, partFields, topFields } from '#lib/core/modes/index.ts';
+import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
 import {
 	CHECK_FORMS,
 	entryForm,
 	probeFields,
-	STEP_FORMS,
-	type EntryFormId
+	STEP_FORMS
 } from '#lib/core/item-tests/entry-forms.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 
@@ -32,7 +32,7 @@ describe('Mode builder labels', () => {
 describe("a test's forms", () => {
 	it('names every form, question and answer in plain words', () => {
 		const missing = new Set<string>();
-		for (const id of Object.keys({ ...STEP_FORMS, ...CHECK_FORMS }) as EntryFormId[]) {
+		for (const id of Object.keys({ ...STEP_FORMS, ...CHECK_FORMS })) {
 			if (!(`modes.tests.form.${id}` in en)) missing.add(`form ${id}`);
 			// `votesNeeded` takes no arguments of its own, so its fields are every probe's.
 			const fields = id === 'probe' ? probeFields('day.votesNeeded') : entryForm(id).fields;
@@ -44,5 +44,16 @@ describe("a test's forms", () => {
 			}
 		}
 		expect([...missing]).toEqual([]);
+	});
+
+	it("names every one of a game of elections' too", () => {
+		const { steps, checks } = ELECTION_FORMS;
+		const missing: string[] = [];
+		for (const [id, form] of Object.entries({ ...steps, ...checks })) {
+			if (!(`election-designer.form.${id}` in en)) missing.push(`form ${id}`);
+			for (const f of form!.fields)
+				if (!(`modes.tests.field.${f.key}` in en)) missing.push(`field ${f.key}`);
+		}
+		expect(missing).toEqual([]);
 	});
 });

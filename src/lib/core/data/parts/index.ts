@@ -98,6 +98,7 @@ export { swapsForAbility } from './swaps-for-ability.ts';
 export { takesNeighbourAlignment } from './takes-neighbour-alignment.ts';
 export { tokenFlow } from './token-flow.ts';
 export { turnsPlayersInto } from './turns-players-into.ts';
+export { typeNightStep } from './type-night-step.ts';
 export { twoStorytellers } from './two-storytellers.ts';
 export { unlimitedReminders } from './unlimited-reminders.ts';
 export { voteWeight } from './vote-weight.ts';

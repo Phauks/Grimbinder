@@ -22,7 +22,8 @@ import {
 	type InviteRequest,
 	type InviteResponse,
 	type RequestResponse,
-	type SeatFriendResponse
+	type SeatFriendResponse,
+	type WaitingCounts
 } from './friends-protocol.ts';
 
 let data = $state.raw<FriendsResponse | undefined>(undefined);
@@ -67,9 +68,20 @@ export const friends = {
 	get error(): string {
 		return error;
 	},
-	/** Requests and invites waiting for this account's answer (plan F1, F4). */
+	/** Requests, invites and sent scripts waiting for this account's answer (plan F1, F4, F9). */
 	get waiting(): number {
-		return (data?.incoming.length ?? 0) + (data?.invites?.length ?? 0);
+		return (
+			(data?.incoming.length ?? 0) + (data?.invites?.length ?? 0) + (data?.counts?.scripts ?? 0)
+		);
+	},
+	/** Requests to join waiting in the groups this account owns (plan M119). */
+	get groupRequests(): number {
+		return data?.counts?.groupRequests ?? 0;
+	},
+	/** What a list loaded on its own page says is waiting, so the menu's counts follow it. */
+	count(counts: Partial<WaitingCounts>): void {
+		if (data)
+			data = { ...data, counts: { scripts: 0, groupRequests: 0, ...data.counts, ...counts } };
 	},
 	load(): Promise<void> {
 		if (account.status !== 'signed-in') return Promise.resolve();
@@ -95,6 +107,10 @@ export const friends = {
 	},
 	act(action: FriendAction, id: string): Promise<void> {
 		return update(() => call<FriendsResponse>(friendActionApi(action), 'POST', { id }));
+	},
+	/** Blocks the account with this username, from its profile. */
+	block(username: string): Promise<void> {
+		return update(() => call<FriendsResponse>(friendActionApi('block'), 'POST', { username }));
 	},
 	/**
 	 * Which friends are already in the room this account runs, or, with `id`, invites that

@@ -4,12 +4,19 @@
  * file. The common checks have a form of their own in plain words ("Ana is dead"); every other
  * question the engine answers is the `probe` form, and any engine command the `do` one, so a
  * form can always write what the file can hold. An entry reads back into the form that would
- * write exactly it.
+ * write exactly it. A game of elections has steps and checks of its own (`election-forms.ts`).
  */
 import { canonical } from '#lib/core/data/script-collections.ts';
 import { isObject } from '#lib/core/data/validate.ts';
-import { EXPECTATIONS, isCheck, type ArgSpec, type Check, type Step } from './format.ts';
-import { PROBES } from './probes/index.ts';
+import {
+	BOARD_KIT,
+	EXPECTATIONS,
+	isCheck,
+	type AnyKit,
+	type ArgSpec,
+	type Check,
+	type Step
+} from './format.ts';
 import type { StepId } from './steps.ts';
 
 /** What a form's field holds; each kind has one control in the Game designer. */
@@ -25,6 +32,10 @@ export type EntryFieldKind =
 	| 'team'
 	/** A game the app plays, or the one being written, by id. */
 	| 'game'
+	/** A card of a game of elections, a list of them in order, or how many of each. */
+	| 'card'
+	| 'cards'
+	| 'cardCounts'
 	| 'probe'
 	| 'json';
 
@@ -50,7 +61,11 @@ export interface EntryForm {
 	read(raw: RawEntry): EntryValues | undefined;
 }
 
-const field = (key: string, kind: EntryFieldKind, more: Partial<EntryField> = {}): EntryField => ({
+export const field = (
+	key: string,
+	kind: EntryFieldKind,
+	more: Partial<EntryField> = {}
+): EntryField => ({
 	key,
 	kind,
 	...more
@@ -60,7 +75,7 @@ const character = field('character', 'character');
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 /** A step whose value is one field. */
-function oneField(step: StepId, only: EntryField): EntryForm {
+export function oneField(step: string, only: EntryField): EntryForm {
 	return {
 		fields: [only],
 		cast: true,
@@ -84,7 +99,7 @@ function listFields(step: StepId, fields: readonly EntryField[]): EntryForm {
 	};
 }
 
-function flagStep(step: StepId): EntryForm {
+export function flagStep(step: string): EntryForm {
 	return { fields: [], cast: true, write: () => ({ [step]: true }), read: () => ({}) };
 }
 
@@ -126,6 +141,14 @@ function seatAt(raw: RawEntry, part: string): number | string | undefined {
 
 const YES_NO = ['yes', 'no'] as const;
 const yes = (value: boolean) => (value ? 'yes' : 'no');
+
+/** Any check of any kind of game: its question, then `probeFields`. */
+export const PROBE_FORM: EntryForm = {
+	fields: [field('probe', 'probe')],
+	cast: false,
+	write: writeProbe,
+	read: readProbe
+};
 
 /** The common checks' forms, then `probe`, which writes any check. */
 export const CHECK_FORMS = {
@@ -203,28 +226,32 @@ export const CHECK_FORMS = {
 		write: (v) => ({ probe: 'script.game', is: v.game }),
 		read: (raw) => ({ game: raw.is })
 	},
-	probe: {
-		fields: [field('probe', 'probe')],
-		cast: false,
-		write: writeProbe,
-		read: readProbe
-	}
+	probe: PROBE_FORM
 } satisfies Record<string, EntryForm>;
 
-export type CheckFormId = keyof typeof CHECK_FORMS;
-export type EntryFormId = StepId | CheckFormId;
+export type BoardFormId = StepId | keyof typeof CHECK_FORMS;
 
-export function entryForm(id: EntryFormId): EntryForm {
-	return id in STEP_FORMS ? STEP_FORMS[id as StepId] : CHECK_FORMS[id as CheckFormId];
+/** One kind of game's forms, the common ones first, and the kit its tests are read with. */
+export interface FormKit {
+	kit: AnyKit;
+	steps: Readonly<Record<string, EntryForm>>;
+	/** `probe` is the last, and writes any check. */
+	checks: Readonly<Record<string, EntryForm>>;
+}
+
+export const BOARD_FORMS: FormKit = { kit: BOARD_KIT, steps: STEP_FORMS, checks: CHECK_FORMS };
+
+export function entryForm(id: string, forms = BOARD_FORMS): EntryForm {
+	return (forms.steps[id] ?? forms.checks[id])!;
 }
 
 /** The keys of the `probe` form that are not one of its probe's arguments. */
 const ARG = 'arg.';
 
 /** The `probe` form's fields once a probe is chosen: its arguments, then what must be so. */
-export function probeFields(id: unknown): EntryField[] {
-	const first = CHECK_FORMS.probe.fields;
-	const probe = typeof id === 'string' ? PROBES[id] : undefined;
+export function probeFields(id: unknown, { kit } = BOARD_FORMS): EntryField[] {
+	const first = PROBE_FORM.fields;
+	const probe = typeof id === 'string' ? kit.probes[id] : undefined;
 	if (!probe) return [...first];
 	return [
 		...first,
@@ -278,17 +305,15 @@ function readProbe(raw: RawEntry): EntryValues | undefined {
 }
 
 /** The form an entry was written with, and its answers: its own plain one, or any check's. */
-export function formOf(raw: RawEntry): { id: EntryFormId; values: EntryValues } | undefined {
+export function formOf(
+	raw: RawEntry,
+	forms = BOARD_FORMS
+): { id: string; values: EntryValues } | undefined {
 	const step = Object.keys(raw)[0];
-	const ids: EntryFormId[] =
-		'probe' in raw
-			? (Object.keys(CHECK_FORMS) as CheckFormId[])
-			: step in STEP_FORMS
-				? [step as StepId]
-				: [];
+	const ids = 'probe' in raw ? Object.keys(forms.checks) : step in forms.steps ? [step] : [];
 	const written = canonical(raw);
 	for (const id of ids) {
-		const form = entryForm(id);
+		const form = entryForm(id, forms);
 		const values = form.read(raw);
 		if (values && canonical(form.write(values)) === written) return { id, values };
 	}
@@ -296,7 +321,7 @@ export function formOf(raw: RawEntry): { id: EntryFormId; values: EntryValues } 
 }
 
 /** A read step or check as the tests file writes it. */
-export function rawEntry(entry: Step | Check): RawEntry {
+export function rawEntry(entry: Step<string> | Check<string>): RawEntry {
 	if (!isCheck(entry)) return { [entry.step]: entry.value };
 	return {
 		probe: entry.probe,

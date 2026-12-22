@@ -35,6 +35,10 @@
 			10 wrong passwords for one address in an hour, that address has to wait or use a code.
 		</li>
 		<li>
+			Your username, and the ones you changed it from. An old username stays yours for 90 days, so
+			nobody else can take it and pass for you, and then it is forgotten. We keep at most five.
+		</li>
+		<li>
 			Your profile icon, if you choose one: only the id of an official character (such as "imp"),
 			never an image.
 		</li>

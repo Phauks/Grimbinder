@@ -65,5 +65,6 @@ export const workerTests: TestProjectConfiguration = {
 			}
 		})
 	],
-	test: { name: 'worker', include: ['worker/**/*.test.ts'] }
+	// A file's first test also waits for its Worker to start, which on a busy machine takes seconds.
+	test: { name: 'worker', include: ['worker/**/*.test.ts'], testTimeout: 15_000 }
 };

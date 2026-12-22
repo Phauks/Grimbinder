@@ -57,6 +57,11 @@ test('a game made here publishes with its tests, which follow the account and th
 	await author.goto('/account');
 	await signInWithCode(author, email);
 	await expect(author.getByTestId('account-email')).toHaveText(email);
+	// The device joins the account before the game is added: one added sooner is asked about, as
+	// something this device had before signing in.
+	await expect
+		.poll(() => author.evaluate(() => localStorage.getItem('grim-games:first-sign-in')))
+		.toBeTruthy();
 
 	// A whole game is a Library item too, added from its file and edited in the Game designer.
 	await author.goto('/library');

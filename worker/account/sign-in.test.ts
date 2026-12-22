@@ -318,7 +318,9 @@ describe('changing and deleting an account', () => {
 		const second = await signedIn('second@example.com');
 		expect((await second.put('/api/account/username', { username: 'rowan' })).status).toBe(409);
 		expect((await first.put('/api/account/username', { username: 'Hazel' })).status).toBe(200);
-		expect((await second.put('/api/account/username', { username: 'rowan' })).status).toBe(200);
+		// Kept for the first a while (old-names.test.ts), who may go back to it.
+		expect((await second.put('/api/account/username', { username: 'rowan' })).status).toBe(409);
+		expect((await first.put('/api/account/username', { username: 'Rowan' })).status).toBe(200);
 	});
 
 	it('leaves nothing behind when deleted, and frees its email and username', async () => {
