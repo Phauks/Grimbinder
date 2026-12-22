@@ -28,9 +28,9 @@ export const showcase = {
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
-	'showcase.roomMap': 'Room map',
+	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Where each seat always sits in your room, and tables or counters of any shape.',
+		'Each room you play in: where every seat always sits, and tables or counters of any shape.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',

@@ -44,6 +44,21 @@ export interface LearnedRoles {
 	anyOther?: ValidReason;
 }
 
+/**
+ * What tells one row from every other, for a keyed list. A player who may register as more than
+ * one type (the Spy as a Townsfolk or an Outsider, shown to the Grandmother) has a row for each,
+ * so the characters and who registers are part of it, not only the player and the reason.
+ */
+export const learnedRoleKey = (picker: Pick<InfoPicker, 'seatId'>, row: LearnedRole): string =>
+	JSON.stringify([
+		picker.seatId,
+		row.target,
+		row.characterIds,
+		row.registered ?? [],
+		row.reason,
+		row.marked ?? false
+	]);
+
 /** The seat carrying `label` of the picker's character, if any. */
 function markedSeat(game: Game, picker: InfoPicker, label: string | undefined): SeatId | undefined {
 	if (!label) return undefined;
