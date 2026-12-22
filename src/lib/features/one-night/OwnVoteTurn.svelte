@@ -19,10 +19,13 @@
 	}
 
 	let { picks, players, seat, vote, onvote }: Props = $props();
+	// Only what they are: the room sends a new table each time anyone votes, and a seat tapped on
+	// this phone stays tapped through it.
 	const count = $derived(players.length);
+	const own = $derived(seat);
 
 	$effect.pre(() => {
-		const others = Array.from({ length: count }, (_, s) => s).filter((s) => s !== seat);
+		const others = Array.from({ length: count }, (_, s) => s).filter((s) => s !== own);
 		return untrack(() => picks.offer(others, 1, vote === undefined ? [] : [vote]));
 	});
 </script>

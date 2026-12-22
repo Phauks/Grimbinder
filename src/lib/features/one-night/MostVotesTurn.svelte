@@ -21,11 +21,13 @@
 
 	let { picks, count, question, noOne = false, submitLabel, onvote }: Props = $props();
 	let none = $state(false);
+	// The clock starting or pausing changes the game, not this, so the seats tapped stay.
+	const players = $derived(count);
 
 	$effect.pre(() =>
 		picks.offer(
-			Array.from({ length: count }, (_, seat) => seat),
-			count
+			Array.from({ length: players }, (_, seat) => seat),
+			players
 		)
 	);
 	// A seat tapped says someone did.

@@ -114,6 +114,9 @@ test('the Robber takes the Werewolf, and the village kills them', async ({ page 
 	await expect(page.getByTestId('day-clock')).toHaveText('1:00');
 	await page.getByText('No one got two', { exact: true }).tap();
 	await page.getByTestId('table-seat-0').tap();
+	// Pausing the clock changes nothing already tapped.
+	await page.getByRole('button', { name: 'Pause' }).tap();
+	await expect(page.getByTestId('table-seat-0')).toHaveAttribute('aria-pressed', 'true');
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('died')).toHaveText('Died: Alex.');
 	await expect(page.getByTestId('sides')).toHaveText('The village wins.');
@@ -168,8 +171,13 @@ test('each player plays on their own device: the night at once, then everyone vo
 	await expect(phones[1].getByRole('button', { name: 'Pause' })).toHaveCount(0);
 	await vote(phones[0], 'one-night', 'Bea');
 	await expect(phones[2].getByTestId('votes-in')).toHaveText('1 of 3 have voted.');
+	// A seat tapped on one phone stays tapped while another player votes.
+	const cals = phones[2].getByTestId('table-seat-0');
+	await cals.tap();
 	await vote(phones[1], 'one-night', 'Alex');
-	await vote(phones[2], 'one-night', 'Alex');
+	await expect(phones[2].getByTestId('votes-in')).toHaveText('2 of 3 have voted.');
+	await expect(cals).toHaveAttribute('aria-pressed', 'true');
+	await phones[2].getByTestId('vote').tap();
 
 	for (const phone of phones) {
 		await expect(phone.getByTestId('one-night')).toHaveAttribute('data-phase', /done|hunter/);
