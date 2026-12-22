@@ -29,6 +29,9 @@
 			name: (id === STORYTELLER ? t('voice.call.storyteller') : name) as PlayerName
 		}))
 	);
+	// Read out only (aria-label): the badge beside it shows the name.
+	// eslint-disable-next-line grim/names-as-badges
+	const sliderName = (name: PlayerName) => t('voice.volume.of', { name });
 </script>
 
 <Collapsible
@@ -52,7 +55,7 @@
 					onclick={() => volumes.set(id, volume === 0 ? 1 : 0)}
 				/>
 				<SliderInput
-					label={t('voice.volume.of', { name })}
+					label={sliderName(name)}
 					value={volume}
 					min={0}
 					max={LOUDEST}
@@ -74,7 +77,7 @@
 	}
 	li {
 		display: grid;
-		grid-template-columns: 6.5rem auto 1fr;
+		grid-template-columns: 6.5rem auto minmax(0, 1fr);
 		align-items: center;
 		gap: var(--space-2);
 	}

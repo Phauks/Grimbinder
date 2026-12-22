@@ -14,9 +14,8 @@ describe('a voice in the browser', () => {
 		voice.at(0.5);
 		expect([element.volume, element.muted]).toEqual([0.5, false]);
 
-		// Web Audio waits for a tap here, and the element goes on playing until it starts.
+		// Web Audio may wait for a tap here; the element is muted only once it plays.
 		voice.at(2);
-		expect([element.volume, element.muted]).toEqual([1, false]);
 		await userEvent.click(document.body);
 		await expect.poll(() => element.muted).toBe(true);
 

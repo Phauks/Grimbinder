@@ -33,6 +33,7 @@
 </script>
 
 <div class="talk" data-testid="talk-choice">
+	<!-- eslint-disable-next-line grim/dropdown-choice -- two ways to talk, both named, as in the mockup Trevor picked from (2026-12-22) -->
 	<ChoiceGroup
 		label={t('voice.talk.mode')}
 		layout="joined"

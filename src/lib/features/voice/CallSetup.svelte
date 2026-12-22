@@ -44,7 +44,7 @@
 		bind:open={() => gameCall.setupOpen, (open) => (open ? (gameCall.setupOpen = true) : close())}
 		title={t('voice.setup.title')}
 	>
-		<div data-testid="call-setup">
+		<div class="setup" data-testid="call-setup">
 			<CallHealth keeper={call.keeper} callProblem={call.problem}>
 				{#snippet onOff(kind)}<CallControls {call} only={kind} />{/snippet}
 				{#snippet talk()}<TalkChoice talk={gameCall.talk} />{/snippet}
@@ -62,3 +62,10 @@
 		{/snippet}
 	</Dialog>
 {/if}
+
+<style>
+	.setup {
+		display: grid;
+		gap: var(--space-4);
+	}
+</style>

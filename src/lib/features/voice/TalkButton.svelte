@@ -53,8 +53,8 @@
 	.disc {
 		display: grid;
 		place-items: center;
-		inline-size: 2.1rem;
-		block-size: 2.1rem;
+		inline-size: 1.9rem;
+		block-size: 1.9rem;
 		border-radius: 50%;
 		background: var(--surface-raised);
 		box-shadow: var(--button-ring);
