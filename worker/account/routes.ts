@@ -55,9 +55,6 @@ import {
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
-import { BRAND } from '../../src/lib/core/brand.ts';
-import { base64 } from '../../src/lib/core/codes/base64.ts';
-import { EXPORT_FORMAT, EXPORT_VERSION } from '../../src/lib/features/account/import-file.ts';
 import {
 	changeEmailCode,
 	emailChangedNotice,
@@ -71,13 +68,9 @@ import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { workshop } from '../workshop.ts';
-import { readCappedBytes, readCappedText } from '../../src/lib/core/sync/request-body.ts';
-import {
-	FILES_PATH,
-	fileOfPath,
-	MAX_FILE_BYTES,
-	type FileRefusal
-} from '../../src/lib/features/account/account-files.ts';
+import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
+import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
+import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
 	hashPassword,
 	emailStub,
@@ -396,14 +389,6 @@ export function sameOriginJson(request: Request, url: URL): boolean {
 	return (request.headers.get('Content-Type') ?? '').startsWith('application/json');
 }
 
-/** An uploaded file comes from our own pages too, as a type other sites can't send unasked. */
-function sameOriginFile(request: Request, url: URL): boolean {
-	return (
-		request.headers.get('Origin') === url.origin &&
-		request.headers.get('Content-Type') === 'application/octet-stream'
-	);
-}
-
 export async function readBody(
 	request: Request,
 	maxLength = 1_100_000
@@ -684,76 +669,6 @@ export async function deleteAccount(env: Env, userId: string): Promise<void> {
 	}
 }
 
-/** What a refused upload answers. */
-const FILE_REFUSED: Record<FileRefusal, [status: number, error: string]> = {
-	'too-large': [413, 'This file is too large to save.'],
-	full: [507, 'Your account is full.'],
-	'wrong-hash': [400, 'Bad file.'],
-	unavailable: [503, 'Pictures and sounds cannot be saved on this site.']
-};
-
-/** `GET` and `PUT /api/account/files/<hash>`: the account's own pictures and sounds. */
-async function handleFile(
-	request: Request,
-	user: DurableObjectStub<AccountUser>,
-	hash: string
-): Promise<Response> {
-	if (request.method === 'GET') {
-		const bytes = await user.getFile(hash);
-		if (!bytes) return fail(404, 'Not found');
-		// Never as what it says it is: the app knows, and a browser must not open it as a page.
-		return new Response(bytes, {
-			headers: {
-				'Content-Type': 'application/octet-stream',
-				'Content-Disposition': 'attachment',
-				'X-Content-Type-Options': 'nosniff',
-				'Cache-Control': 'no-store'
-			}
-		});
-	}
-	if (request.method !== 'PUT') return fail(405, 'Method not allowed');
-	const bytes = await readCappedBytes(request, MAX_FILE_BYTES);
-	const refused = bytes ? await user.putFile(hash, bytes.buffer, Date.now()) : 'too-large';
-	return refused ? fail(...FILE_REFUSED[refused]) : json({ ok: true });
-}
-
-/**
- * "Download my data": the account as JSON, with each picture and sound as base64 under `files`,
- * read and sent one at a time, as all of them together may not fit in the Worker's memory.
- */
-async function exportAccount(user: DurableObjectStub<AccountUser>): Promise<Response> {
-	// Named and versioned, so Import can tell it apart and read older files (import-file.ts).
-	const data = JSON.stringify({
-		format: EXPORT_FORMAT,
-		version: EXPORT_VERSION,
-		...((await user.exportAll()) as object)
-	});
-	const hashes = await user.listFiles();
-	const encoder = new TextEncoder();
-	let sent = 0;
-	const body = new ReadableStream<Uint8Array>({
-		start: (out) => out.enqueue(encoder.encode(`${data.slice(0, -1)},"files":{`)),
-		async pull(out) {
-			const hash = hashes.shift();
-			if (hash === undefined) {
-				out.enqueue(encoder.encode('}}'));
-				out.close();
-				return;
-			}
-			const bytes = await user.getFile(hash);
-			const file = bytes ? `${sent++ ? ',' : ''}"${hash}":"${base64(new Uint8Array(bytes))}"` : '';
-			out.enqueue(encoder.encode(file));
-		}
-	});
-	return new Response(body, {
-		headers: {
-			'Content-Type': 'application/json',
-			'Cache-Control': 'no-store',
-			'Content-Disposition': `attachment; filename="${BRAND.fileSlug}-account.json"`
-		}
-	});
-}
-
 /** Handles `/api/auth/*` and `/api/account/*`. Undefined for any other path. */
 export async function handleAccount(
 	request: Request,
@@ -831,7 +746,9 @@ export async function handleAccount(
 	}
 	const keys = await handleKeys(request, user, path);
 	if (keys) return keys;
-	if (path === '/api/account/export' && method === 'GET') return exportAccount(user);
+	if (path === '/api/account/export' && method === 'GET') {
+		return exportAccount(user, (await user.exportAll()) as object);
+	}
 	if (path.startsWith(FILES_PATH)) {
 		return file ? handleFile(request, user, file) : fail(400, 'Bad file.');
 	}
