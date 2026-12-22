@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+import {
+	ADMIN_COPIES_LIST,
+	ADMIN_COPIES_TAKE,
+	type ServerCopy
+} from '../src/lib/features/account/admin-copies-protocol.ts';
+import { listedAdmin, signIn } from './admin.ts';
+import { theMenu } from './shell.ts';
+
+// The admins' Server page (the Dec 22 app review, points 6 and 8): the anonymous counts of games
+// and errors by version, and the copies of the server's data with a way to put back what is gone.
+
+test('an admin sees which errors people meet, and puts back an account that was deleted', async ({
+	page,
+	browser
+}, testInfo) => {
+	const unique = Date.now().toString(36);
+	const email = `${testInfo.project.name}-lost-${unique}@example.com`;
+	await signIn(page, email);
+	// An error counted from someone's phone, as the app sends it.
+	const line = 100_000 + (Date.now() % 900_000);
+	const counted = await page.request.post('/api/counts', {
+		headers: { Origin: new URL(page.url()).origin },
+		data: {
+			kind: 'error',
+			build: 'abcdef0',
+			error: { area: 'grimoire', name: 'TypeError', place: `src/lib/x.ts:${line}`, handled: false }
+		}
+	});
+	expect(counted.status()).toBe(204);
+
+	const context = await browser.newContext({ ...testInfo.project.use });
+	const admin = await context.newPage();
+	await admin.goto('/server');
+	await expect(admin.getByText('Only admin accounts see this page.')).toBeVisible();
+	await signIn(admin, listedAdmin(testInfo, 8));
+	await (await theMenu(admin)).getByRole('link', { name: 'Server' }).tap();
+	await expect(admin).toHaveURL(/\/server$/);
+	await expect(admin.getByTestId('count-versions').getByText('abcdef0')).toBeVisible();
+	const errors = admin.getByTestId('count-errors');
+	await expect(errors.getByRole('row').nth(1)).toBeVisible();
+
+	// A copy, then the account is deleted.
+	await admin.getByRole('tab', { name: 'Copies' }).tap();
+	const take = admin.getByRole('button', { name: 'Take a copy now' });
+	await expect(take).toBeEnabled({ timeout: 30_000 });
+	const taken = admin.waitForResponse((answer) => answer.url().endsWith(ADMIN_COPIES_TAKE));
+	await take.tap();
+	const { copy } = (await (await taken).json()) as { copy: ServerCopy };
+	await expect(admin.getByText('Copy taken')).toBeVisible({ timeout: 30_000 });
+	const origin = { Origin: new URL(page.url()).origin };
+	expect((await page.request.delete('/api/account', { headers: origin, data: {} })).ok()).toBe(
+		true
+	);
+
+	// The other project's run of this test takes copies of its own, made since the delete.
+	await admin.route(`**${ADMIN_COPIES_LIST}`, async (route) => {
+		const response = await route.fetch();
+		const { copies } = (await response.json()) as { copies: ServerCopy[] };
+		await route.fulfill({ response, json: { copies: copies.filter(({ id }) => id === copy.id) } });
+	});
+
+	// The page asks again what is missing: the account is, so it can be ticked and put back.
+	await admin.reload();
+	await admin.getByRole('tab', { name: 'Copies' }).tap();
+	const list = admin.getByTestId('server-copy');
+	const putBack = admin.getByRole('button', { name: 'Put back', exact: true });
+	await expect(take).toBeEnabled({ timeout: 30_000 });
+	await expect(putBack).toBeDisabled();
+	await list.getByRole('button', { name: /^Filter Name/ }).tap();
+	const filter = admin.getByRole('dialog', { name: 'Filter Name' });
+	await filter.getByLabel('Search Name', { exact: true }).fill(email);
+	await filter.getByRole('button', { name: 'Close' }).tap();
+	const row = list.getByRole('row').filter({ hasText: email });
+	await expect(row).toContainText('Missing');
+	await row.getByRole('checkbox', { name: `Select ${email}` }).tap();
+	await putBack.tap();
+	const confirm = admin.getByRole('alertdialog', { name: 'Put these back?' });
+	await expect(confirm.getByRole('listitem')).toHaveText([email]);
+	await confirm.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(row).toContainText('Still here', { timeout: 30_000 });
+
+	// Its owner signs in with a code again; nobody was signed in to it.
+	await page.reload();
+	await signIn(page, email);
+	await context.close();
+});

@@ -117,11 +117,9 @@ test('a reminder dropped on "+ New token" becomes a new ∞ token with its words
 	);
 });
 
-// https://wiki.bloodontheclocktower.com/Imp: the Imp kills, so its Dead reminder asks to mark
-// the player dead; a copy reads the same, so it asks too (M21; Trevor, 2026-11-02).
-test('a copy of a Dead reminder asks to mark the player dead, as the reminder does', async ({
-	page
-}) => {
+// https://wiki.bloodontheclocktower.com/Imp: the Imp kills, so its Dead reminder marks the
+// player dead; a copy reads the same, so it does too (M21; Trevor, 2026-11-02).
+test('a copy of a Dead reminder marks the player dead, as the reminder does', async ({ page }) => {
 	await startGame(page);
 	await page.getByRole('button', { name: /^Seat 2:/ }).tap();
 	const sheet = page.locator('[data-scope="drawer"][data-part="content"]');
@@ -139,8 +137,6 @@ test('a copy of a Dead reminder asks to mark the player dead, as the reminder do
 	const copy = bank.getByRole('button', { name: 'Generic reminder: Dead' });
 	await expect(copy).toHaveCount(1);
 	await tapToSeat(page, copy, 3);
-	const ask = page.getByRole('alertdialog', { name: /^Mark .*Seat 3 dead\?$/ });
-	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 3:"]')).toHaveAttribute(
 		'aria-label',
 		/dead/

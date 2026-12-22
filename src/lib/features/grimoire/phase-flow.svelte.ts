@@ -3,6 +3,7 @@
  * button (Set up, Start game, End night, Run night, Execution) and the questions each asks
  * first. PhaseDialogs draws those questions.
  */
+import { countGame } from '#lib/features/errors/counts.ts';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { CharacterId } from '#lib/core/data/index.ts';
@@ -289,6 +290,7 @@ export class PhaseFlow {
 	 * (`opensWithDay`, Trevor 2026-12-18: "not all games" open with a night).
 	 */
 	beginGame(): void {
+		countGame('game-started');
 		const { grimoire, game, nw, started, setDayOpen } = this.#context();
 		if (opensWithDay(game)) {
 			if (!grimoire.startFirstDay()) return;

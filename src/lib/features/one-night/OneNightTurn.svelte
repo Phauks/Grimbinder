@@ -1,10 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { OneNightAction, OneNightSeatView } from '#lib/core/one-night/one-night-party.ts';
+	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
-	import Chip from '#lib/ui/primitives/Chip.svelte';
-	import CentreCards from './CentreCards.svelte';
 	import { oneNightLines } from './learned-lines.ts';
 	import RoleCard from './RoleCard.svelte';
 	import { roleName } from './roles.ts';
@@ -12,13 +11,17 @@
 	/**
 	 * One player's turn in One Night's night, and a dead Hunter's choice: the same on one phone
 	 * passed round and on each player's own device (Trevor, 2026-12-18: "Design for multiple
-	 * options"). It shows only what `view`, their own seat, holds, and makes their moves.
+	 * options"). It shows only what `view`, their own seat, holds, and makes their moves; the
+	 * players and centre cards it asks for are tapped round the table (`seats`, `middle`).
 	 */
 	interface Props {
 		view: OneNightSeatView;
 		players: readonly string[];
 		/** The centre cards' places. */
 		centre: readonly number[];
+		/** The seats and the centre cards tapped for it. */
+		seats: SeatPicks;
+		middle: SeatPicks;
 		act: (action: OneNightAction) => void;
 		/** The words on the button that ends the turn. */
 		doneLabel: string;
@@ -26,22 +29,29 @@
 		passed?: boolean;
 	}
 
-	let { view, players, centre: centrePlaces, act, doneLabel, passed = false }: Props = $props();
+	let { view, players, centre, seats, middle, act, doneLabel, passed = false }: Props = $props();
 
 	const name = (seat: number) => players[seat] ?? '';
-	const options = (seats: readonly number[]) =>
-		seats.map((s) => ({ value: String(s), label: name(s) }));
 
-	// The player's picks, cleared whenever what they are choosing changes.
-	let seats = $state<number[]>([]);
-	let centre = $state<number[]>([]);
 	const step = $derived(
 		`${view.seat}:${view.learned ? 'learn' : 'night'}:${view.copied}:${!!view.look}:${!!view.shoot}`
 	);
+	/** What each step asks to be tapped; the picks start afresh with it. */
+	function offer(): (() => void)[] {
+		const { shoot, copy, move, look, learned, role } = view;
+		if (shoot) return [seats.offer(shoot)];
+		if (copy) return [seats.offer(copy)];
+		if (!learned && move)
+			return [(role === 'drunk' ? middle : seats).offer(move.places, move.count)];
+		if (learned && look) return [seats.offer(look.seats), middle.offer(centre, look.centre)];
+		return [];
+	}
 	$effect.pre(() => {
 		void step;
-		seats = [];
-		centre = [];
+		const takeBack = untrack(offer);
+		return () => {
+			for (const back of takeBack) back();
+		};
 	});
 
 	const lines = $derived(view.learned?.flatMap((l) => oneNightLines(players, view.role, l)) ?? []);
@@ -56,37 +66,23 @@
 	<p class="lead">
 		{passed ? t('one-night.hunter', { name: name(view.seat) }) : t('one-night.hunterYou')}
 	</p>
-	<ChoiceGroup
-		label={t('one-night.hunterTakes')}
-		hideLabel
-		value={seats.length ? String(seats[0]) : ''}
-		options={options(view.shoot)}
-		onChange={(v) => (seats = v ? [Number(v)] : [])}
-	/>
 	<div class="actions">
 		<Button
 			variant="accent"
-			disabled={!seats.length}
-			onclick={() => act({ type: 'shoot', seat: seats[0] })}
+			disabled={!seats.chosen.length}
+			onclick={() => act({ type: 'shoot', seat: seats.chosen[0] })}
 			data-testid="hunter-shot">{t('one-night.hunterTakes')}</Button
 		>
 	</div>
 {:else}
-	<RoleCard game="one-night" role={view.card} lead={t('one-night.yourCard')} />
+	<RoleCard game="one-night" role={view.card} />
 	{#if view.copy}
 		<p class="lead">{t('one-night.task.copy')}</p>
-		<ChoiceGroup
-			label={t('one-night.copy')}
-			hideLabel
-			value={seats.length ? String(seats[0]) : ''}
-			options={options(view.copy)}
-			onChange={(v) => (seats = v ? [Number(v)] : [])}
-		/>
 		<div class="actions">
 			<Button
 				variant="accent"
-				disabled={!seats.length}
-				onclick={() => act({ type: 'copy', seat: seats[0] })}
+				disabled={!seats.chosen.length}
+				onclick={() => act({ type: 'copy', seat: seats.chosen[0] })}
 				data-testid="copy">{t('one-night.copy')}</Button
 			>
 		</div>
@@ -99,28 +95,8 @@
 		{#if view.move}
 			{@const moving = view.move}
 			{@const role = view.role as 'robber' | 'troublemaker' | 'drunk'}
-			{@const picked = role === 'drunk' ? centre : seats}
+			{@const picked = role === 'drunk' ? middle.chosen : seats.chosen}
 			<p class="lead">{t(`one-night.task.${role}`)}</p>
-			{#if role === 'drunk'}
-				<CentreCards
-					places={moving.places}
-					chosen={centre}
-					most={1}
-					onChange={(c) => (centre = c)}
-				/>
-			{:else}
-				<div class="chips" role="group" aria-label={t('one-night.swap')}>
-					{#each moving.places as at (at)}
-						<Chip
-							pressed={seats.includes(at)}
-							onclick={() =>
-								(seats = seats.includes(at)
-									? seats.filter((s) => s !== at)
-									: [...seats, at].slice(-moving.count))}>{name(at)}</Chip
-						>
-					{/each}
-				</div>
-			{/if}
 			<div class="actions" class:two={moving.optional}>
 				{#if moving.optional}
 					<Button onclick={() => act({ type: 'move', places: [] })}>{t('one-night.noSwap')}</Button>
@@ -128,7 +104,7 @@
 				<Button
 					variant="accent"
 					disabled={picked.length !== moving.count}
-					onclick={() => act({ type: 'move', places: picked })}
+					onclick={() => act({ type: 'move', places: [...picked] })}
 					data-testid="swap">{t('one-night.swap')}</Button
 				>
 			</div>
@@ -156,35 +132,15 @@
 		<p class="lead">
 			{looking.seats.length ? t('one-night.look.seer') : t('one-night.look.wolf')}
 		</p>
-		{#if looking.seats.length}
-			<ChoiceGroup
-				label={t('one-night.look')}
-				hideLabel
-				value={seats.length ? String(seats[0]) : ''}
-				options={options(looking.seats)}
-				onChange={(v) => {
-					seats = v ? [Number(v)] : [];
-					centre = [];
-				}}
-			/>
-		{/if}
-		<CentreCards
-			places={centrePlaces}
-			chosen={centre}
-			most={looking.centre}
-			onChange={(c) => {
-				centre = c;
-				seats = [];
-			}}
-		/>
 		<div class="actions" class:two={!looking.seats.length}>
 			{#if !looking.seats.length}
 				<Button onclick={() => act({ type: 'look', places: [] })}>{t('one-night.dontLook')}</Button>
 			{/if}
 			<Button
 				variant="accent"
-				disabled={!(seats.length === 1 || centre.length === looking.centre)}
-				onclick={() => act({ type: 'look', places: seats.length ? seats : centre })}
+				disabled={!(seats.chosen.length === 1 || middle.chosen.length === looking.centre)}
+				onclick={() =>
+					act({ type: 'look', places: [...(seats.chosen.length ? seats.chosen : middle.chosen)] })}
 				data-testid="look">{t('one-night.look')}</Button
 			>
 		</div>
@@ -201,11 +157,6 @@
 {/if}
 
 <style>
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 	.learned {
 		display: grid;
 		gap: var(--space-2);
