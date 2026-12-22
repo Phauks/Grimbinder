@@ -139,7 +139,7 @@ export function reduceVideoEncodingProfile<T extends VideoEncodingProfileParamet
 	return encodings.map((encoding) => ({
 		...encoding,
 		...(encoding.maxBitrate !== undefined && {
-			maxBitrate: Math.max(1, Math.floor(encoding.maxBitrate * bitrateFactor))
+			maxBitrate: Math.max(0, Math.floor(encoding.maxBitrate * bitrateFactor))
 		}),
 		maxFramerate: Math.min(encoding.maxFramerate ?? 15, maxFramerate),
 		scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, minimumScale)
