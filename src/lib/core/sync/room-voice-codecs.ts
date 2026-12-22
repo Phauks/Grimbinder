@@ -34,6 +34,16 @@ export function supportedVideoCodecs(capabilities: readonly CodecCapability[] | 
 	return VIDEO_CODECS.filter((codec) => found.has(codec));
 }
 
+/** The codecs available in both the local encoder and decoder capability lists. */
+export function intersectVideoCodecCapabilities(
+	sender: readonly CodecCapability[] | null | undefined,
+	receiver: readonly CodecCapability[] | null | undefined
+): VideoCodec[] {
+	const canSend = new Set(supportedVideoCodecs(sender));
+	const canReceive = new Set(supportedVideoCodecs(receiver));
+	return VIDEO_CODECS.filter((codec) => canSend.has(codec) && canReceive.has(codec));
+}
+
 /**
  * Detects codecs exposed by both local sender and receiver APIs.
  * getCapabilities() is optimistic capability information, not a guarantee that a particular
@@ -44,9 +54,7 @@ export function detectVideoCodecCapabilities(): VideoCodec[] {
 	const sender = RTCRtpSender.getCapabilities?.('video')?.codecs;
 	const receiver = RTCRtpReceiver.getCapabilities?.('video')?.codecs;
 	if (!sender || !receiver) return [];
-	const canSend = new Set(supportedVideoCodecs(sender));
-	const canReceive = new Set(supportedVideoCodecs(receiver));
-	return VIDEO_CODECS.filter((codec) => canSend.has(codec) && canReceive.has(codec));
+	return intersectVideoCodecCapabilities(sender, receiver);
 }
 
 /**
