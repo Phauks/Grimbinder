@@ -7,6 +7,7 @@
  */
 import { untrack } from 'svelte';
 import { PARTY_COMMUNICATION, type PartyPlayerView } from '#lib/core/sync/room-party.ts';
+import { acceptedRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
 import { followGameCall, type GameCall } from '#lib/features/voice/game-call.svelte.ts';
 import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 import { roomHost } from './host.svelte.ts';
@@ -83,6 +84,11 @@ export function partyRoom<Table, Mine>(
 				...(hosting && host.voiceSocket && { switches: host.voiceSocket })
 			},
 		'player',
+		() => {
+			if (hosting) return host.listing.current?.rules && { rules: host.listing.current.rules };
+			const kept = code && acceptedRoomRules(code);
+			return kept ? { rules: kept.rules, acceptedAt: kept.acceptedAt } : undefined;
+		},
 		true
 	);
 	watchModeration(() => gameCall.call);

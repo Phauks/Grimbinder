@@ -3,35 +3,38 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import {
-		DEFAULT_SEAT_LAYOUT,
 		inRoom,
 		seatPoints,
 		seatTokenSize,
 		type SeatLayout
 	} from '#lib/ui/seating/seat-layout.ts';
 	import { addSpot, moveSpot, spotFor, spotSeat, type RoomMap } from '#lib/ui/seating/room-map.ts';
-	import { roomMaps } from '#lib/features/board/device-notes.ts';
 	import RoomMapLayer from '#lib/features/board/RoomMapLayer.svelte';
 	import { SeatArranging, type SeatTable } from '#lib/features/board/seat-arranging.svelte.ts';
 	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
+	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, type Room } from '#lib/ui/seating/rooms.ts';
 
 	/**
-	 * The room map outside a game (Trevor, 2026-12-18: "you should be able to create a game
-	 * space without going inside of a game", under Create): the room every new game starts in
-	 * (`roomMaps`), laid out on a board with numbered seats. Dragging a seat puts its spot
-	 * there, so seat N sits there in every game; spots and blockers are arranged as in a
-	 * game's Seating (`SeatArranging`, `RoomMapTools`). A spot for a seat past the number of
-	 * seats shown stays on the map, empty.
+	 * One room's page (Trevor, 2026-12-18: "you should be able to create a game space without
+	 * going inside of a game"; 2026-12-19: several rooms, each configured on its own): its name,
+	 * how many seats it is laid out for, and its map on a board with numbered seats. Dragging a
+	 * seat puts its spot there, so seat N sits there in every game started in this room; spots
+	 * and blockers are arranged as in a game's Seating (`SeatArranging`, `RoomMapTools`). A spot
+	 * for a seat past the number of seats shown stays on the map, empty. Every change is
+	 * `onchange`'s to keep.
 	 */
+	interface Props {
+		room: Room;
+		onchange: (room: Room) => void;
+	}
+	let { room, onchange }: Props = $props();
 
-	const MIN_SEATS = 5;
-	const MAX_SEATS = 20;
-	const saved = roomMaps.read();
 	const seatIds = (n: number) => Array.from({ length: n }, (_, i) => `seat-${i + 1}`);
-	const most = Math.max(0, ...(saved?.spots.map((s) => s.seat) ?? []));
-	let count = $state(Math.min(MAX_SEATS, Math.max(MIN_SEATS, most || 8)));
-	const seating = $derived(seatIds(count));
-	let layout = $state.raw<SeatLayout>(saved ? inRoom(saved) : DEFAULT_SEAT_LAYOUT);
+	const seating = $derived(seatIds(room.seats));
+	// The board's own copy: a drag changes it before the room is kept.
+	// svelte-ignore state_referenced_locally
+	let layout = $state.raw<SeatLayout>(inRoom(room.map));
 
 	let element = $state<HTMLElement>();
 	let width = $state(0);
@@ -50,7 +53,7 @@
 			arrange.room.picked = spotFor(map, seat)?.id;
 		}
 		layout = { ...next, placed: {}, gaps: {}, map };
-		roomMaps.remember(map);
+		onchange({ ...room, map });
 	}
 
 	// No game here: a seat dropped on another swaps their spots, as the order is only numbers.
@@ -89,7 +92,7 @@
 			<RoomMapLayer
 				map={shown.map}
 				{board}
-				seats={count}
+				seats={room.seats}
 				room={arrange.room}
 				target={arrange.spotTarget}
 				{size}
@@ -117,12 +120,17 @@
 		{/if}
 	</div>
 	<aside class="tools">
+		<TextField
+			label={t('room.rooms.name')}
+			value={room.name}
+			oninput={(name: string) => onchange({ ...room, name })}
+		/>
 		<NumberSelect
 			label={t('room.map.seats')}
-			value={count}
-			min={MIN_SEATS}
-			max={MAX_SEATS}
-			onchange={(n) => (count = n)}
+			value={room.seats}
+			min={MIN_ROOM_SEATS}
+			max={MAX_ROOM_SEATS}
+			onchange={(seats) => onchange({ ...room, seats })}
 		/>
 		<RoomMapTools room={arrange.room} />
 	</aside>

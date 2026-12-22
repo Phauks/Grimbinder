@@ -7,6 +7,7 @@ import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { readSpecialRuleFile, stampRevision } from '#lib/core/modes/kept-files.ts';
 import { SPECIAL_RULES, specialRuleById, type SpecialRule } from '#lib/core/modes/index.ts';
+import { itemTests } from './item-tests.svelte.ts';
 
 const KEY = 'grim-games:custom-rules:v1';
 
@@ -48,6 +49,7 @@ export const customRules = {
 	},
 	remove(id: string): void {
 		write(list.filter((r) => r.id !== id));
+		itemTests.set(id, undefined);
 	},
 	/** Shows the account's rules here (account sync); never sent back. */
 	show(next: SpecialRule[]): void {
