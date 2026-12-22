@@ -132,7 +132,13 @@ const ELECTION = about(
 			'The game’s own words for its rounds.',
 			obj({
 				leader: about('The player who nominates.', STR),
-				partner: about('A nominated player’s mark: the partner, or one of the team.', STR),
+				partner: about('A nominated player: the partner, or one of the team.', STR),
+				partnerShort: opt(
+					about(
+						'The same as a mark on a seat, where room is short. The partner’s name when left out.',
+						STR
+					)
+				),
 				yes: about('A vote for.', STR),
 				no: about('A vote against.', STR),
 				round: about('A round’s name, with {number} where its number goes.', STR),

@@ -34,6 +34,10 @@ describe('an election game file', () => {
 		expect(issues(avalon)).toEqual([]);
 	});
 
+	it('reads a file with no short word for the partner, as those written before there was one', () => {
+		expect(issues(changed(avalon, { 'election.words.partnerShort': undefined }))).toEqual([]);
+	});
+
 	it('is not a game for the board', () => {
 		const read = readGame(avalon);
 		expect(read.ok ? [] : read.issues).toContain('election: unknown part');
