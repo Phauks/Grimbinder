@@ -138,5 +138,5 @@ describe('editing a tests file', () => {
 			const before = runTestsFile(parseItemTests(file).file!, contextOf);
 			expect(outcomes, path).toEqual(before.map((r) => [r.name, r.outcome]));
 		}
-	});
+	}, 20_000); // Every bundled test twice: four seconds alone, slower beside the rest.
 });
