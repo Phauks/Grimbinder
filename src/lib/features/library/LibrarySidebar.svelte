@@ -94,6 +94,7 @@
 		{ value: 'character', label: t('library.kind.characters') },
 		{ value: 'collection', label: t('library.kind.collections') },
 		{ value: 'bundle', label: t('library.kind.bundles') },
+		{ value: 'game', label: t('library.kind.games') },
 		{ value: 'mode', label: t('library.kind.modes') },
 		{ value: 'rule', label: t('library.kind.rules') },
 		{ value: 'art', label: t('library.kind.art') },

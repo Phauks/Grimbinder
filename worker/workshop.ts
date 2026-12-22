@@ -39,7 +39,7 @@ import {
 	type WorkshopPerson,
 	type WorkshopRole
 } from '../src/lib/core/workshop/workshop-people.ts';
-import { remote, type DataBinding } from './shared-data.ts';
+import type { WorkshopApi } from './workshop-api.ts';
 import {
 	deleteFromIssue,
 	dropIssues,
@@ -52,6 +52,7 @@ import {
 	replyTo,
 	setIssueOpen
 } from './workshop-issues.ts';
+import { type ItemRow, newId, toItem } from './workshop-item.ts';
 import {
 	answerAt,
 	clearPlace,
@@ -71,10 +72,6 @@ import {
 } from './workshop-people.ts';
 import { deleteReview, REVIEW_TABLE, reviewsOf, writeReview } from './workshop-reviews.ts';
 
-export interface WorkshopEnv {
-	DATA?: DataBinding;
-}
-
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
 interface FilesEnv {
 	WORKSHOP_FILES: R2Bucket;
@@ -91,144 +88,8 @@ function fileKey(id: string, version: number): string {
  */
 const MAX_BYTES_PER_AUTHOR = 200 * 1024 * 1024;
 
-/** The one Workshop, in the shared data Worker; undefined where that Worker isn't bound. */
-export function workshop(env: WorkshopEnv): WorkshopApi | undefined {
-	return env.DATA ? remote<WorkshopApi>(env.DATA, 'workshop', 'all') : undefined;
-}
-
-/** What the app Worker calls; each call goes over the service binding as plain data. */
-export interface WorkshopApi {
-	list(): Promise<WorkshopItem[]>;
-	page(id: string, account?: string, admin?: boolean): Promise<WorkshopPage | undefined>;
-	download(id: string, version?: number): Promise<WorkshopDownload | undefined>;
-	file(id: string, version?: number): Promise<WorkshopDownload | undefined>;
-	publish(
-		author: string,
-		authorName: string,
-		item: WorkshopPublishRequest,
-		now: number
-	): Promise<WorkshopPublishResult>;
-	favourite(account: string, id: string, on: boolean): Promise<number | undefined>;
-	review(
-		account: string,
-		authorName: string,
-		id: string,
-		review: WorkshopReviewRequest,
-		now: number
-	): Promise<WorkshopReviews | 'gone' | 'yours'>;
-	removeReview(
-		account: string,
-		id: string,
-		review: string,
-		admin?: boolean
-	): Promise<WorkshopReviews | undefined>;
-	issue(id: string, n: number, account?: string): Promise<WorkshopIssueThread | undefined>;
-	openIssue(
-		account: string,
-		authorName: string,
-		id: string,
-		issue: WorkshopIssueRequest,
-		now: number
-	): Promise<number | undefined>;
-	reply(
-		account: string,
-		authorName: string,
-		id: string,
-		n: number,
-		text: string,
-		now: number
-	): Promise<boolean>;
-	setIssueOpen(
-		account: string,
-		id: string,
-		n: number,
-		open: boolean,
-		admin?: boolean
-	): Promise<boolean>;
-	removeFromIssue(
-		account: string,
-		id: string,
-		n: number,
-		reply?: string,
-		admin?: boolean
-	): Promise<boolean>;
-	remove(author: string, id: string, admin?: boolean): Promise<boolean>;
-	hide(id: string, hidden: boolean): Promise<boolean>;
-	mine(account: string, name: string | null): Promise<WorkshopMine>;
-	/** `invitee` is who an invitation names, looked up; undefined when there is nobody to ask. */
-	changePeople(
-		by: Named,
-		id: string,
-		change: PeopleChange,
-		invitee: Named | undefined,
-		now: number
-	): Promise<PeopleResult | 'gone'>;
-	team(account: string): Promise<WorkshopPerson[]>;
-	changeTeam(
-		by: Named,
-		change: PeopleChange,
-		invitee: Named | undefined,
-		now: number
-	): Promise<PeopleResult>;
-	answer(account: string, answer: InvitationAnswer): Promise<boolean>;
-	forget(account: string): Promise<void>;
-}
-
 /** The most items Search gets at once. */
 const LIST_LIMIT = 1000;
-
-interface ItemRow extends Record<string, SqlStorageValue> {
-	id: string;
-	kind: string;
-	name: string;
-	about: string;
-	game: string | null;
-	players: string | null;
-	tags: string;
-	author: string;
-	author_name: string;
-	version: number;
-	published: number;
-	updated: number;
-	downloads: number;
-	favourites: number;
-	listed: number;
-	needs: string;
-	/** `WorkshopFacets` as JSON, from the newest file. */
-	facets: string;
-	/** 1 when an admin hid it after a report. */
-	hidden: number;
-}
-
-function toItem(row: ItemRow): WorkshopItem {
-	return {
-		id: row.id,
-		kind: row.kind as WorkshopItem['kind'],
-		name: row.name,
-		about: row.about,
-		...(row.game === null ? {} : { game: row.game }),
-		...(row.players === null ? {} : { players: JSON.parse(row.players) }),
-		tags: JSON.parse(row.tags),
-		author: row.author_name,
-		version: row.version,
-		published: row.published,
-		updated: row.updated,
-		downloads: row.downloads,
-		favourites: row.favourites,
-		listed: row.listed === 1,
-		needs: JSON.parse(row.needs),
-		...JSON.parse(row.facets)
-	};
-}
-
-/**
- * A new item id: ten lower-case letters and digits, from 32 of them (no l, o, 0 or 1, which
- * read alike): the low five bits of each random byte pick one evenly.
- */
-function newId(): string {
-	const letters = 'abcdefghijkmnpqrstuvwxyz23456789';
-	return [...crypto.getRandomValues(new Uint8Array(10))].map((byte) => letters[byte & 31]).join('');
-}
 
 export class Workshop extends DurableObject implements WorkshopApi {
 	private readonly sql: SqlStorage;

@@ -69,7 +69,7 @@ import { isAdmin, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
 import { forgetFriends, type FriendsEnv } from '../friends/routes.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
-import { workshop } from '../workshop.ts';
+import { workshop } from '../workshop-api.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import {
 	hashPassword,
