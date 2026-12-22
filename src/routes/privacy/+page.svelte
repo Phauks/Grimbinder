@@ -277,8 +277,9 @@
 		<ul>
 			<li>
 				While online play is on, the room holds who is in which room, who the Storyteller is talking
-				with, the rooms' names and settings, and a list of who went where by day, which only the
-				Storyteller sees. Turning online play off deletes all of it, and so does closing the room.
+				with, whose hands are up to speak, the rooms' names and settings, and a list of who went
+				where by day, which only the Storyteller sees. Turning online play off deletes all of it,
+				and so does closing the room.
 			</li>
 			<li>
 				It also holds whom the Storyteller muted, whose camera they turned off and who they took out
