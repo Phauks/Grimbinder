@@ -11,7 +11,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
-	import { messages } from '#lib/features/messages/messages.svelte.ts';
+	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import {
 		PROFILE_ITEM,
@@ -112,8 +112,8 @@
 					count={friends.waiting}
 					testid="friend-requests-count"
 				/>{/if}
-			{#if item === MESSAGES_ITEM && messages.waiting > 0}<CountBadge
-					count={messages.waiting}
+			{#if item === MESSAGES_ITEM && messagesWaiting.count > 0}<CountBadge
+					count={messagesWaiting.count}
 					warn
 					testid="messages-count"
 				/>{/if}

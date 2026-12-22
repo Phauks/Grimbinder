@@ -225,3 +225,5 @@ account.onChange((user) => {
 	live.stop();
 	if (user) void messages.load();
 });
+// Often loaded once someone is already signed in (waiting.svelte.ts).
+if (account.user) void messages.load();
