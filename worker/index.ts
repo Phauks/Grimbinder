@@ -31,6 +31,7 @@ import {
 	type MirrorEnv,
 	type MirroredSource
 } from './mirror.ts';
+import { endOldData } from './time-limits.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -173,7 +174,8 @@ export default {
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */
-	async scheduled(_controller, env, ctx): Promise<void> {
+	async scheduled(controller, env, ctx): Promise<void> {
 		ctx.waitUntil(refreshAll(env, MIRRORED_SOURCES));
+		ctx.waitUntil(endOldData(env, controller.scheduledTime));
 	}
 } satisfies ExportedHandler<Env>;

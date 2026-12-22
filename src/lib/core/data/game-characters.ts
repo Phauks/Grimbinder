@@ -7,17 +7,18 @@
 import type { GameData } from './game-data.ts';
 import { BOTC } from './ruleset/botc.ts';
 import { rulesetById } from './ruleset/index.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
 import type { Ruleset } from './ruleset/types.ts';
 import { loadScript } from './script.ts';
 import { bundledScriptsOf } from './script-collections.ts';
 import type { Character, CharacterId } from './types.ts';
 
 /** The game a builder makes things for when none is chosen, or the chosen one is unknown. */
-export const DEFAULT_GAME = BOTC.id;
+export const DEFAULT_GAME = MAIN_GAME.id;
 
-/** The game with this id, or Blood on the Clocktower when the app doesn't play it. */
+/** The game with this id, or the main game when the app doesn't play it. */
 export function builderRuleset(game: string | undefined): Ruleset {
-	return (game && rulesetById(game)) || BOTC;
+	return (game && rulesetById(game)) || MAIN_GAME;
 }
 
 /** A game id the app plays, else `undefined` (a stored draft from another build, say). */
@@ -34,7 +35,7 @@ export function gameCharacterEntries(
 	game: string
 ): ReadonlyMap<CharacterId, Readonly<Record<string, unknown>>> {
 	const entries = new Map<CharacterId, Readonly<Record<string, unknown>>>();
-	if (game === DEFAULT_GAME) return entries;
+	if (game === BOTC.id) return entries;
 	for (const json of bundledScriptsOf(game)) {
 		for (const entry of json) {
 			if (typeof entry !== 'object' || entry === null) continue;
@@ -52,7 +53,7 @@ export function gameCharacterEntries(
  * them.
  */
 export function gameCharacters(game: string, data: GameData): Character[] {
-	if (game === DEFAULT_GAME) return [...data.characters];
+	if (game === BOTC.id) return [...data.characters];
 	const entries = [...gameCharacterEntries(game).values()];
 	if (!entries.length) return [];
 	const { script } = loadScript([{ id: '_meta', name: '', ruleset: game }, ...entries], data);

@@ -12,7 +12,7 @@ import {
 } from '../src/lib/core/sync/public-games.ts';
 import type { RoomPreview, RoomState, ScriptView } from '../src/lib/core/sync/room.ts';
 import { acceptsJoinRules, stampJoinRules } from '../src/lib/core/join-rules/join-rules.ts';
-import { userStub, type AccountEnv } from './account/objects.ts';
+import { isAdult, userStub, type AccountEnv } from './account/objects.ts';
 import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
 import { socketAccount } from './room-accounts.ts';
 import { closeSocket, send } from './room-sockets.ts';
@@ -29,12 +29,13 @@ interface ListingRoom {
 }
 
 /**
- * Turns away a phone new to a listed room that isn't signed in (`sign-in`), or that didn't
+ * Turns away a phone new to a listed room that isn't signed in (`sign-in`), whose account
+ * hasn't said it is 18 or over (`age`), or that didn't
  * accept the listing's rules as they are now (`rules`, core/join-rules: `accepted` is the time
  * of the rules it accepted); true when it did. Members already in the room keep coming back.
  */
 export async function refusesNewcomer(
-	ctx: DurableObjectState,
+	{ ctx, env }: ListingRoom,
 	ws: WebSocket,
 	room: RoomState,
 	memberId: string,
@@ -43,9 +44,15 @@ export async function refusesNewcomer(
 	if (room.members.some((m) => m.memberId === memberId)) return false;
 	const listing = await ctx.storage.get<PublicListing>(LISTING_KEY);
 	if (!listing) return false;
-	if (!socketAccount(ctx, ws)) {
+	const account = socketAccount(ctx, ws);
+	if (!account) {
 		send(ws, { type: 'refused', reason: 'sign-in' });
 		closeSocket(ws, 4401, 'Sign in');
+		return true;
+	}
+	if (!(await isAdult(env, account))) {
+		send(ws, { type: 'refused', reason: 'age' });
+		closeSocket(ws, 4403, 'Age');
 		return true;
 	}
 	if (acceptsJoinRules(listing.rules, accepted)) return false;
@@ -78,6 +85,9 @@ export async function listingMessage(
 	const current = (await ctx.storage.get<PublicListing>(LISTING_KEY)) ?? null;
 	if (!account) return send(ws, { type: 'listing', listing: current, refused: 'sign-in' });
 	const now = Date.now();
+	if (!(await isAdult(env, account))) {
+		return send(ws, { type: 'listing', listing: current, refused: 'age' });
+	}
 	const checked = parseListing(listing, now);
 	if (!checked) return send(ws, { type: 'listing', listing: current, refused: 'invalid' });
 	// The same rules keep their time, so nobody accepts them again; changed ones are stamped now.

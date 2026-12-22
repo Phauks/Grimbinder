@@ -5,12 +5,13 @@
 		packFromRecordings,
 		readSoundPack,
 		soundPackText,
+		type PackRecording,
 		type SoundPack,
 		type SoundPackProblem
 	} from '#lib/core/sound/sound-pack.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import AddPackDialog from '#lib/features/settings/AddPackDialog.svelte';
-	import { dataUrl } from '#lib/ui/screenshot.ts';
+	import { recordingOf } from './pack-recording.ts';
 	import { soundPacks } from './sound-packs.svelte.ts';
 
 	/**
@@ -25,15 +26,7 @@
 
 	let { open = $bindable(false) }: Props = $props();
 
-	type Recording = { fileName: string; audio: string };
-
-	async function recordingOf(file: File): Promise<Recording | undefined> {
-		if (!file.type.startsWith('audio/')) return undefined;
-		const audio = await dataUrl(file).catch(() => undefined);
-		return audio ? { fileName: file.name, audio } : undefined;
-	}
-
-	function makePack(id: string, name: string, recordings: Recording[]) {
+	function makePack(id: string, name: string, recordings: PackRecording[]) {
 		const pack = packFromRecordings(id, name, recordings);
 		const read = readSoundPack(pack, soundPackText(pack).length);
 		if (read.ok && soundPackText(pack).length > MAX_SOUND_PACK_CHARS)
