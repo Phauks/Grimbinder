@@ -14,7 +14,7 @@
 		type GameEnd,
 		type GameHold
 	} from '#lib/core/rules/game-end/game-end.ts';
-	import { type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { impairmentOfLabel } from '#lib/core/rules/abilities/ability.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
@@ -111,7 +111,7 @@
 		if (grimoire.linkedDeathAsk) return;
 		shown = ends;
 		winner = suggestedWinner(ends);
-		alsoWon = [];
+		alsoWon = ownWinners(game, characters);
 		open = true;
 	});
 

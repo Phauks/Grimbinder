@@ -56,7 +56,11 @@ const pending = new Map<GameId, Promise<string>>();
  */
 export function gameResult(source: RecapSource): Promise<string> {
 	const gameId = source.game.gameId;
-	const ending = JSON.stringify([source.winner ?? null, source.reason ?? null]);
+	const ending = JSON.stringify([
+		source.winner ?? null,
+		source.reason ?? null,
+		...(source.alsoWon ?? [])
+	]);
 	const known = readAll()[gameId];
 	if (known?.ending === ending) return Promise.resolve(known.id);
 	const running = pending.get(gameId);

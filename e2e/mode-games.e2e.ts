@@ -134,6 +134,8 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 		name: 'No Minions',
 		version: 1,
 		categories: ['Execution games', 'Homebrew games'],
+		about: 'Five players and no Minion.',
+		authors: [{ title: 'Ann', url: 'https://example.com/ann' }],
 		sources: [],
 		setup: {},
 		game: { ...botcParts, setup }
@@ -156,7 +158,13 @@ test('a game of one’s own is in the Game drop-down and plays its own counts', 
 	expect(await listed('Execution games')).toContain('Werewolf');
 	expect(await listed('Word games')).not.toContain('No Minions (Custom)');
 	await chooseGame(page, 'No Minions (Custom)');
-	await expect(panel(page).getByTestId('inspect-about')).toHaveText('Normal rules for No Minions');
+	// The Game card says what its file does; the mode's card is still the mode's.
+	const about = page.getByTestId('game-about');
+	await expect(about.getByTestId('inspect-about')).toHaveText('Five players and no Minion.');
+	await expect(about.getByTestId('inspect-authors')).toHaveText('Ann · example.com');
+	await expect(panel(page).getByTestId('mode-about').getByTestId('inspect-about')).toHaveText(
+		'Normal rules for No Minions'
+	);
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/game\/[\w-]+\/setup$/);
 	await pickNumber(page, 'Players', 5);
