@@ -14,8 +14,10 @@ import { AccountApiError, accountApi } from '../account-api.ts';
 import { MAX_DOC_BYTES, type DocKind, type ProfileDoc } from '../account-protocol.ts';
 import { account } from '../account.svelte.ts';
 import {
+	asSent,
 	collapse,
 	nextBatch,
+	onOwnEarlierSave,
 	onOwnSaves,
 	ownSave,
 	resolveConflict,
@@ -46,7 +48,10 @@ const key = (kind: DocKind, id: string) => `${kind}/${id}`;
 /** This account's documents as last received, and its waiting changes, by `key`. */
 let stored = new Map<string, ProfileDoc>();
 let outbox = new Map<string, OutboxEntry>();
-/** Each item's revisions that came from this device this visit, by `key`. */
+/**
+ * Each item's revisions that came from this device, by `key`. Kept with the item, since a page
+ * left just after a save is stored hasn't told the item's list or game its new revision.
+ */
 const own = new Map<string, OwnSaves>();
 /** Items the account refused this visit (too large, too many), by `key`: they stay here only. */
 const refused = new Set<string>();
@@ -99,8 +104,9 @@ function rebuild(): void {
 }
 
 function withoutUser(doc: store.StoredDoc): ProfileDoc {
-	const { userId, ...rest } = doc;
+	const { userId, own, ...rest } = doc;
 	void userId;
+	void own;
 	return rest;
 }
 
@@ -115,6 +121,7 @@ function load(userId: string): Promise<void> {
 		if (account.user?.id !== userId) return;
 		stored = new Map(docs.map((doc) => [key(doc.kind, doc.id), withoutUser(doc)]));
 		outbox = new Map(waiting.map((entry) => [key(entry.kind, entry.id), entry]));
+		for (const doc of docs) if (doc.own) own.set(key(doc.kind, doc.id), doc.own);
 		loadedFor = userId;
 		rebuild();
 		pulled = store.pullFrom(cursor, [...kinds.keys()].filter(isOn)) > 0;
@@ -178,8 +185,11 @@ async function queue(kind: DocKind, id: string, body: unknown, baseRev?: number)
 /** One request: send the oldest waiting changes, take what other devices changed. */
 async function round(userId: string): Promise<boolean> {
 	const on = [...kinds.keys()].filter(isOn);
-	const batch = nextBatch([...outbox.values()].filter((entry) => isOn(entry.kind)));
+	const batch = nextBatch([...outbox.values()].filter((entry) => isOn(entry.kind))).map(asSent);
 	if (on.length === 0 && batch.length === 0) return false;
+	// Noted before the request: the account may save a change though its answer never gets here.
+	for (const entry of batch) outbox.set(key(entry.kind, entry.id), entry);
+	if (batch.length > 0) await store.write(userId, { putOutbox: batch });
 	const since = store.pullFrom(await store.readCursor(userId), on);
 	const response = await accountApi.sync({ since, changes: batch.map(toChange), kinds: on });
 	if (account.user?.id !== userId || loadedFor !== userId) return false;
@@ -198,22 +208,29 @@ async function round(userId: string): Promise<boolean> {
 			// Changed again while this request was out: that change goes on the one just saved.
 			const later = outbox.get(k);
 			if (later && later.changedAt !== sent.changedAt) {
-				const onSaved = { ...later, baseRev: onOwnSaves(later.baseRev, own.get(k)) };
+				const { sent: answered, ...change } = later;
+				void answered;
+				const onSaved = { ...change, baseRev: onOwnSaves(later.baseRev, own.get(k)) };
 				outbox.set(k, onSaved);
 				requeue.push(onSaved);
 			}
 		} else if (result.status === 'conflict' && sent) {
 			const copyId = crypto.randomUUID();
-			const before = stored.get(key(result.kind, result.id));
-			const resolved = resolveConflict(
-				toChange(sent),
-				result.doc,
-				copyId,
-				kinds.get(result.kind),
-				// The body both devices started from: this device's copy before the change, unless a
-				// newer one has arrived since.
-				before?.rev === sent.baseRev ? before : undefined
-			);
+			const k = key(result.kind, result.id);
+			const before = stored.get(k);
+			const mine = onOwnEarlierSave(sent, result.doc);
+			if (mine) own.set(k, ownSave(own.get(k), sent.baseRev, result.doc.rev));
+			const resolved =
+				mine ??
+				resolveConflict(
+					toChange(sent),
+					result.doc,
+					copyId,
+					kinds.get(result.kind),
+					// The body both devices started from: this device's copy before the change, unless a
+					// newer one has arrived since.
+					before?.rev === sent.baseRev ? before : undefined
+				);
 			putDocs.push(resolved.keep);
 			if (resolved.requeue?.id === copyId) kinds.get(result.kind)?.copied?.();
 			if (resolved.requeue) {
@@ -245,7 +262,10 @@ async function round(userId: string): Promise<boolean> {
 	await store.write(userId, {
 		deleteOutbox,
 		putOutbox: requeue,
-		putDocs: [...newest.values()].map((doc) => ({ ...doc, userId })),
+		putDocs: [...newest].map(([k, doc]) => {
+			const saves = own.get(k);
+			return { ...doc, userId, ...(saves?.to === doc.rev ? { own: saves } : {}) };
+		}),
 		cursor: { cursor: response.cursor, kinds: on }
 	});
 	for (const [k, doc] of newest) stored.set(k, doc);

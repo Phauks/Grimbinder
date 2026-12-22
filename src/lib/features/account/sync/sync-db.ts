@@ -4,7 +4,7 @@
  * it has pulled. Everything is kept per account, so two people on one device stay apart.
  */
 import type { DocKind, ProfileDoc } from '../account-protocol.ts';
-import type { OutboxEntry } from './outbox.ts';
+import type { OutboxEntry, OwnSaves } from './outbox.ts';
 
 /** Settings > Data clears it by this name. */
 const SYNC_DB = 'grim-games-sync';
@@ -16,6 +16,8 @@ const CURSORS = 'cursors';
 /** A document as this device has it: the account's copy, or this device's newer change. */
 export interface StoredDoc extends ProfileDoc {
 	userId: string;
+	/** Set when this device saved this revision, with the revisions its own saves came through. */
+	own?: OwnSaves;
 }
 
 let db: Promise<IDBDatabase> | undefined;
