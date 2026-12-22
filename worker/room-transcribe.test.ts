@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DurableObjectState } from '@cloudflare/workers-types';
 import { noteCleanupRetry } from './room-transcribe.ts';
 
 function fakeRoomStorage(legacyAlarm: number | null = null) {
@@ -20,7 +19,7 @@ function fakeRoomStorage(legacyAlarm: number | null = null) {
 				alarm = null;
 			}
 		}
-	} as unknown as DurableObjectState;
+	} as unknown as Parameters<typeof noteCleanupRetry>[0];
 	return { ctx, values, alarm: () => alarm };
 }
 
