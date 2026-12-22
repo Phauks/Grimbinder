@@ -78,6 +78,8 @@ describe('reading a game file', () => {
 		expect(plain.ruleset.communication).toEqual({
 			day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 			night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
+			talksDay: 'shown',
+			talksNight: 'off',
 			chatOnMove: 'forget',
 			spectatorChat: true,
 			spectatorVoice: false,

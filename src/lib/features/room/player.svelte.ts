@@ -468,6 +468,11 @@ export class RoomPlayer {
 		return voteId ? this.#socket.send({ type: 'raise-hand', voteId, up }) : false;
 	}
 
+	/** Nominates `nominee`, whom the room says this phone may (`view.nominate`). */
+	nominate(nominee: SeatId): boolean {
+		return this.#socket.send({ type: 'nominate', voteId: crypto.randomUUID(), nominee });
+	}
+
 	/** This phone's ballot in the script vote (plan R1); a new one replaces the last. */
 	scriptBallot(choices: string[]): boolean {
 		const voteId = this.view?.scriptVote?.voteId;

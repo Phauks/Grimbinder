@@ -122,7 +122,10 @@ describe('a whole game written before revision 24', () => {
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
 		expect(read.game.game.setup.kind).toBe('table');
-		expect(read.game.game.nominations).toEqual(botc.nominations);
+		const { by, ...limits } = botc.nominations;
+		expect(by).toBe('players');
+		// Its host records nominations, as before games said who makes them (revision 34).
+		expect(read.game.game.nominations).toEqual(limits);
 	});
 
 	it('keeps spectators listening in a game that set how people talk before they could', () => {
@@ -131,7 +134,7 @@ describe('a whole game written before revision 24', () => {
 		const read = readGameFile({
 			...game,
 			game: { ...game.game, communication: old },
-			revision: 42
+			revision: 44
 		});
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		expect(read.game.game.communication).toEqual({

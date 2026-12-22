@@ -5,7 +5,7 @@
  * when people move "is something designed into the game", not a choice for a Storyteller). A game
  * that leaves it out plays as Blood on the Clocktower does online.
  */
-import { about, B, obj, oneOf } from '#lib/core/data/field-spec.ts';
+import { about, B, obj, oneOf, opt, worded } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
 const channel = (what: string) =>
@@ -28,12 +28,23 @@ const phase = (when: string) =>
 		})
 	);
 
+const talks = (when: string) =>
+	about(
+		`Private talks ${when}, where players invite each other to talk apart in the call: \`shown\`, everyone sees who is talking; \`hidden\`, only the Storyteller does; or \`off\`, the same as leaving it out. What they say is private either way.`,
+		worded(
+			{ names: { shown: 'Everyone sees who is talking', hidden: 'Hidden', off: 'Off' } },
+			oneOf(['shown', 'hidden', 'off'])
+		)
+	);
+
 export const COMMUNICATION = gamePart(
 	about(
 		'How people talk in an online game.',
 		obj({
 			day: phase('by day'),
 			night: phase('at night'),
+			talksDay: opt(talks('by day')),
+			talksNight: opt(talks('at night')),
 			chatOnMove: about(
 				'When a player moves to another room: `forget` clears their typed chat, `keep` keeps it.',
 				oneOf(['forget', 'keep'])
@@ -59,6 +70,9 @@ export const COMMUNICATION = gamePart(
 	{
 		day: { voice: 'open', video: 'open', chat: 'open', private: 'neighbours' },
 		night: { voice: 'call', video: 'call', chat: 'call', private: 'none' },
+		// As at a table, where everyone sees who walks off together (Trevor, 2026-12-22).
+		talksDay: 'shown',
+		talksNight: 'off',
 		chatOnMove: 'forget',
 		spectatorChat: true,
 		// Trevor, 2026-12-22: "Spectators likely won't be allowed to use cameras in clocktower, but we

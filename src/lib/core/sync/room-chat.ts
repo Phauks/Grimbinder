@@ -7,6 +7,7 @@
  * what arrived while it was in its current room, and forgets it on leaving (the write-up's
  * recommendation, as at a real table).
  */
+import { talkOf, talkSeenBy } from './room-voice-talk-state.ts';
 import {
 	chatOn,
 	communicationOf,
@@ -57,7 +58,7 @@ export interface ChatMessage {
 	/** When the room passed it on, in ms since the epoch. */
 	at: number;
 	/**
-	 * Where it was said: Town, a room id, the Storyteller's call, the spectators' chat, or
+	 * Where it was said: Town, a room id, a private talk's id, the Storyteller's call, the spectators' chat, or
 	 * private (to `to`).
 	 */
 	scope: string;
@@ -83,9 +84,11 @@ function inCall(voice: VoiceState, who: string): boolean {
 	return (voice.call?.length ?? 0) > 0 && (who === STORYTELLER || voice.call!.includes(who));
 }
 
-/** Where `who`'s words go now: the Storyteller's call, their room, or Town. */
+/** Where `who`'s words go now: the Storyteller's call, their private talk, their room, or Town. */
 export function chatScope(voice: VoiceState, members: readonly VoiceMember[], who: string): string {
 	if (inCall(voice, who)) return CALL;
+	const talk = talkOf(voice, who);
+	if (talk) return talk.id;
 	const member = members.find((m) => m.memberId === who);
 	if (who === STORYTELLER || !member?.seated) return TOWN;
 	const at = voice.at[who];
@@ -114,14 +117,17 @@ export function chatRecipients(
 export function canChat(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
 	const mode = modeOf(voice, 'chat');
 	if (mode === 'off' || !chatOn(voice)) return false;
-	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who);
+	if (who === STORYTELLER) return mode === 'open' || inCall(voice, who) || !!talkOf(voice, who);
 	const member = members.find((m) => m.memberId === who);
 	if (!member) return false;
 	if (inCall(voice, who)) return true;
 	// The game's dead may not speak: only in the Storyteller's call, where only they read it.
 	if (silenced(voice, members, who)) return false;
+	if (talkOf(voice, who)) return true;
 	if (mode === 'call') return false;
-	return member.seated || spectatorsMay(communicationOf(voice), 'chat');
+	if (member.seated) return true;
+	// Watching a private talk, they only hear it, whatever the game allows in Town.
+	return spectatorsMay(communicationOf(voice), 'chat') && !talkSeenBy(voice, who);
 }
 
 /**

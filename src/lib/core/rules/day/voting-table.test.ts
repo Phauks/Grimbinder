@@ -66,7 +66,7 @@ describe('Voudon', () => {
 		expect(warnings(s, 'monk')).toEqual(['may-not-vote']);
 		const voted = s.do(record(s, ['chef']));
 		expect(voted.game.seats[s.seat('chef')].ghostVoteUsed).toBe(false);
-		expect(latest(voted).votes).toEqual({ voters: [s.seat('chef')] });
+		expect(latest(voted).votes).toEqual({ voters: [s.seat('chef')], needed: 1 });
 		// Dead players may vote on every nomination that day.
 		const again = voted.nominate('monk', 'poisoner');
 		expect(warnings(again, 'chef')).toEqual([]);

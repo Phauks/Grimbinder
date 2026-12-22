@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
 	MAX_CAMERA_REPORTS,
+	afterCall,
 	allowCamera,
 	allowedTracks,
 	applyModeration,
 	heldOf,
 	isRemoved,
+	marksOf,
 	moderate,
 	moderationAllows,
+	moderationNow,
 	moderationView,
 	newModeration,
 	parseModerationMessage,
 	reportCamera,
 	type VoiceModeration
 } from './room-voice-moderation.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
 import { STORYTELLER, type VoiceMember } from './room-voice.ts';
 import type { Publication, WantedTrack } from './room-voice-pulls.ts';
 
@@ -112,6 +116,64 @@ describe('call moderation: the Storyteller mutes, turns cameras off and takes pe
 	it('drops tracks whose speaker or kind it cannot find', () => {
 		const stray: WantedTrack = { speaker: 'gone', track: 'mic', sessionId: 'x' };
 		expect(allowedTracks(newModeration(), pubs, 'ann', [stray])).toEqual([]);
+	});
+});
+
+// Trevor, 2026-12-22: "Storyteller should allow setting to mute non nominators or nominated".
+describe('call moderation: muting others in nominations', () => {
+	const seatOf = { ann: 's1', bob: 's2', cat: 's3' };
+	const vote = { nominator: 's1' as SeatId, nominee: 's2' as SeatId };
+	const quiet = (on: boolean, by = STORYTELLER, mod = newModeration()) =>
+		applyModeration(mod, members, by, { type: 'voice-quiet-nominations', on }, 0);
+
+	it('lets only the nominator, the nominated player and the Storyteller be heard', () => {
+		const mod = moderationNow(quiet(true), vote, seatOf);
+		const heard = (who: string) => moderationAllows(mod, 'spec', who, 'audio');
+		expect([STORYTELLER, 'ann', 'bob', 'cat'].map(heard)).toEqual([true, true, true, false]);
+		expect(moderationAllows(mod, 'ann', 'spec', 'audio')).toBe(false);
+		// Everyone still hears them and is still seen.
+		expect(moderationAllows(mod, 'cat', 'ann', 'audio')).toBe(true);
+		expect(moderationAllows(mod, 'ann', 'cat', 'video')).toBe(true);
+	});
+
+	it('does nothing with no nomination open, or with the setting off', () => {
+		const on = quiet(true);
+		expect(moderationNow(on, undefined, seatOf)).toBe(on);
+		expect(moderationNow(newModeration(), vote, seatOf)?.heard).toBeUndefined();
+		expect(moderationNow(undefined, vote, seatOf)).toBeUndefined();
+	});
+
+	it('keeps someone the Storyteller muted muted, even when nominated', () => {
+		const mod = moderate(quiet(true), members, 'bob', 'mute', true);
+		expect(moderationAllows(moderationNow(mod, vote, seatOf), 'ann', 'bob', 'audio')).toBe(false);
+	});
+
+	it('is the Storyteller’s alone, and outlasts the call', () => {
+		const mod = newModeration();
+		expect(quiet(true, 'ann', mod)).toBe(mod);
+		const on = quiet(true);
+		expect(quiet(true, STORYTELLER, on)).toBe(on);
+		expect(quiet(false, STORYTELLER, on)).toEqual(newModeration());
+		expect(afterCall(moderate(on, members, 'ann', 'mute', true))).toEqual(on);
+		expect(afterCall(moderate(mod, members, 'ann', 'mute', true))).toBeUndefined();
+	});
+
+	it('tells every device who is heard, and only the Storyteller that the setting is on', () => {
+		const mod = moderationNow(quiet(true), vote, seatOf);
+		const cat = moderationView(mod, members, 'cat');
+		expect(cat).toEqual({ heard: [STORYTELLER, 'ann', 'bob'], quiet: true });
+		expect(moderationView(mod, members, 'ann').quiet).toBeUndefined();
+		expect(moderationView(mod, members, STORYTELLER).quietNominations).toBe(true);
+		expect(marksOf(cat, 'cat').muted).toBe(true);
+		expect(marksOf(cat, 'ann').muted).toBe(false);
+		// Muting one person is still its own switch.
+		expect(heldOf(moderationView(mod, members, STORYTELLER), 'cat').muted).toBe(false);
+	});
+
+	it('reads the message only with a yes or no', () => {
+		const message = { type: 'voice-quiet-nominations', on: true };
+		expect(parseModerationMessage(message)).toEqual(message);
+		expect(parseModerationMessage({ ...message, on: 'yes' })).toBeNull();
 	});
 });
 
