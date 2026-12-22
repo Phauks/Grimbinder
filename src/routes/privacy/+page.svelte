@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
-	// Draft for Trevor's review (2026-10-15). Describes only what the app does today; update it
-	// whenever a feature sends or stores something new (live rooms).
+	import { APP_NAME } from '#lib/core/brand.ts';
+	// Describes only what the app does today: update it in the same PR as any feature that sends
+	// or stores something new. The sections on reasons, rights and where data goes are what GDPR
+	// Article 13 asks a privacy notice to say (Trevor, 2026-12-22).
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import AccountsSection from './AccountsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
@@ -26,36 +28,44 @@
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
-			and settings stay on your device. Our server stores a custom script only when you share it, a live
-			room's public table only while it is open (and the whole grimoire only while its view-only link
-			is on or an admin watches), a short record of each game played in a live room with no names in it
-			(below), a report only when you send one, and your account only if you sign in. Voice, video and
-			room chat in online play are passed on, never recorded or stored. On our test site, if you turn
-			on transcription for your own voice, it is turned into text that only the people who heard you receive
-			(below), and if you agree to be recorded, what you say is kept for 30 days for the people who heard
-			you (below).
+			and settings stay on your device unless you sign in. Our server stores a custom script only when
+			you share it, a live room's public table only while it is open (and the whole grimoire only while
+			its view-only link is on or an admin watches), a short record of each game played in a live room
+			with no names in it (below), a report only when you send one, and your account only if you sign
+			in. Voice, video and room chat in online play are passed on, never recorded or stored. On test copies
+			of the app, if you turn on Caption my voice, what you say is turned into text that only the people
+			who heard you receive (below), and if you agree to be recorded, what you say is kept for 30 days
+			for the people who heard you (below). The app also counts games and errors without saying who or
+			which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
 		<ul>
 			<li>
-				Your games, ended games, player notes, scratch-pad drawings and grimoire backgrounds,
+				Your saved and ended games, player notes, scratch-pad drawings and grimoire backgrounds,
 				including pictures you add (IndexedDB). A background picture also goes to a live room you
-				share, below.
+				share, below; all but the drawings also go to your account if you sign in.
 			</li>
 			<li>
 				Your own picture for your seat, if you choose one, and the whole picture it was cut from so
-				you can move it later (browser storage). A copy goes to each live room you join, below.
+				you can move it later (browser storage). A copy goes to each live room you join, below, and
+				to your account if you sign in.
 			</li>
 			<li>
-				Character art packs you add, with their pictures (IndexedDB). The one you show also goes to
-				a live room you share, below.
+				Character art packs you add, with their pictures, and a picture you choose for the middle of
+				QR codes. They also go to your account if you sign in, and the art pack you show goes to a
+				live room you share, below.
+			</li>
+			<li>
+				Sound packs you add or make, with their recordings (IndexedDB). They also go to your account
+				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
-				character collections and settings, and any changes still waiting to reach it, so they work
-				offline (IndexedDB).
+				character collections, characters, info tokens, saved games, game history, player notes,
+				Profile and settings, and any changes still waiting to reach it, so they work offline
+				(IndexedDB).
 			</li>
 			<li>
 				Your settings and screen choices, such as theme, fonts, text size, language, column widths
@@ -83,9 +93,10 @@
 			<li>A copy of the app itself, so it works offline, plus images from homebrew scripts.</li>
 		</ul>
 		<p>
-			None of this is sent to us, apart from a script you share, a game recap you share, a live
-			room's public table (and the grimoire, while its view-only link is on), a report you send, and
-			your scripts if you sign in (below). When the app opens it asks your browser to keep this data
+			None of this is sent to us, apart from the counts of games and errors (below), a script you
+			share, a game recap you share, a live room's public table (and the grimoire, while its
+			view-only link is on), a report you send, and your scripts, characters, games, history, notes
+			and Profile if you sign in (below). When the app opens it asks your browser to keep this data
 			rather than clear it to free up space; Settings, Data shows the answer. Clearing this site's
 			data in your browser deletes it all. Settings, Data lets you clear parts of it, and Reset
 			settings resets your settings.
@@ -177,6 +188,11 @@
 			the room code and the pack's long name can load, and deletes it with the room.
 		</p>
 		<p>
+			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
+			so phones and table displays there can play them. The room keeps at most four, which anyone
+			with the room code and a pack's long name can load, and deletes them with the room.
+		</p>
+		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
 			each room they join, one per phone; choosing another replaces it. Anyone with the room code
 			and its long name can load it, and the room deletes it with the room. Other players can report
@@ -193,7 +209,7 @@
 		</p>
 		<p>
 			The site's admins can watch any open room, view-only, to look after the service. They see what
-			the room holds, and the Storyteller and players are not shown that they are watching. While an
+			the room holds, and while they do, everyone's board says that an admin is watching. While an
 			admin watches, the Storyteller's device sends the room the whole grimoire, and it is deleted
 			when they stop.
 		</p>
@@ -202,8 +218,8 @@
 			history when it opens and when each of its games finishes: the room's code, when the game
 			started and finished, the script's name, how many seats the table had, the most phones in the
 			room at once, and, if the Storyteller ended the game, which team won and how. It holds no
-			names, characters, notes, accounts or anything else from the grimoire, and stays after the
-			room is deleted. Only the site's admins can read it.
+			names, characters, notes, accounts or anything else from the grimoire, and stays for two
+			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
 		<p>
 			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
@@ -215,6 +231,10 @@
 		</p>
 		<ul>
 			<li>Phones join with a name, and only the Storyteller sees it until they seat that phone.</li>
+			<li>
+				The room keeps the country it was opened from, which Cloudflare estimates from the
+				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
+			</li>
 			<li>Each device proves who it is with a random key, which the room keeps only as a hash.</li>
 			<li>A room is deleted when the Storyteller closes it, or 24 hours after it was last used.</li>
 			<li>The room code appears in our request logs; the room's contents don't.</li>
@@ -266,130 +286,73 @@
 			</li>
 		</ul>
 		<p>
-			Transcription is a test, offered only on test copies of the app and not on this site. It is
-			off until the Storyteller turns it on, and even then your voice is transcribed only if you
-			turn on Transcribe my voice yourself. While it is on, Cloudflare's Realtime service also sends
-			your microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper and Deepgram's Nova-3, both run
-			by Cloudflare). Workers AI keeps neither the audio nor the text once it answers, and does not
-			train on them (<a
+			Captions are a test, offered only on test copies of the app and not on this site. Your voice
+			is captioned only if you turn on Caption my voice yourself, and only while someone who hears
+			you has Show captions on. While that is so, Cloudflare's Realtime service also sends your
+			microphone to our server, which leaves out the silence and sends each thing you say to
+			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare), with the
+			names in the room and the script to help it spell them. Workers AI keeps neither the audio nor
+			the text once it answers, and does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
-			>). Each line of text goes only to you and the people who heard you say it, and only if they
-			heard all of it. Our server keeps no audio and no text. Your device keeps the lines until you
-			close the app, unless the Storyteller turns on Keep transcripts after the game: then each
-			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
-			Storyteller turns it off again or you clear the site's data. Everyone sees which it is before
-			turning on Transcribe my voice.
+			>). Each line of text goes only to the people who heard you say it and have Show captions on,
+			you too if you have, and only if they heard all of it. Our server keeps no audio and no text.
+			Your device keeps the lines until you close the app, unless the Storyteller turns on Keep
+			transcripts after the game on the voice test page: then each device keeps the lines it heard,
+			in that browser only, for its 20 most recent games, until the Storyteller turns it off again
+			or you clear the site's data. The voice test page says which it is.
 		</p>
 		<p>
-			Recording is also a test on our beta site only. It is off until the Storyteller turns it on,
-			everyone in the call sees that it is on, and your voice is recorded only if you turn on Record
-			my voice yourself. While it is on, your microphone reaches our server the same way, and each
-			thing you say is stored as a sound file in Cloudflare R2 storage, with who heard it live. You
-			can play back only what you heard live, and only from the device you were in the call on,
-			which keeps a key for it. You can delete everything you said from a recording at any time, and
-			every recording is deleted 30 days after it was made. The Storyteller can add the game's
-			timeline to their recording, which only they can read.
+			Recording is also offered only on test copies of the app. It is off until the Storyteller
+			turns it on, everyone in the call sees that it is on, and your voice is recorded only if you
+			turn on Record my voice yourself. While it is on, your microphone reaches our server the same
+			way, and each thing you say is stored as a sound file in Cloudflare R2 storage, with who heard
+			it live. You can play back only what you heard live, and only from the device you were in the
+			call on, which keeps a key for it. You can delete everything you said from a recording at any
+			time, and every recording is deleted 30 days after it was made. The Storyteller can add the
+			game's timeline to their recording, which only they can read.
 		</p>
 	</PageSection>
-	<PageSection title="Accounts (optional)">
+	<AccountsSection />
+	<PageSection title="Age">
 		<p>
-			Signing in is optional, and the app works fully without it. It isn't available on this site
-			yet. When it is, and you sign in, we store, in Cloudflare Durable Object storage:
+			Accounts are for people 13 or over. Public games, live or scheduled, are played with people
+			you may not know, so listing or joining one is for people 18 or over. We take your word for
+			both and ask for no proof. If we learn that a child under 13 made an account, we delete it; if
+			you know of one, tell us through Submit feedback.
 		</p>
+	</PageSection>
+	<PageSection title="Public and scheduled games">
 		<ul>
-			<li>Your email address.</li>
-			<li>Which version of this policy you accepted, and when.</li>
 			<li>
-				Your sign-in sessions: a random token, stored only as a hash, with a short device
-				description such as "Chrome on Android", the rough place it was last used from (the city and
-				country Cloudflare estimates from your IP address; the address itself is not kept), and when
-				the session was created and last used. A session ends when you sign out, or after 180 days
-				unused. "Keep me signed in" keeps you signed in on that device; without it, the session ends
-				when the browser closes, or after 12 hours unused.
+				A Storyteller can list their live room in Public games. Anyone can then see, without an
+				account, what the Storyteller wrote (its name, description, tags, language and rules), their
+				username, the script's name, how far the game is, each seat's player name, and the country
+				the room was opened from, which Cloudflare estimates from the Storyteller's IP address. Only
+				signed-in people who said they are 18 or over can join. Taking the game off the list, or
+				closing the room, removes all of it.
 			</li>
 			<li>
-				Your password, only if you choose to set one (passwords are optional; a sign-in code always
-				works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself.
-				After 10 wrong passwords for one address in an hour, that address has to wait or use a code.
+				A scheduled game keeps what the person who posted it wrote (its name, description, place,
+				date and time, seats and games), who posted it, who hosts it, who is going, and when each of
+				them last had its page open. Anyone with its link can see the game and the usernames and
+				profile icons of the people going, so don't write a home address in one you share widely. It
+				also shows in the groups the poster picks, and to anyone if they make it public.
 			</li>
 			<li>
-				Your profile icon, if you choose one: only the id of an official character (such as "imp"),
-				never an image.
-			</li>
-			<li>
-				Your scripts: every script you add while signed in, and, if you choose to when you first
-				sign in on a device, the scripts already in its Recent list. Every device you sign in on
-				keeps them in step; you can remove them on the Account page, or stop a device syncing them
-				in Settings, Data.
-			</li>
-			<li>
-				Your Library's folders, tags and the names you give items there, and your character
-				collections, including the first time you sign in on a device. Every device you sign in on
-				keeps them in step; you can stop a device syncing either in Settings, Data.
-			</li>
-			<li>
-				Players' feedback on games you told: when a player sends a rating, accolades or a comment
-				after a game in a live room, the room keeps a copy on the account of each signed-in
-				Storyteller of that game. It holds the player's name and seat only if they turned Anonymous
-				off, never their account. Deleting the game on a device removes it from your account; you
-				can stop a device syncing it in Settings, Data.
-			</li>
-			<li>
-				Script ratings are public: when players rate a game told by a signed-in Storyteller, the
-				ratings and accolade counts of players in a seat are added to that script's rating, which
-				anyone can see in the script's details. Only the numbers are kept, under a code made from
-				the script's name and author; never a comment, a name or an account.
-			</li>
-			<li>
-				What you publish in the Workshop is public: the game, game mode, special rule, script or
-				character, its name, description, tags and notes, each version you publish, its download and
-				favourite counts, and your username as its author. Anyone can find it in Search and download
-				it. Your favourites are kept on your account and only their count is shown. A review, issue
-				or reply you write there is public too, with your username and its date. Taking an item
-				down, or deleting your account, removes it and every version of it; you can delete what you
-				wrote at any time, and deleting your account deletes all of it.
-			</li>
-			<li>
-				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
-				first device you sign in on. Sizes, such as text and token sizes, stay on each device. A
-				background picture you add is not synced; it leaves the device only for a live room you
-				share, as above. You can stop a device syncing them in Settings, Data.
+				The room's code goes only to the people going. A scheduled game is deleted six hours after
+				it starts, or when its poster cancels it. One that repeats moves to its next date and
+				forgets everyone going but its host.
 			</li>
 		</ul>
-		<p>
-			Your browser keeps the session in a cookie that is sent only to our server and read only when
-			you sign in or use your account; it is not used for tracking. Sign-in codes are kept as hashes
-			and expire after 10 minutes, and one email address can be sent at most 5 codes an hour.
-			Sign-in requests are limited per network address using Cloudflare's rate limiter; we do not
-			store the address. Nothing is shared with anyone. The
-			<a href={resolve('/account')}>Account</a> page lets you download everything, or delete your account
-			and all its data immediately.
-		</p>
-		<p>
-			To look after the service, the site's admins can see a list of every account. For each one
-			they see its email address, username, whether it has a password, how many devices are signed
-			in and when it was made and last used, never its scripts or games. They can sign it out of
-			every device, remove a username that breaks the rules, or delete the account when you ask them
-			to.
-		</p>
-		<p>
-			When you sign in, we email a one-time sign-in code and link to the address you entered, sent
-			from {BRAND.signInEmail} through Cloudflare Email Service. Nothing else is emailed.
-		</p>
-		<p>
-			On the Preview (test) version no email is sent: the sign-in code is shown on screen, and the
-			code, the sign-in link and your email address are written to our server log.
-		</p>
 	</PageSection>
 	<PageSection title="Friends">
 		<ul>
 			<li>
 				If you add friends, your account keeps a list of your friends, the friend requests you sent
 				and received, and the accounts you blocked. A request that is not answered is removed after
-				30 days.
+				30 days, and one you decline is remembered for 30 days so that it stays declined.
 			</li>
 			<li>
 				Other people see only your username and profile icon, the scripts you chose to show on your
@@ -455,8 +418,10 @@
 				turned it on are sent anything.
 			</li>
 			<li>
-				Blocking someone is not shown to them. Requests are limited per account using Cloudflare's
-				rate limiter.
+				Blocking someone is not shown to them. So that deleting an account also clears blocks of it,
+				we keep a hidden list with each account of who blocked it. It is used for nothing else, and
+				Download my data leaves it out to protect the person who blocked. Requests are limited per
+				account using Cloudflare's rate limiter.
 			</li>
 			<li>
 				Deleting your account removes it from everyone's friends, requests, blocks and recent
@@ -493,15 +458,75 @@
 				the maintainer can open it, and you too if you sent it signed in.
 			</li>
 			<li>
+				When you report a chat message, its words and who sent it, and the room's code, only if you
+				leave them in.
+			</li>
+			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
 				are shortened.
 			</li>
 		</ul>
 		<p>
 			Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer
-			to read. Your IP address is used to limit how many reports can be sent each minute and is not
-			stored with the report. Older finished reports are deleted when storage fills.
+			to read. If you send one while signed in, other signed-in people can see its title and
+			description with your username on the Reports page, so leave out anything private. Reports of
+			harmful or private content and of Workshop items are the exception: only the admins and you
+			can read them. Your IP address is used to limit how many reports can be sent each minute and
+			is not stored with the report. A report is deleted a year after we close it, or sooner when
+			storage fills.
 		</p>
+	</PageSection>
+	<PageSection title="Counts of games and errors">
+		<p>
+			So we can tell when a new version of the app breaks, the app tells our server when it starts a
+			game, when it joins a live room and when it runs into an error. Each one only adds to a number
+			for that day.
+		</p>
+		<ul>
+			<li>
+				A count holds the app's version. An error's also holds its type (such as TypeError), the
+				part of the app, the line of our code it came from and whether the app dealt with it.
+			</li>
+			<li>
+				It never holds the error's message, anything you typed, the page you were on, anything about
+				your games, your account, a cookie or anything that tells your device from another.
+			</li>
+			<li>
+				We use your IP address only to limit how many counts it can send each minute, and do not
+				store it with them.
+			</li>
+			<li>Nothing is counted while you are offline, and nothing is kept to send later.</li>
+			<li>You can turn this off in Settings, Data.</li>
+			<li>Only the site's admins see the numbers, and each day's are deleted after 90 days.</li>
+		</ul>
+	</PageSection>
+	<PageSection title="Copies of our server's data">
+		<p>
+			So we can put things right after a fault or an accidental delete, our server copies its
+			accounts, the Workshop, reports and the game history every night, and before anything is put
+			back. The copies are kept in Cloudflare R2 storage and each is deleted within 30 days.
+		</p>
+		<ul>
+			<li>
+				An account's copy holds its email address, username, icon, accepted policy version and
+				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
+				API keys, friends or groups.
+			</li>
+			<li>
+				When you delete something, or your whole account, or we delete it because its time is up, it
+				leaves the app straight away and leaves the copies within 30 days. We put a deleted account
+				back only if its owner asks us to, and a report put back after its sender's account was
+				deleted comes back without their account or contact details.
+			</li>
+			<li>
+				Only the site's admins can use the copies. They see email addresses, the names of Workshop
+				items and the titles of reports in them, never your scripts or games.
+			</li>
+			<li>
+				Cloudflare also keeps up to 30 days of history of the storage our server runs on, so that a
+				fault can be undone.
+			</li>
+		</ul>
 	</PageSection>
 	<PageSection title="Hosting">
 		<p>
@@ -554,6 +579,73 @@
 				settings or account details.
 			</li>
 		</ul>
+	</PageSection>
+	<PageSection title="Why we may use your data">
+		<p>UK and EU law asks us to name a lawful reason for each use of personal data. Ours are:</p>
+		<ul>
+			<li>
+				<strong>To give you what you asked for</strong> (a contract with you): your account and what it
+				syncs, live rooms, calls and chat, friends, groups, scheduled and public games, and what you publish
+				or share.
+			</li>
+			<li>
+				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, transcription
+				and recording. You can turn each off at any time, which doesn't change what was done before.
+			</li>
+			<li>
+				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
+				on how often something can be done, the list of accounts, the game history, reports, the counts
+				of games and errors, the copies of our server's data, and admins watching a room to look after
+				the service.
+			</li>
+		</ul>
+		<p>
+			You don't have to give us any of it. Without an email address we can't make you an account,
+			and without a microphone or camera you can still listen and chat. We never sell your data, use
+			it for advertising, or let a computer alone make decisions about you that matter.
+		</p>
+	</PageSection>
+	<PageSection title="Who else handles it, and where">
+		<p>
+			Cloudflare, a company in the United States, runs our servers, storage, email and calls, and
+			handles the data for us under its
+			<a href="https://www.cloudflare.com/cloudflare-customer-dpa/" target="_blank" rel="noopener"
+				>data processing agreement</a
+			>. It has data centres around the world, so your data may be kept or handled outside your
+			country, including in the United States. For people in the EU and the UK, that agreement
+			covers those moves with the EU-US Data Privacy Framework, its UK extension and the EU's
+			standard contract terms. Apart from what you share or publish yourself, and the other services
+			named on this page, we give your data to nobody else unless the law makes us.
+		</p>
+	</PageSection>
+	<PageSection title="Your rights">
+		<p>Wherever you live, you can ask us to:</p>
+		<ul>
+			<li>tell you what we hold about you and give you a copy;</li>
+			<li>correct it, delete it, or stop using it for a while;</li>
+			<li>stop a use we make for our own legitimate interests;</li>
+			<li>give you what you gave us as a file you can take to another service.</li>
+		</ul>
+		<p>
+			These rights are yours even if you never used the app, for example when a Storyteller typed
+			your name for a seat. We can't search games people keep on their devices or accounts, so ask
+			the Storyteller first; if that doesn't settle it, ask us.
+		</p>
+		<p>
+			The Account page does much of this straight away. For the rest, or to complain about how we
+			handled your data, use Submit feedback and leave a way to reach you. We answer within one
+			month. If you aren't happy with the answer, you can complain to your country's data protection
+			authority: in the UK, the <a
+				href="https://ico.org.uk/make-a-complaint/"
+				target="_blank"
+				rel="noopener">Information Commissioner's Office</a
+			>; in the EU,
+			<a
+				href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+				target="_blank"
+				rel="noopener">the authority where you live</a
+			>.
+		</p>
 	</PageSection>
 	<PageSection title="Changes">
 		<p>

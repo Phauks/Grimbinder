@@ -3,7 +3,6 @@
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import OwnCallControls from '#lib/features/voice/OwnCallControls.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -55,7 +54,6 @@
 </script>
 
 <div class="dial" data-enough={enough || undefined} bind:clientWidth={width}>
-	<div class="call"><OwnCallControls /></div>
 	<svg viewBox="-50 -50 100 100" aria-hidden="true">
 		{#each vote.order as seatId (seatId)}
 			{@const angle = angles.get(seatId)}
@@ -213,13 +211,6 @@
 		opacity: 0.8;
 	}
 	/* Above the name on the clock's top: a vote takes the middle from the call's faces. */
-	.call {
-		position: absolute;
-		inset-block-end: calc(100% + 0.75 * var(--u));
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
-		--button-radius: var(--radius-full);
-	}
 	.controls {
 		position: absolute;
 		inset-block-start: calc(100% - 0.75 * var(--u));

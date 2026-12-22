@@ -1,0 +1,155 @@
+<!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
+<script lang="ts">
+	import { BRAND } from '#lib/core/brand.ts';
+	import { resolve } from '$app/paths';
+	import PageSection from '#lib/ui/layout/PageSection.svelte';
+</script>
+
+<PageSection title="Accounts (optional)">
+	<p>
+		Signing in is optional. Without an account you can still run games and join a room by its code;
+		public games, friends, groups and publishing need one. When you sign in, we store, in Cloudflare
+		Durable Object storage (pictures and sounds in Cloudflare R2, under your account):
+	</p>
+	<ul>
+		<li>Your email address.</li>
+		<li>
+			Which version of this policy you accepted, and when. Accepting it also says you are 13 or
+			over.
+		</li>
+		<li>
+			When you said you are 18 or over, if you did. The app asks once, before your first public
+			game.
+		</li>
+		<li>
+			Your sign-in sessions: a random token, stored only as a hash, with a short device description
+			such as "Chrome on Android", the rough place it was last used from (the city and country
+			Cloudflare estimates from your IP address; the address itself is not kept), and when the
+			session was created and last used. A session ends when you sign out, or after 180 days unused.
+			"Keep me signed in" keeps you signed in on that device; without it, the session ends when the
+			browser closes, or after 12 hours unused.
+		</li>
+		<li>
+			Your password, only if you choose to set one (passwords are optional; a sign-in code always
+			works). It is stored only as a salted PBKDF2-SHA256 hash, never as the password itself. After
+			10 wrong passwords for one address in an hour, that address has to wait or use a code.
+		</li>
+		<li>
+			Your profile icon, if you choose one: only the id of an official character (such as "imp"),
+			never an image.
+		</li>
+		<li>
+			Your scripts: every script you add while signed in, and, if you choose to when you first sign
+			in on a device, the scripts already in its Recent list. Every device you sign in on keeps them
+			in step; you can remove them on the Account page, or stop a device syncing them in Settings,
+			Data.
+		</li>
+		<li>
+			Your Library's folders, tags and the names you give items there, and your character
+			collections, including the first time you sign in on a device. Every device you sign in on
+			keeps them in step; you can stop a device syncing either in Settings, Data.
+		</li>
+		<li>
+			Players' feedback on games you told: when a player sends a rating, accolades or a comment
+			after a game in a live room, the room keeps a copy on the account of each signed-in
+			Storyteller of that game. It holds the player's name and seat only if they turned Anonymous
+			off, never their account. Deleting the game on a device removes it from your account; you can
+			stop a device syncing it in Settings, Data.
+		</li>
+		<li>
+			The games you save on a device you sign in on, being played or ended: the whole game and its
+			history, with the names you gave the players, your notes in it, how it ended, and the link and
+			delete key of a recap or result you shared. Also your campaigns, and the records of games
+			played without a board. Only you can open them. Every device you sign in on keeps them in
+			step; the first time, you choose whether the games already there are added. Deleting a game
+			removes it from your account; you can stop a device syncing them in Settings, Data.
+		</li>
+		<li>
+			The rest of your Library: the characters, info tokens and rooms you make, the info token sets,
+			achievements, backgrounds, laurels, themes and connectors you add, and which of these came
+			from the Workshop.
+		</li>
+		<li>
+			Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the backgrounds
+			you choose for a game or every game, your own picture for your seat with the whole picture it
+			was cut from, and your QR code picture. Only you can open them, but for the copies a live room
+			gets, as above.
+		</li>
+		<li>
+			The notes you write as a player, one set for each script, with whatever you write in them,
+			such as other players' names. Only you can open them.
+		</li>
+		<li>
+			Your Profile and choices about you: your tag-line, details and what else you say about
+			yourself there, your character token, laurel and the achievements you show, your print and
+			sheet settings, language, starred games, and whether the Storyteller's sounds play on your
+			devices.
+		</li>
+		<li>
+			You can stop a device syncing any of these in Settings, Data, and deleting one on a device
+			removes it from your account.
+		</li>
+		<li>
+			Script ratings are public: when players rate a game told by a signed-in Storyteller, the
+			ratings and accolade counts of players in a seat are added to that script's rating, which
+			anyone can see in the script's details. Only the numbers are kept, under a code made from the
+			script's name and author; never a comment, a name or an account.
+		</li>
+		<li>
+			What you publish in the Workshop is public: the game, game mode, special rule, script or
+			character, its name, description, tags and notes, each version you publish, its download and
+			favourite counts, and your username as its author. Anyone can find it in Search and download
+			it. Your favourites are kept on your account and only their count is shown. A review, issue or
+			reply you write there is public too, with your username and its date; you can delete what you
+			wrote at any time. Taking an item down, or deleting your account, removes it and every version
+			of it from the Workshop straight away, and its files within 30 days.
+		</li>
+		<li>
+			Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
+			first device you sign in on. Sizes, such as text and token sizes, stay on each device. You can
+			stop a device syncing them in Settings, Data.
+		</li>
+		<li>
+			API keys you make, which let another app use your account: each key's name, what it may do,
+			any Workshop items and network addresses you limit it to, when it was made, starts and ends,
+			and when it was last used. The key itself is stored only as a hash. Revoking a key deletes it.
+		</li>
+	</ul>
+	<p>
+		Your browser keeps the session in a cookie that is sent only to our server and read only when
+		you sign in or use your account; it is not used for tracking. Sign-in codes are kept as hashes
+		and expire after 10 minutes, and one email address can be sent at most 5 codes an hour. Sign-in
+		requests are limited per network address using Cloudflare's rate limiter; we do not store the
+		address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of everything
+		your account holds, or delete the account. Deleting it also removes your friends, group memberships,
+		scheduled games, Workshop items and the reports you sent. All of it is gone from the app immediately
+		and from our copies within 30 days (below). A report about a Workshop item or harmful content stays
+		until we have dealt with it, with nothing left in it that says who sent it.
+	</p>
+	<p>
+		An account nobody has used for two years is deleted, with everything in it. We email you 30 days
+		before, and signing in once keeps it. An account with items in the Workshop stays, because other
+		people use them.
+	</p>
+	<p>
+		To look after the service, the site's admins can see a list of every account. For each one they
+		see its email address, username, whether it has a password, how many devices are signed in and
+		when it was made and last used, never its scripts or games. They can sign it out of every
+		device, remove a username that breaks the rules, or delete the account when you ask them to.
+	</p>
+	<p>
+		When you sign in, we email a one-time sign-in code and link to the address you entered, sent
+		from {BRAND.signInEmail} through Cloudflare Email Service. We also email you when your account's address
+		changes, and before we delete an account nobody uses. Nothing else is emailed.
+	</p>
+</PageSection>
+
+<style>
+	p,
+	ul {
+		margin: 0;
+	}
+	li + li {
+		margin-top: var(--space-2);
+	}
+</style>

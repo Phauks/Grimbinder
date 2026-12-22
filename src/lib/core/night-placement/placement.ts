@@ -3,6 +3,7 @@
  * 2026-10-29): its band (`bands.ts`), then the official characters in that band most like it.
  * The reason names the band and the closest neighbour; the Storyteller can always move it.
  */
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import { BANDS, bandOf, sheetBands, type Band, type Night, type SignatureOf } from './bands.ts';
 
 /** How much a shared feature counts; the rest count 1. */
@@ -92,18 +93,18 @@ const PHRASES: Record<string, string> = {
 
 /** Where each band sits, in words. */
 const BAND_PHRASES: Record<Band, string> = {
-	rules: 'With the Fabled and Loric',
+	rules: 'With the {fabled_one} and {loric_one}',
 	watches: 'Before everything it watches',
 	'team-setup': 'Before anyone wakes, as it sets up the teams',
-	travellers: 'With the Travellers',
+	travellers: 'With the {traveller_many}',
 	changes: 'Before anyone acts, as it changes teams or abilities',
-	'minion-info': 'After Minion info, as it adds to it',
-	'demon-info': 'After Demon info, as it adds to it',
+	'minion-info': 'After {minion_one} info, as it adds to it',
+	'demon-info': 'After {demon_one} info, as it adds to it',
 	impairs: 'Before the abilities it can poison, protect or take away',
-	minions: 'With the Minions',
-	'stops-kills': "Just before the Demon's kill, which it can stop",
-	'demon-kills': 'With the Demon kills',
-	kills: 'After the Demon kills',
+	minions: 'With the {minion_many}',
+	'stops-kills': "Just before the {demon_one}'s kill, which it can stop",
+	'demon-kills': 'With the {demon_one} kills',
+	kills: 'After the {demon_one} kills',
 	reacts: 'After the kills, as it reacts to deaths',
 	learns: 'With the information, after everything it reports on',
 	announces: 'After dawn, as it is announced'
@@ -114,7 +115,7 @@ const BAND_PHRASES: Record<Band, string> = {
  * the Monk, which also protects a player and chooses a player".
  */
 export function placementReason(placement: Placement, nameOf: (id: string) => string): string {
-	const band = BAND_PHRASES[placement.band];
+	const band = inTypeWords(BAND_PHRASES[placement.band]);
 	const [closest] = placement.near;
 	if (!closest) return band;
 	const shared = Object.keys(PHRASES)

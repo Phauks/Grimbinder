@@ -3,7 +3,7 @@ import { ringRoom } from './ring-room.ts';
 import { DEFAULT_SEAT_LAYOUT, seatPoints } from './seat-layout.ts';
 
 /** A ring of `count` players on a board this size. */
-function ring(count: number, width: number, height: number) {
+function ring(count: number, width: number, height: number, faces = false) {
 	const size = { width, height };
 	const points = seatPoints(
 		Array.from({ length: count }, (_, i) => `seat-${i}`),
@@ -15,7 +15,11 @@ function ring(count: number, width: number, height: number) {
 		const b = at[(i + 1) % count];
 		return Math.hypot(a.x - b.x, a.y - b.y);
 	});
-	return { ...ringRoom(points, size), gap: Math.min(...gaps) };
+	return {
+		...ringRoom(points, size, faces),
+		gap: Math.min(...gaps),
+		top: Math.min(...at.map((p) => p.y))
+	};
 }
 
 describe('ringRoom', () => {
@@ -42,6 +46,25 @@ describe('ringRoom', () => {
 		expect(centre).toBeLessThan(520 * 0.82 - 72);
 	});
 
+	it('leaves the middle clear of the seats over and under it', () => {
+		// Ten on a laptop: the seats beside the top one reach furthest down over the middle.
+		const { centreHeight, disc } = ring(10, 1000, 640);
+		const points = seatPoints(
+			Array.from({ length: 10 }, (_, i) => `seat-${i}`),
+			DEFAULT_SEAT_LAYOUT,
+			{ width: 1000, height: 640 }
+		);
+		const foot = (points[1]!.y / 100) * 640 + disc / 2 + 14 + 22;
+		expect(centreHeight).toBeGreaterThan(200);
+		expect(320 - centreHeight / 2).toBeGreaterThanOrEqual(foot);
+	});
+
+	it('gives the middle the whole width when nobody sits beside it', () => {
+		for (const count of [0, 1, 2]) expect(ring(count, 800, 700).centre).toBe(768);
+		// Three have two at the sides of the middle.
+		expect(ring(3, 800, 700).centre).toBeLessThan(700);
+	});
+
 	it('has room for 20 on a laptop, with a cap on the token size', () => {
 		expect(ring(20, 960, 840).crowded).toBe(false);
 		expect(ring(5, 2400, 1600).disc).toBe(96);
@@ -49,5 +72,21 @@ describe('ringRoom', () => {
 
 	it('gives a size before the board is measured', () => {
 		expect(ringRoom([{ x: 50, y: 10 }], { width: 0, height: 0 }).disc).toBeGreaterThan(0);
+	});
+});
+
+describe('ringRoom with faces from a call', () => {
+	it('draws bigger tokens that still fit under the toolbar and beside each other', () => {
+		for (const [count, width, height] of [
+			[8, 970, 800],
+			[8, 390, 420],
+			[20, 390, 440]
+		]) {
+			const { disc, gap, top } = ring(count, width, height, true);
+			expect(disc).toBeGreaterThanOrEqual(ring(count, width, height).disc);
+			expect(disc / 2).toBeLessThanOrEqual(top);
+			expect(disc + 14).toBeLessThanOrEqual(gap);
+		}
+		expect(ring(8, 970, 800, true).disc).toBeGreaterThan(130);
 	});
 });

@@ -7,6 +7,7 @@
  *   can't read would be a hidden rule.
  */
 import { parseCharacterRules, readableRules } from './character-rules.ts';
+import { readMadeFonts } from './fonts.ts';
 import type { ScriptMeta } from './types.ts';
 import { isObject, Issues, type Json } from './validate.ts';
 
@@ -36,4 +37,32 @@ export function loadBootlegger(raw: Json, meta: ScriptMeta, warn: (message: stri
 		warn(`Ignored its rule "${key}", which this app can't use: ${problems.join('; ')}.`);
 	const parsed = parseCharacterRules(rules, 'bootleggerRules', new Issues());
 	if (parsed && Object.keys(parsed).length > 0) meta.bootleggerRules = parsed;
+}
+
+/**
+ * The special rule files a script brings (`_meta.specialRules`): kept as they came, since what a
+ * rule file may hold is the modes' to read. Anything that isn't an object is left out.
+ */
+export function loadSpecialRules(
+	raw: Json,
+	meta: ScriptMeta,
+	warn: (message: string) => void
+): void {
+	if (raw.specialRules === undefined) return;
+	if (!Array.isArray(raw.specialRules)) {
+		warn('Ignored its special rules (specialRules): expected a list of rules.');
+		return;
+	}
+	const files = raw.specialRules.filter(isObject);
+	if (files.length < raw.specialRules.length)
+		warn('Ignored a special rule (specialRules) that is not a rule file.');
+	if (files.length) meta.specialRules = files;
+}
+
+/** Everything the script's creator made to go with it: its own rules, rule files and fonts. */
+export function loadMadeWith(raw: Json, meta: ScriptMeta, warn: (message: string) => void): void {
+	loadBootlegger(raw, meta, warn);
+	loadSpecialRules(raw, meta, warn);
+	const fonts = readMadeFonts(raw.fonts);
+	if (fonts) meta.fonts = fonts;
 }

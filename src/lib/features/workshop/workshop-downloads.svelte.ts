@@ -1,0 +1,69 @@
+/**
+ * Which Workshop items the Library downloaded, and which Library items were published there,
+ * apart from the code that downloads and publishes (`workshop-library.svelte.ts`,
+ * `workshop-publish.svelte.ts`) so the app can ask, and account sync can follow, without it.
+ */
+import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
+
+export const DOWNLOADS_KEY = 'grim-games:workshop:downloads:v1';
+export const PUBLISHED_KEY = 'grim-games:workshop:published:v1';
+
+/** One downloaded item: its version and where it went. */
+export interface Downloaded {
+	kind: WorkshopKind;
+	version: number;
+	/**
+	 * The script's id, the mode's or rule's id, the saved character's, the collection's, the
+	 * art pack's, the background's, the achievements set's, the laurel's, the info token set's or
+	 * the theme's id.
+	 */
+	ref: string;
+	/**
+	 * Kept at this version (Trevor, 2026-12-18: "allow version locking, or just setting to
+	 * 'latest'"): Update all leaves it. Unset is Latest.
+	 */
+	kept?: boolean;
+}
+
+function readRecord<T>(key: string): Record<string, T> {
+	const stored = readStored(key);
+	return typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+		? (stored as Record<string, T>)
+		: {};
+}
+
+/** A record kept under one key on this device. */
+class StoredRecord<T> {
+	#all: Readonly<Record<string, T>>;
+
+	constructor(private readonly key: string) {
+		this.#all = $state.raw(readRecord<T>(key));
+	}
+
+	get all(): Readonly<Record<string, T>> {
+		return this.#all;
+	}
+
+	get(id: string): T | undefined {
+		return Object.hasOwn(this.#all, id) ? this.#all[id] : undefined;
+	}
+
+	set(id: string, value: T): void {
+		this.show({ ...this.#all, [id]: value });
+	}
+
+	/** Holds exactly these. Storage blocked: they are remembered for this visit only. */
+	show(next: Readonly<Record<string, T>>): void {
+		this.#all = next;
+		writeStored(this.key, next);
+	}
+}
+
+/** What was downloaded, by Workshop item id. */
+export const downloads = new StoredRecord<Downloaded>(DOWNLOADS_KEY);
+/** The Workshop item each Library item was published as, by the Library item's key. */
+export const published = new StoredRecord<string>(PUBLISHED_KEY);
+
+/** Whether the Library ever took a Workshop item. */
+export const hasWorkshopDownloads = (): boolean => Object.keys(downloads.all).length > 0;

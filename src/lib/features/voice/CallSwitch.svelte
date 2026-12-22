@@ -12,11 +12,13 @@
 	 */
 	interface Props {
 		call: VoiceCall;
+		/** The three side by side, where there is a line for them (a party game's lobby). */
+		row?: boolean;
 	}
-	let { call }: Props = $props();
+	let { call, row = false }: Props = $props();
 </script>
 
-<span class="switches" data-testid="call-switch">
+<span class="switches" class:row data-testid="call-switch">
 	<Toggle
 		label={t('voice.call.voice')}
 		checked={call.on && call.voiceOn}
@@ -38,5 +40,9 @@
 	.switches {
 		display: grid;
 		gap: var(--space-2);
+	}
+	.row {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		column-gap: var(--space-4);
 	}
 </style>

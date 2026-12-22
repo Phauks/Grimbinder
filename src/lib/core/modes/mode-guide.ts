@@ -16,7 +16,7 @@ import {
 } from './guide-fields.ts';
 
 export const GUIDE_INTRO = [
-	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Add mode, or make one in the Mode builder. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
+	'A game mode and a special rule are written the same way: one JSON object. Paste it, or open a .json file, in Import, or make one in the Mode builder. Every problem is listed with where it is (for example setup.assignment.offers), so a file can be fixed in one go.',
 	`The app labels each file from its setup. A file that sets ${WHOLE_GAME_SECTIONS.join(', ')}, or a pool other than script or script-plus-hidden, sets up the whole game, so it is a game mode: a game has one, picked on New game. Any other file only adds to a game, so it is a special rule: a game can have any number.`,
 	'When the mode and its rules, or two rules, set the same one-answer section differently, New game warns and the Storyteller decides. Lists are joined and count changes add up.',
 	'Start from a built-in mode or rule: Inspect shows its whole file.',
@@ -116,11 +116,32 @@ export const GUIDE_TOP: GuideField[] = [
 			'A game of your own only: the kinds of game it is, in your own words, such as Execution games. New game lists the game under each one. Changing them needs no new version.'
 	},
 	{
+		name: 'characters',
+		type: 'list of characters',
+		required: false,
+		about:
+			'A game of your own only: its characters, each written as a script writes one of its own (id, name, team, ability and the rest), its team one of the game’s character types.'
+	},
+	{
+		name: 'scripts',
+		type: 'list of scripts',
+		required: false,
+		about:
+			'A game of your own only: the scripts it comes with, each { "id": …, "name": …, "author": …, "characters": [ids] }, the ids those of the game’s own characters. New game lists them under the game. A game with characters and no scripts plays with all of them.'
+	},
+	{
+		name: 'infoTokens',
+		type: 'list of info tokens',
+		required: false,
+		about:
+			'A game of your own only: its info token cards, each written as in an info token set: { "id": …, "text": …, "group": "questions", "actions" or "info", "asks": … }.'
+	},
+	{
 		name: 'game',
 		type: 'object',
 		required: false,
 		about:
-			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
+			'The parts of a game, by part (below). A file that sets it and names no game it changes is a game of its own, and must set every required part; a part it leaves out plays as the part’s default. One that sets election is a game of elections, with parts of its own (A game of elections, at the end). In a mode or rule, each part it sets replaces that part of the game it changes, which makes the file a game mode.'
 	},
 	{
 		name: 'group',

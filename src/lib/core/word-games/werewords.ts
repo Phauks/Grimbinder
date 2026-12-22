@@ -198,6 +198,10 @@ export function seen(game: WerewordsGame): WerewordsGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'ask' } : {}) });
 }
 
+/** Everyone has looked at once, each on their own device: the questions begin. */
+export const allSeen = (game: WerewordsGame): WerewordsGame =>
+	withRound(game, { dealt: game.players.length, phase: 'ask' });
+
 export function startClock(game: WerewordsGame, now: number): WerewordsGame {
 	return withRound(game, { clock: runningClock(game.round.clock, now) });
 }
@@ -268,6 +272,12 @@ export function pointedAt(game: WerewordsGame, seat: number): WerewordsGame {
 		outcome: game.round.werewolves.includes(seat) ? 'caught' : 'escaped',
 		phase: 'done'
 	});
+}
+
+/** The vote named no one at all: the werewolves missed the Seer, or a werewolf escaped. */
+export function noOneNamed(game: WerewordsGame): WerewordsGame {
+	const outcome: WerewordsOutcome = game.round.phase === 'seer' ? 'missed' : 'escaped';
+	return withRound(game, { outcome, phase: 'done' });
 }
 
 /** The next round: a new word and roles, the next player round the table the Mayor. */

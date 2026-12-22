@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GUIDE_SECTIONS } from '#lib/core/modes/index.ts';
+import { ELECTION_GUIDE, GUIDE_SECTIONS } from '#lib/core/modes/index.ts';
 import { guideText } from './guide-export.ts';
 
 describe('guideText', () => {
@@ -8,6 +8,7 @@ describe('guideText', () => {
 		const md = guideText('md');
 		expect(md).toMatch(/^# Writing a mode file\n/);
 		for (const p of GUIDE_SECTIONS) expect(md).toContain(`(\`${p.part}\`)`);
+		for (const o of ELECTION_GUIDE) expect(md).toContain(`### \`${o.path}\``);
 		expect(md).toContain('| Field | Type | Required | About |');
 		expect(md).toContain('```json\n{\n  "format": 2');
 	});

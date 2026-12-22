@@ -32,5 +32,6 @@ export const common = {
 	'common.gameOpening': 'Opening the game…',
 	'common.gameMissing': 'There is no saved game here on this device.',
 	'common.gameTooNew': `This game was saved by a newer version of ${APP_NAME}. Refresh to update, then open it again.`,
-	'common.players': { one: '{count} player', other: '{count} players' }
+	'common.players': { one: '{count} player', other: '{count} players' },
+	'common.undo': 'Undo'
 } as const;

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { closePane } from './players.ts';
-import { nightStep, openWalkStep, walkThrough } from './night-step.ts';
+import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 import { putReminder } from './reminder-bank.ts';
 
 // Trevor (2026-11-19): the Valid Information eyes in a night step were not at its right edge.
@@ -73,6 +73,7 @@ test('every Valid Information eye is at the night step’s right edge', async ({
 	const ask = page.getByRole('alertdialog', { name: 'Start the game?' });
 	await expect(strip.or(ask)).toBeVisible();
 	if (await ask.isVisible()) await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await leaveChecklist(page);
 	const name = strip.locator('[data-walk-name]');
 	const next = strip.getByRole('button', { name: 'Next step' });
 

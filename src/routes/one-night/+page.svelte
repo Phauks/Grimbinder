@@ -3,15 +3,12 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import OneNightPage from '#lib/features/one-night/OneNightPage.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Page from '#lib/ui/layout/Page.svelte';
 </script>
 
 <svelte:head>
 	<title>{t('one-night.oneNight')} · {APP_NAME}</title>
 </svelte:head>
 
-<Page title={t('one-night.oneNight')}>
-	<ErrorBoundary area="grimoire">
-		<OneNightPage />
-	</ErrorBoundary>
-</Page>
+<ErrorBoundary area="grimoire">
+	<OneNightPage />
+</ErrorBoundary>

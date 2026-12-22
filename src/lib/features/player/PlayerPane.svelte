@@ -27,6 +27,8 @@
 	import PaneScreen from '#lib/ui/layout/PaneScreen.svelte';
 	import SubjectPane from '#lib/ui/layout/SubjectPane.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
@@ -35,7 +37,9 @@
 	import { settingsDialog } from '#lib/features/settings/settings-dialog.svelte.ts';
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import HideGuessesButton from './HideGuessesButton.svelte';
 
 	/**
@@ -107,6 +111,7 @@
 	let width = $state(0);
 	let height = $state(0);
 	/** Inside a dialog (the Storyteller's player view), which keeps clear of the safe area. */
+	const gameCall = gameCallOf();
 	const inDialog = $derived(!!screen?.closest('[role="dialog"]'));
 	// A dialog's room under its header is too short to share between the grim and a pane under
 	// it, so there the grim keeps the whole room, with the bar along the bottom.
@@ -115,7 +120,7 @@
 		return inDialog && at === 'under' ? undefined : at;
 	});
 	$effect(() => {
-		choice.beside = !!placement;
+		choice.beside = placement;
 	});
 	/**
 	 * A laptop's pane over the whole screen, under the toolbar, for the script at full width
@@ -163,24 +168,31 @@
 	const bar = $derived<
 		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
 	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
-	const labels: Record<View, string> = {
-		script: t('player.tab.script'),
-		night: t('player.tab.night'),
-		day: t('player.tab.day'),
-		chat: t('voice.chat.title'),
-		notes: t('player.tab.notes'),
-		theme: t('settings.theme.title'),
-		session: t('room.pane.session')
-	};
+	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
+		script: { label: t('player.tab.script'), icon: 'script' },
+		night: { label: phaseTab('night'), icon: 'night' },
+		day: { label: phaseTab('day'), icon: 'day' },
+		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		notes: { label: t('player.tab.notes'), icon: 'notes' },
+		theme: { label: t('settings.theme.title'), icon: 'appearance' },
+		session: { label: t('room.pane.session'), icon: 'settings' }
+	});
 	// Chat only in a room with one, Day only where the room tells the day, Session only where
-	// there is a way out of the game.
+	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
-					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
+					(view !== 'chat' || chat) &&
+					(view !== 'session' || session) &&
+					(view !== 'day' || day) &&
+					(view !== 'night' || gameHasNights())
 			)
-			.map((view) => ({ value: view, label: labels[view] }));
+			.map((view) => ({
+				value: view,
+				...faces[view],
+				count: view === 'chat' ? chatUnread : undefined
+			}));
 </script>
 
 <svelte:window bind:innerHeight={height} />
@@ -204,6 +216,8 @@
 		scroll
 		overTop={status || actions ? 'var(--board-toolbar-height)' : undefined}
 		wide={widened}
+		foot={gameCall?.captioned && !inDialog ? captions : undefined}
+		barMiddle={!inDialog && gameCall?.call?.on ? callButtons : undefined}
 		testid="player-screen"
 		{pane}
 	>
@@ -214,6 +228,11 @@
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead />{/if}
 					<span class="status">{@render status?.()}</span>
+					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
+					     Storyteller's look at a player's screen has its own on the board. -->
+					{#if placement && !inDialog && gameCall?.call?.on}<CallControls
+							call={gameCall.call}
+						/>{/if}
 					<!-- The eye first among the buttons (Trevor, 2026-12-18: option A). -->
 					<HideGuessesButton />
 					{@render actions?.()}
@@ -233,6 +252,9 @@
 		</div>
 	</PaneScreen>
 </div>
+
+{#snippet captions()}{#if gameCall?.call}<CaptionsStrip call={gameCall.call} />{/if}{/snippet}
+{#snippet callButtons()}{#if gameCall?.call}<CallControls call={gameCall.call} bar />{/if}{/snippet}
 
 {#snippet pane()}
 	<div class="side-pane" data-at={widened ? 'over' : (placement ?? 'over')}>

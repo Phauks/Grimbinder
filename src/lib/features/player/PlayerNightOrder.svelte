@@ -32,7 +32,9 @@
 					     (Trevor, 2026-11-05: "just don't include numbers"). -->
 					<li data-step={entry.kind === 'marker' ? entry.id : entry.character.id}>
 						{#if entry.kind === 'marker'}
-							{@const said = isNightMarker(entry.id) ? MARKER_TEXT[entry.id][n.night] : entry.text}
+							{@const said =
+								entry.text ??
+								(isNightMarker(entry.id) ? MARKER_TEXT[entry.id][n.night] : undefined)}
 							<StepPiece
 								step={{ id: entry.id, kind: 'marker', title: entry.title, team: entry.team }}
 								template={said ? 'row' : 'name'}
@@ -64,7 +66,6 @@
 				<Collapsible
 					{title}
 					storageKey="{storageKey}-{n.night}"
-					band="fill"
 					count={n.entries.filter((e) => e.kind === 'character').length}
 					>{@render list()}</Collapsible
 				>

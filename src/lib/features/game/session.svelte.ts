@@ -36,16 +36,9 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 import { allowedOffScriptIn, duplicatesAllowedIn } from '#lib/features/modes/game-mode.ts';
-import { IdbGameStore } from './idb-store.ts';
+import { gameStore } from './game-store.ts';
 import { markReplaced, takeNextGame } from './next-game.ts';
-
-let defaultStore: GameStore | undefined;
-
-/** Saved games on this device: IndexedDB, or memory when the browser has none. */
-export function gameStore(): GameStore {
-	defaultStore ??= globalThis.indexedDB ? new IdbGameStore() : new MemoryGameStore();
-	return defaultStore;
-}
+import { savedGameChanges } from './saved-game-changes.ts';
 
 export type RunResult = { ok: true; warnings: EngineWarning[] } | { ok: false; error: EngineError };
 
@@ -143,6 +136,7 @@ export class OpenGame {
 		const characters = characterLookup(data, session.game.script);
 		const game = new OpenGame(session, characters, store, ctx);
 		if (endedGames.read()[gameId]) game.setViewOnly(true);
+		savedGameChanges.opened(gameId);
 		return game;
 	}
 

@@ -34,6 +34,7 @@ export const library = {
 	'library.kind.info-tokens': 'Info token sets',
 	'library.kind.achievements': 'Achievements',
 	'library.kind.laurels': 'Laurels',
+	'library.kind.themes': 'Themes',
 	'library.kindName.folder': 'Folder',
 	'library.kindName.script': 'Script',
 	'library.kindName.character': 'Character',
@@ -50,6 +51,7 @@ export const library = {
 	'library.deleteCardsConfirm': 'Delete {name}?',
 	'library.kindName.achievements': 'Achievements',
 	'library.kindName.laurel': 'Laurel',
+	'library.kindName.theme': 'Theme',
 	'library.characterCount': { one: '{count} character', other: '{count} characters' },
 	'library.pane': 'Open item',
 	'library.preview': 'Preview',
@@ -107,10 +109,6 @@ export const library = {
 	'library.renameNamed': 'Rename {name}',
 	'library.deleteNamed': 'Delete {name}',
 	'library.renameTitle': 'Rename',
-	'library.addMode.failed': {
-		one: 'This mode file has a problem: {problem}',
-		other: 'This mode file has {count} problems, starting with: {problem}'
-	},
 	'library.editMode': 'Edit {name} in the Game designer',
 	'library.name': 'Name',
 	'library.deleteFolderConfirm': 'Delete folder?',

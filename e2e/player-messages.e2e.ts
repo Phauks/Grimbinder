@@ -5,6 +5,7 @@ import {
 	openPlayerSheet,
 	paneBar,
 	paneIsSheet,
+	paneTab,
 	storytellerPane
 } from './players.ts';
 import { messageStoryteller, phoneChat, words } from './storyteller-chat.ts';
@@ -68,13 +69,11 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await cover.getByRole('button', { name: 'Close' }).tap();
 	await expect(cover).toBeHidden();
 
-	// The Players tab counts it, in the accent colour for a consult (plan M86): on a phone in the
-	// bar along the bottom, beside the board in the pane.
-	const subjects = ((await paneIsSheet(page)) ? paneBar(page) : storytellerPane(page)).getByRole(
-		'tablist',
-		{ name: 'Game', exact: true }
-	);
-	const playersTab = subjects.getByRole('tab', { name: /^Players/ });
+	// Its tab counts it, in the accent colour for a consult (plan M86): on a phone Players in the
+	// bar along the bottom, beside the board Chat in the pane's rail.
+	const playersTab = (await paneIsSheet(page))
+		? paneBar(page).getByRole('tab', { name: /^Players/ })
+		: paneTab(page, 'Chat');
 	await expect(playersTab).toContainText('1');
 	await expect(playersTab.locator('[data-warn]')).toHaveText('1');
 	// Players shows who has sent something (Trevor, 2026-10-29: Messages folded into Players);
@@ -96,7 +95,7 @@ test('a player messages the Storyteller, who reads it in their chat; the cover s
 	await expect(row.getByTestId('room-player-waiting')).toHaveCount(0);
 	await closePane(page);
 	await expect(page.getByRole('button', { name: /new message/ })).toHaveCount(0);
-	await expect(playersTab).toHaveText('Players');
+	await expect(playersTab).toHaveText(/^\s*(Players|Chat)\s*$/);
 	await page.getByTestId('cover-button').tap();
 	await expect(cover.getByTestId('cover-inbox')).toBeHidden();
 	await phoneContext.close();

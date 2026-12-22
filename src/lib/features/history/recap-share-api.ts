@@ -131,6 +131,7 @@ function isSeat(v: unknown): v is RecapSeat {
 		isCharacter(v.start) &&
 		isCharacter(v.end) &&
 		flag(v.dead) &&
+		(v.won === undefined || flag(v.won)) &&
 		optionalText(v.death) &&
 		optionalText(v.accountId) &&
 		optionalText(v.claimedBy)

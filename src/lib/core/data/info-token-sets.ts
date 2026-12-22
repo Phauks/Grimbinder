@@ -16,18 +16,22 @@
  * A card holds only words and what it asks for (`info-token-cards.ts`): data, never code.
  */
 import { isObject } from './validate.ts';
-import { cardFile, readCard, type MadeCard } from './info-token-cards.ts';
 import {
-	STANDARD_INFO_TOKENS,
-	type InfoTokenGroup,
-	type StandardInfoToken
-} from './info-tokens.ts';
+	cardFile,
+	MAX_SET_CARDS,
+	readCard,
+	type MadeCard,
+	type SetCard
+} from './info-token-cards.ts';
+import { standardInfoTokens, type StandardInfoToken } from './info-tokens.ts';
 import { BOTC } from './ruleset/botc.ts';
+import { MAIN_GAME } from './ruleset/main-game.ts';
+
+export { MAX_SET_CARDS, type SetCard };
 
 export const INFO_TOKEN_SET_KIND = 'info-tokens';
 /** Bumped when the format changes incompatibly; a file in another format doesn't load. */
 export const INFO_TOKEN_SET_FORMAT = 1;
-export const MAX_SET_CARDS = 100;
 export const MAX_SET_NAME = 60;
 export const MAX_SET_AUTHOR = 60;
 export const MAX_SET_ABOUT = 2000;
@@ -35,11 +39,6 @@ export const MAX_SET_ABOUT = 2000;
 const SET_ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
 /** A game's id, as rulesets and game files write it, or a Workshop game's item id. */
 const GAME_ID = /^[a-z0-9-]{1,60}$/;
-
-/** A card in a set: always in one of the sections. */
-export interface SetCard extends MadeCard {
-	group: InfoTokenGroup;
-}
 
 export interface InfoTokenSet {
 	kind: typeof INFO_TOKEN_SET_KIND;
@@ -141,11 +140,12 @@ export function infoTokenSetFile(set: InfoTokenSet): Record<string, unknown> {
 }
 
 /**
- * The cards a game has built in: the app's own are Blood on the Clocktower's, as its rulebook
- * and night text name them (`info-tokens.ts`). Every other game's cards come from sets.
+ * The cards a game has built in: the app's own are Blood on the Clocktower's and the main
+ * game's, as their night text names them (`info-tokens.ts`). Every other game's cards come from sets.
  */
 export function builtInInfoTokens(game: string): readonly StandardInfoToken[] {
-	return game === BOTC.id ? STANDARD_INFO_TOKENS : [];
+	const ruleset = [BOTC, MAIN_GAME].find((r) => r.id === game);
+	return ruleset ? standardInfoTokens(ruleset) : [];
 }
 
 /**

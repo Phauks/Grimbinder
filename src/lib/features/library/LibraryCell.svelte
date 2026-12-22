@@ -52,7 +52,8 @@
 		art: 'appearance',
 		achievements: 'achievement',
 		laurel: 'laurel',
-		'info-tokens': 'info'
+		'info-tokens': 'info',
+		theme: 'appearance'
 	};
 </script>
 

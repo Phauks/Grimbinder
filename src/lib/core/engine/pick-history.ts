@@ -11,6 +11,7 @@ import type { PastPicks, Pick } from '#lib/core/model/picks.ts';
 import type { GameLog } from './log.ts';
 import { applyEvents } from './reducer.ts';
 import { appliedEntries } from './applied-entries.ts';
+import { daysAfter } from '#lib/core/rules/dawns.ts';
 
 /**
  * The picks made before tonight. A pick is a token placed on a seat, or moved to one; a copy
@@ -21,13 +22,14 @@ export function pickHistory(log: GameLog): PastPicks {
 	const tokens = new Map<ReminderId, Reminder>();
 	const picks: Pick[] = [];
 	let game: Game | undefined;
-	let night = 1;
+	let days = 0;
 	for (const entry of appliedEntries(log)) {
 		game = applyEvents(game, entry.events);
 		for (const ev of entry.events) {
 			let pick: { reminderId: ReminderId; seatId: SeatId } | undefined;
-			if (ev.type === 'DayStarted') night += 1;
-			else if (ev.type === 'ReminderAdded') {
+			days = daysAfter(days, ev);
+			const night = days + 1;
+			if (ev.type === 'ReminderAdded') {
 				tokens.set(ev.reminder.reminderId, ev.reminder);
 				pick = { reminderId: ev.reminder.reminderId, seatId: ev.seatId };
 			} else if (ev.type === 'ReminderMoved' && tokens.has(ev.reminderId)) {
@@ -40,7 +42,7 @@ export function pickHistory(log: GameLog): PastPicks {
 			picks.push({ ...pick, night, game });
 		}
 	}
-	const tonight = night;
+	const tonight = days + 1;
 	const past = picks.filter((p) => p.night < tonight);
 	return {
 		tonight,

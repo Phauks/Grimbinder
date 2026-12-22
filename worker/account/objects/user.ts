@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	MAX_DOC_BYTES,
-	MAX_DOCS_PER_KIND,
+	maxDocs,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -30,8 +30,24 @@ import {
 } from '../../../src/lib/features/account/account-keys.ts';
 import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
+import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
+import {
+	putBackDocs,
+	putBackProfile,
+	readAccount,
+	readDocs,
+	saveAccount,
+	type AccountSummary
+} from '../../copies/account.ts';
+import { AccountFiles } from './files.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
+import { USER_TABLES } from './user-tables.ts';
+import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
+import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
+
+/** Names one document. */
+type DocKey = { kind: string; id: string };
 
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
@@ -79,112 +95,19 @@ export type Authenticated = { user: User; sessionId: string; remember: boolean }
 
 export class AccountUser extends DurableObject<AccountEnv> {
 	private readonly sql: SqlStorage;
+	private readonly files: AccountFiles;
 
 	constructor(ctx: DurableObjectState, env: AccountEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.files = new AccountFiles(this.sql, env.ACCOUNT_FILES, () => this.accountId());
 		this.createTables();
 	}
 
 	private createTables(): void {
-		this.sql.exec(`
-			CREATE TABLE IF NOT EXISTS profile (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				email TEXT NOT NULL,
-				created_at INTEGER NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS session (
-				id TEXT PRIMARY KEY,
-				token_hash TEXT NOT NULL UNIQUE,
-				device TEXT NOT NULL,
-				created_at INTEGER NOT NULL,
-				last_seen_at INTEGER NOT NULL
-			);
-			-- The word-chain account id. Older accounts have no row: their id is this object's.
-			CREATE TABLE IF NOT EXISTS account (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				account_id TEXT NOT NULL
-			);
-			-- Sessions made without "Remember me": they end after a shorter time unused.
-			CREATE TABLE IF NOT EXISTS short_session (id TEXT PRIMARY KEY);
-			-- Where each session was last used, roughly (Cloudflare's city and country; no IP).
-			CREATE TABLE IF NOT EXISTS session_place (
-				id TEXT PRIMARY KEY,
-				city TEXT,
-				country TEXT
-			);
-			-- The password's PBKDF2-SHA256 hash and salt; no row means sign-in by emailed code only.
-			CREATE TABLE IF NOT EXISTS password (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				hash TEXT NOT NULL,
-				salt TEXT NOT NULL,
-				iterations INTEGER NOT NULL,
-				updated_at INTEGER NOT NULL
-			);
-			-- Its own table, so accounts made before usernames need no change to the profile table.
-			CREATE TABLE IF NOT EXISTS username (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				name TEXT NOT NULL
-			);
-			-- Which privacy policy version the user accepted, and when (Trevor, 2026-10-18).
-			CREATE TABLE IF NOT EXISTS privacy (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				version TEXT NOT NULL,
-				accepted_at INTEGER NOT NULL
-			);
-			-- A row once this account is in the admins' list (objects/directory.ts).
-			CREATE TABLE IF NOT EXISTS listed (id INTEGER PRIMARY KEY CHECK (id = 1));
-			-- The profile icon: an official character's id (Trevor, 2026-10-18), never an image.
-			CREATE TABLE IF NOT EXISTS icon (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				character_id TEXT NOT NULL
-			);
-			CREATE TABLE IF NOT EXISTS doc (
-				kind TEXT NOT NULL,
-				id TEXT NOT NULL,
-				rev INTEGER NOT NULL,
-				updated_at INTEGER NOT NULL,
-				deleted INTEGER NOT NULL DEFAULT 0,
-				body TEXT,
-				PRIMARY KEY (kind, id)
-			);
-			-- The account's change counter: a device asks for documents changed after a value.
-			CREATE TABLE IF NOT EXISTS sync_counter (
-				id INTEGER PRIMARY KEY CHECK (id = 1),
-				value INTEGER NOT NULL
-			);
-			INSERT OR IGNORE INTO sync_counter (id, value) VALUES (1, 1);
-			-- The counter's value when each document last changed.
-			CREATE TABLE IF NOT EXISTS doc_seq (
-				kind TEXT NOT NULL,
-				id TEXT NOT NULL,
-				seq INTEGER NOT NULL,
-				PRIMARY KEY (kind, id)
-			);
-			CREATE INDEX IF NOT EXISTS doc_seq_by_seq ON doc_seq (seq);
-			-- Documents saved before the counter existed count as changed at 1.
-			INSERT OR IGNORE INTO doc_seq (kind, id, seq) SELECT kind, id, 1 FROM doc;
-			-- API keys (account-keys.ts): only a hash of each key's secret is kept. items is a JSON
-			-- list of Workshop item ids and addresses one of address ranges, each NULL for all.
-			-- Keys in the earlier tables are not carried over (no migrations).
-			DROP TABLE IF EXISTS api_key;
-			DROP TABLE IF EXISTS account_key;
-			CREATE TABLE IF NOT EXISTS api_keys (
-				id TEXT PRIMARY KEY,
-				name TEXT NOT NULL,
-				scopes TEXT NOT NULL,
-				items TEXT,
-				addresses TEXT,
-				secret_hash TEXT NOT NULL,
-				created_at INTEGER NOT NULL,
-				starts_at INTEGER,
-				expires_at INTEGER,
-				last_used_at INTEGER
-			);
-			-- Settings profiles were removed (Trevor, 2026-11-09); one 'settings' document replaced them.
-			DELETE FROM doc_seq WHERE kind = 'settings-profile';
-			DELETE FROM doc WHERE kind = 'settings-profile';
-		`);
+		this.sql.exec(USER_TABLES);
+		this.files.createTable();
+		this.sql.exec(USE_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -195,10 +118,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: string | null;
 				icon: string | null;
 				has_password: number;
+				adult: number;
 			}>(
 				`SELECT email, created_at, (SELECT name FROM username WHERE id = 1) AS username,
 				   (SELECT character_id FROM icon WHERE id = 1) AS icon,
-				   EXISTS (SELECT 1 FROM password) AS has_password
+				   EXISTS (SELECT 1 FROM password) AS has_password,
+				   EXISTS (SELECT 1 FROM adult) AS adult
 				 FROM profile WHERE id = 1`
 			)
 			.toArray()[0];
@@ -209,6 +134,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: row.username,
 				icon: row.icon,
 				hasPassword: row.has_password === 1,
+				adult: row.adult === 1,
 				createdAt: row.created_at
 			}
 		);
@@ -227,6 +153,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		else {
 			this.sql.exec('INSERT OR REPLACE INTO icon (id, character_id) VALUES (1, ?)', characterId);
 		}
+		return this.user();
+	}
+
+	/** The person said they are 18 or over; the first time stays. */
+	async confirmAdult(now: number): Promise<User | undefined> {
+		this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
 		return this.user();
 	}
 
@@ -345,6 +277,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	): Promise<string> {
 		const secret = randomToken();
 		const id = randomToken(9);
+		noteUse(this.sql, now);
 		this.sql.exec(
 			'INSERT INTO session (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
 			id,
@@ -369,6 +302,16 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM session')
 			.one();
 		return row.at ?? undefined;
+	}
+
+	/** When the account was last used, for the nightly job (worker/time-limits.ts). */
+	async use(now: number): Promise<AccountUse> {
+		return readUse(this.sql, now);
+	}
+
+	/** The email about its deletion went out. */
+	async warned(now: number): Promise<void> {
+		noteWarned(this.sql, now);
 	}
 
 	/** The signed-in user for a session secret, or undefined when it isn't (or no longer) valid. */
@@ -396,6 +339,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!row) return undefined;
 		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE session SET last_seen_at = ? WHERE id = ?', now, row.id);
+			noteUse(this.sql, now);
 			if (place) this.setPlace(row.id, place);
 		}
 		const short = this.sql
@@ -548,6 +492,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (addresses && !addressAllowed(address, addresses)) return undefined;
 		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE api_keys SET last_used_at = ? WHERE id = ?', now, keyId);
+			noteUse(this.sql, now);
 		}
 		return {
 			user,
@@ -613,7 +558,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			const count = this.sql
 				.exec<{ n: number }>('SELECT COUNT(*) AS n FROM doc WHERE kind = ? AND deleted = 0', kind)
 				.one().n;
-			if (count >= MAX_DOCS_PER_KIND) return { ok: false, reason: 'too-many' };
+			if (count >= maxDocs(kind)) return { ok: false, reason: 'too-many' };
 		}
 		const rev = storedRev + 1;
 		this.sql.exec(
@@ -633,6 +578,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			)
 			.one().value;
 		this.sql.exec('INSERT OR REPLACE INTO doc_seq (kind, id, seq) VALUES (?, ?, ?)', kind, id, seq);
+		if (kind === 'media' && existing?.body) {
+			const { file } = JSON.parse(existing.body) as { file?: unknown };
+			// A file it can't delete now is left for a later upload to clear.
+			if (isFileHash(file)) await this.files.dropIfUnnamed(file, now).catch(() => {});
+		}
 		return {
 			ok: true,
 			doc: {
@@ -704,12 +654,30 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return { results, changes, cursor, more };
 	}
 
-	/** Everything stored for this user, for "Download my data". */
+	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
+	async putFile(hash: string, data: ArrayBuffer, now: number): Promise<FileRefusal | undefined> {
+		return this.files.put(hash, data, now);
+	}
+
+	async getFile(hash: string): Promise<ArrayBuffer | undefined> {
+		return this.files.get(hash);
+	}
+
+	/** The names of every picture and sound kept, for "Download my data". */
+	async listFiles(): Promise<string[]> {
+		return this.files.list();
+	}
+
+	/**
+	 * What is stored for this user, for "Download my data", but for the documents and files, which
+	 * may be too many to send at once (`exportDocs`, `getFile`).
+	 */
 	async exportAll(): Promise<{
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
-		docs: ProfileDoc[];
+		adultConfirmedAt: number | undefined;
+		apiKeys: AccountKey[];
 	}> {
 		return {
 			user: this.user(),
@@ -719,16 +687,35 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				void current;
 				return stored;
 			}),
-			docs: this.sql
-				.exec<DocRow>(
-					'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE deleted = 0 ORDER BY kind, updated_at DESC'
-				)
-				.toArray()
-				.map(toDoc)
+			adultConfirmedAt: this.sql
+				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
+				.toArray()[0]?.at,
+			apiKeys: await this.listKeys(Date.now())
 		};
 	}
 
-	/** Deletes the user and everything stored for them. Returns the email and name to release. */
+	/**
+	 * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data":
+	 * their JSON, and the last one's key to go on from. Undefined once all have been read.
+	 */
+	async exportDocs(after?: DocKey): Promise<{ json: string; last: DocKey } | undefined> {
+		const rows = this.sql.exec<DocRow>(
+			`SELECT kind, id, rev, updated_at, deleted, body FROM doc
+			 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
+			after?.kind ?? '',
+			after?.id ?? ''
+		);
+		const docs: ProfileDoc[] = [];
+		let bytes = 0;
+		for (const row of rows) {
+			docs.push(toDoc(row));
+			bytes += row.body?.length ?? 0;
+			if (bytes > MAX_SYNC_BYTES) break;
+		}
+		const last = docs.at(-1);
+		return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
+	}
+
 	/**
 	 * Players' feedback on a game this account told (Trevor, 2026-11-16: "Server should save
 	 * because it can tie to an account or accounts"). The room adds what arrived to the account's
@@ -751,7 +738,33 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
 	}
 
+	/** Writes this account's part of a nightly copy (worker/copies/); undefined once deleted. */
+	async saveCopy(folder: string): Promise<AccountSummary | undefined> {
+		const user = this.user();
+		return user && saveAccount(this.env.COPIES!, folder, this.sql, user, this.privacy());
+	}
+
+	/** Puts back documents from a copy, and the account itself if it is gone; how many documents. */
+	async putBack(folder: string, replace: boolean): Promise<number | undefined> {
+		const copies = this.env.COPIES!;
+		const copy = await readAccount(copies, folder);
+		if (!copy) return undefined;
+		if (!this.user()) putBackProfile(this.sql, copy);
+		await this.directory()?.add(this.accountId());
+		this.sql.exec('INSERT OR IGNORE INTO listed (id) VALUES (1)');
+		let count = 0;
+		// Broken off halfway, it is safe to run again: what is back already is left alone.
+		for (let part = 0; part < copy.parts; part++) {
+			const docs = await readDocs(copies, folder, part);
+			count += putBackDocs(this.sql, copy, docs, replace, Date.now());
+		}
+		return count;
+	}
+
+	/** Deletes the user and everything stored for them. Returns the email and name to release. */
 	async deleteAccount(): Promise<{ email?: string; username?: string }> {
+		// First, while the account is still there to try again.
+		await this.files.clear();
 		const user = this.user();
 		if (user) await this.directory()?.remove(user.id);
 		await this.ctx.storage.deleteAll();

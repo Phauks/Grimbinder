@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
 	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
-	import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
 	import { typeTone } from '#lib/core/data/character-type.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -29,7 +29,7 @@
 		ruleset?: Ruleset;
 	}
 
-	let { players, onPick, maxPlayers, printed = false, ruleset = BOTC }: Props = $props();
+	let { players, onPick, maxPlayers, printed = false, ruleset = MAIN_GAME }: Props = $props();
 	const tooMany = (n: number) => maxPlayers !== undefined && n > maxPlayers;
 
 	const rows = $derived(distribution(ruleset));
@@ -137,6 +137,9 @@
 	tbody tr[data-tone='evil'] th {
 		color: var(--evil-text);
 	}
+	tbody tr[data-tone^='team-'] th {
+		color: var(--team-text);
+	}
 	button {
 		width: 100%;
 		min-height: var(--tap-target);
@@ -186,7 +189,7 @@
 		font-size: 1.1em;
 	}
 	.printed thead th[scope='row'] {
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	.printed tbody tr:last-child td {
 		border-bottom: 0.1em solid var(--print-ink);
@@ -203,6 +206,13 @@
 	}
 	.printed tbody tr[data-tone='evil'] td {
 		background: var(--print-evil-tint);
+	}
+	/* On white paper a light team colour is deepened to read as a number. */
+	.printed tbody tr[data-tone^='team-'] > * {
+		color: var(--team-deep);
+	}
+	.printed tbody tr[data-tone^='team-'] td {
+		background: var(--team-tint);
 	}
 	/* The chosen total in gold; its counts below stay red (Trevor, 2026-10-18). */
 	thead [data-current] {

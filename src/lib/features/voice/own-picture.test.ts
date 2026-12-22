@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { QUIET_AFTER_MS } from '#lib/core/sync/quiet-picture.ts';
-import { LAYERS } from '#lib/core/sync/room-voice-pulls.ts';
 import { OwnPicture } from './own-picture.ts';
 
-const LARGE = { rid: LAYERS.large, maxBitrate: 500_000, maxFramerate: 15 };
-const SMALL = { rid: LAYERS.small, maxBitrate: 100_000, maxFramerate: 12 };
-const VOICE = { carried: true, micOn: true, measured: true };
+const SMALL = { maxBitrate: 50_000, maxFramerate: 12 };
+const VOICE = { carried: true, signing: false, micOn: true, measured: true };
 
-function camera(encodings: RTCRtpEncodingParameters[] = [LARGE, SMALL]) {
+function camera(encodings: RTCRtpEncodingParameters[] = [SMALL]) {
 	let now = structuredClone(encodings);
 	const sender = {
 		sets: 0,
@@ -28,12 +26,12 @@ describe('OwnPicture', () => {
 		const picture = new OwnPicture();
 		const sender = camera();
 		await picture.follow(sender, VOICE, 0);
-		expect(sender.sending()).toEqual([LARGE, { ...SMALL, maxBitrate: 30_000, maxFramerate: 6 }]);
+		expect(sender.sending()).toEqual([{ ...SMALL, maxBitrate: 30_000, maxFramerate: 6 }]);
 		picture.talked(100);
 		await picture.follow(sender, VOICE, 100);
-		expect(sender.sending()).toEqual([LARGE, SMALL]);
+		expect(sender.sending()).toEqual([SMALL]);
 		await picture.follow(sender, VOICE, 100 + QUIET_AFTER_MS);
-		expect(sender.sending()[1].maxBitrate).toBe(30_000);
+		expect(sender.sending()[0].maxBitrate).toBe(30_000);
 	});
 
 	it('changes nothing while nothing changed', async () => {
@@ -48,7 +46,7 @@ describe('OwnPicture', () => {
 		await picture.follow(camera(), VOICE, 0);
 		const next = camera();
 		await picture.follow(next, VOICE, 500);
-		expect(next.sending()[1].maxBitrate).toBe(30_000);
+		expect(next.sending()[0].maxBitrate).toBe(30_000);
 	});
 
 	it('tries again after the browser refuses a change', async () => {
@@ -56,14 +54,14 @@ describe('OwnPicture', () => {
 		const sender = camera();
 		sender.fail = true;
 		await picture.follow(sender, VOICE, 0);
-		expect(sender.sending()[1]).toEqual(SMALL);
+		expect(sender.sending()[0]).toEqual(SMALL);
 		sender.fail = false;
 		await picture.follow(sender, VOICE, 500);
-		expect(sender.sending()[1].maxBitrate).toBe(30_000);
+		expect(sender.sending()[0].maxBitrate).toBe(30_000);
 	});
 
-	it('leaves a camera that sends no small picture alone', async () => {
-		const sender = camera([{ maxBitrate: 500_000 }]);
+	it('leaves a camera not agreed with the SFU yet alone', async () => {
+		const sender = camera([]);
 		await new OwnPicture().follow(sender, VOICE, 0);
 		expect(sender.sets).toBe(0);
 	});

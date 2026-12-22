@@ -15,23 +15,23 @@ import {
 	type LocaleId
 } from '#lib/i18n/locales.ts';
 import { en } from '#lib/i18n/messages/en.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { termWords } from '#lib/core/data/ruleset/term-words.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 
-const STORAGE_KEY = 'grim-games:locale:v1';
+export const LOCALE_KEY = 'grim-games:locale:v1';
 
 /** What the user picked: a locale, or "device" to follow the device's languages. */
 export type LocaleChoice = LocaleId | 'device';
 
 function readChoice(): LocaleChoice {
-	const raw = readStoredText(STORAGE_KEY);
+	const raw = readStoredText(LOCALE_KEY);
 	return isLocaleId(raw) ? raw : 'device';
 }
 
 function writeChoice(choice: LocaleChoice): void {
 	// Storage blocked: the choice still applies for this visit.
-	writeStoredText(STORAGE_KEY, choice === 'device' ? undefined : choice);
+	writeStoredText(LOCALE_KEY, choice === 'device' ? undefined : choice);
 }
 
 function deviceLocale(): LocaleId {
@@ -54,7 +54,7 @@ class LocaleStore {
 	current = $state<LocaleId>(SOURCE_LOCALE);
 	#translation = $state.raw<Translation>({});
 	/** The words of the game on screen (`{Host}` and the rest), or Blood on the Clocktower's. */
-	terms = $state.raw(termWords(BOTC));
+	terms = $state.raw(termWords(MAIN_GAME));
 	translate = $derived(createTranslator(this.current, this.#translation, en, this.terms));
 
 	/** Fills every message's game words from this game (`useGameWords`). */

@@ -233,6 +233,7 @@ import ph_sort_descending_bold from '~icons/ph/sort-descending-bold';
 import ph_spade_bold from '~icons/ph/spade-bold';
 import ph_sparkle_bold from '~icons/ph/sparkle-bold';
 import ph_speaker_high_bold from '~icons/ph/speaker-high-bold';
+import ph_speaker_slash_bold from '~icons/ph/speaker-slash-bold';
 import ph_spinner_bold from '~icons/ph/spinner-bold';
 import ph_square_bold from '~icons/ph/square-bold';
 import ph_square_split_horizontal_bold from '~icons/ph/square-split-horizontal-bold';
@@ -520,6 +521,7 @@ const icons: IconMap = {
 	'ph:spade-bold': ph_spade_bold,
 	'ph:sparkle-bold': ph_sparkle_bold,
 	'ph:speaker-high-bold': ph_speaker_high_bold,
+	'ph:speaker-slash-bold': ph_speaker_slash_bold,
 	'ph:spinner-bold': ph_spinner_bold,
 	'ph:square-bold': ph_square_bold,
 	'ph:square-split-horizontal-bold': ph_square_split_horizontal_bold,

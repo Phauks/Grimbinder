@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import AddScript from '#lib/features/scripts/AddScript.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import LibraryBrowser from './LibraryBrowser.svelte';
@@ -24,10 +24,10 @@
 >
 	{#snippet actions()}
 		<!-- Adding scripts lives here, not on Search (Trevor, 2026-10-17). -->
-		<AddScript
+		<ImportBox
 			face="icon"
 			onsaved={() => browser?.openAdded()}
-			onadded={(key) => browser?.openAdded(key)}
+			onadded={(added) => browser?.openAdded(added.key)}
 		/>
 		<PreviewToggle {browser} />
 		<!-- Saves the selected item as a file; rests until one is selected (no reflow). -->

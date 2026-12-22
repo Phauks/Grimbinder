@@ -2,7 +2,11 @@
  * Board helpers that are UI only: which characters the pickers offer and the text shown
  * for engine warnings. Rules stay in `#lib/core`; where seats sit is `#lib/ui/seating`.
  */
-import { eliminatedLabel, nightKillerLabel } from '#lib/features/reference/game-words.svelte.ts';
+import {
+	typeText,
+	eliminatedLabel,
+	nightKillerLabel
+} from '#lib/features/reference/game-words.svelte.ts';
 import { ruleCharacterIds, typeJoins } from '#lib/core/model/selectors.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { PastPicks } from '#lib/core/model/picks.ts';
@@ -179,10 +183,10 @@ export function causeLabel(
 
 /** The note for a `registers` death cause, by what the rule needs the player to register as. */
 const REGISTERS_TEXT: Record<RegistersAs, [when: string, what: string]> = {
-	demon: ['Only if', 'Demon'],
-	'not-demon': ['Unless', 'Demon'],
+	demon: ['Only if', '{demon_one}'],
+	'not-demon': ['Unless', '{demon_one}'],
 	good: ['Only if', 'good'],
-	townsfolk: ['Only if', 'Townsfolk']
+	townsfolk: ['Only if', '{townsfolk_one}']
 };
 
 /**
@@ -204,7 +208,10 @@ export function causeFlagText(
 			// (Trevor, 2026-11-02). Whether the player truly is what the rule needs (`unless`)
 			// doesn't change the condition: the death stands only if they register as it.
 			const [when, what] = REGISTERS_TEXT[flag.as];
-			return { text: `${when} ${victim} registers as ${what}`, by: flag.source.characterId };
+			return {
+				text: `${when} ${victim} registers as ${typeText(what)}`,
+				by: flag.source.characterId
+			};
 		}
 		case 'impaired':
 			return {
@@ -255,6 +262,11 @@ export function warningText(warning: EngineWarning): string | undefined {
 				? `That player (${slot(id)}) may not nominate again this game.`
 				: 'That player may not nominate again this game.';
 		}
+		// A reminder keeps them out of the day (`keepsFrom`).
+		case 'kept-from-nominating':
+			return 'That player may not nominate today.';
+		case 'kept-from-nominated':
+			return 'That player may not be nominated today.';
 		case 'dead-nominator':
 			return 'Dead players may not nominate.';
 		case 'not-in-play':
@@ -465,4 +477,12 @@ export function reminderFitWarning(
 	const why = misses.map(missWords).join('; ');
 	const note = targetRule(game, reminder, characters)?.note;
 	return `Not a usual place for it: ${why}.${note ? ` ${note}` : ''}`;
+}
+
+/** The board asks for a seat (`BankAsk`): what is picked so far, and what a tap does. */
+export interface SeatPick {
+	picked: readonly SeatId[];
+	/** Seats that glow meanwhile (today's nominees, for an execution). */
+	glow?: readonly SeatId[];
+	onPick: (seatId: SeatId) => void;
 }

@@ -4,9 +4,10 @@
  * its own step (the Poppy Grower's Evil Wakes: once it dies, the Minions and Demon learn each
  * other that night, https://wiki.bloodontheclocktower.com/Poppy_Grower).
  */
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import type { CharacterLookup } from '#lib/core/model/characters.ts';
 import type { Game } from '#lib/core/model/types.ts';
-import { MARKER_TEXT, isNightMarker, type NightStep } from './night-order.ts';
+import { isNightMarker, type NightStep } from './night-order.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoSteps, teamInfoWords, type TeamInfoStep } from './team-info.ts';
 import { type Night } from '#lib/core/model/overrides.ts';
@@ -30,7 +31,8 @@ export function withLateEvilInfoSteps<T extends NightStep>(
 	night: Night
 ): (T | NightStep)[] {
 	if (night === 'first') return [...steps];
-	const team = teamInfoSteps(rulesetOf(game.script));
+	const ruleset = rulesetOf(game.script);
+	const team = teamInfoSteps(ruleset);
 	if (team.length === 0 || steps.some((s) => team.some((t) => t.id === s.id))) return [...steps];
 	const by = wokenBy(game, characters);
 	if (!by) return [...steps];
@@ -39,14 +41,17 @@ export function withLateEvilInfoSteps<T extends NightStep>(
 	const marker = (step: TeamInfoStep): NightStep => ({
 		id: step.id,
 		kind: 'marker',
-		...(isNightMarker(step.id) ? {} : { title: step.name }),
+		title: step.name,
 		team: step.alignment,
-		reminder: isNightMarker(step.id) ? MARKER_TEXT[step.id].other : step.other,
+		reminder: step.other,
 		afterDawn: false,
 		placement: 'marker',
 		notes: [
 			isNightMarker(step.id)
-				? `${name}: its reminder is on, so the Minions and Demon learn each other tonight.`
+				? inTypeWords(
+						`${name}: its reminder is on, so the {minion_many} and {demon_one} learn each other tonight.`,
+						ruleset
+					)
 				: why
 		]
 	});

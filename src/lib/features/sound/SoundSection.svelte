@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SOUND_MOMENTS, SOUND_OUTPUTS } from '#lib/core/sound/soundboard.ts';
+	import { MOMENT_GROUP_IDS, MOMENT_GROUPS, SOUND_OUTPUTS } from '#lib/core/sound/soundboard.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import { DEFAULT_PREFERENCES, SOUND_VOLUME } from '#lib/ui/preferences.ts';
@@ -9,6 +9,7 @@
 	import CallTownPushToggle from '#lib/features/room/CallTownPushToggle.svelte';
 	import AmbienceSettings from './AmbienceSettings.svelte';
 	import MomentSoundSelect from './MomentSoundSelect.svelte';
+	import { momentGroupName } from './sound-names.svelte.ts';
 	import { previewSound } from './soundboard.svelte.ts';
 	import SoundPacksSetting from './SoundPacksSetting.svelte';
 	import SpeakerSetting from './SpeakerSetting.svelte';
@@ -61,12 +62,15 @@
 <SettingHeading title={t('room.callTown')} />
 <CallTownPushToggle />
 
-<SettingHeading title={t('settings.moments')} />
-{#each SOUND_MOMENTS as moment (moment)}
-	<MomentSoundSelect
-		{moment}
-		disabled={moment === 'timeUp' && preferences.current.timerMode === 'up'}
-	/>
+<!-- What each moment plays, by who hears it (a sound designer's list, 2026-12-22). -->
+{#each MOMENT_GROUP_IDS as group (group)}
+	<SettingHeading title={momentGroupName(group)} />
+	{#each MOMENT_GROUPS[group] as moment (moment)}
+		<MomentSoundSelect
+			{moment}
+			disabled={moment === 'timeUp' && preferences.current.timerMode === 'up'}
+		/>
+	{/each}
 {/each}
 
 <!-- Recordings added on this device or from the Workshop (Trevor, 2026-12-18). -->

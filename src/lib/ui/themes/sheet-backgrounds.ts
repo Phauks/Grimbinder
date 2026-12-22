@@ -1,6 +1,6 @@
 import { LIGHT_SHEET } from './print.ts';
-import { parseHex, relativeLuminance } from './contrast.ts';
-import { TEAM_TEXT } from './team-colors.ts';
+import { parseHex, relativeLuminance } from '#lib/core/themes/contrast.ts';
+import { TEAM_TEXT } from '#lib/core/themes/team-colors.ts';
 import type { Theme } from './types.ts';
 
 /**
@@ -106,6 +106,10 @@ const LIGHT_SCREEN: Tokens = {
  */
 function darkScreen(tokens: Tokens): Tokens {
 	return {
+		// Brass, as a light theme's dark accent and focus ring can't be seen on a dark paper.
+		'--accent': '#e7c873',
+		'--on-accent': '#140b0b',
+		'--focus': '#e7c873',
 		'--accent-edge': '#e7c873',
 		'--danger-edge': '#e8907e',
 		'--sheet': tokens['--surface-raised']!,

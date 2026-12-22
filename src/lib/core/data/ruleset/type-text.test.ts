@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { standardInfoTokens } from '#lib/core/data/info-tokens.ts';
+import { teamInfoSteps } from '#lib/core/rules/night/team-info.ts';
+import { splitPlayers } from '#lib/core/rules/setup/distribution.ts';
+import { BOTC } from './botc.ts';
+import { inTypeWords, typeForms } from './type-text.ts';
+import type { Ruleset } from './types.ts';
+
+/** Clocktower with its types renamed, as a variant of it would be. */
+const RENAMED: Ruleset = {
+	...BOTC,
+	id: 'renamed',
+	types: BOTC.types.map((type) =>
+		type.id === 'demon'
+			? { ...type, one: 'Ogre', many: 'Ogres' }
+			: type.id === 'outsider'
+				? { ...type, one: 'Misfit', many: 'Misfits' }
+				: type
+	)
+};
+
+describe('character type names in the engine’s sentences', () => {
+	const line = '{demon_A} and {outsider_a}: {demon_many}, one {outsider_one}';
+
+	it('reads in the game’s own words, with the right article', () => {
+		expect(inTypeWords(line, BOTC)).toBe('A Demon and an Outsider: Demons, one Outsider');
+		expect(inTypeWords(line, RENAMED)).toBe('An Ogre and a Misfit: Ogres, one Misfit');
+	});
+
+	it('names a type the game has none of as the main game does', () => {
+		const few: Ruleset = { ...BOTC, types: BOTC.types.filter((t) => t.id !== 'traveller') };
+		expect(inTypeWords('{traveller_many}', few)).toBe('Travellers');
+	});
+
+	it('leaves other braces alone', () => {
+		expect(inTypeWords('{name} is {demon_a}', RENAMED)).toBe('{name} is an Ogre');
+	});
+
+	it('gives messages every form', () => {
+		expect(typeForms(RENAMED)).toMatchObject({ demon_one: 'Ogre', demon_A: 'An Ogre' });
+	});
+
+	it('names the night’s team info, the cards and setup warnings', () => {
+		const [minions, demon] = teamInfoSteps(RENAMED);
+		expect(minions?.first).toBe(
+			'Wake the Minions together. Show them the Ogre. Show them the other Minions.'
+		);
+		expect(demon?.name).toBe('Ogre info');
+		expect(standardInfoTokens(RENAMED)[0]?.text).toBe('This is the Ogre');
+		expect(standardInfoTokens(BOTC)[0]?.text).toBe('This is the Demon');
+		expect(splitPlayers(4, 0, BOTC).warnings.join()).toContain('who are not Travellers');
+	});
+});

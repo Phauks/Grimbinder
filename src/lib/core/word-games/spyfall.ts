@@ -155,6 +155,10 @@ export function seen(game: SpyfallGame): SpyfallGame {
 	return withRound(game, { dealt, ...(dealt >= game.players.length ? { phase: 'ask' } : {}) });
 }
 
+/** Everyone has looked at once, each on their own device: the questions begin. */
+export const allSeen = (game: SpyfallGame): SpyfallGame =>
+	withRound(game, { dealt: game.players.length, phase: 'ask' });
+
 /** Start or carry on the clock. */
 export function startClock(game: SpyfallGame, now: number): SpyfallGame {
 	return withRound(game, { clock: runningClock(game.round.clock, now) });

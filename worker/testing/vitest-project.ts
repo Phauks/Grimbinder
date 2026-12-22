@@ -1,0 +1,69 @@
+/**
+ * The Vitest project that runs `worker/**\/*.test.ts` inside workerd, Cloudflare's own runtime
+ * (developers.cloudflare.com/workers/testing/vitest-integration/). Its bindings are read from
+ * wrangler.jsonc and wrangler.data.jsonc, so a Durable Object added there is here too. Nothing
+ * reaches Cloudflare: every binding is a local copy, empty at the start of each test file.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import ts from 'typescript';
+import type { TestProjectConfiguration } from 'vitest/config';
+
+interface Wrangler {
+	compatibility_date: string;
+	durable_objects: { bindings: { name: string; class_name: string }[] };
+	r2_buckets?: { binding: string }[];
+	ratelimits?: { name: string; namespace_id: string; simple: { limit: number; period: 10 | 60 } }[];
+}
+
+function wrangler(file: string): Wrangler {
+	const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+	const { config, error } = ts.parseConfigFileTextToJson(file, text);
+	if (error) throw new Error(`${file} can't be read`);
+	return config as Wrangler;
+}
+
+const app = wrangler('wrangler.jsonc');
+const data = wrangler('wrangler.data.jsonc');
+
+/** Miniflare's `kCurrentWorker`: a service binding to the Worker that holds it. */
+const SAME_WORKER = Symbol.for('miniflare.kCurrentWorker') as unknown as string;
+
+export const workerTests: TestProjectConfiguration = {
+	plugins: [
+		cloudflareTest({
+			main: './worker/testing/worker.ts',
+			miniflare: {
+				compatibilityDate: app.compatibility_date,
+				// As Wrangler reads them (the transcriber's Opus encoder).
+				modulesRules: [{ type: 'CompiledWasm', include: ['**/*.wasm'] }],
+				durableObjects: Object.fromEntries(
+					[...app.durable_objects.bindings, ...data.durable_objects.bindings].map((b) => [
+						b.name,
+						{ className: b.class_name, useSQLite: true }
+					])
+				),
+				r2Buckets: (data.r2_buckets ?? []).map((b) => b.binding),
+				ratelimits: Object.fromEntries((app.ratelimits ?? []).map((r) => [r.name, r])),
+				serviceBindings: {
+					DATA: { name: SAME_WORKER, entrypoint: 'DataService' },
+					// The app's own data files, which a published file is checked against.
+					ASSETS: (request) => {
+						const file = new URL(`../../static${new URL(request.url).pathname}`, import.meta.url);
+						return existsSync(file)
+							? new Response(readFileSync(file))
+							: new Response('Not found', { status: 404 });
+					}
+				},
+				bindings: {
+					ENVIRONMENT: 'test',
+					ADMIN_EMAILS: 'admin@example.com',
+					// Local sign-in shows its code, so admins count only with this (admins.ts).
+					ADMINS_TRUST_PREVIEW_SIGN_IN: 'on',
+					OTHER_SITES: 'off'
+				}
+			}
+		})
+	],
+	test: { name: 'worker', include: ['worker/**/*.test.ts'] }
+};

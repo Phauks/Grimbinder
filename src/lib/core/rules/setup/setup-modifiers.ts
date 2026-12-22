@@ -8,7 +8,7 @@
  * Characters without one fall back to reading the bracket text, flagged as auto-detected.
  * The reminder text is our own words.
  */
-import { rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import type {
 	AlignmentOp,
 	CountOp,

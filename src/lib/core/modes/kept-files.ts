@@ -16,9 +16,12 @@ import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODE_REVISION, KEPT_FROM_REVISION } from './guide-fields.ts';
 import {
+	isElectionFile,
+	parseElection,
 	parseGame,
 	parseGameMode,
 	parseSpecialRule,
+	type ParsedElection,
 	type ParsedGame,
 	type ParsedMode,
 	type ParsedRule
@@ -80,8 +83,43 @@ export const UPGRADES: Readonly<Record<number, UpgradeStep>> = {
 	// 32 added a special rule's optional `group` and `token` (M103): older files read unchanged.
 	31: (file) => file,
 	// 33 moved a token's type to the game model (M103 step 2): files read unchanged.
-	32: (file) => file
+	32: (file) => file,
+	// 34 added the optional `winsAlone` of an alignment and of a character's `gameEnd` rules:
+	// older files read unchanged.
+	33: (file) => file,
+	// 35 added `linkedDeath.ownTeam`: older files read unchanged.
+	34: (file) => file,
+	// 36 added the `keepsFrom` part and `learns`' `notCharacters` and `neighbours`: older files
+	// read unchanged.
+	35: (file) => file,
+	// 37 added the `extraExecutions` part, `execution.insteadOf` "anyone" and `becomes.into`
+	// "carrier-character": older files read unchanged.
+	36: (file) => file,
+	// 38 let a game hold characters, scripts and info tokens (M136): older files read unchanged.
+	37: (file) => file,
+	// 39 added a team's optional `colour`: files read unchanged.
+	38: (file) => file,
+	// 40 let a game's rounds be a day alone, with no night: files read unchanged.
+	39: (file) => file,
+	// 41 let each game say who can run it (`host`), in place of the night's `narrated`.
+	40: (file) =>
+		isObject(file.game) && isObject(file.game.night) && 'narrated' in file.game.night
+			? { ...file, game: hostBefore41(file.game, file.game.night) }
+			: file,
+	// 42 let a whole game be one of elections (`election`): files read unchanged.
+	41: (file) => file,
+	// 43 gave a game of elections a short word for the partner's mark, which it may leave out:
+	// files read unchanged.
+	42: (file) => file
 };
+
+/** Revision 40's `night.narrated` as revision 41's `host`: true is either, false a person. */
+function hostBefore41(
+	game: Record<string, unknown>,
+	{ narrated, ...night }: Record<string, unknown>
+): Record<string, unknown> {
+	return { host: { by: narrated === true ? 'either' : 'person' }, ...game, night };
+}
 
 /** Revision 27's nights and days (`kind: 'night-day'`) as revision 28's list of phases. */
 function phasesBefore28(rounds: Record<string, unknown>): Record<string, unknown> {
@@ -180,6 +218,16 @@ export function readSpecialRuleFile(value: unknown, known?: ReadonlySet<Characte
 export function readGameFile(value: unknown, known?: ReadonlySet<CharacterId>): ParsedGame {
 	const up = upgradeFile(value);
 	return up.ok ? parseGame(unstamped(up.file), known) : up;
+}
+
+/** A whole game's file, whichever way it is played: on the board, or a game of elections. */
+export function readAnyGameFile(
+	value: unknown,
+	known?: ReadonlySet<CharacterId>
+): ParsedGame | ParsedElection {
+	if (!isObject(value) || !isElectionFile(value)) return readGameFile(value, known);
+	const up = upgradeFile(value);
+	return up.ok ? parseElection(unstamped(up.file)) : up;
 }
 
 /**

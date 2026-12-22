@@ -9,6 +9,7 @@
  * game names it (Trevor, 2026-12-18: "Interaction Overrides, but allow for games to rename to
  * anything they want"); Blood on the Clocktower calls them Jinxes.
  */
+import { typeForms } from './type-text.ts';
 import type { Ruleset } from './types.ts';
 
 const lowerFirst = (word: string): string => word.charAt(0).toLocaleLowerCase() + word.slice(1);
@@ -26,6 +27,7 @@ export function termWords(ruleset: Ruleset) {
 	const override = ruleset.terms.override ?? DEFAULT_OVERRIDE;
 	const overrides = ruleset.terms.overrides ?? DEFAULT_OVERRIDES;
 	return {
+		...typeForms(ruleset),
 		Host: host,
 		Elimination: elimination,
 		elimination: lowerFirst(elimination),

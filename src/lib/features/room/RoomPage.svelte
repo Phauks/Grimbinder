@@ -8,6 +8,7 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import SoundboardLink from '#lib/features/sound/SoundboardLink.svelte';
 	import { prepareRoom } from './host.svelte.ts';
 	import PlayerFeedbackSection from './PlayerFeedbackSection.svelte';
 	import PlayersPanel from './PlayersPanel.svelte';
@@ -58,6 +59,8 @@
 		{/snippet}
 	</WithSavedGame>
 </Page>
+
+<SoundboardLink />
 
 <style>
 	.message {

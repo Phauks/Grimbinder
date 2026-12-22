@@ -103,6 +103,15 @@
 	--seat-color: var(--on-token);
 	--seat-font: var(--font-player-weight) 0.8rem / 1.1 var(--font-player);
 
+	/* What the board's edges dim to (BoardBackdrop's vignette): darkness, unless a light theme
+	   sets its own. Three numbers, as the vignette's strength is its see-through part. */
+	--vignette-rgb: 0 0 0;
+	/* What is written straight on the board over a background picture, which is always dark: the
+	   theme's own light ink, unless a light theme sets one (the rule for data-on-board below). */
+	--picture-heading: var(--heading);
+	--picture-ink: var(--on-surface);
+	--picture-ink-muted: var(--on-surface-muted);
+	--picture-halo: var(--surface);
 	/* The board's bars over the background (reminder bank, history strip, toolbar). */
 	--board-bar-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The room map's blockers under the seats (RoomMapLayer): faint, so seats stay in front. */
@@ -214,6 +223,15 @@
 	);
 }
 
+/* Text with no band behind it (the corner's game info, the fair play line) over a picture. */
+:has(> [data-board-picture]) [data-on-board] {
+	--heading: var(--picture-heading);
+	--accent: var(--picture-heading);
+	--on-surface: var(--picture-ink);
+	--on-surface-muted: var(--picture-ink-muted);
+	--surface: var(--picture-halo);
+}
+
 /*
  * A box that scrolls on its own (the sidebar, a details pane) pins caret headers at its own
  * top, not under the status bar where the page's stop (Trevor, 2026-11-05: Play sat over
@@ -248,4 +266,13 @@
 	--scratch-good: var(--scratch-white-good);
 	--scratch-evil: var(--scratch-white-evil);
 	--scratch-highlight: var(--scratch-white-highlight);
+}
+
+/* The shades of a team in one of the game file's own colours, from the `--team` its tone sets
+   (base.css). */
+[data-team^='team-'],
+[data-tone^='team-'] {
+	--team-pale: color-mix(in oklab, var(--team) 25%, white);
+	--team-deep: color-mix(in oklab, var(--team) 75%, black);
+	--team-tint: color-mix(in srgb, var(--team) 12%, transparent);
 }

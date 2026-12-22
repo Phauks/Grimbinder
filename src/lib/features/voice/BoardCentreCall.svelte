@@ -10,10 +10,10 @@
 
 	/**
 	 * The middle of the board in the On the seats view (Trevor's pick, 2026-12-17: "A"): the
-	 * Storyteller's face, who has no seat, and your own with your microphone and camera on it
-	 * ("controls for yourself should be on your video"). On the Storyteller's own board, only
-	 * theirs. Everyone else is on their seat (SeatCamera). Its parent is the board's own box,
-	 * positioned; it moves nothing beneath it. Nothing without a call (a game with no room).
+	 * Storyteller's face, who has no seat, and your own until you have one. On the Storyteller's
+	 * own board, only theirs. Everyone seated is on their seat, you too (SeatCamera). Its
+	 * parent is the board's own box, positioned; it moves nothing beneath it. Nothing without a
+	 * call (a game with no room).
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -24,7 +24,7 @@
 	const own = $derived(call && ownFace(facesOf(call)));
 </script>
 
-{#if call && own && shown}
+{#if call && own && shown && (storyteller || !own.seatId)}
 	<div class="centre" data-testid="board-centre-call">
 		{#if storyteller}
 			<span class="tile"
@@ -35,7 +35,7 @@
 				/></span
 			>
 		{/if}
-		<span class="tile"><OwnFace {call} face={own} /></span>
+		{#if !own.seatId}<span class="tile"><OwnFace {call} face={own} /></span>{/if}
 	</div>
 {/if}
 
@@ -50,10 +50,9 @@
 		z-index: var(--z-above);
 		pointer-events: none;
 	}
-	/* Each as wide as two of its own buttons and a gap at least (with room for a circle's
-	   curve), a quarter of the board at most; its frame's shape sets its height. */
+	/* A quarter of the board, and never too small to tap its name; its frame's shape sets its height. */
 	.tile {
-		inline-size: clamp(calc(3 * var(--tap-target)), 24cqmin, 24vmin);
+		inline-size: max(calc(2 * var(--tap-target)), min(24cqmin, 24vmin));
 		pointer-events: auto;
 	}
 </style>

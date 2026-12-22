@@ -94,6 +94,10 @@
 		align-items: center;
 		gap: var(--space-1);
 	}
+	/* The colour of the heading's words beside it (Trevor, 2026-11-18). */
+	.show > :global(.icon-button) {
+		color: var(--heading);
+	}
 	.time {
 		font-variant-numeric: tabular-nums;
 	}

@@ -29,11 +29,14 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
-    # main lints every file from cold (see Restore lint cache), about 7 of its minutes on
-    # 2026-12-19, so its pushes get longer than a PR, which lints only what it changed.
-    timeout-minutes: ${{ github.event_name == 'push' && 25 || 15 }}
+    # Linting every file from cold takes about 8 minutes (see Restore lint cache). main always
+    # does, and a PR does when it finds no cache: on 2026-12-22 that took PRs past 15 minutes.
+    timeout-minutes: 25
     steps:
+      # A PR's checkout is its merge commit, whose first parent is the base branch.
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
       # The container runs as root over a checkout owned by the runner user, so git refuses
       # the repo without safe.directory and the changelog and update notes come out empty.
       # DejaVu is the runner's monospace font; the image lacks it, and its fallback monospace
@@ -58,7 +61,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # The npm cache already holds every package, and asking the registry whether each is still
+      # current took most of a minute in every job (2026-12-22: 48 s, 9 s without).
+      - run: npm ci --prefer-offline --no-fund
       # Saved-game format and room protocol numbers never go down (README "Rolling back").
       - name: Versions never go down
         if: github.event_name == 'pull_request'
@@ -67,20 +72,34 @@ jobs:
         run: |
           git fetch --depth=1 origin "$BASE"
           node scripts/check-versions.ts --run FETCH_HEAD
-      - run: npm run check
       # Lint keeps ESLint's and Prettier's results per file (by content) in node_modules/.cache/lint.
       # Type-aware ESLint was most of lint's 8 minutes on 2026-12-18, when verify hit its 15 minute
       # limit; with the cache a PR lints only the files it changed, from main's newest results.
       # main lints everything from cold, since a cached file is not linted again when a
       # type it uses changes in another file, and main saves its results for the PRs.
+      # After a package or a lint rule changes on main, no cache has the new key until a run on
+      # main gets this far, over an hour on 2026-12-22. Until then PRs start from main's newest
+      # cache of any key: the files a PR changed are linted either way, and main lints the rest.
+      # A PR that changes the packages or the rules itself lints every file.
+      - name: Choose lint cache
+        id: lint-cache
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- package-lock.json eslint.config.js scripts/lint; then
+            echo "fallback=lint-" >> "$GITHUB_OUTPUT"
+          fi
       - name: Restore lint cache
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v5
         with:
           path: node_modules/.cache/lint
           key: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-${{ github.sha }}
-          restore-keys: lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-
-      - run: npm run lint
+          restore-keys: |
+            lint-${{ hashFiles('package-lock.json', 'eslint.config.js', 'scripts/lint/**') }}-
+            ${{ steps.lint-cache.outputs.fallback }}
+      # Side by side, after generating the types both read (scripts/side-by-side.ts).
+      - name: Typecheck and lint
+        run: npm run check:lint
       - name: Save lint cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v5
@@ -90,6 +109,8 @@ jobs:
       - run: npm run test:unit -- --run
       - run: npm run check:parity
       - run: npm run build
+      # What each screen downloads before it opens (under a second, from the build above).
+      - run: npm run check:load-size
 
   # Which e2e areas (e2e/areas.ts) this run needs. A PR runs the areas its changed files belong
   # to, and every area once it touches anything outside them (core, ui, routes, the Worker,
@@ -130,9 +151,8 @@ jobs:
       # The runner's own DejaVu, read-only, so the font needs no download (see Prepare container).
       options: --ipc=host -v /usr/share/fonts/truetype/dejavu:/opt/runner-dejavu:ro
     # One job per area of e2e/areas.ts that the plan picked (a slow area over several), so a red
-    # check names what broke. Eight numbered shards took 12 to 31 minutes on 2026-11-19; the
-    # areas are sized to about 20 each. Branch rules require "E2E done", not these jobs, so
-    # the list can change.
+    # check names what broke. The areas are sized to about 10 minutes each. Branch rules require
+    # "E2E done", not these jobs, so the list can change.
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -163,7 +183,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # Offline first and without the audit, which the verify job's install does once.
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: node scripts/e2e-area.ts --run ${{ matrix.area }} ${{ matrix.part }}/${{ matrix.of }}
       - name: List flaky tests
         id: flaky
@@ -184,7 +205,9 @@ jobs:
   e2e-done:
     name: E2E done
     needs: [e2e-plan, e2e]
-    if: always()
+    # Not always(): that also runs in a cancelled run, whose replacement then waits for this job
+    # to get a runner (20 minutes and more on 2026-12-22). In a cancelled run it is cancelled.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

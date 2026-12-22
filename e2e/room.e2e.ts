@@ -1491,6 +1491,8 @@ test('a room tells an app too old for it to update', async ({ page, browser }, t
 						JSON.stringify({ type: 'hello', role: 'player', key: 'a'.repeat(64), protocol: 0 })
 					);
 				ws.onmessage = (event) => done(String(event.data));
+				// A room that hangs up without a word fails here with its reason, not on a timeout.
+				ws.onclose = (event) => done(JSON.stringify(`closed: ${event.code} ${event.reason}`));
 			}),
 		`${new URL(page.url()).origin.replace(/^http/, 'ws')}/api/room/${code}`
 	);
@@ -1610,12 +1612,16 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	// to change, and leaves out the Storyteller's own parts: no Players, Night, Seats or Sounds.
 	const pane = await openPane(viewer, 'Bluffs');
 	// On a phone the subjects are the bar's, after Grim.
+	const phone = await paneIsSheet(viewer);
 	await expect(
 		viewer.getByRole('tablist', { name: 'Game', exact: true }).getByRole('tab')
-	).toHaveText((await paneIsSheet(viewer)) ? ['Grim', 'Game', 'More'] : ['Game', 'More']);
-	await expect(
-		pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
-	).toHaveText(['Day', 'Bluffs', 'History']);
+	).toHaveText(
+		phone ? ['Grim', 'Game', 'More'] : ['Day', 'Bluffs', 'Script', 'History', 'Theme', 'Session']
+	);
+	if (phone)
+		await expect(
+			pane.getByRole('tablist', { name: 'Game views', exact: true }).getByRole('tab')
+		).toHaveText(['Day', 'Bluffs', 'Script', 'History']);
 	const bluffs = pane.getByTestId('pane-bluffs');
 	await expect(bluffs.getByTestId('bluff-set').first()).toBeVisible();
 	await expect(bluffs.getByRole('button', { name: /^Choose|^Show|^Clear|^Add a set/ })).toHaveCount(
@@ -1624,9 +1630,10 @@ test('a spectator watches the whole grimoire with Grim view, after promising', a
 	await openPane(viewer, 'History');
 	await expect(pane.getByTestId('history')).toBeVisible();
 	await openPane(viewer, 'Session');
-	await expect(
-		pane.getByRole('tablist', { name: 'More views', exact: true }).getByRole('tab')
-	).toHaveText(['Theme', 'Session']);
+	if (phone)
+		await expect(
+			pane.getByRole('tablist', { name: 'More views', exact: true }).getByRole('tab')
+		).toHaveText(['Theme', 'Session']);
 	await expect(pane.getByRole('button', { name: 'End game' })).toHaveCount(0);
 	await closePane(viewer);
 	const timer = viewer.getByTestId('day-timer');
@@ -2903,6 +2910,20 @@ const PICTURE = Buffer.from(
 	'base64'
 );
 
+// A tester had no photo to use (Trevor, 2026-12-22).
+test('a ready-made picture becomes the profile picture with one tap', async ({ page }) => {
+	await page.goto('/profile');
+	const picture = page.getByTestId('avatar-picture');
+	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	await sheet.getByRole('button', { name: 'Fish' }).tap();
+	await expect(sheet).toBeHidden();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await page.reload();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+});
+
 test("a player's own picture goes on their seat, and a report lets the Storyteller remove it for the game", async ({
 	page,
 	browser
@@ -2927,7 +2948,7 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	// Remove wait for a picture.
 	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
 	await expect(alex.getByRole('menuitem', { name: 'Remove picture' })).toBeDisabled();
-	await expect(alex.getByRole('menuitem', { name: 'Choose picture' })).toBeEnabled();
+	await expect(alex.getByRole('menuitem', { name: 'Choose a photo' })).toBeEnabled();
 	await alex.keyboard.press('Escape');
 	await picture.getByLabel('Picture for your seat').setInputFiles({
 		name: 'me.png',
@@ -3053,7 +3074,10 @@ test("Scan a code on Join game reads the Share screen's QR code into the code bo
 	await aimCamera(phone, `data:image/png;base64,${png.toString('base64')}`);
 	await phone.goto('/join');
 	await phone.getByRole('button', { name: 'Scan a code' }).tap();
-	await expect(phone.getByRole('dialog', { name: 'Scan a code' })).toBeVisible();
+	// The camera can read the code before the dialog is seen.
+	await expect(
+		phone.getByRole('dialog', { name: 'Scan a code' }).or(phone.getByTestId('room-preview')).first()
+	).toBeVisible();
 	// The code fills the boxes and shows its game, so the phone still picks Join as player or
 	// ⋯ > Public Town (Trevor, 2026-10-26: one QR for both).
 	await expect(phone.getByTestId('room-preview')).toContainText('Trouble Brewing', {

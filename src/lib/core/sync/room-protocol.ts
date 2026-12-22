@@ -10,7 +10,7 @@ import type { ProfileDetail, ProfileWords, ShownAchievement } from '#lib/core/pr
 import type { PublicGameState } from './public-projection.ts';
 import type { SharedGrimoire } from './shared-grimoire.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
-import type { TownSoundCommand } from './room-sound.ts';
+import type { SoundFor, TownSoundCommand } from './room-sound.ts';
 import type { FeedbackView } from './room-feedback.ts';
 import type {
 	ScriptVoteKind,
@@ -31,10 +31,12 @@ import type { PublicListing } from './public-games.ts';
 import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
+import type { RoomSoundPack } from './room-sound-packs.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type { NominationVote, NominationVoteView, VoteCounting } from './room-nomination-vote.ts';
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
+import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
@@ -67,6 +69,8 @@ export type ClientMessage =
 			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
 			 */
 			rules?: number;
+			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
+			member?: string;
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
@@ -130,6 +134,9 @@ export type ClientMessage =
 	| { type: 'raise-hand'; voteId: string; up: boolean }
 	/** A party game (room-party.ts): the host's lobby, start and close; anyone's moves. */
 	| PartyMessage
+	/** The room before a game (room-lobby.ts): its host's, then a phone's. */
+	| LobbyHostMessage
+	| LobbyPlayerMessage
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
@@ -254,7 +261,7 @@ export type ClientMessage =
 	 * Soundboard sounds for the room's devices to play (plan U10): `to` names them, and older
 	 * apps, which send none, reach the Public Town alone.
 	 */
-	| ({ type: 'town-sound'; to?: SoundOutput } & TownSoundCommand)
+	| ({ type: 'town-sound'; to?: SoundOutput } & SoundFor & TownSoundCommand)
 	/** Lets a reported picture stand, or takes that player's picture away for this game. */
 	| { type: 'judge-picture'; hash: string; allow: boolean }
 	| { type: 'read-messages'; ids: string[] } // The Storyteller opened these messages.
@@ -266,10 +273,15 @@ export type ClientMessage =
 	| { type: 'spectator-messages'; allow: boolean }
 	// The character art pack offered to phones (room-art.ts), or null for none.
 	| { type: 'art'; art: RoomArt | null }
+	// The sound packs the game's moments play (room-sound-packs.ts), uploaded; empty for none.
+	| { type: 'sound-packs'; packs: RoomSoundPack[] }
 	// The Workshop items the game uses (room-needs.ts); empty for none.
 	| { type: 'needs'; needs: RoomNeed[] }
-	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
-	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
+	/**
+	 * Opens a room transfer with this code's hash, or changes whether it brings the game. `to`
+	 * hands it to someone in the room, by member id: their phone is told as a friend's is.
+	 */
+	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string }
 	| { type: 'close-transfer' }
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
@@ -281,7 +293,7 @@ export type ClientMessage =
 	// From a device taking the room over (hello role `claim`).
 	/**
 	 * Is this the transfer code? Answered with `transfer` or `transfer-refused`. `offer`, with no
-	 * code: was the transfer handed to this device's signed-in account (plan F14)?
+	 * code: was the transfer handed to this device's signed-in account (plan F14), or to it?
 	 */
 	| { type: 'check-transfer'; code?: string; offer?: true }
 	/**
@@ -327,6 +339,7 @@ export interface HostView {
 	countOff?: CountOffView; // The count off, while one is open (plan J40).
 	nominationVote?: NominationVote; // The vote on a nomination, while one is open.
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
+	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
@@ -405,8 +418,10 @@ export interface PlayerView {
 	countOff?: CountOffView; // The count off, with this phone's own number marked (plan J40).
 	nominationVote?: NominationVoteView; // The vote on a nomination, as this seat may see it.
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
+	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
+	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
 	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
 }
 
@@ -425,6 +440,7 @@ export interface TownView {
 	profiles?: Partial<Record<SeatId, ProfileWords>>;
 	/** The vote on a nomination, as the whole table sees it. */
 	nominationVote?: NominationVoteView;
+	soundPacks?: RoomSoundPack[];
 }
 
 /** The game's script, sent to a phone when it joins and whenever the Storyteller changes it. */
@@ -470,8 +486,13 @@ export type ServerMessage =
 	/** To the Public Town or phones: play, stop, pause or resume soundboard sounds (plan U10). */
 	| ({ type: 'town-sound' } & TownSoundCommand)
 	/**
+	 * To every device in the room: an admin is watching it from Live games now, or stopped
+	 * (Trevor, 2026-12-22). The board's corner says so; older apps ignore it.
+	 */
+	| { type: 'admin-watching'; on: boolean }
+	/**
 	 * To the Storyteller's device: send the whole grimoire while an admin watches from Live
-	 * games (plan J31), or stop. The app shows nothing for it; older apps ignore it.
+	 * games (plan J31), or stop; older apps ignore it.
 	 */
 	| { type: 'grimoire-wanted'; on: boolean }
 	/** To a device taking over: the code is right, and this comes with the room. */
@@ -482,8 +503,13 @@ export type ServerMessage =
 	| { type: 'transfer-denied' }
 	/** To the device that took over: the room is its now, with the game when it came along. */
 	| { type: 'transferred'; grimoire?: SharedGrimoire }
-	/** To the Storyteller's old device: another device took the room over. */
-	| { type: 'handed-over' }
+	/**
+	 * To the Storyteller's old device: another device took the room over. `lobby`: someone in the
+	 * room became its Storyteller, so this device stays in it as one of its people.
+	 */
+	| { type: 'handed-over'; lobby?: true }
+	/** To the phone that asked to become the Storyteller: the room is its now, or it is not. */
+	| { type: 'lobby-yours'; yours: boolean }
 	/**
 	 * To a friend's phone in the room: the Storyteller handed it the room (plan F14), so it
 	 * opens Room transfer with no code to type. Older apps ignore it.
@@ -501,9 +527,10 @@ export type ServerMessage =
 	| { type: 'refused'; reason: RefusedReason }
 	/**
 	 * To the Storyteller's device: the room's public listing now, after it changed or when it
-	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in).
+	 * connects; `refused` when a listing was turned down (`sign-in`: not signed in; `age`: the account hasn't
+	 * said it is 18 or over).
 	 */
-	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'invalid' }
+	| { type: 'listing'; listing: PublicListing | null; refused?: 'sign-in' | 'age' | 'invalid' }
 	| { type: 'closed' };
 
 /**
@@ -511,7 +538,8 @@ export type ServerMessage =
  * `removed`: the Storyteller removed this phone for the current game (plan J37), or removed
  * this Public Town display.
  * `sign-in`: the game is in Public games, which only signed-in people can join.
+ * `age`: the game is in Public games and this account hasn't said it is 18 or over.
  * `rules`: the game in Public games has rules a newcomer must accept first (core/join-rules).
  */
 export type RefusedReason =
-	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'rules';
+	'no-room' | 'not-host' | 'room-full' | 'too-old' | 'removed' | 'sign-in' | 'age' | 'rules';

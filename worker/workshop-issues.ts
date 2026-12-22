@@ -243,3 +243,27 @@ export function forgetIssues(sql: SqlStorage, account: string): void {
 	);
 	sql.exec('DELETE FROM issue WHERE account = ?', account);
 }
+
+/** An issue or reply an account wrote, for its own copy of its data. */
+export interface WrittenIssue {
+	item: string;
+	/** The issue's number on its item. */
+	issue: number;
+	/** The issue's title; none on a reply. */
+	title?: string;
+	text: string;
+	at: number;
+}
+
+export function issuesBy(sql: SqlStorage, account: string): WrittenIssue[] {
+	return [
+		...sql.exec<WrittenIssue & Record<string, SqlStorageValue>>(
+			'SELECT item, n AS issue, title, text, at FROM issue WHERE account = ? ORDER BY at',
+			account
+		),
+		...sql.exec<WrittenIssue & Record<string, SqlStorageValue>>(
+			'SELECT item, issue, text, at FROM reply WHERE account = ? ORDER BY at',
+			account
+		)
+	];
+}

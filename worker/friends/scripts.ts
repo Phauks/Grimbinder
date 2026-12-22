@@ -18,7 +18,8 @@ import {
 import { normaliseUsername, usernameKey } from '../../src/lib/features/account/account-protocol.ts';
 import { readBody } from '../account/routes.ts';
 import { nameStub, userStub } from '../account/objects.ts';
-import { allowed, type ShareEnv } from '../share.ts';
+import { allowed } from '../rate-limits.ts';
+import type { ShareEnv } from '../share.ts';
 import { describe, fail, friendBook, json, type FriendsEnv } from './routes.ts';
 
 async function contents(env: FriendsEnv, accountId: string): Promise<FriendScriptsResponse> {

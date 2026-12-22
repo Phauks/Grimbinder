@@ -82,6 +82,8 @@ test('the player view is a reading page, with no Storyteller controls', async ({
 	// Script, night order, the town and notes only (Trevor, 2026-10-16: "nothing close to ...
 	// controls"; 2026-10-19: a Grim tab of what the town knows). The live room is a row over
 	// the tabs, not a tab (plan J12).
+	// The tabs download beside the page, so its title can show before them.
+	await expect(page.getByRole('tab').first()).toBeVisible();
 	const onRow = await page.getByRole('tab').allTextContents();
 	const more = page.getByRole('button', { name: 'More tabs' });
 	if (await more.count()) {
@@ -112,7 +114,10 @@ test('the settings cog opens Theme, the board looks, and Theme opens the one Set
 	await cog.tap();
 	const theme = page.getByRole('dialog', { name: 'Theme', exact: true });
 	const bands = theme.getByTestId('theme-panel').getByRole('button', { expanded: false });
-	await expect(bands).toHaveCount(7);
+	await expect(bands).toHaveCount(8);
+	// Text comes first: a player in a game reaches the font and spacing here.
+	await theme.getByRole('button', { name: 'Text', exact: true }).tap();
+	await expect(theme.getByRole('combobox', { name: 'Font', exact: true })).toBeVisible();
 	// One band open at a time.
 	await theme.getByRole('button', { name: 'Character tokens' }).tap();
 	await expect(theme.getByRole('slider', { name: 'Character token size' })).toBeVisible();

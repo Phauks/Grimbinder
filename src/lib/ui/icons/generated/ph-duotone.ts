@@ -233,6 +233,7 @@ import ph_sort_descending_duotone from '~icons/ph/sort-descending-duotone';
 import ph_spade_duotone from '~icons/ph/spade-duotone';
 import ph_sparkle_duotone from '~icons/ph/sparkle-duotone';
 import ph_speaker_high_duotone from '~icons/ph/speaker-high-duotone';
+import ph_speaker_slash_duotone from '~icons/ph/speaker-slash-duotone';
 import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
@@ -520,6 +521,7 @@ const icons: IconMap = {
 	'ph:spade-duotone': ph_spade_duotone,
 	'ph:sparkle-duotone': ph_sparkle_duotone,
 	'ph:speaker-high-duotone': ph_speaker_high_duotone,
+	'ph:speaker-slash-duotone': ph_speaker_slash_duotone,
 	'ph:spinner-duotone': ph_spinner_duotone,
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,

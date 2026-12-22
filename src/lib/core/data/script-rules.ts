@@ -13,7 +13,7 @@
  *   script has rules (Trevor, 2026-10-18) or homebrew characters (the wiki's Bootlegger). A `jinxesOnly` character (the Djinn) is left out: the
  *   app never mentions it, since jinxes show on their own (Trevor, 2026-10-17).
  */
-import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules/index.ts';
+import { rulesOf, rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import { isCustomCharacter } from '#lib/core/data/character-type.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
@@ -33,8 +33,45 @@ export function scriptRulesCarrier(
 }
 
 /** The script's Bootlegger lines, trimmed, without empty ones. */
-export function scriptRules(meta: ScriptMeta | undefined): string[] {
+export function scriptRules(
+	meta: Partial<Pick<ScriptMeta, 'name' | 'bootlegger'>> | undefined
+): string[] {
 	return (meta?.bootlegger ?? []).map((line) => line.trim()).filter((line) => line !== '');
+}
+
+/** The script's own lines, on or off, without the lines modes and rules `added` to them. */
+export function ownScriptText(
+	meta: ScriptMeta | undefined,
+	added: readonly string[] = []
+): { lines: string[]; on: boolean } {
+	if (meta?.textOff) return { lines: scriptRules(meta.textOff), on: false };
+	return { lines: scriptRules(meta).filter((line) => !added.includes(line)), on: true };
+}
+
+/**
+ * The script with its own lines, and the block saying what they do, switched on or off for a
+ * game (Trevor, 2026-12-22: a script's rules go on with it and each can be switched off). Off,
+ * they wait in `textOff`; the lines modes and rules `added` stay either way.
+ */
+export function setScriptText(
+	meta: ScriptMeta,
+	on: boolean,
+	added: readonly string[] = []
+): ScriptMeta {
+	const own = ownScriptText(meta, added);
+	if (own.on === on || own.lines.length === 0) return meta;
+	const { textOff, bootlegger = [], bootleggerRules, ...rest } = meta;
+	if (on) {
+		const lines = [...(textOff?.bootlegger ?? []), ...bootlegger];
+		const block = textOff?.bootleggerRules;
+		return { ...rest, bootlegger: lines, ...(block ? { bootleggerRules: block } : {}) };
+	}
+	const kept = bootlegger.filter((line) => added.includes(line));
+	return {
+		...rest,
+		...(kept.length ? { bootlegger: kept } : {}),
+		textOff: { bootlegger: own.lines, ...(bootleggerRules ? { bootleggerRules } : {}) }
+	};
 }
 
 /**
@@ -100,6 +137,8 @@ export function startingRuleCharacters(
 	}
 	const bootlegged = homebrew || scriptRules(script.meta).length > 0;
 	const carrier = scriptRulesCarrier(characters);
-	if (bootlegged && carrier && !ids.includes(carrier.id)) ids.push(carrier.id);
+	// A game without that kind of character (a game of one's own) has nobody to say so.
+	const fits = carrier && typeRole(rulesetOf(script), carrier.type) === 'rule';
+	if (bootlegged && fits && !ids.includes(carrier.id)) ids.push(carrier.id);
 	return ids;
 }

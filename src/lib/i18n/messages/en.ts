@@ -1,5 +1,6 @@
 import type { Catalog } from '#lib/i18n/catalog.ts';
 import { account } from '#lib/i18n/messages/en/account.ts';
+import { fonts } from '#lib/i18n/messages/en/fonts.ts';
 import { common } from '#lib/i18n/messages/en/common.ts';
 import { picker } from '#lib/i18n/messages/en/picker.ts';
 import { setup } from '#lib/i18n/messages/en/setup.ts';
@@ -43,9 +44,11 @@ import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
+import { themes } from '#lib/i18n/messages/en/themes.ts';
 import { laurels } from '#lib/i18n/messages/en/laurels.ts';
 import { apiKeys } from '#lib/i18n/messages/en/api-keys.ts';
 import { twoRooms } from '#lib/i18n/messages/en/two-rooms.ts';
+import { admin } from '#lib/i18n/messages/en/admin.ts';
 
 /**
  * The English catalog: the source of truth for message keys and their placeholders.
@@ -60,11 +63,13 @@ export const en = {
 	...shell,
 	...settings,
 	...common,
+	...fonts,
 	...setup,
 	...latePlayer,
 	...picker,
 	...errors,
 	...reports,
+	...admin,
 	...room,
 	...share,
 	...show,
@@ -102,6 +107,7 @@ export const en = {
 	...art,
 	...achievements,
 	...laurels,
+	...themes,
 	...apiKeys,
 	...twoRooms
 } as const satisfies Catalog;

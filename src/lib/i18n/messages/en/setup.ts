@@ -19,6 +19,12 @@ export const setup = {
 	'setup.couldNot': "Couldn't do that",
 
 	'setup.characters': 'Characters',
+	'setup.buildTheBag': 'Build the bag',
+	'setup.step.players': 'Players',
+	'setup.step.playersCount': 'Players {count}',
+	'setup.step.charactersCount': 'Characters {count}/{total}',
+	'setup.step.bluffsCount': 'Bluffs {count}/{total}',
+	'setup.step.bluffs': 'Bluffs',
 	'setup.game': 'Game',
 	'setup.script': 'Script',
 	'setup.scriptCharacters': 'Script characters in the bag',
@@ -32,6 +38,7 @@ export const setup = {
 	'setup.alignmentDraw.evilTokens': 'Evil tokens',
 	'setup.sheet': 'Setup sheet',
 	'setup.random': 'Random selection',
+	'setup.randomShort': 'Random',
 	'setup.randomNone': 'No valid selection fits this script and player count',
 	'setup.randomNoneLocked': 'No valid selection fits the locked characters',
 	'setup.required': 'Must be in the bag',
@@ -41,9 +48,8 @@ export const setup = {
 	'setup.countInfo.expected': 'Expected',
 	'setup.countInfo.chosen': 'Chosen',
 	'setup.lockFor': 'Lock {name}',
-	'setup.bluffFor': 'Demon bluff: {name}',
 	'setup.bluffsFull': '{count} bluffs chosen',
-	'setup.check.bluffInPlay': '{name} is a Demon bluff and is also chosen to be in play.',
+	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and is also chosen to be in play.',
 	'setup.locked': 'Locked',
 	'setup.lockedHelp': 'Unlock this character to take it out.',
 	'setup.clearSelection': 'Clear selection',
@@ -72,12 +78,12 @@ export const setup = {
 	'setup.errors.back': 'Go back',
 	'setup.errors.anyway': 'Build anyway',
 	'setup.errors.travellers': {
-		one: '{count} Traveller chosen; expected {expected} for {players} players.',
-		other: '{count} Travellers chosen; expected {expected} for {players} players.'
+		one: '{count} {traveller_one} chosen; expected {expected} for {players} players.',
+		other: '{count} {traveller_many} chosen; expected {expected} for {players} players.'
 	},
 	'setup.errors.travellersInBag': {
-		one: '{count} Traveller chosen; a special rule allows up to {max} in the bag.',
-		other: '{count} Travellers chosen; a special rule allows up to {max} in the bag.'
+		one: '{count} {traveller_one} chosen; a special rule allows up to {max} in the bag.',
+		other: '{count} {traveller_many} chosen; a special rule allows up to {max} in the bag.'
 	},
 	'setup.replace.title': 'Replace the bag?',
 	'setup.leave.title': 'Leave the draw?',
@@ -112,11 +118,11 @@ export const setup = {
 	'setup.offScript': 'Not on script',
 	'setup.allOfType': 'All {types}',
 	'setup.addOfType': 'Add a {type}',
-	'setup.bluff': 'Demon bluff',
+	'setup.bluff': '{demon_one} bluff',
 	'setup.notInBag': 'Not in bag',
 	'setup.notInBagLong': 'In play, but its token is not put in the bag.',
 	'setup.bluffShort': 'Bluff',
-	'setup.bluffInPlay': 'Demon bluff, in play',
+	'setup.bluffInPlay': '{demon_one} bluff, in play',
 	'setup.characterInfo': 'About the {name}',
 	'setup.check.unchecked': 'Custom characters not checked yet:',
 	'setup.check.ownCharacters': 'Custom characters',
@@ -241,7 +247,12 @@ export const setup = {
 	'setup.tileRune.othala': 'Othala',
 
 	'setup.draw': 'Draw',
-	'setup.deal': 'Deal',
+	'setup.draw.pick': 'Pick a tile',
+	'setup.deal': 'Deal to everyone',
+	'setup.dealCheck': 'Check the deal',
+	'setup.dealCheck.swap': 'Swap',
+	'setup.dealCheck.again': 'Deal again',
+	'setup.dealCheck.done': 'Done',
 	'setup.deal.title': 'Deal at random?',
 	'setup.deal.body': {
 		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a phone.',

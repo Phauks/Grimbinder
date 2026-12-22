@@ -18,6 +18,7 @@ import type { Script } from '#lib/core/data/index.ts';
 import type { GameLog, GameSession } from './log.ts';
 import { SAVED_GAME_VERSION } from './saved-game-version.ts';
 import { startsWithDay } from '#lib/core/data/ruleset/round-names.ts';
+import { daysAfter } from '#lib/core/rules/dawns.ts';
 
 export { SAVED_GAME_VERSION };
 
@@ -65,6 +66,8 @@ export interface GameStore {
 	load(gameId: GameId): Promise<SavedGame | undefined>;
 	/** All saved games, most recently saved first. */
 	list(): Promise<{ games: SavedGameSummary[]; unreadable: UnreadableGame[] }>;
+	/** The ids of all saved games, without reading them. */
+	ids(): Promise<GameId[]>;
 	delete(gameId: GameId): Promise<void>;
 }
 
@@ -200,7 +203,8 @@ export function summariseSavedGame(saved: SavedGame): SavedGameSummary {
 			if (event.type === 'SeatAdded') seats++;
 			else if (event.type === 'SeatRemoved') seats--;
 			else if (event.type === 'ScriptChanged') script = event.script;
-			else if (event.type === 'DayStarted') summary.days++;
+			else if (event.type === 'DayStarted' || event.type === 'DayReopened')
+				summary.days = daysAfter(summary.days, event);
 			else if (event.type === 'RuleAdded' && event.rule.group === undefined)
 				rules.set(event.rule.id, event.rule.name);
 			else if (event.type === 'RuleRemoved') rules.delete(event.ruleId);
@@ -251,6 +255,10 @@ export class MemoryGameStore implements GameStore {
 
 	async list() {
 		return listSavedGames([...this.#records.values()]);
+	}
+
+	async ids(): Promise<GameId[]> {
+		return [...this.#records.keys()];
 	}
 
 	async delete(gameId: GameId): Promise<void> {

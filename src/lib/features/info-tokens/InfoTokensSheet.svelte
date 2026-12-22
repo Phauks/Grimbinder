@@ -15,7 +15,7 @@
 	import { characterCardsFor } from './character-cards.ts';
 	import InfoTokenList, { QUICK_CARD_ID } from './InfoTokenList.svelte';
 	import ChainBar from './ChainBar.svelte';
-	import type { ChainCard } from './chain.ts';
+	import { lookOf, type CardLook, type ChainCard } from './chain.ts';
 
 	interface Props {
 		open?: boolean;
@@ -99,7 +99,7 @@
 		shown.map((card) => ({
 			title: card.text,
 			detail: card.detail,
-			nowrap: card.nowrap,
+			...lookOf(card),
 			characters: card.characterIds.flatMap((id) => {
 				const character = byId.get(id);
 				return character ? [{ character }] : [];
@@ -142,14 +142,21 @@
 	function choose(token: InfoToken, add = false, detail?: string, filled?: FilledInfoToken) {
 		adding = add;
 		lead = filled?.before
-			? [{ text: filled.before.token.text, characterIds: [...filled.before.characterIds] }]
+			? [
+					{
+						text: filled.before.token.text,
+						characterIds: [...filled.before.characterIds],
+						...lookOf(filled.before.token)
+					}
+				]
 			: [];
 		quickShown = token.id === QUICK_CARD_ID && !add;
 		pendingDetail = detail;
 		// The Demon's bluffs, unless the step fills the card itself (the Storm Catcher shows its
 		// named character as not in play, never the bluffs).
 		if (token.id === 'not-in-play' && bluffSets && !filled) {
-			if (bluffSets.length === 1) return use(token.text, bluffSets[0].characterIds);
+			if (bluffSets.length === 1)
+				return use(token.text, bluffSets[0].characterIds, undefined, token);
 			if (bluffSets.length > 1) {
 				view = { kind: 'sets', token };
 				return;
@@ -164,7 +171,8 @@
 		if (filled) {
 			// Every place filled shows at once; with room left the picker opens with them
 			// picked, to add to or change (Trevor, 2026-10-24).
-			if (filled.characterIds.length >= filled.upTo) return use(token.text, order(filled));
+			if (filled.characterIds.length >= filled.upTo)
+				return use(token.text, order(filled), undefined, token);
 			picked = [...filled.characterIds];
 			view = { kind: 'characters', token, max: filled.upTo, filled };
 			return;
@@ -175,7 +183,7 @@
 			return;
 		}
 		// "This is the Demon", "These are your Minions" and the rest: the Storyteller points.
-		use(token.text, [], detail, token.nowrap);
+		use(token.text, [], detail, token);
 	}
 
 	/** The characters in the order shown: good above evil on the Dreamer's card. */
@@ -198,10 +206,10 @@
 		text: string,
 		characterIds: readonly CharacterId[] = [],
 		detail: string | undefined = pendingDetail,
-		nowrap?: true
+		look: CardLook = {}
 	) {
 		pendingDetail = undefined;
-		const card: Card = { text, characterIds: [...characterIds], detail, ...(nowrap && { nowrap }) };
+		const card: Card = { text, characterIds: [...characterIds], detail, ...lookOf(look) };
 		const before = lead;
 		lead = [];
 		view = { kind: 'list' };
@@ -269,7 +277,7 @@
 			/>
 			<ModalActions
 				onCancel={toList}
-				onConfirm={() => use(token.text, order(filled, picked))}
+				onConfirm={() => use(token.text, order(filled, picked), undefined, token)}
 				disabled={picked.length === 0}
 			/>
 		{:else}
@@ -277,7 +285,11 @@
 			<ul class="sets" aria-label={t('info-tokens.bluffSets')}>
 				{#each bluffSets ?? [] as set (set.set)}
 					<li>
-						<button type="button" class="set" onclick={() => use(token.text, set.characterIds)}>
+						<button
+							type="button"
+							class="set"
+							onclick={() => use(token.text, set.characterIds, undefined, token)}
+						>
 							<span class="set-label">{set.label}</span>
 							<span class="badges">
 								{#each known(set.characterIds) as character (character.id)}

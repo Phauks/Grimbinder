@@ -2,14 +2,16 @@
  * Every e2e file belongs to one area, and CI runs each area as its own check (.github/workflows/ci.yml),
  * so a red check names what broke. A new `*.e2e.ts` goes in the area of what it tests;
  * scripts/e2e-areas.test.ts fails while a file has no area or the CI matrix differs from `jobs`.
- * `jobs` splits a slow area over several CI jobs: keep each job under about 20 minutes
- * (Nov 19 2026: about 183 minutes of tests in all on a 2-worker runner).
+ * `jobs` splits a slow area over several CI jobs: keep each job under about 10 minutes, but every
+ * job spends about a minute and a half starting up, and GitHub runs only so many at once, so
+ * more jobs make every other PR wait.
  * `npm run test:e2e:area -- <id>` runs one area locally.
  *
  * A PR runs only the areas its changes belong to (scripts/e2e-area.ts `plan`): a change in an
  * area's `features` folders (or their message file in src/lib/i18n/messages/en/) or to one of
- * its e2e files. Any other change, such as core, ui, routes, the Worker, e2e helpers or config,
- * runs every area, and so does every push to beta and main (Trevor, 2026-11-19).
+ * its e2e files, and always the area that tests the deployed build. Any other change, such as
+ * core, ui, routes, the Worker, e2e helpers or config, runs every area, and so does every push
+ * to main (Trevor, 2026-11-19).
  */
 export type E2eArea = {
 	/** Used in CI and on the command line. */
@@ -22,6 +24,13 @@ export type E2eArea = {
 	files: string[];
 	/** Folders in src/lib/features/ whose changes run this area. */
 	features: string[];
+	/**
+	 * Tests the build that is deployed, split into some 500 code files, and runs on every PR. The
+	 * other areas test the app built as one file, which opens twice as fast (vite.config.ts), so
+	 * this one opens every route and checks how the app's files load: offline, updates, a build
+	 * whose files are gone.
+	 */
+	deployedBuild?: true;
 };
 
 export const E2E_AREAS: E2eArea[] = [
@@ -29,7 +38,7 @@ export const E2E_AREAS: E2eArea[] = [
 	{
 		id: 'board',
 		name: 'Grimoire board',
-		jobs: 3,
+		jobs: 2,
 		files: [
 			'board-pane.e2e.ts',
 			'board-pick.e2e.ts',
@@ -60,6 +69,9 @@ export const E2E_AREAS: E2eArea[] = [
 			'scratch-pad.e2e.ts',
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
+			'go-to-phase.e2e.ts',
+			'night-checklist.e2e.ts',
+			'night-talk.e2e.ts',
 			'step-seat-badge.e2e.ts',
 			'table-columns.e2e.ts',
 			'table-resize.e2e.ts',
@@ -96,7 +108,10 @@ export const E2E_AREAS: E2eArea[] = [
 			'cheese-thief.e2e.ts',
 			'secret-hitler.e2e.ts',
 			'avalon.e2e.ts',
+			'own-elections.e2e.ts',
 			'fake-artist.e2e.ts',
+			'heads-up.e2e.ts',
+			'sounds-fishy.e2e.ts',
 			'jinx-notes.e2e.ts',
 			'jinxes.e2e.ts',
 			'last-night-pick.e2e.ts',
@@ -135,12 +150,18 @@ export const E2E_AREAS: E2eArea[] = [
 			'ambience.e2e.ts',
 			'api-keys-page.e2e.ts',
 			'badges.e2e.ts',
+			'call-captions.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
 			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
+			'games-sync.e2e.ts',
+			'library-items-sync.e2e.ts',
+			'media-sync.e2e.ts',
 			'friends.e2e.ts',
+			'call-controls.e2e.ts',
 			'game-call.e2e.ts',
+			'push-to-talk.e2e.ts',
 			'groups.e2e.ts',
 			'invite-push.e2e.ts',
 			'live-games.e2e.ts',
@@ -154,6 +175,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'public-town.e2e.ts',
 			'role-privacy.e2e.ts',
 			'room.e2e.ts',
+			'room-lobby.e2e.ts',
 			'room-vote-games.e2e.ts',
 			'room-names.e2e.ts',
 			'room-own-script.e2e.ts',
@@ -174,6 +196,7 @@ export const E2E_AREAS: E2eArea[] = [
 		],
 		features: [
 			'room',
+			'lobby',
 			'player',
 			'friends',
 			'groups',
@@ -221,38 +244,29 @@ export const E2E_AREAS: E2eArea[] = [
 		],
 		features: ['day', 'game', 'late-player', 'history', 'nomination-vote']
 	},
-	// App shell, settings and theme, ways back, layout checks, offline, errors, reports.
+	// App shell, settings and theme, layout checks, reports.
 	{
 		id: 'app',
 		name: 'App, settings and theme',
 		jobs: 1,
 		files: [
 			'animations.e2e.ts',
-			'app.e2e.ts',
 			'button-edges.e2e.ts',
 			'caret-dividers.e2e.ts',
 			'clearable-field.e2e.ts',
 			'credits.e2e.ts',
-			'csp.e2e.ts',
-			'data-settings.e2e.ts',
 			'desktop.e2e.ts',
 			'dialog-scroll.e2e.ts',
-			'errors.e2e.ts',
-			'features-page.e2e.ts',
 			'focus-ring.e2e.ts',
 			'frames.e2e.ts',
-			'home.e2e.ts',
-			'install-app.e2e.ts',
 			'language-setting.e2e.ts',
 			'moving-backgrounds.e2e.ts',
 			'navigation.e2e.ts',
 			'no-sideways-scroll.e2e.ts',
 			'none-state.e2e.ts',
 			'nothing-covered.e2e.ts',
-			'offline.e2e.ts',
 			'page-layout.e2e.ts',
 			'pull-to-refresh.e2e.ts',
-			'report-offline.e2e.ts',
 			'reports.e2e.ts',
 			'screen-theme.e2e.ts',
 			'scrollbar-room.e2e.ts',
@@ -261,40 +275,52 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
-			'stale-build.e2e.ts',
 			'support.e2e.ts',
 			'token-settings.e2e.ts',
-			'type-bands.e2e.ts',
+			'type-bands.e2e.ts'
+		],
+		features: ['settings', 'game-settings', 'shell', 'about', 'reports', 'spikes']
+	},
+	// The app as deployed: every route opens, offline, updates, errors, installing.
+	{
+		id: 'deployed',
+		name: 'App as deployed',
+		jobs: 1,
+		deployedBuild: true,
+		files: [
+			'app.e2e.ts',
+			'csp.e2e.ts',
+			'data-settings.e2e.ts',
+			'errors.e2e.ts',
+			'features-page.e2e.ts',
+			'home.e2e.ts',
+			'install-app.e2e.ts',
+			'offline.e2e.ts',
+			'report-offline.e2e.ts',
+			'stale-build.e2e.ts',
 			'update-prompt.e2e.ts',
 			'way-back.e2e.ts'
 		],
-		features: [
-			'settings',
-			'game-settings',
-			'shell',
-			'about',
-			'errors',
-			'offline',
-			'reports',
-			'showcase',
-			'spikes'
-		]
+		features: ['errors', 'offline', 'showcase']
 	},
 	// Scripts, the library, the script, character and mode builders, printing, reference.
 	{
 		id: 'scripts',
 		name: 'Scripts and builders',
-		jobs: 1,
+		jobs: 2,
 		files: [
 			'achievements.e2e.ts',
 			'art-packs.e2e.ts',
 			'character-builder.e2e.ts',
 			'character-lab.e2e.ts',
+			'game-contents.e2e.ts',
 			'glossary.e2e.ts',
+			'import.e2e.ts',
 			'library.e2e.ts',
 			'library-sync.e2e.ts',
 			'live-scan.e2e.ts',
 			'item-tests.e2e.ts',
+			'made-fonts.e2e.ts',
 			'mode-builder.e2e.ts',
 			'photo-script.e2e.ts',
 			'print-sheet.e2e.ts',
@@ -302,6 +328,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-builder.e2e.ts',
 			'script-logo.e2e.ts',
 			'script-rating.e2e.ts',
+			'server.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',
 			'scripts.e2e.ts',
@@ -314,6 +341,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'art',
 			'achievements',
 			'script-builder',
+			'fonts',
 			'character-builder',
 			'character-lab',
 			'mode-builder',

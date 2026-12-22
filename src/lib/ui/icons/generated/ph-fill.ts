@@ -233,6 +233,7 @@ import ph_sort_descending_fill from '~icons/ph/sort-descending-fill';
 import ph_spade_fill from '~icons/ph/spade-fill';
 import ph_sparkle_fill from '~icons/ph/sparkle-fill';
 import ph_speaker_high_fill from '~icons/ph/speaker-high-fill';
+import ph_speaker_slash_fill from '~icons/ph/speaker-slash-fill';
 import ph_spinner_fill from '~icons/ph/spinner-fill';
 import ph_square_fill from '~icons/ph/square-fill';
 import ph_square_split_horizontal_fill from '~icons/ph/square-split-horizontal-fill';
@@ -520,6 +521,7 @@ const icons: IconMap = {
 	'ph:spade-fill': ph_spade_fill,
 	'ph:sparkle-fill': ph_sparkle_fill,
 	'ph:speaker-high-fill': ph_speaker_high_fill,
+	'ph:speaker-slash-fill': ph_speaker_slash_fill,
 	'ph:spinner-fill': ph_spinner_fill,
 	'ph:square-fill': ph_square_fill,
 	'ph:square-split-horizontal-fill': ph_square_split_horizontal_fill,
