@@ -27,6 +27,8 @@ export interface LocalTrack extends PublishedTrack {
 export type VoiceClientMessage =
 	/** This device wants voice: the room answers with `voice-ice` and `voice-view`. */
 	| { type: 'voice-ready'; codecs?: { send: VideoCodec[]; receive: VideoCodec[] } }
+	/** This publisher reports sustained CPU overload for the room's currently selected codec. */
+	| { type: 'voice-codec-overloaded'; codec: VideoCodec }
 	/**
 	 * Join the call: an SDP offer for its own tracks, or none to listen only; `mirrored` when
 	 * this device's camera picture is shown mirrored (`voice-mirror`).
@@ -199,6 +201,7 @@ export type VoiceServerMessage =
 
 const CLIENT_TYPES = new Set([
 	'voice-ready',
+	'voice-codec-overloaded',
 	'voice-connected',
 	'voice-join',
 	'voice-answer',
@@ -325,6 +328,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? null
 				: { type: 'voice-ready', ...(codecs && { codecs }) };
 		}
+		case 'voice-codec-overloaded':
+			return VIDEO_CODECS.includes(m.codec as VideoCodec)
+				? { type: 'voice-codec-overloaded', codec: m.codec as VideoCodec }
+				: null;
 		case 'voice-connected':
 		case 'voice-leave':
 		case 'voice-all-to-town':
@@ -437,6 +444,7 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 export function storytellerOnly(message: VoiceClientMessage): boolean {
 	return ![
 		'voice-ready',
+		'voice-codec-overloaded',
 		'voice-connected',
 		'voice-join',
 		'voice-answer',
