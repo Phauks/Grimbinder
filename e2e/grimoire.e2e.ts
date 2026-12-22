@@ -7659,11 +7659,12 @@ test("a dragged seat's reminders go along with it, and fit around it again once 
 		.first()
 		.tap();
 	await boardSeat(page, 1).tap();
+	// The Demon died, so the game may be over: not this time, and Undo is still there after it.
 	await page
-		.getByRole('alertdialog', { name: /^Mark .*dead\?$/ })
+		.getByRole('alertdialog', { name: 'End game?' })
 		.getByRole('button', { name: 'Cancel' })
 		.tap();
-	await expect(page.getByRole('alertdialog')).toBeHidden();
+	await undoDead(page, 1);
 	const chip = page.locator('.chip-slot[data-seat="1"]');
 	await expect(chip).toHaveCount(1);
 
