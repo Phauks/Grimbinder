@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { firstNight, seat } from './first-night.ts';
 import { checklistRow, nightChecklist, nightStep } from './night-step.ts';
-import { openPane, paneIsSheet } from './players.ts';
+import { paneIsSheet } from './players.ts';
 
 // Tonight as a checklist, what the pane's Night tab opens on (Trevor, 2026-12-22, "A: Checklist
 // first": "Tick each character off, tap a token to place it, tap a row for the full step").

@@ -50,14 +50,13 @@
 		{...step}
 		{grimoire}
 		step={walk.guidedStep}
-		{phase}
 		night={walk.guided?.night ?? walk.walk.night}
 		steps={walk.guidedSteps}
 		onStep={(next) => walk.open(next)}
 		onNext={() => walk.next() || flow.endHint++}
 		onEndNight={endNight}
 		walkNotes={{ asleepBy: walk.asleepRule, emptySeatBy: walk.emptySeatRule, attack: walk.attack }}
-		onList={() => (walk.listed = true)}
+		head={{ phase, onList: () => (walk.listed = true) }}
 		onPlace={(reminder, at) => toBoard(walk.placeOnBoard(reminder, at))}
 		{onDrag}
 		onClose={() => sidePane.hide()}
