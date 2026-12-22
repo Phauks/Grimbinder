@@ -23,8 +23,10 @@
 		onOff?: Snippet<[MediaKind]>;
 		/** When the microphone is heard, under it (CallSetup's Talk). */
 		talk?: Snippet;
+		/** The person's own choices about their camera, under Mirror my camera (CallSetup's I sign). */
+		camera?: Snippet;
 	}
-	let { keeper, callProblem, onOff, talk }: Props = $props();
+	let { keeper, callProblem, onOff, talk, camera }: Props = $props();
 
 	/** The system's default device, as the drop-downs' first choice. */
 	const DEFAULT = '';
@@ -148,6 +150,7 @@
 		checked={keeper.picked.mirror === true}
 		onChange={(mirrored) => keeper.setMirror(mirrored)}
 	/>
+	{@render camera?.()}
 	<!-- One place for both, kept free: a problem, or that a dropped call is joining again. -->
 	<div class="lines">
 		<p aria-live="polite" data-testid="call-reconnecting">

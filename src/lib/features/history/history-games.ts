@@ -1,3 +1,4 @@
+import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { tableGame, type TableTeam } from '#lib/features/modes/table-games.ts';
 
@@ -11,17 +12,15 @@ export function gameName(game: string): string {
 }
 
 /**
- * A game's teams in its own words, each in the good or evil colour when it is one of those
- * sides; none for a game the app no longer plays.
+ * A game's teams in its own words, each in the colour its file gives it; none for a game the app no longer plays.
  */
 export function gameTeams(game: string): readonly TableTeam[] {
 	const ruleset = rulesetById(game);
 	if (!ruleset) return tableGame(game)?.teams ?? [];
-	return ruleset.alignments.map(({ id, name }) => ({
-		id,
-		name,
-		...(id === 'good' || id === 'evil' ? { side: id } : {})
-	}));
+	return ruleset.alignments.map(({ id, name }) => {
+		const side = teamTone(id, ruleset);
+		return { id, name, ...(side ? { side } : {}) };
+	});
 }
 
 /** A team's name in its game's words ("Villagers"), or its id when the game doesn't name it. */
@@ -29,8 +28,8 @@ export function teamName(game: string, team: string): string {
 	return gameTeams(game).find((a) => a.id === team)?.name ?? team;
 }
 
-/** The colour a team's pill wears: good, evil, or neither. */
-export function teamSide(game: string, team: string): 'good' | 'evil' | undefined {
+/** The colour a team's pill wears; none for a team its game gives no colour. */
+export function teamSide(game: string, team: string): TeamTone | undefined {
 	return gameTeams(game).find((a) => a.id === team)?.side;
 }
 

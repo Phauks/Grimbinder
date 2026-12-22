@@ -5,6 +5,7 @@
  *
  * https://wiki.bloodontheclocktower.com/Setup
  */
+import { inTypeWords } from '#lib/core/data/ruleset/type-text.ts';
 import {
 	canDuplicate,
 	isNotDealt,
@@ -108,7 +109,7 @@ export interface SetupAnalysis {
 	notes: string[];
 }
 
-function plural(ruleset: Ruleset, type: SeatedType, n: number): string {
+function plural(ruleset: Ruleset, type: string, n: number): string {
 	const word = typeWord(ruleset, type);
 	return `${n} ${n === 1 ? word.one : word.many}`;
 }
@@ -211,7 +212,10 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 			const name = required?.name ?? modifier.requires;
 			warnings.push({
 				code: 'missing-required',
-				message: `${modifier.name} needs the ${name} in play: swap a Townsfolk for the ${name}.`,
+				message: inTypeWords(
+					`${modifier.name} needs the ${name} in play: swap {townsfolk_a} for the ${name}.`,
+					ruleset
+				),
 				characters: [modifier.id, modifier.requires]
 			});
 		}
@@ -324,7 +328,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 							.filter((c, i) => extraFor.findIndex((o) => o.id === c.id) === i)
 							.map(
 								(c) =>
-									`${c.name}: +1 ${c.type === 'outsider' ? 'Townsfolk' : 'good character'} in the bag`
+									`${c.name}: +1 ${c.type === 'outsider' ? typeWord(ruleset, 'townsfolk').one : 'good character'} in the bag`
 							)
 					: [])
 			]
@@ -352,7 +356,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 			const extras = extraNames.map((name) => `+1 for the ${name}`);
 			warnings.push({
 				code: 'total-mismatch',
-				message: `${total} characters chosen for ${dealt} players${split.travellers ? ` (plus ${split.travellers} Traveller${split.travellers === 1 ? '' : 's'})` : ''}${extras.length ? `; expected ${tokens} (${extras.join(', ')})` : ''}.`
+				message: `${total} characters chosen for ${dealt} players${split.travellers ? ` (plus ${plural(ruleset, 'traveller', split.travellers)})` : ''}${extras.length ? `; expected ${tokens} (${extras.join(', ')})` : ''}.`
 			});
 		}
 	}

@@ -20,9 +20,9 @@ import {
 } from '#lib/core/item-tests/entry-forms.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
+import { BOARD_TESTS, bundledContext } from './bundled.ts';
 
-const FILES = Object.entries(BUNDLED_TESTS);
+const FILES = Object.entries(BOARD_TESTS);
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -38,7 +38,7 @@ describe("a test's entries as forms", () => {
 	});
 
 	it('writes the entry a parsed file holds as the file had it', () => {
-		const file = BUNDLED_TESTS['/src/lib/core/data/ruleset/werewolf.tests.json'];
+		const file = BOARD_TESTS['/src/lib/core/data/ruleset/werewolf.tests.json'];
 		const parsed = parseItemTests(file).file!;
 		expect(parsed.tests.map((test) => test.steps.map(rawEntry))).toEqual(
 			rawTests(file).map((test) => test.steps)

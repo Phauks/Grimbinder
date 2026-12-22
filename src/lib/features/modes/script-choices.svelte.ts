@@ -15,7 +15,13 @@ import {
 	type LoadedScript,
 	type Script
 } from '#lib/core/data/index.ts';
-import type { SourceLink } from '#lib/core/modes/index.ts';
+import {
+	gameScriptJson,
+	gameScripts,
+	type GameFile,
+	type SourceLink
+} from '#lib/core/modes/index.ts';
+import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { fetchLinkTarget } from '#lib/features/scripts/fetch-script.ts';
 import { resolveLink } from '#lib/features/scripts/script-links.ts';
 import {
@@ -148,6 +154,27 @@ export function collectionChoices(): ScriptChoiceOption[] {
 		});
 }
 
+/** The game of one's own a choice names, or one of its scripts does. */
+export function ownGameFile(choice: string): GameFile | undefined {
+	if (!choice.startsWith(OWN_GAME)) return undefined;
+	const [id] = choice.slice(OWN_GAME.length).split(':');
+	return customGames.list.find((g) => g.id === id);
+}
+
+/** The scripts a game of one's own comes with (`GameFile.scripts`), each carrying the game. */
+export function ownGameScripts(file: GameFile): ScriptChoiceOption[] {
+	return gameScripts(file).map((script) => ({
+		value: `${OWN_GAME}${file.id}:${script.id}`,
+		label: script.name,
+		...(script.author ? { author: script.author } : {}),
+		source: { kind: 'game', name: file.name } as const,
+		json: gameScriptJson(file, script)
+	}));
+}
+
+/** The scripts of every game of one's own. */
+export const ownGameChoices = (): ScriptChoiceOption[] => customGames.list.flatMap(ownGameScripts);
+
 /** The character ids a script in TPI's format lists, in order. */
 function jsonIds(json: readonly unknown[]): string[] {
 	return json.flatMap((e) => {
@@ -186,15 +213,16 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 	const profile = choice.startsWith('profile:')
 		? profileScripts.list.find((entry) => `profile:${entry.id}` === choice)
 		: undefined;
-	const bundled = choice.startsWith('collection:')
+	const own = ownGameFile(choice);
+	const listed = choice.startsWith('collection:')
 		? collectionChoices().find((o) => o.value === choice)
-		: undefined;
+		: own && ownGameScripts(own).find((o) => o.value === choice);
 	const loaded = recent
 		? reloadSavedScript(recent, data)
 		: profile
 			? loadScript(profile.script.json, data).script
-			: bundled?.json
-				? loadScript(bundled.json, data).script
+			: listed?.json
+				? loadScript(listed.json, data).script
 				: editionScript(choice, data);
 	if (!loaded) throw new Error('the chosen script could not be loaded');
 	return loaded;
@@ -203,7 +231,7 @@ export function loadScriptChoice(choice: ScriptChoice, data: GameData): LoadedSc
 /** Where a choice's script came from: a saved script's own source, or an edition. */
 export function scriptChoiceSource(choice: ScriptChoice): ScriptSource {
 	return (
-		[...scriptChoices(), ...collectionChoices(), ...searchableScripts()].find(
+		[...scriptChoices(), ...collectionChoices(), ...ownGameChoices(), ...searchableScripts()].find(
 			(o) => o.value === choice
 		)?.source ?? {
 			kind: 'edition'

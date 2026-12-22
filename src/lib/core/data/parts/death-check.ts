@@ -31,8 +31,8 @@ export const deathCheck = partWords(
 			names: {
 				'wrong-guess': 'They guess wrong',
 				'chose-impaired': 'Their pick is drunk or poisoned',
-				'chosen-good-dies': 'A chosen good player dies instead of the Demon’s kill',
-				'marked-killed-by-demon': 'The Demon kills the player with its reminder'
+				'chosen-good-dies': 'A chosen good player dies instead of the {demon_one}’s kill',
+				'marked-killed-by-demon': 'The {demon_one} kills the player with its reminder'
 			}
 		},
 		token: {

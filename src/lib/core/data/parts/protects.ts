@@ -85,7 +85,7 @@ export const protects = partWords(
 		from: {
 			label: 'Against',
 			names: {
-				demon: 'The Demon’s kill',
+				demon: 'The {demon_one}’s kill',
 				any: 'Any death',
 				execution: 'Only an execution',
 				'not-execution': 'Any death but an execution',

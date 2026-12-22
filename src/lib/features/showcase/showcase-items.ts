@@ -410,6 +410,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// What a game holds, in the Game designer (M136).
+				id: 'game-contents',
+				icon: 'players',
+				title: 'showcase.gameContents',
+				line: 'showcase.gameContentsLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',
