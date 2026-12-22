@@ -37,6 +37,8 @@
 		/** What the line names, after its text. */
 		names?: string;
 		failing?: boolean;
+		/** Worth a look, not wrong: two of the names change the same part. */
+		warn?: boolean;
 	}
 </script>
 
@@ -144,7 +146,12 @@
 	</header>
 
 	{#each lines as line (line.id)}
-		<p class="line" data-failing={line.failing || undefined} data-testid="flow-{line.id}">
+		<p
+			class="line"
+			data-failing={line.failing || undefined}
+			data-warn={line.warn || undefined}
+			data-testid="flow-{line.id}"
+		>
 			<Icon name={line.icon} />
 			<span
 				>{line.text}{#if line.names}{' '}<b>{line.names}</b>{/if}</span
@@ -369,6 +376,7 @@
 		font-size: 0.85rem;
 		font-weight: 700;
 	}
+	.line[data-warn],
 	.note[data-warn] {
 		color: var(--evil-text);
 	}

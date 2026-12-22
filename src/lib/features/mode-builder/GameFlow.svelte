@@ -153,7 +153,7 @@
 						icon: trying.warn ? ('warning' as const) : ('fabled' as const),
 						text: `${t('modes.designer.trying')}:`,
 						names: trying.text,
-						failing: trying.warn
+						warn: trying.warn
 					}
 				]
 			: []),
