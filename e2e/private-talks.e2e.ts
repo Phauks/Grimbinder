@@ -86,6 +86,13 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 		sit(browser, testInfo, code, 'Cal', 3),
 		sit(browser, testInfo, code, 'Dot')
 	]);
+	// Each phone has heard who sits where: a seat it still thinks is open asks to sit there.
+	for (const { phone } of [ann, bea, cal, dot])
+		for (const [i, name] of ['Ann', 'Bea', 'Cal'].entries())
+			await expect(seatOf(phone, i + 1)).toHaveAttribute(
+				'aria-label',
+				new RegExp(`^Seat ${i + 1}: ${name}`)
+			);
 	const card = (phone: Page) => phone.getByTestId('talk-ask');
 	const centre = (phone: Page) => phone.getByTestId('talk-centre');
 
