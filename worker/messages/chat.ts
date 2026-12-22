@@ -64,14 +64,21 @@ export class AccountChatRoom extends DurableObject {
 				asked_by TEXT,
 				since INTEGER NOT NULL
 			);
-			-- When each account last read the chat. Never shown to anyone else.
-			CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+			-- When each account last read the chat. Never shown to anyone else. A group's chat will
+			-- have channels (Trevor, 2026-12-22), so a line and what was read name theirs; 0 is the first.
+			CREATE TABLE IF NOT EXISTS seen (
+				id TEXT NOT NULL,
+				channel INTEGER NOT NULL DEFAULT 0,
+				at INTEGER NOT NULL,
+				PRIMARY KEY (id, channel)
+			);
 			CREATE TABLE IF NOT EXISTS line (
 				id INTEGER PRIMARY KEY AUTOINCREMENT,
 				sender TEXT NOT NULL,
 				text TEXT NOT NULL,
 				at INTEGER NOT NULL,
-				reply_to INTEGER
+				reply_to INTEGER,
+				channel INTEGER NOT NULL DEFAULT 0
 			);
 			CREATE INDEX IF NOT EXISTS line_at ON line (at);
 			-- What an edited line said before, and when it was replaced.
@@ -249,7 +256,7 @@ export class AccountChatRoom extends DurableObject {
 	async read(me: string, at: number): Promise<void> {
 		this.sql.exec(
 			`INSERT INTO seen (id, at) VALUES (?, ?)
-			ON CONFLICT (id) DO UPDATE SET at = MAX(at, excluded.at)`,
+			ON CONFLICT (id, channel) DO UPDATE SET at = MAX(at, excluded.at)`,
 			me,
 			at
 		);
