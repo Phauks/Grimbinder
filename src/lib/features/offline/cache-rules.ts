@@ -76,10 +76,10 @@ export function cachedOnUse(path: string): boolean {
 }
 
 /**
- * True when a response for a file is the app's page instead of the file. Cloudflare answers
- * any address it has no file for with the page, status 200 (`not_found_handling:
- * "single-page-application"` in wrangler.jsonc), and a file asked for while a deploy is still
- * reaching every location can be missing for a moment. Stored as a build file, that page broke
+ * True when a response for a file is the app's page instead of the file. The Worker answers
+ * any address it has no file for with the page, status 200 (worker/app-page.ts), and a file
+ * asked for while a deploy is still reaching every location can be missing for a moment. Build
+ * files were answered so too until 2026-12-22, and browsers may still hold one: stored, it broke
  * every start of the app (Trevor, 2026-12-17: "Grimbinder couldn't start", a script "served
  * as text/html"), and since a build file's name carries its content, each later build kept the
  * copy. So such a response is neither stored nor served from storage.

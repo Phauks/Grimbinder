@@ -16,7 +16,7 @@ import { docId, fromBody, items, toBody, type Item, type Lists } from './game-fi
 import { itemTests } from './item-tests.svelte.ts';
 
 const lists = (): Lists => ({
-	games: customGames.list,
+	games: customGames.all,
 	modes: customModes.list,
 	rules: customRules.list,
 	tests: itemTests.all

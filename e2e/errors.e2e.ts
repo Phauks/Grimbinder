@@ -199,12 +199,13 @@ test.describe(() => {
 test('if the app cannot start, a plain screen shows the error with Reload and Report', async ({
 	page
 }) => {
-	// Simulates a broken deploy: the app's entry chunk fails to load.
+	// Simulates a broken deploy: the app's entry chunk fails to load, each time it tries again.
+	test.setTimeout(60_000);
 	await page.route('**/_app/immutable/entry/**', (route) => route.abort());
 	const counted = page.waitForRequest('**/api/counts');
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');
-	await expect(screen).toBeVisible({ timeout: 15_000 });
+	await expect(screen).toBeVisible({ timeout: 40_000 });
 	await expect(screen.getByRole('heading')).toHaveText(`${APP_NAME} couldn't start`);
 	await expect(screen).toContainText('v0.0.1 · ');
 	// Counted by its kind only, so a build that can't start shows on the admins' Server page.

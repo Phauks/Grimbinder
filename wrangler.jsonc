@@ -32,7 +32,10 @@
 	"assets": {
 		"directory": "./build",
 		"binding": "ASSETS",
-		"not_found_handling": "single-page-application",
+		// An address with no file reaches the Worker, which answers with the app's page or, for a
+		// build file, a 404 (worker/app-page.ts). Not "single-page-application": that answers a
+		// missing build file with the page too, and browsers kept it for a year (2026-12-22).
+		"not_found_handling": "none",
 		// The service worker too: on a former address the Worker retires it (worker/former-domain.ts).
 		"run_worker_first": ["/api/*", "/service-worker.js"]
 	},

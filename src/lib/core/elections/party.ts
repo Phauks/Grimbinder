@@ -33,7 +33,7 @@ export function parseAction(raw: unknown): Action | null {
 	if (!isRecord(raw)) return null;
 	switch (raw.kind) {
 		case 'nominate':
-			return Array.isArray(raw.seats) && raw.seats.length <= 10 && raw.seats.every(isSeat)
+			return Array.isArray(raw.seats) && raw.seats.length <= 20 && raw.seats.every(isSeat)
 				? { kind: 'nominate', seats: raw.seats }
 				: null;
 		case 'vote':
@@ -65,11 +65,11 @@ export type ElectionParty = PartyRules<ElectionSetup, ElectionGame, Action, Seat
 export function electionParty(rules: ElectionRules): ElectionParty {
 	return {
 		kind: rules.id,
-		minPlayers: rules.players.min,
-		maxPlayers: rules.players.max,
+		minPlayers: rules.setup.min,
+		maxPlayers: rules.setup.max,
 		parseSetup(raw, seats) {
 			if (raw !== undefined && !(isRecord(raw) && (raw.game ?? rules.id) === rules.id)) return null;
-			if (seats < rules.players.min || seats > rules.players.max) return null;
+			if (seats < rules.setup.min || seats > rules.setup.max) return null;
 			return { game: rules.id };
 		},
 		start: (_setup, names, random) => startGame(rules, names, random),

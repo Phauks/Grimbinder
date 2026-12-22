@@ -252,7 +252,7 @@ export const DAY_DECIDERS: Deciders<
 			warn('already-executed', 'there is usually one execution a day');
 		}
 		if (isTraveller(game, seat.seatId, ctx.characters)) {
-			warn('traveller-executed', 'Travellers are exiled, not executed');
+			warn('traveller-executed', '{traveller_many} are exiled, not executed');
 		}
 		const entry: DayEntry = {
 			kind: 'execution',
@@ -311,7 +311,7 @@ export const DAY_DECIDERS: Deciders<
 	Exile(game, command, ctx, warn) {
 		const seat = seatOf(game, command.seatId);
 		if (!isTraveller(game, seat.seatId, ctx.characters)) {
-			warn('not-traveller', 'only Travellers are exiled');
+			warn('not-traveller', 'only {traveller_many} are exiled');
 		}
 		const entry: DayEntry = {
 			kind: 'exile',

@@ -3,6 +3,7 @@
  * badges, newest first, worked out from the events it recorded and the game just before
  * and after it. UI wording only; the log itself is the engine's.
  */
+import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { Alignment, CharacterId, PlayerName, ReminderLabel } from '#lib/core/data/index.ts';
 import { applyEvents, type GameEvent, type LogEntry } from '#lib/core/engine/index.ts';
@@ -375,12 +376,12 @@ function describeEvent(
 		case 'BluffsSet':
 		case 'BluffSetRemoved':
 		case 'BluffSetRenamed':
-			return [text('Changed the Demon bluffs')];
+			return [text(typeText('Changed the {demon_one} bluffs'))];
 		case 'FakeEvilInfoSet':
 			return [
 				text('Changed what '),
 				seatName(before, event.seatId),
-				text(' is shown as the Demon')
+				text(typeText(' is shown as the {demon_one}'))
 			];
 		case 'BagBuilt':
 			return [text('Filled the bag')];
@@ -674,17 +675,17 @@ export function itemSeats(item: HistoryItem): SeatId[] {
 /** A day mark's History line: marked yes, marked no, or cleared. */
 const DAY_MARK_LINES: Record<DayMark, { yes: string; no: string; cleared: string }> = {
 	'demon-voted': {
-		yes: 'Demon voted',
-		no: 'Demon did not vote',
-		cleared: 'Cleared Demon voted'
+		yes: '{demon_one} voted',
+		no: '{demon_one} did not vote',
+		cleared: 'Cleared {demon_one} voted'
 	},
 	'minion-nominated': {
-		yes: 'Minion nominated',
-		no: 'No Minion nominated',
-		cleared: 'Cleared Minion nominated'
+		yes: '{minion_one} nominated',
+		no: 'No {minion_one} nominated',
+		cleared: 'Cleared {minion_one} nominated'
 	}
 };
 function dayMarkLine(mark: DayMark, value: boolean | undefined): string {
 	const lines = DAY_MARK_LINES[mark];
-	return value === undefined ? lines.cleared : value ? lines.yes : lines.no;
+	return typeText(value === undefined ? lines.cleared : value ? lines.yes : lines.no);
 }

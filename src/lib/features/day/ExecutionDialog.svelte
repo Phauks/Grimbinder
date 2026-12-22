@@ -25,6 +25,7 @@
 	import Sentence from '#lib/features/characters/Sentence.svelte';
 	import { slot } from '#lib/features/characters/slots.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
+	import { dayLabel, gameHasNights } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -303,7 +304,9 @@
 
 <ConfirmDialog
 	bind:open
-	title={t('day.endDayConfirm')}
+	title={gameHasNights()
+		? t('day.endDayConfirm')
+		: t('day.endRoundConfirm', { round: dayLabel(game.pastDays.length) })}
 	disabled={choice === undefined}
 	onConfirm={() =>
 		choice === NONE || choice === undefined
