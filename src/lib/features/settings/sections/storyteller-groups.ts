@@ -15,6 +15,6 @@ export const STORYTELLER_GROUPS = {
 		'trackNominations',
 		'gameEndPrompts'
 	],
-	reminders: ['deathReminderAsk', 'reviveReminderAsk', 'deadReminderAsk', 'flowReminderAsk'],
+	reminders: ['deathReminderMarks', 'reviveReminderAsk', 'deadReminderAsk', 'flowReminderAsk'],
 	board: ['stackReminders']
 } as const satisfies Record<string, readonly AssistKey[]>;

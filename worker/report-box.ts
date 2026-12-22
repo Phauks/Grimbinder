@@ -13,6 +13,8 @@ import {
 	type ReportStatus
 } from '../src/lib/features/reports/reports-protocol.ts';
 import { normaliseEmail } from '../src/lib/features/account/account-protocol.ts';
+import { readFile, writeFile } from './copies/files.ts';
+import { addRows, rowsOf, type Row as AnyRow } from './copies/rows.ts';
 import { remote, type DataBinding } from './shared-data.ts';
 
 export interface ReportBoxEnv {
@@ -25,6 +27,8 @@ export interface ReportBoxEnv {
 	 * survives deploys.
 	 */
 	ADMIN_EMAILS?: string;
+	/** Where reports are copied every night; only the shared data Worker binds it. */
+	COPIES?: R2Bucket;
 }
 
 /** Whether `email` is one of the comma-separated `list`. */
@@ -57,6 +61,17 @@ interface Row extends Record<string, SqlStorageValue> {
 	has_script: number;
 	has_game: number;
 }
+
+/** What a report says about who sent it, emptied when their account is gone. */
+const SENDER_COLUMNS = [
+	'user_id',
+	'contact',
+	'details',
+	'device',
+	'script',
+	'script_name',
+	'game'
+] as const;
 
 /**
  * Every report, in one SQLite Durable Object (`idFromName('all')`).
@@ -190,8 +205,8 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 			userId
 		);
 		this.sql.exec(
-			`UPDATE reports SET user_id = NULL, contact = NULL, details = NULL, device = NULL,
-			 script = NULL, script_name = NULL, game = NULL WHERE user_id = ?`,
+			`UPDATE reports SET ${SENDER_COLUMNS.map((name) => `${name} = NULL`).join(', ')}
+			 WHERE user_id = ?`,
 			userId
 		);
 	}
@@ -280,6 +295,36 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 
 	async remove(id: number): Promise<boolean> {
 		return this.sql.exec('DELETE FROM reports WHERE id = ?', id).rowsWritten > 0;
+	}
+
+	async reportIds(): Promise<number[]> {
+		return this.sql
+			.exec<{ id: number }>('SELECT id FROM reports')
+			.toArray()
+			.map((row) => row.id);
+	}
+
+	/** Writes the reports' part of a nightly copy (worker/copies/), and says what is in it. */
+	async saveCopy(path: string): Promise<{ id: number; title: string }[]> {
+		const rows = rowsOf(this.sql, 'reports');
+		await writeFile(this.env.COPIES!, path, rows);
+		return rows.map((row) => ({ id: Number(row.id), title: String(row.title) }));
+	}
+
+	/**
+	 * Puts back these reports from a copy, where they are gone; how many. One whose sender's
+	 * account is not in `accounts` comes back without who sent it: they deleted that.
+	 */
+	async putBack(path: string, ids: number[], accounts: string[]): Promise<number> {
+		const senderless = Object.fromEntries(SENDER_COLUMNS.map((name) => [name, null]));
+		const rows = ((await readFile<AnyRow[]>(this.env.COPIES!, path)) ?? []).map((row) =>
+			row.user_id && !accounts.includes(String(row.user_id)) ? { ...row, ...senderless } : row
+		);
+		return addRows(
+			this.sql,
+			'reports',
+			rows.filter((row) => ids.includes(Number(row.id)))
+		);
 	}
 
 	/** Whether the account signing in with `email` is in ADMIN_EMAILS. */

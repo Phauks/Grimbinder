@@ -66,23 +66,16 @@ describe('callFaces', () => {
 });
 
 describe('seatFaces', () => {
-	it('puts everyone else seated on their seat, and neither you nor the Storyteller', () => {
+	it('puts everyone seated on their seat, you too, and not the Storyteller', () => {
 		const remote = [media(STORYTELLER, 'video'), media('a', 'audio'), media('b', 'video')];
 		const faces = callFaces(
 			call(remote, { seats: { a: 'seat-1', c: 'seat-3' }, you: 'c', local: stream() }),
 			true
 		);
 		const onSeats = seatFaces(faces);
-		expect([...onSeats.keys()]).toEqual(['seat-1']);
+		expect([...onSeats.keys()]).toEqual(['seat-1', 'seat-3']);
 		expect(onSeats.get('seat-1')?.name).toBe('Bea');
-	});
-
-	it('puts you on your seat too where the screen has no other place for you', () => {
-		const faces = callFaces(
-			call([media('a', 'video')], { seats: { a: '0', c: '2' }, you: 'c', local: stream() }),
-			true
-		);
-		expect([...seatFaces(faces, true).keys()]).toEqual(['0', '2']);
+		expect(onSeats.get('seat-3')).toMatchObject({ id: YOU, you: true });
 	});
 });
 

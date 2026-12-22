@@ -7,6 +7,7 @@
  *   can't read would be a hidden rule.
  */
 import { parseCharacterRules, readableRules } from './character-rules.ts';
+import { readMadeFonts } from './fonts.ts';
 import type { ScriptMeta } from './types.ts';
 import { isObject, Issues, type Json } from './validate.ts';
 
@@ -56,4 +57,12 @@ export function loadSpecialRules(
 	if (files.length < raw.specialRules.length)
 		warn('Ignored a special rule (specialRules) that is not a rule file.');
 	if (files.length) meta.specialRules = files;
+}
+
+/** Everything the script's creator made to go with it: its own rules, rule files and fonts. */
+export function loadMadeWith(raw: Json, meta: ScriptMeta, warn: (message: string) => void): void {
+	loadBootlegger(raw, meta, warn);
+	loadSpecialRules(raw, meta, warn);
+	const fonts = readMadeFonts(raw.fonts);
+	if (fonts) meta.fonts = fonts;
 }
