@@ -5,6 +5,7 @@
 	 * type, each type's heading held just beneath the band.
 	 */
 	import type { Snippet } from 'svelte';
+	import { innerHeight } from 'svelte/reactivity/window';
 	import type { Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
 	import type { SetupAnalysis } from '#lib/core/rules/setup/setup.ts';
 	import CharacterPicker, {
@@ -14,15 +15,18 @@
 	import CountsBar from './CountsBar.svelte';
 
 	interface Props {
-		analysis: SetupAnalysis;
+		/** The counts at the top; `head` stands in their place on a list with none. */
+		analysis?: SetupAnalysis;
 		/** Travellers selected. */
-		travellers: number;
+		travellers?: number;
 		travellerLimits?: { min: number; max: number };
 		characters: readonly Character[];
 		selected: readonly CharacterId[];
 		query?: string;
 		/** The icon buttons beside the search: Random, Selected only, Clear, or the caller's own. */
-		tools: Snippet;
+		tools?: Snippet;
+		/** In place of the counts: the bluff sets being filled. */
+		head?: Snippet;
 		item: Snippet<[Character, PickerItemState]>;
 		groupAside?: Snippet<[CharacterType]>;
 		types: readonly CharacterType[];
@@ -36,12 +40,13 @@
 
 	let {
 		analysis,
-		travellers,
+		travellers = 0,
 		travellerLimits,
 		characters,
 		selected,
 		query = $bindable(''),
 		tools,
+		head,
 		item,
 		groupAside,
 		types,
@@ -54,6 +59,8 @@
 
 	/** The band's height, so each type's heading pins just beneath it. */
 	let bandHeight = $state(0);
+	/** A tall head (several bluff sets on a phone) scrolls away, so the characters keep room. */
+	const pinned = $derived(!head || bandHeight <= (innerHeight.current ?? 0) * 0.45);
 	const top = $derived(surface === 'page' ? 'var(--app-top)' : '0rem');
 </script>
 
@@ -61,13 +68,18 @@
 	class="band"
 	data-surface={surface}
 	data-testid="selection-band"
+	data-scrolls={pinned ? undefined : ''}
 	style:--band-top={top}
 	bind:offsetHeight={bandHeight}
 >
-	<CountsBar {analysis} {travellers} {travellerLimits} />
+	{#if head}{@render head()}{:else if analysis}<CountsBar
+			{analysis}
+			{travellers}
+			{travellerLimits}
+		/>{/if}
 	<div class="find">
 		<CharacterSearchBox bind:query shortcut={surface === 'page'} />
-		<div class="tools">{@render tools()}</div>
+		{#if tools}<div class="tools">{@render tools()}</div>{/if}
 	</div>
 </div>
 <CharacterPicker
@@ -80,7 +92,7 @@
 	{surface}
 	contained={false}
 	{types}
-	pinTop="calc({top} + {Math.max(0, bandHeight - 1)}px)"
+	pinTop={pinned ? `calc(${top} + ${Math.max(0, bandHeight - 1)}px)` : top}
 	{keepTypes}
 	{closedTypes}
 	{onSelect}
@@ -100,6 +112,10 @@
 		padding-block: var(--space-2);
 		box-shadow: 0 1px 0 var(--border);
 	}
+	.band[data-scrolls] {
+		position: relative;
+		top: 0;
+	}
 	.band[data-surface='page'] {
 		/* Edge to edge, so nothing shows beside it. */
 		margin-inline: calc(-1 * var(--page-gutter));
@@ -115,7 +131,9 @@
 	/* Search, then the tools as icon buttons right beside it. */
 	.find {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
+		grid-auto-columns: auto;
+		grid-auto-flow: column;
 		align-items: center;
 		gap: var(--space-2);
 	}

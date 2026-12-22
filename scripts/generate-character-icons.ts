@@ -17,11 +17,11 @@ import {
 	characterIcon,
 	collectionScripts,
 	GENERIC_ICON,
-	loadGameData,
 	loadScript,
 	SCRIPT_COLLECTIONS,
 	type Character
 } from '../src/lib/core/data/index.ts';
+import { loadGameData } from '../src/lib/core/data/game-data.ts';
 import { CHEESE_ROLES } from '../src/lib/core/one-night/cheese-thief.ts';
 import { ONE_NIGHT_ROLES } from '../src/lib/core/one-night/one-night.ts';
 

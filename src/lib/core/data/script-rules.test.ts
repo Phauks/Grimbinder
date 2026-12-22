@@ -9,7 +9,7 @@ import type { Script } from '#lib/core/data/types.ts';
 import { characterLookup } from '#lib/core/model/characters.ts';
 import { createGame } from '#lib/core/engine/log.ts';
 import { testContext } from '#lib/core/model/fixtures.test-support.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import { ruleSources, scriptOrderSource } from '#lib/core/rules/rule-sources.ts';
 import { scriptRules, startingRuleCharacters } from './script-rules.ts';

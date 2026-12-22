@@ -22,10 +22,13 @@
 		disabled: boolean;
 		sameBag: boolean;
 		onNext: () => void;
+		/** The step of this screen after this one, which the main button opens before the bag. */
+		step?: { label: string; open: () => void };
 		onBoard: () => void;
 	}
 
-	let { gameId, backStep, players, deal, disabled, sameBag, onNext, onBoard }: Props = $props();
+	let { gameId, backStep, players, deal, disabled, sameBag, onNext, step, onBoard }: Props =
+		$props();
 </script>
 
 <SetupNav
@@ -46,11 +49,11 @@
 				/>{/if}
 			<Button
 				variant="accent"
-				icon={deal ? 'forward' : 'bag'}
-				{disabled}
-				onclick={onNext}
+				icon={deal || step ? 'forward' : 'bag'}
+				disabled={disabled && !step}
+				onclick={step?.open ?? onNext}
 				data-testid="setup-next"
-				>{deal ?? (sameBag ? t('setup.continueDraw') : t('setup.buildBag'))}</Button
+				>{step?.label ?? deal ?? (sameBag ? t('setup.continueDraw') : t('setup.buildBag'))}</Button
 			>
 		</span>
 	{/snippet}

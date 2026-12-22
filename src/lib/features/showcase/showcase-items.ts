@@ -66,6 +66,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'step-talk',
+				icon: 'mic',
+				title: 'showcase.stepTalk',
+				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
 				id: 'bluffs',
 				icon: 'demon',
 				title: 'showcase.bluffs',
@@ -218,6 +225,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.fakeArtist',
 				line: 'showcase.fakeArtistLine',
 				target: { page: '/fake-artist' }
+			},
+			{
+				id: 'heads-up',
+				icon: 'players',
+				title: 'showcase.headsUp',
+				line: 'showcase.headsUpLine',
+				target: { page: '/heads-up' }
+			},
+			{
+				id: 'sounds-fishy',
+				icon: 'players',
+				title: 'showcase.soundsFishy',
+				line: 'showcase.soundsFishyLine',
+				target: { page: '/sounds-fishy' }
 			},
 			{
 				id: 'one-night',

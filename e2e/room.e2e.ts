@@ -2910,6 +2910,20 @@ const PICTURE = Buffer.from(
 	'base64'
 );
 
+// A tester had no photo to use (Trevor, 2026-12-22).
+test('a ready-made picture becomes the profile picture with one tap', async ({ page }) => {
+	await page.goto('/profile');
+	const picture = page.getByTestId('avatar-picture');
+	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
+	await page.getByRole('menuitem', { name: 'Choose a ready-made picture' }).tap();
+	const sheet = page.getByRole('dialog', { name: 'Ready-made pictures' });
+	await sheet.getByRole('button', { name: 'Fish' }).tap();
+	await expect(sheet).toBeHidden();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+	await page.reload();
+	await expect(picture.getByTestId('avatar-face')).toHaveAttribute('data-picture', 'true');
+});
+
 test("a player's own picture goes on their seat, and a report lets the Storyteller remove it for the game", async ({
 	page,
 	browser
@@ -2934,7 +2948,7 @@ test("a player's own picture goes on their seat, and a report lets the Storytell
 	// Remove wait for a picture.
 	await picture.getByRole('button', { name: 'Edit profile picture' }).tap();
 	await expect(alex.getByRole('menuitem', { name: 'Remove picture' })).toBeDisabled();
-	await expect(alex.getByRole('menuitem', { name: 'Choose picture' })).toBeEnabled();
+	await expect(alex.getByRole('menuitem', { name: 'Choose a photo' })).toBeEnabled();
 	await alex.keyboard.press('Escape');
 	await picture.getByLabel('Picture for your seat').setInputFiles({
 		name: 'me.png',

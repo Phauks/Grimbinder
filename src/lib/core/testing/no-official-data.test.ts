@@ -8,10 +8,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	collectionScriptKey,
 	collectionScripts,
-	loadGameData,
 	loadScript,
 	SCRIPT_COLLECTIONS
 } from '#lib/core/data/index.ts';
+import { loadGameData } from '#lib/core/data/game-data.ts';
 import { NIGHT_MARKERS } from '#lib/core/data/types.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { parseItemTests } from '#lib/core/item-tests/format.ts';

@@ -5,7 +5,7 @@
  * Storyteller overrides win over every rule in this file.
  */
 import type { Alignment, Character, CharacterId, CharacterType } from '#lib/core/data/index.ts';
-import { rulesOf } from '#lib/core/data/rules/index.ts';
+import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { joinsGame, typeRole } from '#lib/core/data/ruleset/ports.ts';
 import type { CharacterLookup } from './characters.ts';
