@@ -580,8 +580,8 @@ export const gameEnd = partWords(
 				'executions-of-alignment': 'So many of an alignment executed',
 				'survives-day': 'Its player survives a day',
 				'nominated-marked-executed': 'Its player nominates the marked player, who is executed',
-				'dead-without-demon': 'No Demon and its players dead',
-				'extra-day': 'One more day after the Demon’s execution',
+				'dead-without-demon': 'No {demon_one} and its players dead',
+				'extra-day': 'One more day after the {demon_one}’s execution',
 				'used-on-loses': 'Its ability used on the wrong player',
 				'executed-with-token': 'Its player executed while marked: their team wins',
 				'alignment-alive': 'At most so many of an alignment alive',
@@ -601,8 +601,8 @@ export const gameEnd = partWords(
 				'vote-passed': 'Its player’s vote passed',
 				guessed: 'Its player’s guesses are right',
 				'storyteller-executed': 'The Storyteller is executed',
-				'no-demon': 'There is no Demon',
-				'demon-executed': 'The Demon’s execution would end the game'
+				'no-demon': 'There is no {demon_one}',
+				'demon-executed': 'The {demon_one}’s execution would end the game'
 			}
 		},
 		'ends.*.subject': {
@@ -630,7 +630,7 @@ export const gameEnd = partWords(
 		},
 		'ends.*.aliveTotal': {
 			label: 'Exactly this many alive',
-			about: 'Travellers count.'
+			about: '{traveller_many} count.'
 		},
 		'ends.*.onDay': {
 			label: 'On day'
@@ -640,7 +640,7 @@ export const gameEnd = partWords(
 		},
 		'ends.*.aliveAtMost': {
 			label: 'At most this many alive',
-			about: 'Travellers do not count.'
+			about: '{traveller_many} do not count.'
 		},
 		'ends.*.wins': {
 			label: 'Who wins',
@@ -685,37 +685,37 @@ export const gameEnd = partWords(
 		},
 		holds: {
 			label: 'Ways it keeps the game going',
-			about: 'Once every Demon is dead.'
+			about: 'Once every {demon_one} is dead.'
 		},
 		'holds.*.kind': {
 			label: 'How',
 			names: {
 				condition: 'When these hold',
 				'marked-alive': 'Its player and the marked player both alive',
-				'becomes-demon': 'Its player may become the Demon',
-				'death-passes': 'The Demon passes on after killing itself'
+				'becomes-demon': 'Its player may become the {demon_one}',
+				'death-passes': 'The {demon_one} passes on after killing itself'
 			}
 		},
 		'holds.*.then': {
 			label: 'Then',
 			names: {
 				'blocks-good': 'Good can’t win',
-				'becomes-demon': 'Its player may become the Demon',
-				'demon-passes': 'A player of a type may become the Demon'
+				'becomes-demon': 'Its player may become the {demon_one}',
+				'demon-passes': 'A player of a type may become the {demon_one}'
 			}
 		},
 		'holds.*.whileAlive': {
 			label: 'While its player lives'
 		},
 		'holds.*.ownKill': {
-			label: 'The Demon died by its own kill'
+			label: 'The {demon_one} died by its own kill'
 		},
 		'holds.*.token': {
 			label: 'While the player with it lives'
 		},
 		'holds.*.aliveAtLeast': {
 			label: 'At least this many alive',
-			about: 'Travellers do not count.'
+			about: '{traveller_many} do not count.'
 		},
 		'holds.*.to': {
 			label: 'Passes to type'

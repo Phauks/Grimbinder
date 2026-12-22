@@ -5,6 +5,7 @@
  * (the Dreamer's), and `given` as the ability it gave a player (the Boffin's good
  * character). The Storyteller can still change them.
  */
+import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import {
 	defaultAlignment,
 	type Alignment,
@@ -17,7 +18,7 @@ import {
 	infoTokensNamedIn,
 	MAX_ASKED_CHARACTERS,
 	NUMBER_INFO_TOKEN,
-	STANDARD_INFO_TOKENS,
+	standardInfoTokens,
 	type InfoToken
 } from '#lib/core/data/info-tokens.ts';
 import {
@@ -91,10 +92,11 @@ export function stepInfoTokens(
 	text: string | undefined,
 	context: FillContext = {}
 ): InfoToken[] {
-	const named = infoTokensNamedIn(text);
+	const ruleset = rulesetOf(context.game?.script);
+	const named = infoTokensNamedIn(text, ruleset);
 	const offered = Object.entries(infoTokenCharacterRulesOf(character, context) ?? {}).flatMap(
 		([id, rule]) => {
-			const token = STANDARD_INFO_TOKENS.find((t) => t.id === id);
+			const token = standardInfoTokens(ruleset).find((t) => t.id === id);
 			const offers = ruleEntries(rule).some((e) => e.offer);
 			return offers && token && !named.includes(token) ? [token] : [];
 		}
@@ -128,7 +130,9 @@ export function stepInfoCards(
 		return entries.flatMap((entry): StepCard[] => {
 			if (entry.whileMarked && !marks(character.id, entry.whileMarked, context.game)) return [];
 			const filled = fill(token, entry);
-			const lead = entry.after ? STANDARD_INFO_TOKENS.find((t) => t.id === entry.after) : undefined;
+			const lead = entry.after
+				? standardInfoTokens(rulesetOf(context.game?.script)).find((t) => t.id === entry.after)
+				: undefined;
 			if (!lead) return [filled ? { token, filled } : { token }];
 			const leadEntry = ruleEntries(rules[lead.id])[0];
 			const leadFilled = leadEntry ? fill(lead, leadEntry) : undefined;

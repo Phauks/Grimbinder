@@ -4,8 +4,8 @@
  * game as a `TableResult` (`table-records.ts`). Each game's name and teams are its entry in
  * `modes/table-games.ts`.
  */
-import { electionRules, roleOf } from '#lib/core/elections/rules.ts';
-import type { ElectionGame } from '#lib/core/elections/game.ts';
+import { roleOf } from '#lib/core/elections/rules.ts';
+import { rulesOf, type ElectionGame } from '#lib/core/elections/game.ts';
 import {
 	followers,
 	result as cheeseResult,
@@ -245,8 +245,8 @@ export function cheeseThiefResult(game: CheeseGame): TableResult | undefined {
 }
 
 export function electionResult(game: ElectionGame): TableResult | undefined {
-	const rules = electionRules(game.game);
-	if (game.phase !== 'over' || !game.winner || !rules) return undefined;
+	if (game.phase !== 'over' || !game.winner) return undefined;
+	const rules = rulesOf(game);
 	const winner = game.winner.team;
 	return {
 		game: game.game,
@@ -254,11 +254,11 @@ export function electionResult(game: ElectionGame): TableResult | undefined {
 		rounds: game.round,
 		seats: game.names.map((name, seat) => {
 			const role = roleOf(rules, game.roles[seat]);
-			const side = role?.team ?? '';
+			const side = role?.alignment ?? '';
 			return {
 				name,
 				role: game.roles[seat],
-				roleName: role?.name ?? game.roles[seat],
+				roleName: role?.one ?? game.roles[seat],
 				team: side,
 				won: side === winner,
 				dead: game.dead[seat]

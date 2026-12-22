@@ -37,18 +37,21 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await page.clock.install();
 	await page.goto('/new');
 	const host = page.getByRole('combobox', { name: 'Host' });
-	await host.tap();
-	await page.getByRole('option', { name: /^The app \(Beta\)/ }).tap();
-	// A Blood on the Clocktower script needs a Storyteller: Create game waits for another.
+	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
+	// Who can run it is each game's own rule (Trevor, 2026-12-22): Blood on the Clocktower needs
+	// a Storyteller, so the app is listed but can't be chosen.
 	await chooseScript(page, 'Trouble Brewing');
-	await expect(page.getByTestId('host-hint')).toHaveText(
-		'Blood on the Clocktower needs a Storyteller. Choose a Werewolf script.'
-	);
+	await host.tap();
+	await expect(theApp).toContainText('Blood on the Clocktower needs a Storyteller.');
+	await expect(theApp).toHaveAttribute('data-disabled', '');
+	await page.keyboard.press('Escape');
+	await expect(theApp).toBeHidden();
 	const create = page.getByRole('button', { name: 'Create game' });
-	await expect(create).toBeDisabled();
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
+	await host.tap();
+	await theApp.tap();
 	await expect(page.getByTestId('host-hint')).toContainText('reads each night step aloud');
 	await create.tap();
 

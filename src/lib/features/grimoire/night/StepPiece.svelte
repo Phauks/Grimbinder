@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import type { ComponentProps } from 'svelte';
 	import { NIGHT_MARKERS, type PlayerName } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -42,9 +43,9 @@
 		return {
 			name,
 			team:
-				step.team === 'evil' || step.id === 'minioninfo' || step.id === 'demoninfo'
+				step.id === 'minioninfo' || step.id === 'demoninfo'
 					? 'evil'
-					: 'neutral',
+					: (gameTeamTone(step.team) ?? 'neutral'),
 			picture,
 			info:
 				step.id in GLOSSARY_STEPS ? () => glossaryDialog.show(GLOSSARY_STEPS[step.id]) : undefined,

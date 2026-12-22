@@ -520,7 +520,8 @@
 				{:else if column.id === 'most'}
 					{@const most = mostWins(g)}
 					{#if most}<AlignmentPill
-							alignment={teamSide(g.game, most.team)}
+							alignment={most.team}
+							tone={teamSide(g.game, most.team)}
 							text={t('history.teamShare', {
 								team: teamName(g.game, most.team),
 								share: most.share

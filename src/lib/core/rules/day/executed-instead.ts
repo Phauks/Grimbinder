@@ -1,7 +1,8 @@
 /**
  * Executed instead (`execution.insteadOf` in a character's rules): the Storyteller may execute
  * the Scapegoat in place of a player of its alignment
- * (https://wiki.bloodontheclocktower.com/Scapegoat). The execution dialog offers it; the
+ * (https://wiki.bloodontheclocktower.com/Scapegoat), and Ultimate Werewolf's Martyr may take any
+ * player's place (`anyone`). The execution dialog offers it; the
  * Storyteller decides, so nothing here happens on its own.
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
@@ -32,7 +33,8 @@ export function insteadCandidates(game: Game, characters: CharacterLookup): Inst
 /**
  * Who may be executed instead of the player in `seatId`: a candidate whose ability works, who
  * is not that player, and whose alignment that player has or might register as (the Spy
- * might register as good, so a good Scapegoat may die in the Spy's place).
+ * might register as good, so a good Scapegoat may die in the Spy's place), or any player for one
+ * who may take `anyone`'s place.
  */
 export function executedInstead(
 	game: Game,
@@ -43,6 +45,7 @@ export function executedInstead(
 	const registered = registrations(game, characters).find((r) => r.seatId === seatId);
 	return insteadCandidates(game, characters).filter((c) => {
 		if (c.seatId === seatId || !abilityState(game, c.seatId, characters).works) return false;
+		if (rulesFor(game, c.characterId, characters)?.execution?.insteadOf === 'anyone') return true;
 		const alignment = alignmentOf(game, c.seatId);
 		return (
 			alignment !== undefined && (own === alignment || !!registered?.alignments.includes(alignment))

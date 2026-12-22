@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
@@ -144,14 +145,14 @@
 				type="button"
 				class="cover said"
 				aria-haspopup="dialog"
-				data-team={status.kind === 'over' ? status.winner : undefined}
+				data-team={status.kind === 'over' ? gameTeamTone(status.winner) : undefined}
 				onclick={rate}
 				><span class="summary" role="status" data-testid="join-status">{said}</span><span
 					class="action">{t('room.feedback.rate')}</span
 				></button
 			>{:else if said !== undefined}<p
 				class="cover said"
-				data-team={status.kind === 'over' ? status.winner : undefined}
+				data-team={status.kind === 'over' ? gameTeamTone(status.winner) : undefined}
 			>
 				<span class="summary" role="status" data-testid="join-status">{said}</span>
 			</p>{:else if status.kind === 'character'}<button
@@ -245,6 +246,11 @@
 		border-color: var(--evil);
 		background: var(--evil);
 		color: var(--on-evil);
+	}
+	.said[data-team^='team-'] {
+		border-color: var(--team);
+		background: var(--team);
+		color: var(--on-team);
 	}
 	/* The game's end in the theme's display face (Trevor, 2026-11-15: "game over font should
 	   be better"); what tapping does under it, in the body face, smaller. */

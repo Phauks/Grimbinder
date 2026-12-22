@@ -36,7 +36,7 @@ export const player = {
 		one: '{count} vote per nomination',
 		other: '{count} votes per nomination'
 	},
-	'player.grim.traveller': 'Traveller: {name}',
+	'player.grim.traveller': '{traveller_one}: {name}',
 	'player.grim.revealed': 'Was the {name}',
 	'player.grim.guess': 'your guess: {name}',
 	'player.grim.guesses': 'Guesses',
@@ -191,7 +191,7 @@ export const player = {
 	'player.printQr': 'QR code',
 	'player.printQrLabel': 'QR code for {name}',
 	'player.printNightStrips': 'Night order down the sides',
-	'player.printRuleCharacters': 'Fabled and Loric',
+	'player.printRuleCharacters': '{fabled_many} and {loric_many}',
 	'player.showJinxesOnly': '{name} on script sheets',
 	'player.printColumns': 'Columns',
 	'player.printColumns.auto': 'Automatic',

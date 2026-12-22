@@ -116,6 +116,27 @@ export const GUIDE_TOP: GuideField[] = [
 			'A game of your own only: the kinds of game it is, in your own words, such as Execution games. New game lists the game under each one. Changing them needs no new version.'
 	},
 	{
+		name: 'characters',
+		type: 'list of characters',
+		required: false,
+		about:
+			'A game of your own only: its characters, each written as a script writes one of its own (id, name, team, ability and the rest), its team one of the game’s character types.'
+	},
+	{
+		name: 'scripts',
+		type: 'list of scripts',
+		required: false,
+		about:
+			'A game of your own only: the scripts it comes with, each { "id": …, "name": …, "author": …, "characters": [ids] }, the ids those of the game’s own characters. New game lists them under the game. A game with characters and no scripts plays with all of them.'
+	},
+	{
+		name: 'infoTokens',
+		type: 'list of info tokens',
+		required: false,
+		about:
+			'A game of your own only: its info token cards, each written as in an info token set: { "id": …, "text": …, "group": "questions", "actions" or "info", "asks": … }.'
+	},
+	{
 		name: 'game',
 		type: 'object',
 		required: false,

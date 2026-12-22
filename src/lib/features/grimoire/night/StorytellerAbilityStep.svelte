@@ -11,7 +11,12 @@
 	import { givenInstead } from '#lib/core/rules/jinxes/jinxes.ts';
 	import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import { typeLabel, typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import {
+		typeLabel,
+		typePlural,
+		typeText,
+		typeWithArticle
+	} from '#lib/features/reference/game-words.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import ShowToPlayerButton from '#lib/features/show/ShowToPlayerButton.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -174,13 +179,12 @@
 	}
 
 	// The chooser's plain title; its heading shows the character as a badge.
-	const typeName = $derived(madeType ? typeLabel(madeType) : '');
-	const article = $derived(/^[AEIOU]/.test(typeName) ? 'an' : 'a');
+	const oneOfType = $derived(madeType ? typeWithArticle(madeType) : '');
 	const insteadTitle = $derived(
 		kind === 'a-minion'
 			? 'Gains the ability'
 			: kind === 'type'
-				? `Becomes ${article} ${typeName}`
+				? `Becomes ${oneOfType}`
 				: 'Becomes the character'
 	);
 </script>
@@ -217,12 +221,15 @@
 	{/if}
 	{#if instead}
 		<p class="warn" role="note" data-testid="given-instead-note">
-			{#if kind === 'a-minion'}A Minion gains the {@render badge(instead.characterId)} ability instead,
-				and learns this.{:else if kind === 'type' && upTo > 1}Up to {upToWords} players become
-				{madeType ? typePlural(madeType) : ''} instead.{:else if kind === 'type'}A player becomes {article}
-				{typeName} instead.{:else if neighbourOnly}One of the Demon's good neighbours becomes the {@render badge(
+			{#if kind === 'a-minion'}{typeText('{minion_A}')} gains the {@render badge(
 					instead.characterId
-				)} instead.{:else}A player becomes the {@render badge(instead.characterId)} instead.{/if}
+				)} ability instead, and learns this.{:else if kind === 'type' && upTo > 1}Up to {upToWords} players
+				become
+				{madeType ? typePlural(madeType) : ''} instead.{:else if kind === 'type'}A player becomes {oneOfType}
+				instead.{:else if neighbourOnly}One of the {typeLabel('demon')}'s good neighbours becomes
+				the {@render badge(instead.characterId)} instead.{:else}A player becomes the {@render badge(
+					instead.characterId
+				)} instead.{/if}
 		</p>
 		<div class="row" data-testid="given-instead">
 			{#each shown as change (change.seatId)}
@@ -258,7 +265,7 @@
 		</SeatChooser>
 		<CharacterPicker
 			bind:open={typeOpen}
-			title={`Choose ${article} ${typeName}`}
+			title={`Choose ${oneOfType}`}
 			{characters}
 			script={game.script}
 			types={madeTypes}

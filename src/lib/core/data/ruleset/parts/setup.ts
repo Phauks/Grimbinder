@@ -16,24 +16,24 @@ import {
 } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
 
+/** The setup sheet: counts by player count. */
+export const SETUP_TABLE = about(
+	'Counts of each character type by player count, from the fewest players to the most.',
+	obj({
+		kind: oneOf(['table']),
+		min: about('The fewest players.', NUM),
+		max: about('The most players.', NUM),
+		counts: about('For each player count, how many of each character type.', byKey(byKey(NUM)))
+	})
+);
+
 const SPEC = about(
 	'How characters are dealt.',
 	variants(
 		{
 			label: 'Table',
 			tag: 'table',
-			spec: about(
-				'Counts of each character type by player count, from the fewest players to the most.',
-				obj({
-					kind: oneOf(['table']),
-					min: about('The fewest players.', NUM),
-					max: about('The most players.', NUM),
-					counts: about(
-						'For each player count, how many of each character type.',
-						byKey(byKey(NUM))
-					)
-				})
-			)
+			spec: SETUP_TABLE
 		},
 		{
 			label: 'Free',

@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { characterTone, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import { onMount } from 'svelte';
 	import {
-		defaultAlignment,
 		type Alignment,
 		type Character,
 		type CharacterId,
@@ -72,15 +72,7 @@
 	// A Traveller with no alignment yet is half good, half evil, like its token (blue on the
 	// left, red on the right, as in TPI's Traveller icons). Once set, it takes that colour.
 	const team = $derived(
-		alignment ??
-			(character
-				? (defaultAlignment(character.type) ??
-					(character.type === 'traveller' ||
-					character.type === 'fabled' ||
-					character.type === 'loric'
-						? character.type
-						: 'neutral'))
-				: 'neutral')
+		(character ? characterTone(character, alignment) : gameTeamTone(alignment)) ?? 'neutral'
 	);
 	const icon = $derived(character && iconUrl(character, alignment));
 	const fallback = $derived(character && FALLBACK_ICON_URL);
@@ -199,6 +191,10 @@
 	.badge[data-team='evil'] {
 		--badge-fill: var(--evil);
 		color: var(--on-evil);
+	}
+	.badge[data-team^='team-'] {
+		--badge-fill: var(--team);
+		color: var(--on-team);
 	}
 	/* --on-good reads on both halves (badge-colours.test.ts). */
 	.badge[data-team='traveller'] {

@@ -4,6 +4,7 @@
  * same wherever it came from. Shared files are data, never code (Trevor, 2026-12-17).
  */
 import type { CharacterId } from './types.ts';
+import { describe, type Issues } from './validate.ts';
 import {
 	INFO_TOKEN_GROUPS,
 	MAX_ASKED_CHARACTERS,
@@ -11,7 +12,7 @@ import {
 	type InfoTokenAsks,
 	type InfoTokenGroup,
 	type InfoTokenValue
-} from './info-tokens.ts';
+} from './info-token-format.ts';
 
 /** The longest a card's words may be. */
 export const MAX_CARD_TEXT = 200;
@@ -31,6 +32,14 @@ export interface MadeCard extends InfoToken {
 	characterIds?: CharacterId[];
 	group?: InfoTokenGroup;
 }
+
+/** A card in a set, or in a game: always in one of the sections. */
+export interface SetCard extends MadeCard {
+	group: InfoTokenGroup;
+}
+
+/** The most cards a set, or a game of one's own, may hold. */
+export const MAX_SET_CARDS = 100;
 
 const isInteger = (value: unknown): value is number => Number.isSafeInteger(value);
 
@@ -116,6 +125,30 @@ export function readCard(raw: unknown): MadeCard | undefined {
 		...(owners.length ? { characterIds: owners } : {}),
 		...(section ? { group: section } : {})
 	};
+}
+
+/**
+ * The cards a game holds, each checked as a set's cards are: with an id of its own, words and a
+ * section. Every problem is added under `path`; a card with one is left out.
+ */
+export function readCards(raw: unknown, path: string, issues: Issues): SetCard[] {
+	if (raw === undefined) return [];
+	if (!Array.isArray(raw)) {
+		issues.add(path, `expected a list, got ${describe(raw)}`);
+		return [];
+	}
+	if (raw.length > MAX_SET_CARDS) issues.add(path, `holds more than ${MAX_SET_CARDS} cards`);
+	const cards: SetCard[] = [];
+	raw.slice(0, MAX_SET_CARDS).forEach((item, i) => {
+		const card = readCard(item);
+		if (!card) issues.add(`${path}[${i}]`, 'needs an id and its words (text)');
+		else if (!card.group)
+			issues.add(`${path}[${i}].group`, `must be one of ${INFO_TOKEN_GROUPS.join(', ')}`);
+		else if (cards.some((c) => c.id === card.id))
+			issues.add(`${path}[${i}].id`, `names ${card.id} twice`);
+		else cards.push(card as SetCard);
+	});
+	return cards;
 }
 
 /** A card as a file holds it: only the parts it has. */

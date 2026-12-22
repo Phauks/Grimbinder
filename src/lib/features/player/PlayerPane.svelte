@@ -36,6 +36,7 @@
 	import { joinedRoom } from '#lib/features/room/joined-room.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { TravellerInPlay } from './travellers-in-play.ts';
+	import { gameHasNights, phaseTab } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import TalkButton from '#lib/features/voice/TalkButton.svelte';
 	import HideGuessesButton from './HideGuessesButton.svelte';
@@ -168,22 +169,25 @@
 	const bar = $derived<
 		{ value: Subject | 'board'; label: string; icon: IconSlot; count?: number }[]
 	>([{ value: 'board', label: t('player.tab.grim'), icon: 'grimoire' }, ...subjects]);
-	const faces: Record<View, { label: string; icon: IconSlot }> = {
+	const faces = $derived<Record<View, { label: string; icon: IconSlot }>>({
 		script: { label: t('player.tab.script'), icon: 'script' },
-		night: { label: t('player.tab.night'), icon: 'night' },
-		day: { label: t('player.tab.day'), icon: 'day' },
+		night: { label: phaseTab('night'), icon: 'night' },
+		day: { label: phaseTab('day'), icon: 'day' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		notes: { label: t('player.tab.notes'), icon: 'notes' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
-	};
+	});
 	// Chat only in a room with one, Day only where the room tells the day, Session only where
-	// there is a way out of the game.
+	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
-					(view !== 'chat' || chat) && (view !== 'session' || session) && (view !== 'day' || day)
+					(view !== 'chat' || chat) &&
+					(view !== 'session' || session) &&
+					(view !== 'day' || day) &&
+					(view !== 'night' || gameHasNights())
 			)
 			.map((view) => ({
 				value: view,

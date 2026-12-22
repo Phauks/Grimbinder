@@ -144,9 +144,10 @@
 		ended[saved.gameId]?.winner
 	)}{/snippet}
 {#snippet wonBy(id: string, winner: string | undefined)}{#if winner}<AlignmentPill
-			alignment={teamSide(id, winner)}
+			alignment={winner}
+			tone={teamSide(id, winner)}
 			text={t('history.teamWon', { team: teamName(id, winner) })}
-		/>{:else}Winner not recorded{/if}{/snippet}
+		/>{:else}{t('history.noWinner')}{/if}{/snippet}
 
 <!-- A game without a board: its team, the sides that won together, or no one. -->
 {#snippet tableWon(record: GameRecord)}{@const teams =
@@ -161,7 +162,7 @@
 		/>{:else if record.winners}<AlignmentPill
 			alignment={undefined}
 			text={t('history.nobodyWon')}
-		/>{:else}Winner not recorded{/if}{/snippet}
+		/>{:else}{t('history.noWinner')}{/if}{/snippet}
 
 {#snippet modeName(game: SavedGameSummary)}{#if gameModeName(game.gameId, game.ruleNames)}<span
 			class="mode"
