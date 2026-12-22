@@ -12,6 +12,8 @@ export const narrator = {
 	'narrator.resume': 'Resume',
 	'narrator.skip': 'Skip',
 	'narrator.left': '{seconds} seconds left',
+	'narrator.next': 'Next: {names}.',
+	'narrator.whoDied': 'Tap anyone who died.',
 	'narrator.nightOver': 'The night is over.',
 	'narrator.startDay': 'Start the day',
 	'narrator.dayLine': 'Talk it over, then vote.',
