@@ -59,6 +59,7 @@ export const shell = {
 	'shell.navSpikeVoice': 'Voice',
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
+	'shell.terms': 'Terms',
 	'shell.navFeatures': 'Features',
 	'shell.about': 'About',
 	'shell.credits': 'Credits',

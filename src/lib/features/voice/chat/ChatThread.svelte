@@ -4,6 +4,7 @@
 	import type { Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -162,6 +163,16 @@
 		historyFor = line;
 		historyOpen = true;
 	}
+	/** To the site's admins, with the words quoted: chat is stored nowhere (Trevor, 2026-12-22). */
+	function report(line: ChatLine): void {
+		actionsOpen = false;
+		reportDialog.show({
+			kind: 'removal',
+			title: t('reports.about.message', { name: nameOf(line.from) }),
+			body: t('reports.about.messageText', { text: line.text }),
+			...(call.code ? { details: t('reports.about.room', { code: call.code }) } : {})
+		});
+	}
 	function react(line: ChatLine, emoji: Reaction, on: boolean): void {
 		call.react(line.id, emoji, on);
 		actionsOpen = false;
@@ -209,12 +220,12 @@
 	<ol class="lines" bind:this={list} data-testid="chat-lines">
 		{#each chat.lines as line, i (line.id)}
 			{#if line.report && call.desk?.judge}
-				{@const report = line.report}
+				{@const pictureReport = line.report}
 				<ChatReport
 					name={nameOf(line.from)}
-					src={call.desk.pictureUrl?.(report.picture)}
-					count={report.count}
-					onJudge={(allow) => call.desk?.judge?.(report.picture, allow)}
+					src={call.desk.pictureUrl?.(pictureReport.picture)}
+					count={pictureReport.count}
+					onJudge={(allow) => call.desk?.judge?.(pictureReport.picture, allow)}
 				/>
 			{:else}<ChatBubble
 					{line}
@@ -239,6 +250,7 @@
 					onReply={reply}
 					onEdit={edit}
 					onHistory={history}
+					onReport={report}
 					onQuote={toOriginal}
 				/>{/if}
 		{:else}
@@ -285,6 +297,11 @@
 				disabled={!line.history?.length}
 				onclick={() => history(line)}>{t('voice.chat.history')}</Button
 			>
+			{#if line.from !== call.you}
+				<Button icon="report" align="start" onclick={() => report(line)}
+					>{t('reports.content')}</Button
+				>
+			{/if}
 		</div>
 	</BottomSheet>
 {/if}

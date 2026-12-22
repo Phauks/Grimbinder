@@ -180,13 +180,13 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 	}
 
 	/**
-	 * The account was deleted: what it sent goes. A report about a Workshop item that is still
-	 * open stays, so a bad item can't outlast its report, without anything saying who sent it.
+	 * The account was deleted: what it sent goes. An open report about a Workshop item or harmful
+	 * content stays, so what it is about can't outlast it, without anything saying who sent it.
 	 */
 	async forget(userId: string): Promise<void> {
 		this.sql.exec(
 			`DELETE FROM reports WHERE user_id = ?
-			 AND (kind != 'workshop' OR status IN ('done', 'declined'))`,
+			 AND (kind NOT IN ('workshop', 'removal') OR status IN ('done', 'declined'))`,
 			userId
 		);
 		this.sql.exec(

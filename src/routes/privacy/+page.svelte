@@ -384,7 +384,8 @@
 			store the address. The <a href={resolve('/account')}>Account</a> page lets you download a copy of
 			everything your account holds, or delete the account. Deleting it also removes your friends, group
 			memberships, scheduled games, Workshop items and the reports you sent. A report about a Workshop
-			item stays until we have dealt with it, with nothing left in it that says who sent it.
+			item or harmful content stays until we have dealt with it, with nothing left in it that says who
+			sent it.
 		</p>
 		<p>
 			An account nobody has used for two years is deleted, with everything in it. We email you 30
@@ -545,6 +546,10 @@
 				the maintainer can open it, and you too if you sent it signed in.
 			</li>
 			<li>
+				When you report a chat message, its words and who sent it, and the room's code, only if you
+				leave them in.
+			</li>
+			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
 				are shortened.
 			</li>
@@ -552,9 +557,11 @@
 		<p>
 			Reports are stored on our server (Cloudflare Durable Object storage) for the app's maintainer
 			to read. If you send one while signed in, other signed-in people can see its title and
-			description with your username on the Reports page, so leave out anything private. Your IP
-			address is used to limit how many reports can be sent each minute and is not stored with the
-			report. A report is deleted a year after we close it, or sooner when storage fills.
+			description with your username on the Reports page, so leave out anything private. Reports of
+			harmful or private content and of Workshop items are the exception: only the admins and you
+			can read them. Your IP address is used to limit how many reports can be sent each minute and
+			is not stored with the report. A report is deleted a year after we close it, or sooner when
+			storage fills.
 		</p>
 	</PageSection>
 	<PageSection title="Hosting">
