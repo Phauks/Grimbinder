@@ -32,6 +32,37 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 - A no-common-codec state is currently resolved to VP8 by the room policy; a future hardening step
   should explicitly disable video while preserving Opus if a peer genuinely cannot use VP8.
 
+## Per-device encoder suitability
+
+Codec support is not the same as real-time encoding performance. Before a publisher advertises an
+advanced codec as eligible, query `navigator.mediaCapabilities.encodingInfo()` for the actual
+publishing profile (initially 640x480, 15 fps, and the configured video bitrate). Record the
+browser's `supported`, `smooth`, and `powerEfficient` result separately from WebRTC sender
+capabilities. The query is advisory and can be optimistic before the browser has runtime data.
+
+The pure helper `assessVideoEncoder()` implements this query and is unit tested. A missing API,
+rejected query, or unknown result must not prevent joining voice; it simply must not qualify an
+advanced codec based on an unknown performance result. VP8 remains the compatibility path.
+
+### Runtime overload detection
+
+MediaCapabilities is a preflight signal, not a benchmark. The browser/device must also be observed
+during a real call using outbound-rtp stats:
+
+- `qualityLimitationReason` and `qualityLimitationDurations`, where available.
+- `framesEncoded`, `framesPerSecond`, `framesDropped`, and `totalEncodeTime`, where exposed.
+- `bytesSent` and `targetBitrate` to distinguish encoder limitations from network adaptation.
+
+Sample periodically and compare deltas, not lifetime counters. Require sustained overload over
+multiple samples before downgrading to avoid codec flapping. First reduce the publishing profile
+(frame rate/resolution/bitrate); if overload persists, request the next codec the room can
+negotiate. A publisher cannot independently change codec while the room is on a single shared
+codec. Per-publisher codec choice becomes possible only with a later multi-codec publication and
+SFU-routing design.
+
+Do not collect or persist device model identifiers for this decision. Send only the minimal
+codec/profile suitability and runtime health signals needed by the room.
+
 ## Automated coverage
 
 ### Capability and policy unit tests
@@ -44,7 +75,7 @@ from WebRTC stats snapshots. It does not itself schedule sampling or upload tele
 - Camera-disabled participants who still receive video.
 - Audio-only participants.
 - VP8 fallback and no-common-codec selection.
-- Applying a selected codec to sender and receiver transceivers without SDP munging.
+- Applying a selected codec to sender and receiver transceivers without SDP munging.\n- Per-device MediaCapabilities encoder suitability at the actual publishing profile.\n- Missing/rejected MediaCapabilities queries and conservative handling.
 - Protocol validation for bounded codec capability lists.
 - WebRTC stats attribution by negotiated codec, including missing codec identifiers.
 
@@ -78,7 +109,7 @@ At matched resolution, frame rate, and visual quality, collect:
 - Actual inbound and outbound byte deltas per participant-minute.
 - Negotiated codec from WebRTC stats (`codecId` linked to codec stats).
 - Frames encoded/decoded, frames dropped, frame rate, and encode time where exposed.
-- CPU and battery/thermal observations on physical mobile devices.
+- CPU and battery/thermal observations on physical mobile devices.\n- Runtime encoder overload signals and profile/codec downgrade frequency.
 - Join-to-first-video time and codec-switch interruption duration.
 - ICE/connection failures and recovery success.
 
