@@ -10,6 +10,7 @@ import {
 } from '#lib/core/engine/index.ts';
 import { characterLookup } from '#lib/core/model/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { swapDealt } from '#lib/core/rules/setup/bag-plan.ts';
 import { historyItems, historyStage, itemSeats, seatChanges } from './history.ts';
 
 const data = committedGameData();
@@ -237,6 +238,30 @@ describe('seatChanges', () => {
 		expect(seatChanges(session.log.entries, session.log.cursor, second(session))).toEqual([]);
 		// Undone changes are not shown.
 		expect(seatChanges(session.log.entries, session.log.cursor - 2, seatId)).toEqual([]);
+	});
+
+	// Trevor, 2026-12-22: the deal is checked before anyone sees theirs.
+	it('tells a swap of the deal in one line, and as no change of character', () => {
+		const tiles = ['empath', 'imp'] as const;
+		const dealt = play(
+			() => ({
+				type: 'BuildBag',
+				tiles: tiles.map((id) => ({ shows: id, grimoire: id })),
+				includeTravellers: false,
+				shuffle: false
+			}),
+			(s) => ({ type: 'DrawTile', seatId: first(s) }),
+			(s) => ({ type: 'ConfirmDraw', tileId: Object.keys(s.game.bag!.tiles)[0] }),
+			(s) => ({ type: 'DrawTile', seatId: second(s) }),
+			(s) => ({ type: 'ConfirmDraw', tileId: Object.keys(s.game.bag!.tiles)[1] }),
+			(s) => ({ type: 'MoveDealtTiles', moves: swapDealt(s.game, first(s), second(s)) })
+		);
+		const { entries, cursor } = dealt.log;
+		expect(dealt.game.seats[first(dealt)].characterId).toBe('imp');
+		expect(seatChanges(entries, cursor, first(dealt))).toEqual([]);
+		const [line] = historyItems(entries, cursor, characters);
+		expect(line.parts[0]).toMatchObject({ text: 'Swapped the characters of ' });
+		expect(itemSeats(line)).toEqual([second(dealt), first(dealt)]);
 	});
 });
 

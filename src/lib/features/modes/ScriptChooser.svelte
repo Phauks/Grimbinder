@@ -4,7 +4,7 @@
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
-	import AddScript from '#lib/features/scripts/AddScript.svelte';
+	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import OnlineScripts from '#lib/features/scripts/OnlineScripts.svelte';
 	import ScriptCheckDialog from '#lib/features/scripts/ScriptCheckDialog.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
@@ -21,6 +21,7 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import type { Imported } from '#lib/features/scripts/imported.ts';
 	import { searchableScripts, type ScriptChoice } from './script-choices.svelte.ts';
 
 	/**
@@ -28,7 +29,7 @@
 	 * every custom script, wherever a script is chosen (New game, a mode's script, a room
 	 * vote's choice, /play). Where says what is searched: this device's scripts (Recent, then
 	 * the Library) or one of Search's online sources, so nothing sends the Storyteller off
-	 * the screen they were on. Add script (link, paste, Upload File, Take a Photo) is the + in
+	 * the screen they were on. Import (link, JSON, Upload File, Take a Photo) is the + in
 	 * its header. A script picked online is saved to Recent, as Search saves it.
 	 */
 	interface Props {
@@ -37,16 +38,20 @@
 		value?: ScriptChoice;
 		/** A script was picked: a base script's id, or a saved script's `recent:` or `profile:`. */
 		onpick: (choice: ScriptChoice) => void;
+		/** Something other than a script was imported from its header. */
+		onimported?: (added: Imported) => void;
+		/** Opens on the online sources, not this device's scripts (Custom lists those itself). */
+		online?: boolean;
 	}
 
-	let { open = $bindable(false), value, onpick }: Props = $props();
+	let { open = $bindable(false), value, onpick, onimported, online = false }: Props = $props();
 
 	const DEVICE = 'device';
 	type Where = typeof DEVICE | PageSource;
 	let where = $state<Where>(DEVICE);
 	let term = $state('');
 	let busy = $state(false);
-	let adder: AddScript | undefined = $state();
+	let adder: ImportBox | undefined = $state();
 
 	const whereOptions = $derived([
 		{ value: DEVICE as Where, label: t('modes.scriptSheet.device') },
@@ -59,7 +64,7 @@
 	// Each time it opens: this device's scripts, nothing typed.
 	$effect.pre(() => {
 		if (!open) return;
-		where = DEVICE;
+		where = online ? GROUPED_SOURCES[0] : DEVICE;
 		term = '';
 	});
 
@@ -119,7 +124,7 @@
 
 <BottomSheet bind:open title={t('modes.scriptSheet.title')} height="85dvh">
 	{#snippet actions()}
-		<IconButton icon="add" label={t('scripts.picker.add')} onclick={() => adder?.open()} />
+		<IconButton icon="add" label={t('scripts.import.title')} onclick={() => adder?.open()} />
 	{/snippet}
 	<div class="sheet" data-testid="script-sheet">
 		<div class="find">
@@ -185,9 +190,13 @@
 </BottomSheet>
 
 <!-- Beside the sheet, so its dialogs stay open as the sheet closes on a pick. -->
-<AddScript
+<ImportBox
 	bind:this={adder}
 	button={false}
+	onadded={(added) => {
+		open = false;
+		onimported?.(added);
+	}}
 	onsaved={() => {
 		const saved = currentScript.saved;
 		if (saved) finish(`recent:${saved.scriptId}`);

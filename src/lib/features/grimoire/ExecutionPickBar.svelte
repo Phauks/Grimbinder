@@ -13,6 +13,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Chip from '#lib/ui/primitives/Chip.svelte';
+	import BankAsk from './BankAsk.svelte';
 	import { NO_EXECUTION, type PhaseFlow } from './phase-flow.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 
@@ -25,7 +26,7 @@
 	let { flow, game, characters }: Props = $props();
 
 	const seatId = $derived(flow.pickedSeat);
-	const question = $derived(
+	const ask = $derived(
 		seatId
 			? t('day.executePick', { name: slot('player') })
 			: flow.picked === NO_EXECUTION
@@ -34,86 +35,32 @@
 	);
 </script>
 
-<svelte:window
-	onkeydown={(event) => {
-		if (event.key !== 'Escape' || event.defaultPrevented) return;
-		event.preventDefault();
-		flow.cancelPick();
-	}}
-/>
-
-<div
-	class="pick"
-	data-execution-pick
-	role="group"
-	aria-label={t('day.execution')}
-	data-testid="execution-pick"
->
-	<p class="question" role="status" data-testid="execution-pick-question">
-		<Sentence text={question}
+<BankAsk label={t('day.execution')} testid="execution-pick" onCancel={() => flow.cancelPick()}>
+	{#snippet question()}<Sentence text={ask}
 			>{#snippet fill()}<SeatBadge
 					{game}
 					{characters}
 					{seatId}
 					interactive={false}
 				/>{/snippet}</Sentence
-		>
-	</p>
-	<Chip pressed={flow.picked === NO_EXECUTION} onclick={() => flow.pick(NO_EXECUTION)}
-		>{t('day.noExecution')}</Chip
+		>{/snippet}
+	<span class="no-one"
+		><Chip pressed={flow.picked === NO_EXECUTION} onclick={() => flow.pick(NO_EXECUTION)}
+			>{t('day.noExecution')}</Chip
+		></span
 	>
 	<!-- Cancel at the end, beside the bank's button, which is Confirm while this shows. -->
 	<span class="cancel"
 		><Button variant="quiet" onclick={() => flow.cancelPick()}>{t('common.cancel')}</Button></span
 	>
-</div>
+</BankAsk>
 
 <style>
-	/* The strip of tokens only: the bank's button stays beside it, as Confirm. */
-	.pick {
-		position: absolute;
-		inset: 0 var(--run-w, 5.5rem) 0 0;
-		z-index: var(--z-raised);
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-1) var(--space-2);
-		border-start-start-radius: inherit;
-		border-end-start-radius: inherit;
-		/* Opaque, so the tokens under it don't show through. */
-		background: var(--surface);
-	}
-	/* The strip's captions and handle bar go while it asks: its question is on that edge. */
-	:global([data-tray]:has([data-execution-pick]) :is(.caption, .grab)) {
-		visibility: hidden;
-	}
-	.pick :global(.chip) {
+	.no-one {
 		flex: none;
 		white-space: nowrap;
 	}
 	.cancel {
 		margin-inline-start: auto;
-	}
-	/* On the strip's top edge, as its captions are; one line, so nothing moves (no reflow). */
-	.question {
-		position: absolute;
-		top: 0;
-		left: var(--space-2);
-		right: var(--space-2);
-		z-index: var(--z-raised);
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		width: fit-content;
-		max-width: calc(100% - 2 * var(--space-2));
-		margin: 0;
-		padding: 0 var(--space-2);
-		overflow: hidden;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-full);
-		background: var(--surface-raised);
-		font-size: 0.8rem;
-		white-space: nowrap;
-		transform: translateY(-50%);
 	}
 </style>
