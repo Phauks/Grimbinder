@@ -14,6 +14,7 @@ import { abilityHolders } from './gained-abilities.ts';
 import { diesWhenExecutedBy, jinxEffect, ownJinxes } from '#lib/core/rules/jinxes/jinxes.ts';
 import { aboutHolder, jinxApplies } from '#lib/core/rules/jinxes/jinx-when.ts';
 import { rulesFor } from '#lib/core/rules/rules-for.ts';
+import { keptFrom } from '#lib/core/rules/day/kept-from.ts';
 
 /**
  * Whether the protection of the ability at `seatId` works: its ability works, or (alive) it
@@ -152,6 +153,10 @@ export function protectors(
 		if (characterId && rulesFor(game, characterId, characters)?.protects?.who === 'good')
 			add(characterId);
 	}
+	// Out of the day altogether (`keepsFrom`, Ultimate Werewolf's Old Hag's): the reminder holds
+	// even once that character's player is dead, so its source has no seat.
+	const away = keptFrom(game, seatId, 'dying', characters);
+	if (away && stops({ who: 'self', from: 'day' }, by)) out.push({ source: away, from: 'day' });
 	return [...out, ...jinxProtectors(game, seatId, characters, by, killer)];
 }
 
