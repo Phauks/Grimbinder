@@ -7,6 +7,7 @@ export const account = {
 	'account.card.signedOut': 'Not signed in',
 
 	'account.signIn.title': 'Sign in',
+	'account.signIn.orUp': 'Sign in or sign up',
 	'account.signIn.checking': 'Checking…',
 	'account.signIn.offline': 'You are offline. Connect to sign in.',
 	'account.signIn.email': 'Email address',

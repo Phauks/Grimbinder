@@ -60,16 +60,8 @@
 <SettingHeading title={t('settings.groupNight')} first />
 {#each shown(STORYTELLER_GROUPS.night) as key (key)}{@render toggle(key)}{/each}
 
-<!-- Setup: what players' phones show while it runs, and how game modes are described (Trevor,
-     2026-11-06: moved out of Day and Bag draw). -->
+<!-- Setup: how game modes are described (Trevor, 2026-11-06: moved out of Bag draw). -->
 <SettingHeading title={t('settings.groupSetupPhase')} />
-<SettingSelect
-	label={t('day.setupForPlayers')}
-	value={settings.setupForPlayers}
-	options={SETUP_LOOKS.map((value) => ({ value, label: t(`day.setupForPlayers.${value}`) }))}
-	defaultValue="candles"
-	onChange={(setupForPlayers) => setDefault({ setupForPlayers })}
-/>
 <SettingToggle
 	label={t('settings.ownWording')}
 	description={t('settings.ownWordingHelp')}
@@ -90,11 +82,21 @@
 
 <SettingHeading title={t('settings.groupDay')} />
 {#each shown(STORYTELLER_GROUPS.day) as key (key)}{@render toggle(key)}{/each}
+
+<!-- What only changes players' screens (2026-12-22), as Game settings' own tab. -->
+<SettingHeading title={t('settings.groupPhones')} />
 <SettingToggle
 	label={t('day.dayForPlayers')}
 	description={t('day.dayForPlayersHelp')}
 	checked={settings.dayForPlayers}
 	onChange={(dayForPlayers) => setDefault({ dayForPlayers })}
+/>
+<SettingSelect
+	label={t('day.setupForPlayers')}
+	value={settings.setupForPlayers}
+	options={SETUP_LOOKS.map((value) => ({ value, label: t(`day.setupForPlayers.${value}`) }))}
+	defaultValue="candles"
+	onChange={(setupForPlayers) => setDefault({ setupForPlayers })}
 />
 
 <!-- Reminders going on and coming off the board, at any time of day (Trevor, 2026-11-06). -->

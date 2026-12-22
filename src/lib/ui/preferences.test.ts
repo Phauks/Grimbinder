@@ -103,6 +103,7 @@ describe('parsePreferences', () => {
 			speaker: 'abc123',
 			timerKeepAwake: false,
 			timerPerPlayer: 45,
+			timerMinutes: 5,
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,

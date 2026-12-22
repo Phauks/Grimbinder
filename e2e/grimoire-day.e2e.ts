@@ -694,12 +694,16 @@ test('the time per living player is set on the timer and starts it at that much'
 	await expect(timer.getByRole('timer')).toHaveText('4:00');
 	// Trevor (2026-10-19): a setting, 30 seconds by default, on the timer and in Settings.
 	const sheet = page.getByTestId('timer-sheet');
-	const seconds = sheet.getByTestId('timer-per-player');
-	await expect(seconds).toHaveText('30 seconds');
-	await pickNumber(sheet, 'Seconds per living player', '45 seconds');
-	await expect(seconds).toHaveText('45 seconds');
+	const length = sheet.getByRole('combobox', { name: 'Day timer length' });
+	await expect(length).toHaveText('30 s a player');
+	await length.tap();
+	await page.getByRole('option', { name: '45 s a player', exact: true }).tap();
 	// 8 living players at 45 seconds each.
 	await expect(timer.getByRole('timer')).toHaveText('6:00');
+	// Or the same length however many live (Trevor, 2026-12-22).
+	await length.tap();
+	await page.getByRole('option', { name: '5 minutes', exact: true }).tap();
+	await expect(timer.getByRole('timer')).toHaveText('5:00');
 });
 
 test('Execution ends the day and walks through tonight from Dusk', async ({ page }) => {

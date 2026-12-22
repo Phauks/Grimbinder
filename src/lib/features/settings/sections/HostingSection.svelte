@@ -7,7 +7,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 	import { canKeepAwake } from '#lib/features/day/timer-wake-lock.ts';
-	import TimerPerPlayerRow from '#lib/features/day/TimerPerPlayerRow.svelte';
+	import TimerLengthRow from '#lib/features/day/TimerLengthRow.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import QrCentreSetting from '#lib/ui/share/QrCentreSetting.svelte';
@@ -55,7 +55,7 @@
 	checked={preferences.current.timerMode === 'up'}
 	onChange={(on) => preferences.update({ timerMode: on ? 'up' : 'down' })}
 />
-<TimerPerPlayerRow />
+<TimerLengthRow />
 
 <!-- Every PIN and lock in one place (Trevor, 2026-10-27: "do we need better centralized PIN
      controls"): the cover's switch, also on the cover itself, and the game's Storyteller PIN,
