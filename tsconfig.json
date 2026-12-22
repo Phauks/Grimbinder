@@ -10,6 +10,7 @@
 		"scripts",
 		"build-info.ts",
 		"svelte-nested-flush.ts",
+		"wording-by-module.ts",
 		"vite.config.ts",
 		"playwright.config.ts"
 	],

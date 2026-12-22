@@ -21,7 +21,7 @@ function item(over: Partial<WorkshopItem> & Pick<WorkshopItem, 'id' | 'name'>): 
 		updated: 0,
 		downloads: 0,
 		favourites: 0,
-		listed: true,
+		access: 'everyone',
 		needs: [],
 		...over
 	};

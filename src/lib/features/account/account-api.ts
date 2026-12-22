@@ -42,7 +42,12 @@ export class AccountApiError extends Error {
 }
 
 /** One call to the Worker's signed-in API; friends (`features/friends/`) uses it too. */
-export async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function call<T>(
+	path: string,
+	method = 'GET',
+	body?: unknown,
+	headers: Record<string, string> = {}
+): Promise<T> {
 	let response: Response;
 	let data: unknown;
 	try {
@@ -50,7 +55,7 @@ export async function call<T>(path: string, method = 'GET', body?: unknown): Pro
 			method,
 			timeoutMs: path === EXPORT_PATH ? EXPORT_TIMEOUT_MS : undefined,
 			credentials: 'same-origin',
-			headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
+			headers: method === 'GET' ? headers : { 'Content-Type': 'application/json', ...headers },
 			body: method === 'GET' ? undefined : JSON.stringify(body ?? {})
 		}));
 	} catch {

@@ -4,12 +4,12 @@ The shared data Worker (`grim-games-data`) copies its data to the R2 bucket `gri
 
 ## What a copy holds
 
-| Part         | In the copy                                                            | Never in it                                               |
-| ------------ | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| Accounts     | email, username, icon, accepted privacy version, every synced document | password, sign-in sessions, API keys, pictures and sounds |
-| Workshop     | items, versions, favourites, reviews, issues, collaborators, teams     | the files: they stay in their bucket (see below)          |
-| Reports      | every report                                                           |                                                           |
-| Game history | games, rooms and ratings, which name nobody                            |                                                           |
+| Part         | In the copy                                                                    | Never in it                                               |
+| ------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Accounts     | email, username, icon, accepted privacy version, every synced document         | password, sign-in sessions, API keys, pictures and sounds |
+| Workshop     | items, versions, favourites, reviews, issues, collaborators, beta codes, teams | the files: they stay in their bucket (see below)          |
+| Reports      | every report                                                                   |                                                           |
+| Game history | games, rooms and ratings, which name nobody                                    |                                                           |
 
 Workshop files are not copied. A file no item uses any more, because the item was taken down or has newer versions, is kept 30 days before it is deleted, so every copy still finds its files.
 

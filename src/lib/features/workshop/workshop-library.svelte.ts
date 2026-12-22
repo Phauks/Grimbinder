@@ -294,19 +294,30 @@ export function libraryVersion(id: string): number | undefined {
 
 /**
  * The Workshop item, and its version, that the Library's `kind` item `ref` was downloaded as;
- * undefined for one made on this device or from elsewhere. A room names what its game uses by
- * it (core/sync/room-needs.ts).
+ * undefined for one made on this device or from elsewhere.
+ */
+export function downloadedAs(
+	kind: WorkshopKind,
+	ref: string
+): { id: string; version: number; limited: boolean } | undefined {
+	for (const [id, entry] of Object.entries(downloads.all)) {
+		if (entry.kind === kind && entry.ref === ref && present(entry)) {
+			return { id, version: entry.version, limited: entry.limited === true };
+		}
+	}
+	return undefined;
+}
+
+/**
+ * The same for one anybody can download, which a room names for its players to get
+ * (core/sync/room-needs.ts). A private item or a beta version counts as the host's own file.
  */
 export function workshopItemOf(
 	kind: WorkshopKind,
 	ref: string
 ): { id: string; version: number } | undefined {
-	for (const [id, entry] of Object.entries(downloads.all)) {
-		if (entry.kind === kind && entry.ref === ref && present(entry)) {
-			return { id, version: entry.version };
-		}
-	}
-	return undefined;
+	const item = downloadedAs(kind, ref);
+	return item && !item.limited ? { id: item.id, version: item.version } : undefined;
 }
 
 /**
@@ -320,9 +331,10 @@ export function workshopItemAt(kind: WorkshopKind, itemKey: string): string | un
 }
 
 /** The copy downloaded as item `id` was just published from here as `version`: it is that one now. */
-export function publishedFromHere(id: string, version: number): void {
+export function publishedFromHere(id: string, version: number, beta: boolean): void {
 	const entry = downloads.get(id);
-	if (entry) downloads.set(id, { ...entry, version });
+	if (!entry) return;
+	downloads.set(id, beta ? { ...entry, version, beta, limited: true } : { ...entry, version });
 }
 
 /**
@@ -331,7 +343,7 @@ export function publishedFromHere(id: string, version: number): void {
  * who works on that item still publishes the change as its next version.
  */
 export function madeOwn(kind: WorkshopKind, ref: string, itemKey: string): void {
-	const item = workshopItemOf(kind, ref);
+	const item = downloadedAs(kind, ref);
 	if (!item) return;
 	if (!published.get(itemKey)) published.set(itemKey, item.id);
 	downloads.delete(item.id);
@@ -363,6 +375,15 @@ export function isKept(id: string): boolean {
 export function setKept(id: string, kept: boolean): void {
 	const entry = downloads.get(id);
 	if (entry) downloads.set(id, { ...entry, kept: kept || undefined });
+}
+
+/** Whether item `id` follows its beta versions. */
+export const followsBeta = (id: string): boolean => downloads.get(id)?.beta === true;
+
+/** Has item `id` follow its beta versions, or only the ones for everyone. */
+export function setFollowsBeta(id: string, beta: boolean): void {
+	const entry = downloads.get(id);
+	if (entry) downloads.set(id, { ...entry, beta: beta || undefined });
 }
 
 /** Stops a collection's updates; what it brought stays in the Library (Trevor, 2026-12-18). */
@@ -436,5 +457,12 @@ export async function addDownload(
 	const ref = await save(kind, download, previous, replace);
 	if (LIBRARY_KINDS[kind].withTests) itemTests.set(ref, download.tests);
 	// A kept item stays kept at the version it was given (its page can download any kept one).
-	downloads.set(download.id, { kind, version: download.version, ref, kept: earlier?.kept });
+	downloads.set(download.id, {
+		kind,
+		version: download.version,
+		ref,
+		kept: earlier?.kept,
+		beta: earlier?.beta,
+		limited: download.limited
+	});
 }
