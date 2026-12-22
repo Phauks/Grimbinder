@@ -476,6 +476,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Saved from your own colours in Settings, or from the Workshop (Trevor, 2026-12-22).
+				id: 'shared-themes',
+				icon: 'appearance',
+				title: 'showcase.sharedThemes',
+				line: 'showcase.sharedThemesLine',
+				target: { page: '/library' }
+			},
+			{
 				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
 				id: 'laurels',
 				icon: 'laurel',

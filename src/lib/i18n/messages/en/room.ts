@@ -35,6 +35,9 @@ export const room = {
 	'room.lobby.stepDown': 'Step down',
 	'room.lobby.make': 'Make {Host}',
 	'room.lobby.makeTitle': 'Make {name} the {Host}?',
+	'room.lobby.makeInGame':
+		'They get this game with every character and note, and run it once they accept. You stay in the room as a player.',
+	'room.lobby.askedThem': 'Asked. They take over once they accept.',
 	'room.lobby.makeText':
 		'{name} chooses the game and runs it, once they say yes on their own device.',
 	'room.lobby.more': 'More for {name}',
@@ -293,7 +296,7 @@ export const room = {
 	'room.transfer.friends': 'Friends in the room',
 	'room.transfer.handOver': 'Hand over',
 	'room.transfer.offered': 'Offered',
-	'room.transfer.offerFailed': 'That friend can’t be handed the room. Check they are still in it.',
+	'room.transfer.offerFailed': 'They can’t be handed the room. Check they are still in it.',
 	'room.transfer.offeredTo': 'The {Host} is handing this room to you.',
 	'room.choosing': 'The {Host} is choosing a script.',
 	'room.scriptVote.title': 'Vote on the next script',

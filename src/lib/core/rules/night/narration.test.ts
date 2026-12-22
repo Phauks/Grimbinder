@@ -46,4 +46,13 @@ describe('the night read aloud', () => {
 		expect(wolves.sleep).toEqual(['Werewolf, close your eyes.']);
 		expect(steps[3].wake).toEqual(['Morning comes. Everyone, open your eyes.']);
 	});
+
+	it('still calls a dead Seer, so the table can’t tell which character died', () => {
+		const s = werewolfGame();
+		const read = ({ game, characters }: typeof s) =>
+			narrateNight(boardNightSteps(game, characters, 'other', committedGameData()));
+		const before = read(s);
+		expect(read(s.dies('seer'))).toEqual(before);
+		expect(before.map((step) => step.name)).toContain('Seer');
+	});
 });

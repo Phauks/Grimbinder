@@ -79,7 +79,9 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	const narrator = page.getByTestId('narrator');
 	await expect(narrator).toBeVisible();
 	await expect(page.getByRole('button', { name: /^Seat 1:/ })).toHaveCount(0);
-	await expect(narrator.getByRole('heading', { name: 'Night 1' })).toBeVisible();
+	const status = page.getByTestId('narrator-status');
+	await expect(status).toHaveText('Night 1');
+	await expect(page.locator('[data-testid^="table-seat-"]')).toHaveCount(6);
 	await narrator.getByRole('button', { name: 'Start' }).tap();
 
 	// Everyone closes their eyes, then the Werewolves wake and have time to choose.
@@ -88,7 +90,8 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 		.toHaveText('Werewolf, open your eyes.', { timeout: 10_000 })
 		.catch(() => {});
 	await expect(page.getByTestId('narrator-timer')).toBeVisible();
-	await expect(narrator).toHaveAttribute('data-part', 'act');
+	await expect(narrator).toHaveAttribute('data-phase', 'night');
+	await expect(narrator).toContainText('Next: Seer.');
 	expect(await said(page)).toEqual([
 		'Night falls. Everyone, close your eyes.',
 		'Werewolf, open your eyes.',
@@ -108,11 +111,19 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await expect.poll(() => said(page)).toContain('Seer, open your eyes.');
 	// Skip moves on: morning comes, and the day can start.
 	await narrator.getByRole('button', { name: 'Skip' }).tap();
-	await expect(narrator).toHaveAttribute('data-part', 'done');
+	await expect(narrator).toHaveAttribute('data-phase', 'done');
 	await expect(line).toHaveText('The night is over.');
 	expect((await said(page)).at(-1)).toBe('Morning comes. Everyone, open your eyes.');
 	await narrator.getByRole('button', { name: 'Start the day' }).tap();
-	await expect(narrator.getByRole('heading', { name: 'Day 1' })).toBeVisible();
+	await expect(status).toHaveText('Day 1');
+	// By day a tap on a seat says who died, and another takes it back.
+	const alex = page.getByTestId('table-seat-0');
+	await alex.tap();
+	await expect(alex).toHaveAttribute('aria-pressed', 'true');
+	await alex.tap();
+	await expect(alex).toHaveAttribute('aria-pressed', 'false');
+	await alex.tap();
 	await narrator.getByRole('button', { name: 'Start the night' }).tap();
-	await expect(narrator.getByRole('heading', { name: 'Night 2' })).toBeVisible();
+	await expect(status).toContainText('Night 2');
+	await expect(alex.locator('button')).toHaveCount(0);
 });

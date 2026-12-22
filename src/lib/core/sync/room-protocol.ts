@@ -69,6 +69,8 @@ export type ClientMessage =
 			 * (core/join-rules); turned away with `rules` when they aren't the rules now.
 			 */
 			rules?: number;
+			/** From a phone in the room handed to it (`open-transfer`'s `to`): its key as a player. */
+			member?: string;
 	  }
 	/** From a Public Town: it now draws the board in the Storyteller's shape, or fills its screen. */
 	| { type: 'town-shape'; on: boolean }
@@ -275,8 +277,11 @@ export type ClientMessage =
 	| { type: 'sound-packs'; packs: RoomSoundPack[] }
 	// The Workshop items the game uses (room-needs.ts); empty for none.
 	| { type: 'needs'; needs: RoomNeed[] }
-	/** Opens a room transfer with this code's hash, or changes whether it brings the game. */
-	| { type: 'open-transfer'; codeHash: string; bringGame: boolean }
+	/**
+	 * Opens a room transfer with this code's hash, or changes whether it brings the game. `to`
+	 * hands it to someone in the room, by member id: their phone is told as a friend's is.
+	 */
+	| { type: 'open-transfer'; codeHash: string; bringGame: boolean; to?: string }
 	| { type: 'close-transfer' }
 	/** Allows, or turns down, the device asking to take over (`HostView.transfer.asking`). */
 	| { type: 'answer-transfer'; allow: boolean }
@@ -288,7 +293,7 @@ export type ClientMessage =
 	// From a device taking the room over (hello role `claim`).
 	/**
 	 * Is this the transfer code? Answered with `transfer` or `transfer-refused`. `offer`, with no
-	 * code: was the transfer handed to this device's signed-in account (plan F14)?
+	 * code: was the transfer handed to this device's signed-in account (plan F14), or to it?
 	 */
 	| { type: 'check-transfer'; code?: string; offer?: true }
 	/**
