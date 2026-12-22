@@ -134,6 +134,9 @@
 <style>
 	.pane-screen {
 		position: relative;
+		/* Room for the rail and a readable view beside it, on a small laptop or a tablet on its
+		   side too, and never more than the board can give up. */
+		--pane-width: max(30%, min(26rem, 45%));
 		--room-above: max(
 			0rem,
 			calc(var(--screen-room) + var(--edge-inset, 0rem) - var(--bar-height, 0rem))

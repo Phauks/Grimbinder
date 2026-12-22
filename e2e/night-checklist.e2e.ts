@@ -96,3 +96,18 @@ test('a checklist row opens the step, and its X goes back to the list', async ({
 	await expect(nightChecklist(page)).toBeVisible();
 	await expect(step).toHaveCount(0);
 });
+
+test('on a small laptop the player goes under the character, and no name is cut', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await firstNight(page);
+	const row = checklistRow(page, 'Poisoner');
+	const name = row.getByText('Poisoner', { exact: true });
+	const player = row.getByTestId('player-badge');
+	await expect(player).toHaveText('Seat 1');
+	const [above, below] = [(await name.boundingBox())!, (await player.boundingBox())!];
+	expect(below.y).toBeGreaterThanOrEqual(above.y + above.height / 2);
+	for (const text of [name, player])
+		expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
