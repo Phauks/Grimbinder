@@ -143,6 +143,10 @@ export const SOUND_MOMENTS = [
 ] as const;
 export type SoundMoment = (typeof SOUND_MOMENTS)[number];
 
+export function isSoundMoment(value: unknown): value is SoundMoment {
+	return (SOUND_MOMENTS as readonly unknown[]).includes(value);
+}
+
 /** A moment's sound, or none for a moment kept silent. */
 export type MomentSound = string | 'none';
 
