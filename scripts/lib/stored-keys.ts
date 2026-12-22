@@ -51,6 +51,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'synced',
 		why: 'achievement sets added (kind library-item)'
 	},
+	'grim-games:bundles:v1': {
+		home: 'synced',
+		why: 'collections of Workshop items, own and subscribed (kind library-item)'
+	},
 	'grim-games:themes:library:v1': {
 		home: 'synced',
 		why: 'themes saved or added (kind library-item)'
@@ -191,6 +195,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:*-played-on:v1': {
 		home: 'device',
 		why: 'how each game was last played on this device'
+	},
+	'grim-games:workshop:contents:v1': {
+		home: 'device',
+		why: "how a collection's items show on this screen"
 	},
 	'grim-games:collapsed:': { home: 'device', why: 'sections folded on this screen' },
 	'grim-games:collapsed-group:': { home: 'device', why: 'sections folded on this screen' },

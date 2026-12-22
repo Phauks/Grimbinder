@@ -27,6 +27,7 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ItemFiles from './ItemFiles.svelte';
 	import AuthorLink from './AuthorLink.svelte';
+	import CollectDialog from './CollectDialog.svelte';
 	import ItemFeedback from './ItemFeedback.svelte';
 	import ItemIssues from './ItemIssues.svelte';
 	import ItemNeeds from './ItemNeeds.svelte';
@@ -49,7 +50,12 @@
 		setHidden,
 		takeDown
 	} from './workshop-api.ts';
-	import { addDownload, libraryVersion, ReplaceError } from './workshop-library.svelte.ts';
+	import {
+		addDownload,
+		libraryVersion,
+		ReplaceError,
+		unsubscribe
+	} from './workshop-library.svelte.ts';
 	import { countLabel, gameName, kindIcon, playersText, typeName } from './workshop-text.ts';
 
 	/**
@@ -77,6 +83,8 @@
 	let recommend = $state<boolean | undefined>();
 	/** A new issue is being written. */
 	let newIssue = $state(false);
+	/** Adding it to one of the user's collections. */
+	let collecting = $state(false);
 	/** Update asks first, showing what changed since the version in the Library. */
 	let updating = $state(false);
 
@@ -149,6 +157,9 @@
 	);
 	const playable = $derived(item !== undefined && KIND_PAGES[item.kind].playable === true);
 	const kindPage = $derived(item && KIND_PAGES[item.kind]);
+	/** A collection's own items always come with it; Needs lists only what those need. */
+	const holds = (need: WorkshopItem) =>
+		kindPage?.subscribes === true && item?.needs.includes(need.id) === true;
 
 	/** The game it is for: one the app has, else a Workshop game it needs, else itself. */
 	function itemGameName(game: string | undefined): string {
@@ -162,7 +173,7 @@
 		if (!item || busy) return false;
 		busy = true;
 		try {
-			for (const need of withNeeds ? missing : []) {
+			for (const need of missing.filter((n) => withNeeds || holds(n))) {
 				await addDownload(need.kind, await downloadItem(need.id), replace);
 			}
 			const got = await downloadItem(item.id);
@@ -170,7 +181,7 @@
 			const file = view?.fileForDownload ? view.fileForDownload(got.file) : got.file;
 			await addDownload(item.kind, { ...got, file }, replace);
 			page = page && { ...page, item: { ...item, downloads: item.downloads + 1 } };
-			toast(t('workshop.downloaded'));
+			toast(kindPage?.subscribes ? t('workshop.subscribed') : t('workshop.downloaded'));
 			return true;
 		} catch (e) {
 			if (e instanceof ReplaceError) replacing = e.existing;
@@ -244,6 +255,10 @@
 			<dt>{countLabel(i.kind)}</dt>
 			<dd class="num">{intl.number(i.count)}</dd>
 		{/if}
+		{#each (page && kindPage?.facts?.(page)) ?? [] as fact (fact.testid)}
+			<dt>{fact.label}</dt>
+			<dd class="num" data-testid={fact.testid}>{fact.value}</dd>
+		{/each}
 		{#if i.kind !== 'info-tokens'}
 			<dt>{t('workshop.fact.players')}</dt>
 			<dd>{playersText(i)}</dd>
@@ -293,8 +308,15 @@
 		{:else if which === 'versions'}
 			<VersionList versions={shown.versions} testid="workshop-versions" full />
 		{:else}
+			{@const section = {
+				id,
+				item: shown.item,
+				hidden: shown.hidden,
+				view,
+				needs: shown.needs
+			}}
 			{#if kindPage?.above}
-				<kindPage.above {id} item={shown.item} hidden={shown.hidden} {view} />
+				<kindPage.above {...section} />
 			{/if}
 			<PageSection title={t('workshop.about')}>
 				{#if shown.item.about}
@@ -305,13 +327,13 @@
 			</PageSection>
 
 			{#if kindPage?.below}
-				<kindPage.below {id} item={shown.item} hidden={shown.hidden} {view} />
+				<kindPage.below {...section} />
 			{/if}
 
-			<ItemNeeds needs={shown.needs} bind:withNeeds />
+			<ItemNeeds needs={shown.needs.filter((n) => !holds(n))} bind:withNeeds />
 			<PictureHosts {id} kind={shown.item.kind} hidden={shown.hidden} />
 			{#if kindPage?.end}
-				<kindPage.end {id} item={shown.item} hidden={shown.hidden} {view} />
+				<kindPage.end {...section} />
 			{/if}
 		{/if}
 	{/if}
@@ -348,7 +370,17 @@
 	{#snippet side()}
 		<div class="side">
 			<div class="buttons">
-				{#if current}
+				{#if current && item && kindPage?.subscribes}
+					<Button
+						icon="check"
+						aria-pressed="true"
+						disabled={busy}
+						onclick={() => {
+							unsubscribe(item.id);
+							toast(t('workshop.unsubscribed'));
+						}}>{t('workshop.subscribed')}</Button
+					>
+				{:else if current}
 					<Button icon="check" disabled>{t('workshop.inLibrary')}</Button>
 				{:else}
 					<Button
@@ -357,7 +389,9 @@
 						onclick={() => (have === undefined ? void download() : (updating = true))}
 					>
 						{have === undefined || !item
-							? t('workshop.download')
+							? kindPage?.subscribes
+								? t('workshop.subscribe')
+								: t('workshop.download')
 							: t('workshop.update', { version: item.version })}
 					</Button>
 				{/if}
@@ -385,6 +419,7 @@
 					{page}
 					onReview={() => writeReview()}
 					onFavourite={toggleFavourite}
+					onCollect={() => (collecting = true)}
 					onIssue={() => (newIssue = true)}
 				/>
 			{/if}
@@ -456,6 +491,10 @@
 			tab = 'issues';
 		}}
 	/>
+{/if}
+
+{#if item && collecting}
+	<CollectDialog bind:open={collecting} {item} />
 {/if}
 
 <ReplaceDialog bind:name={replacing} onConfirm={() => void download(true)} />

@@ -1506,3 +1506,75 @@ test('an issue is opened, answered by the author, and closed', async ({ browser 
 	expect((await post(page, `${path}/remove`)).status).toBe(200);
 	expect((await get(page, path)).status).toBe(404);
 });
+
+// Collections of any items (round 2, approved by Trevor 2026-12-18): Collect on an item's page
+// adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
+test('a collection is made, published and subscribed to, and brings what is added later', async ({
+	browser
+}, testInfo) => {
+	const author = await signedIn(browser, 'curator');
+	const names = [runName('First Rule', testInfo), runName('Second Rule', testInfo)];
+	const ids: string[] = [];
+	for (const [n, name] of names.entries()) {
+		const made = await post(
+			author.page,
+			'/api/workshop/publish',
+			quietRule(`collected-${n}`, name, [])
+		);
+		ids.push(made.body.id as string);
+	}
+	const title = runName('Starter Night', testInfo);
+
+	const collect = async (n: number) => {
+		await author.page.goto(`/workshop/${ids[n]}`);
+		await author.page.getByRole('button', { name: 'Collect', exact: true }).tap();
+		return author.page.getByRole('dialog', { name: `Add ${names[n]} to a collection` });
+	};
+	const publish = async (notes: string) => {
+		await author.page.goto('/library');
+		await author.page.locator('[data-kind="bundle"]', { hasText: title }).dblclick();
+		const opened = author.page
+			.getByRole('dialog', { name: title })
+			.or(author.page.getByRole('region', { name: title }));
+		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
+		await dialog.getByLabel("What's new").fill(notes);
+		await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
+		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	};
+
+	await (await collect(0)).getByRole('button', { name: 'New collection' }).tap();
+	const naming = author.page.getByRole('dialog', { name: 'New collection' });
+	await naming.getByRole('textbox').fill(title);
+	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(author.page.getByRole('checkbox', { name: title })).toBeChecked();
+	await publish('First version.');
+	const id = author.page.url().split('/').at(-1) as string;
+
+	const { page } = await signedIn(browser, 'subscriber');
+	await page.goto(`/workshop/${id}`);
+	const contents = page.getByTestId('bundle-contents');
+	await expect(contents).toContainText(names[0]);
+	await expect(contents).toContainText('Not yet');
+	await expect(page.getByTestId('bundle-have')).toHaveText('0 of 1');
+	await expect(page.getByRole('button', { name: 'Collect', exact: true })).toBeDisabled();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
+	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');
+	await expect(contents).toContainText('In your Library');
+
+	// What is added later comes when the app next starts.
+	const more = await collect(1);
+	await more.getByText(title).tap();
+	await expect(more.getByRole('checkbox', { name: title })).toBeChecked();
+	await publish('A second rule.');
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="rule"]', { hasText: names[1] })).toBeVisible();
+	await page.goto(`/workshop/${id}`);
+	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
+
+	// Unsubscribing leaves the items.
+	await page.getByRole('button', { name: 'Subscribed', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toBeVisible();
+	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
+});
