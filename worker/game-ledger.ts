@@ -35,6 +35,7 @@ export interface GameLedgerApi {
 	opened(room: LedgerRoom): Promise<void>;
 	record(game: LedgerGame): Promise<void>;
 	list(since?: number): Promise<GameHistory>;
+	dropBefore(before: number): Promise<void>;
 	rateGame(gameId: string, scriptId: string, tally: GameTally, now: number): Promise<void>;
 	scriptRating(scriptId: string): Promise<ScriptRating>;
 }
@@ -139,6 +140,12 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 			.toArray()
 			.map((r): LedgerRoom => ({ site: r.site as LedgerSite, room: r.room, opened: r.opened }));
 		return { games, rooms };
+	}
+
+	/** Deletes games that ended and rooms that opened before `before` (worker/time-limits.ts). */
+	async dropBefore(before: number): Promise<void> {
+		this.sql.exec('DELETE FROM game WHERE ended < ?', before);
+		this.sql.exec('DELETE FROM room WHERE opened < ?', before);
 	}
 
 	/**

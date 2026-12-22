@@ -1,6 +1,5 @@
 import {
 	fileKind,
-	gameFileRuleset,
 	parseModeOrRule,
 	setAt,
 	splitIssue,
@@ -8,20 +7,19 @@ import {
 	type GameMode,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
-import { ALL_RULESETS, rulesetOf } from '#lib/core/data/ruleset/index.ts';
-import type { CharacterId, GameData, Script } from '#lib/core/data/index.ts';
-import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { playingGame, testsContext } from '#lib/core/item-tests/context.ts';
+import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import type { CharacterId, GameData } from '#lib/core/data/index.ts';
+import { fileContext, runFileTests, type TestedFile } from '#lib/core/item-tests/file-tests.ts';
 import { flowPartOf } from '#lib/core/item-tests/flow-parts.ts';
-import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
 import {
 	parseItemTests,
 	type ItemTestsFile,
 	type TestScript
 } from '#lib/core/item-tests/format.ts';
-import { runTestsFile, type ItemTestContext, type TestResult } from '#lib/core/item-tests/run.ts';
+import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
+import { testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
 export interface BaseGame {
@@ -159,54 +157,41 @@ export class Designer {
 		modeDraft.setFile(next);
 	}
 
-	/** Runs every test on the file as it is now: its game, or its game's parts over the script's. */
-	runTests() {
-		const tests = this.tests;
-		if (!tests || !this.data) return;
-		// One context for each script the tests name, for this run only.
-		const contexts: Record<string, ItemTestContext> = {};
-		const contextOf = (script: TestScript | undefined) =>
-			(contexts[JSON.stringify(script ?? null)] ??= this.contextOf(script));
-		this.ran = { on: this.testedText, results: runTestsFile(tests, contextOf) };
-	}
-
-	/** The characters the test in view plays with, for its players' names. */
-	readonly openCharacters = $derived.by((): CharacterLookup | undefined => {
-		const test = this.tests?.tests[this.openAt];
-		if (!test || !this.data) return undefined;
-		try {
-			const { script, data } = this.contextOf(test.script ?? this.tests?.script);
-			return characterLookup(data, script);
-		} catch {
-			return characterLookup(this.data, { meta: { name: '' }, entries: [] });
-		}
+	/** The file as its tests see it, with its game's parts when it reads. */
+	readonly tested = $derived<TestedFile>({
+		name: this.name,
+		...(this.baseGame ? { game: this.baseGame.id } : {}),
+		...(this.built ? { built: this.built } : {})
 	});
 
-	/** What a test plays on: the script it names, with the file's game laid over it. */
-	private contextOf(script: TestScript | undefined): ItemTestContext {
-		const data = this.data;
-		if (!data) throw new Error('the game data has not loaded');
-		// A test that names no script plays an empty one of the file's game.
-		const empty: Script = {
-			meta: { name: this.name, ...(this.baseGame ? { ruleset: this.baseGame.id } : {}) },
-			entries: []
+	/** Runs every test on the file as it is now: its game, or its game's parts over the script's. */
+	runTests() {
+		if (!this.tests || !this.data) return;
+		this.ran = {
+			on: this.testedText,
+			results: runFileTests(this.tested, this.tests, this.data)
 		};
-		const loaded = testsContext(script, data, empty);
-		const game = this.testedGame()?.(loaded.script);
-		return game ? playingGame(loaded, game) : loaded;
 	}
 
-	/** The game a test's script plays with this file: the file's own game, or the parts it changes. */
-	private testedGame(): ((script: Script) => Ruleset | undefined) | undefined {
-		const built = this.built;
-		if (!built) return undefined;
-		if (built.kind === 'game') {
-			const game = gameFileRuleset(built);
-			return () => game;
+	/** What the test in view is written with; a script that doesn't load leaves its file's game. */
+	readonly table = $derived(this.tableOf(this.tests?.tests[this.openAt]?.script));
+
+	/** What a test on `script` is written with, the tests file's own script when it names none. */
+	tableOf(script: TestScript | undefined): TestTable | undefined {
+		if (!this.data) return undefined;
+		for (const named of [script ?? this.tests?.script, undefined]) {
+			try {
+				return testTable(fileContext(this.tested, named, this.data).script, this.data);
+			} catch {
+				// No such script: the tests' results say so.
+			}
 		}
-		const parts = built.kind === 'special-rule' ? undefined : built.game;
-		if (!parts || Object.keys(parts).length === 0) return undefined;
-		return (script) => ({ ...rulesetOf(script), ...parts });
+		return undefined;
+	}
+
+	/** Whether a tests file reads; one with no tests left is none at all. */
+	testsRead(next: unknown): boolean {
+		return next === undefined || parseItemTests(next).file !== undefined;
 	}
 
 	/** How many problems are in a part, `setup.<part>` or `game.<part>`. */

@@ -4,6 +4,7 @@
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
+	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
 	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
@@ -46,10 +47,14 @@
 		() => host.members.map((m) => m.memberId),
 		() => host.code
 	);
-	const gameCall = followGameCall(() => {
-		const socket = host.framed ? undefined : host.voiceSocket;
-		return socket && host.code ? { socket, code: host.code, desk } : undefined;
-	}, 'host');
+	const gameCall = followGameCall(
+		() => {
+			const socket = host.framed ? undefined : host.voiceSocket;
+			return socket && host.code ? { socket, code: host.code, desk } : undefined;
+		},
+		'host',
+		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+	);
 	// The Storyteller chat goes one way or both as the game says, at a table or online (with
 	// voice, video or chat on); the room is told whenever that changes or it reconnects.
 	$effect(() => {
@@ -130,6 +135,7 @@
 				<!-- Players, their notes, messages and reported pictures, from ⋯ (Trevor, 2026-10-29). -->
 				<PlayersDialog game={board.open} run={(command) => board.run(command)} />
 				{#if gameCall.call}<CallAudio call={gameCall.call} />{/if}
+				<CallSetup {gameCall} />
 			</ErrorBoundary>
 		{/if}
 	{/snippet}

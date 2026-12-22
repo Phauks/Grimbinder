@@ -144,6 +144,20 @@ describe('historyItems', () => {
 		expect(voted.parts).toEqual([{ kind: 'text', text: 'Demon voted' }]);
 	});
 
+	it('reads recorded votes as the nomination, not as the ghost vote they spent', () => {
+		const session = play(
+			(s) => ({ type: 'SetDead', seatId: first(s), dead: true }),
+			(s) => ({ type: 'Nominate', nominator: second(s), nominee: s.game.seating[2] }),
+			(s) => ({
+				type: 'RecordVotes',
+				entryId: s.game.today.entries.at(-1)!.entryId,
+				voters: [first(s), second(s)]
+			})
+		);
+		const [voted] = historyItems(session.log.entries, session.log.cursor, characters);
+		expect(voted.parts.at(-1)).toEqual({ kind: 'text', text: ', 2 voted' });
+	});
+
 	// Who a day ability was used on (Trevor, 2026-10-30): whom the Slayer chose
 	// (https://wiki.bloodontheclocktower.com/Slayer), who nominated the Virgin
 	// (https://wiki.bloodontheclocktower.com/Virgin).

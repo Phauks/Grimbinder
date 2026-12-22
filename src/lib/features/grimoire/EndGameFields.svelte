@@ -6,13 +6,16 @@
 		endCharacters,
 		endReasonCharacter,
 		joinsWinners,
+		ownWinners,
 		type EndReason
 	} from '#lib/core/rules/game-end/end-reason.ts';
+	import { linkedTeams } from '#lib/core/rules/game-end/linked-team.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import AlignmentPill from '#lib/features/board/AlignmentPill.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
+	import { alignmentLabel, winningTeamIds } from '#lib/features/reference/game-words.svelte.ts';
+	import { endReasonLabel, usualEnds } from '#lib/features/game/end-reason-label.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
 
 	/**
@@ -22,6 +25,8 @@
 	 * can change it. "How it ended" is always shown, disabled with no winner, so nothing moves.
 	 * A player who may win with the other team too (`joinsWinners`: the Politician winning with
 	 * evil, Trevor, 2026-11-03) is a Winner of its own, "Evil and" that player (`alsoWon`).
+	 * Players who win on their own (`ownWinners`: a dead Tanner) come with either team, first in
+	 * the list, and each team alone after it. The teams and usual ends are the game's own.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -52,32 +57,33 @@
 		reason = winner ? detectedEndReason(game, characters, winner, { dayEnded }) : undefined;
 	});
 
-	/** A Winner option: a team, or a team and one player who wins with it too (`team:seatId`). */
-	const TEAMS: Alignment[] = ['good', 'evil'];
-	const winners = $derived([
-		...TEAMS.flatMap((team) => [
-			{ value: team as string, label: team === 'good' ? 'Good' : 'Evil' },
-			...joinsWinners(game, characters, team).map((id) => ({
-				value: `${team}:${id}`,
-				label: team === 'good' ? 'Good' : 'Evil'
-			}))
-		]),
-		{ value: 'none', label: 'Not recorded' }
-	]);
-	const winnerValue = $derived(
-		winner === undefined ? 'none' : alsoWon.length > 0 ? `${winner}:${alsoWon[0]}` : winner
-	);
+	/** A Winner option: a team, or a team and the players who win too (`team:seatId,seatId`). */
+	const winners = $derived.by(() => {
+		const own = ownWinners(game, characters);
+		return [
+			...winningTeamIds(linkedTeams(game, characters).map((l) => l.team)).flatMap((team) =>
+				[
+					own,
+					...joinsWinners(game, characters, team).map((id) => [...own, id]),
+					...(own.length > 0 ? [[]] : [])
+				].map((also) => ({ value: winnerKey(team, also), label: alignmentLabel(team) }))
+			),
+			{ value: 'none', label: 'Not recorded' }
+		];
+	});
+	const winnerKey = (team: string, also: readonly SeatId[]) =>
+		also.length > 0 ? `${team}:${also.join(',')}` : team;
+	const winnerValue = $derived(winner === undefined ? 'none' : winnerKey(winner, alsoWon));
 	function pickWinner(value: string) {
-		const [team, seatId] = value.split(':');
-		winner = team === 'good' || team === 'evil' ? team : undefined;
-		alsoWon = winner && seatId ? [seatId as SeatId] : [];
+		const [team, also] = value.split(':');
+		winner = team === 'none' ? undefined : team;
+		alsoWon = winner && also ? also.split(',') : [];
 	}
 
 	const reasons = $derived(
 		(
 			[
-				'demon-dead',
-				'two-alive',
+				...usualEnds(),
 				...endCharacters(game, characters, reason).map((id): EndReason => `character:${id}`),
 				'other'
 			] as EndReason[]
@@ -85,12 +91,15 @@
 	);
 </script>
 
-<!-- Good and Evil in their team colours (Trevor, 2026-11-01). -->
+<!-- Each team in its own colour (Trevor, 2026-11-01). -->
 {#snippet winnerLabel(option: { value: string; label: string })}
-	{@const [team, joined] = option.value.split(':') as [string, SeatId | undefined]}
-	{#if team === 'good' || team === 'evil'}
+	{@const [team, also] = option.value.split(':') as [string, string | undefined]}
+	{#if team !== 'none'}
 		<span class="winner"
-			><AlignmentPill alignment={team} text={option.label} />{#if joined}{@const as = trueCharacter(
+			><AlignmentPill
+				alignment={team}
+				text={option.label}
+			/>{#each also?.split(',') ?? [] as joined (joined)}{@const as = trueCharacter(
 					game,
 					joined,
 					characters
@@ -100,7 +109,8 @@
 					character={as ? characters.get(as) : undefined}
 					alignment={game.seats[joined]?.alignment}
 					playerName={seatName(game, joined)}
-				/>{/if}</span
+					interactive={false}
+				/>{/each}</span
 		>
 	{:else}
 		{option.label}

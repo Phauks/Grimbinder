@@ -26,7 +26,7 @@ export interface TableRules<G, S> {
 
 type Players = { players?: readonly string[]; names?: readonly string[] };
 
-export class TableStore<G extends Players, S> {
+export class TableStore<G extends Players, S extends { players: readonly string[] }> {
 	readonly #rules: TableRules<G, S>;
 	readonly #gameKey: string;
 	readonly #setupKey: string;
@@ -46,6 +46,16 @@ export class TableStore<G extends Players, S> {
 	/** The setup New game last started, for the next one. */
 	lastSetup(): S {
 		return this.#rules.readSetup(readStored(this.#setupKey));
+	}
+
+	/** The names New game last started with, for its Keep seats. */
+	lastPlayers(): readonly string[] {
+		return this.lastSetup().players.filter((name) => name.trim());
+	}
+
+	/** Keep seats off: the next setup starts with no players, the rest of it as it was. */
+	forgetPlayers(): void {
+		writeStored(this.#setupKey, { ...this.lastSetup(), players: [] });
 	}
 
 	start(setup: S): void {

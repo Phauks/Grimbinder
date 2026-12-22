@@ -34,6 +34,8 @@ import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
 import type { AccountEnv } from '../objects.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { readSubscriptions, SUBSCRIPTION_TABLE, writeSubscription } from './subscriptions.ts';
+import { noteUse, noteWarned, readUse, USE_TABLE } from './use.ts';
+import type { AccountUse } from '../../../src/lib/features/account/unused-accounts.ts';
 
 /** A row of `api_keys`, as listed. */
 type KeyRow = {
@@ -142,6 +144,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				character_id TEXT NOT NULL
 			);
+			-- When the person said they are 18 or over, for Public games.
+			CREATE TABLE IF NOT EXISTS adult (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				confirmed_at INTEGER NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS doc (
 				kind TEXT NOT NULL,
 				id TEXT NOT NULL,
@@ -188,6 +195,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			DELETE FROM doc_seq WHERE kind = 'settings-profile';
 			DELETE FROM doc WHERE kind = 'settings-profile';
 		`);
+		this.sql.exec(USE_TABLE);
 	}
 
 	private user(): User | undefined {
@@ -198,10 +206,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: string | null;
 				icon: string | null;
 				has_password: number;
+				adult: number;
 			}>(
 				`SELECT email, created_at, (SELECT name FROM username WHERE id = 1) AS username,
 				   (SELECT character_id FROM icon WHERE id = 1) AS icon,
-				   EXISTS (SELECT 1 FROM password) AS has_password
+				   EXISTS (SELECT 1 FROM password) AS has_password,
+				   EXISTS (SELECT 1 FROM adult) AS adult
 				 FROM profile WHERE id = 1`
 			)
 			.toArray()[0];
@@ -212,6 +222,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: row.username,
 				icon: row.icon,
 				hasPassword: row.has_password === 1,
+				adult: row.adult === 1,
 				createdAt: row.created_at
 			}
 		);
@@ -230,6 +241,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		else {
 			this.sql.exec('INSERT OR REPLACE INTO icon (id, character_id) VALUES (1, ?)', characterId);
 		}
+		return this.user();
+	}
+
+	/** The person said they are 18 or over; the first time stays. */
+	async confirmAdult(now: number): Promise<User | undefined> {
+		this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
 		return this.user();
 	}
 
@@ -348,6 +365,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	): Promise<string> {
 		const secret = randomToken();
 		const id = randomToken(9);
+		noteUse(this.sql, now);
 		this.sql.exec(
 			'INSERT INTO session (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
 			id,
@@ -372,6 +390,16 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM session')
 			.one();
 		return row.at ?? undefined;
+	}
+
+	/** When the account was last used, for the nightly job (worker/time-limits.ts). */
+	async use(now: number): Promise<AccountUse> {
+		return readUse(this.sql, now);
+	}
+
+	/** The email about its deletion went out. */
+	async warned(now: number): Promise<void> {
+		noteWarned(this.sql, now);
 	}
 
 	/** The signed-in user for a session secret, or undefined when it isn't (or no longer) valid. */
@@ -399,6 +427,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!row) return undefined;
 		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE session SET last_seen_at = ? WHERE id = ?', now, row.id);
+			noteUse(this.sql, now);
 			if (place) this.setPlace(row.id, place);
 		}
 		const short = this.sql
@@ -551,6 +580,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (addresses && !addressAllowed(address, addresses)) return undefined;
 		if (row.last_used_at === null || now - row.last_used_at > SEEN_GRANULARITY_MS) {
 			this.sql.exec('UPDATE api_keys SET last_used_at = ? WHERE id = ?', now, keyId);
+			noteUse(this.sql, now);
 		}
 		return {
 			user,
@@ -707,12 +737,14 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return { results, changes, cursor, more };
 	}
 
-	/** Everything stored for this user, for "Download my data". */
+	/** Everything this object stores for the user, for "Download my data" (worker/account/export.ts). */
 	async exportAll(): Promise<{
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
 		sessions: Omit<DeviceSession, 'current'>[];
 		subscriptions: KeptSubscription[];
+		adultConfirmedAt: number | undefined;
+		apiKeys: AccountKey[];
 		docs: ProfileDoc[];
 	}> {
 		return {
@@ -724,6 +756,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				return stored;
 			}),
 			subscriptions: await this.subscriptions(),
+			adultConfirmedAt: this.sql
+				.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult')
+				.toArray()[0]?.at,
+			apiKeys: await this.listKeys(Date.now()),
 			docs: this.sql
 				.exec<DocRow>(
 					'SELECT kind, id, rev, updated_at, deleted, body FROM doc WHERE deleted = 0 ORDER BY kind, updated_at DESC'
