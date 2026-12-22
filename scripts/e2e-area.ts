@@ -30,9 +30,9 @@ export function playwrightArgs(area: E2eArea, part: string | undefined, rest: st
 	return ['playwright', 'test', ...files, ...shard, ...rest];
 }
 
-/** The environment an area's app is built in: as one file, unless the area needs the real build. */
+/** The environment an area's app is built in: as one file, unless it tests the deployed build. */
 export function buildEnv(area: E2eArea): { E2E_ONE_FILE?: string } {
-	return area.splitBuild ? {} : { E2E_ONE_FILE: '1' };
+	return area.deployedBuild ? {} : { E2E_ONE_FILE: '1' };
 }
 
 /** Why a changed file runs the areas it does. */
@@ -56,14 +56,17 @@ export function areasForFile(file: string): string[] | 'all' {
 	return areas.length > 0 ? areas : 'all';
 }
 
-/** The areas a set of changed files runs; every area for none (a push to main). */
+/**
+ * The areas a set of changed files runs, with the one that tests the deployed build always among
+ * them; every area for none (a push to main).
+ */
 export function plannedAreas(files: string[]): { areas: E2eArea[]; reasons: AreaReason[] } {
 	const reasons = files.map((file) => ({ file, areas: areasForFile(file) }));
 	if (files.length === 0 || reasons.some((r) => r.areas === 'all')) {
 		return { areas: E2E_AREAS, reasons };
 	}
 	const ids = new Set(reasons.flatMap((r) => r.areas as string[]));
-	return { areas: E2E_AREAS.filter((a) => ids.has(a.id)), reasons };
+	return { areas: E2E_AREAS.filter((a) => a.deployedBuild || ids.has(a.id)), reasons };
 }
 
 /** One CI job per part of each area. */

@@ -216,7 +216,7 @@ export default defineConfig({
 			// Prerendered SPA served as Workers static assets; unknown paths fall back to
 			// index.html via `not_found_handling` in wrangler.jsonc.
 			adapter: adapter({ fallback: 'index.html' }),
-			// Most e2e areas test the app built as one file (E2eArea.splitBuild in e2e/areas.ts): each
+			// Most e2e areas test the app built as one file (all but `deployedBuild` in e2e/areas.ts): each
 			// test opens it cold, and New game's 258 code files and 78 stylesheets took twice as long to
 			// load (2.0 s against 1.0 s with two tests at once, 2026-12-22). Never set for a deploy.
 			output: { bundleStrategy: process.env.E2E_ONE_FILE ? 'single' : 'split' },

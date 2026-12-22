@@ -30,6 +30,8 @@ async function create(page: Page, master: boolean): Promise<void> {
 /** Draws one short line across the middle of the drawing with a finger. */
 async function drawLine(page: Page, at: number): Promise<void> {
 	const canvas = page.getByTestId('scratch-canvas');
+	// The pad draws once it has measured itself, a moment after it shows.
+	await expect(canvas).toHaveAttribute('width');
 	const box = (await canvas.boundingBox())!;
 	const y = box.y + box.height * (0.2 + at * 0.06);
 	const event = { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true };
