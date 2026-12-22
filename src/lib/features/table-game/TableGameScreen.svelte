@@ -27,6 +27,7 @@
 	import { resolve } from '$app/paths';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
+	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
@@ -75,7 +76,10 @@
 		/** What to do now; told whether it is beside a wide table, or under a phone's ring. */
 		turn: Snippet<[wide: boolean]>;
 		views?: readonly TableView[];
-		/** The people in its room; with it the pane gains Players: these, and the room's chat. */
+		/**
+		 * The people in its room, in place of a party game's own list (TablePeople). A game in a
+		 * room always has Players, with these and the room's chat; one phone passed round has none.
+		 */
 		people?: Snippet;
 		/** The game's own buttons at the top right (Share). */
 		tools?: Snippet;
@@ -162,7 +166,7 @@
 						: { value: 'game' as const, label: t('room.pane.game'), icon: 'script' as const }
 				]
 			: []),
-		...(people
+		...(people || gameCall
 			? [
 					{
 						value: 'players' as const,
@@ -195,7 +199,11 @@
 			testid="{testid}-pane"
 		>
 			{#snippet panel(view)}
-				<div class="view" data-testid="{testid}-view-{view}">
+				<div
+					class="view"
+					class:words={!['theme', 'people', 'chat'].includes(view)}
+					data-testid="{testid}-view-{view}"
+				>
 					{#if view === 'turn'}
 						<div class="turn">{@render turn(true)}</div>
 					{:else if view === 'theme'}
@@ -207,7 +215,7 @@
 								>{/if}
 						</div>
 					{:else if view === 'people'}
-						{@render people?.()}
+						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
 						<ChatHere />
 					{:else}
@@ -254,17 +262,17 @@
 			<div class="play" inert={choice.open && !wide}>
 				<ErrorBoundary area="grimoire">
 					{#if stage && !wide}
-						<div class="stage">{@render stage()}</div>
+						<div class="stage words">{@render stage()}</div>
 					{:else}
 						<div class="ring" style:--seats={seats.length}>
 							<CallBeside>
 								<SeatRing {seats} {onseat} face={faces ? seatFace : undefined} testid="table-seat">
-									{#if centre}<div class="middle">{@render centre(wide)}</div>{/if}
+									{#if centre}<div class="middle words">{@render centre(wide)}</div>{/if}
 								</SeatRing>
 							</CallBeside>
 						</div>
 					{/if}
-					{#if !wide}<div class="turn under">{@render turn(false)}</div>{/if}
+					{#if !wide}<div class="turn under words">{@render turn(false)}</div>{/if}
 				</ErrorBoundary>
 			</div>
 		</div>
@@ -348,12 +356,13 @@
 		flex: none;
 		padding: 0 var(--space-3) var(--space-3);
 	}
-	.screen :global(.lead) {
+	/* The game's own words only: the people, the chat and the theme have styles of their own. */
+	.words :global(.lead) {
 		margin: 0;
 		color: var(--on-surface-muted);
 		font-size: 1.1rem;
 	}
-	.screen :global(.who) {
+	.words :global(.who) {
 		margin: 0;
 		font-size: 1.5rem;
 	}
@@ -363,16 +372,16 @@
 			font-size: 1.15rem;
 		}
 	}
-	.screen :global(.actions) {
+	.words :global(.actions) {
 		display: grid;
 		gap: var(--space-2);
 	}
-	.screen :global(.actions.two) {
+	.words :global(.actions.two) {
 		display: flex;
 		flex-wrap: wrap;
 	}
 	/* Side by side, or one under the other where the pane is too narrow for both. */
-	.screen :global(.actions.two > *) {
+	.words :global(.actions.two > *) {
 		flex: 1 0 auto;
 	}
 	/* On a phone the buttons stay in reach as a bar of their own above the tabs, so what scrolls

@@ -49,6 +49,8 @@ export interface ChatSource {
 	you?: string;
 	view?: VoiceView;
 	names: Readonly<Record<string, string>>;
+	/** The room has no Storyteller of its own: a party game's, or the Room before any game. */
+	noStoryteller?: boolean;
 	chat: readonly ChatLine[];
 	canChat: boolean;
 	spectatorChat: readonly ChatLine[];
@@ -82,8 +84,9 @@ function roomTitle(source: ChatSource): { title: string; subtitle: string } {
 	if (inCall(source)) return { title: t('voice.chat.call'), subtitle: t('voice.chat.callWho') };
 	const here = source.view?.here ?? TOWN;
 	const room = source.view?.rooms.find((r) => r.id === here);
-	return room
-		? { title: room.name, subtitle: t('voice.chat.roomWho') }
+	if (room) return { title: room.name, subtitle: t('voice.chat.roomWho') };
+	return source.noStoryteller
+		? { title: t('voice.chat.room'), subtitle: t('voice.chat.roomWho') }
 		: { title: t('voice.call.town'), subtitle: t('voice.chat.townWho') };
 }
 
@@ -94,7 +97,8 @@ function roomPeople(source: ChatSource): string[] {
 	const here = view?.here ?? TOWN;
 	if (here !== TOWN) return [STORYTELLER, ...(view?.people[here] ?? [])];
 	const away = new Set(Object.values(view?.people ?? {}).flat());
-	return [STORYTELLER, ...Object.keys(source.names).filter((id) => !away.has(id))];
+	const present = Object.keys(source.names).filter((id) => !away.has(id));
+	return source.noStoryteller ? present : [STORYTELLER, ...present];
 }
 
 /** Whether the game has typed chat at any time. */
@@ -131,11 +135,11 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 			id: SPECTATOR_CHAT,
 			kind: 'spectators',
 			title: t('voice.chat.spectators'),
-			subtitle: t('voice.chat.spectatorsWho'),
+			subtitle: t(source.noStoryteller ? 'voice.chat.spectatorsOnly' : 'voice.chat.spectatorsWho'),
 			lines: source.spectatorChat,
 			canSend: true,
 			unread: unreadIn(source.spectatorChat, you, read[SPECTATOR_CHAT]),
-			people: peopleOf([STORYTELLER], source.spectatorChat, you)
+			people: peopleOf(source.noStoryteller ? [] : [STORYTELLER], source.spectatorChat, you)
 		});
 	}
 	const nameOf = (id: string) => speakerName(source, id);

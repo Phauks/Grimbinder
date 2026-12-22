@@ -73,6 +73,8 @@ export function followGameCall(
 				desk?: StorytellerDesk;
 				/** The room's own socket, on the device that opened it while it also plays (a party game). */
 				switches?: VoiceSocket;
+				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
+				noStoryteller?: boolean;
 		  }
 		| undefined,
 	role: 'host' | 'player',
@@ -88,6 +90,7 @@ export function followGameCall(
 		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;
+		call.noStoryteller = !!current.noStoryteller;
 		held.call = call;
 		held.player = current.player;
 		held.holdsSwitches = !!current.switches;
