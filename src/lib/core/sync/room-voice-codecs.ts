@@ -237,6 +237,20 @@ export function detectVideoCodecCapabilities(): VideoCodec[] {
 	return intersectVideoCodecCapabilities(sender, receiver);
 }
 
+/** Scale a camera frame to fit a simulcast layer while preserving portrait or landscape orientation. */
+export function videoLayerScale(
+	width: number | undefined,
+	height: number | undefined,
+	targetWidth: number,
+	targetHeight: number
+): number {
+	if (!width || !height) return 1;
+	const portrait = height > width;
+	const boundedWidth = portrait ? targetHeight : targetWidth;
+	const boundedHeight = portrait ? targetWidth : targetHeight;
+	return Math.max(1, width / boundedWidth, height / boundedHeight);
+}
+
 /** Whether opening camera capture can produce video useful to this room. */
 export function shouldCaptureRoomVideo(
 	roomCodec: VideoCodec | undefined,
