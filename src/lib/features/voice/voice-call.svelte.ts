@@ -665,6 +665,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
 		this.#encoderStatsTimer = undefined;
 		this.#cpuLimitedSamples = 0;
+		this.#encoderProfileReduced = false;
 	}
 
 	#startEncoderMonitoring(pc: RTCPeerConnection): void {
@@ -736,7 +737,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			if (pc.connectionState === 'connected') {
 				this.#send({ type: 'voice-connected' });
 				this.#startEncoderMonitoring(pc);
-			} else if (pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+			} else {
 				this.#stopEncoderMonitoring();
 			}
 			// A drop joins again (call-keeper.svelte.ts) rather than ending the call.
