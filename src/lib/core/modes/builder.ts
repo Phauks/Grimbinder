@@ -12,7 +12,7 @@ import type { GuideField, GuideSection } from './guide-fields.ts';
 import { GUIDE_TOP } from './mode-guide.ts';
 import { FILE_GUIDE_SECTIONS } from './rule-guide.ts';
 import { GAME_MODE_FORMAT, WHOLE_GAME_SECTIONS } from './types.ts';
-import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { CONTENT_FIELDS } from './game-contents.ts';
 import { currentGame } from './games.ts';
 import { fileKind, type FileKind } from './file-kind.ts';
@@ -131,7 +131,7 @@ export function emptyFile(): Record<string, unknown> {
 		revision: GAME_MODE_REVISION,
 		id: '',
 		name: '',
-		games: [currentGame(BOTC)],
+		games: [currentGame(MAIN_GAME)],
 		sources: [],
 		setup: {}
 	};

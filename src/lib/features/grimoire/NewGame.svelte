@@ -10,6 +10,7 @@
 	} from '#lib/features/scripts/current-script.svelte.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import AboutRows from '#lib/features/modes/AboutRows.svelte';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
@@ -162,14 +163,14 @@
 	let ruleIds = $state<string[]>([]);
 	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
-	let edition = $state<ScriptChoice>('tb');
+	let edition = $state<ScriptChoice>(firstChoiceOf(MAIN_GAME.id) ?? 'tb');
 	/**
 	 * The game, first, above Host (Trevor, 2026-12-17: picked "New Game drop-down first", in
 	 * the first row): one of the bundled games, whose collections the script picker then lists,
 	 * or a game played on its own screen, which has its own setup in place of the script and
 	 * game mode.
 	 */
-	let game = $state('botc');
+	let game = $state(MAIN_GAME.id);
 	/** The game played on its own screen that is picked; none for a game with a board. */
 	const table = $derived(tableGame(game));
 	/** The category picked in New game, kept while it lists the game (a room vote can change it). */
@@ -232,7 +233,7 @@
 		const first = firstChoiceOf(next);
 		if (first) edition = first;
 		// Another game's own script is no script of this one.
-		else if (ownGameFile(edition)) edition = 'tb';
+		else if (ownGameFile(edition)) edition = firstChoiceOf(MAIN_GAME.id) ?? 'tb';
 	}
 	/** The seats the game starts with: the game it replaces, or 8 until Character selection. */
 	let players = $state<number | undefined>();

@@ -6,6 +6,7 @@
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { collectionGame, SCRIPT_COLLECTIONS } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
@@ -130,7 +131,7 @@ export function ownGameOf(choice: string): Ruleset | undefined {
 	return file ? gameFileRuleset(file) : undefined;
 }
 
-/** The game a script choice plays: its own game's or collection's, else Blood on the Clocktower. */
+/** The game a script choice plays: its own game's or collection's, else the app's main game. */
 export function gameOfChoice(choice: ScriptChoice): string {
 	const own = ownGameFile(choice);
 	if (own) return `${OWN_GAME}${own.id}`;
@@ -139,7 +140,7 @@ export function gameOfChoice(choice: ScriptChoice): string {
 			'scripts' in c &&
 			c.scripts.some((s) => choice === `collection:${'scriptId' in s ? s.scriptId : s.id}`)
 	);
-	return found ? collectionGame(found) : 'botc';
+	return found ? collectionGame(found) : MAIN_GAME.id;
 }
 
 /** The first script a game offers, chosen when the game is picked. */

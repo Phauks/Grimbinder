@@ -15,8 +15,10 @@
 	 */
 	interface Props {
 		call: VoiceCall;
+		/** Just the one, beside its drop-down in the set-up (CallSetup). */
+		only?: MediaKind;
 	}
-	let { call }: Props = $props();
+	let { call, only }: Props = $props();
 
 	const inCall = $derived(call.status === 'in');
 	const usable = $derived(
@@ -37,24 +39,24 @@
 </script>
 
 <span class="controls" data-testid="call-controls">
-	<IconButton
-		outlined
-		icon={micOn ? 'mic' : 'micOff'}
-		label={micOn ? t('voice.call.micOff') : t('voice.call.micOn')}
-		aria-pressed={!micOn}
-		disabled={!usable || !call.voiceOn}
-		data-testid="call-mic"
-		onclick={() => toggle('audio')}
-	/>
-	<IconButton
-		outlined
-		icon={cameraOn ? 'camera' : 'cameraOff'}
-		label={cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn')}
-		aria-pressed={!cameraOn}
-		disabled={!usable || !call.canShow}
-		data-testid="call-camera"
-		onclick={() => toggle('video')}
-	/>
+	{#if only !== 'video'}<IconButton
+			outlined
+			icon={micOn ? 'mic' : 'micOff'}
+			label={micOn ? t('voice.call.micOff') : t('voice.call.micOn')}
+			aria-pressed={!micOn}
+			disabled={!usable || !call.voiceOn}
+			data-testid="call-mic"
+			onclick={() => toggle('audio')}
+		/>{/if}
+	{#if only !== 'audio'}<IconButton
+			outlined
+			icon={cameraOn ? 'camera' : 'cameraOff'}
+			label={cameraOn ? t('voice.call.cameraOff') : t('voice.call.cameraOn')}
+			aria-pressed={!cameraOn}
+			disabled={!usable || !call.canShow}
+			data-testid="call-camera"
+			onclick={() => toggle('video')}
+		/>{/if}
 </span>
 
 <style>
