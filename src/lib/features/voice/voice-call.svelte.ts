@@ -26,8 +26,13 @@ import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import {
 	assessLocalVideoCodecCapabilities,
 	setVideoCodecPreference,
+	type LocalVideoCodecCapabilities,
 	type VideoCodec
 } from '#lib/core/sync/room-voice-codecs.ts';
+import {
+	assessOutboundVideoHealth,
+	updateEncoderOverloadState
+} from '#lib/core/sync/room-voice-codec-metrics.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
 import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
@@ -217,6 +222,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#budgetVideoOff = false;
 	#ice: RTCIceServer[] = [];
 	#roomVideoCodec: VideoCodec = 'vp8';
+	#localVideoCodecs: LocalVideoCodecCapabilities = { send: ['vp8'], receive: ['vp8'] };
+	#encoderStatsTimer: ReturnType<typeof setInterval> | undefined;
+	#cpuLimitedSamples = 0;
+	#encoderProfileReduced = false;
 	/** Who each incoming `mid` belongs to, from the room's offers. */
 	#incoming: Record<string, IncomingTrack> = {};
 	/** One offer or answer at a time on the connection. */
@@ -241,7 +250,10 @@ export class VoiceCall extends CallChat implements KeptCall {
 			receive: (message) => this.#receive(message),
 			opened: () => {
 				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE)
-					.then((codecs) => this.#send({ type: 'voice-ready', codecs }))
+					.then((codecs) => {
+						this.#localVideoCodecs = codecs;
+						this.#send({ type: 'voice-ready', codecs });
+					})
 					.catch(() =>
 						this.#send({
 							type: 'voice-ready',
@@ -635,6 +647,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
 	#closeConnection(keep?: MediaStream): void {
+		this.#stopEncoderMonitoring();
 		this.#pc?.close();
 		this.#pc = undefined;
 		if (!keep) {
@@ -646,6 +659,59 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.spotlit = undefined;
 		this.remote = [];
 		this.#incoming = {};
+	}
+
+	#stopEncoderMonitoring(): void {
+		if (this.#encoderStatsTimer !== undefined) clearInterval(this.#encoderStatsTimer);
+		this.#encoderStatsTimer = undefined;
+		this.#cpuLimitedSamples = 0;
+	}
+
+	#startEncoderMonitoring(pc: RTCPeerConnection): void {
+		if (this.#encoderStatsTimer !== undefined || !this.#senders.video) return;
+		this.#encoderStatsTimer = setInterval(() => {
+			void (async () => {
+				if (pc !== this.#pc || pc.connectionState !== 'connected') return;
+				try {
+					const report = await pc.getStats();
+					if (pc !== this.#pc) return;
+					const health = assessOutboundVideoHealth([...report.values()]);
+					const state = updateEncoderOverloadState(this.#cpuLimitedSamples, health);
+					this.#cpuLimitedSamples = state.consecutiveCpuLimitedSamples;
+					if (!state.shouldDowngrade) return;
+					this.#cpuLimitedSamples = 0;
+					const sender = this.#senders.video;
+					if (!this.#encoderProfileReduced && sender) {
+						const parameters = sender.getParameters();
+						parameters.encodings = parameters.encodings.map((encoding) => ({
+							...encoding,
+							...(encoding.maxBitrate !== undefined && {
+								maxBitrate: Math.floor(encoding.maxBitrate * 0.75)
+							}),
+							maxFramerate: Math.min(encoding.maxFramerate ?? 15, 12),
+							scaleResolutionDownBy: Math.max(encoding.scaleResolutionDownBy ?? 1, 1.5)
+						}));
+						await sender.setParameters(parameters);
+						this.#encoderProfileReduced = true;
+						return;
+					}
+					if (
+						this.#roomVideoCodec !== 'vp8' &&
+						this.#localVideoCodecs.send.includes(this.#roomVideoCodec) &&
+						this.#localVideoCodecs.send.includes('vp8')
+					) {
+						const overloadedCodec = this.#roomVideoCodec;
+						this.#localVideoCodecs = {
+							...this.#localVideoCodecs,
+							send: this.#localVideoCodecs.send.filter((codec) => codec !== overloadedCodec)
+						};
+						this.#send({ type: 'voice-codec-overloaded', codec: overloadedCodec });
+					}
+				} catch {
+					// Stats and setParameters vary by browser; voice must remain usable if either fails.
+				}
+			})();
+		}, 5_000);
 	}
 
 	#connection(keep?: MediaStream): RTCPeerConnection {
@@ -667,7 +733,12 @@ export class VoiceCall extends CallChat implements KeptCall {
 		pc.addEventListener('connectionstatechange', () => {
 			if (pc !== this.#pc) return;
 			// The SFU adds others' tracks to this connection only once it is up.
-			if (pc.connectionState === 'connected') this.#send({ type: 'voice-connected' });
+			if (pc.connectionState === 'connected') {
+				this.#send({ type: 'voice-connected' });
+				this.#startEncoderMonitoring(pc);
+			} else if (pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+				this.#stopEncoderMonitoring();
+			}
 			// A drop joins again (call-keeper.svelte.ts) rather than ending the call.
 			this.keeper.signal({ type: 'connection', state: pc.connectionState });
 		});
