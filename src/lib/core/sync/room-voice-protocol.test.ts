@@ -144,6 +144,19 @@ describe('voice protocol: codec capability exchange', () => {
 	});
 });
 
+describe('voice protocol: runtime codec overload', () => {
+	it('accepts a supported codec overload report from any participant', () => {
+		const report = parseVoiceMessage({ type: 'voice-codec-overloaded', codec: 'vp9' });
+		expect(report).toEqual({ type: 'voice-codec-overloaded', codec: 'vp9' });
+		expect(storytellerOnly(report!)).toBe(false);
+	});
+
+	it('rejects unsupported codecs in an overload report', () => {
+		expect(parseVoiceMessage({ type: 'voice-codec-overloaded', codec: 'h264' })).toBeNull();
+		expect(parseVoiceMessage({ type: 'voice-codec-overloaded' })).toBeNull();
+	});
+});
+
 describe('voice protocol: a mirrored camera', () => {
 	it('reads Mirror on and off, from any device', () => {
 		expect(parseVoiceMessage({ type: 'voice-mirror', mirrored: true })).toEqual({
