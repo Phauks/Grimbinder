@@ -24,12 +24,14 @@ import {
 	setInbox,
 	setSeatingOpen,
 	setSpectatorMessages,
+	nominationVoteMessage,
 	takeCount,
 	countOffMessage,
 	travellerPickMessage,
 	sitWish,
 	MAX_GRIMOIRE_BYTES,
 	MAX_SCRIPT_BYTES,
+	messageFits,
 	openScriptVote,
 	showScriptVoteTally,
 	openVote,
@@ -144,8 +146,6 @@ export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeR
  * nothing then (developers.cloudflare.com/durable-objects/concepts/durable-object-lifecycle/).
  */
 const ROOM_IDLE_MS = 24 * 60 * 60 * 1000;
-/** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
-const MAX_MESSAGE_BYTES = 64 * 1024;
 const KEY_PATTERN = /^[0-9a-f]{32,128}$/;
 
 /**
@@ -281,16 +281,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
-		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_MESSAGE_BYTES;
+		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
 		const message = parseClientMessage(raw);
-		if (!message) return;
-		// Only a grimoire may be that large; a script keeps its own limit.
-		if (
-			raw.length > MAX_SCRIPT_BYTES &&
-			!['grimoire', 'grim-view', 'reveal'].includes(message.type)
-		)
-			return;
+		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		let room = await this.load();
 		if (!room) {
 			send(ws, { type: 'refused', reason: 'no-room' });
@@ -388,9 +382,10 @@ export class Room extends DurableObject<RoomEnv> {
 		if (message.type === 'listing' && who.role === 'host')
 			return listing.listingMessage({ ctx: this.ctx, env: this.env }, ws, message.listing);
 
-		// The Storyteller chat's edits, reactions and the Storyteller's side (storyteller-chat.ts).
+		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
-		const desk = by && deskMessage(room, by, message, Date.now(), crypto.randomUUID());
+		const voted = by && nominationVoteMessage(room, by, message);
+		const desk = voted || (by && deskMessage(room, by, message, Date.now(), crypto.randomUUID()));
 		if (desk) return desk === room ? undefined : this.save(desk);
 
 		if (who.role === 'player') {

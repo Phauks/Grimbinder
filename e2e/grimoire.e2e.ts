@@ -5412,6 +5412,8 @@ test(
 		await expect(line(2)).toContainText('Show them the other Minions.');
 		await expect(line(2).getByTestId('evil-info-card')).toContainText('These are your Minions');
 		await expect(line(2).locator('.who > *')).toHaveCount(2);
+		const words = async () => (await line(1).locator('.line').boundingBox())!;
+		const unshown = await words();
 		await minionInfo.getByRole('button', { name: 'Show to player: This is the Demon' }).tap();
 		const shown = page.locator('[data-testid="show-to-player"][open]');
 		await expect(shown.getByRole('heading')).toHaveText('This is the Demon');
@@ -5424,6 +5426,10 @@ test(
 		// The shown card's line gets the gold edge, as a character's line does.
 		await expect(line(1)).toHaveAttribute('data-marked-row', '');
 		await expect(line(2)).not.toHaveAttribute('data-marked-row');
+		// The edge is drawn beside the line, so its words stay where they were (tester report,
+		// 2026-12-20).
+		const { x, width } = await words();
+		expect({ x, width }).toEqual({ x: unshown.x, width: unshown.width });
 
 		// Demon info with no bluffs yet: its Minions, and a way to choose the bluffs.
 		await minionInfo.getByRole('button', { name: 'Next step' }).tap();

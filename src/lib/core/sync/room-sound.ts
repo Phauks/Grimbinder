@@ -1,5 +1,11 @@
 import { ambienceMix } from '#lib/core/sound/ambience.ts';
-import { parseSoundOutput, type SoundOutput } from '#lib/core/sound/soundboard.ts';
+import {
+	hearsSound,
+	isSoundMoment,
+	parseSoundOutput,
+	type SoundMoment,
+	type SoundOutput
+} from '#lib/core/sound/soundboard.ts';
 
 /**
  * The Storyteller's sounds played in the room (plan U10, Trevor 2026-10-27: "Soundboard should
@@ -10,18 +16,26 @@ import { parseSoundOutput, type SoundOutput } from '#lib/core/sound/soundboard.t
  */
 
 export type TownSoundCommand =
-	/** Plays this sound, cutting off the one playing. */
-	| { command: 'play'; id: string }
+	/**
+	 * Plays this sound, cutting off the one playing. `moment` is the game moment it plays for,
+	 * whose default sound a device plays when it doesn't have this one's sound pack. With `after`
+	 * it waits for the one playing to end (`FOLLOW_AFTER_SECONDS` at most), as a death after Dawn.
+	 */
+	| { command: 'play'; id: string; moment?: SoundMoment; after?: true }
 	/** Stops whatever plays. */
 	| { command: 'stop' }
 	| { command: 'pause' }
 	| { command: 'resume' };
 
-/** The longest sound id kept; the device playing it knows the ids. */
-const ID_MAX = 64;
+/** The longest sound id kept: a pack's sound, `pack:<pack id>:<sound id>`, 60 characters each. */
+const ID_MAX = 126;
 
-function soundId(value: unknown): value is string {
-	return typeof value === 'string' && value.length > 0 && value.length <= ID_MAX;
+/**
+ * Whether a value may be a sound's id, the app's own or a pack's; the device playing it knows
+ * which sounds it has.
+ */
+export function isSoundId(value: unknown): value is string {
+	return typeof value === 'string' && value.length <= ID_MAX && /^[a-z0-9:-]+$/.test(value);
 }
 
 /** A town sound command as anyone sent it; anything malformed is null and ignored. */
@@ -30,7 +44,13 @@ export function parseTownSound(raw: unknown): TownSoundCommand | null {
 	const message = raw as Record<string, unknown>;
 	switch (message.command) {
 		case 'play':
-			return soundId(message.id) ? { command: 'play', id: message.id } : null;
+			if (!isSoundId(message.id)) return null;
+			return {
+				command: 'play',
+				id: message.id,
+				...(isSoundMoment(message.moment) ? { moment: message.moment } : {}),
+				...(message.after === true ? { after: true as const } : {})
+			};
 		case 'stop':
 		case 'pause':
 		case 'resume':
@@ -38,6 +58,35 @@ export function parseTownSound(raw: unknown): TownSoundCommand | null {
 		default:
 			return null;
 	}
+}
+
+/**
+ * Which players a sound is for, by member id (Trevor, 2026-12-22: "Player sounds are only heard
+ * by the player it affects"): `members` alone hear it, or everyone Play on names but `except`,
+ * who hear their own instead.
+ */
+export interface SoundFor {
+	members?: readonly string[];
+	except?: readonly string[];
+}
+
+const memberIds = (value: unknown): string[] | undefined =>
+	Array.isArray(value) ? value.filter((id) => typeof id === 'string') : undefined;
+
+/**
+ * Whether a device in the room is sent a sound: as Play on says (`to`; an app that names none
+ * reaches the town), and only the players it is for.
+ */
+export function soundReaches(
+	message: { to?: unknown; members?: unknown; except?: unknown },
+	device: { role: string; memberId?: string } | null
+): boolean {
+	const output = parseSoundOutput(message.to) ?? 'town';
+	const members = memberIds(message.members);
+	if (device?.role === 'town') return !members && hearsSound(output, 'town');
+	if (device?.role !== 'player' || !hearsSound(output, 'phones')) return false;
+	const id = device.memberId ?? '';
+	return members ? members.includes(id) : !memberIds(message.except)?.includes(id);
 }
 
 /**
@@ -52,12 +101,15 @@ export interface PublicSound {
 	ambience?: { id: string; level: number };
 	/** What the day timer plays when it runs out; left out for none. */
 	timerSound?: string;
+	/** What a player's own phone plays as they enter or leave a private chat; left out for none. */
+	chatEnter?: string;
+	chatLeave?: string;
 }
 
 /** The sounds in a public table as anyone sent them; undefined when missing or malformed. */
 export function parsePublicSound(raw: unknown): PublicSound | undefined {
 	if (!raw || typeof raw !== 'object') return undefined;
-	const { on, ambience, timerSound } = raw as Record<string, unknown>;
+	const { on, ambience, timerSound, chatEnter, chatLeave } = raw as Record<string, unknown>;
 	const output = parseSoundOutput(on);
 	if (!output) return undefined;
 	const sound: PublicSound = { on: output };
@@ -71,7 +123,9 @@ export function parsePublicSound(raw: unknown): PublicSound | undefined {
 		)
 			sound.ambience = { id, level: Math.min(1, Math.max(0, level)) };
 	}
-	if (soundId(timerSound)) sound.timerSound = timerSound;
+	if (isSoundId(timerSound)) sound.timerSound = timerSound;
+	if (isSoundId(chatEnter)) sound.chatEnter = chatEnter;
+	if (isSoundId(chatLeave)) sound.chatLeave = chatLeave;
 	return sound;
 }
 

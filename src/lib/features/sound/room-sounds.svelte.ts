@@ -19,6 +19,7 @@ import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { ambience } from './ambience.ts';
 import { hearGameSound, soundboard } from './soundboard.svelte.ts';
+import { soundPacks } from './sound-packs.svelte.ts';
 import { storytellerSounds } from './storyteller-sounds.svelte.ts';
 import { audio, unlockOnFirstTap } from './sound.ts';
 
@@ -28,6 +29,9 @@ import { audio, unlockOnFirstTap } from './sound.ts';
  * Only play remote on other devices"). The board names them, and the Public Town tablet and
  * players' phones play them, as Play on chooses (`SoundOutput`).
  */
+
+const chosen = (part: 'timerSound' | 'chatEnter' | 'chatLeave', sound: string) =>
+	sound === 'none' ? {} : { [part]: sound };
 
 /**
  * What the room's devices play for the board's game now: the day or night recording, unless
@@ -49,9 +53,14 @@ export function gameSound(phase: PlayersPhase | undefined): PublicSound {
 	return {
 		on: prefs.soundOutput,
 		...(mix ? { ambience: { id: mix.id, level: prefs.ambienceLevel } } : {}),
-		...(prefs.momentSounds.timeUp !== 'none' ? { timerSound: prefs.momentSounds.timeUp } : {})
+		...chosen('timerSound', prefs.momentSounds.timeUp),
+		...chosen('chatEnter', prefs.momentSounds.chatEnter),
+		...chosen('chatLeave', prefs.momentSounds.chatLeave)
 	};
 }
+
+/** A number from 0 to 1 that every device with this timer works out the same. */
+const rollOf = (timer: dayTimers.PublicDayTimer): number => ((timer.startedAt ?? 0) % 997) / 997;
 
 /**
  * A Public Town tablet's or a player's phone's side: plays the soundboard commands the room
@@ -114,7 +123,18 @@ export class RoomSounds {
 				: undefined;
 		if (cue) this.#askForTap();
 		ambience.follow(cue);
+		this.#chat = heard ? { chatEnter: sound.chatEnter, chatLeave: sound.chatLeave } : {};
 		this.#setBell(heard ? dayTimers.parsePublicTimer(table?.timer) : undefined, sound?.timerSound);
+	}
+
+	/** What entering and leaving a private chat play now, as the table says. */
+	#chat: Pick<PublicSound, 'chatEnter' | 'chatLeave'> = {};
+
+	/** This player went into a private chat, or out of one, in the game's call. */
+	privateChat(entered: boolean): void {
+		const moment = entered ? 'chatEnter' : 'chatLeave';
+		const sound = this.#chat[moment];
+		if (sound) hearGameSound(soundPacks.variation(sound, moment), moment);
 	}
 
 	/** Leaving the room: everything it started stops. */
@@ -138,7 +158,12 @@ export class RoomSounds {
 		this.#bellFor = key;
 		if (!key || !timer || !known) return;
 		const left = dayTimers.remaining(timer, Date.now());
-		if (left > 0) this.#bell = setTimeout(() => hearGameSound(known), left);
+		if (left > 0)
+			this.#bell = setTimeout(
+				// Every phone picks from the same number, so they ring the same one of a pack's several.
+				() => hearGameSound(soundPacks.variation(known, 'timeUp', rollOf(timer)), 'timeUp'),
+				left
+			);
 	}
 
 	#askForTap(): void {
