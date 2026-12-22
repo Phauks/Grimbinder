@@ -119,9 +119,16 @@ codec/profile suitability and runtime health signals needed by the room.
 
 ### Browser/device integration matrix
 
+A Chromium browser test in `room-voice-codecs.svelte.test.ts` uses a real canvas-captured
+`MediaStreamTrack` and `RTCRtpSender` with two simulcast encodings. It changes the same track
+from landscape to portrait dimensions, applies the updated sender parameters, and verifies that
+the audio transceiver and Opus codec remain in a fresh offer. This verifies browser API behavior
+and sender parameter updates, but is not a two-peer SFU negotiation test and does not prove
+AV1/VP9 end-to-end negotiation.
+
 The repository's existing E2E suite does not establish real cross-browser WebRTC codec negotiation.
-Run this matrix in a dedicated browser/device harness before enabling VP9 or AV1 by default.
-Record the actual negotiated codec from `RTCPeerConnection.getStats()`, not just
+Run the full matrix below in a dedicated browser/device harness before enabling VP9 or AV1 by
+default. Record the actual negotiated codec from `RTCPeerConnection.getStats()`, not just
 `getCapabilities()`.
 
 | Scenario | Expected result |
