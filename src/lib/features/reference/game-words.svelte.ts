@@ -195,6 +195,13 @@ export function teamWinsText(team: Alignment): string {
 	return t(one ? 'history.teamWins' : 'history.teamWin', { team: label });
 }
 
+/** The teams that can win the game, in its own order, with those `formed` as it was played. */
+export function winningTeamIds(formed: readonly string[] = []): string[] {
+	return active.alignments
+		.filter((a) => a.win.length > 0 || formed.includes(a.id))
+		.map((a) => a.id);
+}
+
 /** A team's name in the middle of a sentence: "3 good alive", "3 villagers alive". */
 export function alignmentWord(id: string, ruleset: Ruleset = active): string {
 	const label = alignmentLabel(id, ruleset);

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import type { EndReason } from '#lib/core/rules/game-end/end-reason.ts';
+	import { ownWinners, type EndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { tick } from 'svelte';
 	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -65,7 +65,7 @@
 		endGameRequest.pending = undefined;
 		if (ended) return;
 		winner = pending.winner;
-		alsoWon = [];
+		alsoWon = ownWinners(grimoire.game, grimoire.open.characters);
 		endOpen = true;
 		void tick().then(() => (endReason = pending.reason));
 	});

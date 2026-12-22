@@ -132,7 +132,8 @@ describe('types shown together', () => {
 		expect(shownGroups(ULTIMATE_WEREWOLF)).toEqual([
 			{ type: 'villager', members: ['villager'] },
 			{ type: 'werewolf', members: ['werewolf-team', 'werewolf'] },
-			{ type: 'vampire', members: ['vampire'] }
+			{ type: 'vampire', members: ['vampire'] },
+			{ type: 'other-team', members: ['other-team'] }
 		]);
 	});
 

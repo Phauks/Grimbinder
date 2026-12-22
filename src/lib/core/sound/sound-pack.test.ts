@@ -8,7 +8,8 @@ import {
 	parsePackSoundId,
 	readSoundPack,
 	soundFromFileName,
-	soundPackText
+	soundPackText,
+	soundVariations
 } from './sound-pack.ts';
 import { parseMomentSounds } from './soundboard.ts';
 
@@ -90,6 +91,38 @@ describe('a pack made from recordings', () => {
 		});
 		expect(soundFromFileName('Rope creak.mp3')).toEqual({ id: 'rope-creak', name: 'Rope creak' });
 		expect(soundFromFileName('time up.wav').moment).toBe('timeUp');
+	});
+
+	// The names in a sound designer's sheet (Trevor, 2026-12-22), each with a number for its take.
+	it.each([
+		['Player_Death_01.wav', 'youDie'],
+		['Player_EnterChat.wav', 'chatEnter'],
+		['Player_ExitChat.wav', 'chatLeave'],
+		['Player_Victory.wav', 'youWin'],
+		['Player_Defeat.wav', 'youLose'],
+		['Lobby_Death.wav', 'playerDies'],
+		['Lobby_TimerStart_2.wav', 'timerStart'],
+		['Lobby_TimerEnd.wav', 'timeUp'],
+		['Lobby_PlayerJoin.wav', 'playerJoins'],
+		['Lobby_PlayerExit.wav', 'playerLeaves'],
+		['Lobby_GameStart.wav', 'gameStart'],
+		['Lobby_GameEnd.wav', 'gameEnd'],
+		['Lobby_AdminPing.wav', 'townCall'],
+		['Menu_Click.wav', 'button'],
+		['Menu_FriendRequest.wav', 'friendRequest'],
+		['Menu_Notification.wav', 'notification']
+	])('puts %s on %s', (fileName, moment) => {
+		expect(soundFromFileName(fileName).moment).toBe(moment);
+	});
+
+	it('gives a moment every recording that names it, and any other sound itself alone', () => {
+		const read = readSoundPack(pack);
+		if (!read.ok) throw new Error(read.problem);
+		const ids = (id: string, moment: 'dusk' | 'dawn') =>
+			soundVariations(read.pack, id, moment).map((s) => s.id);
+		expect(ids('fog-horn', 'dusk')).toEqual(['fog-horn', 'far-horn']);
+		// Chosen by hand for another moment, it plays as chosen.
+		expect(ids('fog-horn', 'dawn')).toEqual(['fog-horn']);
 	});
 
 	it('gives two files of one name their own ids, and reads back as a pack', () => {

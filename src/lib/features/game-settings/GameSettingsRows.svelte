@@ -7,6 +7,8 @@
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
+	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import BagDrawRows from './BagDrawRows.svelte';
 	import { gameSettings } from './game-settings.svelte.ts';
 
@@ -21,6 +23,7 @@
 	const values = $derived(gameSettings.of(gameId));
 	/** The open game's room: whether its spectators may message (Trevor, 2026-11-16: in Game settings). */
 	const host = roomHost();
+	const call = gameCallOf();
 	type Tab = 'day' | 'bag';
 	const tabs: { value: Tab; label: string }[] = [
 		{ value: 'day', label: t('settings.groupDay') },
@@ -44,6 +47,14 @@
 					description={t('day.dayForPlayersHelp')}
 					checked={values.dayForPlayers}
 					onChange={(dayForPlayers) => gameSettings.set(gameId, { dayForPlayers })}
+				/>
+				<!-- Off until the game has a room, as the spectators' row below is. -->
+				<SettingToggle
+					label={t('nomination-vote.setting')}
+					description={t('nomination-vote.settingHelp')}
+					checked={phoneVotesOn(gameId, call)}
+					disabled={!host.code}
+					onChange={(phoneVotes) => gameSettings.set(gameId, { phoneVotes })}
 				/>
 				<TimerPerPlayerRow game />
 				<SettingSelect
