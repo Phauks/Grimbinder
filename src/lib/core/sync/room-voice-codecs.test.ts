@@ -99,8 +99,12 @@ describe('browser codec preference application', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it('advertises separate send and receive capabilities with VP8 as API fallback', () => {
-		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP9' }, { mimeType: 'video/VP8' }] }) });
-		vi.stubGlobal('RTCRtpReceiver', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] }) });
+		vi.stubGlobal('RTCRtpSender', {
+			getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP9' }, { mimeType: 'video/VP8' }] })
+		});
+		vi.stubGlobal('RTCRtpReceiver', {
+			getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] })
+		});
 		expect(detectLocalVideoCodecCapabilities()).toEqual({ send: ['vp9', 'vp8'], receive: ['vp8'] });
 	});
 
@@ -120,7 +124,9 @@ describe('browser codec preference application', () => {
 	});
 
 	it('does not silently claim a codec was applied when it is unavailable', () => {
-		vi.stubGlobal('RTCRtpSender', { getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] }) });
+		vi.stubGlobal('RTCRtpSender', {
+			getCapabilities: () => ({ codecs: [{ mimeType: 'video/VP8' }] })
+		});
 		const setCodecPreferences = vi.fn();
 		const transceiver = { setCodecPreferences } as unknown as RTCRtpTransceiver;
 		expect(setVideoCodecPreference(transceiver, 'av1', 'send')).toBe(false);
