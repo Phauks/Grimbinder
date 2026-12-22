@@ -696,6 +696,8 @@ export const modes = {
 	'modes.part.communication': 'Talking online',
 	'modes.field.communication.day': 'By day',
 	'modes.field.communication.night': 'At night',
+	'modes.field.communication.talksDay': 'Private talks by day',
+	'modes.field.communication.talksNight': 'Private talks at night',
 	'modes.field.communication.chatOnMove': 'Typed chat when a player moves',
 	'modes.field.communication.spectatorChat': 'Spectators chat',
 	'modes.field.communication.storyteller': 'Messages to the Storyteller',

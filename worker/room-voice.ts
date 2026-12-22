@@ -33,6 +33,7 @@ import {
 	type VoiceClientMessage,
 	type VoiceServerMessage
 } from '../src/lib/core/sync/room-voice-protocol.ts';
+import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice-talks.ts';
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
@@ -44,6 +45,7 @@ import {
 	moderationMessage,
 	tellModeration
 } from './room-voice-moderation.ts';
+import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import { nextRetry, syncOne, type SfuState } from './room-voice-sync.ts';
@@ -144,7 +146,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			send(ws, { type: 'voice-view', on: false, names, pictures, seats, you: speaker });
 			continue;
 		}
-		const view = voiceView(voice, roster, speaker);
+		const view = withTalksView(voiceView(voice, roster, speaker), voice, roster, speaker);
 		const everyone = [...new Set(voiceSockets(ctx).map((s) => s.speaker))];
 		const privateTo = messageable(voice, roster, speaker, everyone);
 		send(ws, {
@@ -385,9 +387,22 @@ export function voiceMessage(
 			await moderationMessage(host.ctx, room, voiceSockets(host.ctx), speaker, moderation, {
 				drop: (member) => drop(host, sfu, room, member),
 				resync: async () => {
+					const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+					if (voice?.talks)
+						tellViews(host.ctx, await settledTalks(host.ctx, rosterOf(room), voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
 			});
+		});
+	}
+	const talk = parseTalkMessage(raw);
+	if (talk) {
+		return serial(host.ctx, async () => {
+			const next = await talkMessage(host.ctx, rosterOf(room), speaker, talk);
+			if (!next) return;
+			tellViews(host.ctx, next, room);
+			const sfu = sfuOf(host.env);
+			if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
 		});
 	}
 	const message = parseVoiceMessage(raw);
@@ -479,10 +494,11 @@ async function voiceStep(
 			}
 			// Night, the Storyteller's talks and moves are the room's own to keep: they hold with no
 			// call service, and while only chat is on (its night rule needs the night too).
-			const next = voice && changed(voice, rosterOf(room), speaker, message);
-			if (next) {
-				if (next === voice) return;
-				await ctx.storage.put(VOICE_KEY, next);
+			const change = voice && changed(voice, rosterOf(room), speaker, message);
+			if (change) {
+				if (change === voice) return;
+				await ctx.storage.put(VOICE_KEY, change);
+				const next = await settledTalks(ctx, rosterOf(room), change);
 				tellViews(ctx, next, room);
 				const by = speaker === STORYTELLER ? 'storyteller' : 'self';
 				const moves = movesBetween(voice, next, Date.now(), by);
@@ -648,7 +664,8 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
  */
 function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
-		const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+		const saved = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
+		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
 		tellViews(host.ctx, voice, room);
 		const sfu = sfuOf(host.env);
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
