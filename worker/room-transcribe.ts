@@ -61,7 +61,7 @@ export async function scheduleRoomAlarm(
 }
 
 /** Retries failed adapter closes with bounded exponential backoff, surviving room hibernation. */
-async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
+export async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
 	if (!failed) {
 		await ctx.storage.delete(CLEANUP_ATTEMPTS_KEY);
 		await scheduleRoomAlarm(ctx, null);
