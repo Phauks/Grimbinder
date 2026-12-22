@@ -1,4 +1,7 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { theMenu } from './shell.ts';
 
 // The page's own requests, so a route can play the server after a newer deploy.
@@ -32,4 +35,76 @@ test("a page whose build's files are gone loads afresh instead of failing", asyn
 	expect(freshLoads).toBe(1);
 	await expect(page.getByTestId('error-notice')).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+});
+
+// 2026-12-22: a deploy takes a while to reach everywhere, so a first visit could get one build's
+// page and ask a place that held the other for its files. "Couldn't start" showed, and stayed.
+for (const [what, files] of [
+	['start files', '**/_app/immutable/entry/**'],
+	['shared files', '**/_app/immutable/chunks/**'],
+	['styles', '**/_app/immutable/assets/*.css']
+])
+	test(`a start whose ${what} have not arrived yet tries again by itself`, async ({ page }) => {
+		test.setTimeout(60_000);
+		let loads = 0;
+		page.on('request', (request) => {
+			if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++;
+		});
+		// Missing for the first two loads, as while the deploy is on its way.
+		await page.route(files, (route) =>
+			loads <= 2 ? route.fulfill({ status: 404, body: 'Not found' }) : route.fallback()
+		);
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 40_000 });
+		expect(loads).toBe(3);
+		await expect(page.locator('#boot-failure')).toHaveCount(0);
+	});
+
+// A server of its own in front of the app's, as a routed page has no browser cache.
+test("a build file the browser kept as the app's page is asked for again", async ({
+	page,
+	baseURL
+}) => {
+	test.setTimeout(60_000);
+	const asked: number[] = [];
+	const server = createServer((request, response) => {
+		void (async () => {
+			const answer = await fetch(new URL(request.url!, baseURL));
+			const body = Buffer.from(await answer.arrayBuffer());
+			const type = answer.headers.get('Content-Type') ?? 'text/plain';
+			const build = request.url!.startsWith('/_app/immutable/');
+			const cache = build ? 'public, max-age=31536000, immutable' : 'no-cache';
+			if (/\/entry\/start\./.test(request.url!) && asked.push(Date.now()) === 1) {
+				// What the server answered until 2026-12-22, and the browser kept for a year.
+				const html = await (await fetch(new URL('/', baseURL))).text();
+				response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': cache });
+				response.end(html);
+				return;
+			}
+			response.writeHead(answer.status, { 'Content-Type': type, 'Cache-Control': cache });
+			response.end(body);
+		})().catch(() => response.destroy());
+	});
+	await new Promise<void>((done) => server.listen(0, 'localhost', done));
+	try {
+		await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(APP_NAME, { timeout: 40_000 });
+		// Asked for again once, by the start screen; the reload took the browser's new copy.
+		expect(asked).toHaveLength(2);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+});
+
+test('a build file the server does not have is a 404 that is not kept, and a route is the page', async ({
+	request
+}) => {
+	const missing = await request.get('/_app/immutable/chunks/NotAFile.js');
+	expect(missing.status()).toBe(404);
+	expect(missing.headers()['cache-control']).toBe('no-store');
+	const route = await request.get('/u/sam.jones', { headers: { 'Sec-Fetch-Mode': 'navigate' } });
+	expect(route.status()).toBe(200);
+	expect(route.headers()['content-type']).toContain('text/html');
+	expect(route.headers()['x-frame-options']).toBe('SAMEORIGIN');
 });
