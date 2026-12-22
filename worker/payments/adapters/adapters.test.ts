@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import { isTestProvider } from '../../../src/lib/core/payments/payment-provider.ts';
+import type { PaymentProvider } from '../../../src/lib/core/payments/payment-provider.ts';
+import { toHex } from '../../../src/lib/core/codes/hash.ts';
+import { onSale, paymentProviders } from '../providers.ts';
+import { PracticePayments } from './practice.ts';
+import { StripePayments } from './stripe.ts';
+
+const SECRET = 'whsec_test';
+const END = 1_900_000_000;
+
+/** Enough of Stripe's API, in the shapes its reference gives, to buy, read and cancel. */
+function fakeStripe() {
+	const calls: { method: string; path: string; fields: URLSearchParams; headers: Headers }[] = [];
+	const sold = new Map<string, Record<string, unknown>>();
+	const send = async (url: string, init: RequestInit): Promise<Response> => {
+		const path = url.replace('https://api.stripe.com/v1', '');
+		const fields = new URLSearchParams(init.body as string | undefined);
+		calls.push({ method: init.method!, path, fields, headers: new Headers(init.headers) });
+		if (path === '/checkout/sessions') {
+			const id = `sub_${sold.size + 1}`;
+			sold.set(id, {
+				id,
+				status: 'active',
+				customer: 'cus_1',
+				cancel_at: null,
+				cancel_at_period_end: false,
+				metadata: {
+					account: fields.get('subscription_data[metadata][account]'),
+					plan: fields.get('subscription_data[metadata][plan]')
+				},
+				items: {
+					data: [{ current_period_end: END, price: { id: fields.get('line_items[0][price]') } }]
+				}
+			});
+			return Response.json({ url: `https://checkout.stripe.com/c/pay/${id}` });
+		}
+		if (path === '/billing_portal/sessions')
+			return Response.json({ url: 'https://billing.stripe.com/p/session' });
+		const subscription = sold.get(path.replace('/subscriptions/', ''));
+		if (!subscription || (init.method === 'DELETE' && subscription.status === 'canceled'))
+			return Response.json({ error: { code: 'resource_missing' } }, { status: 404 });
+		if (init.method === 'DELETE') subscription.status = 'canceled';
+		if (fields.get('cancel_at_period_end') === 'true') subscription.cancel_at_period_end = true;
+		return Response.json(subscription);
+	};
+	return { calls, sold, send };
+}
+
+function stripe(send?: ReturnType<typeof fakeStripe>['send'], managed = false, key = 'sk_test_1') {
+	return new StripePayments({
+		key,
+		noticeSecret: SECRET,
+		prices: new Map([
+			['monthly', 'price_m'],
+			['yearly', 'price_y']
+		]),
+		managed,
+		send: send ?? (() => Promise.reject(new Error('no network')))
+	});
+}
+
+async function signature(body: string, at: number, secret = SECRET): Promise<string> {
+	const text = new TextEncoder();
+	const key = await crypto.subtle.importKey(
+		'raw',
+		text.encode(secret),
+		{ name: 'HMAC', hash: 'SHA-256' },
+		false,
+		['sign']
+	);
+	return toHex(await crypto.subtle.sign('HMAC', key, text.encode(`${at}.${body}`)));
+}
+
+// What the port promises, of every adapter. A new provider is added to this list.
+const adapters: [string, () => { provider: PaymentProvider; idFrom: (page: string) => string }][] =
+	[
+		[
+			'Stripe',
+			() => ({ provider: stripe(fakeStripe().send), idFrom: (page) => page.split('/').at(-1)! })
+		],
+		['practice', () => ({ provider: new PracticePayments(), idFrom: (page) => page.split('#')[1] })]
+	];
+
+describe.each(adapters)('the payment port: %s', (_name, make) => {
+	const order = { accountId: 'brave-otter', plan: 'yearly', returnTo: 'https://app.test/account' };
+
+	it('sells a plan, and says whose the subscription is', async () => {
+		const { provider, idFrom } = make();
+		expect(provider.plans).toContain('yearly');
+		const id = idFrom(await provider.checkout(order));
+		expect(await provider.find(id)).toMatchObject({
+			id,
+			accountId: 'brave-otter',
+			plan: 'yearly',
+			state: 'active',
+			cancels: false
+		});
+		expect((await provider.find(id))!.paidUntil).toBeGreaterThan(Date.now());
+	});
+
+	it('stops renewing but keeps the time paid for, or ends at once, and twice is fine', async () => {
+		const { provider, idFrom } = make();
+		const id = idFrom(await provider.checkout(order));
+		await provider.cancel(id, 'period-end');
+		await provider.cancel(id, 'period-end');
+		expect(await provider.find(id)).toMatchObject({ state: 'active', cancels: true });
+		await provider.cancel(id, 'now');
+		await provider.cancel(id, 'now');
+		expect(await provider.find(id)).toMatchObject({ state: 'ended' });
+	});
+
+	it('knows nothing of an id it never sold, and refuses an unsigned notice', async () => {
+		const { provider } = make();
+		expect(await provider.find('nobody')).toBeUndefined();
+		await provider.cancel('nobody', 'now');
+		expect(await provider.readNotice(new Headers(), '{}', Date.now())).toEqual({ genuine: false });
+	});
+});
+
+describe('Stripe', () => {
+	it('sends the plan and the account id, and nothing else about the person', async () => {
+		const { calls, send } = fakeStripe();
+		const returnTo = 'https://app.test/account';
+		await stripe(send).checkout({ accountId: 'brave-otter', plan: 'monthly', returnTo });
+		expect(Object.fromEntries(calls[0].fields)).toEqual({
+			mode: 'subscription',
+			'line_items[0][price]': 'price_m',
+			'line_items[0][quantity]': '1',
+			'subscription_data[metadata][account]': 'brave-otter',
+			'subscription_data[metadata][plan]': 'monthly',
+			success_url: returnTo,
+			cancel_url: returnTo
+		});
+		expect(calls[0].headers.get('Authorization')).toBe('Bearer sk_test_1');
+		expect(calls[0].headers.get('Stripe-Version')).toBe('2026-12-16.endive');
+	});
+
+	it('sells through Managed Payments only when asked to', async () => {
+		const { calls, send } = fakeStripe();
+		await stripe(send, true).checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		expect(calls[0].fields.get('managed_payments[enabled]')).toBe('true');
+	});
+
+	it.each([
+		['incomplete', 'waiting'],
+		['trialing', 'active'],
+		['past_due', 'late'],
+		['unpaid', 'waiting'],
+		['canceled', 'ended'],
+		['something new', 'waiting']
+	])('reads the status %s as %s', async (status, state) => {
+		const { sold, send } = fakeStripe();
+		const provider = stripe(send);
+		await provider.checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		sold.get('sub_1')!.status = status;
+		expect(await provider.find('sub_1')).toMatchObject({ state, paidUntil: END * 1000 });
+	});
+
+	it('names the plan by its price, so a switch on Stripe’s own page counts', async () => {
+		const { sold, send } = fakeStripe();
+		const provider = stripe(send);
+		await provider.checkout({ accountId: 'a', plan: 'monthly', returnTo: 'x' });
+		sold.get('sub_1')!.items = {
+			data: [{ current_period_end: END, price: { id: 'price_y' } }]
+		};
+		expect((await provider.find('sub_1'))!.plan).toBe('yearly');
+		// A price no longer on sale: the plan it was bought as.
+		sold.get('sub_1')!.items = { data: [{ current_period_end: END, price: { id: 'old' } }] };
+		expect((await provider.find('sub_1'))!.plan).toBe('monthly');
+	});
+
+	it('takes a signed notice about a subscription, and passes over other events', async () => {
+		const now = Date.now();
+		const at = Math.floor(now / 1000);
+		const read = async (body: string, header: string) =>
+			stripe().readNotice(new Headers({ 'Stripe-Signature': header }), body, now);
+		const body = JSON.stringify({
+			type: 'customer.subscription.updated',
+			data: { object: { id: 'sub_1' } }
+		});
+		const good = await signature(body, at);
+		const wrong = await signature(body, at, 'whsec_old');
+		const genuine = { genuine: true, subscriptionId: 'sub_1' };
+		expect(await read(body, `t=${at},v1=${good}`)).toEqual(genuine);
+		// Two signatures while the secret is being replaced, and entries it doesn't know.
+		expect(await read(body, `t=${at},v1=${wrong},v1=${good},v0=x,payload=y`)).toEqual(genuine);
+
+		expect(await read(body, `t=${at},v1=${wrong}`)).toEqual({ genuine: false });
+		expect(await read(body, `t=${at},v0=${good}`)).toEqual({ genuine: false });
+		expect(await read(`${body} `, `t=${at},v1=${good}`)).toEqual({ genuine: false });
+		const old = at - 6 * 60;
+		expect(await read(body, `t=${old},v1=${await signature(body, old)}`)).toEqual({
+			genuine: false
+		});
+
+		const other = JSON.stringify({ type: 'invoice.paid', data: { object: { id: 'in_1' } } });
+		expect(await read(other, `t=${at},v1=${await signature(other, at)}`)).toEqual({
+			genuine: true
+		});
+	});
+
+	it('throws when Stripe refuses, without repeating what the person typed', async () => {
+		const provider = stripe(async () =>
+			Response.json(
+				{ error: { type: 'card_error', code: 'nope', message: 'jo@example.com' } },
+				{ status: 402 }
+			)
+		);
+		await expect(provider.find('sub_1')).rejects.toThrow(
+			'stripe: GET subscriptions 402 card_error nope'
+		);
+	});
+});
+
+describe('which providers run', () => {
+	const live = new URL('https://app.test/');
+	const local = new URL('http://localhost:8787/');
+	const keys = { STRIPE_NOTICE_SECRET: SECRET, STRIPE_PRICES: 'monthly=price_m, yearly=price_y' };
+
+	it('runs none until one is set up, and never the practice one on a real site', () => {
+		expect(paymentProviders({}, live)).toEqual([]);
+		expect(paymentProviders({ STRIPE_KEY: 'sk_live_1' }, live)).toEqual([]);
+		expect(paymentProviders({ PAYMENT_PROVIDER: 'practice-test' }, live)).toEqual([]);
+		expect(paymentProviders({ PAYMENT_PROVIDER: 'practice-test' }, local)).toHaveLength(1);
+	});
+
+	it('keeps serving a provider that is no longer on sale', () => {
+		const env = { ...keys, STRIPE_KEY: 'rk_live_1' };
+		const [provider] = paymentProviders(env, live);
+		expect(provider.plans).toEqual(['monthly', 'yearly']);
+		expect(onSale(env, [provider])).toBeUndefined();
+		expect(onSale({ ...env, PAYMENT_PROVIDER: 'stripe' }, [provider])).toBe(provider);
+	});
+
+	it('tells a sandbox’s keys from real ones', () => {
+		expect(isTestProvider(stripe(undefined, false, 'sk_live_1').id)).toBe(false);
+		expect(isTestProvider(stripe(undefined, false, 'sk_test_1').id)).toBe(true);
+		const env = { ...keys, STRIPE_KEY: 'sk_test_1', PAYMENT_PROVIDER: 'stripe' };
+		expect(onSale(env, paymentProviders(env, live))).toBeUndefined();
+	});
+});

@@ -12,7 +12,7 @@
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import { cheeseThief } from './cheese-game.svelte.ts';
+	import { diceNight } from './night-games.svelte.ts';
 	import CheeseEnd from './CheeseEnd.svelte';
 	import CheeseTurn from './CheeseTurn.svelte';
 	import CheeseResult from './CheeseResult.svelte';
@@ -35,6 +35,7 @@
 
 	let { game }: Props = $props();
 	const rules = $derived(rulesOf(game));
+	const store = $derived(diceNight(game.game));
 	/** Whose turn it is in the night. */
 	const seat = $derived(
 		game.phase === 'night' || game.phase === 'learn' ? nextTurn(game) : undefined
@@ -43,7 +44,7 @@
 
 	function act(by: number | 'host', action: DiceAction) {
 		const next = diceAct(game, by, action, Date.now());
-		if (typeof next !== 'string') cheeseThief.set(next);
+		if (typeof next !== 'string') store.set(next);
 	}
 
 	const doneLabel = $derived(passedDoneLabel(game));
@@ -104,7 +105,7 @@
 			<CheeseEnd {rules} end={table.end} players={game.players} />
 			<div class="actions two">
 				<Button icon="add" href={resolve('/new')}>{t('one-night.newGame')}</Button>
-				<Button variant="accent" onclick={() => cheeseThief.again()} data-testid="play-again"
+				<Button variant="accent" onclick={() => store.again()} data-testid="play-again"
 					>{t('one-night.playAgain')}</Button
 				>
 			</div>

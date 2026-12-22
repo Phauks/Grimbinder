@@ -20,6 +20,7 @@ import { handleTranscribe, type TranscribeRoutesEnv } from './transcribe/routes.
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
+import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
@@ -64,6 +65,7 @@ export interface Env
 		CountsEnv,
 		MirrorEnv,
 		TranscribeRoutesEnv,
+		PaymentRoutesEnv,
 		RecordEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
@@ -175,6 +177,8 @@ export default {
 		if (profile) return profile;
 		const friends = await handleFriends(request, env, url);
 		if (friends) return friends;
+		const payments = await handlePayments(request, env, url);
+		if (payments) return payments;
 		const account = await handleAccount(request, env, url);
 		if (account) return account;
 		if (url.pathname.startsWith('/api/')) {
