@@ -24,8 +24,8 @@ describe('voice cost limits', () => {
 		expect(budgetLevel(5000, limits)).toBe('stop');
 	});
 
-	it('lets calls go on when the month so far is unknown', () => {
-		expect(budgetLevel(undefined, DEFAULT_VOICE_LIMITS)).toBe('ok');
+	it('keeps video off when the month so far is unknown', () => {
+		expect(budgetLevel(undefined, DEFAULT_VOICE_LIMITS)).toBe('unknown');
 	});
 
 	it('takes watchers into a room call up to its limit', () => {
