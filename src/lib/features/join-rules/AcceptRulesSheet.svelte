@@ -9,7 +9,7 @@
 	 * The rules to accept before joining (Trevor picked A, 2026-12-19: a Rules sheet at the
 	 * moment of joining): a sheet on a phone, a centred panel on a laptop, the same for asking to
 	 * join a group, joining a public game and joining a listed room by its code. Cancel keeps the
-	 * person out; Accept runs `onAccept` with the rules' time, which the server checks.
+	 * person out; Accept runs `onAccept` with the rules, whose time the server checks.
 	 */
 	interface Props {
 		open?: boolean;
@@ -19,7 +19,7 @@
 		/** Asking to join a group, which its owner answers, or joining a game. */
 		ask?: boolean;
 		busy?: boolean;
-		onAccept: (at: number) => void;
+		onAccept: (rules: JoinRules) => void;
 	}
 
 	let {
@@ -37,7 +37,7 @@
 		{#if rules}<JoinRulesView {rules} />{/if}
 		<ModalActions
 			onCancel={() => (open = false)}
-			onConfirm={() => rules && onAccept(rules.at)}
+			onConfirm={() => rules && onAccept(rules)}
 			disabled={!rules || busy}
 			confirmLabel={t(ask ? 'join-rules.acceptAsk' : 'join-rules.accept')}
 			confirmIcon="check"

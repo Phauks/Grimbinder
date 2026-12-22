@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { addPlayers, chooseGame } from './new-game.ts';
+import { expectSeatsApart } from './seats-apart.ts';
 
 /**
  * Secret Hitler on one device passed round the table (Trevor, 2026-12-18: tracks "on the
@@ -50,9 +51,7 @@ test('New game picks Secret Hitler, then a government is elected and enacts a ca
 	await create.tap();
 
 	// The board: every seat round the ring, and both tracks empty.
-	await expect(
-		page.getByTestId('election-board').locator('[data-testid^="election-seat-"]')
-	).toHaveCount(5);
+	await expectSeatsApart(page, 'election-seat', 5);
 	await expect(page.getByTestId('election-track-fascist')).toContainText('Policy peek');
 	await openGame(page);
 	await expect(page.getByTestId('election-counts')).toContainText('Liberal 0/5');

@@ -53,6 +53,11 @@ export class SpeakingMeter {
 		this.#timer ??= setInterval(() => this.#tick(), TICK_MS);
 	}
 
+	/** Whether it can hear now: browsers hold measuring back until the person taps the page. */
+	get hearing(): boolean {
+		return this.#context?.state === 'running';
+	}
+
 	stop(): void {
 		for (const id of [...this.#measured.keys()]) this.#forget(id);
 		this.#idle();
