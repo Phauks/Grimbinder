@@ -1,5 +1,7 @@
 <script lang="ts">
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
 		guessScriptKind,
@@ -30,6 +32,7 @@
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import { modeFileKind, type BuildKind } from '#lib/core/modes/index.ts';
 	import { addSharedModeFile } from '#lib/features/modes/add-shared.ts';
+	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -47,6 +50,7 @@
 		ScriptFetchError,
 		type FetchedScript
 	} from './fetch-script.ts';
+	import type { Imported } from './imported.ts';
 	import { relaxJson } from './relaxed-json.ts';
 	import type { ScriptSource } from './saved-scripts.ts';
 	import TakePhotoButton from './TakePhotoButton.svelte';
@@ -56,17 +60,18 @@
 	import { resolveLink } from './script-links.ts';
 
 	/**
-	 * Add script: one dialog with a link, pasted JSON and Upload File together (Trevor,
-	 * 2026-10-18: one dialog, not a menu of three), and a script file or link dropped anywhere
-	 * on the page. Each goes through the Script check, then is
-	 * saved to the user's scripts (the Library), or handed to `onloaded`. Mounted by a page's header; `loadFetched`
-	 * loads a script that arrived another way (a share link) through the same steps.
+	 * Import (Trevor, 2026-12-22, one box for everything): one box takes a link or pasted JSON,
+	 * with Upload File and the photo buttons under it, and a file or link can be dropped anywhere
+	 * on the page. What it holds is read from the file: a script goes through the Script check,
+	 * then is saved to the user's scripts (the Library) or handed to `onloaded`; a game, game
+	 * mode, special rule or other Library item goes to its own store and to `onadded`. Every
+	 * problem in a game, mode or rule file is listed, so it can be fixed in the box in one go.
 	 */
 	interface Props {
 		/** Called once a script is saved. */
 		onsaved?: (script: LoadedScript) => void;
-		/** Called with the Library key of characters or a collection added instead of a script. */
-		onadded?: (key: string) => void;
+		/** Called with anything added that is not a script. */
+		onadded?: (added: Imported) => void;
 		/**
 		 * Given, the checked script is handed over here instead of being saved: the page uses
 		 * it itself (the Script builder starts from it, Trevor 2026-10-18).
@@ -74,7 +79,7 @@
 		onloaded?: (script: LoadedScript, source: ScriptSource) => void;
 		busy?: boolean;
 		/**
-		 * False where only share links are loaded (Search, once the Library has Add script):
+		 * False where only share links are loaded (Search, since the Library has Import):
 		 * no button and no drop target, since adding scripts belongs to the Library.
 		 */
 		button?: boolean;
@@ -83,6 +88,11 @@
 		 * at all where a page's ⋯ menu calls `open` (Script builder). Drops still add either way.
 		 */
 		face?: 'words' | 'icon' | 'none';
+		/**
+		 * Opened from Modes and rules: how to write a file and the Game designer are in the
+		 * heading, in place of the photo buttons, which only read scripts.
+		 */
+		guide?: boolean;
 	}
 
 	let {
@@ -91,14 +101,16 @@
 		onloaded,
 		busy = $bindable(false),
 		button = true,
-		face = 'words'
+		face = 'words',
+		guide = false
 	}: Props = $props();
 
 	let addOpen = $state(false);
 	let checkOpen = $state(false);
-	let pasteText = $state('');
-	let linkText = $state('');
-	let error = $state('');
+	let guideOpen = $state(false);
+	let text = $state('');
+	/** Why the last try failed, every problem on its own line. */
+	let errors = $state.raw<readonly string[]>([]);
 	let errorLink = $state<string | undefined>(undefined);
 	let checking = $state.raw<{ result: ScriptLoadResult; source: ScriptSource } | undefined>();
 	let fileInput: HTMLInputElement | undefined = $state();
@@ -108,8 +120,14 @@
 		typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 
 	function clearError() {
-		error = '';
+		errors = [];
 		errorLink = undefined;
+	}
+
+	/** Shows why nothing was added: in the box when it is open, else in a toast. */
+	function fail(problems: readonly string[]) {
+		errors = problems;
+		if (!addOpen) toast(t('scripts.add.failed'), problems[0] ?? '');
 	}
 
 	async function save(script: LoadedScript, source: ScriptSource) {
@@ -154,7 +172,7 @@
 		if (!onloaded) {
 			const json = parsed(fetched.text);
 			const modeKind = modeFileKind(json);
-			if (modeKind) return addMode(json, modeKind);
+			if (modeKind) return addMode(json, modeKind, fetched);
 			if (isArtPackFile(json)) return addArt(json);
 			if (isAchievementsFile(json)) return addAchievements(json);
 			if (isLaurelFile(json)) return addLaurel(json);
@@ -172,40 +190,40 @@
 	}
 
 	/**
-	 * A game, game mode or special rule file goes into its own store, as New game's Add mode does,
-	 * and opens in the Library (Trevor, 2026-11-01). Problems are listed like a link's.
+	 * A game, game mode or special rule file goes into its own store (Trevor, 2026-11-01). One
+	 * with problems stays in the box with all of them listed, however it arrived.
 	 */
-	async function addMode(json: unknown, kind: BuildKind) {
+	async function addMode(json: unknown, kind: BuildKind, fetched: FetchedScript) {
 		const result = addSharedModeFile(json, kind, await loadOfficialData());
 		if (!result.ok) {
-			error = t('library.addMode.failed', {
-				count: result.issues.length,
-				problem: result.issues[0] ?? ''
-			});
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			text = fetched.text;
+			addOpen = true;
+			errors = result.issues;
 			return;
 		}
 		addOpen = false;
-		onadded?.(
-			'game' in result
-				? gameKey(result.game.id)
-				: 'rule' in result
-					? ruleKey(result.rule.id)
-					: modeKey(result.mode.id)
-		);
+		if ('game' in result) {
+			const { id } = result.game;
+			onadded?.({ kind: 'game', id, key: gameKey(id) });
+		} else if ('rule' in result) {
+			const { id } = result.rule;
+			onadded?.({ kind: 'rule', id, key: ruleKey(id) });
+		} else {
+			const { id } = result.mode;
+			onadded?.({ kind: 'mode', id, key: modeKey(id) });
+		}
 	}
 
 	/** A character art pack goes into this device's packs and opens in the Library (2026-12-17). */
 	async function addArt(json: unknown) {
 		const read = readArtPack(json);
 		if (!read.ok) {
-			error = t(`art.problem.${read.problem}`, { where: read.where ?? '' });
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			fail([t(`art.problem.${read.problem}`, { where: read.where ?? '' })]);
 			return;
 		}
 		await characterArt.add(read.pack);
 		addOpen = false;
-		onadded?.(artKey(read.pack.id));
+		onadded?.({ kind: 'item', key: artKey(read.pack.id) });
 	}
 
 	/**
@@ -215,39 +233,36 @@
 	function addCards(json: unknown) {
 		const read = readInfoTokenSet(json);
 		if (!read.ok) {
-			error = t(`info-tokens.problem.${read.problem}`, { where: read.where ?? '' });
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			fail([t(`info-tokens.problem.${read.problem}`, { where: read.where ?? '' })]);
 			return;
 		}
 		infoTokenSets.add(read.set);
 		addOpen = false;
-		onadded?.(cardSetKey(read.set.id));
+		onadded?.({ kind: 'item', key: cardSetKey(read.set.id) });
 	}
 
 	/** An achievements set goes into this device's sets and opens in the Library (2026-12-18). */
 	function addAchievements(json: unknown) {
 		const read = readAchievementSet(json);
 		if (!read.ok) {
-			error = t(`achievements.problem.${read.problem}`, { where: read.where ?? '' });
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			fail([t(`achievements.problem.${read.problem}`, { where: read.where ?? '' })]);
 			return;
 		}
 		achievementSets.add(read.set);
 		addOpen = false;
-		onadded?.(achievementsKey(read.set.id));
+		onadded?.({ kind: 'item', key: achievementsKey(read.set.id) });
 	}
 
 	/** A laurel goes into this device's laurels and opens in the Library (2026-12-18). */
 	function addLaurel(json: unknown) {
 		const read = readLaurelFile(json);
 		if (!read.ok) {
-			error = t(`laurels.problem.${read.problem}`);
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			fail([t(`laurels.problem.${read.problem}`)]);
 			return;
 		}
 		libraryLaurels.add(read.laurel);
 		addOpen = false;
-		onadded?.(laurelKey(read.laurel.id));
+		onadded?.({ kind: 'item', key: laurelKey(read.laurel.id) });
 	}
 
 	/** Adds what the kind confirmation settled on. */
@@ -264,7 +279,7 @@
 			(source.kind === 'file' ? source.fileName.replace(/\.json$/i, '') : '') ||
 			t('library.kindName.collection');
 		const key = kind === 'character' ? addAsCharacters(script)[0] : addAsCollection(script, name);
-		if (key) onadded?.(key);
+		if (key) onadded?.({ kind: 'item', key });
 	}
 
 	/** Parses fetched text, then saves it or asks the Storyteller to check it first. */
@@ -296,7 +311,8 @@
 		}
 	}
 
-	async function run(task: () => Promise<FetchedScript>) {
+	/** `typed`: text to keep in the box, opened, when it fails. */
+	async function run(task: () => Promise<FetchedScript>, typed?: string) {
 		clearError();
 		busy = true;
 		try {
@@ -305,31 +321,34 @@
 			// A refused link or a missing script is expected; anything else is a bug worth logging.
 			if (!(e instanceof ScriptFetchError)) reportError(e, { area: 'scripts', notify: false });
 			importLog.add(`Failed: ${failureText(e)}`, 'failed');
-			error = errorMessage(e);
 			errorLink = e instanceof ScriptFetchError ? e.openUrl : undefined;
 			// Outside a dialog the reason shows in a toast, so nothing on the page moves.
-			if (!addOpen) toast(t('scripts.add.failed'), error);
+			if (typed !== undefined) {
+				text = typed;
+				addOpen = true;
+			}
+			fail([errorMessage(e)]);
 		} finally {
 			busy = false;
 		}
 	}
 
-	function isLink(text: string): boolean {
-		return /^https?:\/\//i.test(text.trim()) || parseBotcScriptsRef(text) !== undefined;
+	function isLink(typed: string): boolean {
+		return /^https?:\/\//i.test(typed.trim()) || parseBotcScriptsRef(typed) !== undefined;
 	}
 
-	function fromText(text: string): Promise<FetchedScript> {
-		return isLink(text)
-			? fetchLinkTarget(resolveLink(text), text)
-			: Promise.resolve({ text, source: { kind: 'paste' } });
+	function fromText(typed: string): Promise<FetchedScript> {
+		return isLink(typed)
+			? fetchLinkTarget(resolveLink(typed), typed)
+			: Promise.resolve({ text: typed, source: { kind: 'paste' } });
 	}
 
 	async function pasteFromClipboard() {
 		clearError();
 		try {
-			pasteText = await navigator.clipboard.readText();
+			text = await navigator.clipboard.readText();
 		} catch {
-			error = t('scripts.paste.clipboardFailed');
+			errors = [t('scripts.paste.clipboardFailed')];
 		}
 	}
 
@@ -345,23 +364,27 @@
 		}
 	}
 
-	function openAdd() {
+	/** Opens the box, holding `held` when given (the file a share link carried). */
+	export function open(held = ''): void {
 		clearError();
+		text = held;
 		addOpen = true;
 	}
 
-	/** Opens Add script from a button or menu item the caller draws (the script sheet's +). */
-	export function open(): void {
-		openAdd();
+	/**
+	 * Imports a link or JSON given on the page itself (New game's Custom), without opening the
+	 * box; when it can't be added, the box opens holding it with the reason.
+	 */
+	export async function importText(typed: string): Promise<void> {
+		await run(() => fromText(typed), typed);
 	}
 
-	const hasLink = $derived(linkText.trim() !== '');
-	const hasPaste = $derived(pasteText.trim() !== '');
-
-	/** Confirm adds whichever of the link and the pasted JSON is filled in. */
-	function confirmAdd() {
-		if (hasLink) void run(() => fetchLinkTarget(resolveLink(linkText), linkText));
-		else if (hasPaste) void run(() => fromText(pasteText));
+	/** Chooses a file, or takes a photo, from buttons the page draws itself. */
+	export function upload(): void {
+		fileInput?.click();
+	}
+	export function takePhoto(): void {
+		photo?.take();
 	}
 
 	/** Loads script text that arrived another way (a share link), through the same checks. */
@@ -410,8 +433,8 @@
 			void run(() => readScriptFile(file));
 			return;
 		}
-		const text = data.getData('text/uri-list').split('\n')[0] || data.getData('text/plain');
-		if (text.trim()) void run(() => fromText(text));
+		const dropped = data.getData('text/uri-list').split('\n')[0] || data.getData('text/plain');
+		if (dropped.trim()) void run(() => fromText(dropped));
 	}
 </script>
 
@@ -424,16 +447,16 @@
 />
 
 {#if button && face === 'words'}
-	<Button icon="add" aria-haspopup="dialog" disabled={busy} onclick={openAdd}
-		>{t('scripts.picker.add')}</Button
+	<Button icon="add" aria-haspopup="dialog" disabled={busy} onclick={() => open()}
+		>{t('scripts.import.title')}</Button
 	>
 {:else if button && face === 'icon'}
 	<IconButton
 		icon="add"
-		label={t('scripts.picker.add')}
+		label={t('scripts.import.title')}
 		aria-haspopup="dialog"
 		disabled={busy}
-		onclick={openAdd}
+		onclick={() => open()}
 	/>
 {/if}
 
@@ -448,77 +471,74 @@
 	onchange={onFile}
 />
 
-{#snippet errorLine()}
-	<p class="error" role="status">{error}</p>
-{/snippet}
-
-<!-- Every way in at once; whichever is filled in is used. Each keeps its place, and the
-     link and the JSON box take turns: filling one disables the other (no reflow). -->
-<Dialog bind:open={addOpen} title={t('scripts.picker.add')}>
-	<div class="field">
-		<!-- Open link is always there, enabled once a site refuses to share its file. -->
-		<TextField
-			label={t('scripts.link.label')}
-			bind:value={linkText}
-			type="url"
-			inputmode="url"
-			placeholder="https://"
-			disabled={hasPaste}
-			oncommit={() => {
-				confirmAdd();
-				return true;
-			}}
-		>
-			{#snippet end()}
-				<IconButton
-					icon="openInNewTab"
-					label={t('scripts.link.open')}
-					disabled={!errorLink}
-					onclick={() => errorLink && window.open(errorLink, '_blank', 'noopener,noreferrer')}
-				/>
-			{/snippet}
-		</TextField>
-	</div>
+<Dialog bind:open={addOpen} title={t('scripts.import.title')}>
+	{#snippet headActions()}
+		{#if guide}
+			<IconButton icon="about" label={t('modes.guide.open')} onclick={() => (guideOpen = true)} />
+			<!-- Or build one without writing JSON (Trevor, 2026-10-31). -->
+			<IconButton
+				icon="buildMode"
+				label={t('modes.builder.create')}
+				onclick={() => {
+					addOpen = false;
+					void goto(resolve('/build-mode'));
+				}}
+			/>
+		{/if}
+	{/snippet}
 	<div class="field">
 		<TextField
-			label={t('scripts.paste.label')}
-			bind:value={pasteText}
+			label={t('scripts.import.label')}
+			bind:value={text}
 			multiline
 			rows={6}
 			spellcheck={false}
 			autocomplete="off"
-			disabled={hasLink}
+			testid="import-text"
+			oninput={clearError}
 		/>
 		<div class="row">
-			<Button variant="quiet" onclick={pasteFromClipboard} disabled={!canReadClipboard || hasLink}
+			<Button icon="pasteJson" onclick={pasteFromClipboard} disabled={!canReadClipboard}
 				>{t('scripts.paste.fromClipboard')}</Button
 			>
+			<!-- Always there, enabled once a site refuses to share its file. -->
+			<Button
+				icon="openInNewTab"
+				disabled={!errorLink}
+				onclick={() => errorLink && window.open(errorLink, '_blank', 'noopener,noreferrer')}
+				>{t('scripts.link.open')}</Button
+			>
+			<!-- Choosing a file adds it straight away; a photo opens what it read. Upload File, Take
+			     a Photo and Choose a Photo apart (Trevor, 2026-11-06, picked A). -->
+			<Button icon="uploadFile" disabled={busy} onclick={upload}>{t('scripts.picker.file')}</Button>
+			{#if !guide}
+				<Button icon="photo" disabled={busy} onclick={takePhoto}>{t('scripts.picker.photo')}</Button
+				>
+				<Button icon="choosePhoto" disabled={busy} onclick={() => photo?.choose()}
+					>{t('scripts.picker.choosePhoto')}</Button
+				>
+			{/if}
 		</div>
 	</div>
-	<div class="field">
-		<!-- Choosing a file adds it straight away, as it always has; a photo opens what it read. -->
-		<!-- Upload File, Take a Photo and Choose a Photo apart (Trevor, 2026-11-06, picked A). -->
-		<div class="row">
-			<Button icon="uploadFile" disabled={busy} onclick={() => fileInput?.click()}
-				>{t('scripts.picker.file')}</Button
-			>
-			<Button icon="photo" disabled={busy} onclick={() => photo?.take()}
-				>{t('scripts.picker.photo')}</Button
-			>
-			<Button icon="choosePhoto" disabled={busy} onclick={() => photo?.choose()}
-				>{t('scripts.picker.choosePhoto')}</Button
-			>
-		</div>
+	<div class="errors" role="status">
+		{#if errors.length === 1}
+			{errors[0]}
+		{:else if errors.length > 1}
+			<ul>
+				{#each errors as problem (problem)}<li>{problem}</li>{/each}
+			</ul>
+		{/if}
 	</div>
-	{@render errorLine()}
 	{#snippet actions()}
 		<ModalActions
 			onCancel={() => (addOpen = false)}
-			onConfirm={confirmAdd}
-			disabled={busy || (!hasLink && !hasPaste)}
+			onConfirm={() => void run(() => fromText(text))}
+			disabled={busy || text.trim() === ''}
 		/>
 	{/snippet}
 </Dialog>
+
+{#if guide}<ModeFormatGuide bind:open={guideOpen} />{/if}
 
 <!-- The guessed kind, with why (Trevor, 2026-10-22: "show guess with a dropdown, show reason
      for choice"). -->
@@ -613,11 +633,16 @@
 		gap: var(--space-2);
 		margin-top: var(--space-1);
 	}
-	/* Room for three lines is always reserved, so an error never moves the buttons. */
-	.error {
-		min-height: 3lh;
-		margin: 0;
+	/* Room for the problems is always reserved, so they never move the buttons. */
+	.errors {
+		height: 5lh;
+		margin-top: var(--space-2);
+		overflow-y: auto;
 		color: var(--evil-text);
 		overflow-wrap: anywhere;
+	}
+	.errors ul {
+		margin: 0;
+		padding-inline-start: var(--space-4);
 	}
 </style>
