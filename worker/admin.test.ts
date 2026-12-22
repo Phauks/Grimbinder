@@ -6,6 +6,10 @@ import { isAdmin } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
 
+/** Signed in once for every test here: an address gets only so many codes an hour. */
+let admin: ReturnType<typeof signedIn> | undefined;
+const theAdmin = () => (admin ??= signedIn(ADMIN_EMAIL));
+
 describe('admin routes', () => {
 	it('answer 404 to everyone who is not an admin, changing nothing', async () => {
 		const target = await signedIn('kept@example.com', 'Kept');
@@ -28,7 +32,7 @@ describe('admin routes', () => {
 	});
 
 	it('list accounts, sign one out, free its username and delete it', async () => {
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		const target = await signedIn('target@example.com', 'Target');
 		const list = async () =>
 			((await (await admin.post(ACCOUNTS)).json()) as AdminAccountList).accounts;
@@ -50,7 +54,7 @@ describe('admin routes', () => {
 	});
 
 	it('clear a reported profile, which its devices then hear of', async () => {
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		const target = await signedIn('reported@example.com', 'Reported');
 		const profile = (item: object, baseRev: number) =>
 			target.put('/api/account/docs/profile/player', { baseRev, body: { store: 'player', item } });
@@ -83,7 +87,7 @@ describe('admin routes', () => {
 	});
 
 	it('refuse a request another site makes with the cookie of an admin', async () => {
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		const elsewhere = { Origin: 'https://example.net' };
 		expect((await admin.post(ACCOUNTS, {}, elsewhere)).status).toBe(403);
 		const { code } = await openRoom();
@@ -132,7 +136,7 @@ describe('reports', () => {
 
 		expect(await list(sender)).toMatchObject([{ details: 'private details', mine: true }]);
 		expect((await sender.get(`/api/reports/${id}/script`)).status).toBe(200);
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		expect((await list(admin)).map((r) => r.title)).toEqual(['Signed out', 'Mine']);
 		expect((await admin.get(`/api/reports/${id}/game`)).status).toBe(200);
 	});
@@ -151,7 +155,7 @@ describe('reports', () => {
 
 		const fromCat = await send(cat, 'Not in the chat', { kind: 'removal', message });
 		const id = await send(ben, 'Vile', { kind: 'bug', message });
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		const byId = async (who: Device, report: number) =>
 			(await list(who)).find((each) => each.id === report);
 		expect((await byId(admin, fromCat))?.message).toBeUndefined();
@@ -175,7 +179,7 @@ describe('reports', () => {
 		const patch = { method: 'PATCH', body: { status: 'done' } };
 		expect((await sender.fetch(`/api/reports/${id}`, patch)).status).toBe(404);
 		expect((await sender.delete(`/api/reports/${id}`)).status).toBe(404);
-		const admin = await signedIn(ADMIN_EMAIL);
+		const admin = await theAdmin();
 		expect((await admin.fetch(`/api/reports/${id}`, patch)).status).toBe(204);
 		expect((await list(sender))[0].status).toBe('done');
 		expect((await admin.delete(`/api/reports/${id}`)).status).toBe(204);
