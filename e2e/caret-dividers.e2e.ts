@@ -132,6 +132,8 @@ test('the player’s tabs share one stack: same inset, a line between sections',
 	await page.goto('/play');
 	await page.getByRole('button', { name: 'Trouble Brewing' }).tap({ timeout: 15_000 });
 	await expect(page.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
+	// The tabs download beside the page, so its title can show before them.
+	await expect(page.getByRole('tab').first()).toBeVisible();
 	const insets: number[] = [];
 	const seen: string[] = [];
 	for (const tab of ['Script', 'Night', 'Notes']) {
