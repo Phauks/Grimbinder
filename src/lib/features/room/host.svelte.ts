@@ -767,10 +767,9 @@ export class RoomHost {
 		this.countOff = this.travellerPick = this.party = undefined;
 		this.vote = this.scriptVote = this.nominationVote = undefined;
 		this.grimViewers = [];
-		this.revealed = undefined;
+		this.revealed = this.transfer = undefined;
 		this.rolesShown.stop();
 		this.rolesSeen = [];
-		this.transfer = undefined;
 		this.sendingGame = false;
 		this.inbox.clear();
 		this.listing.clear();
