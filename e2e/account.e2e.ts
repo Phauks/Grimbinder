@@ -416,10 +416,16 @@ test(
 			body: 'Not suitable.',
 			contact: 'me@example.com'
 		});
+		const holeTitle = `Hole ${Date.now()}`;
+		await call('/api/reports', 'POST', {
+			kind: 'security',
+			title: holeTitle,
+			body: 'How to get in.'
+		});
 		await call('/api/friends/groups/create', 'POST', { name: 'Tuesday table' });
 
 		const data = await call('/api/account/export');
-		expect(data.reports).toHaveLength(2);
+		expect(data.reports).toHaveLength(3);
 		expect(data.reports).toContainEqual(
 			expect.objectContaining({
 				title,
@@ -436,8 +442,8 @@ test(
 		});
 		expect(JSON.stringify(data)).not.toMatch(/secret|p256dh/i);
 
-		// Someone else signed in sees the bug until the account goes, and never the report about an
-		// item, which only the admins and its sender read.
+		// Someone else signed in sees the bug until the account goes, and never the reports about an
+		// item and a security problem, which only the admins and their sender read.
 		const other = await browser.newContext({ ...testInfo.project.use });
 		const reader = await other.newPage();
 		await signInWithCode(reader, uniqueEmail('reader'));
@@ -449,6 +455,7 @@ test(
 		const seen = await titles();
 		expect(seen).toContain(title);
 		expect(seen).not.toContain(itemTitle);
+		expect(seen).not.toContain(holeTitle);
 		expect(await call('/api/account', 'DELETE', {})).toEqual({ ok: true });
 		expect(await titles()).not.toContain(title);
 		await other.close();

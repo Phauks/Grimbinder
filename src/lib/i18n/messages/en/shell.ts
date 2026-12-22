@@ -63,6 +63,7 @@ export const shell = {
 	'shell.changelog': 'Changelog',
 	'shell.privacy': 'Privacy',
 	'shell.terms': 'Terms',
+	'shell.security': 'Security and rules',
 	'shell.navFeatures': 'Features',
 	'shell.about': 'About',
 	'shell.credits': 'Credits',

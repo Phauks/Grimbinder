@@ -158,6 +158,18 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 
+test('the menu links Security and rules, whose button opens a private security report', async ({
+	page
+}) => {
+	await page.goto('/');
+	await (await theMenu(page)).getByRole('link', { name: 'Security and rules' }).tap();
+	await expect(page).toHaveURL(/\/security$/);
+	await expect(page.getByRole('heading', { name: 'Security and rules', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: 'Report a security problem' }).tap();
+	const form = page.getByRole('dialog', { name: 'Report' });
+	await expect(form.getByRole('combobox', { name: 'Kind' })).toHaveText(/Security problem/);
+});
+
 // Trevor (2026-12-17): no Blood on the Clocktower branding, so no affiliation notice.
 test('Credits and the privacy policy carry no affiliation notice', async ({ page }) => {
 	for (const route of ['/privacy', '/credits']) {
