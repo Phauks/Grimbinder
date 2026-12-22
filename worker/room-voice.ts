@@ -89,6 +89,8 @@ interface SfuState {
 	pending: Record<string, Pull[]>;
 	/** Devices whose tracks changed while they had an offer unanswered: looked at again after. */
 	dirty: Record<string, true>;
+	/** Publisher-side mids awaiting forced closure after a speaker's session was retired. */
+	retiring?: Record<string, string[]>;
 	/** The one face each device shows big, by speaker id. */
 	spotlight?: Record<string, string>;
 	/** Faces each device can't see now, by speaker id (`voice-unseen`). */
@@ -337,10 +339,42 @@ function tellLevel(ctx: DurableObjectState, state: SfuState, level: BudgetLevel)
 
 const LEVEL_KEY = 'voice-level';
 
+/**
+ * Stops publications on sessions removed from discovery. Keep failed mids durably so an alarm
+ * can retry even when the participant never reconnects; already-closed mids are idempotent.
+ */
+async function cleanupRetiring(
+	ctx: DurableObjectState,
+	sfu: Sfu,
+	state: SfuState
+): Promise<boolean> {
+	let failed = false;
+	for (const [sessionId, mids] of Object.entries(state.retiring ?? {})) {
+		if (!mids.length) {
+			delete state.retiring?.[sessionId];
+			continue;
+		}
+		try {
+			const result = await sfu.close(sessionId, mids);
+			const unresolved = result.failed;
+			if (unresolved.length) {
+				state.retiring![sessionId] = unresolved;
+				failed = true;
+			} else delete state.retiring?.[sessionId];
+		} catch (error) {
+			console.error('SFU retired publication cleanup failed', sessionId, String(error));
+			failed = true;
+		}
+	}
+	await ctx.storage.put(SFU_KEY, state);
+	return failed;
+}
+
 async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void> {
 	const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 	const state = await loadSfu(host.ctx);
 	const mod = await loadModeration(host.ctx);
+	let cleanupFailed = await cleanupRetiring(host.ctx, sfu, state);
 	if (voice) {
 		const roster = rosterOf(room);
 		const { level } = await voiceBudget(host.env);
@@ -366,8 +400,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 				}
 			})
 		);
-		await notePullCleanupRetry(host.ctx, closeResults.some(Boolean));
+		cleanupFailed ||= closeResults.some(Boolean);
 	}
+	await notePullCleanupRetry(host.ctx, cleanupFailed);
 	await host.ctx.storage.put(SFU_KEY, state);
 	host.ctx.waitUntil(streamsFor(host, sfu, room));
 	retryEmpty(host, sfu, room, nextEmptyRetry(state.pubs));
@@ -433,10 +468,19 @@ export async function retryVoiceCleanup(
 		if (pullRetry !== undefined) await notePullCleanupRetry(host.ctx, true);
 		return;
 	}
-	if (!off) {
+	if (off) {
+		const state = await loadSfu(host.ctx);
+		const failed = await cleanupRetiring(host.ctx, sfu, state);
+		await notePullCleanupRetry(host.ctx, failed);
+	} else {
 		await serial(host.ctx, async () => {
 			const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 			if (voice && hasMedia(voice)) await syncAll(host, sfu, room);
+			else {
+				const state = await loadSfu(host.ctx);
+				const failed = await cleanupRetiring(host.ctx, sfu, state);
+				await notePullCleanupRetry(host.ctx, failed);
+			}
 		});
 	}
 	await streamsFor(host, sfu, room, off);
@@ -474,7 +518,10 @@ async function drop(
 	speaker: string
 ): Promise<void> {
 	const state = await loadSfu(host.ctx);
-	if (!state.pubs[speaker]) return;
+	const publication = state.pubs[speaker];
+	if (!publication) return;
+	const mids = publication.tracks.flatMap((track) => (track.mid ? [track.mid] : []));
+	if (mids.length) state.retiring = { ...state.retiring, [publication.sessionId]: mids };
 	delete state.pubs[speaker];
 	delete state.pulls[speaker];
 	delete state.pending[speaker];
@@ -688,7 +735,7 @@ async function voiceStep(
 				const state = await loadSfu(ctx);
 				state.pubs[speaker] = {
 					sessionId,
-					tracks: tracks.map(({ name, kind }) => ({ name, kind }))
+					tracks: tracks.map(({ mid, name, kind }) => ({ mid, name, kind }))
 				};
 				state.pulls[speaker] = [];
 				if (message.mirrored) state.mirrored = { ...state.mirrored, [speaker]: true };
