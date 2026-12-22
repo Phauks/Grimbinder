@@ -45,6 +45,8 @@ const ORIGIN_KEY = 'origin';
 const ROOM_IDLE_KEY = 'room-idle-at';
 const CLEANUP_RETRY_KEY = 'voice-transcribe-retry-at';
 const CLEANUP_ATTEMPTS_KEY = 'voice-transcribe-retry-attempts';
+const PULL_CLEANUP_RETRY_KEY = 'voice-pull-retry-at';
+const PULL_CLEANUP_ATTEMPTS_KEY = 'voice-pull-retry-attempts';
 
 /** Keeps the room-expiry alarm and SFU cleanup retry on one Durable Object alarm. */
 export async function scheduleRoomAlarm(
@@ -63,7 +65,8 @@ export async function scheduleRoomAlarm(
 		}
 	}
 	const retry = await ctx.storage.get<number>(CLEANUP_RETRY_KEY);
-	const deadlines = [idleAt, retry].filter((at): at is number => typeof at === 'number');
+	const pullRetry = await ctx.storage.get<number>(PULL_CLEANUP_RETRY_KEY);
+	const deadlines = [idleAt, retry, pullRetry].filter((at): at is number => typeof at === 'number');
 	if (deadlines.length) await ctx.storage.setAlarm(Math.min(...deadlines));
 	else await ctx.storage.deleteAlarm();
 }
@@ -81,6 +84,23 @@ export async function noteCleanupRetry(ctx: DurableObjectState, failed: boolean)
 	await ctx.storage.put(CLEANUP_ATTEMPTS_KEY, attempts);
 	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
 	await scheduleRoomAlarm(ctx, Date.now() + delay);
+}
+
+/** Retries failed SFU subscription closes independently of transcription adapter cleanup. */
+export async function notePullCleanupRetry(ctx: DurableObjectState, failed: boolean): Promise<void> {
+	if (!failed) {
+		await ctx.storage.delete(PULL_CLEANUP_ATTEMPTS_KEY);
+		await ctx.storage.delete(PULL_CLEANUP_RETRY_KEY);
+		await scheduleRoomAlarm(ctx);
+		return;
+	}
+	const scheduled = await ctx.storage.get<number>(PULL_CLEANUP_RETRY_KEY);
+	if (scheduled !== undefined && scheduled > Date.now()) return;
+	const attempts = ((await ctx.storage.get<number>(PULL_CLEANUP_ATTEMPTS_KEY)) ?? 0) + 1;
+	await ctx.storage.put(PULL_CLEANUP_ATTEMPTS_KEY, attempts);
+	const delay = Math.min(30_000 * 2 ** Math.min(attempts - 1, 5), 15 * 60_000);
+	await ctx.storage.put(PULL_CLEANUP_RETRY_KEY, Date.now() + delay);
+	await scheduleRoomAlarm(ctx);
 }
 
 export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<void> {
