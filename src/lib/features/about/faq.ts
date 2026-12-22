@@ -1,0 +1,61 @@
+import { t } from '#lib/i18n/locale.svelte.ts';
+
+/**
+ * The FAQ's questions and answers (Trevor, 2026-12-22), their words in i18n/messages/en/faq.ts.
+ * A button is named by its own label, so a renamed button is renamed here too. Privacy, safety,
+ * ages and price stay on the pages that own them (Privacy, Terms, Support); the page links there.
+ */
+export interface Question {
+	question: string;
+	answer: string;
+}
+
+export interface QuestionGroup {
+	title: string;
+	questions: readonly Question[];
+}
+
+export function faqGroups(): readonly QuestionGroup[] {
+	const newGame = t('shell.navNewGame');
+	return [
+		{
+			title: t('faq.start'),
+			questions: [
+				{ question: t('faq.account'), answer: t('faq.account.answer') },
+				{
+					question: t('faq.phones'),
+					answer: t('faq.phones.answer', { game: t('two-rooms.name') })
+				},
+				{
+					question: t('faq.host'),
+					answer: t('faq.host.answer', { newGame, mark: t('modes.game.noStoryteller') })
+				},
+				{ question: t('faq.online'), answer: t('faq.online.answer', { newGame }) }
+			]
+		},
+		{
+			title: t('faq.during'),
+			questions: [
+				{ question: t('faq.closed'), answer: t('faq.closed.answer') },
+				{
+					question: t('faq.takeOver'),
+					answer: t('faq.takeOver.answer', {
+						players: t('room.players.title'),
+						make: t('room.lobby.make')
+					})
+				},
+				{ question: t('faq.offline'), answer: t('faq.offline.answer') }
+			]
+		},
+		{
+			title: t('faq.device'),
+			questions: [
+				{
+					question: t('faq.install'),
+					answer: t('faq.install.answer', { install: t('settings.installApp') })
+				},
+				{ question: t('faq.kept'), answer: t('faq.kept.answer') }
+			]
+		}
+	];
+}

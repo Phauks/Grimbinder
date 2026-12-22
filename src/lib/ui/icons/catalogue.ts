@@ -118,6 +118,7 @@ export const ICON_SLOTS = {
 	close: { label: 'Close', choices: ['ph:x', 'ph:x-circle'] },
 	menu: { label: 'Menu', choices: ['ph:list', 'ph:dots-three-vertical'] },
 	info: { label: 'Info', choices: ['ph:info', 'ph:question'] },
+	faq: { label: 'FAQ', choices: ['ph:question', 'ph:info'] },
 	about: { label: 'About', choices: ['ph:identification-card', 'ph:info'] },
 	/** The Credits page: who made what the app uses (Trevor, 2026-10-28). */
 	credits: { label: 'Credits', choices: ['ph:scroll', 'ph:certificate'] },

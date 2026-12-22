@@ -44,6 +44,7 @@ describe('parsePreferences', () => {
 		const valid = {
 			themeId: 'grimoire',
 			fonts: { heading: 'im-fell-english-sc', ability: 'lexend' },
+			styles: { buttons: 'pill', headings: 'ruled' },
 			creatorFonts: false,
 			textScale: 1.25,
 			letterSpacing: 0.06,

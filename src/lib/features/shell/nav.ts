@@ -37,6 +37,7 @@ export interface NavItem {
 		| '/test-room'
 		| '/accounts'
 		| '/features'
+		| '/faq'
 		| '/about'
 		| '/credits'
 		| '/support'
@@ -261,6 +262,8 @@ export const SPIKE_ITEMS: readonly SpikeItem[] = [
 export const APP_ITEMS: readonly NavItem[] = [
 	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
 	{ id: 'features', path: '/features', label: 'shell.navFeatures', icon: 'preview' },
+	// Short answers for someone new (Trevor, 2026-12-22: its own page, option A).
+	{ id: 'faq', path: '/faq', label: 'shell.faq', icon: 'faq' },
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
