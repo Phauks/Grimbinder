@@ -18,7 +18,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **Acts when dead.** The ability still acts once its player is dead.
 
 - Part: `src/lib/core/data/parts/acts-when-dead.ts`
-- Read by: `core/rules/abilities/becomes.ts`, `core/rules/abilities/dead-characters.ts`, `core/rules/reminders/after-execution.ts`
+- Read by: `core/rules/abilities/ability.ts`, `core/rules/abilities/becomes.ts`, `core/rules/abilities/dead-characters.ts`, `core/rules/reminders/after-execution.ts`
 
 ### afterDeath
 
@@ -529,7 +529,7 @@ Every key a character's rules block may have, 102 in all. Each is one file in
 **Registers as.** Players who may register as another alignment or character type.
 
 - Part: `src/lib/core/data/parts/registers-as.ts`
-- Read by: `core/data/jinx-no-ops.ts`, `core/rules/abilities/registration.ts`
+- Read by: `core/data/jinx-no-ops.ts`, `core/rules/abilities/ability.ts`, `core/rules/abilities/registration.ts`
 
 ### reincarnates
 

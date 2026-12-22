@@ -209,7 +209,7 @@
 		width: min(calc(24 * var(--u)), calc(100vw - 2 * var(--space-3)));
 		padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
 		border: 1px solid var(--border);
-		border-left: 4px solid var(--accent);
+		border-left: 4px solid var(--danger-edge);
 		border-radius: var(--radius-md);
 		background: var(--surface-raised);
 		color: var(--on-surface);

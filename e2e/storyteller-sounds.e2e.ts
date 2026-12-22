@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { openSettingsDialog } from './shell.ts';
 import { openCogSettings } from './player-name.ts';
+import { openSoundSettings } from './board-menu.ts';
+import { recording } from './recordings.ts';
 
 // Players opt in or out of the Storyteller's sounds on their phone (Trevor, 2026-11-14: "make
 // it so that players can opt in or out of this feature ... have them just approve and be able
@@ -137,3 +139,41 @@ test('saying yes on joining plays the Storyteller’s sounds', async ({
 	await expect.poll(() => fetched).toContain('/sounds/ambience/night-meadow.mp3');
 	await phoneContext.close();
 });
+
+// A pack's recordings stay on the device that added it, so a phone without the pack was silent
+// whenever the Storyteller put one of its sounds on a moment (found 2026-12-22).
+test(
+	'a phone without the Storyteller’s sound pack plays the moment’s own default',
+	{ tag: '@data-check' },
+	async ({ page, browser }, testInfo) => {
+		const { code } = await roomGame(page);
+		const settings = await openSoundSettings(page);
+		const packs = settings.getByTestId('sound-packs');
+		await packs.getByRole('button', { name: 'Add sound pack' }).tap();
+		const add = page.getByRole('dialog', { name: 'Add sound pack' });
+		await add.getByTestId('sound-pack-files').setInputFiles([recording('dusk-bell.wav')]);
+		await add.getByRole('textbox', { name: 'Name' }).fill('Harbour');
+		await add.getByRole('button', { name: 'Confirm' }).tap();
+		await expect(add).toBeHidden();
+		await packs.getByRole('button', { name: 'Use Harbour for game moments' }).tap();
+		await expect(settings.getByRole('combobox', { name: 'Dusk', exact: true })).toContainText(
+			'Harbour · Dusk bell'
+		);
+		await settings.getByRole('button', { name: 'Close' }).first().tap();
+		await expect(settings).toBeHidden();
+
+		const phoneContext = await browser.newContext({ ...testInfo.project.use });
+		const phone = await phoneContext.newPage();
+		const fetched: string[] = [];
+		phone.on('request', (request) => {
+			const path = new URL(request.url()).pathname;
+			if (path.startsWith('/sounds/board/')) fetched.push(path);
+		});
+		await phone.goto(`/join/${code}`);
+		await expectInRoom(phone);
+
+		await startNight(page);
+		await expect.poll(() => fetched).toContain('/sounds/board/temple-bell.mp3');
+		await phoneContext.close();
+	}
+);

@@ -28,9 +28,9 @@ export const showcase = {
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',
 	'showcase.seatsLine': 'Add, move and rename seats.',
-	'showcase.roomMap': 'Room map',
+	'showcase.roomMap': 'Rooms',
 	'showcase.roomMapLine':
-		'Where each seat always sits in your room, and tables or counters of any shape.',
+		'Each room you play in: where every seat always sits, and tables or counters of any shape.',
 	'showcase.sounds': 'Sounds',
 	'showcase.soundsLine': 'Sounds for the night, the day and the game.',
 	'showcase.theme': 'Theme',
@@ -80,7 +80,7 @@ export const showcase = {
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
-		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining.',
+		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their phones with the room code, or find a public game to join.',
