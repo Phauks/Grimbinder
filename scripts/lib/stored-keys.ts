@@ -52,6 +52,20 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		why: 'achievement sets added (kind library-item)'
 	},
 	'grim-games:laurels:v1': { home: 'synced', why: 'laurels added (kind library-item)' },
+	'grim-games:backgrounds:library:v1': { home: 'synced', why: 'backgrounds added (library-item)' },
+	'grim-games-art': { home: 'synced', why: 'art packs (kind media)' },
+	'grim-games-sounds': { home: 'synced', why: 'sound packs (kind media)' },
+	'grim-games-backgrounds': {
+		home: 'synced',
+		why: "each game's background and the picture behind every game (kind media)"
+	},
+	'grim-games:player-picture:v1': { home: 'synced', why: "the player's picture (kind media)" },
+	'grim-games:player-picture-crop:v1': { home: 'synced', why: 'its crop (kind media)' },
+	'grim-games:player-picture-original:v1': {
+		home: 'synced',
+		why: 'the whole picture it was cut from (kind media)'
+	},
+	'grim-games:qr-picture:v1': { home: 'synced', why: 'the picture in QR codes (kind media)' },
 	'grim-games:connectors:library:v1': {
 		home: 'synced',
 		why: 'connectors added (kind library-item)'
@@ -238,22 +252,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 	'grim-games:profile-before-sync': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:profile-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:notes-before-sync': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:media-before-sync': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:media-index:v1': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:media-linked': { home: 'device', why: "sync's bookkeeping" },
+	'grim-games:media-unread:v1': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:notes-linked': { home: 'device', why: "sync's bookkeeping" },
 	'grim-games:update-checked': { home: 'device', why: "the app's update bookkeeping" }
-};
-
-/**
- * Things people make that should follow the account and don't yet, each with the step of
- * the sync-everything plan that syncs it. It
- * only shrinks: a new key goes in `STORED_KEYS`, never here.
- */
-export const SYNC_TODO: Record<string, string> = {
-	'grim-games-sounds': 'images',
-	'grim-games-art': 'images',
-	'grim-games-backgrounds': 'images',
-	'grim-games:backgrounds:library:v1': 'images',
-	'grim-games:player-picture:v1': 'images',
-	'grim-games:player-picture-crop:v1': 'images',
-	'grim-games:player-picture-original:v1': 'images',
-	'grim-games:qr-picture:v1': 'images'
 };

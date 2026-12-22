@@ -26,14 +26,14 @@
 	<PageSection title="Summary">
 		<p>
 			{APP_NAME} has no advertising and no tracking cookies, and follows no one across the web. Your games
-			and settings stay on your device. Our server stores a custom script only when you share it, a live
-			room's public table only while it is open (and the whole grimoire only while its view-only link
-			is on or an admin watches), a short record of each game played in a live room with no names in it
-			(below), a report only when you send one, and your account only if you sign in. Voice, video and
-			room chat in online play are passed on, never recorded or stored. On our test site, if you turn
-			on transcription for your own voice, it is turned into text that only the people who heard you receive
-			(below), and if you agree to be recorded, what you say is kept for 30 days for the people who heard
-			you (below).
+			and settings stay on your device unless you sign in. Our server stores a custom script only when
+			you share it, a live room's public table only while it is open (and the whole grimoire only while
+			its view-only link is on or an admin watches), a short record of each game played in a live room
+			with no names in it (below), a report only when you send one, and your account only if you sign
+			in. Voice, video and room chat in online play are passed on, never recorded or stored. On our test
+			site, if you turn on transcription for your own voice, it is turned into text that only the people
+			who heard you receive (below), and if you agree to be recorded, what you say is kept for 30 days
+			for the people who heard you (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -41,15 +41,17 @@
 			<li>
 				Your saved and ended games, player notes, scratch-pad drawings and grimoire backgrounds,
 				including pictures you add (IndexedDB). A background picture also goes to a live room you
-				share, below; saved games and player notes also go to your account if you sign in.
+				share, below; all but the drawings also go to your account if you sign in.
 			</li>
 			<li>
 				Your own picture for your seat, if you choose one, and the whole picture it was cut from so
-				you can move it later (browser storage). A copy goes to each live room you join, below.
+				you can move it later (browser storage). A copy goes to each live room you join, below, and
+				to your account if you sign in.
 			</li>
 			<li>
-				Character art packs you add, with their pictures (IndexedDB). The one you show also goes to
-				a live room you share, below.
+				Character art packs and sound packs you add, with their pictures and recordings, and a
+				picture you choose for the middle of QR codes. They also go to your account if you sign in,
+				and the art pack you show goes to a live room you share, below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
@@ -298,7 +300,8 @@
 	<PageSection title="Accounts (optional)">
 		<p>
 			Signing in is optional, and the app works fully without it. It isn't available on this site
-			yet. When it is, and you sign in, we store, in Cloudflare Durable Object storage:
+			yet. When it is, and you sign in, we store, in Cloudflare Durable Object storage (pictures and
+			sounds in Cloudflare R2, under your account):
 		</p>
 		<ul>
 			<li>Your email address.</li>
@@ -348,8 +351,14 @@
 			</li>
 			<li>
 				The rest of your Library: the characters and info tokens you make, the info token sets,
-				achievements, laurels and connectors you add, the tests kept with a game, and which of these
-				came from the Workshop. Art packs, sound packs and backgrounds stay on the device.
+				achievements, backgrounds, laurels and connectors you add, the tests kept with a game, and
+				which of these came from the Workshop.
+			</li>
+			<li>
+				Your pictures and sounds, up to 100 MB: the art packs and sound packs you add, the
+				backgrounds you choose for a game or every game, your own picture for your seat with the
+				whole picture it was cut from, and your QR code picture. Only you can open them, but for the
+				copies a live room gets, as above.
 			</li>
 			<li>
 				The notes you write as a player, one set for each script, with whatever you write in them,
@@ -379,9 +388,8 @@
 			</li>
 			<li>
 				Your settings: theme, fonts, icons, board, token, Storyteller and sound settings, from the
-				first device you sign in on. Sizes, such as text and token sizes, stay on each device. A
-				background picture you add is not synced; it leaves the device only for a live room you
-				share, as above. You can stop a device syncing them in Settings, Data.
+				first device you sign in on. Sizes, such as text and token sizes, stay on each device. You
+				can stop a device syncing them in Settings, Data.
 			</li>
 		</ul>
 		<p>

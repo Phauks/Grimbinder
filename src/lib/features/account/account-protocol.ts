@@ -35,14 +35,15 @@ export const SESSION_COOKIE = 'gg_session';
 
 /**
  * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,
- * 2026-12-18: "account sync should sync everything"; what is still to come is `SYNC_TODO` in
- * scripts/lib/stored-keys.ts). `feedback` is players' feedback on a game the account told, one
+ * 2026-12-18: "account sync should sync everything"; scripts/lib/stored-keys.ts says which holds what). `feedback` is players' feedback on a game the account told, one
  * document per game, which only the room writes (Trevor, 2026-11-16). `game-file` is a game,
  * game mode or special rule made or added on any device. `game` is one saved game, ended ones
  * included, with what the device kept beside it; `record` is a campaign, a set of towns or the
  * History record of a game played without a board. `library-item` is one of the other things a
  * Library holds, such as a character or an info token; `profile` is one of a person's own
  * choices, such as their Profile or language; `notes` is a player's notebook for one script.
+ * `media` is a picture, art pack, sound pack or background, whose bytes are a file of their own
+ * (account-files.ts).
  */
 export const DOC_KINDS = [
 	'script',
@@ -55,7 +56,8 @@ export const DOC_KINDS = [
 	'record',
 	'library-item',
 	'profile',
-	'notes'
+	'notes',
+	'media'
 ] as const;
 export type DocKind = (typeof DOC_KINDS)[number];
 /** A profile document's body as JSON text. Scripts are a few KB. */

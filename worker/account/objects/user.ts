@@ -30,7 +30,9 @@ import {
 } from '../../../src/lib/features/account/account-keys.ts';
 import { addressAllowed } from '../../../src/lib/features/account/key-addresses.ts';
 import { passwordHash, randomToken, sameHash, sha256 } from '../crypto.ts';
+import { isFileHash, type FileRefusal } from '../../../src/lib/features/account/account-files.ts';
 import type { AccountEnv } from '../objects.ts';
+import { AccountFiles } from './files.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 
 /** A row of `api_keys`, as listed. */
@@ -79,10 +81,12 @@ export type Authenticated = { user: User; sessionId: string; remember: boolean }
 
 export class AccountUser extends DurableObject<AccountEnv> {
 	private readonly sql: SqlStorage;
+	private readonly files: AccountFiles;
 
 	constructor(ctx: DurableObjectState, env: AccountEnv) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.files = new AccountFiles(this.sql, env.ACCOUNT_FILES, () => this.accountId());
 		this.createTables();
 	}
 
@@ -185,6 +189,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			DELETE FROM doc_seq WHERE kind = 'settings-profile';
 			DELETE FROM doc WHERE kind = 'settings-profile';
 		`);
+		this.files.createTable();
 	}
 
 	private user(): User | undefined {
@@ -633,6 +638,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 			)
 			.one().value;
 		this.sql.exec('INSERT OR REPLACE INTO doc_seq (kind, id, seq) VALUES (?, ?, ?)', kind, id, seq);
+		if (kind === 'media' && existing?.body) {
+			const { file } = JSON.parse(existing.body) as { file?: unknown };
+			// A file it can't delete now is left for a later upload to clear.
+			if (isFileHash(file)) await this.files.dropIfUnnamed(file, now).catch(() => {});
+		}
 		return {
 			ok: true,
 			doc: {
@@ -704,7 +714,21 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return { results, changes, cursor, more };
 	}
 
-	/** Everything stored for this user, for "Download my data". */
+	/** Keeps one of the account's pictures or sounds; why not, when it can't. */
+	async putFile(hash: string, data: ArrayBuffer, now: number): Promise<FileRefusal | undefined> {
+		return this.files.put(hash, data, now);
+	}
+
+	async getFile(hash: string): Promise<ArrayBuffer | undefined> {
+		return this.files.get(hash);
+	}
+
+	/** The names of every picture and sound kept, for "Download my data". */
+	async listFiles(): Promise<string[]> {
+		return this.files.list();
+	}
+
+	/** Everything stored for this user, for "Download my data", but for the files' bytes. */
 	async exportAll(): Promise<{
 		user: User | undefined;
 		privacy: { version: string; acceptedAt: number } | undefined;
@@ -728,7 +752,6 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		};
 	}
 
-	/** Deletes the user and everything stored for them. Returns the email and name to release. */
 	/**
 	 * Players' feedback on a game this account told (Trevor, 2026-11-16: "Server should save
 	 * because it can tie to an account or accounts"). The room adds what arrived to the account's
@@ -751,7 +774,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		await this.putDoc('feedback', gameId, existing?.rev ?? 0, savedFeedback(after), false, now);
 	}
 
+	/** Deletes the user and everything stored for them. Returns the email and name to release. */
 	async deleteAccount(): Promise<{ email?: string; username?: string }> {
+		// First, while the account is still there to try again.
+		await this.files.clear();
 		const user = this.user();
 		if (user) await this.directory()?.remove(user.id);
 		await this.ctx.storage.deleteAll();

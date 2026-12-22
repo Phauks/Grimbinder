@@ -1,17 +1,21 @@
 /**
  * What the Library holds besides scripts, games and folders follows the signed-in account
  * (Trevor, 2026-12-18: "account sync should sync everything"): own characters, info tokens,
- * achievements sets, laurels and connectors, with the tests kept beside a game and which items
+ * achievements sets, backgrounds, laurels and connectors, with the tests kept beside a game and which items
  * came from or went to the Workshop. One kind, `library-item`, with one switch in Settings,
  * Data. Loaded once someone is signed in (account/start.ts).
  */
 import { achievementSetFile, readAchievementSet } from '#lib/core/achievements/index.ts';
+import { readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
 import { cardFile } from '#lib/core/data/info-token-cards.ts';
 import { readInfoTokenSet, type InfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 import { laurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
-import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { store, syncedStores } from '#lib/features/account/sync/synced-stores.svelte.ts';
 import { achievementSets, SETS_KEY } from '#lib/features/achievements/achievement-sets.svelte.ts';
+import {
+	BACKGROUNDS_KEY,
+	libraryBackgrounds
+} from '#lib/features/board/library-backgrounds.svelte.ts';
 import {
 	parseSavedCharacters,
 	SAVED_CHARACTERS_VERSION,
@@ -57,10 +61,6 @@ function entry<T>(raw: unknown, read: (value: unknown) => T | undefined): Entry<
 	const value = read(raw[1]);
 	return value === undefined ? undefined : [raw[0], value];
 }
-
-/** Kinds that hold pictures or sounds, which stay on the device that downloaded them. */
-const ON_DEVICE: readonly WorkshopKind[] = ['art-pack', 'sound-pack', 'background'];
-const onDevice = ([, item]: Entry<Downloaded>) => ON_DEVICE.includes(item.kind);
 
 export const libraryItemsSync = syncedStores({
 	kind: 'library-item',
@@ -109,6 +109,17 @@ export const libraryItemsSync = syncedStores({
 			},
 			show: (list) => achievementSets.show(list)
 		}),
+		background: store({
+			key: BACKGROUNDS_KEY,
+			asked: true,
+			id: (background) => background.id,
+			read: () => libraryBackgrounds.list,
+			fromBody(raw) {
+				const read = readBackgroundFile(raw);
+				return read.ok ? read.file : undefined;
+			},
+			show: (list) => libraryBackgrounds.show(list)
+		}),
 		laurel: store({
 			key: LAURELS_KEY,
 			asked: true,
@@ -139,7 +150,7 @@ export const libraryItemsSync = syncedStores({
 		download: store<Entry<Downloaded>>({
 			key: DOWNLOADS_KEY,
 			id: ([id]) => id,
-			read: () => Object.entries(downloads.all).filter((item) => !onDevice(item)),
+			read: () => Object.entries(downloads.all),
 			fromBody: (raw) =>
 				entry(raw, (item) =>
 					isObject(item) &&
@@ -149,10 +160,7 @@ export const libraryItemsSync = syncedStores({
 						? (item as unknown as Downloaded)
 						: undefined
 				),
-			show: (list) =>
-				downloads.show(
-					Object.fromEntries([...Object.entries(downloads.all).filter(onDevice), ...list])
-				)
+			show: (list) => downloads.show(Object.fromEntries(list))
 		}),
 		published: store<Entry<string>>({
 			key: PUBLISHED_KEY,

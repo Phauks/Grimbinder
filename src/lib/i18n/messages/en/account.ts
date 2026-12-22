@@ -106,6 +106,13 @@ export const account = {
 		one: 'Player notes for {count} script',
 		other: 'Player notes for {count} scripts'
 	},
+	'account.firstSync.media': {
+		one: '{count} picture, art pack or sound pack',
+		other: '{count} pictures, art packs and sound packs'
+	},
+	'account.sync.full': 'Your account is full',
+	'account.sync.fullDetail':
+		'It holds 100 MB of pictures and sounds. New ones stay on this device only.',
 	'account.sync.gameTwice': 'A game changed on two devices',
 	'account.sync.gameTwiceDetail': 'Both versions are kept in your saved games.',
 	'account.sync.otherDevice': '{name} (other device)',

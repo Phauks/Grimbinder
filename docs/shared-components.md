@@ -196,6 +196,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - Reading and writing localStorage: `ui/stored.ts` (`readStored`, `writeStored`, `readParsed`, `readStoredText`, `writeStoredText`) (enforced by `no-restricted-globals` (localStorage))
 - A list under one key that account sync follows: `StoredList` (`ui/stored-list.ts`) with `syncedList` (`features/account/sync/synced-list.svelte.ts`)
 - Several stores on this device synced as one kind, each item a document: `syncedStores` (`features/account/sync/synced-stores.svelte.ts`), registered with `lazyList` in `features/account/start.ts` so its code loads once someone is signed in
+- Pictures and sounds that follow the account: a `MediaPart` in `features/library/media-parts.ts` for the store, which calls `mediaChanged` (`ui/media-index.ts`) on every write; a `fileStore` does it for you
 - JSON packed small for a link or an account document: `core/codes/deflate.ts` (`packJson`, `unpackJson`)
 - Data too big for localStorage (pictures, packs): one IndexedDB object store from `idbStore` in `ui/idb-store.ts`, closed when Settings > Data deletes it; packs kept as their file text and listed by name: `fileStore` there (art packs, sound packs, the board's backgrounds) (enforced by review)
 - Adding a pack to this device from its file or from files picked and made into one (art packs, sound packs): `features/settings/AddPackDialog.svelte`, the kind bringing its words and how it reads, makes and keeps a pack (enforced by `e2e/art-packs.e2e.ts`, `e2e/sound-packs.e2e.ts`)

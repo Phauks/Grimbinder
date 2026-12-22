@@ -55,6 +55,11 @@ export interface FollowOptions<T> {
 	 * kind's `merge`; without it the account's is shown.
 	 */
 	mergeOnJoin?: boolean;
+	/**
+	 * What must reach the account before an item does, such as the file it names; false when it
+	 * couldn't, and the item then stays as it is here until the connection is back.
+	 */
+	prepare?(item: T): Promise<boolean>;
 }
 
 export interface SyncedListOptions<T> extends FollowOptions<T> {
@@ -97,7 +102,15 @@ export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 
 	const state = (item: T) => ({ id: o.docId(item), sig: signature(o.toBody(item)) });
 
-	const refused = (item: T) => accountSync.refused(o.kind, o.docId(item));
+	/** Items `prepare` couldn't get ready, which stay as they are here. */
+	const held: Record<string, true> = {};
+	/** Counts the times held items are tried again. */
+	let retries = $state(0);
+
+	const refused = (item: T) => {
+		const id = o.docId(item);
+		return id in held || accountSync.refused(o.kind, id);
+	};
 
 	const readBook = () => parseBook(readStored(bookKey(o.kind)));
 	function writeBook(book: ListBook): void {
@@ -143,12 +156,29 @@ export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 
 	function push(id: string, item: T | undefined, baseRev?: number): void {
 		pending++;
-		if (item !== undefined) sent[id] = state(item).sig;
-		const queued =
-			item === undefined
-				? accountSync.remove(o.kind, id)
-				: accountSync.save(o.kind, id, o.toBody(item), baseRev);
-		void queued.finally(() => pending--);
+		void queue(id, item, baseRev).finally(() => pending--);
+	}
+
+	async function queue(id: string, item: T | undefined, baseRev?: number): Promise<void> {
+		if (item === undefined) return accountSync.remove(o.kind, id);
+		const { sig } = state(item);
+		sent[id] = sig;
+		if (o.prepare && !(await o.prepare(item))) {
+			// Changed again meanwhile: that change is the one that counts.
+			if (sent[id] === sig) held[id] = true;
+			return;
+		}
+		delete held[id];
+		return accountSync.save(o.kind, id, o.toBody(item), baseRev);
+	}
+
+	function retry(): void {
+		const ids = Object.keys(held);
+		for (const id of ids) {
+			delete held[id];
+			delete sent[id];
+		}
+		if (ids.length > 0) retries++;
 	}
 
 	/** Notes that this device now shows the account's list. */
@@ -246,12 +276,14 @@ export function followList<T>(o: FollowOptions<T>): SyncedList<T> {
 	}
 
 	if (typeof window !== 'undefined') {
+		window.addEventListener('online', retry);
 		$effect.root(() => {
 			$effect(() => {
 				const user = account.user;
 				if (!user || !accountSync.ready || !accountSync.enabled(o.kind)) return;
 				accountSync.docs(o.kind);
 				const pulled = accountSync.pulled;
+				void retries;
 				// Runs again once changes made here are queued.
 				if (pending > 0) return;
 				untrack(() => follow(user.id, pulled));

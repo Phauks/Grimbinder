@@ -45,6 +45,7 @@ const DATA_CHECK_FILES = [
 	'library-sync.e2e.ts',
 	'games-sync.e2e.ts',
 	'library-items-sync.e2e.ts',
+	'media-sync.e2e.ts',
 	'role-privacy.e2e.ts',
 	'script-rating.e2e.ts',
 	'feedback-account.e2e.ts',

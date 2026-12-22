@@ -3,7 +3,8 @@
  * which the Worker requires together with our own `Origin`.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { fetchJson, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
+import { FILES_PATH } from './account-files.ts';
 import type {
 	ApiError,
 	DeviceSession,
@@ -23,6 +24,8 @@ const KEYS_PATH = '/api/account/keys';
 
 /** Everything stored for the account, as JSON. */
 const EXPORT_PATH = '/api/account/export';
+/** An account's pictures and sounds can be 100 MB. */
+const EXPORT_TIMEOUT_MS = 10 * 60_000;
 
 /** A failed call, with a message to show. `status` is 0 when the server couldn't be reached. */
 export class AccountApiError extends Error {
@@ -44,8 +47,7 @@ export async function call<T>(path: string, method = 'GET', body?: unknown): Pro
 	try {
 		({ response, body: data } = await fetchJson(path, {
 			method,
-			// "Download my data" can be large.
-			timeoutMs: path === EXPORT_PATH ? SLOW_FETCH_TIMEOUT_MS : undefined,
+			timeoutMs: path === EXPORT_PATH ? EXPORT_TIMEOUT_MS : undefined,
 			credentials: 'same-origin',
 			headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
 			body: method === 'GET' ? undefined : JSON.stringify(body ?? {})
@@ -65,6 +67,21 @@ export async function call<T>(path: string, method = 'GET', body?: unknown): Pro
 	}
 	return data as T;
 }
+
+async function reachFile(hash: string, init: RequestInit = {}): Promise<Response> {
+	try {
+		return await fetchWithTimeout(`${FILES_PATH}${hash}`, {
+			timeoutMs: SLOW_FETCH_TIMEOUT_MS,
+			credentials: 'same-origin',
+			...init
+		});
+	} catch {
+		throw new AccountApiError(t('account.api.unreachable'), 0);
+	}
+}
+
+const fileError = ({ status }: Response) =>
+	new AccountApiError(t('account.api.httpStatus', { status }), status);
 
 export const accountApi = {
 	session: () => call<SessionInfo>('/api/auth/session'),
@@ -111,7 +128,29 @@ export const accountApi = {
 	setPassword: (password: string) =>
 		call<UserResponse>('/api/account/password', 'PUT', { password }).then((r) => r.user),
 	/** Everything stored for the account, for "Download my data". */
-	exportData: () => call<unknown>(EXPORT_PATH),
+	async exportData(): Promise<unknown> {
+		const data = await call<unknown>(EXPORT_PATH);
+		// It arrives in pieces: one cut off part way isn't JSON, and must not be saved as the data.
+		if (data === undefined) throw new AccountApiError(t('account.api.unreachable'), 0);
+		return data;
+	},
+	/** Keeps a picture or sound under its SHA-256; one the account already has is left as it is. */
+	async putFile(hash: string, bytes: Blob | Uint8Array<ArrayBuffer>): Promise<void> {
+		const response = await reachFile(hash, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/octet-stream' },
+			// A Blob would send its own type.
+			body: bytes instanceof Blob ? await bytes.arrayBuffer() : bytes
+		});
+		if (!response.ok) throw fileError(response);
+	},
+	/** The bytes of a picture or sound; undefined when the account no longer has it. */
+	async getFile(hash: string): Promise<ArrayBuffer | undefined> {
+		const response = await reachFile(hash);
+		if (response.status === 404) return undefined;
+		if (!response.ok) throw fileError(response);
+		return response.arrayBuffer();
+	},
 	deleteAccount: () => call<{ ok: true }>('/api/account', 'DELETE'),
 	listDocs: <T>(kind: DocKind) =>
 		call<{ docs: ProfileDoc<T>[] }>(`/api/account/docs/${kind}`).then((r) => r.docs),

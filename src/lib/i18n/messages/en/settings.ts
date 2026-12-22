@@ -292,6 +292,8 @@ export const settings = {
 		'Sync your characters, info tokens and other Library items with your account',
 	'settings.sync.profile': 'Sync your Profile, language and starred games with your account',
 	'settings.sync.notes': 'Sync your player notes with your account',
+	'settings.sync.media':
+		'Sync your pictures, backgrounds, art packs and sound packs with your account',
 	'settings.syncSignedOut': 'Sign in to sync.',
 	'settings.storageUsedHelp': `What ${APP_NAME} keeps on this device and how much room each part takes. Choose rows to clear them.`,
 	'settings.storageTable': 'Storage on this device',

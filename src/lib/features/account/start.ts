@@ -41,6 +41,10 @@ lazyList(
 	},
 	async () => (await import('#lib/features/player/notes-sync.svelte.ts')).notesSync()
 );
+// Pictures and sounds (Trevor, 2026-12-22: "Everything incl. images now").
+lazyList('media', LATER_WINS, async () =>
+	(await import('#lib/features/library/media-sync.svelte.ts')).mediaSync()
+);
 
 export async function startAccount(): Promise<void> {
 	await account.refresh();
