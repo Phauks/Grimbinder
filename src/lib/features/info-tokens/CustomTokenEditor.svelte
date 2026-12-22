@@ -89,6 +89,7 @@
 				text: editing.text.trim(),
 				source: 'custom',
 				group: editing.group,
+				...(editing.font ? { font: editing.font } : {}),
 				...(asks ? { asks } : {}),
 				...(asks?.value && editing.answerOnly ? { answerOnly: true as const } : {}),
 				...(editing.characterIds.length ? { characterIds: [...editing.characterIds] } : {})
