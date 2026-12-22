@@ -374,23 +374,26 @@ async function cleanupRetiring(
 ): Promise<boolean> {
 	const retiring = Object.entries(state.retiring ?? {});
 	if (!retiring.length) return false;
+	const outcomes = await Promise.all(
+		retiring.map(async ([sessionId, mids]) => {
+			if (!mids.length) return { sessionId, unresolved: [] as string[] };
+			try {
+				const result = await sfu.close(sessionId, mids);
+				return { sessionId, unresolved: result.failed };
+			} catch (error) {
+				console.error('SFU retired publication cleanup failed', sessionId, String(error));
+				// The request may have reached Cloudflare even if its response was lost. Retain
+				// every mid for an idempotent retry rather than assuming any of them closed.
+				return { sessionId, unresolved: mids };
+			}
+		})
+	);
 	let failed = false;
-	for (const [sessionId, mids] of retiring) {
-		if (!mids.length) {
-			delete state.retiring?.[sessionId];
-			continue;
-		}
-		try {
-			const result = await sfu.close(sessionId, mids);
-			const unresolved = result.failed;
-			if (unresolved.length) {
-				state.retiring![sessionId] = unresolved;
-				failed = true;
-			} else delete state.retiring?.[sessionId];
-		} catch (error) {
-			console.error('SFU retired publication cleanup failed', sessionId, String(error));
+	for (const { sessionId, unresolved } of outcomes) {
+		if (unresolved.length) {
+			state.retiring![sessionId] = unresolved;
 			failed = true;
-		}
+		} else delete state.retiring?.[sessionId];
 	}
 	await ctx.storage.put(SFU_KEY, state);
 	return failed;
@@ -495,8 +498,11 @@ export async function retryVoiceCleanup(
 		return;
 	}
 	if (off) {
-		// Room shutdown is a full session retirement, not merely a transcription stop.
-		await retireAll(host, sfu);
+		// Serialize shutdown with joins, moves, and moderation so no concurrent sync can
+		// recreate pulls after the full session-retirement snapshot has been taken.
+		await serial(host.ctx, async () => {
+			await retireAll(host, sfu);
+		});
 	} else {
 		await serial(host.ctx, async () => {
 			const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
