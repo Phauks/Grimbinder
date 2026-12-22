@@ -285,12 +285,6 @@ select:focus-visible {
 	--on-team: var(--on-team-teal);
 	--team-text: var(--team-teal-text);
 }
-[data-team^='team-'],
-[data-tone^='team-'] {
-	--team-pale: color-mix(in oklab, var(--team) 25%, white);
-	--team-deep: color-mix(in oklab, var(--team) 75%, black);
-	--team-tint: color-mix(in srgb, var(--team) 12%, transparent);
-}
 [data-type-band^='team-'] {
 	--type-ink: var(--team);
 	--type-band: var(--team);
