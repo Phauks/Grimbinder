@@ -118,6 +118,7 @@ import ph_gear_six_duotone from '~icons/ph/gear-six-duotone';
 import ph_ghost_duotone from '~icons/ph/ghost-duotone';
 import ph_git_diff_duotone from '~icons/ph/git-diff-duotone';
 import ph_globe_duotone from '~icons/ph/globe-duotone';
+import ph_grid_four_duotone from '~icons/ph/grid-four-duotone';
 import ph_hammer_duotone from '~icons/ph/hammer-duotone';
 import ph_hand_arrow_up_duotone from '~icons/ph/hand-arrow-up-duotone';
 import ph_hand_coins_duotone from '~icons/ph/hand-coins-duotone';
@@ -238,6 +239,7 @@ import ph_spinner_duotone from '~icons/ph/spinner-duotone';
 import ph_square_duotone from '~icons/ph/square-duotone';
 import ph_square_split_horizontal_duotone from '~icons/ph/square-split-horizontal-duotone';
 import ph_squares_four_duotone from '~icons/ph/squares-four-duotone';
+import ph_stack_duotone from '~icons/ph/stack-duotone';
 import ph_stamp_duotone from '~icons/ph/stamp-duotone';
 import ph_star_duotone from '~icons/ph/star-duotone';
 import ph_star_half_duotone from '~icons/ph/star-half-duotone';
@@ -253,6 +255,8 @@ import ph_text_aa_duotone from '~icons/ph/text-aa-duotone';
 import ph_text_align_left_duotone from '~icons/ph/text-align-left-duotone';
 import ph_text_t_duotone from '~icons/ph/text-t-duotone';
 import ph_textbox_duotone from '~icons/ph/textbox-duotone';
+import ph_thumbs_down_duotone from '~icons/ph/thumbs-down-duotone';
+import ph_thumbs_up_duotone from '~icons/ph/thumbs-up-duotone';
 import ph_timer_duotone from '~icons/ph/timer-duotone';
 import ph_tote_duotone from '~icons/ph/tote-duotone';
 import ph_translate_duotone from '~icons/ph/translate-duotone';
@@ -404,6 +408,7 @@ const icons: IconMap = {
 	'ph:ghost-duotone': ph_ghost_duotone,
 	'ph:git-diff-duotone': ph_git_diff_duotone,
 	'ph:globe-duotone': ph_globe_duotone,
+	'ph:grid-four-duotone': ph_grid_four_duotone,
 	'ph:hammer-duotone': ph_hammer_duotone,
 	'ph:hand-arrow-up-duotone': ph_hand_arrow_up_duotone,
 	'ph:hand-coins-duotone': ph_hand_coins_duotone,
@@ -524,6 +529,7 @@ const icons: IconMap = {
 	'ph:square-duotone': ph_square_duotone,
 	'ph:square-split-horizontal-duotone': ph_square_split_horizontal_duotone,
 	'ph:squares-four-duotone': ph_squares_four_duotone,
+	'ph:stack-duotone': ph_stack_duotone,
 	'ph:stamp-duotone': ph_stamp_duotone,
 	'ph:star-duotone': ph_star_duotone,
 	'ph:star-half-duotone': ph_star_half_duotone,
@@ -539,6 +545,8 @@ const icons: IconMap = {
 	'ph:text-align-left-duotone': ph_text_align_left_duotone,
 	'ph:text-t-duotone': ph_text_t_duotone,
 	'ph:textbox-duotone': ph_textbox_duotone,
+	'ph:thumbs-down-duotone': ph_thumbs_down_duotone,
+	'ph:thumbs-up-duotone': ph_thumbs_up_duotone,
 	'ph:timer-duotone': ph_timer_duotone,
 	'ph:tote-duotone': ph_tote_duotone,
 	'ph:translate-duotone': ph_translate_duotone,

@@ -1134,7 +1134,7 @@ test('the room this phone joined is one row over the tabs, and Share hands it on
 	for (const logo of await share.getByTestId('script-logo').all())
 		await expect(logo).toHaveAttribute('data-logo', '/data/logos/tb.webp');
 	await expect(share.getByTestId('share-script')).toContainText('Trouble Brewing');
-	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join#${code}$`));
+	await expect(share.getByTestId('share-url')).toHaveValue(new RegExp(`/join/${code}#pick$`));
 	await share.getByRole('button', { name: 'Close' }).tap();
 
 	// /play itself shows the same room, while the phone is in it.

@@ -16,6 +16,11 @@ import { readLaurelFile } from '#lib/core/frames/laurel-file.ts';
 import { readThemeFile } from '#lib/core/themes/theme-file.ts';
 import { readConnectorFile } from '#lib/core/connectors/connector-file.ts';
 import { isObject } from '#lib/core/data/validate.ts';
+import { MAX_BUNDLE_ITEMS, needsMatchBundle, readBundleFile } from './bundle-file.ts';
+import { isItemId } from './item-id.ts';
+import { plainText } from './plain-text.ts';
+import type { WorkshopIssues } from './workshop-issues.ts';
+import type { WorkshopReviews } from './workshop-reviews.ts';
 import { SHARED_KINDS, type SharedKind } from '#lib/core/modes/shared-file.ts';
 import { readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
 
@@ -52,6 +57,7 @@ export const WORKSHOP_TAGS = {
 	],
 	character: ['Beginner friendly', 'Chaotic', 'Information heavy'],
 	collection: [],
+	bundle: ['Beginner friendly', 'Big groups', 'Small groups', 'Short games'],
 	'art-pack': ['Pixel art', 'Painted', 'Simple'],
 	background: ['Moving', 'Still', 'Dark', 'Calm'],
 	'sound-pack': [],
@@ -73,6 +79,8 @@ export const MAX_ABOUT = 2000;
 export const MAX_NOTES = 500;
 export const MAX_TAGS = 4;
 export const MAX_NEEDS = 20;
+/** The most items a `kind` item may need: a collection needs everything it holds. */
+export const maxNeeds = (kind: WorkshopKind): number => KIND_RULES[kind].maxNeeds ?? MAX_NEEDS;
 /** The largest file one version may hold, in characters of JSON. */
 export const MAX_FILE = 512_000;
 /**
@@ -92,14 +100,10 @@ export const MAX_ITEMS_PER_AUTHOR = 100;
 /** Versions whose files are kept; older ones keep their notes only. */
 export const KEPT_FILES = 10;
 
-/** An item id: lower-case letters and digits, made by the Workshop. */
-const ITEM_ID = /^[a-z0-9]{10}$/;
 /** A game's id, as rulesets and game files write it, or a Workshop game's item id. */
 const GAME_ID = /^[a-z0-9-]{1,60}$/;
 
-export function isItemId(value: unknown): value is string {
-	return typeof value === 'string' && ITEM_ID.test(value);
-}
+export { isItemId };
 
 /** Players an item suits, when it says. */
 export interface WorkshopPlayers {
@@ -161,7 +165,7 @@ export interface WorkshopItem {
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
 	type?: string;
 	/**
-	 * How many characters a collection holds, an art pack pictures, a set achievements or cards, or
+	 * How many characters a Character Collection holds, a collection items, an art pack pictures, a set achievements or cards, or
 	 * a sound pack sounds.
 	 */
 	count?: number;
@@ -192,6 +196,8 @@ export interface WorkshopPage {
 	favourite: boolean;
 	/** The signed-in account published it. */
 	mine: boolean;
+	reviews: WorkshopReviews;
+	issues: WorkshopIssues;
 	/** An admin hid it after a report: only its author and admins see its page, and nobody can download it. */
 	hidden: boolean;
 }
@@ -234,7 +240,8 @@ export function workshopItemHref(id: string): string {
 }
 
 /** What a path below an item does: `hide` is for admins (Trevor, 2026-12-18: reports and takedowns). */
-export type WorkshopAction = 'download' | 'file' | 'connector' | 'favourite' | 'remove' | 'hide';
+export type WorkshopAction =
+	'download' | 'file' | 'connector' | 'favourite' | 'review' | 'remove-review' | 'remove' | 'hide';
 
 /** Actions that read one version's file, the newest or a kept older one. */
 const VERSIONED: readonly WorkshopAction[] = ['download', 'file', 'connector'];
@@ -256,7 +263,7 @@ export function itemPath(id: string, action?: WorkshopAction, version?: number):
 /** The item id, action and version a path names, for the Worker; undefined for any other path. */
 export function parseItemPath(path: string): ItemTarget | undefined {
 	const match =
-		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|remove|hide))?)$/.exec(
+		/^\/api\/workshop\/items\/([a-z0-9]{10})(?:\/versions\/([1-9]\d{0,5})\/(download|file|connector)|(?:\/(download|file|connector|favourite|review|remove-review|remove|hide))?)$/.exec(
 			path
 		);
 	if (!match) return undefined;
@@ -265,20 +272,6 @@ export function parseItemPath(path: string): ItemTarget | undefined {
 	}
 	const action = match[4] as WorkshopAction | undefined;
 	return action ? { id: match[1], action } : { id: match[1] };
-}
-
-/**
- * Characters that change how text reads without showing: direction overrides and isolates,
- * and zero-width ones. A name with them could pass for another item's or another author's
- * (security review W8, 2026-12-18), so item text never keeps them.
- */
-const HIDDEN_CHARACTERS = /[\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
-
-/** Plain text of at most `max` characters, without hidden characters, trimmed; undefined when it isn't text. */
-function text(value: unknown, max: number): string | undefined {
-	if (typeof value !== 'string') return undefined;
-	const trimmed = value.replace(HIDDEN_CHARACTERS, '').trim();
-	return trimmed.length <= max ? trimmed : undefined;
 }
 
 function readPlayers(value: unknown): WorkshopPlayers | undefined | false {
@@ -303,6 +296,10 @@ interface KindRules {
 	anyGame?: true;
 	/** The largest file a version may hold, when not `MAX_FILE`. */
 	maxChars?: number;
+	/** The most items one may need, when not `MAX_NEEDS`. */
+	maxNeeds?: number;
+	/** Whether the items a version needs suit its file; any do when left out. */
+	needsFit?(needs: readonly string[], file: unknown): boolean;
 }
 
 /** An object with a string `id`: what a game, mode, rule or character file is at least. */
@@ -342,6 +339,17 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 				(c) => (typeof c === 'string' && c !== '') || (isObject(c) && typeof c.id === 'string')
 			),
 		facets: (file) => listed(file.characters)
+	},
+	bundle: {
+		// One published holds something; an empty one stays in the Library.
+		fits: (file) => {
+			const read = readBundleFile(file);
+			return read.ok && read.file.items.length > 0;
+		},
+		facets: (file) => listed(file.items),
+		anyGame: true,
+		maxNeeds: MAX_BUNDLE_ITEMS,
+		needsFit: needsMatchBundle
 	},
 	'art-pack': {
 		// A Workshop pack holds its pictures, so its checksum covers them (security review W2).
@@ -395,9 +403,9 @@ export function itemFacets(kind: WorkshopKind, file: unknown): WorkshopFacets {
 export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!isObject(body)) return undefined;
 	const kind = WORKSHOP_KINDS.find((k) => k === body.kind);
-	const name = text(body.name, MAX_NAME);
-	const about = text(body.about, MAX_ABOUT);
-	const notes = text(body.notes, MAX_NOTES);
+	const name = plainText(body.name, MAX_NAME);
+	const about = plainText(body.about, MAX_ABOUT);
+	const notes = plainText(body.notes, MAX_NOTES);
 	if (!kind || !name || about === undefined || notes === undefined) return undefined;
 	if (body.id !== undefined && !isItemId(body.id)) return undefined;
 	if (typeof body.listed !== 'boolean') return undefined;
@@ -426,7 +434,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	}
 
 	const needs = body.needs;
-	if (!Array.isArray(needs) || needs.length > MAX_NEEDS || !needs.every(isItemId)) {
+	if (!Array.isArray(needs) || needs.length > maxNeeds(kind) || !needs.every(isItemId)) {
 		return undefined;
 	}
 	if (new Set(needs).size !== needs.length || (body.id !== undefined && needs.includes(body.id))) {
@@ -436,6 +444,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > maxFile(kind)) {
 		return undefined;
 	}
+	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;
 	if (body.tests !== undefined && !fitsTests(body.tests)) return undefined;
 	if (typeof body.checksum !== 'string' || !CHECKSUM.test(body.checksum)) return undefined;
 

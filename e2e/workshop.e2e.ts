@@ -230,7 +230,7 @@ test("an item's page downloads it with what it needs, and keeps favourites", asy
 		'aria-pressed',
 		'true'
 	);
-	await expect(page.getByTestId('workshop-favourites')).toHaveText('1');
+	await expect(page.getByTestId('workshop-favourites')).toHaveText('1 favourite');
 
 	// Both rules are in the Library now.
 	await page.goto('/library');
@@ -249,6 +249,7 @@ test('a download that does not match its checksum is never added', async ({ brow
 	await page.goto(`/workshop/${item.body.id}`);
 	// Its versions show the checksum, for anyone to compare.
 	const sum = (await workshopChecksum(quietRule('summed-rule', 'Summed Rule', []).file)).slice(7);
+	await openTab(page, 'Versions');
 	await expect(page.getByTestId('workshop-checksum')).toContainText(sum);
 
 	// A file changed on the way is refused, and the Library stays as it was.
@@ -304,6 +305,7 @@ test('publishing from the Library, then a new version of the same item', async (
 	await publish.getByRole('button', { name: 'Publish', exact: true }).tap();
 	await expect(page).toHaveURL(itemUrl);
 	await expect(page.getByTestId('workshop-version')).toHaveText('2');
+	await openTab(page, 'Versions');
 	await expect(page.getByTestId('workshop-versions')).toContainText('Whispers allowed.');
 });
 
@@ -1286,6 +1288,19 @@ test('when the app starts, items on Latest update and kept ones stay', async ({ 
 });
 
 /** A name of this run's own, for finding its items among other runs'. */
+/** Opens one of an item page's tabs, from ⋯ when they don't all fit. */
+async function openTab(page: Page, name: string) {
+	const tab = page.getByRole('tab', { name: new RegExp(`^${name}`) });
+	const more = page.getByRole('button', { name: 'More tabs' });
+	await expect(tab.or(more).first()).toBeVisible();
+	if (await tab.isVisible()) return tab.tap();
+	await more.tap();
+	await page
+		.getByRole('dialog', { name: 'More tabs' })
+		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.tap();
+}
+
 const runName = (name: string, testInfo: TestInfo) =>
 	`${name} ${testInfo.project.name} ${Date.now() % 100000}`;
 
@@ -1346,4 +1361,220 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await expect(row).toBeVisible();
 	await crumbs.getByRole('link').last().tap();
 	await expect(page.getByRole('link', { name: /^Special rules/ })).toBeVisible();
+});
+
+// The Files tab (round 2, Trevor 2026-12-18): a version's files, looked at without downloading.
+test("an item's Files tab shows each kept version's file without downloading it", async ({
+	browser,
+	page
+}) => {
+	const author = await signedIn(browser, 'filer');
+	const rule = quietRule('filed-rule', 'Filed Rule', []);
+	const { id } = (await post(author.page, '/api/workshop/publish', rule)).body;
+	await post(author.page, '/api/workshop/publish', {
+		...rule,
+		id,
+		notes: 'Second.',
+		file: { ...rule.file, setup: { text: ['Whispers allowed.'] } }
+	});
+
+	await page.goto(`/workshop/${id}`);
+	await expect(page.getByRole('link', { name: 'Search' }).last()).toHaveAttribute(
+		'href',
+		'/scripts'
+	);
+	await openTab(page, 'Files');
+	const files = page.getByTestId('workshop-files');
+	const text = page.getByTestId('workshop-file-text');
+	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
+	await expect(text).toContainText('Whispers allowed.');
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+
+	await files.getByRole('combobox', { name: 'Version' }).tap();
+	await page.getByRole('option', { name: /^Version 1 / }).tap();
+	await files.getByRole('button', { name: 'View filed-rule.json' }).tap();
+	await expect(text).toContainText('No talking at night.');
+	await page.getByRole('dialog').getByRole('button', { name: 'Close' }).tap();
+	await expect(page.getByTestId('workshop-downloads')).toHaveText('0');
+});
+
+// Reviews like Steam's (round 2, approved by Trevor 2026-12-18): one per account, never the
+// author's own, edited and deleted by whoever wrote it.
+test('people review an item, and change or delete their review', async ({ browser }, testInfo) => {
+	const name = runName('Reviewed Rule', testInfo);
+	const author = await signedIn(browser, 'penned');
+	const item = await post(
+		author.page,
+		'/api/workshop/publish',
+		quietRule('reviewed-rule', name, [])
+	);
+	const id = item.body.id as string;
+	const own = { recommend: true, text: 'Mine is best.', version: 1 };
+	expect((await post(author.page, `/api/workshop/items/${id}/review`, own)).status).toBe(403);
+
+	const other = await signedIn(browser, 'critic');
+	await post(other.page, `/api/workshop/items/${id}/review`, {
+		recommend: false,
+		text: 'No count for 6 players yet.',
+		version: 1
+	});
+
+	const { page } = await signedIn(browser, 'reader');
+	await page.goto(`/workshop/${id}`);
+	await page.getByRole('button', { name: 'Review', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: `Your review of ${name}` });
+	await expect(dialog.getByRole('button', { name: 'Post review' })).toBeDisabled();
+	await dialog.getByLabel('Your review').fill('Calm first nights.');
+	await dialog.getByRole('button', { name: 'Post review' }).tap();
+
+	// It opens on Reviews, with your own first and everyone else's under it.
+	const mine = page.getByTestId('workshop-my-review');
+	await expect(mine).toContainText('Calm first nights.');
+	await expect(mine).toContainText('Recommended');
+	await expect(page.getByTestId('workshop-score')).toHaveText('50% of 2 reviews recommend it');
+	const list = page.getByTestId('workshop-reviews');
+	await expect(list).toContainText('No count for 6 players yet.');
+	await expect(list).toContainText('Not recommended');
+	await expect(list.getByRole('button', { name: /^Report the review by/ })).toBeVisible();
+	await expect(list.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+
+	await mine.getByRole('button', { name: 'Edit your review' }).tap();
+	await dialog.getByText('Not for me').tap();
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(mine).toContainText('Not recommended');
+	await expect(mine).toContainText('Edited');
+	await expect(page.getByTestId('workshop-score')).toHaveText('0% of 2 reviews recommend it');
+
+	await mine.getByRole('button', { name: 'Delete your review' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByText(`Do you recommend ${name}?`)).toBeVisible();
+	await expect(page.getByTestId('workshop-score')).toHaveText('0% of 1 review recommends it');
+
+	// Nobody deletes another account's.
+	const review = (await get(page, `/api/workshop/items/${id}`)).body.reviews.list[0].id;
+	expect((await post(page, `/api/workshop/items/${id}/remove-review`, { review })).status).toBe(
+		404
+	);
+	// The author sees them, with nothing to write.
+	await author.page.goto(`/workshop/${id}`);
+	await expect(author.page.getByRole('button', { name: 'Review', exact: true })).toBeDisabled();
+});
+
+// Issues for an item's author (round 2, approved by Trevor 2026-12-18): anyone opens one, the
+// author answers and closes it, and the page counts the open ones.
+test('an issue is opened, answered by the author, and closed', async ({ browser }, testInfo) => {
+	const name = runName('Buggy Rule', testInfo);
+	const author = await signedIn(browser, 'fixer');
+	const item = await post(author.page, '/api/workshop/publish', quietRule('buggy-rule', name, []));
+	const id = item.body.id as string;
+
+	const { page } = await signedIn(browser, 'finder');
+	await page.goto(`/workshop/${id}`);
+	await page.getByRole('button', { name: 'New issue' }).tap();
+	const writing = page.getByRole('dialog', { name: `New issue on ${name}` });
+	await writing.getByLabel('Title').fill('No count for 6 players');
+	await writing.getByLabel('What went wrong').fill('We are often 6.');
+	await writing.getByRole('button', { name: 'Post issue' }).tap();
+	const list = page.getByTestId('workshop-issues');
+	await expect(list).toContainText('No count for 6 players');
+	await expect(list).toContainText('#1 by');
+
+	await author.page.goto(`/workshop/${id}`);
+	await openTab(author.page, 'Issues');
+	await author.page.getByRole('button', { name: /^No count for 6 players/ }).tap();
+	const issue = author.page.getByRole('dialog', { name: 'No count for 6 players' });
+	await expect(issue).toContainText('We are often 6.');
+	await issue.getByLabel('Your reply').fill('Added in the next version.');
+	await issue.getByRole('button', { name: 'Reply', exact: true }).tap();
+	await expect(issue.getByRole('listitem').last()).toContainText('Added in the next version.');
+	await expect(issue.getByRole('listitem').last()).toContainText('Author');
+	// The author deletes only their own reply, not the issue someone else opened.
+	await expect(issue.getByRole('button', { name: 'Delete this issue' })).toHaveCount(0);
+	await issue.getByRole('button', { name: 'Close issue' }).tap();
+	await expect(issue.getByRole('button', { name: 'Open again' })).toBeVisible();
+	await issue.getByRole('button', { name: 'Close', exact: true }).tap();
+	await expect(author.page.getByTestId('workshop-issues')).toHaveCount(0);
+	await author.page.getByText('Show closed issues').tap();
+	await expect(author.page.getByTestId('workshop-issues')).toContainText('1 reply');
+
+	// Someone else may read it, but not close or delete it.
+	const other = await signedIn(browser, 'passer');
+	const path = `/api/workshop/items/${id}/issues/1`;
+	expect((await get(other.page, path)).body.replies).toHaveLength(1);
+	expect((await post(other.page, `${path}/state`, { open: true })).status).toBe(404);
+	expect((await post(other.page, `${path}/remove`)).status).toBe(404);
+	expect((await post(page, `${path}/remove`)).status).toBe(200);
+	expect((await get(page, path)).status).toBe(404);
+});
+
+// Collections of any items (round 2, approved by Trevor 2026-12-18): Collect on an item's page
+// adds it to one, the Library publishes it, and subscribing brings what is in it now and later.
+test('a collection is made, published and subscribed to, and brings what is added later', async ({
+	browser
+}, testInfo) => {
+	const author = await signedIn(browser, 'curator');
+	const names = [runName('First Rule', testInfo), runName('Second Rule', testInfo)];
+	const ids: string[] = [];
+	for (const [n, name] of names.entries()) {
+		const made = await post(
+			author.page,
+			'/api/workshop/publish',
+			quietRule(`collected-${n}`, name, [])
+		);
+		ids.push(made.body.id as string);
+	}
+	const title = runName('Starter Night', testInfo);
+
+	const collect = async (n: number) => {
+		await author.page.goto(`/workshop/${ids[n]}`);
+		await author.page.getByRole('button', { name: 'Collect', exact: true }).tap();
+		return author.page.getByRole('dialog', { name: `Add ${names[n]} to a collection` });
+	};
+	const publish = async (notes: string) => {
+		await author.page.goto('/library');
+		await author.page.locator('[data-kind="bundle"]', { hasText: title }).dblclick();
+		const opened = author.page
+			.getByRole('dialog', { name: title })
+			.or(author.page.getByRole('region', { name: title }));
+		await opened.getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		const dialog = author.page.getByRole('dialog', { name: /^Publish / });
+		await dialog.getByLabel("What's new").fill(notes);
+		await dialog.getByRole('button', { name: 'Publish', exact: true }).tap();
+		await expect(author.page).toHaveURL(/\/workshop\/[a-z0-9]{10}$/);
+	};
+
+	await (await collect(0)).getByRole('button', { name: 'New collection' }).tap();
+	const naming = author.page.getByRole('dialog', { name: 'New collection' });
+	await naming.getByRole('textbox').fill(title);
+	await naming.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(author.page.getByRole('checkbox', { name: title })).toBeChecked();
+	await publish('First version.');
+	const id = author.page.url().split('/').at(-1) as string;
+
+	const { page } = await signedIn(browser, 'subscriber');
+	await page.goto(`/workshop/${id}`);
+	const contents = page.getByTestId('bundle-contents');
+	await expect(contents).toContainText(names[0]);
+	await expect(contents).toContainText('Not yet');
+	await expect(page.getByTestId('bundle-have')).toHaveText('0 of 1');
+	await expect(page.getByRole('button', { name: 'Collect', exact: true })).toBeDisabled();
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).tap();
+	await expect(page.getByTestId('bundle-have')).toHaveText('1 of 1');
+	await expect(page.getByTestId('bundle-updates')).toHaveText('Download as they come');
+	await expect(contents).toContainText('In your Library');
+
+	// What is added later comes when the app next starts.
+	const more = await collect(1);
+	await more.getByText(title).tap();
+	await expect(more.getByRole('checkbox', { name: title })).toBeChecked();
+	await publish('A second rule.');
+	await page.goto('/library');
+	await expect(page.locator('[data-kind="rule"]', { hasText: names[1] })).toBeVisible();
+	await page.goto(`/workshop/${id}`);
+	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
+
+	// Unsubscribing leaves the items.
+	await page.getByRole('button', { name: 'Subscribed', exact: true }).tap();
+	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toBeVisible();
+	await expect(page.getByTestId('bundle-have')).toHaveText('2 of 2');
 });

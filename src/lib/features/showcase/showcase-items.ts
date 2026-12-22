@@ -101,6 +101,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'chat' }
 			},
 			{
+				id: 'private-talks',
+				icon: 'lock',
+				title: 'showcase.privateTalks',
+				line: 'showcase.privateTalksLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
 				id: 'notes',
 				icon: 'notes',
 				title: 'showcase.notes',
@@ -342,6 +349,21 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.charts',
 				line: 'showcase.chartsLine',
 				target: { page: '/workshop/charts' }
+			},
+			{
+				// On each Workshop item's page, reached from Search (round 2, Trevor 2026-12-18).
+				id: 'reviews',
+				icon: 'recommend',
+				title: 'showcase.reviews',
+				line: 'showcase.reviewsLine',
+				target: { page: '/scripts' }
+			},
+			{
+				id: 'collections',
+				icon: 'bundle',
+				title: 'showcase.collections',
+				line: 'showcase.collectionsLine',
+				target: { page: '/scripts' }
 			},
 			{
 				id: 'my-items',

@@ -118,6 +118,7 @@ import ph_gear_six_light from '~icons/ph/gear-six-light';
 import ph_ghost_light from '~icons/ph/ghost-light';
 import ph_git_diff_light from '~icons/ph/git-diff-light';
 import ph_globe_light from '~icons/ph/globe-light';
+import ph_grid_four_light from '~icons/ph/grid-four-light';
 import ph_hammer_light from '~icons/ph/hammer-light';
 import ph_hand_arrow_up_light from '~icons/ph/hand-arrow-up-light';
 import ph_hand_coins_light from '~icons/ph/hand-coins-light';
@@ -238,6 +239,7 @@ import ph_spinner_light from '~icons/ph/spinner-light';
 import ph_square_light from '~icons/ph/square-light';
 import ph_square_split_horizontal_light from '~icons/ph/square-split-horizontal-light';
 import ph_squares_four_light from '~icons/ph/squares-four-light';
+import ph_stack_light from '~icons/ph/stack-light';
 import ph_stamp_light from '~icons/ph/stamp-light';
 import ph_star_light from '~icons/ph/star-light';
 import ph_star_half_light from '~icons/ph/star-half-light';
@@ -253,6 +255,8 @@ import ph_text_aa_light from '~icons/ph/text-aa-light';
 import ph_text_align_left_light from '~icons/ph/text-align-left-light';
 import ph_text_t_light from '~icons/ph/text-t-light';
 import ph_textbox_light from '~icons/ph/textbox-light';
+import ph_thumbs_down_light from '~icons/ph/thumbs-down-light';
+import ph_thumbs_up_light from '~icons/ph/thumbs-up-light';
 import ph_timer_light from '~icons/ph/timer-light';
 import ph_tote_light from '~icons/ph/tote-light';
 import ph_translate_light from '~icons/ph/translate-light';
@@ -404,6 +408,7 @@ const icons: IconMap = {
 	'ph:ghost-light': ph_ghost_light,
 	'ph:git-diff-light': ph_git_diff_light,
 	'ph:globe-light': ph_globe_light,
+	'ph:grid-four-light': ph_grid_four_light,
 	'ph:hammer-light': ph_hammer_light,
 	'ph:hand-arrow-up-light': ph_hand_arrow_up_light,
 	'ph:hand-coins-light': ph_hand_coins_light,
@@ -524,6 +529,7 @@ const icons: IconMap = {
 	'ph:square-light': ph_square_light,
 	'ph:square-split-horizontal-light': ph_square_split_horizontal_light,
 	'ph:squares-four-light': ph_squares_four_light,
+	'ph:stack-light': ph_stack_light,
 	'ph:stamp-light': ph_stamp_light,
 	'ph:star-light': ph_star_light,
 	'ph:star-half-light': ph_star_half_light,
@@ -539,6 +545,8 @@ const icons: IconMap = {
 	'ph:text-align-left-light': ph_text_align_left_light,
 	'ph:text-t-light': ph_text_t_light,
 	'ph:textbox-light': ph_textbox_light,
+	'ph:thumbs-down-light': ph_thumbs_down_light,
+	'ph:thumbs-up-light': ph_thumbs_up_light,
 	'ph:timer-light': ph_timer_light,
 	'ph:tote-light': ph_tote_light,
 	'ph:translate-light': ph_translate_light,

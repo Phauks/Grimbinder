@@ -117,6 +117,7 @@ export const ICON_SLOTS = {
 	close: { label: 'Close', choices: ['ph:x', 'ph:x-circle'] },
 	menu: { label: 'Menu', choices: ['ph:list', 'ph:dots-three-vertical'] },
 	info: { label: 'Info', choices: ['ph:info', 'ph:question'] },
+	faq: { label: 'FAQ', choices: ['ph:question', 'ph:info'] },
 	about: { label: 'About', choices: ['ph:identification-card', 'ph:info'] },
 	/** The Credits page: who made what the app uses (Trevor, 2026-10-28). */
 	credits: { label: 'Credits', choices: ['ph:scroll', 'ph:certificate'] },
@@ -168,11 +169,21 @@ export const ICON_SLOTS = {
 	remove: { label: 'Remove', choices: ['ph:trash', 'ph:trash-simple'] },
 	save: { label: 'Save', choices: ['ph:bookmark-simple', 'ph:floppy-disk'] },
 	connector: { label: 'Connector', choices: ['ph:plugs-connected'] },
+	/** Reporting a Workshop item, review or issue to the admins; `report` is a problem to fix. */
+	flag: { label: 'Report to the admins', choices: ['ph:flag', 'ph:warning'] },
+	/** A Workshop item's reviews: it is recommended, or not (Trevor, 2026-12-18). */
+	recommend: { label: 'Recommend', choices: ['ph:thumbs-up'] },
+	notRecommend: { label: 'Do not recommend', choices: ['ph:thumbs-down'] },
 	favourite: { label: 'Favourite', choices: ['ph:star', 'ph:heart'] },
 	/** An achievement, and the Workshop's and Library's achievements sets (2026-12-18). */
 	achievement: { label: 'Achievement', choices: ['ph:medal', 'ph:trophy'] },
 	/** A laurel round a seat, and the Workshop's and Library's laurels (2026-12-18). */
 	laurel: { label: 'Laurel', choices: ['ph:flower-lotus', 'ph:plant'] },
+	/** A collection of Workshop items, and adding one to it (Trevor, 2026-12-18). */
+	bundle: { label: 'Collection', choices: ['ph:stack'] },
+	/** Showing the same things as cards with icons, or as a list. */
+	asIcons: { label: 'Show as icons', choices: ['ph:grid-four'] },
+	asList: { label: 'Show as a list', choices: ['ph:list-bullets'] },
 	categories: { label: 'Categories', choices: ['ph:squares-four'] },
 	charts: { label: 'Charts', choices: ['ph:chart-bar'] },
 	publish: { label: 'Publish', choices: ['ph:storefront', 'ph:upload-simple'] },

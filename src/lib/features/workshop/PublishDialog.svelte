@@ -22,6 +22,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import NeedsUsername from './NeedsUsername.svelte';
 	import type { PublishTests } from './publish-tests.ts';
 	import { loadMine, publishedItem, publishItem } from './workshop-publish.svelte.ts';
 
@@ -43,11 +44,23 @@
 		about?: string;
 		/** The game it is for; left out for a game. */
 		game?: string;
+		/** The Workshop items it needs, which download with it. */
+		needs?: string[];
 		/** Its own tests file (M100), published with it. */
 		tests?: unknown;
 	}
 
-	let { open = $bindable(), kind, itemKey, file, name, about = '', game, tests }: Props = $props();
+	let {
+		open = $bindable(),
+		kind,
+		itemKey,
+		file,
+		name,
+		about = '',
+		game,
+		needs = [],
+		tests
+	}: Props = $props();
 
 	let title = $state('');
 	let description = $state('');
@@ -124,7 +137,7 @@
 				tags,
 				notes: notes.trim(),
 				listed,
-				needs: [],
+				needs,
 				file: signedFile(file),
 				...(checked?.state === 'sent' ? { tests: checked.tests } : {})
 			});
@@ -146,12 +159,10 @@
 		: t('workshop.publish.title', { name })}
 >
 	<div class="form">
-		{#if !signedIn || !named}
-			<p class="needs-account">
-				{signedIn ? t('workshop.publish.needsUsername') : t('workshop.publish.needsAccount')}
-				<a href={resolve('/account')}>{t('workshop.publish.toAccount')}</a>
-			</p>
-		{/if}
+		<NeedsUsername
+			signedOut={t('workshop.publish.needsAccount')}
+			unnamed={t('workshop.publish.needsUsername')}
+		/>
 		<TextField label={t('workshop.publish.name')} bind:value={title} maxlength={MAX_NAME} />
 		<TextField
 			label={t('workshop.publish.about')}
@@ -222,9 +233,6 @@
 	.form {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.needs-account {
-		margin: 0;
 	}
 	.tags {
 		border: 0;
