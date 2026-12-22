@@ -76,6 +76,11 @@ export interface VoiceState {
 	 * player is heard, seen typing and read by the Storyteller only.
 	 */
 	deadSilent?: true;
+	/**
+	 * Seats whose players may not speak by day (a character's `keepsFrom`, as Ultimate Werewolf's
+	 * Enchantress silences one), kept silent as the dead are above. Never sent to phones.
+	 */
+	silentSeats?: string[];
 }
 
 /** Someone in the room as voice needs them: seated players and spectators. */
@@ -85,6 +90,8 @@ export interface VoiceMember {
 	seated: boolean;
 	/** The seat's place clockwise round the table, from 0, when seated. */
 	seat?: number;
+	/** That seat's id, when seated. */
+	seatId?: string;
 	/** The seat shows as dead to the town. */
 	dead?: true;
 	/** Where the game itself has them (Two Rooms): they reach only people in the same place. */
@@ -154,10 +161,17 @@ function seatedOf(members: readonly VoiceMember[], who: string): boolean {
 	return members.find((member) => member.memberId === who)?.seated ?? false;
 }
 
-/** Whether `who` is a dead player the game keeps silent (`deadSilent`). */
+/**
+ * Whether the game keeps `who` silent: a dead player (`deadSilent`), or by day one whose seat
+ * may not speak (`silentSeats`).
+ */
 export function silenced(voice: VoiceState, members: readonly VoiceMember[], who: string): boolean {
+	const member = members.find((m) => m.memberId === who);
+	if (!member) return false;
+	if (voice.deadSilent === true && member.dead) return true;
+	const { seatId } = member;
 	return (
-		voice.deadSilent === true && members.some((member) => member.memberId === who && member.dead)
+		voice.phase === 'day' && seatId !== undefined && (voice.silentSeats?.includes(seatId) ?? false)
 	);
 }
 
