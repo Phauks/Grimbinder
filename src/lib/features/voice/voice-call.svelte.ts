@@ -88,8 +88,11 @@ const PICTURES = [
 ] as const;
 /** A voice needs no more than this (Opus speech); with DTX, silence costs next to nothing. */
 const VOICE_BITRATE = 20_000;
-/** The largest simulcast layer; preflight this concrete realtime encoder workload. */
-const VIDEO_ENCODER_PROFILE = { width: 640, height: 480, bitrate: 500_000, framerate: 15 } as const;
+/** Preflight both simulcast encoder workloads; the API cannot model their combined load. */
+const VIDEO_ENCODER_PROFILES = [
+	{ width: 640, height: 480, bitrate: 500_000, framerate: 15 },
+	{ width: 240, height: 180, bitrate: 100_000, framerate: 12 }
+] as const;
 /** How long the faces a phone can't see must stay so before the room is told. */
 const UNSEEN_MS = 600;
 
@@ -256,7 +259,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.#release = socket.listenForVoice({
 			receive: (message) => this.#receive(message),
 			opened: () => {
-				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE)
+				void assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILES)
 					.then((codecs) => {
 						this.#localVideoCodecs = {
 							...codecs,
@@ -723,7 +726,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					if (recovery.shouldAttempt) {
 						this.#runtimeCodecRecoveryAttempted = true;
 						try {
-							const codecs = await assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILE);
+							const codecs = await assessLocalVideoCodecCapabilities(VIDEO_ENCODER_PROFILES);
 							if (pc !== this.#pc || this.#roomVideoCodec !== 'vp8') return;
 							const recovered = codecs.send.some((codec) => this.#runtimeRejectedCodecs.has(codec));
 							if (recovered) {
