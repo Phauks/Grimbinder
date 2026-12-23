@@ -1,3 +1,4 @@
+import { itemAction, libraryItem, openImport } from './library-actions.ts';
 import { gzipSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { toBoard, openCustomSheet } from './new-game.ts';
@@ -85,7 +86,7 @@ test.beforeEach(async ({ page }) => {
  */
 async function addScript(page: Page) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 }
 
 /** Saves a script file from the Library, then opens Search, which shows the latest saved. */
@@ -96,9 +97,7 @@ async function uploadThenSearch(page: Page, script: unknown[], mimeType = 'appli
 		mimeType,
 		buffer: Buffer.from(JSON.stringify(script))
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText(
-		(script[0] as { name: string }).name
-	);
+	await expect(libraryItem(page, (script[0] as { name: string }).name)).toBeVisible();
 	await page.goto('/scripts');
 }
 
@@ -367,14 +366,12 @@ test('a script without a description has no Description section', async ({ page 
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Plain' }, 'washerwoman', 'imp']))
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Plain');
+	await expect(libraryItem(page, 'Plain')).toBeVisible();
 	await expect(page.getByTestId('script-copy')).toBeVisible();
 	await expect(page.getByTestId('sheet-description')).toHaveCount(0);
 });
 
-test('a script from a file has no source page: its button stays, disabled, naming the file', async ({
-	page
-}) => {
+test('a script from a file has no source page: its Source names the file', async ({ page }) => {
 	await page.goto('/library');
 	await page.getByLabel('Script file').setInputFiles({
 		name: 'my-script.json',
@@ -383,10 +380,10 @@ test('a script from a file has no source page: its button stays, disabled, namin
 			JSON.stringify([{ id: '_meta', name: 'From A File' }, 'washerwoman', 'imp'])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('From A File');
-	await expect(
-		page.getByRole('button', { name: 'No source page (my-script.json)' })
-	).toBeDisabled();
+	await expect(libraryItem(page, 'From A File')).toBeVisible();
+	const details = page.getByTestId('script-details');
+	await expect(details.getByText('my-script.json', { exact: true })).toBeVisible();
+	await expect(details.getByRole('link', { name: 'my-script.json' })).toHaveCount(0);
 });
 
 test('a pasted Bloodstar link, old address or new, is read through our Worker', async ({
@@ -403,7 +400,7 @@ test('a pasted Bloodstar link, old address or new, is read through our Worker', 
 		.getByLabel('Link or JSON')
 		.fill('https://www.bloodstar.xyz/p/Trevor/Storm_Front/script.json?2715117b');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	expect(asked).toEqual(['/api/bloodstar/Trevor/Storm_Front']);
 	// Saved with the site's new address, as the Library's script dialog shows.
 	const saved = page.getByRole('dialog', { name: 'Storm Front' });
@@ -447,7 +444,7 @@ test('a saved script is shared by QR code and link, with no code to type', async
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/library');
 	// Codes are only for joining a game (Trevor, 2026-10-16).
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const add = page.getByRole('dialog', { name: 'Import', exact: true });
 	await expect(add.getByLabel('Link or JSON')).toBeVisible();
 	await expect(add.getByRole('button', { name: 'Upload File', exact: true })).toBeVisible();
@@ -461,7 +458,7 @@ test('a saved script is shared by QR code and link, with no code to type', async
 	const script = added(page, 'Storm Front');
 
 	// One screen: QR code and link.
-	await script.getByRole('button', { name: 'Share script' }).tap();
+	await (await itemAction(script, 'Share')).tap();
 	const dialog = page.getByRole('dialog', { name: 'Share', exact: true });
 	const qr = dialog.getByRole('img', { name: 'QR code for Storm Front' });
 	await expect(qr).toBeVisible();
@@ -484,7 +481,7 @@ test('a saved script is shared by QR code and link, with no code to type', async
 		if (r.url().includes('/api/share')) asked.push(r.url());
 	});
 	await page.keyboard.press('Escape');
-	await script.getByRole('button', { name: 'Share script' }).tap();
+	await (await itemAction(script, 'Share')).tap();
 	await expect(dialog.getByTestId('share-url')).toHaveValue(link);
 	expect(asked).toEqual([]);
 
@@ -518,7 +515,7 @@ test("a script's logo sits in the middle of its QR code, and its name if the log
 				])
 			)
 		});
-		await added(page, name).getByRole('button', { name: 'Share script' }).tap();
+		await (await itemAction(added(page, name), 'Share')).tap();
 		return page
 			.getByRole('dialog', { name: 'Share', exact: true })
 			.getByRole('img', { name: `QR code for ${name}` });
@@ -589,7 +586,7 @@ test('dropping a script file anywhere on the Library saves it; Search takes no d
 	await expect(photo).toHaveCount(0);
 
 	await drop('storm-front.json', 'application/json', JSON.stringify(homebrew));
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(page.getByRole('dialog', { name: 'Storm Front' })).toBeVisible();
 	await expect(page.getByTestId('drop-overlay')).not.toHaveClass(/active/);
 });
 
@@ -798,7 +795,7 @@ test('a Script Tool link is read from the link itself, with no request', async (
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog.getByLabel('Link or JSON').fill(scriptToolLink(teensy));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(detailsName(page)).toHaveText('Little Hamlet');
+	await expect(libraryItem(page, 'Little Hamlet')).toBeVisible();
 	expect(requests).toEqual([]);
 });
 
@@ -816,7 +813,7 @@ test('a Script Tool share link, encoded twice as the official site writes them, 
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog.getByLabel('Link or JSON').fill(link);
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	// The homebrew character comes through as in pasted JSON.
 	await expect(added(page, 'Storm Front')).toContainText('Storm Warden');
 	expect(requests).toEqual([]);
@@ -1281,7 +1278,7 @@ test('Import is one box for a link or JSON, and the layout never moves', async (
 	expect(await confirm.boundingBox()).toEqual(before);
 	await confirm.tap();
 	await expect(dialog).toBeHidden();
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	await noSidewaysScroll(page);
 });
 
@@ -1298,7 +1295,7 @@ test('Upload File in the Import dialog adds the chosen file straight away', asyn
 		buffer: Buffer.from(JSON.stringify(homebrew))
 	});
 	await expect(dialog).toBeHidden();
-	await expect(detailsName(page)).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 });
 
 test('a Search script shares before it is saved, and Save changes nothing but itself', async ({

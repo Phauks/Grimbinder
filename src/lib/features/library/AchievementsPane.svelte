@@ -36,7 +36,6 @@
 	text={() => achievementSetText(set)}
 	publish={{ kind: 'achievements', file: achievementSetFile(set), game: set.game }}
 	remove={{
-		label: t('achievements.delete', { name: set.name }),
 		confirm: t('achievements.deleteConfirm', { name: set.name }),
 		onConfirm: () => achievementSets.remove(set.id)
 	}}

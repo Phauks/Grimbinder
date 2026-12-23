@@ -1,0 +1,183 @@
+/**
+ * `/api/forum/*` (src/lib/core/forum/forum.ts): signed-in people read; writing also takes a
+ * username, being 18 or over and having accepted the forum's rules. An account key does nothing
+ * here. Until `FORUM_OPEN`, it answers only admins.
+ */
+import { AGES } from '../../src/lib/core/ages.ts';
+import {
+	FORUM_API,
+	FORUM_LIST_API,
+	FORUM_OPEN,
+	FORUM_POSTS_API,
+	FORUM_RULES_API,
+	NEW_ACCOUNT_MS,
+	parsePostPath,
+	readListRequest,
+	readPost,
+	readPostText,
+	readReplyId,
+	type ForumAction
+} from '../../src/lib/core/forum/forum.ts';
+import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
+import { isAdmin, type AdminsEnv } from '../admins.ts';
+import { blockAccount, fail, friendBook, json, type FriendsEnv } from '../friends/routes.ts';
+import { allowed } from '../rate-limits.ts';
+import type { ShareEnv } from '../share.ts';
+import { forum, type ForumApi } from './api.ts';
+import type { ForumReader, ForumRefusal, Writing } from './forum.ts';
+
+export type ForumRoutesEnv = FriendsEnv &
+	AdminsEnv &
+	Pick<ShareEnv, 'SHARE_CREATES' | 'SHARE_LIMITS'>;
+
+const GONE = 'This is no longer in the forum.';
+
+const REFUSALS: Record<ForumRefusal, [status: number, error: string]> = {
+	gone: [404, GONE],
+	closed: [409, 'This post takes no more replies.'],
+	full: [409, 'This post has as many replies as it can take.'],
+	limit: [429, 'That is all you can write in the forum today. Try again tomorrow.'],
+	rules: [409, 'Read and accept the forum’s rules first.']
+};
+const refuse = (why: ForumRefusal) => fail(...REFUSALS[why]);
+
+type SignedIn = NonNullable<Awaited<ReturnType<typeof getUser>>>;
+
+/**
+ * Who is writing, or the answer that says why they can't. Every post, reply and edit asks this,
+ * so a new reason not to write goes here.
+ */
+async function writing(env: ForumRoutesEnv, auth: SignedIn): Promise<Writing | Response> {
+	const { user, userId } = auth;
+	if (!user.username) return fail(409, 'Choose a username first.');
+	if (!user.adult) return fail(403, `Writing in the forum is for people ${AGES.forum} or over.`);
+	if (!(await allowed(env, env.SHARE_CREATES, userId))) {
+		return fail(429, 'Too many tries. Wait a minute and try again.');
+	}
+	return {
+		account: userId,
+		username: user.username,
+		icon: user.icon,
+		links: Date.now() - user.createdAt >= NEW_ACCOUNT_MS
+	};
+}
+
+/** Handles `/api/forum` and below; undefined for any other path. */
+export async function handleForum(
+	request: Request,
+	env: ForumRoutesEnv,
+	url: URL
+): Promise<Response | undefined> {
+	const path = url.pathname;
+	if (!path.startsWith(`${FORUM_API}/`)) return undefined;
+	const post = request.method === 'POST';
+	if (!post && request.method !== 'GET') return fail(405, 'Method not allowed');
+	if (post && !sameOriginJson(request, url)) {
+		return fail(403, 'This request must come from the app.');
+	}
+	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
+	if (!auth) return fail(401, 'Sign in first.');
+	const admin = () => isAdmin(env, url, auth);
+	if (!FORUM_OPEN && !(await admin())) return fail(404, 'The forum is not open yet.');
+	const store = forum(env);
+	if (!store) return fail(503, 'The forum is not available on this site.');
+
+	const reader: ForumReader = {
+		account: auth.userId,
+		blocked: await friendBook(env, auth.userId).apart()
+	};
+	const thread = async (n: number) => {
+		const found = await store.thread(n, reader);
+		return found ? json(found) : fail(404, GONE);
+	};
+
+	const target = parsePostPath(path);
+	if (!post) return target && !target.action ? thread(target.n) : fail(404, 'Not found');
+	const body = (await readBody(request, 20_000)) ?? {};
+
+	if (path === FORUM_LIST_API) return json(await store.list(readListRequest(body), reader));
+	if (path === FORUM_RULES_API) {
+		const taken = typeof body.at === 'number' && (await store.accept(auth.userId, body.at));
+		return taken
+			? json({ accepted: true })
+			: fail(409, 'The rules changed. Read them again first.');
+	}
+	if (path === FORUM_POSTS_API) {
+		const asked = readPost(body);
+		if (!asked) return fail(400, 'This post cannot be posted.');
+		if (asked.board === 'news' && !(await admin())) return fail(403, NEWS);
+		const by = await writing(env, auth);
+		if (by instanceof Response) return by;
+		const started = await store.start(by, asked, Date.now());
+		return typeof started === 'number' ? thread(started) : refuse(started);
+	}
+	if (!target?.action) return fail(404, 'Not found');
+	const failed = await act(env, store, auth, reader, admin, target.n, target.action, body);
+	// Who blocks the writer of a post no longer sees it, and a deleted post may be gone.
+	return failed ?? ((await store.thread(target.n, reader)) ? thread(target.n) : json(null));
+}
+
+const NEWS = 'Only the team starts posts in News.';
+
+/** Does one thing to a post or one of its replies; the answer when it can't. */
+async function act(
+	env: ForumRoutesEnv,
+	store: ForumApi,
+	auth: SignedIn,
+	reader: ForumReader,
+	admin: () => Promise<boolean>,
+	n: number,
+	action: ForumAction,
+	body: Record<string, unknown>
+): Promise<Response | undefined> {
+	const me = auth.userId;
+	const reply = readReplyId(body.reply);
+	// A reply that can't be read must not turn into the post it is in.
+	if (body.reply != null && !reply) return fail(400, 'Bad request.');
+	const done = (ok: boolean) => (ok ? undefined : fail(404, GONE));
+
+	switch (action) {
+		case 'reply': {
+			const text = readPostText(body);
+			const under = readReplyId(body.under);
+			if (!text || (body.under != null && !under)) return fail(400, 'This reply cannot be posted.');
+			const by = await writing(env, auth);
+			if (by instanceof Response) return by;
+			const refused = await store.reply(by, n, text, under, reader.blocked, Date.now());
+			return refused && refuse(refused);
+		}
+		case 'edit': {
+			const text = readPostText(body);
+			const post = reply ? undefined : readPost(body);
+			if (!text || (!reply && !post)) return fail(400, 'This cannot be posted.');
+			if (post?.board === 'news' && !(await admin())) return fail(403, NEWS);
+			const by = await writing(env, auth);
+			if (by instanceof Response) return by;
+			return done(
+				post
+					? await store.editPost(by, n, post, Date.now())
+					: await store.editReply(by, n, reply!, text, Date.now())
+			);
+		}
+		case 'remove':
+			return done(
+				(await store.remove(n, reply, me)) || ((await admin()) && (await store.remove(n, reply)))
+			);
+		case 'settle':
+			return done(await store.settle(me, n, reply));
+		case 'block': {
+			const other = await store.accountOf(n, reply);
+			if (!other || other === me) return fail(404, GONE);
+			await blockAccount(env, me, other);
+			// The answer is already without them.
+			reader.blocked.push(other);
+			return undefined;
+		}
+		case 'pin':
+		case 'close': {
+			if (typeof body.on !== 'boolean') return fail(400, 'Bad request.');
+			if (!(await admin())) return fail(403, 'Only an admin can do this.');
+			return done(await store[action](n, body.on));
+		}
+	}
+}

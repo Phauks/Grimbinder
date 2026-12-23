@@ -1,0 +1,202 @@
+/**
+ * The forum (Trevor, 2026-12-23: "a public forum where people can comment and communicate with
+ * all users", and he picked "A: In the app, one list"): every post in one list, latest activity
+ * first, narrowed by board, game and words. Text only, one level of replies under a reply, and
+ * no votes, view counts or endless list, which UK rules for under-16s would count as addictive
+ * design (2026-12-23); so the list comes in numbered pages.
+ */
+import { isObject } from '../data/validate.ts';
+import { plainText } from '../workshop/plain-text.ts';
+
+/**
+ * Whether everyone signed in may use the forum. Only admins can until reports reach them with
+ * the actions they need, an account can be suspended, and Trevor approved its risk papers.
+ */
+export const FORUM_OPEN: boolean = false;
+
+/** In the order the Board drop-down lists them. Only admins start a post in News. */
+export const FORUM_BOARDS = ['news', 'rulings', 'running', 'workshop', 'general'] as const;
+export type ForumBoard = (typeof FORUM_BOARDS)[number];
+
+export const MAX_POST_TITLE = 120;
+export const MAX_POST_TEXT = 4000;
+/** The most replies one post takes. */
+export const MAX_POST_REPLIES = 300;
+export const POSTS_A_PAGE = 20;
+export const MAX_FORUM_SEARCH = 100;
+/** The most posts and replies one account writes in 24 hours, against floods and spam. */
+export const POSTS_A_DAY = 5;
+export const REPLIES_A_DAY = 60;
+/** Links an account wrote in its first week stay plain text, so spam gains nothing. */
+export const NEW_ACCOUNT_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** When the forum's rules (`forum.rules.text`) last changed: people accept them again. */
+export const FORUM_RULES_AT = Date.UTC(2026, 11, 23);
+
+/** Who wrote something: never their account, which the app has no use for. */
+export interface ForumWriter {
+	username: string;
+	/** Their profile icon as they wrote it. */
+	icon: string | null;
+}
+
+/** One post, as the list shows it. */
+export interface ForumPost {
+	n: number;
+	board: ForumBoard;
+	/** The game it is about, by id; none for any game. */
+	game?: string;
+	/** Empty once deleted, as the writer is none. */
+	title: string;
+	/** Undefined once its writer or an admin deleted it: others' replies stay. */
+	writer?: ForumWriter;
+	at: number;
+	/** The latest reply, or the post itself. */
+	lastAt: number;
+	replies: number;
+	pinned: boolean;
+	/** Takes no more replies. */
+	closed: boolean;
+	/** Whoever asked marked a reply as the answer. */
+	settled: boolean;
+}
+
+/** What anyone wrote: a post's own words, or a reply. */
+export interface ForumWords {
+	/** Undefined once deleted, or by someone the reader blocks or is blocked by. */
+	writer?: ForumWriter;
+	text: string;
+	at: number;
+	editedAt?: number;
+	/** Its web addresses show as links. */
+	links: boolean;
+	/** The signed-in account wrote it. */
+	mine: boolean;
+}
+
+export interface ForumReply extends ForumWords {
+	id: string;
+	/** The reply it is under; none for a reply to the post. */
+	under?: string;
+	/** The writer of the post marked it as the answer. */
+	settled: boolean;
+}
+
+/** `GET /api/forum/posts/<n>`: a post opened. */
+export interface ForumThread {
+	post: ForumPost;
+	words: ForumWords;
+	/** Oldest first, each followed by the replies under it. */
+	replies: ForumReply[];
+	/** The reader accepted the rules as they are now. */
+	accepted: boolean;
+}
+
+/** `POST /api/forum/list`: in the body, so what someone looks for is in no log. */
+export interface ForumListRequest {
+	board?: ForumBoard;
+	game?: string;
+	search?: string;
+	/** From 1. */
+	page: number;
+}
+
+export interface ForumList {
+	/** Pinned first, then by latest activity. */
+	posts: ForumPost[];
+	page: number;
+	pages: number;
+	accepted: boolean;
+}
+
+/** `POST /api/forum/posts`, and what `edit` changes on a post. */
+export interface ForumPostRequest {
+	board: ForumBoard;
+	game?: string;
+	title: string;
+	text: string;
+}
+
+export const FORUM_API = '/api/forum';
+export const FORUM_LIST_API = `${FORUM_API}/list`;
+export const FORUM_POSTS_API = `${FORUM_API}/posts`;
+/** `POST { at }`: accepts the rules of that time. */
+export const FORUM_RULES_API = `${FORUM_API}/rules`;
+
+/**
+ * What a post's page does, each a POST that answers with the thread after it:
+ * - `reply` `{ text, under? }`
+ * - `edit` a `ForumPostRequest`, or `{ reply, text }`: its writer
+ * - `remove` `{ reply? }`: its writer or an admin
+ * - `settle` `{ reply }`, or null for none: the post's writer
+ * - `block` `{ reply? }`: blocks who wrote it, as Friends does
+ * - `pin` and `close` `{ on }`: admins
+ */
+export const FORUM_ACTIONS = [
+	'reply',
+	'edit',
+	'remove',
+	'settle',
+	'block',
+	'pin',
+	'close'
+] as const;
+export type ForumAction = (typeof FORUM_ACTIONS)[number];
+
+export function postPath(n: number, action?: ForumAction): string {
+	return `${FORUM_POSTS_API}/${n}${action ? `/${action}` : ''}`;
+}
+
+/** The post and action a path names, for the Worker; undefined for any other path. */
+export function parsePostPath(path: string): { n: number; action?: ForumAction } | undefined {
+	const match = /^\/api\/forum\/posts\/([1-9]\d{0,8})(?:\/([a-z]+))?$/.exec(path);
+	if (!match) return undefined;
+	if (!match[2]) return { n: Number(match[1]) };
+	const action = FORUM_ACTIONS.find((a) => a === match[2]);
+	return action && { n: Number(match[1]), action };
+}
+
+const readBoard = (value: unknown) => FORUM_BOARDS.find((board) => board === value);
+const readGame = (value: unknown) =>
+	typeof value === 'string' && /^[\w-]{1,40}$/.test(value) ? value : undefined;
+
+/** A search as sent; anything it can't read is left out rather than refused. */
+export function readListRequest(body: unknown): ForumListRequest {
+	const v = isObject(body) ? body : {};
+	const page = typeof v.page === 'number' && Number.isInteger(v.page) ? v.page : 1;
+	return {
+		board: readBoard(v.board),
+		game: readGame(v.game),
+		search: plainText(v.search, MAX_FORUM_SEARCH) || undefined,
+		page: Math.max(1, page)
+	};
+}
+
+/** A post as sent, or undefined when it can't be one. */
+export function readPost(body: unknown): ForumPostRequest | undefined {
+	if (!isObject(body)) return undefined;
+	const board = readBoard(body.board);
+	const title = plainText(body.title, MAX_POST_TITLE)?.replace(/\s+/g, ' ');
+	const text = readPostText(body);
+	if (!board || !title || !text) return undefined;
+	const game = readGame(body.game);
+	return { board, title, text, ...(game && { game }) };
+}
+
+/** A post's or reply's words, or undefined when there are none or too many. */
+export function readPostText(body: unknown): string | undefined {
+	return (isObject(body) && plainText(body.text, MAX_POST_TEXT)) || undefined;
+}
+
+/** The reply an action is about, by id; undefined when it is about the post. */
+export function readReplyId(value: unknown): string | undefined {
+	return typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value) ? value : undefined;
+}
+
+/** `replies`, oldest first, put in reading order: each followed by those under it. */
+export function inReadingOrder<T extends { id: string; under?: string }>(
+	replies: readonly T[]
+): T[] {
+	const under = Map.groupBy(replies, (reply) => reply.under);
+	return (under.get(undefined) ?? []).flatMap((reply) => [reply, ...(under.get(reply.id) ?? [])]);
+}
