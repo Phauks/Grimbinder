@@ -9,6 +9,7 @@ import {
 	PACK_MUSIC,
 	SOUND_PACK_FORMAT,
 	SOUND_PACK_KIND,
+	SOUND_TYPES,
 	type PackSound,
 	type SoundPack
 } from '#lib/core/sound/sound-pack.ts';
@@ -23,6 +24,7 @@ import {
 	nameRow,
 	one,
 	rows,
+	typeList,
 	type FileGuide
 } from './guide.ts';
 
@@ -33,7 +35,10 @@ export const SOUND_PACK_GUIDE: FileGuide = {
 		'Every recording is held in the file, so a pack plays with no signal and never loads from another site.',
 		'Several sounds may name the same moment. A different one plays each time.'
 	],
-	limits: [{ name: 'Sounds', value: `1 to ${MAX_PACK_SOUNDS}` }],
+	limits: [
+		{ name: 'Sounds', value: `1 to ${MAX_PACK_SOUNDS}` },
+		{ name: 'Recordings', value: typeList(SOUND_TYPES) }
+	],
 	objects: [
 		one(
 			'',
@@ -56,8 +61,7 @@ export const SOUND_PACK_GUIDE: FileGuide = {
 				name: nameRow(MAX_SOUND_NAME),
 				audio: {
 					type: 'recording',
-					about:
-						'The recording itself, as data:audio/…;base64,… in MP3, Ogg, Opus, WebM, AAC, MP4 or WAV. A link is refused.'
+					about: `The recording itself, as data:audio/…;base64,… in ${typeList(SOUND_TYPES)}. A link is refused.`
 				},
 				moment: {
 					type: 'text',

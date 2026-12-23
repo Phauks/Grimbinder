@@ -32,10 +32,9 @@
 		REPORTS_ITEM,
 		LIVE_GAMES_ITEM,
 		SERVER_ITEM,
-		SPIKE_ITEMS,
 		TEST_ROOM_ITEM,
-		type NavItem,
-		type SpikeItem
+		type MoreNavItem,
+		type NavItem
 	} from './nav.ts';
 	import { openSettings } from './shell.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
@@ -100,8 +99,8 @@
 	]);
 </script>
 
-<!-- `href` comes resolved, since a spike's path has its own type (nav.ts). -->
-{#snippet link(item: NavItem | SpikeItem, href = navHref((item as NavItem).path))}
+<!-- `href` comes resolved, since the Server and Plans pages' paths have their own type (nav.ts). -->
+{#snippet link(item: NavItem | MoreNavItem, href = navHref((item as NavItem).path))}
 	<li>
 		<a
 			{href}
@@ -163,11 +162,6 @@
 				)}{#if !PLANS_OPEN}{@render link(PLANS_ITEM, resolve(PLANS_ITEM.path))}{/if}
 			{/snippet}
 			{@render section('admin', t('shell.navSectionAdmin'), PLANS_OPEN ? 6 : 7, adminItems)}
-			<!-- The spike pages, after Admin and for admins only (Trevor, 2026-12-17). -->
-			{#snippet spikeItems()}
-				{#each SPIKE_ITEMS as item (item.id)}{@render link(item, resolve(item.path))}{/each}
-			{/snippet}
-			{@render section('spikes', t('shell.navSectionSpikes'), SPIKE_ITEMS.length, spikeItems)}
 		{/if}
 		<!-- Profile, Messages, Friends and History, last in the sidebar and the drawer alike (2026-10-22). -->
 		{#snippet youItems()}

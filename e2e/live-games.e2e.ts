@@ -3,6 +3,7 @@ import { listedAdmin, signIn } from './admin.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { theMenu } from './shell.ts';
 import { openPane, paneButton } from './players.ts';
+import { crampedTables } from './tables.ts';
 
 // Live games (plan J31, Trevor 2026-10-26): "admin should have new area that allows admin to view
 // all active games ... the admin would be invisible to the storyteller and players. they cannot
@@ -185,6 +186,7 @@ test('Live games tells a finished game from one going on, and Game history keeps
 		row = admin.getByTestId('live-games').locator('tr', { hasText: shown });
 		await expect(row).toContainText('Game over, good won', { timeout: 2000 });
 	}).toPass();
+	expect(await crampedTables(admin)).toEqual([]);
 
 	// Game history, in the menu's Admin group, keeps the finished game with no names in it.
 	await (await theMenu(admin)).getByRole('link', { name: 'Game history' }).tap();
@@ -197,6 +199,7 @@ test('Live games tells a finished game from one going on, and Game history keeps
 	}).toPass();
 	await expect(admin.getByTestId('game-history-summary')).toContainText('Games');
 	await expect(admin.getByTestId('game-history-scripts')).toContainText('Trouble Brewing');
+	expect(await crampedTables(admin)).toEqual([]);
 	if (testInfo.project.name.startsWith('tablet')) {
 		// Wide enough for every column: who won and what finished it.
 		await expect(game).toContainText('Good');

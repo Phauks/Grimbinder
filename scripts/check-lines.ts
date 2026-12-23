@@ -33,7 +33,7 @@ export const LARGE_FILES: Readonly<Record<string, LargeFile>> = {
 		why: 'The board wires the dialogs and sheets over it; its pieces are already split out.'
 	},
 	'src/lib/ui/table/DataTable.svelte': {
-		cap: 1050,
+		cap: 1000,
 		why: 'Its narrow-mode styles are keyed on the root, so the template stays whole.'
 	}
 };
