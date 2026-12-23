@@ -186,7 +186,7 @@ async function route(
 	}
 	const rating = await handleScriptRating(request, env, url);
 	if (rating) return rating;
-	const reports = await handleReports(request, env, url);
+	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;

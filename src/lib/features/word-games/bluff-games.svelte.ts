@@ -13,8 +13,9 @@ import {
 	type BluffSetup
 } from '#lib/core/word-games/bluff.ts';
 import { ALL_KINDS, questionsOf } from '#lib/core/word-games/questions.ts';
-import { bluffResult } from '#lib/features/history/table-games.ts';
+import { bluffResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
+import { t } from '#lib/i18n/locale.svelte.ts';
 import { bluffGame } from '#lib/features/modes/table-games.ts';
 
 export type BluffStore = TableStore<BluffGame, BluffSetup>;
@@ -45,7 +46,7 @@ function bluffStore(id: string): BluffStore {
 		read: (raw) => readBluffGame(raw, id),
 		readSetup: (raw) => readSetup(bluffGame(id), raw),
 		start: (setup) => startBluff(rulesFor(id, store.game), setup),
-		result: bluffResult
+		result: (game) => bluffResult(game, t('history.role.player'))
 	});
 	return store;
 }

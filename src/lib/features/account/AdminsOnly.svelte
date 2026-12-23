@@ -12,22 +12,16 @@
 	interface Props {
 		/** Who the page is for. */
 		text: string;
-		/** The second step was passed, for a page that doesn't follow `account.admin`. */
-		onPassed?: () => void;
 	}
-	let { text, onPassed }: Props = $props();
+	let { text }: Props = $props();
 	const waiting = $derived(account.secondStep === 'set-up' || account.secondStep === 'enter');
-
-	async function pass(): Promise<void> {
-		if (await secondStep.ask()) onPassed?.();
-	}
 </script>
 
 {#if waiting}
 	{@const setUp = account.secondStep === 'set-up'}
 	<div class="none">
 		<p>{t(setUp ? 'account.step.setUpFirst' : 'account.step.enterFirst')}</p>
-		<Button onclick={() => void pass()}
+		<Button onclick={() => void secondStep.ask()}
 			>{t(setUp ? 'account.step.setUp' : 'account.step.enter')}</Button
 		>
 	</div>

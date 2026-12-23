@@ -790,6 +790,8 @@ test('anyone reports an item, an admin hides it, its author takes it down by typ
 	await expect(form.getByRole('textbox', { name: 'Title' })).toHaveValue(`${name}: `);
 	await form.getByRole('textbox', { name: 'Title' }).fill(`${name}: rude about text`);
 	await form.getByRole('textbox', { name: 'Description' }).fill('The About is rude.');
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
 

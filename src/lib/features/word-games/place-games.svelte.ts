@@ -12,7 +12,7 @@ import {
 	type PlaceGame,
 	type PlaceSetup
 } from '#lib/core/word-games/place.ts';
-import { placeResult } from '#lib/features/history/table-games.ts';
+import { placeResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { placeGame } from '#lib/features/modes/table-games.ts';
 

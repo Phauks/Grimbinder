@@ -63,6 +63,11 @@ export async function refusesNewcomer(
 	return true;
 }
 
+/** What a listed room is called on Public games; undefined for one that isn't listed. */
+export async function listedName(storage: DurableObjectStorage): Promise<string | undefined> {
+	return (await storage.get<PublicListing>(LISTING_KEY))?.name;
+}
+
 /** A listed room's name and rules, for the join screen to show before joining. */
 export async function listingJoinRules(
 	storage: DurableObjectStorage
