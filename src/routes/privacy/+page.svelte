@@ -63,8 +63,9 @@
 				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>
-				Nomination clocks you add or make, with their pictures (IndexedDB). They also go to your
-				account if you sign in, and the one your board shows goes to a live room you share, below.
+				Nomination clocks you add or make, with their pictures and sounds (IndexedDB). They also go
+				to your account if you sign in, and the one your board shows goes to a live room you share,
+				below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
