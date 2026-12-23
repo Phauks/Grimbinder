@@ -23,7 +23,22 @@ export const PICTURES = [
 	{ name: CAMERA.large, width: 640, height: 480, maxBitrate: 250_000, fps: 15 }
 ] as const;
 
-/** What a camera is asked for (call-media.ts), taken as its size until it says otherwise. */
+/**
+ * The large picture in a game with Pro, once someone shows that face big (`voice-hd`): 720 lines
+ * at 30 a second, in the same shape as the others so no face changes its frame. 600 kbps in VP9
+ * looks like 1,000 in VP8, and sends about 630 with what the network adds (measured 2026-12-22).
+ */
+export const HD = { width: 960, height: 720, maxBitrate: 600_000, fps: 30 } as const;
+
+const LARGE = PICTURES.findIndex((picture) => picture.name === CAMERA.large);
+
+/** What a camera is asked for: the largest picture it may have to send. */
+export function cameraSize(pro: boolean): Size & { fps: number } {
+	const { width, height, fps } = pro ? HD : PICTURES[1];
+	return { width, height, fps };
+}
+
+/** Taken as a camera's size until it says otherwise. */
 const ASKED: Size = PICTURES[1];
 
 /**
@@ -38,19 +53,26 @@ export function scaleTo(camera: Partial<Size> | undefined, box: Size): number {
 
 /**
  * Sets the scales again for the camera now on `senders`, one for each of PICTURES in its order:
- * one turned on or switched mid-call is seldom the size the call was joined with. A browser that
- * refuses keeps the scales it has.
+ * one turned on or switched mid-call is seldom the size the call was joined with. The large one
+ * is HD when `hd`; the small one's limits are own-picture.ts's to set. A browser that refuses
+ * keeps what it has.
  */
 export async function fitPictures(
 	senders: readonly Pick<RTCRtpSender, 'getParameters' | 'setParameters'>[],
-	track: MediaStreamTrack
+	track: MediaStreamTrack,
+	hd = false
 ): Promise<void> {
 	await Promise.all(
 		senders.map(async (sender, i) => {
 			try {
+				const picture = i === LARGE && hd ? HD : PICTURES[i];
 				const parameters = sender.getParameters();
-				for (const encoding of parameters.encodings)
-					encoding.scaleResolutionDownBy = scaleTo(track.getSettings(), PICTURES[i]);
+				for (const encoding of parameters.encodings) {
+					encoding.scaleResolutionDownBy = scaleTo(track.getSettings(), picture);
+					if (i !== LARGE) continue;
+					encoding.maxBitrate = picture.maxBitrate;
+					encoding.maxFramerate = picture.fps;
+				}
 				await sender.setParameters(parameters);
 			} catch (error) {
 				console.warn('call pictures', error);

@@ -124,6 +124,14 @@ describe('captions, each person for themselves', () => {
 		expect(await transcriptReaders(ctx, newVoiceState(), roster, everyone, 'cat')).toEqual([]);
 	});
 
+	it('lets devices keep transcripts on test copies only', async () => {
+		const { ctx, env, say } = captioning();
+		expect(await say('storyteller', { type: 'voice-transcribe-keep', on: true })).toBe(false);
+		const preview = { ...env, ENVIRONMENT: 'preview' };
+		const keep = { type: 'voice-transcribe-keep', on: true } as const;
+		expect(await transcribeMessage(ctx, preview, 'storyteller', keep)).toBe(true);
+	});
+
 	it("gives the models the players' names before the script's", async () => {
 		const { hints, say, reconcile } = captioning();
 		await say('storyteller', { type: 'voice-caption-words', words: ['Chef', 'Ann'] });
