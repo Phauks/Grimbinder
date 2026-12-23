@@ -10,7 +10,7 @@ function step(s: Scenario, id: string, gained?: { by: SeatRef; via?: string }): 
 		kind: 'character',
 		character: s.characters.get(id),
 		afterDawn: false,
-		placement: 'official',
+		placement: 'night-sheet',
 		notes: [],
 		...(gained
 			? {

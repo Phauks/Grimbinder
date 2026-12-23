@@ -1,5 +1,6 @@
 import type { FontId } from '#lib/core/data/fonts.ts';
 import type { Alignment, Character, CharacterId, Jinx } from '#lib/core/data/index.ts';
+import type { SeatId } from '#lib/core/model/index.ts';
 
 export interface ShownCharacter {
 	character: Character;
@@ -22,4 +23,6 @@ export interface ShownInfoCard {
 	nowrap?: boolean;
 	/** The font its maker chose (`InfoToken.font`). */
 	font?: FontId;
+	/** The players it is about, said on a card sent to a player's device (night-send.svelte.ts). */
+	seats?: readonly SeatId[];
 }

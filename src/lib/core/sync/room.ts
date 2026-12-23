@@ -70,7 +70,15 @@ export {
 	type SharedGrimoire
 } from './shared-grimoire.ts';
 export { join, markHere } from './room-presence.ts';
-export { nightInfoMessage, openNightGrimoires, type NightGrimoireView } from './room-night-info.ts';
+export {
+	nightInfoMessage,
+	openNightGrimoires,
+	type NightGrimoireView,
+	type NightInfoCard,
+	type NightInfoGiven,
+	type NightInfoStatus,
+	type NightInfoView
+} from './room-night-info.ts';
 const MAX_PLAYER_NAME_LENGTH = 40;
 /** A script's own characters (homebrew) carry their text and images, so it can be large. */
 export const MAX_SCRIPT_BYTES = 256 * 1024;

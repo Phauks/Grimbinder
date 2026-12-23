@@ -77,6 +77,10 @@
 	import { shownCommands } from './record-shown.ts';
 	import StepJinxes from './StepJinxes.svelte';
 	import StepTalk from './StepTalk.svelte';
+	import StepSendNames from './StepSendNames.svelte';
+	import { provideNightSend, type SendCards } from '#lib/features/show/night-send.svelte.ts';
+	import StepCardSend from './StepCardSend.svelte';
+	import SendToPlayer from '#lib/features/show/SendToPlayer.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/**
@@ -92,9 +96,9 @@
 		/**
 		 * Info tokens, for the steps that show the player something; with a token, opened
 		 * straight at that card (one the step's text names, Trevor 2026-10-19), with the
-		 * characters the step's rules fill in.
+		 * characters the step's rules fill in; with `send` its cards go there, not on this screen.
 		 */
-		onInfoTokens: (token?: InfoToken, filled?: FilledInfoToken) => void;
+		onInfoTokens: (token?: InfoToken, filled?: FilledInfoToken, send?: SendCards) => void;
 		/** Demon info with no bluffs yet: open the Demon bluffs sheet. */
 		onChooseBluffs?: () => void;
 		/** A Traveller's alignment by draw. */
@@ -156,6 +160,12 @@
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
 	const holders = $derived(step ? stepHolders(game, step, characters) : []);
+	const send = provideNightSend(() => ({
+		open: grimoire.open,
+		step,
+		holders,
+		tonight: !!onNext && !grimoire.open.viewOnly
+	}));
 	const believers = $derived(holders.filter((s) => believesDemon(game, s, characters)));
 	/**
 	 * The character's own reminder tokens, one row per copy the game has (the Mathematician's
@@ -177,13 +187,13 @@
 	 * A card that shows the true character of a player the Storyteller taps first (the
 	 * Dreamer's, Trevor 2026-10-24): which player is asked here, then the card opens.
 	 */
-	let asking = $state<{ token: InfoToken; filled: FilledInfoToken } | undefined>();
+	let asking = $state<{ token: InfoToken; filled: FilledInfoToken; to?: SendCards } | undefined>();
 	let askOpen = $state(false);
 	// eslint-disable-next-line grim/names-as-badges -- the dialog's spoken name; its heading shows the badge
 	const askTitle = $derived(`${step?.character?.name ?? ''} chose`);
 	function chooseCard(token: InfoToken, filled?: FilledInfoToken) {
-		if (filled?.chosenAt === undefined) return onInfoTokens(token, filled);
-		asking = { token, filled };
+		if (filled?.chosenAt === undefined) return onInfoTokens(token, filled, send.taken());
+		asking = { token, filled, to: send.taken() };
 		askOpen = true;
 	}
 	/**
@@ -201,7 +211,8 @@
 		const mustBeFalse = type !== undefined && falseInfoSource(game, characters, type) !== undefined;
 		onInfoTokens(
 			ask.token,
-			character ? withChosen(ask.filled, character, mustBeFalse) : ask.filled
+			character ? withChosen(ask.filled, character, mustBeFalse) : ask.filled,
+			ask.to
 		);
 	}
 	/**
@@ -290,6 +301,7 @@
 	$effect.pre(() => {
 		void step?.id;
 		shownLines = [];
+		send.named = true;
 	});
 	/** "You are", when the step's text names it. */
 	const youAreCard = $derived(infoTokensNamedIn(step?.reminder).find((t) => t.id === 'you-are'));
@@ -309,7 +321,7 @@
 	);
 	function showChosen(seatId: SeatId, shownAs: CharacterId) {
 		if (!chosenCard?.filled) return;
-		asking = { token: chosenCard.token, filled: chosenCard.filled };
+		asking = { token: chosenCard.token, filled: chosenCard.filled, to: send.taken() };
 		chosen(seatId, shownAs);
 	}
 	let showOpen = $state(false);
@@ -320,6 +332,23 @@
 	const shownCharacter = $derived(
 		shownId ? characters.get(shownId) : (step?.character ?? undefined)
 	);
+
+	/** Over the open step: on this screen, or on the player's own when Send opened it. */
+	function present(card: ShownInfoCard) {
+		const to = send.taken();
+		if (to) return to([card]);
+		shownId = undefined;
+		shownCard = card;
+		showOpen = true;
+	}
+	function presentCharacter(id: CharacterId) {
+		const to = send.taken();
+		const character = characters.get(id);
+		if (to) return character && to([{ characters: [{ character }] }]);
+		shownCard = undefined;
+		shownId = id;
+		showOpen = true;
+	}
 
 	let number = $state(0);
 	$effect.pre(() => {
@@ -332,17 +361,10 @@
 		for (const command of shownCommands(game, characters, picker, choice)) grimoire.run(command);
 	}
 	/** The Yes/No info token, only its answer, as the Info tokens sheet shows it. */
-	function showAnswer(answer: string) {
-		shownId = undefined;
-		shownCard = { detail: answer };
-		showOpen = true;
-	}
+	const showAnswer = (answer: string) => present({ detail: answer });
 	function showNumber(n: number) {
 		recordHeldNumber(grimoire, step, holders, n); // Kept for tomorrow under One Day More.
-		// Over the open step, as with a suggestion's Show to player.
-		shownId = undefined;
-		shownCard = { title: numberCard, detail: String(n) };
-		showOpen = true;
+		present({ title: numberCard, detail: String(n) });
 	}
 </script>
 
@@ -353,13 +375,7 @@
 		step={id}
 		{textLines}
 		name={step ? stepName(step) : undefined}
-		onShow={(card) => {
-			// Over the open step, as with a suggestion's Show to player: closing it here showed
-			// the board for a moment when the player view closed (Trevor, 2026-10-26).
-			shownId = undefined;
-			shownCard = card;
-			showOpen = true;
-		}}
+		onShow={present}
 		onChooseBluffs={() => {
 			onClose?.();
 			onChooseBluffs?.();
@@ -452,7 +468,9 @@
 			{#if onNext && !step.storytellerAbility}<StepTalk
 					{holders}
 					together={step.id === 'minioninfo'}
-				/>{/if}
+				/>
+				{#if step.info || numberStep || placedCards.rest.length + placedCards.onLine.flat().length > 0}<StepSendNames
+					/>{/if}{/if}
 			<!-- What to do comes before any information (Trevor, 2026-10-20). Every step's text
 			     is its Steps, Dusk, Dawn and the info steps too (Trevor, 2026-11-06: "treated
 			     like character with the night order steps and eyes"); Minion info's and Demon
@@ -471,21 +489,13 @@
 					onShowChosen={chosenCard ? showChosen : undefined}
 					onShowBlank={(count) => {
 						const card = blank ?? blankCharacters(count);
-						onInfoTokens(card.token, card.filled);
+						onInfoTokens(card.token, card.filled, send.taken());
 					}}
-					onShow={(id) => {
-						// Over the open step: closing the step in the same update threw inside the
-						// dialog library (an effect scheduled outside a batch, from the Undertaker's
-						// suggestion opened from the walk-through).
-						shownCard = undefined;
-						shownId = id;
-						showOpen = true;
-					}}
+					onShow={presentCharacter}
 					onShowCharacters={(set) => {
 						// Every token on one card, as the Godfather is shown its Outsiders; with none,
 						// the card says so ("No Outsiders", Trevor 2026-10-28).
-						shownId = undefined;
-						shownCard =
+						present(
 							set.value.length === 0
 								? { title: `No ${typePlural(set.type)}` }
 								: {
@@ -493,19 +503,11 @@
 											const character = characters.get(id);
 											return character ? [{ character }] : [];
 										})
-									};
-						showOpen = true;
+									}
+						);
 					}}
 				/>
-				<NightShownTo
-					{grimoire}
-					{step}
-					onShowCard={(card) => {
-						shownId = undefined;
-						shownCard = card;
-						showOpen = true;
-					}}
-				/>
+				<NightShownTo {grimoire} {step} onShowCard={present} />
 				<NightYesNo
 					{grimoire}
 					{step}
@@ -529,7 +531,11 @@
 						alignment={one && step.character ? alignmentOf(game, one) : undefined}
 						marked={(i) => shownLines.includes(i)}
 					>
-						{#snippet lineExtra(i)}{#if i === 0 && infoOnLine}<span class="line-info"
+						{#snippet lineExtra(i)}{#each placedCards.onLine[i] ?? [] as card, c (c)}<StepCardSend
+									{card}
+									what="line:{i}:{c}"
+									onchoose={chooseCard}
+								/>{/each}{#if i === 0 && infoOnLine}<span class="line-info"
 									>{@render validInfo()}</span
 								>{/if}{#if rowsPlaced.onLine[i]}<span
 									class="line-reminders"
@@ -541,6 +547,8 @@
 						{#snippet lineEnd(
 							i
 						)}{#each placedCards.onLine[i] ?? [] as card, c (c)}<ShowToPlayerButton
+									alone
+									what="line:{i}:{c}"
 									aria-label={cardLabel(card, characters)}
 									onclick={() => {
 										if (!shownLines.includes(i)) shownLines = [...shownLines, i];
@@ -561,6 +569,9 @@
 						onShowGrimoire();
 					}}>{t('day.showBoard')}</Button
 				>
+				<div class="send-grimoire">
+					<SendToPlayer what="grimoire" onsend={({ key }) => send.grimoire(key)} />
+				</div>
 			{/if}
 			<JinxChoiceStep {grimoire} {step} />
 			<NightAlerts {grimoire} {step} withoutImpaired />
@@ -593,15 +604,7 @@
 				{/each}
 			{/if}
 			{#if step.setupAlignments}
-				<!-- Over the open step, as with a suggestion's Show to player. -->
-				<SetupAlignmentStep
-					{grimoire}
-					onShow={(card) => {
-						shownId = undefined;
-						shownCard = card;
-						showOpen = true;
-					}}
-				/>
+				<SetupAlignmentStep {grimoire} onShow={present} />
 			{/if}
 			{#if !infoOnLine}{@render validInfo()}{/if}
 			{#if step.character}
@@ -614,23 +617,12 @@
 						// With "You are" when the step's text names it: the player learns their new
 						// character (the Pit-Hag's "Show the *YOU ARE* token & their new character token").
 						const character = characters.get(id);
-						shownId = youAreCard && character ? undefined : id;
-						shownCard =
-							youAreCard && character
-								? { title: youAreCard.text, characters: [{ character }] }
-								: undefined;
-						showOpen = true;
+						if (youAreCard && character)
+							present({ title: youAreCard.text, characters: [{ character }] });
+						else presentCharacter(id);
 					}}
 				/>
-				<StorytellerAbilityStep
-					{grimoire}
-					{step}
-					onShow={(id) => {
-						shownCard = undefined;
-						shownId = id;
-						showOpen = true;
-					}}
-				/>
+				<StorytellerAbilityStep {grimoire} {step} onShow={presentCharacter} />
 				<!-- The Philosopher's chosen good character (gainedFrom.choose). -->
 				<GainedAbilityStep {grimoire} {step} />
 				<!-- The Courtier's Drunk 1, 2, 3: moved on each other night, as its text says. -->
@@ -661,11 +653,7 @@
 					step="believer"
 					believer={seatId}
 					{night}
-					onShow={(card) => {
-						shownId = undefined;
-						shownCard = card;
-						showOpen = true;
-					}}
+					onShow={present}
 					onChooseBluffs={() => {
 						onClose?.();
 						onChooseBluffs?.();
@@ -676,6 +664,11 @@
 			<!-- The info tokens the text names, ready to show (Trevor, 2026-10-19). Over the open
 			     step, which stays open under the sheet, as with onShow above. -->
 			<StepInfoTokens cards={placedCards.rest} {characters} onchoose={chooseCard} />
+			{#each placedCards.rest as card, c (c)}<StepCardSend
+					{card}
+					what="rest:{c}"
+					onchoose={chooseCard}
+				/>{/each}
 			{#if rowsPlaced.rest.length > 0}
 				<h3>Reminders</h3>
 				<ul class="reminders">
@@ -768,6 +761,9 @@
 	.line-info {
 		display: block;
 		font-family: var(--font-body);
+	}
+	.send-grimoire {
+		margin-top: var(--space-2);
 	}
 	.line-reminders {
 		display: grid;

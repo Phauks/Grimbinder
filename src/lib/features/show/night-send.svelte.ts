@@ -1,0 +1,181 @@
+import { getContext, setContext } from 'svelte';
+import type { CharacterLookup, Game, SeatId } from '#lib/core/model/index.ts';
+import type { NightStep } from '#lib/core/rules/night/night-order.ts';
+import { infoSource } from '#lib/core/sync/info-source.ts';
+import type { NightInfoCard, NightInfoGiven, NightInfoStatus } from '#lib/core/sync/room.ts';
+import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { roomHost } from '#lib/features/room/host.svelte.ts';
+import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+import type { ShownInfoCard } from './shown.ts';
+
+/** Which button sends, to whom, and the players the Storyteller would point at. */
+export interface NightSendTarget {
+	key: string;
+	to: readonly SeatId[];
+	points?: readonly SeatId[];
+}
+
+/** Sends cards where a button asked for them to go. */
+export type SendCards = (cards: readonly ShownInfoCard[]) => void;
+
+interface NightSendStep {
+	open: OpenGame;
+	step: NightStep | undefined;
+	/** Who the step wakes. */
+	holders: readonly SeatId[];
+	/** The step is tonight's, on the Storyteller's own board. */
+	tonight: boolean;
+}
+
+/** A card as the room carries it, by ids; its players in seat order, so the order tells nothing. */
+export function nightInfoCard(
+	card: ShownInfoCard,
+	points: readonly SeatId[],
+	seating: readonly SeatId[]
+): NightInfoCard {
+	const seats = seating.filter((s) => points.includes(s));
+	return {
+		...(card.title ? { title: card.title } : {}),
+		...(card.detail ? { detail: card.detail } : {}),
+		...(card.nowrap ? { nowrap: true as const } : {}),
+		...(card.font ? { font: card.font } : {}),
+		...(card.characters?.length
+			? {
+					characters: card.characters.map(({ character, alignment }) => ({
+						id: character.id,
+						...(alignment ? { alignment } : {})
+					}))
+				}
+			: {}),
+		...(seats.length ? { seats } : {})
+	};
+}
+
+/**
+ * A night step's cards, question and Grimoire on its player's own device, in an online game (plan
+ * M161; Trevor, 2026-12-23, "A: Middle of the board"). Every eye (ShowToPlayerButton) gets a
+ * Send from here: it opens its card as the eye does, and the step hands the card to `taken`
+ * instead of the screen. The step provides it (`provideNightSend`).
+ */
+export class NightSend {
+	readonly #host = roomHost();
+	readonly #call = gameCallOf();
+	readonly #step: () => NightSendStep;
+	#target: NightSendTarget | undefined;
+	/**
+	 * The next send says which character it comes from, where its player may know (`infoSource`).
+	 * Turned off for one send: it is on again after it, and on another step.
+	 */
+	named = $state(true);
+
+	constructor(step: () => NightSendStep) {
+		this.#step = step;
+	}
+
+	/** An online game's step tonight (as StepTalk): nothing to send with round a table. */
+	readonly on = $derived.by(() => {
+		const call = this.#call?.call;
+		const { step, tonight } = this.#step();
+		return !!step && tonight && !!this.#host.code && !!call && (call.on || call.chatOn);
+	});
+
+	get game(): Game {
+		return this.#step().open.game;
+	}
+	get characters(): CharacterLookup {
+		return this.#step().open.characters;
+	}
+	get holders(): readonly SeatId[] {
+		const { step, holders } = this.#step();
+		return step?.storytellerAbility ? [] : holders;
+	}
+	/** One of the step's players may be told a character: `named` has something to turn off. */
+	readonly hasSource = $derived.by(() => this.holders.some((s) => !!this.#sourceFor(s)));
+
+	/** The seat's player has a device in the room. */
+	reaches(seatId: SeatId): boolean {
+		return this.#host.members.some((m) => m.seatId === seatId);
+	}
+
+	/** Runs `show`, an eye's own tap, with its card going to `target`'s players. */
+	run(target: NightSendTarget, show: () => void): void {
+		this.#target = target;
+		try {
+			show();
+		} finally {
+			this.#target = undefined;
+		}
+	}
+
+	/** Where the card being opened goes instead of this screen; undefined for the eye itself. */
+	taken(): SendCards | undefined {
+		const target = this.#target;
+		return target && ((cards) => this.cards(target, cards));
+	}
+
+	cards({ key, to, points = [] }: NightSendTarget, cards: readonly ShownInfoCard[]): void {
+		if (cards.length === 0) return;
+		const { seating } = this.game;
+		this.#give(key, to, (seatId) => {
+			// Several players learning each other are each told of the others.
+			const about = to.length > 1 ? points.filter((s) => s !== seatId) : points;
+			return {
+				kind: 'cards',
+				cards: cards.map((card) => nightInfoCard(card, card.seats ?? about, seating))
+			};
+		});
+	}
+
+	ask(key: string, seatId: SeatId, count: number): void {
+		this.#give(key, [seatId], () => ({ kind: 'ask', count }));
+	}
+
+	grimoire(key: string): void {
+		const grimoire = this.#host.nightGrimoire(this.#step().open);
+		this.#give(key, this.holders, () => ({ kind: 'grimoire' }), grimoire);
+	}
+
+	/** What the button `key` sent, while it stands. */
+	sent(key: string): readonly NightInfoStatus[] {
+		return this.#host.nightInfo.of(this.#keyOf(key));
+	}
+
+	takeBack(key: string): void {
+		this.#host.nightInfo.takeBack(this.#keyOf(key));
+	}
+
+	#keyOf(key: string): string {
+		return `${this.game.gameId}:${this.#step().step?.id ?? ''}:${key}`;
+	}
+
+	#sourceFor(seatId: SeatId) {
+		const { step } = this.#step();
+		return step && infoSource(this.game, step, seatId, this.characters);
+	}
+
+	#give(
+		key: string,
+		to: readonly SeatId[],
+		info: (seatId: SeatId) => NightInfoGiven,
+		grimoire?: Parameters<ReturnType<typeof roomHost>['nightInfo']['give']>[3]
+	): void {
+		for (const seatId of to) {
+			if (!this.reaches(seatId)) continue;
+			const from = this.named ? this.#sourceFor(seatId) : undefined;
+			const given = { ...info(seatId), ...(from ? { from } : {}) };
+			this.#host.nightInfo.give(this.#keyOf(key), seatId, given, grimoire);
+		}
+		this.named = true;
+	}
+}
+
+const KEY = Symbol('night-send');
+
+export function provideNightSend(step: () => NightSendStep): NightSend {
+	return setContext(KEY, new NightSend(step));
+}
+
+/** The night step's sender; undefined where no step provides one (the strip, setup). */
+export function useNightSend(): NightSend | undefined {
+	return getContext<NightSend | undefined>(KEY);
+}

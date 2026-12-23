@@ -73,6 +73,7 @@ import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
+import { HostNightInfo, NIGHT_GRIMOIRE } from './host-night-info.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
 import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
@@ -121,6 +122,7 @@ export class RoomHost {
 	onMessage: ((message: ServerMessage) => void) | undefined; // Hears the room first (transfer).
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
+	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
@@ -464,6 +466,12 @@ export class RoomHost {
 		return true;
 	}
 
+	/** The Grimoire a player looks at for their night step: no history, no notes, every bluff. */
+	nightGrimoire(game: OpenGame): SharedGrimoire {
+		const saved = sharedSave(toSavedGame(game.session, Date.now()), NIGHT_GRIMOIRE);
+		return this.#drawn(game.game.gameId, saved, storedNotes(game.game.gameId));
+	}
+
 	/**
 	 * Stops sharing the final grimoire (Trevor, 2026-11-16, option B: "allow for letting more or
 	 * less"): the room drops it and its phones stop showing it. False when offline.
@@ -659,6 +667,7 @@ export class RoomHost {
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
 			this.nominationVote = message.nominationVote;
+			this.nightInfo.receive(message.nightInfo);
 			this.party = message.party;
 			this.lobby = message.lobby;
 			applyTravellerPicks(this.#game, this.travellerPick, message.travellerPick);
@@ -761,6 +770,7 @@ export class RoomHost {
 		this.rolesSeen = [];
 		this.sendingGame = false;
 		this.inbox.clear();
+		this.nightInfo.clear();
 		this.listing.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();
