@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import { newKey, openRoom, RoomPhone } from './testing/client.ts';
+
+// Room Settings are everyone's to see and only the room's runner's to change (Trevor,
+// 2026-12-23: "Players should be allowed to see this, but not edit").
+it("shows a player the room's call settings, and refuses their changes", async () => {
+	const { code, host } = await openRoom();
+	const player = await RoomPhone.connect(code, 'player', newKey());
+	await player.until(() => player.last('player-view'), 'joining');
+	const say = (phone: RoomPhone, message: unknown) => phone.sendRaw(JSON.stringify(message));
+	say(player, { type: 'request', name: 'Ann' });
+	for (const phone of [host, player]) {
+		say(phone, { type: 'voice-ready' });
+		await phone.until(() => phone.last('voice-view'), 'the call');
+	}
+	const settings = () => {
+		const { on, noVoice, noVideo, noChat, discord } = player.last('voice-view')!;
+		const quiet = (player.last('voice-moderation')?.view as { quietNominations?: true })
+			?.quietNominations;
+		return { on, noVoice, noVideo, noChat, discord, quiet };
+	};
+
+	say(host, { type: 'voice-on', on: true, kind: 'audio' });
+	say(host, { type: 'voice-quiet-nominations', on: true });
+	await player.until(() => settings().on === true && settings().quiet === true, 'the settings');
+	const before = settings();
+	expect(before).toMatchObject({ noVideo: true, quiet: true });
+	expect(before.noVoice).toBeUndefined();
+
+	say(player, { type: 'voice-on', on: false, kind: 'audio' });
+	say(player, { type: 'voice-on', on: true, kind: 'video' });
+	say(player, { type: 'voice-on', on: true, kind: 'chat' });
+	say(player, { type: 'voice-discord', link: 'https://discord.gg/abcdef' });
+	say(player, { type: 'voice-record', on: true });
+	say(player, { type: 'voice-quiet-nominations', on: false });
+	// Answered after them, so they have been read by then.
+	const told = player.messages.length;
+	say(player, { type: 'voice-ready' });
+	const since = () => player.messages.slice(told).map((m) => m.type);
+	await player.until(
+		() => since().includes('voice-view') && since().includes('voice-moderation'),
+		'the settings again'
+	);
+	expect(settings()).toEqual(before);
+});

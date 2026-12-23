@@ -185,6 +185,25 @@ export type RuleSetup = Omit<Pick<ModeSetup, RuleSection>, 'pool'> & {
 /** A game mode with its special rules folded in (`combineRules`). */
 export type CombinedSetup = ModeSetup;
 
+/** One of a rule's own switches (`switches.ts`): what its file becomes with it on. */
+export interface RuleSwitch {
+	/** Lower-case letters, digits and dashes; unique in its rule. */
+	id: string;
+	/** What the switch says beside it. */
+	name: string;
+	/** On until switched off; left out, off. */
+	default?: boolean;
+	/** Fields it replaces, laid out as the file has them. */
+	set?: SwitchedParts;
+	/** Entries it puts at the end of the file's lists, laid out as the file has them. */
+	add?: SwitchedParts;
+}
+
+export interface SwitchedParts {
+	setup?: Record<string, unknown>;
+	rules?: Record<string, unknown>;
+}
+
 export interface SpecialRule {
 	/** Set by the parser from the file's parts (`fileKind`); a file need not say it. */
 	kind: 'special-rule';
@@ -213,6 +232,8 @@ export interface SpecialRule {
 	group?: string;
 	/** How the rule shows as a token on the board, as a Fabled or Loric does (`rule-token.ts`). */
 	token?: RuleToken;
+	/** Choices the Storyteller makes about it, each a switch under the rule (`switches.ts`). */
+	switches?: RuleSwitch[];
 }
 
 /** What every whole game's file starts with, whichever way it is played. */

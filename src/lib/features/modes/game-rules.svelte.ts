@@ -9,9 +9,11 @@
 import {
 	inPlayFor,
 	scriptForRules,
+	switched,
 	withRules,
 	type SpecialRule,
-	type StackedPick
+	type StackedPick,
+	type SwitchChoices
 } from '#lib/core/modes/index.ts';
 import { ruleCharacterIds } from '#lib/core/model/selectors.ts';
 import {
@@ -31,7 +33,6 @@ import { picksOf, specialRulesOf } from './game-mode.ts';
 import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 import { readExtras, writeExtras } from './mode-extras.ts';
 import { saveDraft } from './new-game-draft.ts';
-import { switched, type SwitchChoices } from './rule-switches.ts';
 import { rulesFromScripts, rulesKey, SCRIPT_TEXT } from './script-rules.ts';
 
 /** Bumped as a game's rules change, so Character selection opens again on them. */
