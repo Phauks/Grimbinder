@@ -5,13 +5,15 @@
  */
 import { keep, parseKept, type KeptRecording } from '#lib/core/record/kept.ts';
 import { LISTEN_KEY_HEADER } from '#lib/core/record/recording.ts';
+import type { RecordingListing } from '#lib/core/record/recording.ts';
 import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const STORE_KEY = 'grim-games:recordings:v1';
 
-function keptRecordings(): KeptRecording[] {
+/** The recordings this device can still play back, newest first. */
+export function keptRecordings(): KeptRecording[] {
 	return readParsed(STORE_KEY, (raw) => parseKept(raw, Date.now()));
 }
 
@@ -65,4 +67,42 @@ export async function saveTimeline(
 		body: JSON.stringify(timeline)
 	});
 	return response.ok;
+}
+
+/** What this device's key may play of a recording; none when it is gone or the key unknown. */
+export async function listRecording(kept: KeptRecording): Promise<RecordingListing | undefined> {
+	try {
+		const response = await ask(kept);
+		return response.ok ? ((await response.json()) as RecordingListing) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * One line's sound or one clip of a camera, as a page address to play it from (the key goes in
+ * a header, so it can't be the file's own address); none when it can't be had. Free it with
+ * `URL.revokeObjectURL` once played.
+ */
+export async function recordedFile(kept: KeptRecording, path: string): Promise<string | undefined> {
+	try {
+		const response = await ask(kept, path);
+		return response.ok ? URL.createObjectURL(await response.blob()) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+export const linePath = (lineId: string) => `/lines/${lineId}`;
+export const clipPath = (speaker: string, startedAt: number) =>
+	`/clips/${encodeURIComponent(speaker)}/${startedAt}`;
+
+/** Takes this person's voice and camera out of the recording; how many files went, or none. */
+export async function deleteMine(kept: KeptRecording): Promise<number | undefined> {
+	try {
+		const response = await ask(kept, '/voice', { method: 'DELETE' });
+		return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
+	} catch {
+		return undefined;
+	}
 }

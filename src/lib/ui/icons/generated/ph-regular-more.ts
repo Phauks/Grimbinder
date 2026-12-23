@@ -45,6 +45,7 @@ import ph_feather from '~icons/ph/feather';
 import ph_file_arrow_down from '~icons/ph/file-arrow-down';
 import ph_file_arrow_up from '~icons/ph/file-arrow-up';
 import ph_file_code from '~icons/ph/file-code';
+import ph_film_reel from '~icons/ph/film-reel';
 import ph_fire from '~icons/ph/fire';
 import ph_fish from '~icons/ph/fish';
 import ph_floppy_disk from '~icons/ph/floppy-disk';
@@ -164,6 +165,7 @@ const icons: IconMap = {
 	'ph:file-arrow-down': ph_file_arrow_down,
 	'ph:file-arrow-up': ph_file_arrow_up,
 	'ph:file-code': ph_file_code,
+	'ph:film-reel': ph_film_reel,
 	'ph:fire': ph_fire,
 	'ph:fish': ph_fish,
 	'ph:floppy-disk': ph_floppy_disk,
