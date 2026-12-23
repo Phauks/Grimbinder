@@ -549,6 +549,32 @@ describe('an open app', () => {
 		expect(cats).toEqual([]);
 	});
 
+	it('is told who types, in the chats they are in, and nothing of it is kept', async () => {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await startChat(ann, [ben]);
+		const [anns, bens, cats] = await Promise.all([listen(ann), listen(ben), listen(cat)]);
+		await done(ann, 'typing', { chat });
+		await done(ann, 'typing', { chat });
+		await done(ann, 'typing', { chat, stop: true });
+		await done(ann, 'send', { chat, text: 'Now' });
+		await expect.poll(() => bens.map((event) => event.type)).toEqual(['typing', 'typing', 'line']);
+		expect(bens[1]).toMatchObject({ stop: true });
+		expect(bens[0]).toMatchObject({ type: 'typing', chat, by: { id: ann.id, username: ann.name } });
+		expect(anns.filter((event) => event.type === 'typing')).toEqual([]);
+		expect(cats).toEqual([]);
+		expect(await texts(ben, chat)).toEqual(['Now']);
+	});
+
+	it('is told nothing by someone outside the chat, or blocked', async () => {
+		const [ann, ben, cat] = await friends(3);
+		const chat = await startChat(ann, [ben]);
+		const bens = await listen(ben);
+		expect((await act(cat, 'typing', { chat })).status).toBe(404);
+		expect((await ben.post('/api/friends/block', { id: ann.id })).status).toBe(200);
+		expect((await act(ann, 'typing', { chat })).status).not.toBe(200);
+		expect(bens.filter((event) => event.type === 'typing')).toEqual([]);
+	});
+
 	it('is opened only by a signed-in page of ours', async () => {
 		const ann = await newPerson();
 		const upgrade = { Upgrade: 'websocket' };

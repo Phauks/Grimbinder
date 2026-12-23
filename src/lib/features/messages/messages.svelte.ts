@@ -8,6 +8,7 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
+import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
 import type { NewCard, OpenedCard } from './cards-protocol.ts';
 import { dropLine, chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
@@ -17,6 +18,7 @@ import {
 	messageActionApi,
 	MESSAGES_API,
 	type AccountChat,
+	type ChatPerson,
 	type LiveEvent,
 	type MessageAction,
 	type MessagesResponse,
@@ -42,6 +44,11 @@ const live = new LiveMessages(onEvent, () => {
 
 const act = <T>(action: MessageAction, body: object): Promise<T> =>
 	call<T>(messageActionApi(action), 'POST', body);
+
+/** Only a hint: one that can't go is let go. */
+const typists = new Typists((chat, stop) => void act('typing', { chat, stop }).catch(() => {}));
+/** Those who typed lately, by id: someone may type before they ever wrote. */
+let typing = $state.raw<Readonly<Record<string, ChatPerson>>>({});
 
 const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
@@ -81,6 +88,14 @@ function onEvent(event: LiveEvent): void {
 		return;
 	}
 	const blocked = new Set(friends.data?.blocked.map((other) => other.id));
+	if (event.type === 'typing') {
+		const { by } = event;
+		if (blocked.has(by.id) || by.id === account.user?.id) return;
+		if (event.stop) return typists.remove(event.chat, by.id);
+		typing = { ...typing, [by.id]: by };
+		return typists.add(event.chat, by.id);
+	}
+	typists.remove(event.chat, event.line.from);
 	const [line] = withoutBlocked([event.line], blocked);
 	if (!line) return;
 	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
@@ -103,6 +118,12 @@ export const messages = {
 	/** Chats with something unread, and those this account was asked into. */
 	get waiting(): number {
 		return chats?.filter((chat) => chat.unread > 0 || chat.askedBy).length ?? 0;
+	},
+	/** Who types in each chat now. */
+	typists,
+	/** Those who typed lately, for their names and avatars. */
+	get typing(): readonly ChatPerson[] {
+		return Object.values(typing);
 	},
 	/** The lines of a chat opened since the app started. */
 	lines(chat: string): OpenedChat | undefined {
@@ -253,6 +274,8 @@ account.onChange((user) => {
 	chats = undefined;
 	opened = {};
 	readTo = {};
+	typists.clear();
+	typing = {};
 	shown = undefined;
 	error = '';
 	live.stop();

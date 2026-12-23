@@ -480,6 +480,24 @@ export async function runMessages(
 		}
 	}
 	if (await closedFor(env, me, place)) return CLOSED;
+	if (action === 'typing') {
+		const stop = body.stop === true;
+		if (!(await chat.typing(me, now, stop))) return { ok: true, body: { ok: true } };
+		const others = (await readersOf(place, now)).filter((other) => other !== me);
+		return {
+			ok: true,
+			body: { ok: true },
+			tell: {
+				to: others,
+				event: {
+					type: 'typing',
+					chat: place.thread,
+					by: await person(env, me),
+					...(stop && { stop })
+				}
+			}
+		};
+	}
 	const line = await changeLine(env, me, place, action, body, now);
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };

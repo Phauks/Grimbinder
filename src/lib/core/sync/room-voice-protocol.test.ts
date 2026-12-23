@@ -101,6 +101,22 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 		);
 	});
 
+	it('reads who types where', () => {
+		const type = 'voice-chat-typing';
+		expect(parseVoiceMessage({ type, text: 'secret' })).toEqual({ type });
+		expect(parseVoiceMessage({ type, channel: 'spectators' })).toEqual({
+			type,
+			channel: 'spectators'
+		});
+		expect(parseVoiceMessage({ type, to: 'ann', stop: true })).toEqual({
+			type,
+			to: 'ann',
+			stop: true
+		});
+		expect(parseVoiceMessage({ type, to: 7 })).toBeNull();
+		expect(storytellerOnly({ type })).toBe(false);
+	});
+
 	it('reads a pin, which any phone may send', () => {
 		const pin = { type: 'voice-chat-pin', id: 'abc', on: true } as const;
 		expect(parseVoiceMessage(pin)).toEqual(pin);
