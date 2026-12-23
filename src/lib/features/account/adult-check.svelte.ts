@@ -4,6 +4,7 @@
  * that one yes covers them all. The account keeps it and the server checks it
  * (worker/room-listing.ts, worker/schedule-routes.ts); without an account, this device does.
  */
+import { untrack } from 'svelte';
 import { ADULT_AGE, type AdultFeature } from '#lib/core/ages.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { account } from './account.svelte.ts';
@@ -40,11 +41,17 @@ export async function saveAdult(adult: boolean): Promise<boolean> {
 	}
 }
 
-/** True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet. */
-export async function ensureAdult(feature: AdultFeature): Promise<boolean> {
-	// Known first: a yes said before the account is there would stay on this device alone, and the
-	// room would ask for it again.
-	if (account.status === 'checking') await account.refresh();
+/**
+ * True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet.
+ * Untracked: an effect that asks (a room that turned this phone away) must not run again because
+ * of what is read here; the question it had just put up froze Join game (2026-12-23).
+ */
+export function ensureAdult(feature: AdultFeature): Promise<boolean> {
+	return untrack(() => askAdult(feature));
+}
+
+async function askAdult(feature: AdultFeature): Promise<boolean> {
+	await account.checked();
 	if (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)) return true;
 	adultCheck.answer(false);
 	if (!(await new Promise<boolean>((answer) => (question = { feature, answer })))) return false;

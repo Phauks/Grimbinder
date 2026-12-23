@@ -345,8 +345,7 @@
 	const turnedForAge = $derived(status === 'refused' && player?.refusedReason === 'age');
 	$effect(() => {
 		if (!turnedForAge) return;
-		// Asking reads and sets the question on screen: tracked, it would ask again for ever.
-		void untrack(() => ensureAdult('public-games')).then((adult) => {
+		void ensureAdult('public-games').then((adult) => {
 			if (adult) openAgain();
 		});
 	});

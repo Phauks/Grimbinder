@@ -77,9 +77,7 @@
 	const call = $derived(gameCall?.call);
 	const chatUnread = $derived(call ? unreadCount(call, call.chatRead) : 0);
 
-	const notesTown = $derived<{ seats: readonly PublicSeat[]; guessKey: string } | undefined>(
-		town && { seats: town.seats, guessKey: town.guessKey }
-	);
+	const notesTown = $derived(town && { seats: town.seats, guessKey: town.guessKey, now: town.now });
 	/** The Grimoire this player looks at for their night step, in place of their town (plan M161). */
 	const looking = $derived(game && !town ? joinedRoom.player : undefined);
 	const townDay = $derived(town?.today ? { seats: town.seats, today: town.today } : day);

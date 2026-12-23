@@ -18,6 +18,12 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
+	'showcase.narrator': 'The app reads the night',
+	'showcase.narratorLine':
+		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',

@@ -16,6 +16,7 @@ import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { takenFocus } from './overlays.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // Character selection, the bag and the draw (ROADMAP Phase 2 Setup).
 
@@ -304,6 +305,7 @@ test(
 	'Stowed Away: up to 2 Travellers count in the bag, the rest for fewer players',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
