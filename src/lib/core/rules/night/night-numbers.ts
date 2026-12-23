@@ -7,7 +7,6 @@
  */
 import type { CharacterId } from '#lib/core/data/types.ts';
 import type { SeatId } from '#lib/core/model/types.ts';
-import { sinceDawn } from '#lib/core/rules/dawns.ts';
 import { isNightMarker, type NightStep } from './night-order.ts';
 
 /**
@@ -44,11 +43,12 @@ export function sheetNightNumbers(ids: readonly string[]): Map<CharacterId, numb
  * the Ravenkeeper's) still wakes them.
  */
 export function diedSinceNewDay(
-	events: readonly { type: string; seatId?: SeatId; dead?: boolean; days?: number }[]
+	events: readonly { type: string; seatId?: SeatId; dead?: boolean }[]
 ): Set<SeatId> {
 	const out = new Set<SeatId>();
-	for (const event of sinceDawn(events)) {
-		if (event.type === 'DeathSet' && event.seatId) {
+	for (const event of events) {
+		if (event.type === 'DayStarted') out.clear();
+		else if (event.type === 'DeathSet' && event.seatId) {
 			if (event.dead) out.add(event.seatId);
 			else out.delete(event.seatId);
 		}
@@ -61,11 +61,12 @@ export function diedSinceNewDay(
  * first): revived tonight, as a player the Shabaloth regurgitates is.
  */
 export function revivedSinceNewDay(
-	events: readonly { type: string; seatId?: SeatId; dead?: boolean; days?: number }[]
+	events: readonly { type: string; seatId?: SeatId; dead?: boolean }[]
 ): Set<SeatId> {
 	const out = new Set<SeatId>();
-	for (const event of sinceDawn(events)) {
-		if (event.type === 'DeathSet' && event.seatId) {
+	for (const event of events) {
+		if (event.type === 'DayStarted') out.clear();
+		else if (event.type === 'DeathSet' && event.seatId) {
 			if (event.dead) out.delete(event.seatId);
 			else out.add(event.seatId);
 		}
