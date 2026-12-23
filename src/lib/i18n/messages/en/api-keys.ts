@@ -5,7 +5,7 @@ export const apiKeys = {
 	'api-keys.pageTitle': `API keys · ${APP_NAME}`,
 	'api-keys.title': 'API keys',
 	'api-keys.account': 'Account',
-	'api-keys.signIn': 'Sign in',
+	'api-keys.signedOut': 'Sign in to make API keys for apps, scripts and AI agents.',
 	'api-keys.cardLine': 'For apps, scripts and AI agents',
 	'api-keys.open': 'Open',
 	'api-keys.new': 'New API key',
