@@ -2,27 +2,33 @@
 	import type { GameData } from '#lib/core/data/index.ts';
 	import AchievementsPane from './AchievementsPane.svelte';
 	import ArtPane from './ArtPane.svelte';
+	import BackgroundPane from './BackgroundPane.svelte';
 	import BundlePane from './BundlePane.svelte';
 	import CardsPane from './CardsPane.svelte';
 	import ClockPane from './ClockPane.svelte';
+	import ConnectorPane from './ConnectorPane.svelte';
 	import {
 		achievementsAt,
 		artAt,
+		backgroundAt,
 		bundleAt,
 		cardSetAt,
 		clockAt,
+		connectorAt,
 		laurelAt,
 		modeAt,
+		soundAt,
 		themeAt
 	} from './item-files.ts';
 	import LaurelPane from './LaurelPane.svelte';
 	import ModePane from './ModePane.svelte';
+	import SoundPane from './SoundPane.svelte';
 	import ThemePane from './ThemePane.svelte';
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
-	 * pack, an achievements set, a laurel, an info token set, a theme, a nomination clock or a
-	 * collection, whichever `itemKey` names.
+	 * pack, an achievements set, a laurel, an info token set, a theme, a nomination clock, a
+	 * sound pack, a background, a connector or a collection, whichever `itemKey` names.
 	 */
 	interface Props {
 		open?: boolean;
@@ -40,6 +46,9 @@
 	const bundle = $derived(bundleAt(itemKey));
 	const theme = $derived(themeAt(itemKey));
 	const clock = $derived(clockAt(itemKey));
+	const sounds = $derived(soundAt(itemKey));
+	const background = $derived(backgroundAt(itemKey));
+	const connector = $derived(connectorAt(itemKey));
 </script>
 
 {#if mode}
@@ -58,4 +67,10 @@
 	<ThemePane bind:open {theme} {inline} />
 {:else if clock}
 	<ClockPane bind:open {clock} {inline} />
+{:else if sounds}
+	<SoundPane bind:open pack={sounds} {inline} />
+{:else if background}
+	<BackgroundPane bind:open {background} {inline} />
+{:else if connector}
+	<ConnectorPane bind:open {connector} {inline} />
 {/if}

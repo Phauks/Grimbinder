@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TimerLengthRow from '#lib/features/day/TimerLengthRow.svelte';
+	import TimerShowTime from '#lib/features/day/TimerShowTime.svelte';
 	import { SETUP_LOOKS } from '#lib/core/rules/game-phase.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { ASSIST_LABELS } from '#lib/ui/assistance.ts';
@@ -52,6 +53,7 @@
 					checked={values.dayForPlayers}
 					onChange={(dayForPlayers) => gameSettings.set(gameId, { dayForPlayers })}
 				/>
+				<TimerShowTime game />
 				<!-- Off until the game has a room, as the spectators' row below is. -->
 				<SettingToggle
 					label={t('nomination-vote.setting')}

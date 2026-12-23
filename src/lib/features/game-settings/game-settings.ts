@@ -34,6 +34,8 @@ export interface GameSettings {
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
 	timerMinutes: number;
+	/** Players' phones and the Public Town show the day timer's time beside its sun. */
+	timerShowTime: boolean;
 	/** The bag draw's choices. */
 	requireName: boolean;
 	holdToReveal: boolean;
@@ -59,6 +61,7 @@ export function settingsFrom(prefs: Preferences): GameSettings {
 		dayForPlayers: prefs.dayForPlayers,
 		timerPerPlayer: prefs.timerPerPlayer,
 		timerMinutes: prefs.timerMinutes,
+		timerShowTime: prefs.timerShowTime,
 		requireName: prefs.requireName,
 		holdToReveal: prefs.holdToReveal,
 		tileOrderRandom: prefs.tileOrderRandom,
@@ -103,6 +106,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 				: fallback.timerPerPlayer,
 		timerMinutes:
 			r.timerMinutes === undefined ? fallback.timerMinutes : timerMinutesOf(r.timerMinutes),
+		timerShowTime: bool(r.timerShowTime, fallback.timerShowTime),
 		requireName: bool(r.requireName, fallback.requireName),
 		holdToReveal: bool(r.holdToReveal, fallback.holdToReveal),
 		tileOrderRandom: bool(r.tileOrderRandom, fallback.tileOrderRandom),
