@@ -36,8 +36,8 @@ import { Forum } from './forum/forum.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
-import { dropPushDevices, pushDevices } from './messages/message-devices.ts';
 import * as messages from './messages/messages.ts';
+import * as messagesPush from './messages/push.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
@@ -171,12 +171,12 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.runMessages(this.env, account, action, body);
 	}
 
-	messagePushDevices(line: messages.NewLine, open: string[]) {
-		return pushDevices(this.env, line, open);
+	messagePushDevices(line: messagesPush.NewLine, open: string[]) {
+		return messagesPush.pushDevices(this.env, line, open);
 	}
 
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]) {
-		return dropPushDevices(this.env, gone);
+		return messagesPush.dropPushDevices(this.env, gone);
 	}
 
 	forgetMessages(account: string) {

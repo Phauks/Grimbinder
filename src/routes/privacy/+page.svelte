@@ -10,6 +10,7 @@
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 	import RulingsSection from './RulingsSection.svelte';
 
@@ -291,7 +292,8 @@
 			Room chat goes through the room to the same people who would hear you speak at that moment.
 			Our server passes each message on and keeps none of them. Your device keeps the messages only
 			while you stay where they were said, and forgets them when you move to another room, join or
-			leave the Storyteller's call, or close the app.
+			leave the Storyteller's call, or close the app. While you write, the people who would get your
+			message see that you are typing, not what. We don't keep that.
 		</p>
 		<ul>
 			<li>
@@ -407,16 +409,7 @@
 				profile and how many games you've played; never your email address. Your friends also see
 				the picture, laurel, tag-line and details in your Profile.
 			</li>
-			<li>
-				Your pronouns, if you add them, show to the people in your games. Your friends and your
-				profile page show them only if you turn on "Also show to friends and on my profile page".
-				Clearing them takes them away from your profile and your friends at once, and from a game
-				you are in as soon as your device is connected to it. We never use them for anything else.
-			</li>
-			<li>
-				If someone reports a profile, an admin can clear its picture, pronouns, tag-line and
-				details, on the account and on its devices.
-			</li>
+			<ProfileItems />
 			<li>
 				Your profile page shows your username, profile icon, the scripts you chose to show on it and
 				how many games you've finished in a live room with someone else signed in, to anyone with
@@ -541,7 +534,8 @@
 			leaving it leaves them all. A group's owner can delete any message in its chat, add, rename
 			and delete channels, and turn the chat off. Deleting a channel deletes its messages the same
 			way as deleting your own, and a message someone reported stays with the report. You can block
-			whoever wrote a message, and then you don't see what they write.
+			whoever wrote a message, and then you don't see what they write. While you write, the people
+			who would get your message see that you are typing, not what. We don't keep that.
 		</p>
 		<p>
 			The app gives its admins no way to open a chat. They read a message only when someone reports
@@ -588,6 +582,10 @@
 				leave them in. A report of a message between accounts always goes with that message's words,
 				one of a channel's name with that name, and one of a group's poll with its question and
 				answers, so an admin can check it and delete it.
+			</li>
+			<li>
+				When you report someone's profile page, a copy of the links to other sites you see on it,
+				only if you leave them in, so an admin can judge links that only friends see.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses

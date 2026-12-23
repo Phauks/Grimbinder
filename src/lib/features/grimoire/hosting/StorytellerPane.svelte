@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import CallView from '#lib/features/voice/CallView.svelte';
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { playersWaiting } from './players-waiting.ts';
@@ -166,7 +167,7 @@
 		{:else if view === 'night'}
 			<div class="phase" data-testid="pane-night">{@render night?.()}</div>
 		{:else if view === 'votes'}
-			<div class="notes" data-testid="pane-votes">
+			<div class="notes" {@attach moreGlow} data-testid="pane-votes">
 				<VotesView {game} run={watching || game.viewOnly ? undefined : run} />
 			</div>
 		{:else if view === 'bluffs'}
@@ -178,7 +179,7 @@
 		{:else if view === 'chat'}
 			<div class="players"><ChatHere /></div>
 		{:else if view === 'call'}
-			<div class="notes">
+			<div class="notes" {@attach moreGlow}>
 				<CallView
 					runs
 					offline={host.status !== 'open'}
@@ -188,10 +189,12 @@
 			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
-			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} {stageOf} /></div>
+			<div class="notes" {@attach moreGlow} data-testid="game-notes">
+				<StorytellerNotes {game} {run} {stageOf} />
+			</div>
 		{:else if view === 'rulings'}
 			<!-- Its own download: most games never ask. -->
-			<div class="notes" data-testid="pane-rulings">
+			<div class="notes" {@attach moreGlow} data-testid="pane-rulings">
 				{#await import('#lib/features/rulings/RulingsPane.svelte') then { default: RulingsPane }}
 					<RulingsPane {game} {run} wide={!!sidePane.beside} />
 				{/await}
@@ -202,7 +205,7 @@
 			<div class="phase">{@render sounds?.()}</div>
 		{:else if view === 'theme'}
 			<!-- The board's looks beside the board, their preview (Trevor, 2026-11-18). -->
-			<div class="notes" data-testid="pane-theme"><ThemePanel /></div>
+			<div class="notes" {@attach moreGlow} data-testid="pane-theme"><ThemePanel /></div>
 		{:else if view === 'history'}
 			<div class="phase">{@render history()}</div>
 		{:else}

@@ -1,8 +1,15 @@
-/** Which devices a new message is pushed to with the app closed, and the ones to forget. */
+/** Notifications of new messages with the app closed: whose devices get one, and which are gone. */
+import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { chatAndChannel } from '../../src/lib/features/messages/messages-protocol.ts';
 import { friendBook } from '../friends/routes.ts';
-import { chatRoom, type MessagesEnv, type NewLine } from './messages.ts';
+import { chatRoom, type MessagesEnv } from './messages.ts';
+
+/** A new line to push to those whose app is closed (pushDevices). */
+export interface NewLine {
+	from: string;
+	message: MessagePushMessage;
+}
 
 /** An account and the devices it gets new messages on. */
 export type AccountDevices = [account: string, devices: PushAddress[]];

@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { ChatCard, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
+import { TypingPace } from '../../src/lib/core/sync/chat-typing.ts';
 import type { CardTarget } from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	CHAT_BURST,
@@ -59,6 +60,7 @@ type Row = { id: number; sender: string; text: string; at: number; reply_to: num
  */
 export class AccountChatRoom extends DurableObject {
 	private readonly sql: SqlStorage;
+	private readonly typingPace = new TypingPace();
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
@@ -515,6 +517,11 @@ export class AccountChatRoom extends DurableObject {
 			.exec<{ id: string }>('SELECT id FROM seen WHERE at >= ? UNION SELECT id FROM notify', since)
 			.toArray()
 			.map((row) => row.id);
+	}
+
+	/** Whether to pass on that `me` types now (or stopped), or drop it as one was just passed on. Stores nothing. */
+	typing(me: string, now: number, stop: boolean): boolean {
+		return this.typingPace.allows(me, now, stop);
 	}
 
 	/** Adds a line, with what it leads to if it is a card; undefined when its sender has just sent too many. */

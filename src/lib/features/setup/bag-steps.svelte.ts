@@ -1,6 +1,7 @@
 import { MediaQuery } from 'svelte/reactivity';
 import type { GameId } from '#lib/core/model/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { scrollToTop } from '#lib/ui/layout/column-scroll.ts';
 import type { BluffSets } from './bluff-sets.svelte.ts';
 
 /**
@@ -106,7 +107,7 @@ export class BagSteps {
 	open(step: BagStep): void {
 		this.#chosen = step;
 		leftOnPlayers = step === 'players' ? this.#context().gameId : undefined;
-		scrollTo({ top: 0 });
+		scrollToTop(document.querySelector('main [data-main]'));
 	}
 
 	/** Whether a part of the screen shows now: with no steps to it, the players and characters do. */

@@ -4,6 +4,7 @@
 	import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
 	import MessagesPanel from '#lib/features/messages/MessagesPanel.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
@@ -109,7 +110,7 @@
 			placeholder={t('rulings.people.find')}
 			bind:value={query}
 		/>
-		<div class="people" data-testid="ruling-people">
+		<div class="people" {@attach moreGlow} data-testid="ruling-people">
 			{#if !sections}
 				<p class="line">{problem || t('friends.loading')}</p>
 			{:else}

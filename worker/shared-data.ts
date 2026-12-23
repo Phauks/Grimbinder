@@ -19,8 +19,8 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
-import type { AccountDevices } from './messages/message-devices.ts';
-import type { MessagesAnswer, NewLine, Tell } from './messages/messages.ts';
+import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type { AccountDevices, NewLine } from './messages/push.ts';
 import type {
 	RulingAction,
 	RulingsResponse

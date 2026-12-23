@@ -16,7 +16,6 @@
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
-import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	inviteOver,
@@ -53,6 +52,7 @@ import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
 import type { AccountChatRoom, Channel, ChatMember } from './chat.ts';
+import type { NewLine } from './push.ts';
 
 export interface MessagesEnv extends AccountEnv {
 	ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
@@ -64,12 +64,6 @@ export interface MessagesEnv extends AccountEnv {
 export interface Tell {
 	to: string[];
 	event: LiveEvent;
-}
-
-/** A new line to push to those whose app is closed (message-devices.ts). */
-export interface NewLine {
-	from: string;
-	message: MessagePushMessage;
 }
 
 export type MessagesAnswer =
@@ -480,6 +474,24 @@ export async function runMessages(
 		}
 	}
 	if (await closedFor(env, me, place)) return CLOSED;
+	if (action === 'typing') {
+		const stop = body.stop === true;
+		if (!(await chat.typing(me, now, stop))) return { ok: true, body: { ok: true } };
+		const others = (await readersOf(place, now)).filter((other) => other !== me);
+		return {
+			ok: true,
+			body: { ok: true },
+			tell: {
+				to: others,
+				event: {
+					type: 'typing',
+					chat: place.thread,
+					by: await person(env, me),
+					...(stop && { stop })
+				}
+			}
+		};
+	}
 	const line = await changeLine(env, me, place, action, body, now);
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };
