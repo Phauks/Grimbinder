@@ -69,7 +69,9 @@
 	<dl class="you">
 		<dt>{t('friends.yourUsername')}</dt>
 		<dd data-testid="friends-username">{username ?? t('common.none')}</dd>
-		<IconButton icon="edit" label={t('account.username.title')} onclick={() => (naming = true)} />
+		<dd>
+			<IconButton icon="edit" label={t('account.username.title')} onclick={() => (naming = true)} />
+		</dd>
 	</dl>
 	<SettingToggle
 		label={t('friends.findable')}

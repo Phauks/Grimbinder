@@ -540,6 +540,8 @@
 		--modal-actions-background: var(--dialog-background);
 		position: sticky;
 		bottom: calc(-1 * var(--space-4));
+		/* Over a section heading that scrolls under it, which took the taps meant for Cancel. */
+		z-index: var(--z-pinned-top);
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: flex-end;

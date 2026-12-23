@@ -74,6 +74,7 @@
 	const clock = $derived(town.called && !live.usedSinceTown ? t('day.town') : timer.clock);
 
 	let pill = $state<HTMLElement>();
+	let clockButton = $state<HTMLButtonElement>();
 	/** Room for the controls beside the board, rather than a phone's sheet. */
 	const roomy = new MediaQuery('min-width: 40rem', true);
 	let controlsOpen = $state(false);
@@ -118,6 +119,7 @@
 		onclick={() => (townOpen = true)}
 	/>
 	<button
+		bind:this={clockButton}
 		type="button"
 		class="open"
 		aria-label={t('day.timerOpen', { clock })}
@@ -165,6 +167,7 @@
 		bind:open={controlsOpen}
 		title={t('day.timer')}
 		anchor={pill}
+		opener={clockButton}
 		placement="bottom-end"
 		wide
 		headActions={cog}>{@render controls()}</Popover

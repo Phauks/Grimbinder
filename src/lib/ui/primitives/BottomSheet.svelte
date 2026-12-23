@@ -36,7 +36,8 @@
 		/**
 		 * Off by default: sheets never focus a field when they open, so a phone's keyboard
 		 * stays closed until a field is tapped (Trevor, 2026-10-16 and 2026-10-19: "we don't
-		 * always need keyboard"). True only where typing is the sheet's whole point.
+		 * always need keyboard"). The sheet itself is focused instead, so a screen reader reads
+		 * its title and Tab goes on inside it. True only where typing is the sheet's whole point.
 		 */
 		focusFirstField?: boolean;
 		/** Room for two columns on a computer, where the sheet opens as a centred panel. */
@@ -66,6 +67,7 @@
 	// Drawn above every overlay opened before it (layers.ts); kept after closing so the exit
 	// animation stays where it was.
 	let layer = $state(1);
+	let content = $state<Element | null>(null);
 	$effect(() => {
 		if (!open) return;
 		const taken = openLayer();
@@ -85,13 +87,14 @@
 	onSnapPointChange={(details) => onSnap?.(details.snapPoint)}
 	lazyMount
 	unmountOnExit
-	initialFocusEl={focusFirstField ? undefined : () => false}
+	initialFocusEl={focusFirstField ? undefined : () => content as HTMLElement | null}
 	onEscapeKeyDown={fieldTakesEscape}
 >
 	<Portal container={portalTarget()}>
 		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />
 		<Drawer.Positioner style={layerStyle(layer, 'content')}>
 			<Drawer.Content
+				bind:ref={content}
 				style={height ? `height: ${height}` : undefined}
 				data-wide={wide || undefined}
 			>
