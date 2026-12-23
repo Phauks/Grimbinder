@@ -190,7 +190,7 @@ export const voice = {
 	'voice.noise.off': 'Off',
 	'voice.noise.offHint': 'For music',
 	'voice.health.reconnecting': 'Reconnecting to the call.',
-	'voice.health.hear': 'Tap to hear the others',
+	'voice.health.hear': 'Hear the others',
 	'voice.moderation.menu': '{name} in the call',
 	'voice.moderation.mute': 'Mute',
 	'voice.moderation.unmute': 'Unmute',
