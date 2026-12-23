@@ -29,6 +29,7 @@ import {
 	type FileHashes,
 	type KeepOfflineMessage
 } from '#lib/features/offline/cache-rules.ts';
+import { streamerModeMarked } from '#lib/features/offline/streamer-mark.ts';
 import {
 	byShape,
 	fileName,
@@ -448,6 +449,15 @@ async function tellNotified(): Promise<void> {
 		client.postMessage({ type: APP_NOTIFIED });
 }
 
+/** An invite, a game or a message; in Streamer mode, without who or what it is about. */
+async function showNews(title: string, options: NotificationOptions): Promise<void> {
+	const quiet = await streamerModeMarked(caches);
+	await sw.registration.showNotification(quiet ? BRAND.name : title, {
+		...options,
+		...(quiet && { body: messages['messages.push.streaming'] })
+	});
+}
+
 /**
  * Pushes (worker/push.ts), each shown as a notification, since Chrome and Safari stop pushes to
  * a site that shows none. Back to town on a phone that is locked or has the app closed (plan
@@ -473,7 +483,7 @@ sw.addEventListener('push', (event) => {
 			someone: friends['friends.invitePush.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				// One per sender and script: an invite sent again replaces the first.
 				tag: `friend-invite:${message.from ?? ''}:${message.title}`,
@@ -491,7 +501,7 @@ sw.addEventListener('push', (event) => {
 			someone: groups['groups.push.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				// One per group, Storyteller and script: the same game shown again replaces it.
 				tag: `group-game:${message.group}:${message.from ?? ''}:${message.title}`,
@@ -508,7 +518,7 @@ sw.addEventListener('push', (event) => {
 			body: schedule['schedule.push.body']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				tag: `scheduled-open:${message.id}`,
 				icon: BRAND.icons.small,
@@ -526,7 +536,7 @@ sw.addEventListener('push', (event) => {
 			someone: messages['messages.push.someone']
 		});
 		event.waitUntil(
-			sw.registration.showNotification(title, {
+			showNews(title, {
 				body,
 				// One per chat or channel: the next message there replaces it.
 				tag: `account-message:${message.chat}`,

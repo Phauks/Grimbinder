@@ -76,6 +76,8 @@ export const ICON_SLOTS = {
 	/** Call moderation (online play, Trevor 2026-12-17): the Storyteller's switches and a camera report. */
 	micOff: { label: 'Muted', choices: ['ph:microphone-slash'] },
 	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },
+	/** Broadcasting a game: Settings' Streaming (plan M175). */
+	stream: { label: 'Stream', choices: ['ph:broadcast'] },
 	/** Opens the room's call where it is held elsewhere, on Discord (Trevor, 2026-12-22). */
 	callOpen: { label: 'Open the call', choices: ['ph:phone-call', 'ph:phone'] },
 	callRemove: { label: 'Out of the call', choices: ['ph:phone-x', 'ph:user-minus'] },

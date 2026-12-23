@@ -11,7 +11,7 @@
 	import type { Game } from '#lib/core/model/index.ts';
 	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
 	import TownGameInfo from '#lib/features/modes/TownGameInfo.svelte';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -234,7 +234,7 @@
 {#snippet codeLine()}
 	<span class="room-code-line"
 		>{t('room.joinCode')}
-		<span class="code">{roomCode ? formatRoomCode(roomCode) : t('common.none')}</span
+		<span class="code">{roomCode ? shownRoomCode(roomCode) : t('common.none')}</span
 		>{#if showClockLine && !clockFits}{SEPARATOR}{@render clockLine(true)}{/if}</span
 	>
 {/snippet}

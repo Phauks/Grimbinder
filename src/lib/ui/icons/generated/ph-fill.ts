@@ -41,6 +41,7 @@ import ph_book_open_text_fill from '~icons/ph/book-open-text-fill';
 import ph_bookmark_simple_fill from '~icons/ph/bookmark-simple-fill';
 import ph_bookmarks_simple_fill from '~icons/ph/bookmarks-simple-fill';
 import ph_books_fill from '~icons/ph/books-fill';
+import ph_broadcast_fill from '~icons/ph/broadcast-fill';
 import ph_bug_fill from '~icons/ph/bug-fill';
 import ph_butterfly_fill from '~icons/ph/butterfly-fill';
 import ph_calculator_fill from '~icons/ph/calculator-fill';
@@ -351,6 +352,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-fill': ph_bookmark_simple_fill,
 	'ph:bookmarks-simple-fill': ph_bookmarks_simple_fill,
 	'ph:books-fill': ph_books_fill,
+	'ph:broadcast-fill': ph_broadcast_fill,
 	'ph:bug-fill': ph_bug_fill,
 	'ph:butterfly-fill': ph_butterfly_fill,
 	'ph:calculator-fill': ph_calculator_fill,

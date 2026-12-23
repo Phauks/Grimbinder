@@ -80,7 +80,7 @@
 	import LeaveGuard from '#lib/features/setup/LeaveGuard.svelte';
 	import ScriptName from '#lib/features/scripts/ScriptName.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
-	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
+	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 	import type { LeaveCard } from '#lib/features/room/LeaveGameDialog.svelte';
 	import { playersOnlyLine } from './players-only-games.svelte.ts';
 	import { holdJoinedRoom } from '#lib/features/room/joined-room.svelte.ts';
@@ -373,7 +373,7 @@
 		const named = { name: script.name, ...(logo ? { logo } : {}) };
 		const title = t('shell.leave.title');
 		if (inRoom) {
-			const code = formatRoomCode(inRoom);
+			const code = shownRoomCode(inRoom);
 			const line =
 				inRoom === lastRoom() && roomTable.storyteller
 					? t('room.recentLine', { code, name: roomTable.storyteller })

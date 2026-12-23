@@ -41,6 +41,7 @@ import ph_book_open_text_duotone from '~icons/ph/book-open-text-duotone';
 import ph_bookmark_simple_duotone from '~icons/ph/bookmark-simple-duotone';
 import ph_bookmarks_simple_duotone from '~icons/ph/bookmarks-simple-duotone';
 import ph_books_duotone from '~icons/ph/books-duotone';
+import ph_broadcast_duotone from '~icons/ph/broadcast-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
@@ -351,6 +352,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-duotone': ph_bookmark_simple_duotone,
 	'ph:bookmarks-simple-duotone': ph_bookmarks_simple_duotone,
 	'ph:books-duotone': ph_books_duotone,
+	'ph:broadcast-duotone': ph_broadcast_duotone,
 	'ph:bug-duotone': ph_bug_duotone,
 	'ph:butterfly-duotone': ph_butterfly_duotone,
 	'ph:calculator-duotone': ph_calculator_duotone,
