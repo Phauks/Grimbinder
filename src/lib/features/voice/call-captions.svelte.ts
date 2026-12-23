@@ -5,11 +5,12 @@
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
 import { keepTranscript, keepingTranscript } from './kept-transcripts.ts';
+import { OwnCaptions } from './own-captions.ts';
 
 /** The most lines a device keeps while open. */
 const LINES_KEPT = 500;
 
-type State = Omit<Extract<VoiceServerMessage, { type: 'voice-transcribing' }>, 'type'>;
+type State = Omit<Extract<VoiceServerMessage, { type: 'voice-transcribing' }>, 'type' | 'send'>;
 
 export class CallCaptions {
 	/** What the room last said: `speakers` are the people who let their voice be captioned. */
@@ -25,6 +26,9 @@ export class CallCaptions {
 	 * after the game when the Storyteller keeps them (kept-transcripts.ts).
 	 */
 	lines = $state.raw<TranscriptLine[]>([]);
+
+	/** This device sending its own lines, where it can. */
+	readonly own = new OwnCaptions((on) => this.#send({ type: 'voice-caption-own', on }));
 
 	readonly #send: (message: VoiceClientMessage) => void;
 	/** The room's code, which stands for the game in kept lines; none outside a room. */
@@ -75,7 +79,9 @@ export class CallCaptions {
 			if (this.state.kept && this.#code) keepTranscript(this.#code, [message.line], this.#names());
 			return;
 		}
-		const { available, reading, kept, me, speakers } = message;
+		const { available, reading, kept, me, speakers, send } = message;
+		this.own.agreed(available && me);
+		this.own.to(send);
 		// Keeps this game's lines on this device after the game, or forgets them.
 		if (this.#code && !(kept && this.state.kept))
 			this.lines = keepingTranscript(this.#code, kept, this.lines, this.#names());

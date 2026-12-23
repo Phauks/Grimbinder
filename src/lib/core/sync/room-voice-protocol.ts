@@ -84,6 +84,11 @@ export type VoiceClientMessage =
 	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
 	/**
+	 * This device can send its own voice for captions, one compressed line at a time, to the path
+	 * the room gives it (`voice-transcribing`), or can't any more: the call's server sends it then.
+	 */
+	| { type: 'voice-caption-own'; on: boolean }
+	/**
 	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
 	 * their camera, and that they said they are 18 or over (Trevor, 2026-12-22).
 	 */
@@ -239,6 +244,12 @@ export type VoiceServerMessage =
 			kept: boolean;
 			me: boolean;
 			speakers: string[];
+			/**
+			 * Where this device sends its own lines (`voice-caption-own`); none, and it sends none.
+			 * There while anyone else in the call reads captions, whoever hears this device: it never
+			 * learns who reads, nor that someone hears it in a talk or at night.
+			 */
+			send?: string;
 	  }
 	/** Recording (test builds): VoiceRecording. */
 	| ({ type: 'voice-recording' } & VoiceRecording)
@@ -284,6 +295,7 @@ const CLIENT_TYPES = new Set([
 	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
+	'voice-caption-own',
 	'voice-record',
 	'voice-record-me'
 ]);
@@ -557,6 +569,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-hand',
 		'voice-captions',
 		'voice-transcribe-me',
+		'voice-caption-own',
 		'voice-record-me',
 		'voice-mirror'
 	].includes(message.type);

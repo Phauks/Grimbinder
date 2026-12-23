@@ -137,6 +137,31 @@ describe('the voice that is sent', () => {
 	});
 });
 
+describe('captions of this device’s own voice', () => {
+	const captions = (me: boolean) =>
+		say({
+			type: 'voice-transcribing',
+			available: true,
+			reading: false,
+			kept: false,
+			me,
+			speakers: []
+		});
+	const offers = () => sent.filter((message) => message.type === 'voice-caption-own');
+
+	it('are offered by the device each time it joins, once its owner agreed', async () => {
+		captions(false);
+		await call.join({ mic: true, camera: false });
+		say({ type: 'voice-joined' });
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(offers()).toEqual([]);
+		captions(true);
+		await expect.poll(offers).toEqual([{ type: 'voice-caption-own', on: true }]);
+		say({ type: 'voice-joined' });
+		await expect.poll(offers).toHaveLength(2);
+	});
+});
+
 describe('a connection too many tracks have come and gone on', () => {
 	it('is left for a new one, keeping the camera, not answered', async () => {
 		await call.join({ mic: true, camera: true });

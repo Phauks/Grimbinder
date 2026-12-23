@@ -9,10 +9,9 @@
 export interface Clip {
 	/** The member id that owns the track: the line is theirs without any guessing. */
 	speaker: string;
-	/** Sample count at the clip's first sample, on the speaker's own 16 kHz clock. */
-	start: number;
-	/** 16 kHz mono, signed 16-bit. */
-	pcm: Int16Array;
+	/** The sound, as one file: WAV, or Opus in WebM from the speaker's own device. */
+	file: Uint8Array;
+	type: 'audio/wav' | 'audio/webm';
 }
 
 /** What the room knows that helps a model spell the game's words. */

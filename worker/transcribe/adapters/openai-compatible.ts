@@ -3,7 +3,6 @@
  * Face endpoint running Parakeet behind a shim): the seam for models Workers AI doesn't host.
  * Not used in the spike (Trevor 2026-12-17: Workers AI models only); kept to show the port fits.
  */
-import { MODEL_RATE, wavFile } from '../../../src/lib/core/transcribe/pcm.ts';
 import {
 	vocabularyPrompt,
 	type Clip,
@@ -30,8 +29,8 @@ export class OpenAiCompatible implements LineTranscriber {
 		const form = new FormData();
 		form.append(
 			'file',
-			new Blob([wavFile(clip.pcm, MODEL_RATE)], { type: 'audio/wav' }),
-			'clip.wav'
+			new Blob([clip.file], { type: clip.type }),
+			clip.type === 'audio/wav' ? 'clip.wav' : 'clip.webm'
 		);
 		form.append('model', this.#name);
 		form.append('language', hints.language ?? 'en');

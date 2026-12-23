@@ -1,10 +1,9 @@
 /**
  * Workers AI adapters for the transcriber port (src/lib/core/transcribe/transcriber.ts). Each
- * clip is sent as a 16 kHz WAV; nothing is kept by Cloudflare beyond the call
+ * clip is sent as the file it is; nothing is kept by Cloudflare beyond the call
  * (developers.cloudflare.com/workers-ai/platform/data-usage/).
  */
 import { base64 } from '../../../src/lib/core/codes/base64.ts';
-import { MODEL_RATE, wavFile } from '../../../src/lib/core/transcribe/pcm.ts';
 import {
 	vocabularyPrompt,
 	type Clip,
@@ -25,7 +24,7 @@ export class WhisperTurbo implements LineTranscriber {
 	async transcribe(clip: Clip, hints: Hints): Promise<Heard> {
 		const prompt = vocabularyPrompt(hints);
 		const out = await this.#ai.run('@cf/openai/whisper-large-v3-turbo', {
-			audio: base64(wavFile(clip.pcm, MODEL_RATE)),
+			audio: base64(clip.file),
 			task: 'transcribe',
 			language: hints.language ?? 'en',
 			// The gate already cut out the silence; these keep Whisper from inventing words in a pause.
@@ -50,9 +49,11 @@ export class Nova3 implements LineTranscriber {
 	}
 
 	async transcribe(clip: Clip, hints: Hints): Promise<Heard> {
-		const wav = wavFile(clip.pcm, MODEL_RATE);
 		const out = (await this.#ai.run('@cf/deepgram/nova-3', {
-			audio: { body: new Response(wav).body as ReadableStream, contentType: 'audio/wav' },
+			audio: {
+				body: new Response(clip.file as BodyInit).body as ReadableStream,
+				contentType: clip.type
+			},
 			language: hints.language ?? 'en',
 			smart_format: true,
 			punctuate: true,

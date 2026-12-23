@@ -2,13 +2,15 @@
  * Captions in a room's call (design: https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW).
  * The room asks the Realtime SFU to stream each opted-in speaker's microphone to the room's
  * Transcriber (transcribe/room-transcriber.ts), which cuts it into spoken lines and asks the
- * models. Each line comes back here and goes only to the people who heard it live, by the
+ * models. A device that can (features/voice/own-captions.ts) sends its own lines there instead,
+ * already cut and compressed, for about half the cost and sooner (measured 2026-12-23). Each line comes back here and goes only to the people who heard it live, by the
  * call's own rule (core/transcribe/transcribe-rules.ts). Nothing is stored: lines go out once.
  */
 import {
 	lineReaders,
 	newTranscribeState,
 	optIn,
+	ownSpeakers,
 	readCaptions,
 	readersOfLine,
 	transcribedSpeakers,
@@ -63,7 +65,8 @@ export async function noteOrigin(ctx: DurableObjectState, url: string): Promise<
  * recording `record`, or both (room-record.ts).
  */
 interface Stream {
-	adapterId: string;
+	/** The SFU's adapter for it; none when the speaker's own device sends the lines. */
+	adapterId?: string;
 	key: string;
 	sessionId: string;
 	transcribe?: boolean;
@@ -129,6 +132,7 @@ export async function tellTranscribing(
 			.filter(([, stream]) => want(stream))
 			.map(([speaker]) => speaker);
 	for (const { ws, speaker } of sockets) {
+		const own = streams[speaker];
 		send(ws, {
 			type: 'voice-transcribing',
 			available,
@@ -136,7 +140,8 @@ export async function tellTranscribing(
 			kept: state.kept,
 			me: state.optedIn.includes(speaker),
 			// Not whose streams run: at night that would tell everyone who the Storyteller talks to.
-			speakers: state.optedIn
+			speakers: state.optedIn,
+			...(own && !own.adapterId && { send: streamPath(ctx, own.key) })
 		});
 	}
 	await tellRecording(
@@ -223,9 +228,18 @@ export async function reconcileStreams(
 		speaker,
 		audio: Boolean(pub.connected && mic(pub))
 	}));
-	const transcribed =
-		voice && transcribeAvailable(env) ? transcribedSpeakers(state, voice, roster, inCall) : [];
+	const captioning = voice && transcribeAvailable(env);
 	const recording = recordAvailable(env) ? record.recording?.id : undefined;
+	// A recording is made from the SFU's stream, so whoever agreed to theirs keeps to that.
+	const own = captioning
+		? ownSpeakers(state, inCall).filter(
+				(speaker) =>
+					pubs[speaker].ownCaptions && !(recording && record.on && record.optedIn.includes(speaker))
+			)
+		: [];
+	const transcribed = captioning
+		? [...new Set([...own, ...transcribedSpeakers(state, voice, roster, inCall)])]
+		: [];
 	const recorded = voice && recording ? recordedSpeakers(record, voice, roster, inCall) : [];
 	/** What each wanted stream is for. */
 	const purpose = (speaker: string) => ({
@@ -240,12 +254,14 @@ export async function reconcileStreams(
 	// Stop streams nobody should be transcribed or recorded on, and those from a session that's gone.
 	const stop = Object.entries(streams).filter(
 		([speaker, stream]) =>
-			!wanted.includes(speaker) || pubs[speaker]?.sessionId !== stream.sessionId
+			!wanted.includes(speaker) ||
+			pubs[speaker]?.sessionId !== stream.sessionId ||
+			own.includes(speaker) === Boolean(stream.adapterId)
 	);
 	await closeStreams(
 		ctx,
 		sfu,
-		stop.map(([, stream]) => stream.adapterId)
+		stop.flatMap(([, stream]) => stream.adapterId ?? [])
 	);
 	if (stop.length) {
 		for (const [speaker, stream] of stop) {
@@ -273,7 +289,13 @@ export async function reconcileStreams(
 			if (running || !pub || !track) continue;
 			const key = randomKey();
 			await transcriber.expect(key, speaker, ctx.id.toString(), hints, now);
-			const endpoint = `${origin.replace(/^http/, 'ws')}/api/transcribe/${ctx.id.toString()}/${key}`;
+			if (own.includes(speaker)) {
+				// Its own device is told where to send its lines (tellTranscribing).
+				streams[speaker] = { key, sessionId: pub.sessionId, ...now };
+				changed = true;
+				continue;
+			}
+			const endpoint = `${origin.replace(/^http/, 'ws')}${streamPath(ctx, key)}`;
 			try {
 				const adapterId = await sfu.openAudioAdapter(pub.sessionId, track, endpoint);
 				streams[speaker] = { adapterId, key, sessionId: pub.sessionId, ...now };
@@ -318,7 +340,12 @@ export async function deliverLine(
 	}
 }
 
-/** 32 random bytes, hex: the path secret the SFU streams to. */
+/** Where a stream's sound goes: from the SFU, or line by line from the speaker's own device. */
+function streamPath(ctx: DurableObjectState, key: string): string {
+	return `/api/transcribe/${ctx.id.toString()}/${key}`;
+}
+
+/** 32 random bytes, hex: the path secret a stream goes to. */
 function randomKey(): string {
 	return [...crypto.getRandomValues(new Uint8Array(32))]
 		.map((b) => b.toString(16).padStart(2, '0'))

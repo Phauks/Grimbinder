@@ -29,7 +29,7 @@ import {
 } from '../src/lib/core/sync/room-voice.ts';
 import { handsSeenBy, setHand } from '../src/lib/core/sync/room-voice-hands.ts';
 import { movesBetween, withMoves, type VoiceMove } from '../src/lib/core/sync/room-voice-moves.ts';
-import { CAMERA, SPARE, type Publication } from '../src/lib/core/sync/room-voice-pulls.ts';
+import { CAMERA, SPARE, switched } from '../src/lib/core/sync/room-voice-pulls.ts';
 import {
 	parseVoiceMessage,
 	storytellerOnly,
@@ -40,7 +40,11 @@ import { parseTalkMessage, withTalksView } from '../src/lib/core/sync/room-voice
 import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { namesOf, picturesOf, rosterOf, seatsOf, voiceRosterKey } from './room-voice-roster.ts';
 import { canChat, canSpectatorChat, messageable } from '../src/lib/core/sync/room-chat.ts';
-import { isRemoved, parseModerationMessage } from '../src/lib/core/sync/room-voice-moderation.ts';
+import {
+	isRemoved,
+	moderationAllows,
+	parseModerationMessage
+} from '../src/lib/core/sync/room-voice-moderation.ts';
 import {
 	forgetModeration,
 	loadModeration,
@@ -193,21 +197,6 @@ async function tellViews(
 	}
 }
 
-/**
- * A device turned its camera or microphone on or off: whether that changed anything. Back on,
- * its tracks of that kind may be asked for again at once.
- */
-function switchTrack(pub: Publication, type: 'voice-camera' | 'voice-mic', on: boolean): boolean {
-	const flag = type === 'voice-camera' ? 'cameraOff' : 'micOff';
-	if (!pub[flag] === on) return false;
-	if (on) {
-		delete pub[flag];
-		const kind = type === 'voice-camera' ? 'video' : 'audio';
-		for (const track of pub.tracks) if (track.kind === kind) delete pub.empty?.[track.name];
-	} else pub[flag] = true;
-	return true;
-}
-
 /** What a device in the call is told of the data limit: it opens or lets go of its camera. */
 const LEVEL_MESSAGE: Record<BudgetLevel, VoiceServerMessage> = {
 	ok: { type: 'voice-cameras-on' },
@@ -329,7 +318,10 @@ export async function transcriptCall(
 	const inCall = Object.keys((await loadSfu(ctx)).pubs);
 	if ('record' in ask && ask.record)
 		return recordReaders(ctx, voice, rosterOf(room), inCall, speaker);
-	const readers = await transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker);
+	const mod = await moderationIn(ctx, room);
+	const readers = (await transcriptReaders(ctx, voice, rosterOf(room), inCall, speaker)).filter(
+		(reader) => moderationAllows(mod, reader, speaker, 'audio')
+	);
 	if ('line' in ask) await deliverLine(voiceSockets(ctx), ask.line, ask.atStart, readers);
 	return readers;
 }
@@ -656,10 +648,14 @@ async function voiceStep(
 				await syncAll(host, sfu, room);
 				return;
 			}
-			if (message.type === 'voice-camera' || message.type === 'voice-mic') {
+			if (
+				message.type === 'voice-camera' ||
+				message.type === 'voice-mic' ||
+				message.type === 'voice-caption-own'
+			) {
 				const state = await loadSfu(ctx);
 				const pub = state.pubs[speaker];
-				if (!pub || !switchTrack(pub, message.type, message.on)) return;
+				if (!pub || !switched(pub, message.type, message.on)) return;
 				await ctx.storage.put(SFU_KEY, state);
 				await syncAll(host, sfu, room);
 				return;

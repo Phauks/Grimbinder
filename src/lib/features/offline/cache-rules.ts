@@ -51,6 +51,8 @@ const CHOSEN_FONTS = new RegExp(`/(${FONTS_ON_USE.join('|')})-[^/]*\\.woff2$`);
 const SOUNDS = '/sounds/';
 /** Strong noise removal in calls (voice/voice-filter.ts, about 200 KB), stored once picked. */
 const NOISE_MODEL = /\/(gtcrn|workletProcessor)[^/]*\.(wasm|js)$/;
+/** Sending this device's own lines for captions (voice/own-captions.ts, about 330 KB), stored once used. */
+const CAPTIONS_ENCODER = /\/opus[^/]*\.wasm$/;
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
 const OCR = '/ocr/';
 
@@ -64,6 +66,7 @@ export function precached(path: string): boolean {
 	if (path.startsWith(SOUNDS)) return false;
 	if (path.startsWith(OCR)) return false;
 	if (NOISE_MODEL.test(path)) return false;
+	if (CAPTIONS_ENCODER.test(path)) return false;
 	return !OTHER_SUBSETS.test(path);
 }
 

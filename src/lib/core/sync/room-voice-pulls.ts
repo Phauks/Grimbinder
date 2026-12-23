@@ -75,6 +75,8 @@ export interface Publication {
 	 * call messages wait behind that request.
 	 */
 	micOff?: true;
+	/** It sends its own lines for captions (`voice-caption-own`), so the SFU needn't stream it. */
+	ownCaptions?: true;
 	/**
 	 * Tracks the SFU refused as sending no data (`empty_track_error`), by name: not asked for
 	 * again until `until`, or until the device turns that track back on.
@@ -82,6 +84,32 @@ export interface Publication {
 	empty?: Record<string, Retry>;
 	/** Its large picture was asked for (`voice-large`), and it is `sending` it: only then is it sent on. */
 	large?: { hd: boolean; sending?: true };
+}
+
+/**
+ * A device turned its camera or microphone on or off, or says whether it sends its own lines for
+ * captions: whether that changed anything. Back on, its tracks of that kind may be asked for
+ * again at once.
+ */
+export function switched(
+	pub: Publication,
+	type: 'voice-camera' | 'voice-mic' | 'voice-caption-own',
+	on: boolean
+): boolean {
+	if (type === 'voice-caption-own') {
+		if ((pub.ownCaptions === true) === on) return false;
+		if (on) pub.ownCaptions = true;
+		else delete pub.ownCaptions;
+		return true;
+	}
+	const flag = type === 'voice-camera' ? 'cameraOff' : 'micOff';
+	if (!pub[flag] === on) return false;
+	if (on) {
+		delete pub[flag];
+		const kind = type === 'voice-camera' ? 'video' : 'audio';
+		for (const track of pub.tracks) if (track.kind === kind) delete pub.empty?.[track.name];
+	} else pub[flag] = true;
+	return true;
 }
 
 /** Something to ask the SFU again: when, and how often it was refused. */

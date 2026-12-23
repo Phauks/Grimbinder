@@ -16,11 +16,18 @@ export class SentVoice {
 	stream = $state.raw<MediaStream>();
 	readonly #call: Speaking;
 	readonly #senders: () => readonly RTCRtpSender[];
+	readonly #changed: (voice: MediaStream | undefined) => void;
 	readonly #cleaner = new VoiceCleaner(() => void this.send());
 	/** One change at a time, so the last one asked for is what stays. */
 	#turn: Promise<void> = Promise.resolve();
 
-	constructor(call: Speaking, senders: () => readonly RTCRtpSender[]) {
+	/** `changed` hears each new `stream`. */
+	constructor(
+		call: Speaking,
+		senders: () => readonly RTCRtpSender[],
+		changed: (voice: MediaStream | undefined) => void = () => {}
+	) {
+		this.#changed = changed;
 		this.#call = call;
 		this.#senders = senders;
 	}
@@ -45,12 +52,17 @@ export class SentVoice {
 		if (this.#mic !== mic) return this.#cleaner.stop();
 		await sendFrom(this.#senders(), track);
 		if (this.stream?.getAudioTracks()[0] !== (track ?? undefined))
-			this.stream = track ? new MediaStream([track]) : undefined;
+			this.#is(track ? new MediaStream([track]) : undefined);
 	}
 
 	/** Out of the call. */
 	stop(): void {
 		this.#cleaner.stop();
-		this.stream = undefined;
+		this.#is(undefined);
+	}
+
+	#is(stream: MediaStream | undefined): void {
+		this.stream = stream;
+		this.#changed(stream);
 	}
 }

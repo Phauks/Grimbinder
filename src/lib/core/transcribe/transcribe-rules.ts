@@ -68,6 +68,20 @@ export function transcribedSpeakers(
 }
 
 /**
+ * The people whose own devices may send their lines: they opted in, they send audio, and anyone
+ * else in the call reads captions. Not only while a reader hears them: their device would then
+ * learn when someone does, such as the Storyteller at night. A line nobody who reads hears is
+ * dropped before any model (`lineReaders`).
+ */
+export function ownSpeakers(state: TranscribeState, inCall: readonly InCall[]): string[] {
+	const reads = (who: string) => state.reading.includes(who);
+	return inCall
+		.filter(({ speaker, audio }) => audio && state.optedIn.includes(speaker))
+		.filter((me) => inCall.some((other) => other.speaker !== me.speaker && reads(other.speaker)))
+		.map(({ speaker }) => speaker);
+}
+
+/**
  * Of the people who opted in, those who send audio now and are heard by at least one other of
  * the `listeners`, everyone in the call unless given: whose microphones are worth streaming
  * (also recording, core/record).

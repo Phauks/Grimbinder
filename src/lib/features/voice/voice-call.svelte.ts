@@ -199,7 +199,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	#want: { listenOnly: boolean } | undefined;
 	#hushed = false;
 	/** This device's voice as it is sent, its noise removed. */
-	readonly voice = new SentVoice(this, () => this.#senders.audio);
+	readonly voice = new SentVoice(
+		this,
+		() => this.#senders.audio,
+		(voice) => this.captions.own.listen(voice)
+	);
 	/** This device's camera as it is sent: small, and large while someone shows it big. */
 	readonly #picture = new SentCamera(
 		this,
@@ -739,6 +743,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 				return;
 			}
 			case 'voice-joined':
+				this.captions.own.joined();
 				this.#queue(async () => {
 					if (message.sdp)
 						await this.#pc?.setRemoteDescription({
