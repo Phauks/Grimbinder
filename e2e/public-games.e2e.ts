@@ -224,6 +224,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Public games' })).toContainText('18');
+	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not said yet');
 	await page.getByRole('button', { name: 'I am 18 or over' }).tap();

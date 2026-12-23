@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
@@ -41,7 +42,7 @@
 	}
 </script>
 
-<div class="groups" data-testid="reminder-groups" style:--d="{size}px">
+<div class="groups" {@attach moreGlow} data-testid="reminder-groups" style:--d="{size}px">
 	{#each groups as group (group.key)}
 		{#if group.items.length > 0}
 			<div class="group" data-group={group.key}>

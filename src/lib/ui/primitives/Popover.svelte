@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Popover } from '@ark-ui/svelte/popover';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -82,7 +83,7 @@
 >
 	<Portal container={portalTarget()}>
 		<Popover.Positioner>
-			<Popover.Content aria-label={title} data-wide={wide ? '' : undefined}>
+			<Popover.Content {@attach moreGlow} aria-label={title} data-wide={wide ? '' : undefined}>
 				<div class="head">
 					{#if onback}
 						<!-- Takes the focus the tapped row had, so it isn't lost with the list. -->

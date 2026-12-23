@@ -302,7 +302,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 
 	/** Its Profile look and who may see it (Trevor, 2026-12-22; worker/friends/looks.ts). */
 	async look(): Promise<AccountLook> {
-		return readLook(this.sql);
+		return readLook(this.sql, this.user()?.adult === true);
 	}
 
 	async lookPicture(rev: number): Promise<LookPicture | undefined> {
