@@ -374,6 +374,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/profile' }
 			},
 			{
+				// Off until its Storyteller turns it on (Trevor, 2026-12-23).
+				id: 'storyteller-rating',
+				icon: 'recommend',
+				title: 'showcase.storytellerRating',
+				line: 'showcase.storytellerRatingLine',
+				target: { page: '/profile' },
+				spot: '[data-testid="share-rating"]'
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',

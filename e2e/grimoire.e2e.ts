@@ -881,7 +881,7 @@ test('a new game can use a custom script from the Library', async ({ page }) => 
 	await expect(libraryItem(page, 'Pocket Storm')).toBeVisible();
 
 	await startGame(page, 'Pocket Storm');
-	await expect(page.locator('.corner-title .script-name')).toHaveText('Pocket Storm');
+	await expect(page.getByTestId('script-title')).toContainText('Pocket Storm');
 });
 
 test('reminders: put on from the bank, then moved and removed from the seat sheet', async ({
@@ -1735,8 +1735,8 @@ test('Share in the toolbar shows the room code, QR and join link, never the game
 	await expect(seatLabelled(page, 'Seat 1:')).toBeVisible();
 });
 
-// Trevor (2026-10-22): the join code in the board's corner, to read without opening Share.
-test('the join code shows under the script name, a Board setting, read only', async ({ page }) => {
+// Trevor (2026-10-22): the join code on the board, to read without opening Share.
+test('the join code shows with the script name, a Board setting, read only', async ({ page }) => {
 	await startGame(page);
 	const corner = page.getByTestId('board-room-code');
 	await expect(corner).toContainText('Join code');
@@ -1750,9 +1750,7 @@ test('the join code shows under the script name, a Board setting, read only', as
 	await expect(code).toHaveText(/^\d{3} \d{3}$/);
 	const shown = (await code.textContent())!;
 	await share.getByRole('button', { name: 'Close', exact: true }).tap();
-	// The day or night and Game time join the code's line where a phone's corner has no line
-	// to spare for them.
-	const codeLine = new RegExp(`^Join code ${shown}( · Setup)?( · Game time 0:00)?$`);
+	const codeLine = `Join code ${shown}`;
 	await expect(corner).toHaveText(codeLine);
 	// Only read: Share is the toolbar's button, not the corner (Trevor, 2026-10-24).
 	await expect(page.getByRole('button', { name: /Join code/ })).toHaveCount(0);
@@ -1774,8 +1772,8 @@ test('the join code shows under the script name, a Board setting, read only', as
 	await expect(corner).toHaveText(codeLine);
 });
 
-// Trevor (2026-10-23): the Storyteller's name under the author, in the lower left corner.
-test("the board's corner names the Storyteller under the author, when named", async ({ page }) => {
+// Trevor (2026-10-23): the Storyteller's name with the author's, in the game's info.
+test("the board's info names the Storyteller, when named", async ({ page }) => {
 	await startGame(page);
 	const corner = page.getByTestId('script-title');
 	await expect(corner).toContainText('by The Pandemonium Institute');
@@ -2483,9 +2481,9 @@ test('the board background can be an image from the device, kept after a reload'
 	page
 }) => {
 	await startGame(page);
-	// The official script's name and author, in the lower left corner only (Trevor, 2026-10-18).
-	await expect(page.locator('.corner-title')).toContainText('Trouble Brewing');
-	await expect(page.locator('.corner-title')).toContainText('by The Pandemonium Institute');
+	// The official script's name and author, in one place only (Trevor, 2026-10-18).
+	await expect(page.getByTestId('script-title')).toContainText('Trouble Brewing');
+	await expect(page.getByTestId('script-title')).toContainText('by The Pandemonium Institute');
 	await expect(page.locator('.watermark, .toolbar-title')).toHaveCount(0);
 
 	// Background is set in the pane's Theme, the one way in (Trevor, 2026-10-18, 2026-11-18).
@@ -2572,7 +2570,7 @@ test('the board background can be an image from the device, kept after a reload'
 	await expect(page.getByTestId('vignette')).toHaveCount(0);
 	// Always shown, with no switch (Trevor, 2026-10-23).
 	await expect(dialog.getByText('Script name', { exact: true })).toHaveCount(0);
-	await expect(page.locator('.corner-title')).toContainText('Trouble Brewing');
+	await expect(page.getByTestId('script-title')).toContainText('Trouble Brewing');
 	// One place only (Trevor, 2026-10-18): no choice of where.
 	await expect(dialog.getByRole('combobox', { name: 'Script name', exact: true })).toHaveCount(0);
 	// The player name badge size is an option (Trevor, 2026-10-17), live on the board. It is
@@ -3874,14 +3872,15 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	const box = await page.locator('.grimoire').boundingBox();
 	expect(box).not.toBeNull();
 	// Only the board and its game info (Trevor, 2026-11-01): the board with its margin all round,
-	// without the toolbar's row above or History's strip below.
+	// without the toolbar's row above or History's strip below, then the game info's line.
 	const shown = await page.locator('.grimoire .board').evaluate((el) => ({
 		height: el.getBoundingClientRect().height,
 		margin: parseFloat(getComputedStyle(el).marginTop)
 	}));
 	expect(shown.height + 2 * shown.margin).toBeLessThan(box!.height - 50);
+	const info = (await page.getByTestId('script-title').boundingBox())!.height;
 	const ratio = png.readUInt32BE(16) / png.readUInt32BE(20);
-	expect(ratio).toBeCloseTo(box!.width / (shown.height + 2 * shown.margin), 1);
+	expect(ratio).toBeCloseTo(box!.width / (shown.height + 2 * shown.margin + info), 1);
 	// Drawn on the page's own colour, never see-through (the browser decodes the PNG).
 	const opaque = await page.evaluate(async (b64) => {
 		const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -6116,17 +6115,16 @@ test("a game mode is named where the script's name is, apart from it", async ({ 
 	await page.reload();
 	// Trevor (2026-10-18): different text and styling for alternative game modes.
 	await expect(page.getByTestId('game-mode')).toHaveText('Sushi Buffet');
-	// The game's name follows the script's, on a line of its own or starting the mode's.
-	await expect(page.getByTestId('script-title')).toContainText(
-		/Trouble Brewing\s*Blood on the Clocktower[\s·]*Sushi Buffet/
-	);
+	// The mode follows the script's name; the game's name is on the same line.
+	await expect(page.getByTestId('script-title')).toContainText(/Trouble Brewing\s*Sushi Buffet/);
+	await expect(page.getByTestId('board-game')).toHaveText('Blood on the Clocktower');
 });
 
-test('the script name in the corner keeps clear of every seat, and a town names its mode once', async ({
+test('the script name keeps clear of every seat, and a town names its mode once', async ({
 	page
 }) => {
-	// Trevor (2026-10-18, phone screenshot): the corner ran into Seat 4's name.
-	// Four games in one test: give it the time, and let each corner settle before measuring.
+	// Trevor (2026-10-18, phone screenshot): the name ran into Seat 4's name in the corner.
+	// Four games in one test: give it the time, and let each board settle before measuring.
 	test.slow();
 	const overlaps = (a: Box, b: Box) =>
 		a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

@@ -11,6 +11,8 @@ export const AGES = {
 	call: 13,
 	/** Listing or joining one: the others may be strangers. */
 	'public-games': 18,
+	/** Showing players' ratings of you to anyone. */
+	'storyteller-rating': 18,
 	/** Showing the links on a profile to everyone: they lead strangers to other accounts. */
 	'profile-links': 18,
 	/** Showing the flags on a profile to everyone: they can tell strangers something personal. */
@@ -25,7 +27,13 @@ export const AGES = {
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
 export type AdultFeature =
-	'public-games' | 'profile-links' | 'profile-flags' | 'recording' | 'forum' | 'pro';
+	| 'public-games'
+	| 'storyteller-rating'
+	| 'profile-links'
+	| 'profile-flags'
+	| 'recording'
+	| 'forum'
+	| 'pro';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

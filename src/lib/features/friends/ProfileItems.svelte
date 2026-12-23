@@ -37,8 +37,10 @@
 		scripts: readonly PublishedScript[];
 		/** The signed-in account's own profile. */
 		own: boolean;
+		/** The page already shows something else of theirs, so nothing here needs no "None". */
+		quiet?: boolean;
 	}
-	let { username, scripts, own }: Props = $props();
+	let { username, scripts, own, quiet = false }: Props = $props();
 
 	/**
 	 * The game a script plays, read from the script in its link. A link that names an edition or
@@ -152,7 +154,11 @@
 				</ul>
 			</PageSection>
 		{:else}
-			<NoneState testid="profile-items-none" icon="library" text={t('none.items')} />
+			{#if !quiet}<NoneState
+					testid="profile-items-none"
+					icon="library"
+					text={t('none.items')}
+				/>{/if}
 		{/each}
 	</div>
 {/if}

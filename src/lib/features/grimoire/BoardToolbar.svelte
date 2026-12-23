@@ -3,6 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -136,8 +137,9 @@
 		<!-- ☰ and the cover, in the same spot as on the day's sheet (GameLead). -->
 		<GameLead>{@render lead?.()}</GameLead>
 		<!-- Icons on phones; with their words on wider screens, where there is room. No
-		     "View-Only" label on a spectator's board (Trevor, 2026-11-15). -->
-		<span class="spacer"></span>
+		     "View-Only" label on a spectator's board (Trevor, 2026-11-15). The logo is in the free
+		     stretch between, where it fits. -->
+		<GameLogo />
 		<!-- A spectator opens Script and Share as players do, and reads the Day in the pane, as
 		     the Storyteller does (Trevor, 2026-11-18); Info tokens, the cards the Storyteller
 		     shows, isn't theirs (Trevor, 2026-11-15). -->
