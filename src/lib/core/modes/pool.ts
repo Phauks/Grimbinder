@@ -116,9 +116,9 @@ export function inPlayFor(mode: GameMode, town = 0): readonly CharacterId[] {
 	return mode.setup.forced?.inPlay ?? [];
 }
 
-/** Whether the Demon learns bluffs in this mode (no: Sushi Buffet, Whale Buffet). */
-export function demonBluffs(mode: GameMode): boolean {
-	return mode.setup.bluffs?.kind !== 'none';
+/** How many bluffs the Demon learns: this mode's own number (0 in Sushi Buffet), else its game's. */
+export function demonBluffs(mode: GameMode | undefined, ruleset: Ruleset): number {
+	return mode?.setup.bluffs?.count ?? ruleset.night.bluffs ?? 0;
 }
 
 /** Characters players may choose or be offered: the game's, less those that can't be chosen. */
@@ -191,21 +191,20 @@ export function runsSection(
 			);
 		case 'counts':
 			// Separate towns split the players evenly (towns.ts townSizes).
-			return !p.counts || p.counts.kind === 'standard' || p.counts.kind === 'per-town';
+			return !p.counts || p.counts.kind === 'table' || p.counts.kind === 'per-town';
 		case 'setupModifiers':
 			return (
 				!p.setupModifiers ||
-				p.setupModifiers.kind === 'standard' ||
 				// A draft applies each drafted character's change (draft.ts).
 				(p.setupModifiers.kind === 'as-chosen' && p.assignment?.kind === 'draft')
 			);
 		case 'assignment':
 			return !p.assignment || p.assignment.kind === 'bag';
 		case 'duplicates':
-			return !p.duplicates || p.duplicates.kind === 'standard';
+			return !p.duplicates;
 		case 'bluffs':
-			// No bluffs is the Storyteller's to run until the Demon info step reads `demonBluffs`.
-			return !p.bluffs || p.bluffs.kind === 'standard';
+			// The Demon info step, the bluffs sheet and Character selection read `demonBluffs`.
+			return true;
 		case 'participants':
 			// Spectators join on their phones like players and vote there (Specters).
 			return !p.participants || p.participants.spectators === 'shared-ability';
@@ -219,7 +218,6 @@ export function runsSection(
 		case 'winConditions':
 			return (
 				!p.winConditions ||
-				p.winConditions.kind === 'standard' ||
 				// The game end prompt checks for an executed Demon (core/rules/game-end/game-end.ts).
 				p.winConditions.kind === 'demon-executed'
 			);
