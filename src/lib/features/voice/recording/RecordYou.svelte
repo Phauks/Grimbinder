@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
+	import CameraRecording from './CameraRecording.svelte';
 	import OwnRecordSwitches from './OwnRecordSwitches.svelte';
 
 	/**
@@ -34,6 +35,7 @@
 	});
 </script>
 
+<CameraRecording {call} />
 {#if rec.on}<p class="mark" role="status" data-testid="recording-mark">
 		<span class="dot"></span>{t('voice.record.mark')}
 	</p>{/if}
