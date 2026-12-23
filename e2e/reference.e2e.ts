@@ -172,7 +172,8 @@ test('token number badges are drawn inside the token, with no leaves or setup fl
 	const face = await token.locator('circle.face').boundingBox();
 	const badges = token.locator('g.badge');
 	await expect(token.locator('g.flower, g.leaf')).toHaveCount(0);
-	await expect(token.getByTestId('reminder-count')).toHaveText('1');
+	// The Village Idiot acts every night; no count of its reminders (Trevor, 2026-12-23).
+	await expect(badges).toHaveCount(2);
 	expect(face).not.toBeNull();
 	for (const badge of await badges.all()) {
 		const box = await badge.boundingBox();

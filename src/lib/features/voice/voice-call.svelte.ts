@@ -51,6 +51,7 @@ import { withoutStoryteller } from './call-faces.ts';
 import { fitPictures } from './call-pictures.ts';
 import { CallCaptions } from './call-captions.svelte.ts';
 import { heardRecording, noRecording } from './recordings.ts';
+import { SentVoice } from './sent-voice.svelte.ts';
 import { UnseenFaces } from './unseen-faces.ts';
 import { camerasHere, sendFrom, sendMedia, stopCopies, type Senders } from './send-media.ts';
 
@@ -195,6 +196,8 @@ export class VoiceCall extends CallChat implements KeptCall {
 	/** How this device joined, while it means to be in the call: rejoins join the same way. */
 	#want: { listenOnly: boolean } | undefined;
 	#hushed = false;
+	/** This device's voice as it is sent, its noise removed. */
+	readonly voice = new SentVoice(this, () => this.#senders.audio);
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
@@ -430,12 +433,14 @@ export class VoiceCall extends CallChat implements KeptCall {
 			return;
 		}
 		track.enabled = !off && !(kind === 'audio' && this.#hushed);
-		await sendFrom(this.#senders[kind], off ? null : track);
-		if (kind === 'video') void fitPictures(this.#senders.video, track, this.#hd);
-		const old = this.local?.getTracks().filter((t) => t.kind === kind) ?? [];
-		for (const t of old) t.stop();
-		const others = this.local?.getTracks().filter((t) => t.kind !== kind) ?? [];
-		this.local = new MediaStream([...others, track]);
+		const before = this.local?.getTracks() ?? [];
+		this.local = new MediaStream([...before.filter((t) => t.kind !== kind), track]);
+		if (kind === 'audio') await this.voice.send();
+		else {
+			await sendFrom(this.#senders.video, track);
+			void fitPictures(this.#senders.video, track, this.#hd);
+		}
+		for (const t of before) if (t.kind === kind) t.stop();
 	}
 
 	/**
@@ -456,7 +461,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		this.hush();
 		const sending = sendMedia(pc, audio, sentVideo);
 		this.#senders = sending.senders;
-		if (this.muted.audio) await sendFrom(this.#senders.audio, null);
+		await this.voice.send();
 		await pc.setLocalDescription(await pc.createOffer());
 		await gathered(pc);
 		this.#send({
@@ -521,7 +526,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (!local) return;
 		if (kind === 'audio') {
 			this.hush();
-			await sendFrom(senders, off ? null : (local.getAudioTracks()[0] ?? null));
+			await this.voice.send();
 			// A microphone sending nothing makes the call server wait 8 s for each pull of it.
 			this.#send({ type: 'voice-mic', on: !off });
 			return;
@@ -606,6 +611,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 			for (const track of this.local?.getTracks() ?? []) track.stop();
 			this.local = undefined;
 			this.camera = false;
+			this.voice.stop();
 		}
 		this.#senders = { audio: [], video: [] };
 		this.#hd = false;

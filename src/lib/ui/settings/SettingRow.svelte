@@ -17,9 +17,10 @@
 		 * `inline` (default): the control sits right of the name, wrapping under it only when
 		 * the row is too narrow (Trevor, 2026-10-18). `stacked`: under it, for wide controls
 		 * such as option cards or tables. `inline-wide`: inline only where there is room for a
-		 * long control (sliders), stacked on phones.
+		 * long control (sliders), stacked on phones. `inline-fit`: the control as wide as it is,
+		 * and the name in what is left.
 		 */
-		layout?: 'inline' | 'inline-wide' | 'stacked';
+		layout?: 'inline' | 'inline-wide' | 'inline-fit' | 'stacked';
 		/**
 		 * A setting that turns other things off: a warning mark after the name, seen before the
 		 * control is touched, whose tap says what it costs (Trevor, 2026-10-23).
@@ -120,6 +121,15 @@
 			margin-top: 0;
 			display: flex;
 			justify-content: flex-end;
+		}
+		.row[data-layout='inline-fit'] .grid {
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: 'head control' 'description description';
+			column-gap: var(--space-3);
+			align-items: center;
+		}
+		.row[data-layout='inline-fit'] .control {
+			margin-top: 0;
 		}
 		/* A drop-down fills its half, so a longer choice never resizes it. */
 		.row[data-layout='inline'] .control > :global([data-scope='select'][data-part='root']) {

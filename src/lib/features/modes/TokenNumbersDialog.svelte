@@ -15,11 +15,10 @@
 	}
 	let { open = $bindable(), characters }: Props = $props();
 
-	/** How many of the three numbers its token has, as CharacterToken decides them. */
+	/** How many of the two numbers its token has, as CharacterToken decides them. */
 	const numbers = (c: Character) =>
 		Number(c.firstNightReminder !== undefined || c.firstNight !== undefined) +
-		Number(c.otherNightReminder !== undefined || c.otherNight !== undefined) +
-		Number(c.reminders.length > 0);
+		Number(c.otherNightReminder !== undefined || c.otherNight !== undefined);
 	const example = $derived(
 		characters.reduce<Character | undefined>(
 			(best, c) => (best && numbers(best) >= numbers(c) ? best : c),
@@ -41,8 +40,6 @@
 			<dd>{t('modes.info.tokensFirst')}</dd>
 			<dt>{t('modes.info.tokensRight')}</dt>
 			<dd>{t('modes.info.tokensOther')}</dd>
-			<dt>{t('modes.info.tokensTop')}</dt>
-			<dd>{t('modes.info.tokensReminders')}</dd>
 		</dl>
 	</div>
 </Dialog>

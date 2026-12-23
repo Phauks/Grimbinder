@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TokenFace from './TokenFace.svelte';
 
-const marks = { firstNight: false, otherNight: false, reminders: 0 };
+const marks = { firstNight: false, otherNight: false };
 
 /** The edge's length, and how long the name is drawn along it. */
 function fitOf(token: Element) {
