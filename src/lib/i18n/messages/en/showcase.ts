@@ -119,6 +119,8 @@ export const showcase = {
 		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
+	'showcase.polls': 'Polls in groups',
+	'showcase.pollsLine': 'Ask which night or game suits, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
 		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',

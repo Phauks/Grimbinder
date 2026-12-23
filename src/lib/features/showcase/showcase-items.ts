@@ -333,6 +333,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/groups' }
 			},
 			{
+				// A vote on nights, games or anything else, on a group's own page.
+				id: 'group-polls',
+				icon: 'charts',
+				title: 'showcase.polls',
+				line: 'showcase.pollsLine',
+				target: { page: '/groups' }
+			},
+			{
 				// A group's or public game's rules, accepted before joining (plan M128).
 				id: 'join-rules',
 				icon: 'groups',

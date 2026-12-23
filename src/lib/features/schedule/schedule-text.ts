@@ -19,8 +19,8 @@ export function whenText(at: number): string {
 	}).format(at);
 }
 
-/** A day in the Date drop-down: Today, Tomorrow, then "Sat 26 Dec". */
-export function dayText(day: Date, index: number): string {
+/** A day in the Date drop-down: Today, Tomorrow, then "Sat 26 Dec"; always the last with no `index`. */
+export function dayText(day: Date, index?: number): string {
 	if (index === 0) return t('schedule.today');
 	if (index === 1) return t('schedule.tomorrow');
 	return new Intl.DateTimeFormat(locale.current, {
