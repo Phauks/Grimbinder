@@ -193,7 +193,7 @@ describe('reading a special rule file', () => {
 		delete bare.kind;
 		expect(parseModeOrRule(bare)).toEqual({ ok: true, rule: SPECIAL_RULES[0] });
 		// An older rule file that deals the game is a game mode; its kind is dropped.
-		const dealt = { ...SPECIAL_RULES[0], setup: { assignment: { kind: 'bag' } } };
+		const dealt = { ...SPECIAL_RULES[1], setup: { assignment: { kind: 'bag' } } };
 		const read = parseModeOrRule(dealt);
 		expect(read.ok && 'mode' in read && read.mode.kind).toBe(undefined);
 		expect(read.ok && 'mode' in read).toBe(true);

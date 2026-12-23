@@ -9,7 +9,9 @@
 		type RuleConflict,
 		type SpecialRule,
 		type StackedPick,
-		STANDARD
+		STANDARD,
+		switched,
+		type SwitchChoices
 	} from '#lib/core/modes/index.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -29,7 +31,6 @@
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
 	import ShareModeDialog from './ShareModeDialog.svelte';
 	import { shownAbout } from './own-wording.svelte.ts';
-	import { switched, type SwitchChoices } from './rule-switches.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 	import { conflictText, matchingRules } from './rule-search.ts';
 
@@ -80,7 +81,7 @@
 		/** The chosen rules' ids, in the order chosen. */
 		ruleIds: readonly string[];
 		onChange: (ids: string[]) => void;
-		/** The Storyteller's choices for rules' own switches (rule-switches.ts). */
+		/** The Storyteller's choices for rules' own switches (core/modes/switches.ts). */
 		choices: SwitchChoices;
 		onSwitch: (choices: SwitchChoices) => void;
 		/** Import, which takes a mode or rule by link, file or JSON. */
