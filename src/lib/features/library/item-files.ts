@@ -2,7 +2,7 @@
  * The file Download saves for a Library item kept in its own store (everything but scripts,
  * whose file is their listing's): a character's script entry, a collection in the Library's
  * collections format, a mode or rule file, an art pack, an achievements set, a laurel, an info
- * token set, a theme or a collection of Workshop items.
+ * token set, a theme, a nomination clock or a collection of Workshop items.
  */
 import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 import { achievementsAt, achievementsItems, achievementsJson } from './achievement-items.ts';
@@ -10,13 +10,14 @@ import { artAt, artItems, artJson } from './art-items.ts';
 import { laurelAt, laurelItems, laurelJson } from './laurel-items.ts';
 import { bundleAt, bundleItems, bundleJson } from './bundle-items.ts';
 import { cardSetAt, cardSetItems, cardSetJson } from './card-set-items.ts';
+import { clockAt, clockItems, clockJson } from './clock-items.ts';
 import { emptyCollections } from './library-collections.ts';
 import { characterCollections } from './library-collections.svelte.ts';
 import { characterKey, collectionKey } from './library-items.ts';
 import { themeAt, themeItems, themeJson } from './theme-items.ts';
 import { modeAt, modeItems, modeJson } from './mode-items.ts';
 
-export { achievementsAt, artAt, bundleAt, cardSetAt, laurelAt, modeAt, themeAt };
+export { achievementsAt, artAt, bundleAt, cardSetAt, clockAt, laurelAt, modeAt, themeAt };
 
 /** Whether `key` names an item one of these stores holds here. */
 export const storeItemAt = (key: string | undefined): boolean =>
@@ -27,12 +28,13 @@ export const storeItemAt = (key: string | undefined): boolean =>
 		laurelAt(key) ||
 		cardSetAt(key) ||
 		themeAt(key) ||
+		clockAt(key) ||
 		bundleAt(key)
 	);
 
 /**
  * The games, game modes, special rules, art packs, achievements sets, laurels, info token sets,
- * themes and collections on this device, as Library items.
+ * themes, nomination clocks and collections on this device, as Library items.
  */
 export const storeItems = () => [
 	...modeItems(),
@@ -41,6 +43,7 @@ export const storeItems = () => [
 	...laurelItems(),
 	...cardSetItems(),
 	...themeItems(),
+	...clockItems(),
 	...bundleItems()
 ];
 
@@ -62,6 +65,8 @@ export function itemJson(key: string): unknown {
 	if (bundle) return bundleJson(bundle);
 	const theme = themeAt(key);
 	if (theme) return themeJson(theme);
+	const clock = clockAt(key);
+	if (clock) return clockJson(clock);
 	const cards = cardSetAt(key);
 	return cards && cardSetJson(cards.set);
 }

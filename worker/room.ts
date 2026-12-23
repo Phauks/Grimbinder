@@ -127,6 +127,8 @@ import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { followPro } from './room-pro.ts';
+import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
 import { cryptoRandom } from './random.ts';
 
@@ -337,6 +339,7 @@ export class Room extends DurableObject<RoomEnv> {
 				// Its app says whether it shows players' messages; phones offer to send one only then.
 				const built = setInbox(setStorytellerBuild(room, message.builtAt), message.inbox);
 				if (built !== room) await this.save((room = built));
+				else this.followPro();
 				send(ws, hostView(room, presentMembers(this.ctx)));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				await tellTowns(this.ctx, { to: ws });
@@ -686,6 +689,7 @@ export class Room extends DurableObject<RoomEnv> {
 	async webSocketClose(ws: WebSocket): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
 		if (who?.role === 'host' || who?.role === 'player') {
+			this.followPro(ws);
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, false).catch(() => {}));
 		}
 		if (who?.role === 'admin') tellAdminWatching(this.ctx, { going: ws });
@@ -742,11 +746,18 @@ export class Room extends DurableObject<RoomEnv> {
 		return { ctx: this.ctx, env: this.env, save: (room) => this.save(room) };
 	}
 
+	/** The game's Pro follows who is playing (room-pro.ts), in the background. */
+	private followPro(going?: WebSocket): void {
+		const changed = (on: boolean, room: RoomState) => proChanged(this.parts, room, on);
+		this.ctx.waitUntil(followPro(this.parts, () => this.load(), changed, { going }));
+	}
+
 	/** Stores the room and sends every device its updated view. */
 	private async save(room: RoomState): Promise<void> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
+		this.followPro();
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
 		const town = JSON.stringify(townView(room));

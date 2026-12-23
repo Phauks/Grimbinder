@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { AGES } from '#lib/core/ages.ts';
+import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import CaptionsStripTest from './CaptionsStrip.test-support.svelte';
 import type { VoiceSocket } from './voice-call.svelte.ts';
@@ -50,6 +52,8 @@ describe('captions, each person for themselves', () => {
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
 		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
+		// Old enough for a call, as said on this device before.
+		deviceAge.say(AGES.call);
 	});
 
 	it('shows no strip, and tells the room nothing, until this device turns them on', async () => {
@@ -101,13 +105,10 @@ describe('captions, each person for themselves', () => {
 		expect(box.offsetHeight).toBe(height);
 	});
 
-	it.each([
-		['a server that cannot make them', false, false],
-		['a game with no Storyteller, whose screens have no strip', true, true]
-	])('offers no captions, but I sign, in %s', async (_, available, alone) => {
+	it('offers no captions, but I sign, on a server that cannot make them', async () => {
 		callSettings.update({ ready: false, captions: true });
-		const { sent, socket, start } = room(available);
-		const screen = render(CaptionsStripTest, { socket, alone });
+		const { sent, socket, start } = room(false);
+		const screen = render(CaptionsStripTest, { socket });
 		start();
 		await expect.element(screen.getByText('I sign')).toBeVisible();
 		await expect.element(screen.getByText('Show captions')).not.toBeInTheDocument();

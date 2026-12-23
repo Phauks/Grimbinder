@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { AGES } from '#lib/core/ages.ts';
+import { account } from '#lib/features/account/account.svelte.ts';
+import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
@@ -43,6 +46,26 @@ describe('voice and video set-up', () => {
 		vi.spyOn(navigator.mediaDevices, 'getUserMedia').mockRejectedValue(
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
+		vi.spyOn(account, 'status', 'get').mockReturnValue('signed-out');
+	});
+
+	// First, while nobody has said an age on this device; the tests after it have.
+	it('asks someone with no account their age, and stays out of the call without it', async () => {
+		callSettings.update({ ready: true });
+		const { sent, socket, start } = room();
+		const screen = render(CallSetupTest, { socket });
+		start();
+		const setup = screen.getByTestId('call-setup');
+		await expect.element(setup).toBeVisible();
+		const join = screen.getByRole('button', { name: 'Join the call' });
+		await expect.element(join).toBeDisabled();
+		await screen.getByText('I am 13 or over').click();
+		await expect.element(join).toBeEnabled();
+		expect(joins(sent)).toBe(0);
+		await join.click();
+		await expect.element(setup).not.toBeInTheDocument();
+		await expect.poll(() => joins(sent)).toBe(1);
+		expect(deviceAge.atLeast(AGES.call)).toBe(true);
 	});
 
 	it("opens before this device's first call, and joins once it is closed", async () => {

@@ -26,7 +26,7 @@ const partsOf = (id: string): ElectionParts => {
 	const { alignments, types, setup, election } = electionRules(id)!;
 	return { alignments, types, setup, election };
 };
-const hitler = partsOf('secret-hitler');
+const council = partsOf('crooked-council');
 const avalon = partsOf('avalon');
 
 /** What the checker finds in the game. */
@@ -36,11 +36,11 @@ function problems(game: ElectionParts): readonly string[] {
 	return issues.list;
 }
 const powers = (game: ElectionParts, players: number) =>
-	trackPowers({ ...electionRules('secret-hitler')!, ...game }, 'fascist', players);
+	trackPowers({ ...electionRules('crooked-council')!, ...game }, 'crooked', players);
 
 describe('a game of elections as far as it is written', () => {
 	it('is a whole game unchanged', () => {
-		expect(draftParts(hitler)).toEqual(hitler);
+		expect(draftParts(council)).toEqual(council);
 		expect(draftParts(avalon)).toEqual(avalon);
 	});
 
@@ -53,16 +53,16 @@ describe('a game of elections as far as it is written', () => {
 
 	it('names new things from their own names, each its own id', () => {
 		expect(newId('Double Agent', [])).toBe('double-agent');
-		expect(newId('Hitler', hitler.types)).toBe('hitler-2');
+		expect(newId('Kingpin', council.types)).toBe('kingpin-2');
 		expect(newId('3 & 4', [])).toBe('new');
 	});
 });
 
 describe('teams and roles', () => {
 	it('gives a removed role’s seats to its team, and forgets it everywhere', () => {
-		const game = withoutRole(hitler, 'hitler');
-		expect(game.setup.counts['7']).toEqual({ liberal: 4, fascist: 3 });
-		expect(game.types.find((r) => r.id === 'fascist')?.sees).toEqual(['fascist']);
+		const game = withoutRole(council, 'kingpin');
+		expect(game.setup.counts['7']).toEqual({ settler: 4, outlaw: 3 });
+		expect(game.types.find((r) => r.id === 'outlaw')?.sees).toEqual(['outlaw']);
 		expect(game.election.policies).not.toHaveProperty('electedWin');
 		expect(game.election.policies).not.toHaveProperty('killedWin');
 		expect(problems(game)).toEqual([]);
@@ -70,14 +70,14 @@ describe('teams and roles', () => {
 	});
 
 	it('knows a team something is still on', () => {
-		expect(teamUsed(hitler, 'fascist')).toBe(true);
-		expect(teamUsed(hitler, 'anarchist')).toBe(false);
+		expect(teamUsed(council, 'outlaw')).toBe(true);
+		expect(teamUsed(council, 'gambler')).toBe(false);
 	});
 });
 
 describe('the tables it deals for', () => {
 	it('deals and plays at every new player count', () => {
-		for (const game of [hitler, avalon]) {
+		for (const game of [council, avalon]) {
 			const wider = withPlayers(game, 5, 12);
 			expect(Object.keys(wider.setup.counts)).toHaveLength(8);
 			expect(problems(wider)).toEqual([]);
@@ -88,18 +88,18 @@ describe('the tables it deals for', () => {
 	});
 
 	it('keeps the biggest table’s powers for the biggest table', () => {
-		expect(tableSizes(withPlayers(hitler, 5, 12))).toEqual([
+		expect(tableSizes(withPlayers(council, 5, 12))).toEqual([
 			{ from: 5, to: 6 },
 			{ from: 7, to: 8 },
 			{ from: 9, to: 12 }
 		]);
-		expect(powers(withPlayers(hitler, 5, 12), 12)).toEqual(powers(hitler, 10));
+		expect(powers(withPlayers(council, 5, 12), 12)).toEqual(powers(council, 10));
 	});
 
 	it('changes one count of one role', () => {
-		const counts = withDealt(hitler.setup.counts, 5, 'hitler', 0);
-		const game = { ...hitler, setup: { ...hitler.setup, counts } };
-		expect(game.setup.counts['5']).toEqual({ liberal: 3, fascist: 1 });
+		const counts = withDealt(council.setup.counts, 5, 'kingpin', 0);
+		const game = { ...council, setup: { ...council.setup, counts } };
+		expect(game.setup.counts['5']).toEqual({ settler: 3, outlaw: 1 });
 		expect(problems(game)[0]).toContain('deals 4 characters to 5 players');
 	});
 });
@@ -108,15 +108,15 @@ describe('tracks', () => {
 	const size = { from: 7, to: 8 };
 
 	it('changes one space at one table size', () => {
-		const game = withSpacePower(hitler, 'fascist', 0, size, 'peek');
+		const game = withSpacePower(council, 'crooked', 0, size, 'peek');
 		expect(powers(game, 7)[0]).toBe('peek');
-		expect(powers(game, 6)).toEqual(powers(hitler, 6));
-		expect(powers(game, 9)).toEqual(powers(hitler, 9));
+		expect(powers(game, 6)).toEqual(powers(council, 6));
+		expect(powers(game, 9)).toEqual(powers(council, 9));
 		expect(problems(game)).toEqual([]);
 	});
 
 	it('gives a power to a track that had none, at that size alone', () => {
-		const game = withSpacePower(hitler, 'liberal', 1, size, 'investigate');
+		const game = withSpacePower(council, 'fair', 1, size, 'investigate');
 		const track = game.election.policies!.tracks[0]!;
 		expect(track.powers).toEqual([
 			{ upTo: 6, spaces: [] },
@@ -127,54 +127,54 @@ describe('tracks', () => {
 	});
 
 	it('changes back to the file it was', () => {
-		const once = withSpacePower(hitler, 'fascist', 2, size, 'none');
-		expect(withSpacePower(once, 'fascist', 2, size, 'special-election')).toEqual(hitler);
+		const once = withSpacePower(council, 'crooked', 2, size, 'none');
+		expect(withSpacePower(once, 'crooked', 2, size, 'special-election')).toEqual(council);
 	});
 
 	it('splits and joins table sizes, each keeping what it played', () => {
-		const split = withTableSizes(hitler, [6, 7, 8]);
+		const split = withTableSizes(council, [6, 7, 8]);
 		expect(tableSizes(split).map((s) => s.to)).toEqual([6, 7, 8, 10]);
-		for (const n of [5, 6, 7, 8, 9, 10]) expect(powers(split, n)).toEqual(powers(hitler, n));
-		const joined = withTableSizes(hitler, []);
+		for (const n of [5, 6, 7, 8, 9, 10]) expect(powers(split, n)).toEqual(powers(council, n));
+		const joined = withTableSizes(council, []);
 		expect(tableSizes(joined)).toEqual([{ from: 5, to: 10 }]);
-		expect(powers(joined, 5)).toEqual(powers(hitler, 10));
+		expect(powers(joined, 5)).toEqual(powers(council, 10));
 		expect(problems(split)).toEqual([]);
 	});
 
 	it('keeps table sizes on a game with no powers yet', () => {
-		const { policies } = hitler.election;
+		const { policies } = council.election;
 		const tracks = policies!.tracks.map(({ card, length }) => ({ card, length }));
 		const bare = {
-			...hitler,
-			election: { ...hitler.election, policies: { ...policies!, tracks } }
+			...council,
+			election: { ...council.election, policies: { ...policies!, tracks } }
 		};
 		expect(tableSizes(withTableSizes(bare, [7])).map((s) => s.to)).toEqual([7, 10]);
 		expect(problems(withTableSizes(bare, [7]))).toEqual([]);
 	});
 
 	it('takes what sat past the end with it when a track gets shorter', () => {
-		const game = withTrackLength(hitler, 'fascist', 3);
+		const game = withTrackLength(council, 'crooked', 3);
 		expect(powers(game, 9)).toEqual(['investigate', 'investigate', null]);
 		expect(game.election.policies).not.toHaveProperty('veto');
 		expect(game.election.policies).not.toHaveProperty('electedWin');
 		expect(problems(game)).toEqual([]);
-		expect(withTrackLength(hitler, 'fascist', 7).election.policies!.veto?.from).toBe(5);
+		expect(withTrackLength(council, 'crooked', 7).election.policies!.veto?.from).toBe(5);
 	});
 
 	it('moves and clears the veto and the elected win', () => {
-		const at = { card: 'fascist', from: 2 };
-		expect(withVeto(hitler, at).election.policies!.veto).toEqual(at);
-		expect(withVeto(hitler, undefined).election.policies).not.toHaveProperty('veto');
-		const game = withElectedWin(hitler, { ...at, role: 'fascist' });
-		expect(game.election.policies!.electedWin?.role).toBe('fascist');
+		const at = { card: 'crooked', from: 2 };
+		expect(withVeto(council, at).election.policies!.veto).toEqual(at);
+		expect(withVeto(council, undefined).election.policies).not.toHaveProperty('veto');
+		const game = withElectedWin(council, { ...at, role: 'outlaw' });
+		expect(game.election.policies!.electedWin?.role).toBe('outlaw');
 	});
 
 	it('adds a card with its track and deck, and takes it out again', () => {
-		const game = withCard(hitler, 'Communist', 'liberal');
-		expect(game.election.policies!.tracks.at(-1)).toEqual({ card: 'communist', length: 5 });
+		const game = withCard(council, 'Railroad', 'settler');
+		expect(game.election.policies!.tracks.at(-1)).toEqual({ card: 'railroad', length: 5 });
 		expect(problems(game)).toEqual([]);
-		expect(withoutCard(game, 'communist')).toEqual(hitler);
-		expect(withoutCard(game, 'fascist').election.policies).not.toHaveProperty('veto');
+		expect(withoutCard(game, 'railroad')).toEqual(council);
+		expect(withoutCard(game, 'crooked').election.policies).not.toHaveProperty('veto');
 	});
 });
 

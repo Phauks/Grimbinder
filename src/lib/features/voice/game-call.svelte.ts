@@ -6,6 +6,7 @@
 import { getContext, setContext, untrack } from 'svelte';
 import { TOWN } from '#lib/core/sync/room-voice.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
+import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
@@ -45,12 +46,8 @@ export class GameCall {
 	readonly privateTalk = $derived(
 		this.call?.on ? talkNow(this.call.view, this.call.you) : undefined
 	);
-	/** This game's screens have the captions strip; a game with no Storyteller doesn't yet. */
-	hasStrip = true;
-	/** This game can caption its call: the server can, and there is a strip to read them in. */
-	readonly captionable = $derived(
-		!!this.call?.on && this.call.captions.state.available && this.hasStrip
-	);
+	/** This call can be captioned: it is on, and the server can. */
+	readonly captionable = $derived(!!this.call?.on && this.call.captions.state.available);
 	/** The captions strip has a place on the screen: this device reads them, in a call that can. */
 	readonly captioned = $derived(this.captionable && callSettings.current.captions);
 	/** The seats the Storyteller talks with privately, as this device was told (`voice-call`). */
@@ -83,11 +80,9 @@ export function followGameCall(
 		  }
 		| undefined,
 	role: 'host' | 'player',
-	conduct: () => RoomConduct | undefined,
-	hasStrip = true
+	conduct: () => RoomConduct | undefined
 ): GameCall {
 	const held = new GameCall(conduct);
-	held.hasStrip = hasStrip;
 	setContext(KEY, held);
 	$effect(() => {
 		const current = socket();
@@ -118,9 +113,10 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call?.on || call.status !== 'ready' || call.moderation.removed) return;
-		// This device's first call: its set-up first, and closing that joins. Not for a spectator who
-		// only listens, with nothing to set up.
-		if (!callSettings.current.ready && call.maySend) {
+		// This device's first call: its set-up first, which also asks someone with no account their
+		// age, and closing that joins. Not for a spectator who only listens, with nothing to set up.
+		if (call.maySend && callAge.checking) return;
+		if ((!callSettings.current.ready || callAge.needed) && call.maySend) {
 			held.setupOpen = true;
 			return;
 		}
@@ -150,7 +146,7 @@ export function followGameCall(
 	$effect(() => {
 		const call = held.call;
 		if (!call) return;
-		const follow = () => call.away(document.visibilityState === 'hidden');
+		const follow = () => call.unseen.away(document.visibilityState === 'hidden');
 		follow();
 		document.addEventListener('visibilitychange', follow);
 		return () => document.removeEventListener('visibilitychange', follow);

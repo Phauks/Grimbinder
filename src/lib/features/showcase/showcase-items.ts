@@ -122,6 +122,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'players' }
 			},
 			{
+				id: 'captions',
+				icon: 'mic',
+				title: 'showcase.captions',
+				line: 'showcase.captionsLine',
+				target: { page: '/room' }
+			},
+			{
+				id: 'signing',
+				icon: 'camera',
+				title: 'showcase.signing',
+				line: 'showcase.signingLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'raise-hand',
 				icon: 'callHand',
 				title: 'showcase.raiseHand',
@@ -241,11 +255,11 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/werewords' }
 			},
 			{
-				id: 'secret-hitler',
+				id: 'crooked-council',
 				icon: 'players',
-				title: 'showcase.secretHitler',
-				line: 'showcase.secretHitlerLine',
-				target: { page: '/secret-hitler' }
+				title: 'showcase.crookedCouncil',
+				line: 'showcase.crookedCouncilLine',
+				target: { page: '/crooked-council' }
 			},
 			{
 				id: 'avalon',
@@ -571,6 +585,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'appearance',
 				title: 'showcase.sharedThemes',
 				line: 'showcase.sharedThemesLine',
+				target: { page: '/library' }
+			},
+			{
+				// Your own pictures for the clock a nomination's vote shows (Trevor, 2026-12-22).
+				id: 'nomination-clocks',
+				icon: 'timer',
+				title: 'showcase.nominationClocks',
+				line: 'showcase.nominationClocksLine',
 				target: { page: '/library' }
 			},
 			{

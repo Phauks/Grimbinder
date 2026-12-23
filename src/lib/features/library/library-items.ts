@@ -20,7 +20,8 @@ export const ITEM_KINDS = [
 	'achievements',
 	'laurel',
 	'info-tokens',
-	'theme'
+	'theme',
+	'clock'
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 /** The sidebar's kind choice: every kind, or one. */
@@ -48,6 +49,8 @@ export const laurelKey = (id: string) => `laurel:${id}`;
 export const cardSetKey = (id: string) => `cards:${id}`;
 /** A theme made or added on this device (Trevor, 2026-12-22), by its id. */
 export const themeKey = (id: string) => `theme:${id}`;
+/** A nomination clock made or added on this device (Trevor, 2026-12-22), by its id. */
+export const clockKey = (id: string) => `clock:${id}`;
 /** The Storyteller's own info tokens for one game, as a set they can share, by the game's id. */
 export const ownCardsKey = (game: string) => `own-cards:${game}`;
 

@@ -42,6 +42,12 @@ export const showcase = {
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+	'showcase.captions': 'Captions in calls',
+	'showcase.captionsLine':
+		'Read what people say in the call as text, in Voice and video. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.signing': 'Signing in calls',
+	'showcase.signingLine':
+		'Turn on I sign in Voice and video, and your camera stays smooth while your microphone is quiet.',
 	'showcase.raiseHand': 'Raise hand',
 	'showcase.raiseHandLine':
 		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
@@ -87,9 +93,9 @@ export const showcase = {
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
-	'showcase.secretHitler': 'Secret Hitler',
-	'showcase.secretHitlerLine':
-		'Elect a government and pass its cards in secret, with the tracks on the board, on everyone’s own device or one passed round.',
+	'showcase.crookedCouncil': 'Crooked Council',
+	'showcase.crookedCouncilLine':
+		'Elect a Mayor and a Sheriff, pass their laws in secret and find the Kingpin, on everyone’s own device or one passed round.',
 	'showcase.avalon': 'Avalon',
 	'showcase.avalonLine':
 		'Approve each quest’s team, play Success or Fail face down, and give the Assassin one chance to name Merlin.',
@@ -178,7 +184,7 @@ export const showcase = {
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
-		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from Crooked Council or Avalon, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
@@ -204,6 +210,9 @@ export const showcase = {
 	'showcase.sharedThemes': 'Themes to share',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
+	'showcase.nominationClocks': 'Nomination clocks',
+	'showcase.nominationClocksLine':
+		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
 	'showcase.account': 'Account',

@@ -87,13 +87,16 @@ export const voice = {
 	'voice.setup.openTrouble': 'Microphone and camera, needs attention',
 	'voice.setup.join': 'Join the call',
 	'voice.setup.again': 'Join again',
+	'voice.setup.age': 'I am {age} or over',
 	// Each person's own choices for reading and being read (CallSetup), and the captions strip.
 	'voice.setup.signs': 'I sign',
 	'voice.setup.signsHint': 'Keeps your camera smooth',
 	'voice.setup.captions': 'Show captions',
 	'voice.setup.captionsHint': 'Read what people say',
 	'voice.setup.captionMe': 'Caption my voice',
-	'voice.setup.captionMeHint': 'Only for people who hear you',
+	'voice.setup.captionMeHint': 'Cloudflare turns it into text for people who hear you',
+	'voice.setup.captionMeKept':
+		'Cloudflare turns it into text for people who hear you, and their devices keep it',
 	'voice.captions.title': 'Captions',
 	'voice.captions.from': 'Captions on for {names}',
 	'voice.captions.none': 'Nobody else captions their voice yet',
