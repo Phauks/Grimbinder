@@ -10,6 +10,7 @@
 	import type { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ElectionRole from './ElectionRole.svelte';
 	import ElectionScreen from './ElectionScreen.svelte';
@@ -84,8 +85,10 @@
 	<ElectionScreen {rules} {table} {turn} own={mine?.seat} />
 {:else if rules}
 	<Page title={rules.name} gameMenu>
-		{#if room.hosting}{@render playOn?.()}{/if}
-		<PartyLobby {room} testid="election" />
+		<Panel first>
+			{#if room.hosting}{@render playOn?.()}{/if}
+			<PartyLobby {room} testid="election" />
+		</Panel>
 		{#if room.hosting}
 			<SetupProblem {problem} onstart={() => room.start({ game })} />
 		{:else}

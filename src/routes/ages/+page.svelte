@@ -6,6 +6,7 @@
 	import AdultRow from '#lib/features/account/AdultRow.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 
 	// Every age rule in one place (Trevor, 2026-12-22: "a consolidated space to identify age
 	// requirements", its own page, option A). A part of the app that isn't live yet gets its row
@@ -34,7 +35,7 @@
 </svelte:head>
 
 <Page title="Age requirements">
-	<div class="columns">
+	<Panel first>
 		<PageSection title="How old you must be" card>
 			<ul class="rules">
 				{#each RULES as rule (rule.name)}
@@ -48,7 +49,7 @@
 				{/each}
 			</ul>
 		</PageSection>
-		<div class="side">
+		{#snippet second()}
 			<PageSection title="Your account" card>
 				{#if account.user}
 					<AdultRow user={account.user} />
@@ -74,21 +75,11 @@
 					an account, your yes stays on your device.
 				</p>
 			</PageSection>
-		</div>
-	</div>
+		{/snippet}
+	</Panel>
 </Page>
 
 <style>
-	.columns {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-		align-items: start;
-		gap: var(--space-4);
-	}
-	.side {
-		display: grid;
-		gap: var(--space-4);
-	}
 	ul {
 		display: grid;
 		margin: 0;
@@ -125,6 +116,7 @@
 		font-weight: var(--text-weight);
 	}
 	h3 {
+		color: var(--on-surface);
 		margin: 0 0 0.15em;
 		font-size: 1.05rem;
 		line-height: calc(1.3 * var(--line-spacing));

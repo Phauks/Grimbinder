@@ -13,6 +13,7 @@
 	import SetupProblem from '#lib/features/word-games/SetupProblem.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { readLastSetup, saveLastSetup } from './last-setup.ts';
 	import TwoRoomsPlay from './TwoRoomsPlay.svelte';
 	import TwoRoomsSetup from './TwoRoomsSetup.svelte';
@@ -42,6 +43,8 @@
 	const act = (action: TwoRoomsAction) => room.act(action);
 </script>
 
+{#snippet choices()}<TwoRoomsSetup bind:setup />{/snippet}
+
 <GameCallSound />
 {#if room.table}
 	<TwoRoomsPlay
@@ -54,10 +57,9 @@
 	/>
 {:else}
 	<Page title={t('two-rooms.name')} gameMenu>
-		<PartyLobby {room} testid="two-rooms" />
-		{#if room.hosting}
-			<TwoRoomsSetup bind:setup />
-			<SetupProblem {problem} onstart={start} />
-		{/if}
+		<Panel first second={room.hosting ? choices : undefined}>
+			<PartyLobby {room} testid="two-rooms" />
+		</Panel>
+		{#if room.hosting}<SetupProblem {problem} onstart={start} />{/if}
 	</Page>
 {/if}

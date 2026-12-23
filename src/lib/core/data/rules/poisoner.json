@@ -61,5 +61,9 @@
 			"stage": "impairs",
 			"after": "xaan"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Poisoned"],
+		"other": ["Poisoned"]
 	}
 }

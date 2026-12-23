@@ -8,6 +8,7 @@
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import FileView from '#lib/ui/primitives/FileView.svelte';
 	import { fieldCount, objectGroups } from './groups.ts';
 	import { guideLimits, kindGuideText } from './kind-guide-text.ts';
@@ -27,6 +28,29 @@
 	/** Many parts start closed, so the page opens as a list of them. */
 	const long = $derived(groups.length > 6);
 </script>
+
+{#snippet objects()}
+	{#each groups as group, i (group.path)}
+		<PageSection
+			title={group.path || t('workshop.guide.file')}
+			collapsible={long}
+			defaultOpen={i === 0}
+			card={!long}
+			count={group.objects.reduce((sum, o) => sum + fieldCount(o), 0)}
+		>
+			{#each group.objects as o (o.path)}
+				<div class="object">
+					{#if o.path !== group.path}<h3><code>{o.path}</code></h3>{/if}
+					{#if o.about}<p class="muted">
+							{o.about}
+							{#if o.holds !== 'object'}{t(`modes.guide.${o.holds}`)}{/if}
+						</p>{/if}
+					<GuideFields fields={o.fields} kinds={o.kinds} />
+				</div>
+			{/each}
+		</PageSection>
+	{/each}
+{/snippet}
 
 <svelte:head><title>{title}</title></svelte:head>
 
@@ -56,26 +80,7 @@
 						{#each guide.notes as note (note)}<li>{note}</li>{/each}
 					</ul>
 				{/if}
-				{#each groups as group, i (group.path)}
-					<PageSection
-						title={group.path || t('workshop.guide.file')}
-						collapsible={long}
-						defaultOpen={i === 0}
-						card={!long}
-						count={group.objects.reduce((sum, o) => sum + fieldCount(o), 0)}
-					>
-						{#each group.objects as o (o.path)}
-							<div class="object">
-								{#if o.path !== group.path}<h3><code>{o.path}</code></h3>{/if}
-								{#if o.about}<p class="muted">
-										{o.about}
-										{#if o.holds !== 'object'}{t(`modes.guide.${o.holds}`)}{/if}
-									</p>{/if}
-								<GuideFields fields={o.fields} kinds={o.kinds} />
-							</div>
-						{/each}
-					</PageSection>
-				{/each}
+				{#if long}{@render objects()}{:else}<Panel>{@render objects()}</Panel>{/if}
 			</div>
 			<div class="example">
 				<FileView

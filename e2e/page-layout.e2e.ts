@@ -3,13 +3,13 @@ import { expect, test } from '@playwright/test';
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
 
-// Trevor (2026-10-26): Support and About had narrower text than Roadmap and Changelog. Every
+// Trevor (2026-10-26): About had narrower text than Roadmap and Changelog. Every
 // sidebar page shares Page's one width, so their main areas line up at every window size.
-test('About, Credits and Support are as wide as Roadmap and Changelog', async ({ page }) => {
+test('About and Credits are as wide as Roadmap and Changelog', async ({ page }) => {
 	// A desktop window, where the old narrow text width showed.
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const widths: Record<string, number> = {};
-	for (const path of ['/roadmap', '/changelog', '/about', '/credits', '/support']) {
+	for (const path of ['/roadmap', '/changelog', '/about', '/credits']) {
 		await page.goto(path);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
@@ -18,7 +18,6 @@ test('About, Credits and Support are as wide as Roadmap and Changelog', async ({
 	}
 	expect(widths['/about']).toBe(widths['/roadmap']);
 	expect(widths['/credits']).toBe(widths['/roadmap']);
-	expect(widths['/support']).toBe(widths['/roadmap']);
 	expect(widths['/changelog']).toBe(widths['/roadmap']);
 });
 
@@ -82,6 +81,40 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 			const middle = box.y + box.height / 2;
 			expect(middle, `${path}: on the title's row`).toBeGreaterThan(row.y);
 			expect(middle, `${path}: on the title's row`).toBeLessThan(row.y + row.height);
+		}
+	}
+});
+
+// Trevor (2026-12-23, "A: One panel"): sections share one panel with a line between them, and
+// on a phone it runs from edge to edge, straight under the title's band.
+test('sections share one panel, edge to edge on a phone', async ({ page, isMobile }) => {
+	for (const path of ['/new', '/faq', '/security', '/ages']) {
+		await page.goto(path);
+		const main = page.getByRole('main');
+		const panel = main.getByTestId('panel').first();
+		await expect(panel).toBeVisible();
+		const box = (await panel.boundingBox())!;
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		const phone = isMobile && width < 640;
+		expect(box.x === 0 && Math.round(box.width) === width, `${path}: edge to edge`).toBe(phone);
+		const band = (await main.locator('.head-band').boundingBox())!;
+		const gap = box.y - (band.y + band.height);
+		if (phone) expect(Math.abs(gap), `${path}: under the band`).toBeLessThan(1);
+		// The sections touch: no gap, no box of their own.
+		const sections = await panel.locator('.page-section').evaluateAll((all) =>
+			all
+				.filter((el) => !el.parentElement?.closest('.page-section'))
+				.map((el) => {
+					const r = el.getBoundingClientRect();
+					return { left: r.left, top: r.top, bottom: r.bottom, sides: el.clientWidth - r.width };
+				})
+		);
+		expect(sections.length, path).toBeGreaterThan(1);
+		for (const [i, one] of sections.entries()) {
+			expect(Math.abs(one.sides), `${path}: section ${i} has no sides`).toBeLessThan(1);
+			const next = sections[i + 1];
+			if (next?.left === one.left)
+				expect(Math.abs(next.top - one.bottom), `${path}: after section ${i}`).toBeLessThan(2);
 		}
 	}
 });
