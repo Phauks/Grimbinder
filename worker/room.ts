@@ -96,6 +96,8 @@ import {
 	memberSockets,
 	presentMembers,
 	tellAdminWatching,
+	refuse,
+	refuseNoRoom,
 	refuseRemoved,
 	send,
 	sendText,
@@ -296,18 +298,10 @@ export class Room extends DurableObject<RoomEnv> {
 		const message = parseClientMessage(raw);
 		if (!message || !messageFits(raw.length, message.type, who?.role === 'host')) return;
 		let room = await this.load();
-		if (!room) {
-			send(ws, { type: 'refused', reason: 'no-room' });
-			closeSocket(ws, 4404, 'No such room');
-			return;
-		}
+		if (!room) return refuseNoRoom(ws);
 		if (who?.role === 'admin') {
 			if (message.type !== 'hello') return;
-			if (!supportsProtocol(message.protocol)) {
-				send(ws, { type: 'refused', reason: 'too-old' });
-				closeSocket(ws, 4426, 'Update the app');
-				return;
-			}
+			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
 			// What the room holds now; later changes follow as they come (save, script, grimoire).
 			const script = await this.ctx.storage.get<ScriptView>('script');
 			if (script) send(ws, script);
@@ -320,18 +314,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 		if (message.type === 'hello') {
 			if (typeof message.key !== 'string' || !KEY_PATTERN.test(message.key)) return;
-			if (!supportsProtocol(message.protocol)) {
-				send(ws, { type: 'refused', reason: 'too-old' });
-				closeSocket(ws, 4426, 'Update the app');
-				return;
-			}
+			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
 			const hash = await sha256(message.key);
 			if (message.role === 'host') {
-				if (hash !== room.hostKeyHash) {
-					send(ws, { type: 'refused', reason: 'not-host' });
-					closeSocket(ws, 4403, 'Not the Storyteller');
-					return;
-				}
+				if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
 				ws.serializeAttachment({ role: 'host' } satisfies Attachment);
 				await linkAccount(this.ctx, ws, { host: true });
 				this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, true).catch(() => {}));
@@ -362,12 +348,11 @@ export class Room extends DurableObject<RoomEnv> {
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
 			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
+			// Others may have joined while that asked this phone's account: read again, so they stay.
+			room = await this.load();
+			if (!room) return refuseNoRoom(ws);
 			const joined = join(room, memberId, presentMembers(this.ctx));
-			if (!joined) {
-				send(ws, { type: 'refused', reason: 'room-full' });
-				closeSocket(ws, 4429, 'Room full');
-				return;
-			}
+			if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
 			ws.serializeAttachment({ role: 'player', memberId } satisfies Attachment);
 			await linkAccount(this.ctx, ws, { memberId });
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, true).catch(() => {}));
@@ -753,7 +738,12 @@ export class Room extends DurableObject<RoomEnv> {
 
 	/** What a transfer needs from this room (room-transfer.ts). */
 	private transferRoom(): TransferRoom {
-		return { ctx: this.ctx, env: this.env, save: (room) => this.save(room) };
+		return {
+			ctx: this.ctx,
+			env: this.env,
+			load: () => this.load(),
+			save: (room) => this.save(room)
+		};
 	}
 
 	/** The game's Pro follows who is playing (room-pro.ts), in the background. */

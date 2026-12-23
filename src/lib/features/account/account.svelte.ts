@@ -81,6 +81,13 @@ export const account = {
 			.finally(() => (checking = undefined));
 		return checking;
 	},
+	/**
+	 * Waits for the page load's first check, so a quick tap never takes someone who is signed in
+	 * for someone who isn't.
+	 */
+	async checked(): Promise<void> {
+		if (status === 'checking') await account.refresh();
+	},
 	/** After a successful code or link. */
 	signedIn(info: SessionInfo): void {
 		generation++;
