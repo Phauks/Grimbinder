@@ -4,6 +4,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import CallSwitch from './CallSwitch.svelte';
+	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
 	import {
 		CAMERA_VIEWS,
 		FACE_SHAPES,
@@ -62,6 +63,7 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
+			<OwnRecordSwitches {call} />
 			<ChoiceGroup
 				label={t('voice.call.where')}
 				layout="joined"
