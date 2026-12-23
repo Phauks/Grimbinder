@@ -135,7 +135,6 @@ export const showcase = {
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'Everyone but the Imposter sees the secret word, on one device passed round or each player’s own.',
-		'A secret word game on one device passed round the table: everyone but the Imposter sees the word.',
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
 		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
