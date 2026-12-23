@@ -1,0 +1,172 @@
+{
+	"once": {
+		"alignments": [
+			{
+				"id": "players",
+				"name": "Players",
+				"colour": "blue"
+			},
+			{
+				"id": "odd",
+				"name": "Odd one out",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "player",
+				"one": "Player",
+				"many": "Players",
+				"alignment": "players",
+				"called": "a Player",
+				"card": "word",
+				"rest": true
+			},
+			{
+				"id": "odd",
+				"one": "Odd one out",
+				"many": "Odd ones out",
+				"alignment": "odd",
+				"called": "the Odd one out",
+				"card": "none",
+				"guess": true
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 20
+		},
+		"word": {
+			"list": "places",
+			"grid": 16
+		},
+		"clues": {
+			"by": "say",
+			"rounds": {
+				"most": 3,
+				"first": 2
+			}
+		},
+		"vote": {
+			"until": "once",
+			"points": {
+				"escaped": 2,
+				"guessed": 1,
+				"caught": 1
+			}
+		}
+	},
+	"won": {
+		"alignments": [
+			{
+				"id": "players",
+				"name": "Players",
+				"colour": "blue",
+				"winLine": "The Players win."
+			},
+			{
+				"id": "odd",
+				"name": "Odd one out",
+				"colour": "red",
+				"winLine": "The Odd ones out win."
+			}
+		],
+		"types": [
+			{
+				"id": "player",
+				"one": "Player",
+				"many": "Players",
+				"alignment": "players",
+				"called": "a Player",
+				"card": "word",
+				"rest": true
+			},
+			{
+				"id": "odd",
+				"one": "Odd one out",
+				"many": "Odd ones out",
+				"alignment": "odd",
+				"called": "the Odd one out",
+				"card": "near",
+				"count": {
+					"least": 1,
+					"most": 3,
+					"first": 1
+				}
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 20
+		},
+		"word": {
+			"list": "animals"
+		},
+		"clues": {
+			"by": "say"
+		},
+		"vote": {
+			"until": "won"
+		}
+	},
+	"draw": {
+		"alignments": [
+			{
+				"id": "players",
+				"name": "Players",
+				"colour": "blue"
+			},
+			{
+				"id": "odd",
+				"name": "Odd one out",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "player",
+				"one": "Player",
+				"many": "Players",
+				"alignment": "players",
+				"called": "a Player",
+				"card": "word",
+				"rest": true
+			},
+			{
+				"id": "odd",
+				"one": "Odd one out",
+				"many": "Odd ones out",
+				"alignment": "odd",
+				"called": "the Odd one out",
+				"card": "none",
+				"guess": true
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 20
+		},
+		"word": {
+			"list": "animals",
+			"master": {
+				"one": "Word giver"
+			}
+		},
+		"clues": {
+			"by": "draw",
+			"rounds": {
+				"most": 3,
+				"first": 2
+			}
+		},
+		"vote": {
+			"until": "once",
+			"points": {
+				"escaped": 2,
+				"guessed": 2,
+				"caught": 1,
+				"goal": 5
+			}
+		}
+	}
+}

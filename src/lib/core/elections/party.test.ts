@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { partyRules } from '#lib/core/party/registry.ts';
-import { DRY_COUNTY, parseAction, CROOKED_COUNCIL } from './party.ts';
+import { electionParty, parseAction } from './party.ts';
+import { electionRules } from './rules.ts';
 
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus'];
 
@@ -13,7 +14,7 @@ function seeded(seed = 1) {
 }
 
 describe('party entry', () => {
-	const party = CROOKED_COUNCIL;
+	const party = electionParty(electionRules('crooked-council')!);
 
 	it('starts only at 5 to 10 seats', () => {
 		expect(party.minPlayers).toBe(5);
@@ -51,7 +52,7 @@ describe('party entry', () => {
 });
 
 it("is in the room's registry", () => {
-	expect(partyRules('crooked-council')).toBe(CROOKED_COUNCIL);
+	expect(partyRules('crooked-council')?.kind).toBe('crooked-council');
 });
 
 describe('Dry County party entry', () => {
@@ -66,7 +67,6 @@ describe('Dry County party entry', () => {
 	});
 
 	it('is in the room registry', () => {
-		expect(partyRules('dry-county')).toBe(DRY_COUNTY);
-		expect(DRY_COUNTY.parseSetup({}, 5)).toEqual({ game: 'dry-county' });
+		expect(partyRules('dry-county')?.parseSetup({}, 5)).toEqual({ game: 'dry-county' });
 	});
 });
