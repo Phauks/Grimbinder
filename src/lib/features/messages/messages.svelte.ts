@@ -44,7 +44,7 @@ let error = $state('');
 /** The newest line the Worker was told is read, by chat. */
 let readTo: Record<string, number> = {};
 /** What came for each chat being opened now, for when its page is here. */
-const opening = new Set<{ chat: string; came: Came[] }>();
+let opening: readonly { chat: string; came: Came[] }[] = [];
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
 let generation = 0;
 
@@ -173,8 +173,8 @@ export const messages = {
 	},
 	/** Its newest lines, which reads it. */
 	async open(chat: string): Promise<void> {
-		const here = { chat, came: [] };
-		opening.add(here);
+		const here = { chat, came: [] as Came[] };
+		opening = [...opening, here];
 		try {
 			await forNow(act<OpenedChat>('open', { chat }), (page) => {
 				opened = { ...opened, [chat]: caughtUp(page, here.came) };
@@ -182,7 +182,7 @@ export const messages = {
 				chats = chats && listRead(chats, chat);
 			});
 		} finally {
-			opening.delete(here);
+			opening = opening.filter((other) => other !== here);
 		}
 	},
 	async earlier(chat: string): Promise<void> {

@@ -16,7 +16,8 @@ import {
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { CHANNEL_NAME_LINE } from '../../src/lib/features/reports/reports-protocol.ts';
 import type { AccountChatRoom } from './chat.ts';
-import { pushDevices, type MessagesEnv, type NewLine } from './messages.ts';
+import type { MessagesEnv } from './messages.ts';
+import { pushDevices, type NewLine } from './push.ts';
 import { Device, openRoom, SITE, signedIn, testEnv } from '../testing/client.ts';
 
 /** Messages between accounts (Trevor, 2026-12-22), through the real routes and objects. */

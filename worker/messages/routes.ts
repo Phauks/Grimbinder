@@ -19,7 +19,8 @@ import type { AccountEnv } from '../account/objects.ts';
 import { fail, json, type FriendsEnv } from '../friends/routes.ts';
 import { pushToPhones, type PushEnv } from '../push.ts';
 import type { AccountLine } from './line.ts';
-import type { NewLine, Tell } from './messages.ts';
+import type { Tell } from './messages.ts';
+import type { NewLine } from './push.ts';
 
 export interface MessagesRoutesEnv extends AccountEnv, PushEnv, Pick<FriendsEnv, 'ROOMS'> {
 	ACCOUNT_LINES: DurableObjectNamespace<AccountLine>;
