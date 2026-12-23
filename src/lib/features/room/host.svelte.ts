@@ -296,7 +296,9 @@ export class RoomHost {
 				// Phones sit where their name is on the board (no seat picking, Trevor 2026-10-26).
 				if (this.status !== 'open') return;
 				const seats = game.game.seating.map((id) => game.game.seats[id]);
-				for (const change of seatChanges(this.members, seats, (id) => this.isHere(id))) {
+				const here = (id: string) => this.isHere(id);
+				const atGame = (id: string) => here(id) || this.away.includes(id);
+				for (const change of seatChanges(this.members, seats, here, atGame)) {
 					this.#socket?.send(
 						change.seatId
 							? { type: 'seat', memberId: change.memberId, seatId: change.seatId }
