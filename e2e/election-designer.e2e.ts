@@ -122,12 +122,12 @@ test('writes a test of the game from its own roles, elections and cards', async 
 test('a step of How it plays opens its own page, whose details go to their settings', async ({
 	page
 }) => {
-	await openDesigner(page, 'Elections', 'Avalon');
+	await openDesigner(page, 'Elections', 'Dry County');
 	await page.getByRole('tab', { name: 'How it plays' }).tap();
 	await page.getByTestId('flow-quest').tap();
 	const opened = page.getByTestId('flow-page');
 	await expect(opened.getByRole('heading', { name: 'Quest' })).toBeVisible();
-	await expect(opened.getByTestId('flow-step-play')).toContainText('Success');
+	await expect(opened.getByTestId('flow-step-play')).toContainText('Delivered');
 	// What to play on is chosen when the game starts, so it has no setting here.
 	await opened.getByRole('tab', { name: 'Set up' }).tap();
 	await expect(opened.getByTestId('flow-step-device').getByRole('button')).toHaveCount(0);
