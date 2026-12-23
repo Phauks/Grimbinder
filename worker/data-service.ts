@@ -37,6 +37,7 @@ import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
+import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
 
@@ -180,13 +181,21 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		const poll = reportedPoll(chat, line);
 		return poll
 			? friendGroup(this.env, poll.code).pollWords(account, poll.poll)
-			: messages.messageSeenBy(this.env, account, chat, line);
+			: reported.messageSeenBy(this.env, account, chat, line);
+	}
+
+	/** Who wrote a message, or posted a group's poll. */
+	async messageAuthor(chat: string, line: string) {
+		const poll = reportedPoll(chat, line);
+		return poll
+			? friendGroup(this.env, poll.code).pollAuthor(poll.poll)
+			: reported.messageAuthor(this.env, chat, line);
 	}
 
 	/** Nobody is told of a poll that goes: its group's page reads them when it opens. */
 	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
 		const poll = reportedPoll(chat, line);
-		if (!poll) return messages.takeDownMessage(this.env, chat, line);
+		if (!poll) return reported.takeDownMessage(this.env, chat, line);
 		await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
 		return { to: [], event: { type: 'list' } };
 	}

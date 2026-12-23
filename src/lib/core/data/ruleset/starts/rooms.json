@@ -1,0 +1,131 @@
+{
+	"rooms": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue",
+				"winLine": "Blue team wins"
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red",
+				"winLine": "Red team wins"
+			},
+			{
+				"id": "grey",
+				"name": "Grey"
+			}
+		],
+		"types": [
+			{
+				"id": "hider",
+				"one": "Hider",
+				"many": "Hiders",
+				"alignment": "blue",
+				"ability": "Stay away from the Seeker"
+			},
+			{
+				"id": "seeker",
+				"one": "Seeker",
+				"many": "Seekers",
+				"alignment": "red",
+				"ability": "End in the Hider’s room"
+			},
+			{
+				"id": "blue",
+				"one": "Blue team",
+				"many": "Blue team",
+				"alignment": "blue",
+				"ability": "Keep the Hider away from the Seeker",
+				"dealt": "rest"
+			},
+			{
+				"id": "red",
+				"one": "Red team",
+				"many": "Red team",
+				"alignment": "red",
+				"ability": "Get the Seeker into the Hider’s room",
+				"dealt": "rest"
+			},
+			{
+				"id": "guesser",
+				"one": "Guesser",
+				"many": "Guessers",
+				"alignment": "grey",
+				"ability": "Say which team wins before the cards are shown",
+				"dealt": "odd",
+				"wins": {
+					"predicts": true
+				}
+			},
+			{
+				"id": "follower",
+				"one": "Follower",
+				"many": "Followers",
+				"alignment": "grey",
+				"ability": "End in the Hider’s room",
+				"wins": {
+					"with": "hider"
+				}
+			}
+		],
+		"setup": {
+			"min": 6,
+			"max": 30
+		},
+		"rooms": {
+			"meet": {
+				"seek": "seeker",
+				"hide": "hider"
+			},
+			"plans": [
+				{
+					"seconds": [180, 120, 60],
+					"hostages": [
+						{
+							"from": 6,
+							"each": [1, 1, 1]
+						},
+						{
+							"from": 11,
+							"each": [2, 1, 1]
+						},
+						{
+							"from": 22,
+							"each": [3, 2, 1]
+						}
+					]
+				},
+				{
+					"from": 11,
+					"seconds": [300, 240, 180, 120, 60],
+					"hostages": [
+						{
+							"from": 11,
+							"each": [2, 2, 1, 1, 1]
+						},
+						{
+							"from": 14,
+							"each": [3, 2, 2, 1, 1]
+						},
+						{
+							"from": 18,
+							"each": [4, 3, 2, 1, 1]
+						},
+						{
+							"from": 22,
+							"each": [5, 4, 3, 2, 1]
+						},
+						{
+							"from": 30,
+							"each": [6, 4, 3, 2, 1]
+						}
+					]
+				}
+			],
+			"colourFrom": 11
+		}
+	}
+}

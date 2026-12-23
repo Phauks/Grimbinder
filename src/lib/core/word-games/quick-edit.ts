@@ -7,7 +7,6 @@ import { QUICK_PARTS } from '#lib/core/data/ruleset/quick-parts.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { withSetting } from '#lib/core/modes/table-edit.ts';
-import { isQuickGame, QUICK_GAMES, quickRules } from './quick-rules.ts';
 
 /** A game's parts as far as they are written, the rest left blank (`filled`). */
 export function quickDraft(game: unknown): QuickParts {
@@ -17,12 +16,6 @@ export function quickDraft(game: unknown): QuickParts {
 		words: filled(QUICK_PARTS.words.spec, own.words),
 		turns: filled(QUICK_PARTS.turns.spec, own.turns)
 	};
-}
-
-/** One of the app's quick guessing games as a new game's parts, to change from there. */
-export function quickStart(id: string): QuickParts {
-	const { setup, words, turns } = isQuickGame(id) ? quickRules(id) : QUICK_GAMES[0]!;
-	return structuredClone({ setup, words, turns });
 }
 
 /** The word list setup starts with, or whichever the host last chose. */

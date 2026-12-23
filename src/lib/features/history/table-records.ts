@@ -1,5 +1,5 @@
 /**
- * The records of the games played without a board (`table-games.ts`), kept on this device
+ * The records of the games played without a board (`core/stats/table-results.ts`), kept on this device
  * and in the signed-in account (`records-sync.svelte.ts`).
  * A board game's record is worked out from its saved game whenever History opens; these games
  * keep only the round in play, so each one's record is written as it ends. Records in another

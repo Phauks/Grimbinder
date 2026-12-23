@@ -1,0 +1,250 @@
+{
+	"tracks": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue"
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "blue",
+				"one": "Blue player",
+				"many": "Blue players",
+				"alignment": "blue"
+			},
+			{
+				"id": "red",
+				"one": "Red player",
+				"many": "Red players",
+				"alignment": "red",
+				"sees": ["red", "red-leader"]
+			},
+			{
+				"id": "red-leader",
+				"one": "Red leader",
+				"many": "Red leaders",
+				"alignment": "red",
+				"sees": ["red"],
+				"seesUpTo": 6
+			}
+		],
+		"setup": {
+			"min": 5,
+			"max": 10,
+			"counts": {
+				"blue": {
+					"kind": "rest"
+				},
+				"red": {
+					"kind": "steps",
+					"start": 1,
+					"from": 7,
+					"every": 2
+				},
+				"red-leader": {
+					"kind": "same",
+					"count": 1
+				}
+			}
+		},
+		"election": {
+			"words": {
+				"leader": "Leader",
+				"partner": "Partner",
+				"yes": "Yes",
+				"no": "No",
+				"round": "Election {number}",
+				"failTrack": "Failed elections",
+				"failShort": "Failed",
+				"investigate": "See a team",
+				"specialElection": "Choose the next leader",
+				"peek": "See the next cards",
+				"execute": "Put a player out",
+				"executed": "out"
+			},
+			"leaderLimitAbove": 5,
+			"failLimit": 3,
+			"policies": {
+				"cards": [
+					{
+						"id": "blue",
+						"name": "Blue card",
+						"alignment": "blue"
+					},
+					{
+						"id": "red",
+						"name": "Red card",
+						"alignment": "red"
+					}
+				],
+				"deck": {
+					"blue": 6,
+					"red": 11
+				},
+				"draw": 3,
+				"tracks": [
+					{
+						"card": "blue",
+						"length": 5
+					},
+					{
+						"card": "red",
+						"length": 6,
+						"powers": [
+							{
+								"upTo": 6,
+								"spaces": ["none", "none", "peek", "execute", "execute"]
+							},
+							{
+								"upTo": 8,
+								"spaces": ["none", "investigate", "special-election", "execute", "execute"]
+							},
+							{
+								"upTo": 10,
+								"spaces": ["investigate", "investigate", "special-election", "execute", "execute"]
+							}
+						]
+					}
+				],
+				"veto": {
+					"card": "red",
+					"from": 5
+				},
+				"electedWin": {
+					"role": "red-leader",
+					"card": "red",
+					"from": 3
+				},
+				"killedWin": {
+					"role": "red-leader",
+					"alignment": "blue"
+				}
+			}
+		}
+	},
+	"quests": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue"
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red"
+			}
+		],
+		"types": [
+			{
+				"id": "blue-scout",
+				"one": "Blue scout",
+				"many": "Blue scouts",
+				"alignment": "blue",
+				"sees": ["red-hunter", "red"],
+				"seesAs": "team"
+			},
+			{
+				"id": "blue",
+				"one": "Blue player",
+				"many": "Blue players",
+				"alignment": "blue"
+			},
+			{
+				"id": "red-hunter",
+				"one": "Red hunter",
+				"many": "Red hunters",
+				"alignment": "red",
+				"sees": ["red-hunter", "red"],
+				"seesAs": "team"
+			},
+			{
+				"id": "red",
+				"one": "Red player",
+				"many": "Red players",
+				"alignment": "red",
+				"sees": ["red-hunter", "red"],
+				"seesAs": "team"
+			}
+		],
+		"setup": {
+			"min": 5,
+			"max": 10,
+			"counts": {
+				"blue-scout": {
+					"kind": "same",
+					"count": 1
+				},
+				"blue": {
+					"kind": "rest"
+				},
+				"red-hunter": {
+					"kind": "same",
+					"count": 1
+				},
+				"red": {
+					"kind": "steps",
+					"start": 1,
+					"from": 7,
+					"every": 3
+				}
+			}
+		},
+		"election": {
+			"words": {
+				"leader": "Leader",
+				"partner": "On the team",
+				"partnerShort": "Team",
+				"yes": "Yes",
+				"no": "No",
+				"round": "Quest {number}",
+				"quests": "Quests",
+				"failTrack": "Teams voted down",
+				"failShort": "Voted down"
+			},
+			"failLimit": 5,
+			"failLimitWins": "red",
+			"quests": {
+				"cards": [
+					{
+						"id": "pass",
+						"name": "Pass",
+						"alignment": "blue"
+					},
+					{
+						"id": "fail",
+						"name": "Fail",
+						"playedBy": ["red"],
+						"fails": true,
+						"alignment": "red"
+					}
+				],
+				"sizes": {
+					"5": [2, 3, 2, 3, 3],
+					"6": [2, 3, 4, 3, 4],
+					"7": [2, 3, 3, 4, 4],
+					"8": [3, 4, 4, 5, 5],
+					"9": [3, 4, 4, 5, 5],
+					"10": [3, 4, 4, 5, 5]
+				},
+				"moreFails": {
+					"quest": 4,
+					"from": 7,
+					"fails": 2
+				},
+				"wins": 3,
+				"lastChance": {
+					"role": "red-hunter",
+					"target": "blue-scout"
+				}
+			}
+		}
+	}
+}

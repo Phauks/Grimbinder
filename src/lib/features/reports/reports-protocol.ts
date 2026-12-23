@@ -17,6 +17,8 @@
  * (Trevor, 2026-10-19 and 2026-10-22); what a report was sent with stays with its sender and the
  * admins.
  */
+import { isReportRule, type ReportRule } from './report-rules.ts';
+
 export const REPORTS_API = '/api/reports';
 
 /**
@@ -43,6 +45,9 @@ export type ReportKind = (typeof REPORT_KINDS)[number];
  * it is fixed.
  */
 export const PRIVATE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'security', 'workshop'];
+
+/** Kinds that say which of the Terms' rules was broken (`ReportDraft.rule`). */
+export const RULE_REPORT_KINDS: readonly ReportKind[] = ['removal', 'workshop'];
 
 /**
  * The usual work flow (Trevor, 2026-10-27: "look at what programmers usually use"): New
@@ -96,6 +101,40 @@ export interface MessageRef {
 }
 
 /**
+ * What a report can be about: an account (by username or id), a live game (by its room's code),
+ * a group (by its code) or a Workshop item (by its id).
+ */
+export const REPORT_TARGETS = ['account', 'game', 'group', 'item'] as const;
+export type ReportTargetKind = (typeof REPORT_TARGETS)[number];
+
+/** What the app says a report is about; the server looks it up (worker/report-about.ts). */
+export interface ReportTarget {
+	kind: ReportTargetKind;
+	id: string;
+	/** Someone in that game rather than the game: their seat, their member id or STORYTELLER. */
+	person?: string;
+}
+
+/** What a listed report is about, for the admins. */
+export interface ReportSubject {
+	kind: ReportTargetKind;
+	id: string;
+	/** Its name when the report came; empty when it has none. */
+	name: string;
+	/**
+	 * The account it is, or that answers for it: a group's owner, a game's host. Left out when
+	 * nobody signed in does, or that account is gone.
+	 */
+	account?: {
+		id: string;
+		username?: string;
+		createdAt: number;
+		/** Reports about the same account from before this one. */
+		earlier: number;
+	};
+}
+
+/**
  * What a call recording has for its chat in a `MessageRef`, its id the line (hidden: test builds
  * only, worker/room-record.ts), so an admin can delete it (consent wording, condition 9).
  */
@@ -136,6 +175,10 @@ export interface ReportDraft {
 	game?: string;
 	/** The message between accounts it is about, so an admin can delete that one message. */
 	message?: MessageRef;
+	/** What else it is about, so an admin can open it and act on it. */
+	about?: ReportTarget;
+	/** Which rule was broken, for `RULE_REPORT_KINDS`. */
+	rule?: ReportRule;
 	/**
 	 * Made on the device when the report is saved to send (outbox.svelte.ts), so a report
 	 * sent again after a dropped connection is stored once (`isSendId`).
@@ -144,7 +187,10 @@ export interface ReportDraft {
 }
 
 /** A listed report: the script and game are fetched on their own (`reportScriptPath`). */
-export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'message' | 'sendId'> {
+export interface Report extends Omit<
+	ReportDraft,
+	'script' | 'game' | 'message' | 'about' | 'sendId'
+> {
 	id: number;
 	status: ReportStatus;
 	createdAt: number;
@@ -163,6 +209,8 @@ export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'message' 
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
 	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' };
+	/** What it is about, for the admins: a reported message's is the account that wrote it. */
+	about?: ReportSubject;
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */
@@ -233,11 +281,29 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 		if (chat.length > 80 || line.length > longest) return { error: 'Bad message' };
 		draft.message = { chat, line };
 	}
+	if (input.about !== undefined && input.about !== null) {
+		const about = parseTarget(input.about);
+		if (!about) return { error: 'Bad about' };
+		draft.about = about;
+	}
+	if (input.rule !== undefined && input.rule !== null) {
+		if (!isReportRule(input.rule)) return { error: 'Bad rule' };
+		if (RULE_REPORT_KINDS.includes(draft.kind)) draft.rule = input.rule;
+	}
 	if (input.sendId !== undefined && input.sendId !== null) {
 		if (!isSendId(input.sendId)) return { error: 'Bad sendId' };
 		draft.sendId = input.sendId;
 	}
 	return draft;
+}
+
+function parseTarget(value: unknown): ReportTarget | undefined {
+	const { kind, id, person } = value as Record<string, unknown>;
+	const short = (text: unknown): text is string =>
+		typeof text === 'string' && text !== '' && text.length <= 80;
+	if (!(REPORT_TARGETS as readonly unknown[]).includes(kind) || !short(id)) return undefined;
+	if (person !== undefined && !short(person)) return undefined;
+	return { kind: kind as ReportTargetKind, id, ...(person === undefined ? {} : { person }) };
 }
 
 /** A send id as the app makes them: a random UUID, or other short letters, digits and dashes. */

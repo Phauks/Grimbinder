@@ -1,0 +1,221 @@
+{
+	"cards": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue",
+				"winLine": "Blue team wins.",
+				"wins": [
+					[
+						{
+							"dies": "red"
+						}
+					],
+					[
+						{
+							"notInPlay": "red"
+						},
+						{
+							"deaths": "none"
+						}
+					]
+				]
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red",
+				"winLine": "Red team wins.",
+				"wins": [
+					[
+						{
+							"inPlay": "red"
+						},
+						{
+							"noneDie": "red"
+						}
+					]
+				]
+			}
+		],
+		"types": [
+			{
+				"id": "red",
+				"one": "Red player",
+				"many": "Red players",
+				"alignment": "red",
+				"ability": "Wake with the other Red players. If you are the only one, look at a centre card.",
+				"most": 2
+			},
+			{
+				"id": "looker",
+				"one": "Looker",
+				"many": "Lookers",
+				"alignment": "blue",
+				"ability": "Look at another player’s card, or at two centre cards."
+			},
+			{
+				"id": "taker",
+				"one": "Taker",
+				"many": "Takers",
+				"alignment": "blue",
+				"ability": "You may swap your card with another player’s, then see your new card."
+			},
+			{
+				"id": "mixer",
+				"one": "Mixer",
+				"many": "Mixers",
+				"alignment": "blue",
+				"ability": "You may swap two other players’ cards without looking."
+			},
+			{
+				"id": "blue",
+				"one": "Blue player",
+				"many": "Blue players",
+				"alignment": "blue",
+				"ability": "No night action. Find a Red player.",
+				"most": 8
+			}
+		],
+		"setup": {
+			"min": 3,
+			"max": 10
+		},
+		"night": {
+			"cards": {
+				"centre": 3,
+				"first": {
+					"red": 2,
+					"looker": 1,
+					"taker": 1,
+					"mixer": 1,
+					"blue": 1
+				},
+				"wakes": [
+					{
+						"role": "red",
+						"sees": ["red"],
+						"alone": 1
+					},
+					{
+						"role": "looker",
+						"look": {
+							"player": true,
+							"centre": 2
+						}
+					},
+					{
+						"role": "taker",
+						"swap": {
+							"with": "player",
+							"optional": true,
+							"sees": true
+						}
+					},
+					{
+						"role": "mixer",
+						"swap": {
+							"with": "two-others",
+							"optional": true
+						}
+					}
+				]
+			}
+		},
+		"vote": {
+			"least": 2
+		}
+	},
+	"dice": {
+		"alignments": [
+			{
+				"id": "blue",
+				"name": "Blue team",
+				"colour": "blue",
+				"winLine": "Blue team wins.",
+				"wins": [
+					[
+						{
+							"dies": "red"
+						}
+					]
+				]
+			},
+			{
+				"id": "red",
+				"name": "Red team",
+				"colour": "red",
+				"winLine": "Red team wins.",
+				"wins": [
+					[
+						{
+							"noneDie": "red"
+						}
+					]
+				]
+			}
+		],
+		"types": [
+			{
+				"id": "red",
+				"one": "Taker",
+				"many": "Takers",
+				"alignment": "red",
+				"ability": "Take the prize when you wake. Win if you don’t get the most votes."
+			},
+			{
+				"id": "blue",
+				"one": "Sleeper",
+				"many": "Sleepers",
+				"alignment": "blue",
+				"ability": "Awake alone, you may peek at one die. Find the Taker."
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 8,
+			"counts": {
+				"red": {
+					"kind": "same",
+					"count": 1
+				},
+				"blue": {
+					"kind": "rest"
+				}
+			}
+		},
+		"night": {
+			"dice": {
+				"sides": 6,
+				"two": [4],
+				"taker": "red",
+				"takes": "the prize",
+				"peek": true,
+				"followers": {
+					"one": "Follower",
+					"many": "Followers",
+					"at": {
+						"5": {
+							"count": 1,
+							"watchers": true
+						},
+						"6": {
+							"count": 1
+						},
+						"7": {
+							"count": 2,
+							"takerHidden": true
+						},
+						"8": {
+							"count": 2
+						}
+					}
+				}
+			}
+		},
+		"vote": {
+			"least": 1
+		}
+	}
+}

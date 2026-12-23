@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -36,7 +37,7 @@
 {#if cards.length > 0}
 	<div class="chain" role="group" aria-label={t('info-tokens.toShow')}>
 		<div class="frame">
-			<ol class="chain-list" data-testid="chain-list">
+			<ol class="chain-list" {@attach moreGlow} data-testid="chain-list">
 				{#each cards as card, i (card)}
 					{@const name = chainLabel(card, names)}
 					<li>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { NarratedStep } from '#lib/core/rules/night/narration.ts';
-import { PAUSES } from '#lib/core/voice/narrator-voice.ts';
+import { CADENCE } from '#lib/core/voice/narrator-voice.ts';
 import { RUNTIME_CACHE } from '#lib/features/offline/cache-rules.ts';
 import { audio } from '#lib/features/sound/sound.ts';
 import { fetchNightLines, nightReady } from './night-lines.ts';
@@ -32,6 +32,7 @@ function tone(seconds: number): ArrayBuffer {
 
 const step = (...wake: string[]): NarratedStep => ({ id: 'a', wake, seconds: 0, sleep: [] });
 
+const voice = recordedVoice();
 const asked: string[] = [];
 let answer: (text: string) => Response;
 
@@ -75,24 +76,24 @@ it('reads a line with its pauses, holds it part-way and stops when skipped', asy
 	await context.resume();
 	await fetchNightLines([step('Bandit, choose.')]);
 	const line = 'Bandit, choose.';
-	const length = 0.2 + PAUSES.comma + PAUSES.line;
+	const length = 0.2 + CADENCE.comma + CADENCE.line;
 
 	const from = context.currentTime;
 	let over = false;
-	const reading = recordedVoice.speak(line, new AbortController().signal).then(() => (over = true));
+	const reading = voice.speak(line, new AbortController().signal).then(() => (over = true));
 	await vi.waitFor(() => expect(context.currentTime - from).toBeGreaterThan(0.3));
-	recordedVoice.hold(true);
+	voice.hold(true);
 	const held = context.currentTime - from;
 	await new Promise((wait) => setTimeout(wait, length * 1000));
 	expect(over).toBe(false);
-	recordedVoice.hold(false);
+	voice.hold(false);
 	const resumed = context.currentTime;
 	await reading;
 	expect(context.currentTime - resumed).toBeGreaterThan(length - held - 0.1);
 	expect(context.currentTime - resumed).toBeLessThan(length - held + 1);
 
 	const skip = new AbortController();
-	const skipped = recordedVoice.speak(line, skip.signal);
+	const skipped = voice.speak(line, skip.signal);
 	const at = context.currentTime;
 	skip.abort();
 	await skipped;

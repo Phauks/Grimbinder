@@ -1,0 +1,14 @@
+{
+	"quick": {
+		"setup": {
+			"min": 2,
+			"max": 20
+		},
+		"words": {
+			"list": "movies"
+		},
+		"turns": {
+			"seconds": 60
+		}
+	}
+}

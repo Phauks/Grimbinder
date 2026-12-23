@@ -44,6 +44,7 @@ import ph_books_duotone from '~icons/ph/books-duotone';
 import ph_bug_duotone from '~icons/ph/bug-duotone';
 import ph_butterfly_duotone from '~icons/ph/butterfly-duotone';
 import ph_calculator_duotone from '~icons/ph/calculator-duotone';
+import ph_calendar_plus_duotone from '~icons/ph/calendar-plus-duotone';
 import ph_camera_duotone from '~icons/ph/camera-duotone';
 import ph_camera_plus_duotone from '~icons/ph/camera-plus-duotone';
 import ph_campfire_duotone from '~icons/ph/campfire-duotone';
@@ -356,6 +357,7 @@ const icons: IconMap = {
 	'ph:bug-duotone': ph_bug_duotone,
 	'ph:butterfly-duotone': ph_butterfly_duotone,
 	'ph:calculator-duotone': ph_calculator_duotone,
+	'ph:calendar-plus-duotone': ph_calendar_plus_duotone,
 	'ph:camera-duotone': ph_camera_duotone,
 	'ph:camera-plus-duotone': ph_camera_plus_duotone,
 	'ph:campfire-duotone': ph_campfire_duotone,

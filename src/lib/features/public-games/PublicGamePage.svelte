@@ -129,7 +129,8 @@
 					kind: 'removal',
 					title: t('reports.about.publicGame', {
 						name: game?.listing.name ?? formatRoomCode(code)
-					})
+					}),
+					about: { kind: 'game', id: code }
 				})}
 		/>
 	{/snippet}

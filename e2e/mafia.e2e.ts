@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { pickNumber } from './number-select.ts';
 import { openStep } from './bag-steps.ts';
 
@@ -9,8 +10,9 @@ import { openStep } from './bag-steps.ts';
  * The rules are Dmitry Davidoff's, as https://en.wikipedia.org/wiki/Mafia_(party_game) gives them.
  */
 test('Classic Mafia starts from New game with a third of the players Mafiosi', async ({ page }) => {
+	await addGameFiles(page, 'mafia');
 	await page.goto('/new');
-	await chooseGame(page, 'Mafia');
+	await chooseGame(page, 'Mafia (Custom)');
 	await chooseCollection(page, 'Mafia');
 	await chooseScript(page, 'Classic Mafia');
 	await page.getByRole('button', { name: 'Create game' }).tap();

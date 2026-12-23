@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
+import { silence } from './silence.ts';
 
 /**
  * The app runs the game (Trevor, 2026-12-17: "Having it run the game could be interesting as
@@ -34,7 +36,7 @@ const said = (page: Page) => page.evaluate(() => (window as unknown as { said: s
 async function dealWerewolf(page: Page): Promise<string> {
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const create = page.getByRole('button', { name: 'Create game' });
-	await chooseGame(page, 'Werewolf');
+	await chooseGame(page, 'Werewolf (Custom)');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await host.tap();
@@ -68,6 +70,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 }) => {
 	await fakeVoice(page);
 	await page.clock.install();
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
@@ -135,26 +138,6 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await expect(alex.locator('button')).toHaveCount(0);
 });
 
-/** `seconds` of silence as a WAV file, for a recording. */
-function silence(seconds: number): Buffer {
-	const rate = 8000;
-	const data = Buffer.alloc(Math.round(seconds * rate) * 2);
-	const head = Buffer.alloc(44);
-	head.write('RIFF', 0);
-	head.writeUInt32LE(36 + data.length, 4);
-	head.write('WAVEfmt ', 8);
-	head.writeUInt32LE(16, 16);
-	head.writeUInt16LE(1, 20);
-	head.writeUInt16LE(1, 22);
-	head.writeUInt32LE(rate, 24);
-	head.writeUInt32LE(rate * 2, 28);
-	head.writeUInt16LE(2, 32);
-	head.writeUInt16LE(16, 34);
-	head.write('data', 36);
-	head.writeUInt32LE(data.length, 40);
-	return Buffer.concat([head, data]);
-}
-
 // Bella reads it when her recordings are here (Trevor, 2026-12-23: made when needed, on our own
 // Cloudflare); the test above has no voice server, so there the device's own voice read it.
 test('Bella reads the night from recordings fetched at the deal, offline too', async ({ page }) => {
@@ -164,6 +147,7 @@ test('Bella reads the night from recordings fetched at the deal, offline too', a
 		asked.push((route.request().postDataJSON() as { text: string }).text);
 		await route.fulfill({ contentType: 'audio/mpeg', body: silence(0.1) });
 	});
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const board = await dealWerewolf(page);
 	// Fetched while the players look at their characters, each phrase once.

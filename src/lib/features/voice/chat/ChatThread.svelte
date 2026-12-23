@@ -20,6 +20,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
@@ -290,7 +291,10 @@
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
-					? { details: t('reports.about.room', { code: call.code }) }
+					? {
+							details: t('reports.about.room', { code: call.code }),
+							about: { kind: 'game', id: call.code, person: line.from }
+						}
 					: {})
 		});
 	}
@@ -344,6 +348,7 @@
 		bind:this={list}
 		data-testid="chat-lines"
 		{@attach keepEnd}
+		{@attach moreGlow}
 	>
 		{#if kept?.earlier}
 			<li class="earlier">

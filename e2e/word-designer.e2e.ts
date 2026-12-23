@@ -4,7 +4,7 @@ import { openDesigner, readJson } from './table-designer.ts';
 
 /**
  * A secret word game in the Game designer, made from the cards players are dealt (Trevor picked
- * "The cards players are dealt", 2026-12-23): start from one of the app's, tap a role's card,
+ * "The cards players are dealt", 2026-12-23): start from a plain game of that shape, tap a role's card,
  * and change what it says.
  */
 interface WordFile {
@@ -20,28 +20,31 @@ interface WordFile {
 test('a card is changed as its player sees it, and the game is saved and picked', async ({
 	page
 }) => {
-	await openDesigner(page, 'Secret word', 'Crossed Wires');
+	await openDesigner(page, 'Secret word', 'Votes until a side wins');
 	const cards = page.getByTestId('word-cards').getByRole('button');
 	const panel = page.getByTestId('designer-space');
-	await expect(cards).toHaveCount(3);
+	await expect(cards).toHaveCount(2);
 	await expect(cards.nth(0)).toContainText('Everyone else');
 	await expect(cards.nth(1)).toHaveAttribute('aria-pressed', 'true');
 
-	// The Dead Line gets a near word, so their card no longer says who they are.
+	// A role more holds no word, until it gets a near one and its card stops saying who they are.
+	await page.getByRole('textbox', { name: 'New role' }).fill('Lost one');
+	await page.getByRole('textbox', { name: 'New role' }).press('Enter');
+	await expect(cards).toHaveCount(3);
 	await cards.nth(2).tap();
 	await expect(cards.nth(2)).toContainText('You are');
 	const holds = page.getByTestId('word-holds');
 	await pickOption(page, holds, 'A near word');
 	await expect(cards.nth(2)).toContainText('Your secret word');
 	await pickOption(page, page.getByTestId('word-most'), '2');
-	await expect(cards.nth(2)).toContainText('Up to 2 players');
+	await expect(cards.nth(2)).toContainText('1 to 2 players');
 
 	// Everyone else's card holds the word, and its settings are switched off.
 	await cards.nth(0).tap();
 	await expect(page.getByTestId('word-least')).toBeDisabled();
 	await expect(panel.getByRole('checkbox', { name: 'Voted for, guesses the word' })).toBeDisabled();
 
-	// The Crossed Wire gets the word: the Operators take the near one in its place.
+	// The Odd one out gets the word: the Players take the near one in its place.
 	await cards.nth(1).tap();
 	await pickOption(page, holds, 'The word');
 	await expect(cards.nth(1)).toContainText('Everyone else');
@@ -68,7 +71,7 @@ test('a card is changed as its player sees it, and the game is saved and picked'
 });
 
 test('the word, clues, vote and points are set for a game of one vote', async ({ page }) => {
-	await openDesigner(page, 'Secret word', 'Imposter');
+	await openDesigner(page, 'Secret word', 'One vote');
 	// One vote finds one role, so there is no other to add.
 	await expect(page.getByRole('textbox', { name: 'New role' })).toBeDisabled();
 	await pickOption(page, page.getByTestId('word-list'), 'Animals');
@@ -96,7 +99,7 @@ test('the word, clues, vote and points are set for a game of one vote', async ({
 
 // Its tests, written the way a board game's are (M100): players by role, then the clues and vote.
 test('writes a test of the game from its own roles, clues and vote', async ({ page }) => {
-	await openDesigner(page, 'Secret word', 'Imposter');
+	await openDesigner(page, 'Secret word', 'One vote');
 	const tests = page.getByTestId('designer-tests');
 	const status = tests.getByTestId('tests-status');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();
@@ -105,7 +108,7 @@ test('writes a test of the game from its own roles, clues and vote', async ({ pa
 
 	await tests.getByRole('button', { name: 'Add a player' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Add a player' });
-	for (const role of ['Player', 'Player', 'Imposter', 'Player'])
+	for (const role of ['Player', 'Player', 'Odd one out', 'Player'])
 		await picker.getByRole('button', { name: new RegExp(`^${role}`) }).tap();
 	await picker.getByRole('button', { name: 'Close' }).tap();
 
@@ -148,12 +151,12 @@ test('writes a test of the game from its own roles, clues and vote', async ({ pa
 test('a step of How it plays opens its own page, whose details go to their settings', async ({
 	page
 }) => {
-	await openDesigner(page, 'Secret word', 'Crossed Wires');
+	await openDesigner(page, 'Secret word', 'One vote');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
 	await page.getByTestId('flow-vote').tap();
 	const opened = page.getByTestId('flow-page');
-	await expect(opened.getByTestId('flow-step-guess')).toContainText('Dead Line');
+	await expect(opened.getByTestId('flow-step-guess')).toContainText('Odd one out');
 	await opened.getByRole('tab', { name: 'Clues' }).tap();
 	await opened.getByRole('button', { name: 'Each player gives a clue' }).tap();
 	await expect(page.locator('[data-path="game.clues.by"]').first()).toBeVisible();
