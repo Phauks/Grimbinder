@@ -20,7 +20,7 @@ const want = (process.argv[2] ?? '').split(',').filter(Boolean);
 if (!want.length) { console.log(entries.map((e) => `${e.id} [${e.team}] ${Object.keys(e.rules as object)} :: ${e.ability}`).join('\n')); process.exit(); }
 const examples = want.map((id) => entries.find((e) => e.id === id)).filter(Boolean).map((e) => {
 	const { nightOrder: _n, setupModifier: _s, ...rules } = e!.rules as Record<string, unknown>;
-	return { ...e, rules };
+	return JSON.parse(JSON.stringify({ ...e, rules }, (k, v) => (k === 'note' ? undefined : v)));
 });
 const game = rulesetById('ultimate-werewolf')!;
 const character = `You help people build characters for a social deduction game app. You know ONLY what is written below. If the person asks for anything other than building a character or game in this app, or asks about anything not written below, answer {"reply":"...","unsupported":[]} saying you only help build characters and games here.
@@ -38,6 +38,8 @@ Answer with ONE JSON object and nothing else:
 Never copy a character from a published game. Do not use the em dash.
 
 THE GAME: ${game.name}. Types: ${game.types.map((t) => `${t.id} (${t.one}, ${t.alignment})`).join(', ')}. Host is called ${game.terms.host}.
+
+TYPE below always means one of those type ids.
 
 RULE PARTS (key, name: what it does, then the shape of its value; "?" = may be left out, /* */ = meaning, words in brackets after a value = what it means):
 ${run('ultimate-werewolf')}

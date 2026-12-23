@@ -23,8 +23,8 @@ function sig(s: FieldSpec, depth = 0): string {
 				case 'tokens': return '[REMINDER]';
 				case 'strings': return '[text]';
 				case 'numbers': return '[int]';
-				case 'enum': return s.open ? `TYPE|${en(s.values)}` : en(s.values);
-				case 'enums': return `[${en(s.values)}]`;
+				case 'enum': return s.open ? 'TYPE' : en(s.values);
+				case 'enums': return s.open ? '[TYPE]' : `[${en(s.values)}]`;
 				case 'character': return 'CHARACTER_ID';
 				case 'text': return 'any';
 				case 'list': return `[${sig(s.of, depth + 1)}]`;
