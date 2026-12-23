@@ -12,13 +12,7 @@ import opusUrl from '@evan/opus/wasm/opus.wasm?url';
 const RATE = 48_000;
 const STEP = RATE / MODEL_RATE;
 /** Sends 20 ms of one channel at a time. */
-const TAP = `registerProcessor('own-captions', class extends AudioWorkletProcessor {
-	constructor() { super(); this.b = new Float32Array(960); this.n = 0; }
-	process([[c]]) {
-		if (c) for (const x of c) { this.b[this.n++] = x; if (this.n === 960) { this.port.postMessage(this.b.slice()); this.n = 0; } }
-		return true;
-	}
-});`;
+const TAP = '/own-captions-tap.js';
 
 export class OwnCaptions {
 	/** What it sent and what that took of this device, for the trial. */
@@ -60,27 +54,28 @@ export class OwnCaptions {
 			this.#handle(path, gate.flush());
 			void context.close();
 		};
-		const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }));
-		void context.audioWorklet.addModule(url).then(() => {
-			URL.revokeObjectURL(url);
-			if (!on) return;
-			const tap = new AudioWorkletNode(context, 'own-captions', {
-				channelCount: 1,
-				channelCountMode: 'explicit'
-			});
-			tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
-				const from = performance.now();
-				const pcm = new Int16Array(data.length / STEP);
-				for (let i = 0; i < pcm.length; i++) {
-					const mean = (data[i * 3] + data[i * 3 + 1] + data[i * 3 + 2]) / STEP;
-					pcm[i] = Math.max(-32_768, Math.min(32_767, Math.round(mean * 32_767)));
-				}
-				const events = gate.push(pcm);
-				this.#sent.gateMs += performance.now() - from;
-				this.#handle(path, events);
-			};
-			context.createMediaStreamSource(stream).connect(tap);
-		});
+		void context.audioWorklet
+			.addModule(TAP)
+			.then(() => {
+				if (!on) return;
+				const tap = new AudioWorkletNode(context, 'own-captions', {
+					channelCount: 1,
+					channelCountMode: 'explicit'
+				});
+				tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+					const from = performance.now();
+					const pcm = new Int16Array(data.length / STEP);
+					for (let i = 0; i < pcm.length; i++) {
+						const mean = (data[i * 3] + data[i * 3 + 1] + data[i * 3 + 2]) / STEP;
+						pcm[i] = Math.max(-32_768, Math.min(32_767, Math.round(mean * 32_767)));
+					}
+					const events = gate.push(pcm);
+					this.#sent.gateMs += performance.now() - from;
+					this.#handle(path, events);
+				};
+				context.createMediaStreamSource(stream).connect(tap);
+			})
+			.catch((error: unknown) => (this.report = String(error)));
 	}
 
 	#handle(path: string, events: GateEvent[]): void {
