@@ -8,6 +8,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Messages from './Messages.svelte';
 	import { chatOf } from './chat-changes.ts';
@@ -59,10 +60,12 @@
 		{#if signedIn}
 			<Messages bind:composing />
 		{:else}
-			<PageSection title={t('messages.signIn')} card>
-				<p class="line">{t('messages.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<Panel first>
+				<PageSection title={t('messages.signIn')} card>
+					<p class="line">{t('messages.signedOut')}</p>
+					<SignInPanel bare />
+				</PageSection>
+			</Panel>
 		{/if}
 	</ErrorBoundary>
 </Page>

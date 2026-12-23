@@ -204,6 +204,17 @@
 		/* The title row starts level with the hamburger and the sidebar's name row. */
 		padding: var(--menu-inset) var(--page-gutter) var(--space-6);
 	}
+	/* A phone's panels run from edge to edge, the first straight under the title's band
+	   (Trevor, 2026-12-23: "One panel"). */
+	@media (max-width: 40rem) {
+		.content {
+			--panel-page-inset: var(--page-gutter);
+			--panel-reach: calc(-1 * var(--page-gutter));
+			--panel-lift: calc(-0.5 * var(--space-4));
+			--panel-side: 0;
+			--panel-radius: 0;
+		}
+	}
 	.page.wide {
 		/* Nothing beyond the gutter, so a pane beside the content may reach over it to the
 		   screen's edge (BesidePane). */
