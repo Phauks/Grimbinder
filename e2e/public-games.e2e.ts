@@ -6,6 +6,7 @@ import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 import { openMenu } from './shell.ts';
 import { openTab } from './tabs.ts';
+import { letIn } from './waiting.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -70,8 +71,19 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const rules = player.page.getByRole('dialog', { name: 'Rules' });
 	await expect(rules.getByTestId('join-rules')).toContainText('Be kind.');
 	await rules.getByRole('button', { name: 'Accept and join' }).tap();
-	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(player.page.getByRole('dialog', { name: 'Rules' })).toBeHidden();
+	// A public game has its waiting room on (Trevor, 2026-12-23). Someone with no name can't be let
+	// in, so the screen goes on asking for one.
+	await player.page
+		.getByRole('dialog', { name: 'Your name' })
+		.getByRole('button', { name: 'Cancel' })
+		.tap();
+	await expect(
+		player.page.getByText('The Storyteller needs your name to let you in')
+	).toBeVisible();
+	await player.page.getByRole('button', { name: 'Add your name' }).tap();
+	await letIn(host.page, player.page, 'Reader');
+	await expect(player.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expectInRoom(player.page);
 
 	// Joining by the code alone asks the same before the room lets them in.
@@ -82,6 +94,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(asked.getByTestId('join-rules')).toContainText('No phones at the table');
 	await asked.getByRole('button', { name: 'Accept and join' }).tap();
 	await expect(asked).toBeHidden();
+	await letIn(host.page, coder.page, 'Coder');
 	await expectInRoom(coder.page);
 
 	// What they accepted stays under the room's chats, after the app is opened again too
@@ -184,6 +197,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	await visitor.page.getByTestId('public-game-join').tap();
 	const ask = visitor.page.getByRole('dialog', { name: 'This game uses' });
 	await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+	await letIn(host.page, visitor.page, 'Visitor');
 	await expect(visitor.page).toHaveURL(new RegExp(`/join/${code}`));
 	await expect(visitor.page.getByText(scriptName).first()).toBeVisible();
 	// Answered already, so the game doesn't ask again.
@@ -195,6 +209,7 @@ test('a game lists the Workshop items it uses, and each player chooses how to ad
 	const keeper = await signedIn(browser, 'keeper');
 	await adult(keeper.page);
 	await keeper.page.goto(`/join/${code}`);
+	await letIn(host.page, keeper.page, 'Keeper');
 	const asked = keeper.page.getByRole('dialog', { name: 'This game uses' });
 	await expect(asked.getByTestId('room-needs')).toContainText(scriptName);
 	await asked.getByRole('button', { name: 'Add to Library' }).tap();

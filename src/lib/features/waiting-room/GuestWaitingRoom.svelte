@@ -26,6 +26,8 @@
 	let { code, waiting, onRename }: Props = $props();
 
 	const storyteller = $derived(waiting.storyteller);
+	/** The Storyteller sees only people with a name, so nobody lets in one without. */
+	const named = $derived(!!waiting.me.name);
 	const game = $derived(
 		waiting.game?.name ?? (waiting.game?.id && tableGame(waiting.game.id)?.name)
 	);
@@ -54,11 +56,17 @@
 
 {#snippet centre()}
 	<p class="who">
-		{#if waiting.inside}{t('room.waiting.here')}{:else if storyteller}{t('room.waiting.forName', {
+		{#if !named}{t('room.waiting.nameless')}{:else if waiting.inside}{t(
+				'room.waiting.here'
+			)}{:else if storyteller}{t('room.waiting.forName', {
 				name: storyteller.name
 			})}{:else}{t('room.waiting.for')}{/if}
 	</p>
-	<p class="lead">{t(waiting.inside ? 'room.waiting.talk' : 'room.waiting.chat')}</p>
+	{#if named}
+		<p class="lead">{t(waiting.inside ? 'room.waiting.talk' : 'room.waiting.chat')}</p>
+	{:else}
+		<Button variant="accent" icon="edit" onclick={onRename}>{t('room.waiting.addName')}</Button>
+	{/if}
 {/snippet}
 {#snippet turn()}
 	<dl>

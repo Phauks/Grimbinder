@@ -72,6 +72,8 @@ export const room = {
 	'room.waiting.inRoom': 'In the Room',
 	'room.waiting.for': 'Waiting for the {Host} to let you in',
 	'room.waiting.forName': 'Waiting for {name} to let you in',
+	'room.waiting.nameless': 'The {Host} needs your name to let you in',
+	'room.waiting.addName': 'Add your name',
 	'room.waiting.chat': 'You can chat while you wait',
 	'room.waiting.here': 'The {Host} is here',
 	'room.waiting.talk': 'You can talk together now',
