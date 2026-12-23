@@ -4,6 +4,7 @@
 	// worker/testing/worker.ts is named by path in vitest-project.ts.
 	"entry": [
 		"worker/data-service.ts!",
+		"worker/voice/service.ts!",
 		"worker/testing/worker.ts",
 		"scripts/*.ts",
 		"scripts/lint/*.js",
