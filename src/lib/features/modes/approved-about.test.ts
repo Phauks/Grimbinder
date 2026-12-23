@@ -34,10 +34,10 @@ describe('approved mode descriptions', () => {
 });
 
 describe('approved Storyteller instructions', () => {
-	const bluffs = { kind: 'none', instructions: 'Don’t show the Demon any bluffs.' } as const;
+	const bluffs = { count: 0, instructions: 'Don’t show the Demon any bluffs.' } as const;
 
 	it('are left out of Inspect until approved, unless our own wording is on', () => {
-		expect(shownParts('house', { bluffs }, false)).toEqual({ bluffs: { kind: 'none' } });
+		expect(shownParts('house', { bluffs }, false)).toEqual({ bluffs: { count: 0 } });
 		expect(shownParts('house', { bluffs }, true)).toEqual({ bluffs });
 		expect(
 			shownParts('house', { information: [{ characters: [], instructions: 'x' }] }, false)

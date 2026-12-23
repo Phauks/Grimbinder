@@ -42,7 +42,7 @@ export interface GameRule {
 	name: CharacterName | string;
 	group?: string;
 	token?: RuleToken;
-	setup: { text?: readonly string[] };
+	setup: { text?: readonly string[]; bluffs?: { count: number } };
 	rules?: CharacterRules;
 }
 

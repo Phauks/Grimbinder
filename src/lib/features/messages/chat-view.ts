@@ -3,7 +3,7 @@ import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import type { ChatSwitcher } from '#lib/features/voice/chat/ChatHead.svelte';
 import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
-import type { AccountChat, ChatChannel, ChatPerson } from './messages-protocol.ts';
+import type { AccountChat, ChatChannel, ChatPerson, OpenedChat } from './messages-protocol.ts';
 
 export const nameOf = (person: Pick<ChatPerson, 'username'>): string =>
 	person.username ?? t('friends.noUsername');
@@ -76,9 +76,9 @@ export function openConversation(
 	chat: AccountChat,
 	id: string,
 	me: string | undefined,
-	lines: readonly ChatLine[]
+	opened: Pick<OpenedChat, 'lines' | 'pins'> = { lines: [], pins: [] }
 ): Conversation {
-	const whole = conversationOf(chat, me, lines);
+	const whole = { ...conversationOf(chat, me, opened.lines), pins: opened.pins };
 	const channel = whole.channels?.find((other) => other.id === id);
 	if (!channel) return whole;
 	return {

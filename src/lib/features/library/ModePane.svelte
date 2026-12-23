@@ -2,7 +2,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-	import { isNightFile } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
@@ -64,12 +63,7 @@
 			disabled={!addOn}
 			onclick={() => (inspecting = true)}
 		/>
-		<IconButton
-			icon="edit"
-			label={t('library.editMode', { name: mode.name })}
-			disabled={isNightFile(mode)}
-			onclick={edit}
-		/>
+		<IconButton icon="edit" label={t('library.editMode', { name: mode.name })} onclick={edit} />
 		<IconButton
 			icon="share"
 			label={t('modes.shareFile', { name: mode.name })}

@@ -57,5 +57,17 @@ export const show = {
 	'show.shownTo.heading': 'Valid Information',
 	'show.shownTo.sees': 'is shown',
 	'show.toPlayer': 'Show to player',
-	'show.evilLearns.named': 'Character named'
+	'show.evilLearns.named': 'Character named',
+	// A night step on its player's own device, in an online game (Trevor, 2026-12-23).
+	'show.send.to': 'Send to',
+	'show.send.toCount': { one: 'Send to {count} player', other: 'Send to {count} players' },
+	'show.send.choose': 'Send to a player',
+	'show.send.takeBack': 'Take back',
+	'show.send.seen': 'Seen',
+	'show.send.chose': 'They chose',
+	'show.send.named': 'Name the character on the card',
+	'show.send.ask': 'Ask',
+	'show.send.asked': 'Asked',
+	// The same on the player's own board.
+	'show.send.choosePlayers': { one: 'Choose {count} player', other: 'Choose {count} players' }
 } as const;

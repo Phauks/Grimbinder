@@ -75,7 +75,7 @@ describe('a special rule’s group and token', () => {
 		const mode = parseGameMode({
 			...houseFabled,
 			kind: 'game-mode',
-			setup: { counts: { kind: 'standard' } }
+			setup: { counts: { kind: 'table' } }
 		});
 		expect(mode.ok ? [] : mode.issues).toEqual([
 			'group: only a special rule has one, and this file is a game mode',

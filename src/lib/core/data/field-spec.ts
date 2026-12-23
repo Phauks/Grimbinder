@@ -50,8 +50,8 @@ type Shape =
 	| { kind: 'boolean' }
 	/** A whole number above 0. */
 	| { kind: 'count' }
-	/** A whole number, 0 or more. */
-	| { kind: 'number' }
+	/** A whole number, 0 or more, up to `most` when it says one. */
+	| { kind: 'number'; most?: number }
 	/** A whole number, which may be below 0. */
 	| { kind: 'integer' }
 	| { kind: 'string' }
@@ -116,6 +116,8 @@ export const T: Spec<true> = { kind: 'true' };
 export const B: Spec<boolean> = { kind: 'boolean' };
 export const COUNT: Spec<number> = { kind: 'count' };
 export const NUM: Spec<number> = { kind: 'number' };
+/** A whole number from 0 to `most`, picked from a few. */
+export const upTo = (most: number): Spec<number> => ({ kind: 'number', most });
 export const INT: Spec<number> = { kind: 'integer' };
 export const STR: Spec<string> = { kind: 'string' };
 export const TOKEN: Spec<ReminderLabel> = { kind: 'token' };
@@ -419,6 +421,10 @@ export function variantOf(spec: Extract<FieldSpec, { kind: 'variants' }>, value:
 	});
 }
 
+/** Whether a whole number is one a `number` takes: 0 or more, and no more than its `most`. */
+export const inRange = (spec: { most?: number }, value: number): boolean =>
+	value >= 0 && value <= (spec.most ?? Infinity);
+
 const isWhole = (value: unknown) => typeof value === 'number' && Number.isInteger(value);
 
 /**
@@ -438,7 +444,7 @@ export function uncovered(spec: FieldSpec, value: unknown, path = ''): string[] 
 		case 'count':
 			return isWhole(value) && (value as number) > 0 ? [] : bad;
 		case 'number':
-			return isWhole(value) && (value as number) >= 0 ? [] : bad;
+			return isWhole(value) && inRange(spec, value as number) ? [] : bad;
 		case 'integer':
 			return isWhole(value) ? [] : bad;
 		case 'string':

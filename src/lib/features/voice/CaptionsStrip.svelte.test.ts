@@ -51,8 +51,8 @@ describe('captions, each person for themselves', () => {
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
 		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
-		// Old enough for a call, as said on this device before.
-		// Not said for real: this browser's storage is shared with the other test files.
+		// Old enough for a call. Never said for real: the browser keeps it for every test file, so
+		// it would answer the question CallSetup's test asks.
 		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
 	});
 
