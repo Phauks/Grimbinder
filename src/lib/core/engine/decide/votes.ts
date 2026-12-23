@@ -13,7 +13,7 @@ import {
 	voteWorth,
 	voterRule
 } from '#lib/core/rules/day/vote-weights.ts';
-import { ghostVotesRestored, mayVote } from '#lib/core/rules/day/voting-table.ts';
+import { ghostVotesRestored, mayVote, votesSecret } from '#lib/core/rules/day/voting-table.ts';
 import { blockThreshold, votesWithoutToken } from '#lib/core/rules/day/voting.ts';
 import type { GameEvent } from '../events.ts';
 import { entryOfKind, refuse, seatOf, type Deciders } from './shared.ts';
@@ -124,6 +124,7 @@ export const VOTES_DECIDERS: Deciders<'RecordVotes' | 'GiveVoteToken' | 'RegainG
 		// Corrected later, a vote keeps what it needed then: an execution since changes the living.
 		const needed = old?.needed ?? blockThreshold(game, characters).needed;
 		if (needed !== undefined) votes.needed = needed;
+		if (old?.secret || votesSecret(game, characters)) votes.secret = true;
 		return [...events, { type: 'DayEntryReplaced', entry: { ...entry, votes } }];
 	},
 

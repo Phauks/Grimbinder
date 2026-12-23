@@ -125,12 +125,15 @@ export type PlayerNightEntry =
 			title?: string;
 			text?: string;
 			team?: string;
+			out?: string;
 	  }
 	| {
 			kind: 'character';
 			character: Character;
 			/** TPI's night text for this step (the character's night reminder). */
 			text?: string;
+			/** Drawn faint with this beside its name: why it has no part in the night. */
+			out?: string;
 	  };
 
 export interface PlayerNight {
