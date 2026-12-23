@@ -82,6 +82,7 @@
 <style>
 	.pane {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(0, 1fr);
 		min-width: 0;
 		min-height: 0;
@@ -90,16 +91,19 @@
 	.pane.open .head {
 		box-shadow: inset 0 0.25rem 0 var(--accent);
 	}
+	/* The title goes under the buttons when both don't fit, as in the window on a phone. */
 	.head {
 		display: flex;
+		flex-wrap: wrap-reverse;
 		align-items: center;
 		gap: var(--space-2);
 		padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 		border-bottom: var(--card-border);
 	}
 	h2 {
-		flex: 1;
+		flex: 1 1 auto;
 		min-width: 0;
+		max-width: 100%;
 		margin: 0;
 		font-size: var(--section-title-size);
 		overflow: hidden;
@@ -108,6 +112,7 @@
 	}
 	.head-actions {
 		display: flex;
+		margin-inline-start: auto;
 		align-items: center;
 		gap: var(--space-1);
 	}

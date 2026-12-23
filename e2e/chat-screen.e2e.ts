@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
+import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 import { escapeFrom } from './overlays.ts';
 
@@ -8,9 +9,8 @@ import { escapeFrom } from './overlays.ts';
 // beside the open chat where there is room, faces along its top where there isn't (Trevor,
 // 2026-12-23). Replies,
 // reactions, edits with their history and @mentions ("allow @ mentioning people in chat";
-// "clicking a replied to message to go to the original"). The chat screen is the real one
-// (src/lib/features/voice/chat/) on the call's test bench until the game screens mount it. The
-// room passes chat on with no SFU, which CI has none of.
+// "clicking a replied to message to go to the original"). The room passes chat on with no SFU,
+// which CI has none of.
 
 async function hostRoom(page: Page): Promise<string> {
 	await page.goto('/new');
@@ -20,7 +20,9 @@ async function hostRoom(page: Page): Promise<string> {
 	const board = new URL(page.url()).pathname;
 	await page.goto(`${board}/room`);
 	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
-	return (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	await page.goto(board);
+	return code;
 }
 
 /** A phone that joins as `name` and sits in seat `seat` (from 1): only seated players chat. */
@@ -51,16 +53,6 @@ async function joinSeated(
 		new RegExp(`^Seat ${seat}: ${name}`)
 	);
 	return phone;
-}
-
-/** Opens the call's bench in this room: as the Storyteller on the device that hosts it. */
-async function openCall(page: Page, code: string): Promise<void> {
-	await page.goto('/spikes/voice');
-	await page.getByRole('textbox', { name: 'Room code' }).fill(code);
-	await page.getByRole('button', { name: 'Connect', exact: true }).tap();
-	await expect(page.getByTestId('chat-panel')).toBeVisible();
-	// The room has answered: anything tapped before the phone is connected is not sent.
-	await expect(page.getByTestId('voice-status')).not.toContainText('connecting');
 }
 
 /** Every chat this device has: the list, or a phone's faces along the top. */
@@ -102,14 +94,17 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	const code = await hostRoom(page);
 	const ann = await joinSeated(browser, testInfo, code, 'Ann', 1);
 	const ben = await joinSeated(browser, testInfo, code, 'Ben', 2);
-	await openCall(page, code);
-	await page.getByText('Voice and video on', { exact: true }).tap();
-	await openCall(ann, code);
-	await openCall(ben, code);
+	const session = await openPane(page, 'Call');
+	await session.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(session.getByRole('checkbox', { name: 'Chat', exact: true })).toBeChecked();
+	await closePane(page);
+	for (const phone of [ann, ben]) {
+		await openTab(phone, 'Chat');
+		await expect(phone.getByTestId('chat-panel')).toBeVisible();
+	}
 	const wide = (await ann.getByTestId('chat-panel').getAttribute('class'))!.includes('wide');
 
-	// Town and each neighbour are separate chats (the Storyteller chat is the room's own, on the
-	// game screens: storyteller-chat.e2e.ts).
+	// Town and each neighbour are separate chats (the Storyteller's: storyteller-chat.e2e.ts).
 	await expect(chatsOf(ann).and(ann.locator('[data-chat="room"]'))).toContainText('Town');
 	await expect(chatsOf(ann).filter({ hasText: 'Ben' })).toBeVisible();
 	// Ben is in the chat too before Ann writes: a line goes to who is there then.
@@ -216,6 +211,8 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await expect(annOnBens).toHaveAttribute('aria-current', 'true');
 	await expect(annOnBens.getByTestId('chat-unread')).toHaveCount(0);
 	await expect(lineOf(ben, 'Psst, a question')).toBeVisible();
+	await openPane(page, 'Chat');
+	await expect(page.getByTestId('chat-panel')).toBeVisible();
 	await expect(page.getByText('Psst, a question')).toHaveCount(0);
 
 	await ann.context().close();
