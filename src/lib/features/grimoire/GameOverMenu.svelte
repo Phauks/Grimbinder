@@ -47,9 +47,6 @@
 	/** The grimoire's characters and reminders always go; the rest is the Storyteller's call. */
 	let choices = $state.raw<ShareChoices>(DEFAULT_SHARE_CHOICES);
 
-	const feedbackLabel = $derived(
-		answers ? t('room.feedback.viewCount', { count: answers }) : t('room.feedback.view')
-	);
 	const items = $derived([
 		...(shareGrim
 			? [
@@ -75,7 +72,8 @@
 			? [
 					{
 						value: 'feedback',
-						label: feedbackLabel,
+						label: t('room.feedback.view'),
+						count: answers,
 						icon: 'feedback' as const,
 						onSelect: onFeedback
 					}
@@ -95,7 +93,7 @@
 	>
 {:else}
 	<Menu
-		label={`${t('room.gameOver')}: ${text}${answers ? `, ${feedbackLabel}` : ''}`}
+		label={`${t('room.gameOver')}: ${text}${answers ? `, ${t('room.feedback.viewCount', { count: answers })}` : ''}`}
 		{items}
 		triggerAttrs={{ 'data-testid': 'game-over', 'data-team': tone, class: 'game-over-pill' }}
 	>

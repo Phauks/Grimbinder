@@ -549,7 +549,7 @@ test('after End game stars over the board ask how the game was, until closed or 
 	// The Storyteller's Game over counts who has answered.
 	await expect(page.getByTestId('feedback-count')).toHaveText('1');
 	await page.getByTestId('game-over').tap();
-	await expect(page.getByRole('menuitem', { name: 'Player feedback (1)' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: /^Player feedback\s*1$/ })).toBeVisible();
 	await Promise.all(contexts.map((context) => context.close()));
 });
 

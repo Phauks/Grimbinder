@@ -404,7 +404,7 @@ export const room = {
 	'room.feedback.view': 'Player feedback',
 	'room.feedback.average': '{rating} of 5 from {count} rated',
 	'room.feedback.ratedCount': 'from {count} rated',
-	'room.feedback.viewCount': 'Player feedback ({count})',
+	'room.feedback.viewCount': 'Player feedback: {count}',
 	'room.feedback.accoladeCount': '{accolade} × {count}',
 	'room.feedback.entries': 'From players',
 	// Players' own characters on their phones (Trevor, 2026-10-26)
