@@ -1,5 +1,5 @@
 import { frameNames, openTab } from './tabs.ts';
-import { chooseExecution } from './execution.ts';
+import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -5988,6 +5988,15 @@ test('a Demon bluff in play can still be chosen, after a confirm', async ({ page
 	const set = page.getByTestId('bluff-set').first();
 	await expect(set).toContainText('Chef');
 	await expect(set).toContainText('In play: replace');
+	// The warning sits right before the Bluff tag, not midway along the band (Trevor, 2026-12-23).
+	const gap = await set.locator('[data-in-play] .band').evaluate((band) => {
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		const note = band.querySelector('.note')!.getBoundingClientRect();
+		const tag = band.querySelector('[data-testid="bluff-tag"]')!.getBoundingClientRect();
+		return (tag.left - note.right) / rem;
+	});
+	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap).toBeLessThan(1);
 });
 
 test(
@@ -8540,6 +8549,8 @@ async function trackNominations(page: Page) {
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
+	// Nobody nominates before the first day (Trevor, 2026-12-23).
+	await toDayOne(page);
 }
 
 /** Records on `nominator`'s seat sheet that they nominated `nominee`. */

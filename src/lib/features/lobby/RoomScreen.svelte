@@ -115,7 +115,11 @@
 	>
 {/snippet}
 {#snippet centre(wide: boolean)}
-	{#if room.place !== 'person'}<RoomJoinCode code={room.code} {wide} />{/if}
+	{#if room.place !== 'person'}<RoomJoinCode
+			code={room.code}
+			{wide}
+			onShare={() => (sharing = true)}
+		/>{/if}
 {/snippet}
 {#snippet turn()}
 	{#if ballot && room.player}<ScriptBallot player={room.player} />{:else}

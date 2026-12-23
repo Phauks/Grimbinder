@@ -1,4 +1,4 @@
-import { startExecution } from './execution.ts';
+import { startExecution, toDayOne } from './execution.ts';
 import { paneDay, closePane, closeStep } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
@@ -289,6 +289,8 @@ async function trackNominations(page: Page) {
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
+	// Nobody nominates before the first day (Trevor, 2026-12-23).
+	await toDayOne(page);
 }
 
 /** Taps seat `number`'s nomination marks and picks `nominee`: a seat number or the Storyteller. */
