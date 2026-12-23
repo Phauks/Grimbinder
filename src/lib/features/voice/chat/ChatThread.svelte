@@ -140,6 +140,30 @@
 		});
 	});
 
+	/**
+	 * A chat at its newest line stays there as its room changes: the on-screen keyboard opening
+	 * takes half of it, which left the lines just written under it (Trevor, 2026-12-23).
+	 */
+	function keepEnd(box: HTMLOListElement): () => void {
+		let atEnd = true;
+		let height = box.clientHeight;
+		const look = () => {
+			// A scroll told only once the room has changed: where it was before that counts.
+			if (box.clientHeight !== height) return;
+			atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
+		};
+		const resized = new ResizeObserver(() => {
+			height = box.clientHeight;
+			if (atEnd) box.scrollTop = box.scrollHeight;
+		});
+		box.addEventListener('scroll', look, { passive: true });
+		resized.observe(box);
+		return () => {
+			box.removeEventListener('scroll', look);
+			resized.disconnect();
+		};
+	}
+
 	function send(): void {
 		const words = text.trim();
 		const asks = consultable && consult && !editing;
@@ -251,7 +275,7 @@
 		profiles={chat.profiles}
 		{end}
 	/>
-	<ol class="lines" bind:this={list} data-testid="chat-lines">
+	<ol class="lines" bind:this={list} data-testid="chat-lines" {@attach keepEnd}>
 		{#if kept?.earlier}
 			<li class="earlier">
 				<Button variant="quiet" disabled={loadingEarlier} onclick={() => void earlier()}

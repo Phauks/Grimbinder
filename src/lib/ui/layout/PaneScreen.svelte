@@ -89,6 +89,7 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	let barHeight = $state(0);
+	let footHeight = $state(0);
 	const low = $derived(!placement || foot ? `${barHeight}px` : undefined);
 	let screen = $state<HTMLElement>();
 
@@ -115,10 +116,12 @@
 	bind:this={screen}
 	data-phone={!placement || undefined}
 	data-foot={!!foot || undefined}
+	data-over={over || undefined}
 	data-edge={edge || undefined}
 	style:--screen-room={room}
 	style:--bar-height={low}
 	style:--beside-bottom={low}
+	style:--foot-height={foot ? `${footHeight}px` : undefined}
 	style:--over-top={overTop}
 >
 	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
@@ -137,11 +140,16 @@
 	{/if}
 	{#if !placement || foot}
 		<div class="bar" bind:offsetHeight={barHeight}>
-			{#if foot}<div class="foot" inert={locked} data-locked={locked || undefined}>
+			{#if foot}<div
+					class="foot"
+					inert={locked}
+					data-locked={locked || undefined}
+					bind:offsetHeight={footHeight}
+				>
 					{@render foot()}
 				</div>{/if}
 			{#if !placement}
-				<div data-testid="{testid}-bar" inert={locked}>
+				<div class="tabs" data-testid="{testid}-bar" inert={locked}>
 					<Tabs
 						bind:value={() => value, (chosen) => onChoose(chosen)}
 						{tabs}
@@ -195,6 +203,33 @@
 		position: relative;
 		z-index: var(--z-raised);
 		--page-gutter: 0rem;
+	}
+	/* Typing in the pane on a phone, it fills what is shown above the on-screen keyboard
+	   (keyboard-inset.ts), from the top of it: the browser scrolls the screen up to show the
+	   field, which took a chat's name and lines off it (Trevor, 2026-12-23: "Couldn't see
+	   previously typed message or header"). The bar makes way until the keyboard closes; the
+	   strip over it stays, just above the keyboard. */
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge] > .over {
+		--start: max(var(--over-top, 0rem), var(--keyboard-top, 0rem));
+		top: var(--start);
+		height: max(
+			0rem,
+			calc(
+				var(--screen-room) + var(--edge-inset) - var(--foot-height, 0rem) -
+					var(--keyboard-inset, 0rem) - var(--start)
+			)
+		);
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar {
+		pointer-events: none;
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar > .tabs {
+		visibility: hidden;
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar > .foot {
+		pointer-events: auto;
+		translate: 0
+			calc(var(--bar-height, 0rem) - var(--foot-height, 0rem) - var(--keyboard-inset, 0rem));
 	}
 	/* Showing the board to someone: what was said isn't theirs to read. */
 	.foot[data-locked] {

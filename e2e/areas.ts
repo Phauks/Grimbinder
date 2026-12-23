@@ -154,6 +154,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'call-captions.e2e.ts',
 			'call-health.e2e.ts',
 			'call-moderation.e2e.ts',
+			'chat-keyboard.e2e.ts',
 			'chat-screen.e2e.ts',
 			'feedback-account.e2e.ts',
 			'games-sync.e2e.ts',
