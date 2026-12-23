@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { menuAt, goTo } from './shell.ts';
-import { accountWithoutUsername, signInWithCode } from './sign-in.ts';
+import { accountMade, signInWithCode } from './sign-in.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
 // approves who joins, and a game shown in a group can be joined from it with no code or
@@ -154,7 +154,7 @@ test('a group link asks an account without a username for one before it joins', 
 	await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': `10.${part()}.${part()}.${part()}` });
 	await page.goto(`/groups#group=${code}`);
 	const email = `${unique('cat')}@example.com`;
-	await accountWithoutUsername(page, email);
+	await accountMade(page, email);
 	await signInWithCode(page, email);
 
 	// Cancelling the username leaves the group alone; Join a group asks again.

@@ -227,6 +227,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				id: 'microphone-sensitivity',
+				icon: 'mic',
+				title: 'showcase.sensitivity',
+				line: 'showcase.sensitivityLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',
@@ -238,6 +245,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'feedback',
 				title: 'showcase.howToWin',
 				line: 'showcase.howToWinLine',
+				target: { page: '/new' }
+			},
+			{
+				// Host: The app, in Bella's voice (Trevor, 2026-12-17 and 2026-12-23).
+				id: 'narrator',
+				icon: 'soundPlay',
+				title: 'showcase.narrator',
+				line: 'showcase.narratorLine',
 				target: { page: '/new' }
 			},
 			{

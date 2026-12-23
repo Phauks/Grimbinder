@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
@@ -864,13 +865,13 @@ test('the board leads to setup and the day; setup ends on the setup reminders', 
 
 test('a new game can use a custom script from the Library', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name: 'Pocket Storm' }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Pocket Storm');
+	await expect(libraryItem(page, 'Pocket Storm')).toBeVisible();
 
 	await startGame(page, 'Pocket Storm');
 	await expect(page.locator('.corner-title .script-name')).toHaveText('Pocket Storm');
@@ -3868,7 +3869,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	expect(box).not.toBeNull();
 	// Only the board and its game info (Trevor, 2026-11-01): the board with its margin all round,
 	// without the toolbar's row above or History's strip below.
-	const shown = await page.locator('.grimoire > .board').evaluate((el) => ({
+	const shown = await page.locator('.grimoire .board').evaluate((el) => ({
 		height: el.getBoundingClientRect().height,
 		margin: parseFloat(getComputedStyle(el).marginTop)
 	}));
@@ -4182,27 +4183,33 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await leaveNote(page);
 	await expect(newNoteRow(notes)).toHaveCount(0);
 	await expect(cards).toHaveCount(1);
-	// The title is written in the same well as the text (Trevor, 2026-11-19).
-	const well = await noteText(cards.first()).evaluate((el) => getComputedStyle(el).backgroundColor);
-	await expect(cards.first().locator('.title-field')).toHaveCSS('background-color', well);
+	// The title and the text are written in one box (Trevor, 2026-12-23), neither its own.
+	const clear = 'rgba(0, 0, 0, 0)';
+	await expect(cards.first()).not.toHaveCSS('background-color', clear);
+	await expect(noteText(cards.first())).toHaveCSS('background-color', clear);
+	await expect(noteTitle(cards.first())).toHaveCSS('background-color', clear);
 
 	// Each note is the game's or a player's, from its ⋯, where each player is their character
 	// and name (Trevor, 2026-11-19: "assign a note to a player or generally to the game"; "E").
 	// No player has a note until one is given them.
 	await addNote(page, notes, { title: 'Word', text: 'Secret word: lantern' });
-	await assignNote(page, cards.nth(1), 'Ana');
-	await expect(cards.nth(1)).toContainText('Ana');
-	await expectNotes(notes, ['Fang Gu: Ana asked about the Fang Gu', 'Word: Secret word: lantern']);
-	await addNote(page, notes, { title: 'Bluffs' });
-	// The game's notes come first, then each player's.
+	await assignNote(page, cards.first(), 'Ana');
+	await expect(cards.first()).toContainText('Ana');
+	await expectNotes(notes, ['Word: Secret word: lantern', 'Fang Gu: Ana asked about the Fang Gu']);
+	// The newest is first, whoever's it is (Trevor, 2026-12-23), and stays where it was written.
+	await add.tap();
+	await noteTitle(newNoteRow(notes)).fill('Bluffs');
+	const at = (await newNoteRow(notes).boundingBox())!.y;
+	await leaveNote(page);
 	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
 		'Bluffs',
-		'Word: Secret word: lantern'
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
 	]);
+	expect((await cards.first().boundingBox())!.y).toBeCloseTo(at, 0);
 	// The ⋯ deletes a note after asking.
-	await deleteNoteFromMenu(page, cards.nth(1));
-	await expectNotes(notes, ['Fang Gu: Ana asked about the Fang Gu', 'Word: Secret word: lantern']);
+	await deleteNoteFromMenu(page, cards.first());
+	await expectNotes(notes, ['Word: Secret word: lantern', 'Fang Gu: Ana asked about the Fang Gu']);
 	// No eye on the Storyteller's own notes (Trevor, 2026-11-17: "i dont see a world where a
 	// storyteller would hide notes"); a player's notes keep theirs (play.e2e.ts).
 	await expect(cards.first().getByRole('button', { name: 'Hide contents' })).toHaveCount(0);
@@ -4228,36 +4235,39 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await expect(seatLabelled(page, 'Seat 1: Ana, no character, has a note')).toBeAttached();
 	const mark = page.getByTestId('note-mark');
 	await expect(mark).toHaveCount(1);
-	// Tapping the pen mark opens Notes, where a new note is that player's.
+	// Tapping the pen mark opens Notes on that player's alone, where a new note is theirs.
 	await mark.tap();
 	await expect(notes).toBeVisible();
+	await expectNotes(notes, ['Word: Secret word: lantern']);
+	await expect(notes.getByTestId('new-note')).toContainText('Ana');
 	await notes.getByTestId('new-note').tap();
 	await expect(newNoteRow(notes)).toContainText('Ana');
 	await noteTitle(newNoteRow(notes)).fill('Claim');
 	await leaveNote(page);
-	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
-		'Word: Secret word: lantern',
-		'Claim'
-	]);
+	await expectNotes(notes, ['Claim', 'Word: Secret word: lantern']);
 	// Whose it is reads whole where the row has room for it.
-	const badge = cards.nth(1).locator('.owner').getByText('Ana', { exact: true });
+	const badge = cards.first().locator('.owner').getByText('Ana', { exact: true });
 	expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-	// Notes left and opened again from the pane, a new note is the game's, not that player's.
+	// Notes left and opened again from the pane, every note is back and a new one is the game's.
 	await closePane(page);
 	await mark.tap();
 	await openPane(page, 'Players');
 	await openPane(page, 'Notes');
+	await expectNotes(notes, [
+		'Claim',
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
+	]);
 	await notes.getByTestId('new-note').tap();
 	await expect(newNoteRow(notes)).toContainText('Game');
 	await noteTitle(newNoteRow(notes)).tap();
 	await leaveNote(page);
 	// Back to the game's, and the next new note is the game's again.
-	await assignNote(page, cards.nth(2), 'Game');
+	await assignNote(page, cards.first(), 'Game');
 	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
 		'Claim',
-		'Word: Secret word: lantern'
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
 	]);
 	await add.tap();
 	await expect(newNoteRow(notes)).toContainText('Game');
@@ -4274,7 +4284,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await page.getByRole('dialog', { name: 'Ana' }).getByRole('button', { name: 'Notes' }).tap();
 	await expect(notes).toBeVisible();
 	// A player's note shows their character with their name.
-	await expect(cards.nth(2).locator('[data-character-id="poisoner"]')).toBeVisible();
+	await expect(cards.first().locator('[data-character-id="poisoner"]')).toBeVisible();
 	await page.screenshot({ path: `test-results/seat-note-${test.info().project.name}.png` });
 	await closePane(page);
 	await closeSheet(page);
@@ -4421,7 +4431,7 @@ test(
 	async ({ page }) => {
 		// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -4435,7 +4445,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Strings');
+		await expect(libraryItem(page, 'Strings')).toBeVisible();
 		await startGame(page, 'Strings');
 		const sheet = await openSeat(page, 2);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -4925,7 +4935,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -4942,7 +4952,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Rome');
+	await expect(libraryItem(page, 'Little Rome')).toBeVisible();
 	await startGame(page, 'Little Rome');
 
 	const sheet = await openSeat(page, 1);
@@ -4977,7 +4987,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -4999,7 +5009,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Market');
+	await expect(libraryItem(page, 'Little Market')).toBeVisible();
 	await startGame(page, 'Little Market');
 	for (const [number, name] of [
 		[1, 'Merch'],

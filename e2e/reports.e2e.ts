@@ -1,3 +1,4 @@
+import { itemAction } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { newUsername } from './sign-in.ts';
@@ -268,7 +269,7 @@ test('the Library script popup has Submit feedback, and the player view reports 
 		buffer: Buffer.from(JSON.stringify(script))
 	});
 	const pane = page.getByRole('dialog', { name: 'Storm Front' });
-	const report = pane.getByRole('button', { name: 'Submit feedback' });
+	const report = await itemAction(pane, 'Submit feedback');
 	expect((await report.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	await report.tap();
 	const form = page.getByRole('dialog', { name: 'Report' });

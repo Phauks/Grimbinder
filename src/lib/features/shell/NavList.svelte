@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
@@ -35,7 +36,9 @@
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
 	// Admin shows before an admin's second step is entered too: its pages then ask for it.
-	const groups = $derived(menuGroups(account.admin || !!account.secondStep, PLANS_OPEN));
+	const groups = $derived(
+		menuGroups(account.admin || !!account.secondStep, { plans: PLANS_OPEN, forum: FORUM_OPEN })
+	);
 	const sections = $derived(groups.flat());
 
 	/** The section picked on this page; the next page opens the menu on its own section. */

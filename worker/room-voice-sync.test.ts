@@ -155,6 +155,47 @@ describe('a face going big', () => {
 	});
 });
 
+describe('a session the SFU ended before anything was sent on it', () => {
+	const rules = { voice: newVoiceState(), roster, mod: undefined, level: 'ok' as const };
+	/** Ann listens to Bob, on a session that is gone. */
+	const listening = (ann: Partial<Publication>) => {
+		const asked: string[] = [];
+		const sfu = {
+			newSession: async () => 's-new',
+			pull: async (session: string, tracks: unknown[]) => {
+				asked.push(session);
+				if (session !== 's-new') throw new SfuError('SFU new: 410 session_error', 410);
+				return { offer: 'offer', tracks: tracks.map((_, i) => ({ mid: `${i}` })) };
+			}
+		} as unknown as Sfu;
+		const pub: Publication = { sessionId: 's-ann', tracks: [], ...ann };
+		const state: SfuState = {
+			pubs: { ann: pub, bob: publication('bob') },
+			pulls: { ann: [] },
+			pending: {},
+			dirty: {}
+		};
+		const told: string[] = [];
+		const sync = () =>
+			syncOne(sfu, state, { ...rules, speaker: 'ann' }, ({ type }) => told.push(type));
+		return { asked, pub, told, sync };
+	};
+
+	it('is replaced for someone who only listens, who then hears', async () => {
+		const { asked, pub, told, sync } = listening({});
+		await sync();
+		expect(asked).toEqual(['s-ann', 's-new']);
+		expect(pub.sessionId).toBe('s-new');
+		expect(told).toEqual(['voice-offer']);
+	});
+
+	it('is left to the device to join again once it has a connection on it', async () => {
+		const { asked, sync } = listening(publication('ann'));
+		await expect(sync()).rejects.toThrow('410');
+		expect(asked).toEqual(['s-ann']);
+	});
+});
+
 /** An SFU that notes what it is told has started. */
 function startingSfu() {
 	const started: string[] = [];

@@ -15,6 +15,7 @@ import {
 	updateNote,
 	type PlayerNotebook
 } from './notebook.ts';
+import type { NoteTime } from './note-time.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 
 /** The player view's own database; Settings > Data clears it by this name. */
@@ -151,21 +152,25 @@ export class NotebookState {
 	#change(next: PlayerNotebook) {
 		this.book = { ...next, updatedAt: Date.now() };
 		clearTimeout(this.#timer);
-		const timer = setTimeout(() => {
-			waiting.delete(this.key);
-			write(this.book).then(
-				() => (this.saveError = false),
-				(e: unknown) => {
-					reportError(e, { area: 'play', notify: false });
-					this.saveError = true;
-				}
-			);
-		}, SAVE_DELAY_MS);
+		const timer = setTimeout(() => void this.save(), SAVE_DELAY_MS);
 		this.#timer = timer;
 		waiting.set(this.key, () => {
 			clearTimeout(timer);
 			waiting.delete(this.key);
 		});
+	}
+
+	/** Saves it now rather than after the delay; resolves to whether it landed. */
+	async save(): Promise<boolean> {
+		waiting.get(this.key)?.();
+		try {
+			await write(this.book);
+			this.saveError = false;
+		} catch (e) {
+			reportError(e, { area: 'play', notify: false });
+			this.saveError = true;
+		}
+		return !this.saveError;
 	}
 
 	/** Another device's version: shown as it is, or with what was just typed here put into it. */
@@ -175,9 +180,9 @@ export class NotebookState {
 		else this.book = book;
 	}
 
-	/** Adds an empty note and returns its id. */
-	addNote(): string {
-		const { book, noteId } = addNote(this.book);
+	/** Adds an empty note, written at `time`, and returns its id. */
+	addNote(time?: NoteTime): string {
+		const { book, noteId } = addNote(this.book, time);
 		this.#change(book);
 		return noteId;
 	}

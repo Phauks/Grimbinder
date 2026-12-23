@@ -251,11 +251,11 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server or Plans page's place in the menu. Their own path type, since `resolve` checks a path against at
+ * The Server, Plans or Forum page's place in the menu. Their own path type, since `resolve` checks a path against at
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans';
+	path: '/server' | '/plans' | '/forum';
 }
 
 /** Any place in the menu. */
@@ -270,6 +270,17 @@ export const PLANS_ITEM: MoreNavItem = {
 	path: '/plans',
 	label: 'plans.title',
 	icon: 'support'
+};
+
+/**
+ * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Admin group until it opens
+ * (core/forum/forum.ts `FORUM_OPEN`), then under Play after Groups.
+ */
+export const FORUM_ITEM: MoreNavItem = {
+	id: 'forum',
+	path: '/forum',
+	label: 'shell.navForum',
+	icon: 'forum'
 };
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
@@ -304,11 +315,19 @@ export const APP_ITEMS: readonly NavItem[] = [
 
 /**
  * The menu's rail, a line between its groups: where you play and make things, then you, the app
- * and, for admins, Admin. `plansOpen` puts Plans under App for everyone instead of under Admin.
+ * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
+ * once it opens, and Forum to Play, after Groups.
  */
-export function menuGroups(admin: boolean, plansOpen: boolean): NavSection[][] {
+export function menuGroups(
+	admin: boolean,
+	open: { plans: boolean; forum: boolean }
+): NavSection[][] {
 	return [
-		[...NAV_SECTIONS],
+		NAV_SECTIONS.map((section) =>
+			open.forum && section.id === 'games'
+				? { ...section, items: [...section.items, FORUM_ITEM] }
+				: section
+		),
 		[
 			{
 				id: 'you',
@@ -320,7 +339,7 @@ export function menuGroups(admin: boolean, plansOpen: boolean): NavSection[][] {
 				id: 'app',
 				label: 'shell.navSectionApp',
 				icon: 'info',
-				items: plansOpen ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
+				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
 			},
 			...(admin
 				? [
@@ -335,7 +354,8 @@ export function menuGroups(admin: boolean, plansOpen: boolean): NavSection[][] {
 								TEST_ROOM_ITEM,
 								ACCOUNTS_ITEM,
 								SERVER_ITEM,
-								...(plansOpen ? [] : [PLANS_ITEM])
+								...(open.plans ? [] : [PLANS_ITEM]),
+								...(open.forum ? [] : [FORUM_ITEM])
 							]
 						}
 					]
