@@ -55,7 +55,6 @@ export const none = {
 	'none.questions': 'No questions',
 	'none.ratings': 'No ratings',
 	'none.recent': 'No recent players',
-	'none.recorded': 'Nothing recorded',
 	'none.recordings': 'No recordings',
 	'none.reminders': 'No reminders',
 	'none.replies': 'No replies',
