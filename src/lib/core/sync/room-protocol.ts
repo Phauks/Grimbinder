@@ -43,6 +43,13 @@ import type {
 import type { PartyHostView, PartyMessage, PartyPlayerView } from './room-party.ts';
 import type { LobbyHostMessage, LobbyPlayerMessage, LobbyView } from './room-lobby.ts';
 import type { CharacterId } from '#lib/core/data/index.ts';
+import type {
+	NightGrimoireView,
+	NightInfoHostMessage,
+	NightInfoPlayerMessage,
+	NightInfoStatus,
+	NightInfoView
+} from './room-night-info.ts';
 import type { TravellerPickHostView, TravellerPickPlayerView } from './room-traveller-pick.ts';
 
 export type ClientMessage =
@@ -148,6 +155,9 @@ export type ClientMessage =
 	/** Travellers choose (room-traveller-pick.ts): hold one, `null` to let it go, then confirm. */
 	| { type: 'hold-traveller'; pickId: string; characterId: CharacterId | null }
 	| { type: 'confirm-traveller'; pickId: string }
+	/** What the Storyteller gives one player (room-night-info.ts): to their device, and back. */
+	| NightInfoHostMessage
+	| NightInfoPlayerMessage
 	/**
 	 * Back to town reaches this phone while it is locked or the app is closed (plan U12), at this
 	 * push address; none turns that off.
@@ -349,6 +359,7 @@ export interface HostView {
 	party?: PartyHostView; // A party game or its lobby, with the lobby's member ids (room-party.ts).
 	lobby?: LobbyView; // The room before a game, and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickHostView; // Travellers choosing on their phones.
+	nightInfo?: NightInfoStatus[]; // What single players were given, and what they answered.
 	grimViewers?: string[]; // Members with Grim view.
 	/** The newest build a phone joined with: a Storyteller app built earlier looks for it. */
 	newestBuiltAt?: string;
@@ -429,6 +440,7 @@ export interface PlayerView {
 	party?: PartyPlayerView; // A party game: its table, and this phone's own seat only (room-party.ts).
 	lobby?: LobbyView; // The room before a game: who is here and its Storyteller (room-lobby.ts).
 	travellerPick?: TravellerPickPlayerView; // The Traveller choice, while this seat is choosing.
+	nightInfo?: NightInfoView; // What the Storyteller gave this player alone (room-night-info.ts).
 	art?: RoomArt; // The Storyteller's character art, offered as a choice (room-art.ts).
 	soundPacks?: RoomSoundPack[]; // The packs the Storyteller's sounds come from (room-sound-packs.ts).
 	needs?: RoomNeed[]; // The Workshop items the game uses (room-needs.ts).
@@ -482,6 +494,8 @@ export type ServerMessage =
 	| TownView
 	| ScriptView
 	| GrimoireView
+	/** To the one player it was given to: the Grimoire, for a night step that shows it. */
+	| NightGrimoireView
 	/** To the Storyteller: how many phones with Grim view are connected right now. */
 	| { type: 'watchers'; count: number }
 	/** To the Storyteller: the room's Public Town displays (room-towns.ts); older apps ignore it. */
