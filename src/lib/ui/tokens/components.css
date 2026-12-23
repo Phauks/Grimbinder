@@ -201,8 +201,8 @@
 	--ghost-vote: rgb(244 236 218);
 	--ghost-vote-rim: rgb(232 222 200);
 	--ghost-vote-badge: rgb(16 12 20);
-	/* The Storyteller board's toolbar row (BoardToolbar): a fixed height, so the call's column
-	   beside the board starts under it and never covers a control (CallBeside). */
+	/* The toolbar row over a game's board (GameToolbar): a fixed height, so what swaps into it
+	   never moves the board under it. */
 	--board-toolbar-height: calc(var(--tap-target) + var(--space-2));
 	/* A name over a face in the call (online play): the theme's surface, seen through. */
 	--call-name-background: color-mix(in srgb, var(--surface) 75%, transparent);
@@ -211,6 +211,10 @@
 	/* Whoever talks (Trevor, 2026-12-17: "a bright single color, like a blue or green to frame
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
+	/* The microphone's level (Sensitivity): a bar at rest, one loud enough to be sent, one lit. */
+	--level-bar: color-mix(in srgb, var(--on-surface) 14%, var(--dialog-background));
+	--level-bar-loud: color-mix(in srgb, var(--call-speaking) 26%, var(--dialog-background));
+	--level-bar-lit: color-mix(in srgb, var(--on-surface) 55%, var(--dialog-background));
 	/* Chat in online play (features/voice/chat): others' lines in a faint wash of the text colour,
 	   yours in the accent, as messaging apps tell the two sides apart: no stronger, or a mention's
 	   gold no longer reads on it (themes.test.ts). */

@@ -242,6 +242,9 @@
 		/* Opened over a modal dialog (a night step), which turns off pointer events on the
 		   page: this view is in the top layer and must still take taps. */
 		pointer-events: auto;
+		/* It covers the pane and the bottom bar too, so its background doesn't stop at them. */
+		--beside-end: 0rem;
+		--beside-bottom: 0rem;
 		--surface: var(--player-view-surface);
 		--surface-raised: var(--player-view-raised);
 		--surface-selected: var(--player-view-selected);

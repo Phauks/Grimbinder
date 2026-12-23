@@ -20,6 +20,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
 	import { canBeOnline, type ProfileScript } from '#lib/features/account/profile-scripts.ts';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -35,9 +36,9 @@
 	import { shareTargetFor } from '#lib/features/scripts/share-codes.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { entry, rowMenu, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
@@ -49,8 +50,8 @@
 
 	/**
 	 * A script in the Library's pane: Search's own script view (Trevor, 2026-10-17: "exact same
-	 * info and style"), its controls in the header (Trevor, 2026-10-18), and the Library's
-	 * folder and tags as rows of its main info.
+	 * info and style"), under the pane's own name and buttons (Trevor, 2026-12-23), and the
+	 * Library's folder and tags as rows of its main info.
 	 */
 	interface Props {
 		open?: boolean;
@@ -189,64 +190,94 @@
 	// Any saved script opens in the Script builder (Trevor, 2026-10-17); a profile-only script
 	// has no copy on this device yet, so Edit stays there but disabled.
 	const editable = $derived(row.listing.saved);
+
+	/** The script view, which plays, prints and shares what it shows. */
+	let view = $state<ScriptView>();
+	const forRow = !!rowMenu();
+	const playable = $derived(view?.playable() ?? false);
+	const play = $derived(entry('play', () => void view?.play(), !playable));
+	/** A copy that follows an online version: check for a newer one, take it, or stop following. */
+	const following = $derived.by((): MenuEntry[] => {
+		if (!online) return [];
+		const update: MenuEntry = newer
+			? {
+					value: 'update',
+					label: t('account.scripts.update'),
+					icon: 'download',
+					disabled: busy,
+					onSelect: () => void useNewer()
+				}
+			: {
+					value: 'check',
+					label: t('account.scripts.check'),
+					icon: 'refresh',
+					disabled: busy,
+					onSelect: () => void checkForUpdate()
+				};
+		return [
+			update,
+			{
+				value: 'unlink',
+				label: t('account.scripts.unlink'),
+				icon: 'unlink',
+				disabled: busy,
+				onSelect: () => void unlink()
+			}
+		];
+	});
+	const actions = $derived.by((): ItemActions => {
+		const edit = entry(
+			'edit',
+			() => editable && editInBuilder(editable.scriptId),
+			!editable || viewingUnsaved
+		);
+		const print = entry('print', () => view?.print(), !playable);
+		const share = entry('share', () => view?.share(), !playable);
+		// Another version is only looked at until it is saved, so the Library's own actions, Delete
+		// above all, wait until what is shown is in the Library (Trevor, 2026-10-18).
+		if (viewingUnsaved) {
+			const save: MenuEntry = {
+				value: 'save',
+				label: t('scripts.picker.save'),
+				icon: 'save',
+				disabled: saving,
+				onSelect: () => void saveViewed()
+			};
+			return { main: save, edit, more: [play, print, share] };
+		}
+		return {
+			main: play,
+			edit,
+			more: [
+				entry('rename', () => (renaming = true)),
+				print,
+				share,
+				entry('download', () =>
+					downloadJson(fileNameFor(row.listing.row.name, 'script'), shareable.json)
+				),
+				entry('publish', () => (publishing = true), !editable || Boolean(editable.edition)),
+				entry('changeKind', () => (changingKind = true)),
+				...following,
+				{
+					value: 'report',
+					label: t('shell.submitFeedback'),
+					icon: 'report',
+					disabled: !playable,
+					onSelect: () => view?.report()
+				},
+				entry('delete', () => (removing = true))
+			]
+		};
+	});
 </script>
 
-<ItemPane bind:open title={row.listing.row.name || t('common.none')} {inline}>
+<ItemPane bind:open title={row.listing.row.name || t('common.none')} {inline} {actions}>
 	{#snippet heading()}<ScriptName
 			name={row.listing.row.name}
 			logo={row.listing.row.logo}
 			size="title"
 			as="span"
 		/>{/snippet}
-	<!-- One place for Save and Remove, since only one ever applies (Trevor, 2026-10-18): Save
-	     while another version is previewed, then Remove once what is shown is in the Library. -->
-	{#snippet headActions()}
-		{#if viewingUnsaved}
-			<IconButton
-				icon="save"
-				label={t('scripts.picker.save')}
-				disabled={saving}
-				onclick={() => void saveViewed()}
-			/>
-		{:else}
-			{#if online}
-				{#if newer}
-					<IconButton
-						icon="download"
-						label={t('account.scripts.update')}
-						disabled={busy}
-						onclick={() => void useNewer()}
-					/>
-				{:else}
-					<IconButton
-						icon="refresh"
-						label={t('account.scripts.check')}
-						disabled={busy}
-						onclick={() => void checkForUpdate()}
-					/>
-				{/if}
-				<IconButton
-					icon="unlink"
-					label={t('account.scripts.unlink')}
-					disabled={busy}
-					onclick={() => void unlink()}
-				/>
-			{/if}
-			<IconButton icon="edit" label={t('library.renameScript')} onclick={() => (renaming = true)} />
-			<IconButton
-				icon="changeKind"
-				label={t('library.changeKind')}
-				onclick={() => (changingKind = true)}
-			/>
-			<IconButton
-				icon="publish"
-				label={t('workshop.publish.button')}
-				disabled={!editable || Boolean(editable.edition)}
-				onclick={() => (publishing = true)}
-			/>
-			<DeleteButton label={t('library.remove')} onclick={() => (removing = true)} />
-		{/if}
-	{/snippet}
 	{#key row.key}
 		<ScriptView
 			listing={row.listing}
@@ -255,18 +286,24 @@
 			labels={labelRows}
 			busy={saving}
 			onshown={(listing) => (viewed = listing)}
-		>
-			{#snippet extraActions()}
-				<IconButton
-					icon="edit"
-					label={t('library.edit')}
-					disabled={!editable || viewingUnsaved}
-					onclick={() => editable && editInBuilder(editable.scriptId)}
-				/>
-			{/snippet}
-		</ScriptView>
+			show="details"
+			bind:this={view}
+		/>
 	{/key}
 </ItemPane>
+
+<!-- For a row's ⋯ the pane isn't drawn, but Play, Print and Share still work. -->
+{#if forRow}
+	{#key row.key}
+		<ScriptView
+			listing={row.listing}
+			{data}
+			share={row.listing.saved ? undefined : () => shareTargetFor(shareable, location.origin)}
+			show="nothing"
+			bind:this={view}
+		/>
+	{/key}
+{/if}
 
 {#if publishing && editable}
 	<PublishDialog

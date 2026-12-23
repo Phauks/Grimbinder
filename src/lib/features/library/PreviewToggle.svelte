@@ -7,10 +7,10 @@
 	let { browser }: { browser: LibraryBrowser | undefined } = $props();
 </script>
 
-<IconButton
-	icon="preview"
-	label={t('library.preview')}
-	aria-pressed={browser?.isPreviewing() ?? false}
-	disabled={!browser?.canPreview()}
-	onclick={() => browser?.togglePreview()}
-/>
+<!-- Only where there is room beside the list; elsewhere an item always opens in a window. -->
+{#if browser?.canPreview()}<IconButton
+		icon="preview"
+		label={t('library.preview')}
+		aria-pressed={browser.isPreviewing()}
+		onclick={() => browser?.togglePreview()}
+	/>{/if}
