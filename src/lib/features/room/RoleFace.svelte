@@ -153,7 +153,7 @@
 	@media (max-width: 40rem) {
 		.small .ability {
 			font-size: 0.85rem;
-			line-height: 1.3;
+			line-height: calc(1.3 * var(--line-spacing));
 		}
 		/* One line in the narrow card. */
 		.small :global([data-testid='fair-play']) {
