@@ -360,7 +360,7 @@
 					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
-			<NoneState as="li" />
+			{#if !typing.length}<NoneState as="li" />{/if}
 		{/each}
 		{#if typing.length}
 			<TypingBubble
