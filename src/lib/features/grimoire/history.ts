@@ -13,8 +13,7 @@ import { describeEntry as describeDayEntry } from '#lib/features/day/day-port.ts
 import { slot, splitSlots } from '#lib/features/characters/slots.ts';
 import { causeCharacter, causeLabel } from './board.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
-import { opensWithDay, type GamePhase } from '#lib/core/rules/game-phase.ts';
-import { phaseText } from '#lib/features/game/phase-text.ts';
+import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 
@@ -403,20 +402,6 @@ function describeEvent(
 			return [text('Changed the day reminders')];
 		case 'DayStarted':
 			return [text('Started the day')];
-		case 'DayReopened':
-			return [
-				text(
-					t('day.wentBackTo', {
-						phase: phaseText({
-							kind: event.phase,
-							number:
-								event.phase === 'night' && !(after && opensWithDay(after))
-									? event.days + 1
-									: event.days
-						})
-					})
-				)
-			];
 		case 'PrepValueSet':
 			return [text('Changed the setup notes')];
 		case 'StorytellerPairSet':

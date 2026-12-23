@@ -9,6 +9,9 @@ import { paneIsSheet } from './players.ts';
 test('the night opens as a checklist to tick off', async ({ page }) => {
 	await firstNight(page);
 	const list = nightChecklist(page);
+	// Which night it is, as plain words (Trevor, 2026-12-23: a drop-down there "will just confuse").
+	await expect(list.getByRole('heading', { name: 'Night 1', exact: true })).toBeVisible();
+	await expect(list.getByRole('combobox')).toHaveCount(0);
 	const tick = (name: string) => list.getByRole('checkbox', { name: `${name} done` });
 	// Only who wakes tonight, and never Dusk or Dawn.
 	await expect(checklistRow(page, 'Poisoner')).toContainText('Seat 1');

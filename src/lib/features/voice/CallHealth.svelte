@@ -12,6 +12,8 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import NoiseChoice from './NoiseChoice.svelte';
+	import { VoiceCleaner } from './voice-cleaner.ts';
 	import type { CallKeeper } from './call-keeper.svelte.ts';
 	import { MediaOpenError, openTrack, problemText, thisPlatform } from './call-media.ts';
 
@@ -57,6 +59,7 @@
 	async function check(): Promise<void> {
 		stopCheck?.();
 		checkProblem = undefined;
+		const cleaner = new VoiceCleaner();
 		let track: MediaStreamTrack;
 		try {
 			track = await openTrack('audio', keeper.deviceFor('audio'));
@@ -73,7 +76,9 @@
 		await context.resume().catch(() => {});
 		const analyser = context.createAnalyser();
 		analyser.fftSize = 512;
-		context.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+		// What the others would hear: with Strong, typing leaves the level empty.
+		const heard = await cleaner.clean(track);
+		context.createMediaStreamSource(new MediaStream([heard])).connect(analyser);
 		const samples = new Float32Array(analyser.fftSize);
 		let frame = requestAnimationFrame(function measure() {
 			analyser.getFloatTimeDomainData(samples);
@@ -89,6 +94,7 @@
 		stopCheck = () => {
 			cancelAnimationFrame(frame);
 			clearTimeout(timer);
+			cleaner.stop();
 			track.stop();
 			void context.close();
 			checking = false;
@@ -132,6 +138,7 @@
 			>{t('voice.health.check')}</Button
 		>
 	</div>
+	<NoiseChoice onChange={() => void keeper.noiseChanged()} />
 	{@render talk?.()}
 	<div class="row">
 		<span class="field"
