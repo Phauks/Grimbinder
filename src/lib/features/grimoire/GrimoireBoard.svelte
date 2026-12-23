@@ -104,7 +104,6 @@
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
 	import TownPreview from './TownPreview.svelte';
-	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
 	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
@@ -803,7 +802,6 @@
 						backdrop={coverBackdrop}
 						outlined
 					/>
-					{#if !watching}<TownPreviewButton />{/if}
 				{/snippet}
 			</BoardToolbar>{/if}
 		{#if !watching}<TownPreview source={playerView} />{/if}
@@ -1098,7 +1096,6 @@
 	<DayPane
 		{grimoire}
 		{tokens}
-		{town}
 		onExecute={(seatId, cause) => flow.executeForMadness(seatId, cause)}
 		onSavant={(seatId) => savant?.show(seatId)}
 	/>
@@ -1132,7 +1129,6 @@
 		<span class="timer-slot" class:gone={!showTimer} inert={!showTimer} data-screenshot="skip">
 			<DayTimer
 				{...timerFacts(game, characters)}
-				variant="compact"
 				readOnly={watching || !showTimer}
 				shown={watchedTimer}
 				{town}
@@ -1163,7 +1159,6 @@
 	<!-- The same timer as the board's, Back to town at its front (Trevor, 2026-11-03). -->
 	{#if showTimer}<DayTimer
 			{...timerFacts(game, characters)}
-			variant="compact"
 			{town}
 			beforeStart={askStartDay}
 		/>{/if}

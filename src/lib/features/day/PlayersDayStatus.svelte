@@ -13,6 +13,7 @@
 	import type { Candle, SeatConnection } from '#lib/core/sync/seat-presence.ts';
 	import ConnectedDialog from './ConnectedDialog.svelte';
 	import CountBadge from './CountBadge.svelte';
+	import DaySun from './DaySun.svelte';
 	import SetupSky from './SetupSky.svelte';
 	import { WatchedTimer } from './watched-timer.svelte.ts';
 
@@ -37,9 +38,8 @@
 	 * width", "flat arc ... more circular"): the sun crosses a shallow slice of a circle across
 	 * 80% of the row. That slot is kept in every phase, so the row is as tall at night as by day.
 	 *
-	 * The sun's look (Trevor, 2026-10-28): it rides the arc from horizon to horizon and pulses
-	 * slowly, with no rays. The path it has crossed is a solid line, and the sky beneath it turns
-	 * from gold in the morning through amber to red as the time runs out. At night the slot shows
+	 * The sun itself is `DaySun`. With the Storyteller's switch on (Trevor, 2026-12-23: "Time
+	 * showing should be a storyteller toggle"), the time left shows under the day. At night the slot shows
 	 * a night sky instead, a crescent moon and stars with no arc, so it is never empty. In Setup
 	 * it shows what the Storyteller chose (`SetupSky`): the seats' candles, the town at dusk or
 	 * the dusk sky. Given the seats' connections, a tap on the candles opens who is connected
@@ -123,6 +123,8 @@
 	/** By day the sun; in Town the sun, set. */
 	const showTimer = $derived(!!timer && (phase.kind === 'day' || phase.kind === 'town'));
 	const watched = new WatchedTimer();
+	/** The time beside the sun, while the Storyteller shows it; in Town the day's time is over. */
+	const timed = $derived(!!timer?.showTime && phase.kind === 'day');
 	// Each copy from the room replaces the last; untracked, as set reads what it writes.
 	$effect(() => {
 		const next = timer;
@@ -130,51 +132,15 @@
 	});
 	$effect(() => () => watched.stop());
 	const id = $props.id();
-	/** The sun's path: half a circle over the horizon, left to right, in the drawing's units. */
-	const CX = 24;
-	const HORIZON = 24;
-	const R = 17;
 	/**
 	 * The share of the day's time left. Called Back to town, the sun has set at the end of its
 	 * path (Trevor, 2026-10-27), wherever the timer stopped.
 	 */
 	const left = $derived(phase.kind === 'town' ? 0 : watched.left);
-	/**
-	 * The sky's colour by the share of the day used: gold to amber over the first 60%, then
-	 * amber to red, as `--sky-from`, `--sky-to` and how far between them.
-	 */
-	const skyStyle = $derived.by(() => {
-		const used = 1 - left;
-		const [from, to, share] =
-			used < 0.6 ? ['morning', 'afternoon', used / 0.6] : ['afternoon', 'late', (used - 0.6) / 0.4];
-		return `--sky-from: var(--sky-${from}); --sky-to: var(--sky-${to}); --sky-mix: ${Math.round(share * 100)}%`;
-	});
-	/** Where the sun is along its path: the share of the day's time used. */
-	const angle = $derived(Math.PI * left);
-	const sunX = $derived(CX + R * Math.cos(angle));
-	const sunY = $derived(HORIZON - R * Math.sin(angle));
-	const sky = `M${CX - R} ${HORIZON} A${R} ${R} 0 0 1 ${CX + R} ${HORIZON} Z`;
-	const path = `M${CX - R} ${HORIZON} A${R} ${R} 0 0 1 ${CX + R} ${HORIZON}`;
-
-	/**
-	 * The wide sun's sky: a slice of a circle over a flat horizon, in the drawing's units. The
-	 * arc's ends sit on the horizon and its top leaves room for the sun's glow.
-	 */
+	/** The night sky's drawing, in the wide sun's units: its size, and the horizon's height. */
 	const SKY_W = 270;
 	const SKY_H = 60;
-	/** Room under the horizon for the sun's lower half as it rises and sets. */
 	const GROUND = SKY_H - 10;
-	/** Room at either end for the sun's glow. */
-	const CHORD = SKY_W - 34;
-	/** How high the arc rises over the horizon, leaving room above for the sun's glow. */
-	const RISE = GROUND - 16;
-	const SKY_R = CHORD ** 2 / (8 * RISE) + RISE / 2;
-	/** Half the angle the arc spans, seen from the circle's centre. */
-	const SPAN = Math.asin(CHORD / 2 / SKY_R);
-	const along = $derived(-SPAN + 2 * SPAN * (1 - left));
-	const wideX = $derived(SKY_W / 2 + SKY_R * Math.sin(along));
-	const wideY = $derived(GROUND - RISE + SKY_R - SKY_R * Math.cos(along));
-	const wideArc = `M${(SKY_W - CHORD) / 2} ${GROUND} A${SKY_R} ${SKY_R} 0 0 1 ${(SKY_W + CHORD) / 2} ${GROUND}`;
 	/** The night's stars, in the wide sky's units: scattered, a few brighter. */
 	const STARS = [
 		[18, 30],
@@ -215,10 +181,12 @@
 			: undefined}
 	role={taps ? undefined : 'group'}
 >
-	<span class="words">
+	<span class="words" data-timed={timed ? '' : undefined}>
 		<span class="title">{title}</span>
 		<!-- Town says which day it is too. -->
 		{#if phase.kind === 'town'}<span class="day">{dayLabel(phase.number)}</span>{/if}
+		{#if timed}<span class="time" role="timer" data-testid="players-time">{watched.clock}</span
+			>{/if}
 	</span>
 	{#if wide}
 		<!-- Kept in every phase, so the row never changes height. -->
@@ -235,7 +203,7 @@
 {#snippet nightSky()}
 	<!-- Only a picture: the words beside it say which night it is. -->
 	<svg
-		class="wide-sun night-sky"
+		class="night-sky"
 		data-testid="players-night-sky"
 		viewBox="0 0 {SKY_W} {SKY_H}"
 		aria-hidden="true"
@@ -292,56 +260,10 @@
 			class="players-timer"
 			data-testid="players-timer"
 			data-done={watched.done || phase.kind === 'town' ? '' : undefined}
-			style={skyStyle}
 		>
-			{#if wide}
-				<svg
-					class="wide-sun"
-					viewBox="0 0 {SKY_W} {SKY_H}"
-					role="img"
-					aria-label={t('day.sunLabel', { percent: Math.round(left * 100) })}
-				>
-					{@render skyGradient()}
-					<clipPath id="{id}-wide"><rect x="0" y="0" width={wideX} height={GROUND} /></clipPath>
-					<path d="{wideArc} Z" fill="url(#{id}-sky)" clip-path="url(#{id}-wide)" />
-					<path class="path" d={wideArc} />
-					<path class="crossed" d={wideArc} clip-path="url(#{id}-wide)" />
-					<line class="horizon" x1="6" y1={GROUND} x2={SKY_W - 6} y2={GROUND} />
-					<!-- Over the horizon, so it rises and sets on the arc's ends. -->
-					<g class="sun">
-						<circle class="glow" cx={wideX} cy={wideY} r="12" />
-						<circle class="disc" cx={wideX} cy={wideY} r="7.5" />
-					</g>
-				</svg>
-			{:else}
-				<svg
-					viewBox="0 0 48 28"
-					role="img"
-					aria-label={t('day.sunLabel', { percent: Math.round(left * 100) })}
-				>
-					<!-- The sky beneath the sun's path so far, filled from the left up to the sun. -->
-					{@render skyGradient()}
-					<clipPath id="{id}-passed"><rect x="0" y="0" width={sunX} height={HORIZON} /></clipPath>
-					<path d={sky} fill="url(#{id}-sky)" clip-path="url(#{id}-passed)" />
-					<path class="path" d={path} />
-					<path class="crossed" d={path} clip-path="url(#{id}-passed)" />
-					<line class="horizon" x1="3" y1={HORIZON} x2="45" y2={HORIZON} />
-					<g class="sun">
-						<circle class="glow" cx={sunX} cy={sunY} r="5.5" />
-						<circle class="disc" cx={sunX} cy={sunY} r="3.5" />
-					</g>
-				</svg>
-			{/if}
+			<DaySun {left} {wide} label={t('day.sunLabel', { percent: Math.round(left * 100) })} />
 		</span>
 	{/if}
-{/snippet}
-
-{#snippet skyGradient()}
-	<!-- The sky under the sun's crossed path, strongest at the top. -->
-	<linearGradient id="{id}-sky" x1="0" y1="0" x2="0" y2="1">
-		<stop class="sky-top" offset="0" />
-		<stop class="sky-low" offset="1" />
-	</linearGradient>
 {/snippet}
 
 {#if showsConnected && connections}
@@ -430,22 +352,10 @@
 		height: 100%;
 		justify-content: center;
 	}
-	/* The sun's glow may spill into the row's padding as it pulses on the horizon. */
-	svg.wide-sun {
+	.night-sky {
 		width: 100%;
 		height: 100%;
 		overflow: visible;
-	}
-	.wide-sun .path {
-		stroke-width: 1.2;
-		stroke-dasharray: 1.5 4;
-	}
-	.wide-sun .crossed {
-		stroke-width: 1.8;
-		stroke-dasharray: none;
-	}
-	.wide-sun .horizon {
-		stroke-width: 2;
 	}
 	button.players-status {
 		cursor: pointer;
@@ -484,71 +394,26 @@
 		font-size: 0.85em;
 		white-space: nowrap;
 	}
+	/* The time leads and the day sits small over it, in the height the day had alone. */
+	.words[data-timed] {
+		line-height: calc(1.1 * var(--line-spacing));
+	}
+	.words[data-timed] .title {
+		color: var(--on-surface-muted);
+		font-size: 0.8em;
+	}
+	.time {
+		color: var(--heading);
+		font-size: 1.15em;
+		font-variant-numeric: tabular-nums;
+		font-weight: 700;
+	}
+	.players-status[data-wide]:has(.time) .sky-slot {
+		flex-basis: 68%;
+	}
 	.players-timer {
 		display: inline-flex;
 		align-items: center;
-	}
-	svg {
-		width: 4rem;
-		height: 2.35rem;
-		overflow: hidden;
-	}
-	/* The sky's colour for the time of day (skyStyle), between two of the theme's sky colours. */
-	.players-timer {
-		--sky: color-mix(in srgb, var(--sky-from), var(--sky-to) var(--sky-mix));
-		/* colour-ok: the share moves with the day's time */
-	}
-	.sun {
-		fill: var(--sky-sun);
-	}
-	.sun .glow {
-		fill: var(--sky);
-		opacity: 0.3;
-	}
-	/* The sun breathes slowly (Trevor, 2026-10-28): its glow swells and fades, the disc with it. */
-	.sun .glow,
-	.sun .disc {
-		transform-box: fill-box;
-		transform-origin: center;
-	}
-	:global(:root:not([data-motion-off])) .sun .glow {
-		animation: sun-glow 4s ease-in-out infinite;
-	}
-	:global(:root:not([data-motion-off])) .sun .disc {
-		animation: sun-swell 4s ease-in-out infinite;
-	}
-	@keyframes sun-glow {
-		0%,
-		100% {
-			transform: scale(0.9);
-			opacity: 0.35;
-		}
-		50% {
-			transform: scale(1.25);
-			opacity: 0.12;
-		}
-	}
-	@keyframes sun-swell {
-		0%,
-		100% {
-			transform: scale(1);
-		}
-		50% {
-			transform: scale(1.04);
-		}
-	}
-	.sky-top {
-		stop-color: var(--sky);
-		stop-opacity: 0.6;
-	}
-	.sky-low {
-		stop-color: var(--sky);
-		stop-opacity: 0.1;
-	}
-	.crossed {
-		fill: none;
-		stroke: var(--sky);
-		stroke-width: 1.2;
 	}
 	.night-top {
 		stop-color: var(--sky-night);
@@ -581,15 +446,9 @@
 	.moon-glow {
 		opacity: 0.08;
 	}
-	.path {
-		fill: none;
-		stroke: var(--on-surface-muted);
-		stroke-width: 0.75;
-		stroke-dasharray: 1.5 1.5;
-	}
 	.horizon {
 		stroke: var(--on-surface-muted);
-		stroke-width: 1.5;
+		stroke-width: 2;
 		stroke-linecap: round;
 	}
 	.players-status:has([data-done]) {
