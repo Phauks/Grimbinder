@@ -48,7 +48,7 @@
 	import { BluffSets } from './bluff-sets.svelte.ts';
 	import SetupSteps from './SetupSteps.svelte';
 	import { BagSteps } from './bag-steps.svelte.ts';
-	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
+	import { backToNewGame, notBegun, startedInRoom } from '#lib/features/modes/new-game-draft.ts';
 	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
@@ -68,7 +68,7 @@
 	import { setupSelection } from './selection.svelte.ts';
 	import { duplicatesAllowedIn, gameModeOf } from '#lib/features/modes/game-mode.ts';
 	import { requiredInBag } from './required.ts';
-	import { afterTownBag } from '#lib/features/modes/town-setup.ts';
+	import { afterTownBag, townsAround } from '#lib/features/modes/town-setup.ts';
 
 	interface Props {
 		port: SetupGamePort;
@@ -84,8 +84,10 @@
 
 	const game = $derived(port.game);
 	const ruleset = $derived(rulesetOf(game?.script));
-	/** Where this step's Back goes: the start flow's step before until the game begins. */
-	const backStep = $derived(game && notBegun(game) ? ('new' as const) : ('board' as const));
+	/** Until the game begins, this step's Back goes to the start flow's step before. */
+	const unbegun = $derived(!!game && notBegun(game));
+	/** The towns set up before and after this one, in a game of several. */
+	const towns = $derived(game && unbegun ? townsAround(game.gameId) : undefined);
 	const data = $derived(officialData.current);
 	// The game's own script, so a homebrew character is found even if the Scripts page moved on.
 	const script = $derived(game && data ? fromScript(game.script, data).script : undefined);
@@ -342,6 +344,23 @@
 		blocked: extrasIncomplete,
 		noBag: dealt !== undefined
 	}));
+	/** The step before the first one: the town before, or where the game was chosen. */
+	const startedFrom = $derived.by(() => {
+		if (!game || !unbegun) return undefined;
+		if (towns?.before) {
+			const { label, href } = towns.before;
+			return { label, open: () => void goto(href, { replaceState: true }) };
+		}
+		const { gameId } = game;
+		return {
+			label: startedInRoom(gameId) ? t('room.lobby.title') : t('setup.newGame'),
+			open: () => void leave(gameId)
+		};
+	});
+	async function leave(gameId: string) {
+		await port.flush();
+		await backToNewGame(gameId, s.players);
+	}
 	/** The script's own characters in play, each with the Storyteller's check (M85). */
 	const own = $derived(
 		ownCharacters(inPlay).map((character) => ({
@@ -683,11 +702,12 @@
 	{#if game}
 		<SetupBar
 			gameId={game.gameId}
-			{backStep}
-			players={s.players}
+			{unbegun}
+			back={steps.previous ?? startedFrom}
 			deal={dealt}
 			disabled={!ready || extrasIncomplete || (!dealt && plan.tiles.length === 0)}
 			{sameBag}
+			afterBag={towns?.after}
 			step={steps.next}
 			onNext={() => (dealt ? void seatAndGo(game.gameId, 'deal') : requestBuild())}
 			onBoard={() => void seatAndGo(game.gameId, 'board')}

@@ -39,3 +39,30 @@ describe('setupSelection copies', () => {
 		expect(setupSelection.copies('villager')).toBe(1);
 	});
 });
+
+// Trevor (2026-12-23): "One step back, everywhere", with the choices kept: a town's setup is gone
+// back to from the next town's.
+describe('setupSelection between games', () => {
+	it('finds a game as it was left, after another one was open', () => {
+		setupSelection.open('town-1', 7);
+		setupSelection.setCopies('imp', 1);
+		setupSelection.toggleLock('imp');
+		setupSelection.open('town-2', 5);
+		expect(setupSelection.copies('imp')).toBe(0);
+		expect(setupSelection.of('town-1')?.selection).toEqual({ imp: 1 });
+		setupSelection.setCopies('monk', 1);
+
+		setupSelection.open('town-1', 5);
+		expect(setupSelection.state.players).toBe(7);
+		expect(setupSelection.copies('imp')).toBe(1);
+		expect(setupSelection.isLocked('imp')).toBe(true);
+		expect(setupSelection.copies('monk')).toBe(0);
+		expect(setupSelection.of('town-2')?.selection).toEqual({ monk: 1 });
+	});
+
+	it('keeps only the last few', () => {
+		for (let n = 1; n <= 7; n++) setupSelection.open(`many-${n}`, 8);
+		expect(setupSelection.of('many-1')).toBeUndefined();
+		expect(setupSelection.of('many-3')).toBeDefined();
+	});
+});

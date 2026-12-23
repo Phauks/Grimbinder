@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { formatRoomCode, normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { roomImagePath } from '#lib/core/sync/room-images.ts';
+	import { skipDropped } from '#lib/features/modes/new-game-draft.ts';
 	import { tableGame } from '#lib/features/modes/table-games.ts';
 	import TableGameScreen, { type TableSeat } from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
@@ -35,7 +36,9 @@
 	const joined = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const room = roomBefore(() => joined);
 
-	let choosing = $state(false);
+	skipDropped();
+	/** Back from the setup of a game chosen here opens New game again, as it was (2026-12-23). */
+	let choosing = $state(!!page.state.back);
 	let voting = $state(false);
 	let becoming = $state(false);
 	let sharing = $state(false);
@@ -69,6 +72,18 @@
 		if (askedName || !room.player?.view || room.player.view.me.name || playerName.current) return;
 		askedName = true;
 		naming = true;
+	});
+
+	// The game Back dropped is still the room's until everyone is brought back here.
+	let putBack = !page.state.back;
+	$effect(() => {
+		if (putBack || !room.playing || room.host.status !== 'open') return;
+		putBack = true;
+		room.putAway();
+	});
+	// Closed, or another game chosen later, it starts afresh.
+	$effect(() => {
+		if (!choosing && page.state.back) replaceState('', {});
 	});
 
 	const online = $derived(room.place === 'online');
