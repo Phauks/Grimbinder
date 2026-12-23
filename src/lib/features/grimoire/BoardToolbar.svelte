@@ -35,6 +35,8 @@
 	 */
 	interface Props {
 		grimoire: Grimoire;
+		/** It is night, for the logo's moons. */
+		night: boolean;
 		/** A spectator: no Info tokens, and Share opens their own read-only part. */
 		watching: boolean;
 		seatArr: SeatArranging;
@@ -60,6 +62,7 @@
 
 	let {
 		grimoire,
+		night,
 		watching,
 		seatArr,
 		placing,
@@ -139,7 +142,7 @@
 		<!-- Icons on phones; with their words on wider screens, where there is room. No
 		     "View-Only" label on a spectator's board (Trevor, 2026-11-15). The logo is in the free
 		     stretch between, where it fits. -->
-		<GameLogo />
+		<GameLogo {night} />
 		<!-- A spectator opens Script and Share as players do, and reads the Day in the pane, as
 		     the Storyteller does (Trevor, 2026-11-18); Info tokens, the cards the Storyteller
 		     shows, isn't theirs (Trevor, 2026-11-15). -->

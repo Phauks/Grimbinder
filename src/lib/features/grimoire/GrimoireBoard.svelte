@@ -710,7 +710,8 @@
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
-		phase
+		phase,
+		night: atNight
 	});
 	// The corner name hidden (switched off, or no room beside the seats) puts Game info on the
 	// ⋯ menu, so a mode's actions stay in reach; otherwise only the corner has it (Trevor,
@@ -777,6 +778,7 @@
 		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
+				night={atNight}
 				{watching}
 				{seatArr}
 				placing={placing.active}

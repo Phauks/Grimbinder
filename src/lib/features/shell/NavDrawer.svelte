@@ -10,7 +10,7 @@
 <!-- The same destinations as the sidebar, sliding in from the left (phones and game screens).
      Headed with the app's logo, as the sidebar is; the nav keeps "Menu" as its label (2026-10-18). -->
 <Dialog bind:open={navDrawer.open} title={t('shell.appName')} size="side" closeButton={false}>
-	{#snippet heading()}<AppName />{/snippet}
+	{#snippet heading()}<AppName moment="menuOpens" />{/snippet}
 	{#snippet lead()}
 		<!-- Where the hamburger that opened it was, so the same spot closes it. -->
 		<IconButton

@@ -323,6 +323,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'errors.e2e.ts',
 			'features-page.e2e.ts',
 			'home.e2e.ts',
+			'moving-moons.e2e.ts',
 			'install-app.e2e.ts',
 			'launch-update.e2e.ts',
 			'offline.e2e.ts',

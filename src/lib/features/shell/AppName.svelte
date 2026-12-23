@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { APP_NAME, BRAND } from '#lib/core/brand.ts';
 	import LogoArt from './LogoArt.svelte';
+	import type { ComponentProps } from 'svelte';
+
+	/** What the logo's coming on screen means, and whether it is night, for its moons (LogoArt). */
+	let { moment, night }: Pick<ComponentProps<typeof LogoArt>, 'moment' | 'night'> = $props();
 </script>
 
 <!-- The app's name as its logo, the same wherever it appears: the head of the menu, Home, About,
@@ -9,7 +13,7 @@
      doesn't say is written out instead. -->
 {#if BRAND.logoSays === APP_NAME}
 	<span class="logo">
-		<LogoArt />
+		<LogoArt {moment} {night} />
 		<span class="visually-hidden">{APP_NAME}</span>
 	</span>
 {:else}
