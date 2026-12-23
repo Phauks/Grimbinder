@@ -51,7 +51,13 @@
 			{@render children()}
 			{#if !column}<SpotlightFace {call} />{/if}
 		</div>
-		<aside class="faces" {@attach moreGlow} class:roomy={wide.current} class:column>
+		<aside
+			class="faces"
+			{@attach moreGlow}
+			data-screenshot="skip"
+			class:roomy={wide.current}
+			class:column
+		>
 			<CallPanel {call} layout={column ? 'column' : 'narrow'} />
 		</aside>
 	</div>

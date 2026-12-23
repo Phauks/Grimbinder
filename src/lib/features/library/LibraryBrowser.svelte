@@ -460,6 +460,7 @@
 <ErrorBoundary area="library">
 	<div
 		class="manager"
+		data-testid="library-manager"
 		class:sided={sided.current}
 		class:roomy={previewing}
 		class:picking={!!onpick}
@@ -664,20 +665,31 @@
 		border-radius: var(--card-radius);
 		background: var(--card-background);
 	}
+	/* A phone's page has no margin (Page's `full`): the rows' lines reach the edges, their words
+	   and the controls keep the page's. */
+	.manager:not(.picking, .sided) .toolbar {
+		padding: var(--space-3) var(--page-gutter) 0;
+	}
+	.manager:not(.picking, .sided) .files {
+		--table-edge: var(--page-gutter);
+	}
 	/*
 	 * Wider: one window, like a file manager (Trevor, 2026-10-18: the sidebar, list and pane
-	 * felt like separate parts). One frame, columns split by lines, one toolbar across the list
-	 * and pane, and the open item marked in the accent in the list and on the pane.
+	 * felt like separate parts). Columns split by lines, one toolbar across the list and pane,
+	 * and the open item marked in the accent in the list and on the pane. The page is its frame
+	 * (Trevor, 2026-12-23); in a picker's dialog it has one of its own.
 	 */
 	.manager.sided {
 		grid-template-columns: calc(16 * var(--u)) minmax(0, 1fr);
 		grid-template-rows: auto 1fr;
 		gap: 0;
-		border: var(--card-border);
-		border-radius: var(--card-radius);
 		background: var(--card-background);
 		--pin-background: var(--card-background);
 		overflow: clip;
+	}
+	.manager.sided.picking {
+		border: var(--card-border);
+		border-radius: var(--card-radius);
 	}
 	/* The whole row answers, its ⋯ too. */
 	@media (hover: hover) {

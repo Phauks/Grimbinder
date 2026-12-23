@@ -1,5 +1,5 @@
 /**
- * Which of Game info's lines the board's lower left corner shows (Trevor, 2026-10-24: "an eye
+ * Which of Game info's lines show on the board, and in a player's lower left corner (Trevor, 2026-10-24: "an eye
  * toggle on each line in game info, and that is how it is decided what will populate in the
  * bottom left"). The keys are Game info's rows; the script's name has no eye, since it is the
  * corner's way into Game info. Replaces the Board settings for the join code, Game time and
