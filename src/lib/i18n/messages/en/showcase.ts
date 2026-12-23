@@ -18,6 +18,12 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
+	'showcase.narrator': 'The app reads the night',
+	'showcase.narratorLine':
+		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
@@ -81,6 +87,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'In a call, Strong keeps typing, fans and eating out of your voice. It runs on your device, under Voice and video.',
+	'showcase.sensitivity': 'Microphone sensitivity',
+	'showcase.sensitivityLine':
+		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',

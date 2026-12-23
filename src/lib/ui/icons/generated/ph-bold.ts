@@ -58,6 +58,7 @@ import ph_certificate_bold from '~icons/ph/certificate-bold';
 import ph_chart_bar_bold from '~icons/ph/chart-bar-bold';
 import ph_chat_centered_text_bold from '~icons/ph/chat-centered-text-bold';
 import ph_chat_text_bold from '~icons/ph/chat-text-bold';
+import ph_chats_bold from '~icons/ph/chats-bold';
 import ph_check_bold from '~icons/ph/check-bold';
 import ph_check_circle_bold from '~icons/ph/check-circle-bold';
 import ph_check_square_bold from '~icons/ph/check-square-bold';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:chart-bar-bold': ph_chart_bar_bold,
 	'ph:chat-centered-text-bold': ph_chat_centered_text_bold,
 	'ph:chat-text-bold': ph_chat_text_bold,
+	'ph:chats-bold': ph_chats_bold,
 	'ph:check-bold': ph_check_bold,
 	'ph:check-circle-bold': ph_check_circle_bold,
 	'ph:check-square-bold': ph_check_square_bold,

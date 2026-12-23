@@ -58,6 +58,7 @@ import ph_certificate_duotone from '~icons/ph/certificate-duotone';
 import ph_chart_bar_duotone from '~icons/ph/chart-bar-duotone';
 import ph_chat_centered_text_duotone from '~icons/ph/chat-centered-text-duotone';
 import ph_chat_text_duotone from '~icons/ph/chat-text-duotone';
+import ph_chats_duotone from '~icons/ph/chats-duotone';
 import ph_check_duotone from '~icons/ph/check-duotone';
 import ph_check_circle_duotone from '~icons/ph/check-circle-duotone';
 import ph_check_square_duotone from '~icons/ph/check-square-duotone';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:chart-bar-duotone': ph_chart_bar_duotone,
 	'ph:chat-centered-text-duotone': ph_chat_centered_text_duotone,
 	'ph:chat-text-duotone': ph_chat_text_duotone,
+	'ph:chats-duotone': ph_chats_duotone,
 	'ph:check-duotone': ph_check_duotone,
 	'ph:check-circle-duotone': ph_check_circle_duotone,
 	'ph:check-square-duotone': ph_check_square_duotone,

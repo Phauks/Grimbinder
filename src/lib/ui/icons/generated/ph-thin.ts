@@ -58,6 +58,7 @@ import ph_certificate_thin from '~icons/ph/certificate-thin';
 import ph_chart_bar_thin from '~icons/ph/chart-bar-thin';
 import ph_chat_centered_text_thin from '~icons/ph/chat-centered-text-thin';
 import ph_chat_text_thin from '~icons/ph/chat-text-thin';
+import ph_chats_thin from '~icons/ph/chats-thin';
 import ph_check_thin from '~icons/ph/check-thin';
 import ph_check_circle_thin from '~icons/ph/check-circle-thin';
 import ph_check_square_thin from '~icons/ph/check-square-thin';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:chart-bar-thin': ph_chart_bar_thin,
 	'ph:chat-centered-text-thin': ph_chat_centered_text_thin,
 	'ph:chat-text-thin': ph_chat_text_thin,
+	'ph:chats-thin': ph_chats_thin,
 	'ph:check-thin': ph_check_thin,
 	'ph:check-circle-thin': ph_check_circle_thin,
 	'ph:check-square-thin': ph_check_square_thin,

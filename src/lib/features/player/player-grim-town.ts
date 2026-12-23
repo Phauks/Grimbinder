@@ -6,6 +6,7 @@ import { wordsOf } from '#lib/core/sync/room-look.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
 import type { GameOver, NominationVoteView, SharedGrimoire } from '#lib/core/sync/room.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
+import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type {
 	PublicCorner,
 	PublicDay,
@@ -24,6 +25,8 @@ export interface PlayerGrimTown {
 	seats: readonly PublicSeat[];
 	/** Today's public events (nominations, executions), for the pane's Day. */
 	today?: PublicDay;
+	/** Where the game is up to (`PublicGameState.now`): the stage a note is written in. */
+	now?: PlayersPhase;
 	layout?: PublicSeatLayout;
 	storytellerName?: string;
 	storyteller?: PublicStoryteller;

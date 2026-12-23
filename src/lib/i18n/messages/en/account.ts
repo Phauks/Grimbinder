@@ -124,6 +124,8 @@ export const account = {
 		'Showing your flags to everyone is for adults, because a flag can tell people you don’t know something personal about you. Friends can see them at any age, if you turn that on.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.forum':
+		'The forum is read by people you don’t know, so writing in it is for adults.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
 	'account.adult.accountKeeps': 'We ask once, and your account keeps your answer.',
 	'account.adult.deviceKeeps': 'We ask once, and this device keeps your answer.',

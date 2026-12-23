@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { laurelFile, laurelText, type FrameId, type LaurelFile } from '#lib/core/frames/index.ts';
 	import LaurelPreview from '#lib/features/laurels/LaurelPreview.svelte';
+	import { laurelFrame } from '#lib/features/laurels/laurel-frame.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
+	import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import FilePane from './FilePane.svelte';
 	import { laurelKey } from './library-items.ts';
 
 	/**
 	 * A laurel in the Library's pane (Trevor, 2026-12-18: laurels on the Workshop): its author and
 	 * about, the laurel round the player's own avatar with its colour and motion to try, and
-	 * Download, Publish to the Workshop and Delete. The Profile offers it as a laurel.
+	 * Download, Publish to the Workshop and Delete. Use makes it theirs as tried here, as its
+	 * Workshop page does; the Profile offers it too.
 	 */
 	interface Props {
 		open?: boolean;
@@ -29,9 +33,17 @@
 	testid="library-laurel"
 	authorLabel={t('laurels.author')}
 	text={() => laurelText(laurel)}
+	main={{
+		value: 'use',
+		label: t('workshop.useAsLaurel'),
+		icon: 'laurel',
+		onSelect: () => {
+			playerSettings.update({ frame: laurelFrame(laurel, picked) });
+			toast(t('workshop.usedAsLaurel'));
+		}
+	}}
 	publish={{ kind: 'laurel', file: laurelFile(laurel) }}
 	remove={{
-		label: t('laurels.delete', { name: laurel.name }),
 		confirm: t('laurels.deleteConfirm', { name: laurel.name }),
 		onConfirm: () => libraryLaurels.remove(laurel.id)
 	}}

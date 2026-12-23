@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { tapStartGame } from './start-game.ts';
 import {
 	paneDay,
@@ -602,7 +603,7 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 // 2026-10-17: Fall of Rome's Spartacus read as "spartacusfallofrome").
 test('the day view names a homebrew character by its script name', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -620,7 +621,7 @@ test('the day view names a homebrew character by its script name', async ({ page
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Homebrew Day');
+	await expect(libraryItem(page, 'Homebrew Day')).toBeVisible();
 
 	await page.goto('/new');
 	await pickScript(page, 'Homebrew Day');
@@ -1477,7 +1478,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
