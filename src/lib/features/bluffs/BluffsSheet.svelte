@@ -30,7 +30,6 @@
 	import PaneFooter from '#lib/ui/layout/PaneFooter.svelte';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ClearableField from '#lib/ui/primitives/ClearableField.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -258,12 +257,16 @@
 									character !== undefined && blocks(index) && inPlay.has(character.id)}
 								<li data-in-play={playing ? '' : undefined}>
 									{#if character}
-										<!-- As the script draws it (Trevor, 2026-10-28); in play, a warning on the band. -->
-										<CharacterPiece template="row" {character} alignment="good" info>
-											{#snippet tags()}{#if playing}<span class="flag"
-														><Icon name="warning" /> {t('bluffs.inPlayReplace')}</span
-													>{/if}{/snippet}
-											{#snippet marks()}<BluffTag />{/snippet}
+										<!-- As the script draws it (Trevor, 2026-10-28); in play, a warning on the band,
+										     as its picker has it. -->
+										<CharacterPiece
+											template="row"
+											{character}
+											alignment="good"
+											info
+											note={playing ? t('bluffs.inPlayReplace') : undefined}
+										>
+											{#snippet marks()}<BluffTag warn={playing} />{/snippet}
 										</CharacterPiece>
 									{:else}
 										<NoneState inline />
@@ -511,13 +514,5 @@
 		align-items: center;
 		min-width: 0;
 		min-height: 4.4em;
-	}
-	.flag {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: var(--space-1);
-		margin-left: auto;
-		font-size: 0.85rem;
 	}
 </style>

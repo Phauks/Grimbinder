@@ -5988,6 +5988,15 @@ test('a Demon bluff in play can still be chosen, after a confirm', async ({ page
 	const set = page.getByTestId('bluff-set').first();
 	await expect(set).toContainText('Chef');
 	await expect(set).toContainText('In play: replace');
+	// The warning sits right before the Bluff tag, not midway along the band (Trevor, 2026-12-23).
+	const gap = await set.locator('[data-in-play] .band').evaluate((band) => {
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		const note = band.querySelector('.note')!.getBoundingClientRect();
+		const tag = band.querySelector('[data-testid="bluff-tag"]')!.getBoundingClientRect();
+		return (tag.left - note.right) / rem;
+	});
+	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap).toBeLessThan(1);
 });
 
 test(

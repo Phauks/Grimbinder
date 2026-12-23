@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { normaliseRoomCode, ROOM_CODE_LENGTH, scannedRoom } from '#lib/core/sync/room-code.ts';
+	import { AGES } from '#lib/core/ages.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -326,7 +327,7 @@
 	const turnedForAge = $derived(status === 'refused' && player?.refusedReason === 'age');
 	$effect(() => {
 		if (!turnedForAge) return;
-		void ensureAdult().then((adult) => {
+		void ensureAdult('public-games').then((adult) => {
 			if (!adult) return;
 			if (player) dropRoom(player);
 			attempt++;
@@ -437,7 +438,7 @@
 						: player?.refusedReason === 'sign-in'
 							? t('room.signInPublic')
 							: player?.refusedReason === 'age'
-								? t('room.adultPublic')
+								? t('room.adultPublic', { age: AGES['public-games'] })
 								: player?.refusedReason === 'rules'
 									? t('room.rulesToAccept')
 									: status === 'closed'

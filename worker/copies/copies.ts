@@ -91,6 +91,21 @@ export async function listCopies(env: CopiesEnv): Promise<ServerCopy[]> {
 	return copies.filter((copy) => copy !== undefined);
 }
 
+/** The newest copy, and the newest that holds every account, for the admins' warning. */
+export async function newestCopies(
+	env: CopiesEnv
+): Promise<{ newest?: ServerCopy; full?: ServerCopy }> {
+	let newest: ServerCopy | undefined;
+	for (const id of await copyIds(env)) {
+		const index = await readIndex(env, id);
+		if (!index) continue;
+		const copy = summary(id, index);
+		newest ??= copy;
+		if (copy.failed === 0) return { newest, full: copy };
+	}
+	return { newest };
+}
+
 async function newestIndex(env: CopiesEnv): Promise<CopyIndex | undefined> {
 	for (const id of await copyIds(env)) {
 		const index = await readIndex(env, id);

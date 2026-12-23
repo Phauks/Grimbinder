@@ -1,5 +1,6 @@
 import type { ResolvedPathname } from '$app/types';
 import { resolve } from '$app/paths';
+import { AGES } from '#lib/core/ages.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 
 /**
@@ -73,11 +74,12 @@ export const RULES: readonly Fact[] = [
 	{
 		icon: 'players',
 		name: 'Young people',
-		text: 'You must be 13 or over to make an account, and 18 or over to list or join a public game, where you may not know the others.'
+		text: `You must be ${AGES.account} or over to make an account or join a call, and ${AGES['public-games']} or over to list or join a public game, where you may not know the others.`,
+		link: { text: 'Age requirements', href: resolve('/ages') }
 	},
 	{
 		icon: 'notes',
 		name: 'OWASP ASVS, Level 2',
-		text: "A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We haven't finished checking ourselves against it."
+		text: 'A public checklist for the security of apps, from the nonprofit OWASP. It says most apps should aim for Level 2, and so do we. We checked ourselves against it in December 2026, and are working through what we found.'
 	}
 ];
