@@ -54,12 +54,15 @@ export class BoardNominations {
 		});
 	}
 
+	/** Whether this game's nominations are tracked, so the seats keep room for the marks day and night. */
+	readonly tracked = $derived.by(() =>
+		nominationsTracked(this.#context().grimoire.game.gameId, this.#call)
+	);
+
 	/** Today's nomination marks on the seats, by day, while nominations are tracked. */
 	readonly marks = $derived.by(() => {
 		const { grimoire, characters, day } = this.#context();
-		return day && nominationsTracked(grimoire.game.gameId, this.#call)
-			? nominationMarks(grimoire.game, characters)
-			: () => undefined;
+		return day && this.tracked ? nominationMarks(grimoire.game, characters) : () => undefined;
 	});
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */

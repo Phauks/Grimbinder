@@ -218,6 +218,7 @@
 		walking: stripShown,
 		shown: () => shown,
 		drag: seatArr.drag,
+		nominations: nominations.tracked,
 		rootFont
 	}));
 	const width = $derived(sizing.width);

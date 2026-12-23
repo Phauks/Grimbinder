@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	avoidBoxes,
 	cornerObstacles,
+	nominationPill,
 	keepClear,
 	nameBoxes,
 	rimToward,
@@ -80,6 +81,16 @@ describe('cornerObstacles', () => {
 			board
 		);
 		expect(boxes).toEqual([{ x: 200, y: 102, w: 40, h: 44 }, name, { x: 0, y: 2, w: 40, h: 44 }]);
+	});
+
+	it('adds each seat its nomination marks while they can show', () => {
+		const seat = [{ x: 50, y: 50 }];
+		const [, pill, ...rest] = cornerObstacles(seat, [], 100, 0, board, 16);
+		expect(rest).toEqual([]);
+		expect(pill).toEqual(nominationPill({ x: 200, y: 100 }, 100, 16));
+		// Out past the token's left edge, over its top rim.
+		expect(pill.x - pill.w / 2).toBeCloseTo(120);
+		expect(pill.y - pill.h / 2).toBeCloseTo(42);
 	});
 });
 

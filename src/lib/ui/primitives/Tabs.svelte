@@ -184,7 +184,7 @@
 		<BesidePane
 			placement={toggle?.pressed ? aside.placement : undefined}
 			label={toggle?.label ?? ''}
-			room="calc(var(--fill-room, 100dvh) - {barHeight}px)"
+			room="calc(var(--fill-room, var(--screen-height)) - {barHeight}px)"
 			ownScroll
 			pane={aside.content}>{@render panels()}</BesidePane
 		>
