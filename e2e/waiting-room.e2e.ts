@@ -112,6 +112,19 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 	await expect(waitingChat(page).getByTestId('chat-unread')).toHaveText('1');
 	await waitingChat(page).tap();
 	await expect(page.getByTestId('chat-panel')).toContainText('Is this the beginners game?');
+	// Who types there shows to the others in it.
+	await openView(cat, 'waiting', 'Chat');
+	const field = bob.getByTestId('chat-panel').getByRole('textbox');
+	// Told at most once a second, and Bob typed only just now.
+	await expect(async () => {
+		await field.fill('');
+		await field.fill('I hope');
+		await expect(cat.getByTestId('chat-typing')).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	for (const other of [cat, page])
+		await expect(other.getByTestId('chat-typing')).toContainText('Bob');
+	await field.fill('');
+	for (const other of [cat, page]) await expect(other.getByTestId('chat-typing')).toHaveCount(0);
 
 	// Into the waiting room, and an answer there.
 	await openView(page, 'room', 'Players');

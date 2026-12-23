@@ -197,6 +197,8 @@ describe('the waiting room’s chat', () => {
 		hostSays(host, { type: 'voice-ready' });
 		await host.until(() => host.last('waiting-voice'), 'the waiting room’s call');
 
+		bob.send({ type: 'voice-chat-typing' } as never);
+		await cat.until(() => cat.last('voice-chat-typing'), 'that Bob types');
 		bob.send({ type: 'voice-chat', text: 'Is this the game?' } as never);
 		await host.until(() => lines(host).includes('Is this the game?'), 'Bob’s line');
 		await cat.until(() => lines(cat).includes('Is this the game?'), 'Bob’s line');
@@ -208,7 +210,8 @@ describe('the waiting room’s chat', () => {
 		ann.send({ type: 'voice-chat', text: 'Who is waiting?' } as never);
 		await ann.until(() => lines(ann).length || ann.last('voice-error'), 'the room’s chat');
 		expect(lines(cat)).not.toContain('Have we met?');
-		expect(heard(ann)).not.toMatch(/Is this the game|It is, one minute|Bob|Cat/);
+		expect(heard(host)).toContain('"voice-chat-typing"');
+		expect(heard(ann)).not.toMatch(/Is this the game|It is, one minute|Bob|Cat|voice-chat-typing/);
 		for (const phone of [bob, cat]) expect(heard(phone)).not.toContain('Who is waiting');
 	});
 

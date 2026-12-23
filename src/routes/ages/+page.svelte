@@ -26,6 +26,11 @@
 			age: AGES['public-games'],
 			name: 'Public games',
 			text: 'Listing or joining one, because you may not know the others.'
+		},
+		{
+			age: AGES['profile-links'],
+			name: 'Show your links to everyone',
+			text: 'The links on your profile. Your friends see them at any age.'
 		}
 	];
 </script>

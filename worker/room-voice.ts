@@ -49,7 +49,7 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { relayChat } from './room-chat.ts';
+import { relayChat, relayTyping } from './room-chat.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -465,23 +465,22 @@ export function voiceMessage(
 		message.type === 'voice-chat' ||
 		message.type === 'voice-chat-edit' ||
 		message.type === 'voice-chat-react' ||
-		message.type === 'voice-chat-pin'
+		message.type === 'voice-chat-pin' ||
+		message.type === 'voice-chat-typing'
 	) {
 		return Promise.all([
 			host.ctx.storage.get<VoiceState>(VOICE_KEY),
 			loadModeration(host.ctx)
-		]).then(([voice, mod]) =>
-			relayChat(
-				host.ctx,
-				// Someone out of the call can't type, nor read what others type.
-				isRemoved(mod, speaker) ? undefined : voice,
-				rosterOf(room),
-				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
-				ws,
-				speaker,
-				message
-			)
-		);
+		]).then(([voice, mod]) => {
+			const { ctx } = host;
+			const roster = rosterOf(room);
+			// Someone out of the call can't type, nor read what others type.
+			const sockets = voiceSockets(ctx).filter((s) => !isRemoved(mod, s.speaker));
+			if (message.type === 'voice-chat-typing')
+				return relayTyping(ctx, voice, room, roster, sockets, speaker, message);
+			const theirs = isRemoved(mod, speaker) ? undefined : voice;
+			return relayChat(ctx, theirs, roster, sockets, ws, speaker, message);
+		});
 	}
 	if (isListenSwitch(message)) {
 		if (message.type !== 'voice-record-me') return transcribeStep(host, speaker, message, room);

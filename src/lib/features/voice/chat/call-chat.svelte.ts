@@ -16,10 +16,15 @@ import { SPECTATORS, type Reaction } from '#lib/core/sync/room-chat.ts';
 import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage, VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
+import { Typists } from './typists.svelte.ts';
 import type { StorytellerDesk } from './storyteller-desk.svelte.ts';
 
 /** Each chat keeps at most this many messages on the device. */
 const CHAT_KEPT = 200;
+
+/** The room chat's id, and the waiting room's, as in chat/conversations.ts. */
+const ROOM = 'room';
+const WAITING = 'waiting';
 
 /** What the room's view of the call says this device may write. */
 interface ChatAllowed {
@@ -103,6 +108,20 @@ export abstract class CallChat {
 			read[id] = Math.max(read[id] ?? 0, at);
 		return read;
 	}
+
+	/** The id of this call's own chat in the list. */
+	get #roomChat(): string {
+		return this.waitingRoom ? WAITING : ROOM;
+	}
+
+	/** Who types now, by chat id: this call's own, `spectators`, or the other's speaker id. */
+	readonly typists = new Typists((chat, stop) =>
+		this.sendChat({
+			type: 'voice-chat-typing',
+			...(chat === SPECTATORS ? { channel: SPECTATORS } : chat !== this.#roomChat && { to: chat }),
+			...(stop && { stop: true })
+		})
+	);
 
 	/** Whether the private chat with `to` is the Storyteller chat, kept by the room. */
 	#atDesk(to: string): boolean {
@@ -199,6 +218,10 @@ export abstract class CallChat {
 			case 'voice-chat': {
 				const line = chat.message;
 				const partner = this.you && privatePartner(line, this.you);
+				this.typists.remove(
+					partner || (line.scope === SPECTATORS ? SPECTATORS : this.#roomChat),
+					line.from
+				);
 				if (partner)
 					this.relayedChats = {
 						...this.relayedChats,
@@ -209,6 +232,12 @@ export abstract class CallChat {
 				else this.chat = addLine(this.chat, line, CHAT_KEPT);
 				return true;
 			}
+			case 'voice-chat-typing':
+				this.typists[chat.stop ? 'remove' : 'add'](
+					chat.chat === 'private' ? chat.from : chat.chat === ROOM ? this.#roomChat : chat.chat,
+					chat.from
+				);
+				return true;
 			case 'voice-chat-edit':
 				this.#change((lines) => editLine(lines, chat.id, chat.text, chat.at));
 				return true;

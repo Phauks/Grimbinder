@@ -657,6 +657,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 		const scope = !view ? undefined : view.called || storytellerCalls ? CALL : view.here;
 		if (scope === this.#scope) return;
 		this.#scope = scope;
+		this.typists.clear('room');
 		if (view?.communication.chatOnMove !== 'keep') this.chat = [];
 	}
 
