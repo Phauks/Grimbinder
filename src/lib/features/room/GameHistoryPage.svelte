@@ -114,40 +114,80 @@
 
 	type ScriptColumn = 'script' | 'games' | 'good' | 'evil' | 'length';
 	const scriptColumns = $derived<DataColumn<ScriptColumn, HistoryScript>[]>([
-		{ id: 'script', label: t('room.gameHistory.script'), rowHeader: true, value: (s) => s.script },
-		{ id: 'games', label: t('room.gameHistory.games'), width: '12%', value: (s) => s.games },
+		{
+			id: 'script',
+			label: t('room.gameHistory.script'),
+			rowHeader: true,
+			width: 'minmax(0, 42fr)',
+			value: (s) => s.script
+		},
+		{
+			id: 'games',
+			align: 'end',
+			label: t('room.gameHistory.games'),
+			width: 'minmax(3.5rem, 12fr)',
+			value: (s) => s.games
+		},
 		{
 			id: 'good',
+			align: 'end',
 			label: t('room.gameHistory.goodWins'),
-			width: '14%',
+			width: 'minmax(0, 14fr)',
 			wide: true,
 			value: (s) => s.good
 		},
 		{
 			id: 'evil',
+			align: 'end',
 			label: t('room.gameHistory.evilWins'),
-			width: '14%',
+			width: 'minmax(0, 14fr)',
 			wide: true,
 			value: (s) => s.evil
 		},
 		{
 			id: 'length',
+			align: 'end',
 			label: t('room.gameHistory.averageLength'),
-			width: 'max(18%, 7rem)',
+			width: 'minmax(7rem, 18fr)',
 			value: (s) => s.averageLength ?? 0
 		}
 	]);
 
 	type DayColumn = 'day' | 'rooms' | 'games' | 'players' | 'atOnce';
 	const dayColumns = $derived<DataColumn<DayColumn, HistoryDay>[]>([
-		{ id: 'day', label: t('room.gameHistory.day'), rowHeader: true, value: (d) => d.day },
-		{ id: 'rooms', label: t('room.gameHistory.rooms'), width: '16%', value: (d) => d.rooms },
-		{ id: 'games', label: t('room.gameHistory.games'), width: '14%', value: (d) => d.games },
-		{ id: 'players', label: t('room.gameHistory.players'), width: '14%', value: (d) => d.players },
+		{
+			id: 'day',
+			label: t('room.gameHistory.day'),
+			rowHeader: true,
+			width: 'minmax(0, 38fr)',
+			value: (d) => d.day
+		},
+		{
+			id: 'rooms',
+			align: 'end',
+			label: t('room.gameHistory.rooms'),
+			width: 'minmax(6rem, 16fr)',
+			value: (d) => d.rooms
+		},
+		{
+			id: 'games',
+			align: 'end',
+			label: t('room.gameHistory.games'),
+			width: 'minmax(3.5rem, 14fr)',
+			value: (d) => d.games
+		},
+		{
+			id: 'players',
+			align: 'end',
+			label: t('room.gameHistory.players'),
+			width: 'minmax(4rem, 14fr)',
+			value: (d) => d.players
+		},
 		{
 			id: 'atOnce',
+			align: 'end',
 			label: t('room.gameHistory.atOnce'),
-			width: '18%',
+			width: 'minmax(0, 18fr)',
 			wide: true,
 			value: (d) => d.atOnce
 		}
@@ -160,42 +200,57 @@
 		{
 			id: 'ended',
 			label: t('room.gameHistory.ended'),
-			width: 'max(14%, 7rem)',
+			width: 'minmax(5.5rem, 14fr)',
 			value: (g) => g.ended
 		},
 		{
 			id: 'script',
 			label: t('room.gameHistory.script'),
 			rowHeader: true,
+			width: 'minmax(5rem, 26fr)',
 			value: (g) => g.script ?? t('common.none')
 		},
 		{
 			id: 'players',
+			align: 'end',
 			label: t('room.gameHistory.players'),
-			width: 'max(8%, 4.5rem)',
+			width: 'minmax(3.5rem, 8fr)',
 			value: (g) => g.players
 		},
 		{
 			id: 'length',
+			align: 'end',
 			label: t('room.gameHistory.length'),
-			width: '10%',
+			width: 'minmax(3.25rem, 10fr)',
 			wide: true,
 			wider: true,
 			value: (g) => g.ended - g.started
 		},
-		{ id: 'winner', label: t('room.gameHistory.winner'), width: '8%', wide: true, value: winner },
-		{ id: 'how', label: t('room.gameHistory.howEnded'), width: '12%', wide: true, value: howEnded },
+		{
+			id: 'winner',
+			label: t('room.gameHistory.winner'),
+			width: 'minmax(3.25rem, 8fr)',
+			wide: true,
+			value: winner
+		},
+		{
+			id: 'how',
+			label: t('room.gameHistory.howEnded'),
+			width: 'minmax(5.25rem, 12fr)',
+			wide: true,
+			value: howEnded
+		},
 		{
 			id: 'finish',
 			label: t('room.gameHistory.finish'),
-			width: '11%',
+			width: 'minmax(4.5rem, 11fr)',
 			wide: true,
 			value: (g) => finishText(g.finish)
 		},
 		{
 			id: 'site',
 			label: t('room.gameHistory.site'),
-			width: '8%',
+			width: 'minmax(5rem, 8fr)',
 			wide: true,
 			wider: true,
 			value: site
@@ -203,7 +258,7 @@
 		{
 			id: 'room',
 			label: t('room.gameHistory.room'),
-			width: '8%',
+			width: 'minmax(4.25rem, 8fr)',
 			wide: true,
 			wider: true,
 			value: (g) => formatRoomCode(g.room)

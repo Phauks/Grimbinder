@@ -41,7 +41,6 @@ export interface NavItem {
 		| '/faq'
 		| '/about'
 		| '/credits'
-		| '/support'
 		| '/changelog'
 		| '/roadmap'
 		| '/privacy'
@@ -295,8 +294,6 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'about', path: '/about', label: 'shell.about', icon: 'about' },
 	// Its own page, out of About (Trevor, 2026-10-28).
 	{ id: 'credits', path: '/credits', label: 'shell.credits', icon: 'credits' },
-	// Beneath About (Trevor, 2026-10-26).
-	{ id: 'support', path: '/support', label: 'shell.support', icon: 'support' },
 	{ id: 'changelog', path: '/changelog', label: 'shell.changelog', icon: 'notes' },
 	{ id: 'roadmap', path: '/roadmap', label: 'shell.roadmap', icon: 'forward' },
 	{ id: 'privacy', path: '/privacy', label: 'shell.privacy', icon: 'lock' },

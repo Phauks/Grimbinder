@@ -5,21 +5,24 @@ import { gameStore } from '#lib/features/game/game-store.ts';
 import {
 	parseReminderCopyIds,
 	parseReminderSpots,
+	parseStageStarts,
 	reminderCopyIds,
 	reminderSpots,
-	seatLayouts
+	seatLayouts,
+	stageStarts
 } from '#lib/features/board/device-notes.ts';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';
 
 /** The board's own notes a viewer needs to draw the grimoire as this device does. */
-export type BoardNotes = Pick<SharedGrimoire, 'layout' | 'reminderSpots' | 'copies'>;
+export type BoardNotes = Pick<SharedGrimoire, 'layout' | 'reminderSpots' | 'copies' | 'starts'>;
 
 /** The notes this device keeps for `gameId`, for when the board isn't open to give its own. */
 export function storedNotes(gameId: GameId): BoardNotes {
 	return {
 		layout: seatLayouts.read(gameId),
 		reminderSpots: reminderSpots.read(gameId),
-		copies: [...reminderCopyIds.read(gameId)]
+		copies: [...reminderCopyIds.read(gameId)],
+		starts: stageStarts.read(gameId)
 	};
 }
 
@@ -41,6 +44,7 @@ export async function keepGrimoire(
 		if (grimoire.layout !== undefined) seatLayouts.write(id, parseSeatLayout(grimoire.layout));
 		reminderSpots.write(id, parseReminderSpots(grimoire.reminderSpots));
 		reminderCopyIds.write(id, parseReminderCopyIds(grimoire.copies));
+		stageStarts.keep(id, parseStageStarts(grimoire.starts));
 		return id;
 	} catch {
 		return undefined;

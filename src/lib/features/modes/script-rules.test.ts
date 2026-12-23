@@ -1,16 +1,15 @@
 /** What a chosen script brings to Modes and rules (Trevor, 2026-12-22, "On with the script"). */
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
-import { SPECIAL_RULE_FORMAT, SPECIAL_RULES, type SpecialRule } from '#lib/core/modes/index.ts';
-import { scriptRuleFiles } from '#lib/core/modes/script-files.ts';
-import { RULE_SWITCHES, switched, switchOn } from './rule-switches.ts';
 import {
-	broughtOn,
-	rulesFromScripts,
-	rulesKey,
-	SCRIPT_TEXT,
-	scriptSwitches
-} from './script-rules.ts';
+	defaultsOf,
+	SPECIAL_RULE_FORMAT,
+	SPECIAL_RULES,
+	withDefaults,
+	type SpecialRule
+} from '#lib/core/modes/index.ts';
+import { scriptRuleFiles } from '#lib/core/modes/script-files.ts';
+import { broughtOn, rulesFromScripts, rulesKey, SCRIPT_TEXT } from './script-rules.ts';
 
 const own: SpecialRule = {
 	kind: 'special-rule',
@@ -39,14 +38,15 @@ describe('rulesFromScripts', () => {
 		expect(rulesFromScripts([{ name: 'Plain' }, undefined], BOTC)).toEqual([]);
 	});
 
-	it('is the app’s own copy of a built-in rule, switched as the script has it', () => {
-		const rule = SPECIAL_RULES.find((r) => RULE_SWITCHES[r.id]?.length);
-		if (!rule) throw new Error('a built-in rule has a switch');
-		const [sw] = RULE_SWITCHES[rule.id] ?? [];
-		const flipped = switched(rule, { [`${rule.id}:${sw.id}`]: !sw.default });
-		const metas = [{ name: 'x', specialRules: scriptRuleFiles([flipped]) }];
-		expect(rulesFromScripts(metas, BOTC)).toEqual([rule]);
-		expect(switchOn(scriptSwitches(metas), rule.id, sw)).toBe(!sw.default);
+	it('is the script’s copy of a rule the app has too, its switches as the script set them', () => {
+		const rule = SPECIAL_RULES.find((r) => r.switches);
+		if (!rule?.switches) throw new Error('a built-in rule has a switch');
+		const key = `${rule.id}:${rule.switches[0].id}`;
+		const carried = withDefaults(rule, { [key]: true });
+		const metas = [{ name: 'x', specialRules: scriptRuleFiles([carried]) }];
+		const brought = rulesFromScripts(metas, BOTC);
+		expect(brought.map((r) => r.id)).toEqual([rule.id]);
+		expect(defaultsOf(brought)[key]).toBe(true);
 	});
 });
 

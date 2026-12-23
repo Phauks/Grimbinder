@@ -1,8 +1,9 @@
 import type { CharacterId, CharacterName, PlayerName } from '#lib/core/data/index.ts';
 import type { Command, GameLog } from '#lib/core/engine/index.ts';
 import { dayUseWho } from '#lib/core/rules/day/day-claims.ts';
+import { nominationLog } from '#lib/core/rules/day/nomination-log.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import type { CharacterLookup, DayEntry, Game, SeatId } from '#lib/core/model/index.ts';
+import type { CharacterLookup, DayEntry, DayEntryId, Game, SeatId } from '#lib/core/model/index.ts';
 
 /**
  * What the day screen needs from a game: the real saved game (`LiveDay`) or the day spike's
@@ -29,6 +30,18 @@ export const CLAIM_KEYS = {
 	'ability-guess': { name: 'day.abilityGuess', label: 'day.abilityGuessLabel' }
 } as const satisfies Record<NoteClaim, { name: string; label: string }>;
 
+/** A counted vote as words: "2 votes, 3 needed, not enough". */
+function votesText(game: Game, entryId: DayEntryId): string | undefined {
+	const logged = nominationLog(game.today).find((n) => n.entryId === entryId);
+	if (!logged?.votes) return undefined;
+	const { count, needed } = logged.votes;
+	let votes = t('day.logVotes', { count });
+	if (needed !== undefined) votes = t('day.logVotesNeeded', { votes, needed });
+	if (logged.result)
+		votes = t('day.logVotesResult', { votes, result: t(`day.logVotesResult.${logged.result}`) });
+	return votes;
+}
+
 /** A short line for a day-log entry, in our words (the grimoire's History uses it). */
 export function describeEntry(
 	game: Game,
@@ -38,12 +51,13 @@ export function describeEntry(
 	characters: CharacterLookup
 ): string {
 	switch (entry.kind) {
-		case 'nomination':
-			return t(entry.votes ? 'day.logNominationVoted' : 'day.logNomination', {
-				nominator: seatName(entry.nominator),
-				nominee: seatName(entry.nominee),
-				count: entry.votes?.voters.length ?? 0
-			});
+		case 'nomination': {
+			const votes = votesText(game, entry.entryId);
+			const names = { nominator: seatName(entry.nominator), nominee: seatName(entry.nominee) };
+			return votes === undefined
+				? t('day.logNomination', names)
+				: t('day.logNominationVoted', { ...names, votes });
+		}
 		case 'execution':
 			if (entry.savedBy)
 				return entry.savedBy.characterId

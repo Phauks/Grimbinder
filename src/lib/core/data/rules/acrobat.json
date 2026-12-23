@@ -57,5 +57,8 @@
 			"stage": "impairs",
 			"after": "gambler"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Chosen"]
 	}
 }

@@ -36,7 +36,7 @@ export interface NightInfoCard {
 
 /** What the Storyteller gives: `from` is the character it comes from, when the player may know. */
 export type NightInfoGiven =
-	| { kind: 'ask'; count: number; from?: CharacterId }
+	| { kind: 'ask'; count: number; orNoOne?: true; from?: CharacterId }
 	| { kind: 'cards'; cards: NightInfoCard[]; from?: CharacterId }
 	| { kind: 'grimoire'; from?: CharacterId };
 
@@ -51,7 +51,7 @@ export type NightInfo = NightInfoGiven & {
 	seen?: true;
 	/** The player closed it; what it said is kept no longer. */
 	closed?: true;
-	/** The players chosen, for a question. */
+	/** The players chosen, for a question; none when they chose no one. */
 	answer?: SeatId[];
 };
 
@@ -162,14 +162,14 @@ function parseCard(room: RoomState, raw: unknown): NightInfoCard | undefined {
 
 function parseGiven(room: RoomState, raw: unknown): NightInfoGiven | undefined {
 	if (typeof raw !== 'object' || raw === null) return undefined;
-	const { kind, count, cards, from } = raw as Record<string, unknown>;
+	const { kind, count, orNoOne, cards, from } = raw as Record<string, unknown>;
 	const source = isId(from) ? { from } : {};
 	if (kind === 'grimoire') return { kind, ...source };
 	if (kind === 'ask') {
 		const most = room.public?.seats.length ?? 0;
 		if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > most)
 			return undefined;
-		return { kind, count, ...source };
+		return { kind, count, ...(orNoOne === true ? { orNoOne } : {}), ...source };
 	}
 	if (kind !== 'cards' || !Array.isArray(cards)) return undefined;
 	const parsed = cards.slice(0, MAX_CARDS).flatMap((c) => parseCard(room, c) ?? []);
@@ -250,7 +250,10 @@ export function nightInfoMessage(
 		case 'night-answer':
 			return changed(room, by, message.id, (item) => {
 				const seats = seatsIn(room, message.seats);
-				if (item.kind !== 'ask' || seats.length !== item.count) return undefined;
+				if (item.kind !== 'ask') return undefined;
+				// No one is an answer of its own, never one that was lost on the way.
+				const noOne = item.orNoOne && Array.isArray(message.seats) && message.seats.length === 0;
+				if (!noOne && seats.length !== item.count) return undefined;
 				return { ...item, seen: true, answer: seats };
 			});
 	}
@@ -274,7 +277,10 @@ export function nightInfoPlayerView(room: RoomState, memberId: string): NightInf
 	const item = openItem(room, memberId);
 	if (!item) return undefined;
 	const from = item.from ? { from: item.from } : {};
-	if (item.kind === 'ask') return { id: item.id, kind: 'ask', count: item.count, ...from };
+	if (item.kind === 'ask') {
+		const orNoOne = item.orNoOne ? { orNoOne: item.orNoOne } : {};
+		return { id: item.id, kind: 'ask', count: item.count, ...orNoOne, ...from };
+	}
 	if (item.kind === 'cards') return { id: item.id, kind: 'cards', cards: item.cards, ...from };
 	return { id: item.id, kind: 'grimoire', ...from };
 }

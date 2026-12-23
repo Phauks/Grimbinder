@@ -29,6 +29,8 @@ import type { RestoreRequest } from '../src/lib/features/account/admin-copies-pr
 import { copyStatus, type CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { FriendBook } from './friends/book.ts';
 import { FriendGroup } from './friends/group.ts';
+import { friendGroup } from './friends/groups.ts';
+import { reportedPoll } from '../src/lib/features/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
 import { Forum } from './forum/forum.ts';
 import { Workshop } from './workshop.ts';
@@ -172,12 +174,20 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
-	messageSeenBy(account: string, chat: string, line: string) {
-		return messages.messageSeenBy(this.env, account, chat, line);
+	/** The words of a message, or of a group's poll, for a report of it. */
+	async messageSeenBy(account: string, chat: string, line: string) {
+		const poll = reportedPoll(chat, line);
+		return poll
+			? friendGroup(this.env, poll.code).pollWords(account, poll.poll)
+			: messages.messageSeenBy(this.env, account, chat, line);
 	}
 
-	takeDownMessage(chat: string, line: string) {
-		return messages.takeDownMessage(this.env, chat, line);
+	/** Nobody is told of a poll that goes: its group's page reads them when it opens. */
+	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
+		const poll = reportedPoll(chat, line);
+		if (!poll) return messages.takeDownMessage(this.env, chat, line);
+		await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
+		return { to: [], event: { type: 'list' } };
 	}
 
 	leaveGroupChat(code: string, account: string) {
