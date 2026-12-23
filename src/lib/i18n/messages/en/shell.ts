@@ -25,8 +25,6 @@ export const shell = {
 	'shell.leave.room': 'You stay in the room',
 	'shell.leave.roomGone': 'You leave the room',
 	'shell.leave.roomToggle': 'Leave the room',
-	'shell.leave.town': 'Your town stays on this phone',
-	'shell.leave.notes': 'Your notes stay on this phone',
 	'shell.navSections': 'Menu sections',
 	'shell.leave.town': 'Your town stays on this device',
 	'shell.leave.notes': 'Your notes stay on this device',
