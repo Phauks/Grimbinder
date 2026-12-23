@@ -106,6 +106,12 @@ export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
 export const timelineKey = (id: string) => `rec/${id}/timeline.json`;
 /**
+ * The owner's index: an empty file for each recording a Pro member owns, written when it starts
+ * and deleted by the same 30-day rule as the recording, so their space adds up without a search.
+ */
+export const ownedPrefix = (owner: string) => `owned/${encodeURIComponent(owner)}/`;
+export const ownedKey = (owner: string, id: string) => `${ownedPrefix(owner)}${id}`;
+/**
  * What each person agreed to, when and with which wording (record-rules.ts Consent), kept with
  * the recording and deleted with it (consent wording, section 4.6). No route serves it.
  */

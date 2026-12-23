@@ -22,6 +22,8 @@ export const voice = {
 	// pro"; words from the privacy review, consent-wording.md).
 	'voice.record.switch': 'Record',
 	'voice.record.mark': 'Recording',
+	'voice.record.full':
+		'The Pro member’s recordings fill their {limit}. A new recording can start once they delete one in Your recordings.',
 	'voice.record.title': 'Record you in this game?',
 	'voice.record.body':
 		'{name} can download everything recorded after the game, private and night talks too, and may share it. We delete our copy after 30 days.',

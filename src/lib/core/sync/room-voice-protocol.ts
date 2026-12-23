@@ -150,6 +150,8 @@ export interface VoiceRecording {
 	/** Whose cameras are recorded now. */
 	cameras: string[];
 	recording?: { id: string; key: string };
+	/** When starting a recording was last refused: its owner's space is full (record-rules.ts). */
+	full?: number;
 }
 
 export type VoiceServerMessage =
