@@ -792,7 +792,6 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	/* Side by side, each column scrolls in the room the page or dialog gives (Columns). */
 	.filled:has(> :global([data-side-by-side])) {
 		flex: 1;
 		grid-template-rows: minmax(0, 1fr);
