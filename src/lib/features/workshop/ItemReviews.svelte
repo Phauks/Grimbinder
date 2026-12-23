@@ -120,7 +120,8 @@
 									title: t('workshop.review.reportTitle', {
 										name: review.author,
 										item: item.name
-									})
+									}),
+									about: { kind: 'item', id: item.id }
 								})}
 						/>
 						{#if account.admin}

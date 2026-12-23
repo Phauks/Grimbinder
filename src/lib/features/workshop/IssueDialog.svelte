@@ -115,7 +115,8 @@
 					onclick={() =>
 						reportDialog.show({
 							kind: 'workshop',
-							title: t('workshop.issue.reportTitle', { n, item: item.name, name: who })
+							title: t('workshop.issue.reportTitle', { n, item: item.name, name: who }),
+							about: { kind: 'item', id: item.id }
 						})}
 				/>
 			{/if}

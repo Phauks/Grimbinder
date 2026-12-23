@@ -38,8 +38,14 @@
 		listReports,
 		setReportStatus
 	} from './reports-api.ts';
+	import { byDue, reportDue } from './report-rules.ts';
+	import ReportAbout from './ReportAbout.svelte';
+	import ReportDue from './ReportDue.svelte';
+	import { reportSubject } from './report-subject.ts';
+	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import {
 		isClosedStatus,
+		PRIVATE_REPORT_KINDS,
 		REPORT_STATUSES,
 		type Report,
 		type ReportStatus
@@ -57,7 +63,6 @@
 	const allowed = $derived(access === 'account');
 	const reading = $derived(allowed || access === 'reader');
 	let reports = $state<Report[]>();
-	let columnFilters = $state<Partial<Record<Column, ColumnFilter>>>({});
 	let openId = $state<number>();
 	let dialogOpen = $state(false);
 	let confirmDelete = $state(false);
@@ -84,9 +89,53 @@
 		return report.fromAccount ? t('reports.noUsername') : t('reports.signedOut');
 	}
 
-	type Column = 'id' | 'title' | 'kind' | 'reporter' | 'status' | 'sent';
+	type Column = 'id' | 'title' | 'kind' | 'about' | 'due' | 'reporter' | 'status' | 'sent';
+	const sent = $derived<DataColumn<Column, Report>>({
+		id: 'sent',
+		flush: true,
+		label: t('reports.sentAt'),
+		width: 'max(12%, 6.5rem)',
+		wide: true,
+		value: (r) => r.createdAt
+	});
 	const columns = $derived<DataColumn<Column, Report>[]>([
+		{
+			id: 'title',
+			flush: true,
+			label: t('reports.summary'),
+			rowHeader: true,
+			value: (r) => r.title
+		},
 		{ id: 'id', flush: true, label: '#', width: 'max(7%, 4.5rem)', wide: true, value: (r) => r.id },
+		{
+			id: 'kind',
+			flush: true,
+			label: t('reports.kind'),
+			width: '15%',
+			secondLine: true,
+			value: (r) => t(`reports.kind.${r.kind}`)
+		},
+		{
+			id: 'reporter',
+			flush: true,
+			label: t('reports.reporter'),
+			width: 'max(17%, 8.5rem)',
+			wide: true,
+			value: reporter
+		},
+		{
+			id: 'status',
+			flush: true,
+			label: t('reports.status'),
+			width: 'max(12%, 7rem)',
+			secondLine: true,
+			value: (r) => t(`reports.status.${r.status}`)
+		},
+		sent
+	]);
+
+	/** Safety says what each is about and how long is left, in place of its kind and status. */
+	const safetyColumns = $derived<DataColumn<Column, Report>[]>([
 		{
 			id: 'title',
 			flush: true,
@@ -95,51 +144,62 @@
 			value: (r) => r.title
 		},
 		{
-			id: 'kind',
+			id: 'about',
 			flush: true,
-			label: t('reports.kind'),
-			width: '15%',
-			wide: true,
-			value: (r) => t(`reports.kind.${r.kind}`)
+			label: t('reports.about'),
+			width: '27%',
+			secondLine: true,
+			value: reportSubject
+		},
+		{
+			id: 'due',
+			flush: true,
+			label: t('reports.due'),
+			width: 'max(14%, 8.5rem)',
+			secondLine: true,
+			value: (r) => t(reportDue(r) === undefined ? 'reports.due.none' : 'reports.due')
 		},
 		{
 			id: 'reporter',
 			flush: true,
 			label: t('reports.reporter'),
-			width: 'max(17%, 8.5rem)',
+			width: 'max(15%, 8rem)',
+			wide: true,
 			value: reporter
 		},
-		{
-			id: 'status',
-			flush: true,
-			label: t('reports.status'),
-			width: 'max(12%, 7rem)',
-			value: (r) => t(`reports.status.${r.status}`)
-		},
-		{
-			id: 'sent',
-			flush: true,
-			label: t('reports.sentAt'),
-			width: 'max(12%, 6.5rem)',
-			wide: true,
-			value: (r) => r.createdAt
-		}
+		sent
 	]);
 
-	// Open and Closed tabs (Trevor, 2026-11-16): Done and Won't fix reports leave the Open list
-	// for Closed rather than staying among the ones still to work on.
-	let tab = $state<'open' | 'closed'>('open');
-	const openReports = $derived((reports ?? []).filter((r) => !isClosedStatus(r.status)));
-	const closedReports = $derived((reports ?? []).filter((r) => isClosedStatus(r.status)));
-	const listed = $derived(tab === 'closed' ? closedReports : openReports);
-	const tabs = $derived([
-		{ value: 'open' as const, label: t('reports.tab.open'), count: openReports.length },
-		{ value: 'closed' as const, label: t('reports.tab.closed'), count: closedReports.length }
-	]);
+	// Reports of harm apart from feedback (Trevor picked it, 2026-12-22), and Done and Won't fix
+	// ones of both under Closed (Trevor, 2026-11-16), not among those still to work on.
+	type Tab = 'safety' | 'feedback' | 'closed';
+	const TABS: readonly Tab[] = ['safety', 'feedback', 'closed'];
+	let tab = $state<Tab>('feedback');
+	const tabOf = (report: Report): Tab => {
+		if (isClosedStatus(report.status)) return 'closed';
+		return PRIVATE_REPORT_KINDS.includes(report.kind) ? 'safety' : 'feedback';
+	};
+	const inTab = (which: Tab) => (reports ?? []).filter((r) => tabOf(r) === which);
+	const listed = $derived(tab === 'safety' ? byDue(inTab(tab)) : inTab(tab));
+	const tabs = $derived(
+		TABS.map((value) => ({
+			value,
+			label: t(`reports.tab.${value}`),
+			count: inTab(value).length,
+			warn: value === 'safety'
+		}))
+	);
+	/** Each tab keeps its own filters, as their columns differ. */
+	let filters = $state<Record<Tab, Partial<Record<Column, ColumnFilter>>>>({
+		safety: {},
+		feedback: {},
+		closed: {}
+	});
+	const tabColumns = $derived(tab === 'safety' ? safetyColumns : columns);
 
 	/** The rows the table shows after its filters: what Copy and Download take. */
 	const shown = $derived(
-		applyFilters(listed, columnFilters, (r, id) => columns.find((c) => c.id === id)?.value?.(r))
+		applyFilters(listed, filters[tab], (r, id) => tabColumns.find((c) => c.id === id)?.value?.(r))
 	);
 
 	const label = (key: MessageKey) => (t as (key: MessageKey) => string)(key);
@@ -189,7 +249,24 @@
 		downloadFile(reportsFileName(Date.now()), await exportShown(), 'text/markdown');
 	}
 
-	onMount(() => void load());
+	onMount(() => void load().then(start));
+
+	/** An admin starts on Safety while any are open; the link in an email opens its report. */
+	function start() {
+		const linked = reports?.find((r) => String(r.id) === location.hash.slice(1));
+		if (linked) {
+			tab = tabOf(linked);
+			show(linked);
+		} else if (allowed && inTab('safety').length > 0) tab = 'safety';
+	}
+
+	function show(report: Report) {
+		openId = report.id;
+		dialogOpen = true;
+	}
+
+	/** The count on the menu's Reports row, after one is closed or deleted here. */
+	const recount = () => void adminStatus.refresh().catch(() => undefined);
 
 	async function load() {
 		try {
@@ -208,6 +285,7 @@
 		report.status = status;
 		try {
 			await setReportStatus(report.id, status);
+			recount();
 		} catch {
 			report.status = before;
 			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
@@ -264,6 +342,7 @@
 			await deleteReport(report.id);
 			reports = reports?.filter((r) => r.id !== report.id);
 			dialogOpen = false;
+			recount();
 		} catch {
 			toast(t('reports.loadFailed'), t('reports.sendFailedDetail'));
 		}
@@ -325,13 +404,13 @@
 				{#if shownTab === tab}
 					<DataTable
 						label={t('reports.inbox')}
-						{columns}
+						columns={tabColumns}
 						rows={listed}
 						key={(r) => String(r.id)}
-						bind:columnFilters
+						bind:columnFilters={filters[shownTab]}
 						narrow="hide"
 						fit="container"
-						hideKey="reports"
+						hideKey={shownTab === 'safety' ? 'reports-safety' : 'reports'}
 						pageSize={50}
 						empty={t('common.none')}
 						testid="reports"
@@ -343,7 +422,7 @@
 								type="button"
 								class="open"
 								tabindex={column.id === 'title' ? undefined : -1}
-								onclick={() => ((openId = report.id), (dialogOpen = true))}
+								onclick={() => show(report)}
 							>
 								{#if column.id === 'id'}
 									#{report.id}
@@ -351,6 +430,10 @@
 									{report.title}
 								{:else if column.id === 'kind'}
 									{t(`reports.kind.${report.kind}`)}
+								{:else if column.id === 'about'}
+									{reportSubject(report) || t('common.none')}
+								{:else if column.id === 'due'}
+									<ReportDue {report} />
 								{:else if column.id === 'reporter'}
 									{reporter(report)}
 								{:else if column.id === 'status'}
@@ -376,6 +459,9 @@
 	{#if current}
 		<div class="report">
 			<p class="body">{current.body}</p>
+			{#if allowed && (current.about || current.message)}
+				<ReportAbout report={current} onDeleteMessage={() => (confirmMessage = true)} />
+			{/if}
 			<!-- Only admins change it; others see it in the same place, disabled. -->
 			<Select
 				label={t('reports.status')}
@@ -385,11 +471,13 @@
 				onChange={(v) => changeStatus(current, v)}
 			/>
 			<dl>
+				<dt>{t('reports.rule')}</dt>
+				<dd>{current.rule ? t(`reports.rule.${current.rule}`) : t('common.none')}</dd>
 				<dt>{t('reports.reporter')}</dt>
 				<dd>{reporter(current)}</dd>
 				<dt>{t('reports.sentAt')}</dt>
 				<dd>{time.format(current.createdAt)}</dd>
-				<dt>{t('reports.contact')}</dt>
+				<dt>{t('reports.contactNeeded')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.contact ?? t('common.none'))}</dd>
 				<dt>{t('reports.page')}</dt>
 				<dd>
@@ -410,24 +498,6 @@
 				<dd>{hidden ? t('reports.hidden') : (current.build ?? t('common.none'))}</dd>
 				<dt>{t('reports.device')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.device ?? t('common.none'))}</dd>
-				<!-- The one message it is about: admins open no chat, and can delete what was reported. -->
-				<dt>{t(current.message?.channelName ? 'reports.channel' : 'reports.message')}</dt>
-				<dd>
-					{#if !allowed}
-						{t('reports.hidden')}
-					{:else if current.message}
-						{@const { text, deleted, channelName } = current.message}
-						<div class="message" data-testid="report-message">
-							<span class="words">{deleted ? t('reports.messageDeleted', { text }) : text}</span>
-							<DeleteButton
-								label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
-								disabled={deleted}
-								onclick={() => (confirmMessage = true)}
-							/>
-						</div>
-					{:else}<NoneState inline />
-					{/if}
-				</dd>
 				<!-- The script it was sent from (Trevor, 2026-10-22), opened as its JSON. -->
 				<dt>{t('reports.script')}</dt>
 				<dd>
@@ -557,14 +627,6 @@
 	dd {
 		margin: 0;
 		overflow-wrap: anywhere;
-	}
-	.message {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-	.words {
-		white-space: pre-wrap;
 	}
 	.game {
 		display: flex;

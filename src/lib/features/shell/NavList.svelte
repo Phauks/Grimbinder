@@ -122,6 +122,11 @@
 					warn
 					testid="messages-count"
 				/>{/if}
+			{#if item.id === REPORTS_ITEM.id && adminStatus.reportCount > 0}<CountBadge
+					count={adminStatus.reportCount}
+					warn
+					testid="reports-count"
+				/>{/if}
 			{#if item.id === SERVER_ITEM.id && adminStatus.serverCount > 0}<CountBadge
 					count={adminStatus.serverCount}
 					warn

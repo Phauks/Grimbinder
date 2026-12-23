@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
@@ -36,7 +37,12 @@
 				reportDialog.show({
 					kind: 'removal',
 					title: t('reports.about.profile', { name }),
-					details: t('reports.about.room', { code: target.code })
+					details: t('reports.about.room', { code: target.code }),
+					about: {
+						kind: 'game',
+						id: target.code,
+						person: 'seatId' in target ? target.seatId : STORYTELLER
+					}
 				})
 		}
 	]}

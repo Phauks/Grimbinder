@@ -4,6 +4,7 @@ import {
 } from '../src/lib/features/admin/admin-status-protocol.ts';
 import { getUser, sameOriginJson, type Env } from './account/routes.ts';
 import { isAdmin } from './admins.ts';
+import { reportBox } from './report-box.ts';
 import { noStore, text } from './http.ts';
 import { voiceBudget, type VoiceBudgetEnv } from './voice-budget.ts';
 
@@ -22,15 +23,22 @@ export async function handleAdminStatus(
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
 
-	const [{ limits, usedGb }, copies] = await Promise.all([
+	const [{ limits, usedGb }, copies, safety] = await Promise.all([
 		voiceBudget(env),
 		// A preview may be newer than the shared data Worker it asks, which then has no answer.
 		env.DATA?.copyStatus().catch((error: unknown) => {
 			console.error('admin status: copies not read', String(error));
 			return undefined;
-		})
+		}),
+		reportBox(env)
+			.openPrivate()
+			.catch((error: unknown) => {
+				console.error('admin status: reports not counted', String(error));
+				return 0;
+			})
 	]);
 	const status: AdminStatus = {
+		safetyReports: safety,
 		calls: {
 			...(usedGb !== undefined && { usedGb }),
 			audioOnlyGb: limits.audioOnlyGb,

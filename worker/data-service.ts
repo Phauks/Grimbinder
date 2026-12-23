@@ -164,6 +164,10 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.messageSeenBy(this.env, account, chat, line);
 	}
 
+	messageAuthor(chat: string, line: string) {
+		return messages.messageAuthor(this.env, chat, line);
+	}
+
 	takeDownMessage(chat: string, line: string) {
 		return messages.takeDownMessage(this.env, chat, line);
 	}

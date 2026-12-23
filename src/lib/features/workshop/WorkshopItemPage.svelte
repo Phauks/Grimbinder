@@ -462,7 +462,11 @@
 			label={t('workshop.report')}
 			disabled={!page}
 			onclick={() =>
-				reportDialog.show({ kind: 'workshop', title: item ? `${item.name}: ` : undefined })}
+				reportDialog.show({
+					kind: 'workshop',
+					title: item ? `${item.name}: ` : undefined,
+					about: item && { kind: 'item', id: item.id }
+				})}
 		/>
 	{/snippet}
 	{#snippet side()}

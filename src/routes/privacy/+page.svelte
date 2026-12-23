@@ -548,6 +548,12 @@
 				and one of a channel's name with that name, so an admin can check it and delete it.
 			</li>
 			<li>
+				When you report a profile, a player, a group, a public game or a Workshop item, which one it
+				is, what you say is wrong, and the account behind it, found by our server, so an admin can
+				open it. You don't see that account, and the report stops naming it when the account is
+				deleted.
+			</li>
+			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
 				are shortened.
 			</li>
@@ -557,9 +563,10 @@
 			to read. If you send one while signed in, other signed-in people can see its title and
 			description with your username on the Reports page, so leave out anything private. Reports of
 			harmful or private content, of security problems and of Workshop items are the exception: only
-			the admins and you can read them. Your IP address is used to limit how many reports can be
-			sent each minute and is not stored with the report. A report is deleted a year after we close
-			it, or sooner when storage fills.
+			the admins and you can read them. When one of those arrives, the admins get an email with its
+			number and nothing it says. Your IP address is used to limit how many reports can be sent each
+			minute and is not stored with the report. A report is deleted a year after we close it, or
+			sooner when storage fills.
 		</p>
 	</PageSection>
 	<PageSection title="Counts of games and errors">

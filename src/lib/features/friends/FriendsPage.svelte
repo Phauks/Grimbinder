@@ -163,7 +163,8 @@
 				onSelect: () =>
 					reportDialog.show({
 						kind: 'removal',
-						title: t('reports.about.profile', { name: nameOf(other) })
+						title: t('reports.about.profile', { name: nameOf(other) }),
+						about: { kind: 'account', id: other.id }
 					})
 			}
 		]}

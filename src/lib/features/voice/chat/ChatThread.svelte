@@ -220,7 +220,10 @@
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
-					? { details: t('reports.about.room', { code: call.code }) }
+					? {
+							details: t('reports.about.room', { code: call.code }),
+							about: { kind: 'game', id: call.code, person: line.from }
+						}
 					: {})
 		});
 	}

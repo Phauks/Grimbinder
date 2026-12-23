@@ -209,7 +209,8 @@
 			onSelect: () =>
 				reportDialog.show({
 					kind: 'removal',
-					title: t('reports.about.group', { name: group?.name ?? '' })
+					title: t('reports.about.group', { name: group?.name ?? '' }),
+					about: code ? { kind: 'group', id: code } : undefined
 				})
 		},
 		{

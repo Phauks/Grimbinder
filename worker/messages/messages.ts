@@ -622,6 +622,19 @@ export async function messageSeenBy(
 		: (await place.chat.wrote(place.channel, id, place.since))?.text;
 }
 
+/** Who wrote a line, for a report of it; undefined for a channel's name and a line that is gone. */
+export async function messageAuthor(
+	env: MessagesEnv,
+	id: string,
+	line: string
+): Promise<string | undefined> {
+	const { chat, channel } = chatAndChannel(id);
+	const number = line === CHANNEL_NAME_LINE ? undefined : lineIn(line);
+	return number === undefined
+		? undefined
+		: (await chatRoom(env, chat).wrote(channel, number, 0))?.from;
+}
+
 /**
  * An admin takes down one reported line, or a channel's name; nothing else in its chat is read.
  * Who to tell.

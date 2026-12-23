@@ -115,8 +115,14 @@
 	}
 
 	$effect(() => {
-		if (me.admin) void load();
+		if (me.admin) void load().then(openLinked);
 	});
+
+	/** `/accounts#<id>`, from a report about the account, opens it. */
+	function openLinked() {
+		const linked = accounts?.find((a) => a.id === location.hash.slice(1));
+		if (linked) open(linked);
+	}
 
 	/** The list again, the open account with it. */
 	async function refresh() {

@@ -107,6 +107,7 @@ import {
 	restartStorytellers,
 	keepFeedback,
 	notePresence,
+	reportedAccount,
 	requestAccount,
 	roomPlayers,
 	seatAccount,
@@ -253,6 +254,16 @@ export class Room extends DurableObject<RoomEnv> {
 	/** The account in a seat or the Storyteller's, for `requester` to friend (room-accounts.ts). */
 	async friendSeat(requester: string, target: SeatTarget): Promise<string | 'self' | undefined> {
 		return seatAccount(this.ctx, await this.load(), requester, target);
+	}
+
+	/** The room's name on Public games, and the account a report of it is about (report-about.ts). */
+	async reported(requester?: string, person?: string) {
+		const room = await this.load();
+		if (!room) return undefined;
+		return {
+			name: (await listing.listedName(this.ctx.storage)) ?? '',
+			account: await reportedAccount(this.ctx, room, requester, person)
+		};
 	}
 
 	/** The room as its Storyteller's friends tools see it (plan F4-F6, room-friends.ts). */

@@ -39,6 +39,10 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 	await signIn(page, listedAdmin(testInfo, 1));
 	await page.goto('/reports');
 
+	// An admin starts on Safety while any wait there, as other tests' reports may.
+	const tabs = page.getByRole('tablist', { name: 'Which reports' });
+	const feedback = tabs.getByRole('tab', { name: /^Feedback/ });
+	await feedback.tap();
 	// One table: every column filters (Trevor, 2026-10-18); a tap anywhere on a row opens it.
 	const table = page.getByTestId('reports');
 	const row = table.locator('tr', { hasText: title });
@@ -71,12 +75,12 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 
 	// Still an admin after a reload, with no filter on again.
 	await page.reload();
+	await feedback.tap();
+	await expect(table.getByRole('button', { name: 'Filter Status' })).toBeVisible();
 	await expect(table.getByRole('button', { name: 'Filter Status (set)' })).toHaveCount(0);
 
 	// Trevor, 2026-11-16: a second screen for finished reports, "closed, not finished". Done
-	// moves it from the Open tab to Closed; delete confirms first.
-	const tabs = page.getByRole('tablist', { name: 'Open or closed reports' });
-	await expect(tabs.getByRole('tab', { name: /^Open/ })).toHaveAttribute('aria-selected', 'true');
+	// moves it from its tab to Closed; delete confirms first.
 	await row.getByRole('button', { name: title }).tap();
 	await report.getByRole('combobox', { name: 'Status' }).tap();
 	await page.getByRole('option', { name: 'Done' }).tap();
@@ -117,6 +121,52 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 	await expect(spikes.getByRole('link')).toHaveCount(1);
 	await spikes.getByRole('link', { name: 'Voice' }).tap();
 	await expect(page).toHaveURL(/\/spikes\/voice$/);
+});
+
+// Trevor picked it from the admin review (2026-12-22): safety reports apart, with the time left and
+// what each is about.
+test('a report of harm waits on Safety with its time left, and opens the account it is about', async ({
+	page,
+	browser
+}, testInfo) => {
+	const context = await browser.newContext(testInfo.project.use);
+	const reported = await context.newPage();
+	const username = newUsername();
+	await signIn(reported, `reported-${Date.now()}@example.com`, username);
+	await context.close();
+
+	await signIn(page, listedAdmin(testInfo, 3));
+	const title = `Harm ${Date.now()}`;
+	const sent = await page.request.post('/api/reports', {
+		data: {
+			kind: 'removal',
+			rule: 'intimate',
+			title,
+			body: 'A picture of me',
+			about: { kind: 'account', id: username }
+		}
+	});
+	const { id } = (await sent.json()) as { id: number };
+
+	await page.goto('/reports');
+	const tabs = page.getByRole('tablist', { name: 'Which reports' });
+	await expect(tabs.getByRole('tab', { name: /^Safety/ })).toHaveAttribute('aria-selected', 'true');
+	const row = page.getByTestId('reports').locator('tr', { hasText: title });
+	await expect(row).toContainText(`Account: ${username}`);
+	await expect(row).toContainText('47 hours');
+	await menuButton(page).tap();
+	const menu = page.getByRole('dialog', { name: APP_NAME });
+	await expect(menu.getByTestId('reports-count')).toHaveText(/[1-9]/);
+
+	// The link in the admins' email opens the report, and it opens the account.
+	await page.goto('/');
+	await page.goto(`/reports#${id}`);
+	const report = page.getByRole('dialog', { name: new RegExp(title) });
+	await expect(report).toContainText('Intimate pictures without consent');
+	const about = report.getByTestId('report-about');
+	await expect(about).toContainText('No earlier reports');
+	await about.getByRole('link', { name: 'Account' }).tap();
+	await expect(page.getByTestId('admin-account-username')).toHaveText(username);
 });
 
 test('a signed-in account that is not an admin reads reports but cannot triage them', async ({

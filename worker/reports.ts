@@ -11,21 +11,66 @@ import {
 	REPORTS_API,
 	type CreatedReport,
 	type Report,
-	type ReportList
+	type ReportList,
+	type ReportSubject
 } from '../src/lib/features/reports/reports-protocol.ts';
 import { userStub } from './account/objects.ts';
+import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
-import { reportBox, type ReportBox, type ReportedMessage } from './report-box.ts';
+import { reportAbout, type AboutEnv } from './report-about.ts';
+import {
+	reportBox,
+	type ReportBox,
+	type ReportedMessage,
+	type StoredAbout,
+	type StoredReport
+} from './report-box.ts';
 
 export { ReportBox } from './report-box.ts';
 
-export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv {
+export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv, AboutEnv {
 	/** Per-address limit on sending, against floods (wrangler.jsonc). */
 	REPORT_CREATES: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS. */
 	SHARE_LIMITS?: string;
+}
+
+/** What a report is about as the admins see it: its account as it is now, and earlier reports of it. */
+async function subject(
+	env: ReportsEnv,
+	{ account, ...about }: StoredAbout,
+	report: StoredReport,
+	all: readonly StoredReport[]
+): Promise<ReportSubject> {
+	const profile = account ? await userStub(env, account).profile() : undefined;
+	if (!account || !profile) return about;
+	return {
+		...about,
+		account: {
+			id: account,
+			...(profile.username ? { username: profile.username } : {}),
+			createdAt: profile.createdAt,
+			earlier: all.filter((r) => r.about?.account === account && r.id < report.id).length
+		}
+	};
+}
+
+/** Emails the admins about a new report only they read; the report is kept whether or not it goes. */
+async function tellAdmins(
+	env: ReportsEnv,
+	url: URL,
+	box: DurableObjectStub<ReportBox>,
+	id: number,
+	now: number
+): Promise<void> {
+	try {
+		const sender = emailSender(env, url);
+		for (const to of await box.adminsToTell(id, now)) await sender.send(reportEmail(to, id));
+	} catch (error) {
+		console.error('Report: the admins were not emailed', String(error));
+	}
 }
 
 /**
@@ -41,7 +86,10 @@ async function reportList(
 ): Promise<ReportList> {
 	const names = new Map<string, string | undefined>();
 	const reports: Report[] = [];
-	for (const { userId, ...report } of await box.list(!reader.admin, true, true, reader.admin)) {
+	const all = await box.list(!reader.admin, true, true, reader.admin);
+	for (const stored of all) {
+		const { userId, about, ...rest } = stored;
+		const report: Report = rest;
 		const own = userId !== undefined && userId === reader.userId;
 		if (!reader.admin && !own && PRIVATE_REPORT_KINDS.includes(report.kind)) continue;
 		if (userId !== undefined) {
@@ -59,6 +107,7 @@ async function reportList(
 			delete report.hasScript;
 			delete report.hasGame;
 		}
+		if (about) report.about = await subject(env, about, stored, all);
 		reports.push(report);
 	}
 	return { reports, admin: reader.admin };
@@ -76,7 +125,8 @@ function fromApp(request: Request, url: URL): boolean {
 export async function handleReports(
 	request: Request,
 	env: ReportsEnv,
-	url: URL
+	url: URL,
+	later: (work: Promise<unknown>) => void
 ): Promise<Response | undefined> {
 	if (url.pathname !== REPORTS_API && !url.pathname.startsWith(`${REPORTS_API}/`)) return undefined;
 	const box = reportBox(env);
@@ -106,8 +156,11 @@ export async function handleReports(
 			if (words === null) return text('Not available yet', 503);
 			if (words !== undefined) message = { chat, line, text: words };
 		}
-		const id = await box.add(draft, Date.now(), sender?.userId, message);
+		const about = await reportAbout(env, draft.about, message, sender?.userId);
+		const now = Date.now();
+		const id = await box.add(draft, now, sender?.userId, message, about);
 		if (id === undefined) return text('Full', 503);
+		if (PRIVATE_REPORT_KINDS.includes(draft.kind)) later(tellAdmins(env, url, box, id, now));
 		return Response.json({ id } satisfies CreatedReport, { status: 201, headers: noStore });
 	}
 
