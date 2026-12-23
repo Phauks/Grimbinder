@@ -3,7 +3,7 @@ import { startGame } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/elections/rules.ts';
 import { startClues, voted } from '#lib/core/word-games/clues.ts';
 import { wordRules } from '#lib/core/word-games/rules.ts';
-import { electionResult, clueResult } from './table-games.ts';
+import { electionResult, clueResult } from '#lib/core/stats/table-results.ts';
 import { stampTablePlay, tablePlays } from './table-plays.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
