@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { MediaQuery } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
@@ -34,6 +33,8 @@
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
+	import Columns from '#lib/ui/layout/Columns.svelte';
+	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -232,6 +233,11 @@
 	let tab = $state<'settings' | 'plays' | 'output'>('settings');
 	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
 	let settingsEl = $state<HTMLElement>();
+	/** By the designer's own width: two columns from 40rem, all three past 64rem. */
+	let width = $state(0);
+	const rem = watchRootFont();
+	const two = $derived(width > 40 * rem.current);
+	const three = $derived(width > 64 * rem.current);
 	/** Whether the editor is hidden behind a tab (a narrow window). */
 	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
 	const scrollBehavior = (): ScrollBehavior => (animationsOn() ? 'smooth' : 'instant');
@@ -255,8 +261,6 @@
 			}
 		]
 	});
-	/** Room for the nav beside the editor: the page fills the window and each column scrolls. */
-	const sided = new MediaQuery('min-width: 40rem', true);
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -448,7 +452,7 @@
 
 <svelte:window onhashchange={openFromHash} />
 
-<Page title={t('modes.builder.heading')} full fill={sided.current}>
+<Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -483,7 +487,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" class:sided={sided.current} data-testid="mode-builder" data-tab={tab}>
+		<div class="designer" data-testid="mode-builder" data-tab={tab} bind:clientWidth={width}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -497,31 +501,22 @@
 					{#snippet panel()}{/snippet}
 				</Tabs>
 			</div>
-			<div class="cols">
-				<div class="nav-col">
-					{#if designer.holder}
-						<div class="back">
-							<Button
-								variant="field"
-								icon="back"
-								data-testid="designer-back"
-								onclick={() => openHeld(undefined)}
-							>
-								{t('modes.contents.backTo', { name })}
-								{#if designer.issuesElsewhere > 0}
-									<CountBadge count={designer.issuesElsewhere} warn />
-								{/if}
-							</Button>
-						</div>
-					{/if}
-					<DesignerNav
-						groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
-						{current}
-						onGo={go}
-						problems={shownIssues.length}
-						onProblems={() => (tab = 'output')}
-					/>
-				</div>
+			<!-- Nav, editor and How it plays side by side, each scrolling on its own (How it plays
+			     has room for a row of seven steps); narrower, the editor with its nav, or How it
+			     plays, or the output, as the tabs say. -->
+			<Columns
+				template={three
+					? '12rem minmax(0, 1fr) minmax(21rem, 27%)'
+					: tab === 'settings'
+						? '12rem minmax(0, 1fr)'
+						: 'minmax(0, 1fr)'}
+				on={two}
+				joined
+				start={three || tab === 'settings' ? nav : undefined}
+				startCard
+				end={plays}
+				endLabel={t('modes.designer.plays')}
+			>
 				<div class="settings" bind:this={settingsEl}>
 					{#each groups as group (group.id)}
 						{#if group.heading}
@@ -541,83 +536,113 @@
 						{/each}
 					{/each}
 				</div>
-				<aside class="side" aria-label={t('modes.designer.plays')}>
-					<div class="side-tabs">
-						<Tabs
-							bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
-							label={t('modes.designer.plays')}
-							tabs={[
-								{ value: 'plays', label: t('modes.designer.plays') },
-								{ value: 'output', label: outputLabel }
-							]}
-						>
-							{#snippet panel()}{/snippet}
-						</Tabs>
-					</div>
-					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-						<ElectionFlow
-							game={designer.electionParts}
-							{...tableFlow}
-							bind:open={openStep}
-							onPick={go}
-							{places}
-						/>
-					{:else if sideTab === 'plays' && designer.tableKind}
-						<NightFlow
-							game={designer.nightParts}
-							{...tableFlow}
-							bind:open={openStep}
-							onPick={go}
-							{places}
-						/>
-					{:else if sideTab === 'plays'}
-						<GameFlow
-							parts={flowParts}
-							held={playedWith}
-							bind:open={openStep}
-							changed={changedParts}
-							current={currentPart}
-							onPick={go}
-							{places}
-							tested={testedParts}
-							failed={failedParts}
-							{testsLine}
-							{trying}
-							notes={triedNotes}
-						/>
-					{:else}
-						<div class="code-font">
-							<BuilderOutput
-								{kind}
-								because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
-								version={typeof file.version === 'number' ? file.version : undefined}
-								{file}
-								sections={SETUP_PARTS}
-								issues={shownIssues}
-								clashes={fileClashes}
-								onJump={jump}
-							>
-								{#snippet actions()}
-									<Button
-										variant="field"
-										icon="info"
-										disabled={!built || built.kind === 'game'}
-										onclick={() => (inspectOpen = true)}
-									>
-										{t('modes.builder.inspect')}
-									</Button>
-									<Button variant="field" icon="report" onclick={requestFeature}>
-										{t('modes.builder.request')}
-									</Button>
-								{/snippet}
-							</BuilderOutput>
-						</div>
-					{/if}
-				</aside>
-			</div>
+			</Columns>
 		</div>
 	</ErrorBoundary>
 </Page>
+
+{#snippet nav()}
+	<div class="nav-col">
+		{#if designer.holder}
+			<div class="back">
+				<Button
+					variant="field"
+					icon="back"
+					data-testid="designer-back"
+					onclick={() => openHeld(undefined)}
+				>
+					{t('modes.contents.backTo', { name })}
+					{#if designer.issuesElsewhere > 0}
+						<CountBadge count={designer.issuesElsewhere} warn />
+					{/if}
+				</Button>
+			</div>
+		{/if}
+		<DesignerNav
+			groups={groups.map((g) => ({ id: g.id, heading: g.heading, sections: g.sections }))}
+			{current}
+			onGo={go}
+			problems={shownIssues.length}
+			onProblems={() => (tab = 'output')}
+		/>
+	</div>
+{/snippet}
+
+{#snippet plays()}
+	<div class="side">
+		<div class="side-tabs">
+			<Tabs
+				bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
+				label={t('modes.designer.plays')}
+				tabs={[
+					{ value: 'plays', label: t('modes.designer.plays') },
+					{ value: 'output', label: outputLabel }
+				]}
+			>
+				{#snippet panel()}{/snippet}
+			</Tabs>
+		</div>
+		{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
+			<ElectionFlow
+				game={designer.electionParts}
+				{...tableFlow}
+				bind:open={openStep}
+				onPick={go}
+				{places}
+			/>
+		{:else if sideTab === 'plays' && designer.tableKind}
+			<NightFlow
+				game={designer.nightParts}
+				{...tableFlow}
+				bind:open={openStep}
+				onPick={go}
+				{places}
+			/>
+		{:else if sideTab === 'plays'}
+			<GameFlow
+				parts={flowParts}
+				held={playedWith}
+				bind:open={openStep}
+				changed={changedParts}
+				current={currentPart}
+				onPick={go}
+				{places}
+				tested={testedParts}
+				failed={failedParts}
+				{testsLine}
+				{trying}
+				notes={triedNotes}
+			/>
+		{:else}
+			<div class="code-font">
+				<BuilderOutput
+					{kind}
+					because={[...wholeGamePartsOf(file), ...gamePartsOf(file)]}
+					version={typeof file.version === 'number' ? file.version : undefined}
+					{file}
+					sections={SETUP_PARTS}
+					issues={shownIssues}
+					clashes={fileClashes}
+					onJump={jump}
+				>
+					{#snippet actions()}
+						<Button
+							variant="field"
+							icon="info"
+							disabled={!built || built.kind === 'game'}
+							onclick={() => (inspectOpen = true)}
+						>
+							{t('modes.builder.inspect')}
+						</Button>
+						<Button variant="field" icon="report" onclick={requestFeature}>
+							{t('modes.builder.request')}
+						</Button>
+					{/snippet}
+				</BuilderOutput>
+			</div>
+		{/if}
+	</div>
+{/snippet}
 
 <ModeFormatGuide bind:open={guideOpen} at={guideAt} />
 
@@ -684,32 +709,28 @@
 		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
-	/* Wide: nav, editor and How it plays side by side to the page's edges, a line between them,
-	   each scrolling on its own (Trevor, 2026-12-23: full space). How it plays has room for a row
-	   of seven steps. */
-	.cols {
-		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr) minmax(21rem, 27%);
+	/* Its tabs, then the columns in the room left. */
+	.designer:has(:global([data-side-by-side])) {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 	}
-	.nav-col,
-	.side {
+	.nav-col {
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
 		min-height: 0;
-	}
-	.nav-col {
-		border-inline-end: var(--card-border);
 	}
 	.back {
 		display: grid;
 		padding: var(--space-2) var(--space-2) 0;
 	}
 	.side {
+		display: flex;
+		flex-direction: column;
 		gap: var(--space-2);
-		overflow-y: auto;
+		min-width: 0;
 		padding: var(--space-3);
-		border-inline-start: var(--card-border);
 	}
 	.settings {
 		display: grid;
@@ -722,20 +743,6 @@
 		border-bottom: var(--card-border);
 		border-radius: 0;
 		background: none;
-	}
-	/* From a tablet up the page is as tall as the window, and the columns scroll. */
-	.designer.sided {
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-	}
-	.sided .cols {
-		flex: 1;
-		grid-template-rows: minmax(0, 1fr);
-		min-height: 0;
-	}
-	.sided .settings {
-		overflow-y: auto;
 	}
 	.section {
 		scroll-margin-top: var(--space-3);
@@ -753,27 +760,20 @@
 		.side-tabs {
 			display: none;
 		}
-		.cols {
-			grid-template-columns: 12rem minmax(0, 1fr);
+		/* How it plays or the output has the width to itself: no line at its edge. */
+		:is([data-tab='plays'], [data-tab='output']) :global(.column) {
+			--column-line: 0 none;
 		}
-		.side {
-			grid-column: 1 / -1;
-			border: 0;
-		}
-		[data-tab='settings'] .side,
-		[data-tab='plays'] :is(.nav-col, .settings),
-		[data-tab='output'] :is(.nav-col, .settings) {
+		[data-tab='settings'] :global(.column:has(> .side)),
+		[data-tab='plays'] :global(.column:has(> .settings)),
+		[data-tab='output'] :global(.column:has(> .settings)) {
 			display: none;
 		}
 	}
 	/* A phone: the nav is a Go to drop-down over the editor. */
 	@container designer (max-width: 40rem) {
-		.cols {
-			grid-template-columns: minmax(0, 1fr);
-		}
 		.nav-col {
 			padding: var(--space-3);
-			border: 0;
 		}
 		.back {
 			padding: 0 0 var(--space-2);
