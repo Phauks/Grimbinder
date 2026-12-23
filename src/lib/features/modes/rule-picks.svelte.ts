@@ -7,15 +7,13 @@
 import { setScriptText } from '#lib/core/data/script-rules.ts';
 import type { LoadedScript } from '#lib/core/data/index.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import type { SpecialRule } from '#lib/core/modes/index.ts';
+import { switched, type SpecialRule, type SwitchChoices } from '#lib/core/modes/index.ts';
 import { findRule } from './custom-rules.svelte.ts';
-import { switched, type SwitchChoices } from './rule-switches.ts';
 import {
 	broughtOn,
 	rulesFromScripts,
 	rulesKey,
 	SCRIPT_TEXT,
-	scriptSwitches,
 	type RulesOff
 } from './script-rules.ts';
 
@@ -32,7 +30,10 @@ export class RulePicks {
 	#chosen: () => Chosen;
 	/** The script's rules that were switched off. */
 	off = $state.raw<RulesOff>();
-	/** The Storyteller's choices for rules' own switches (rule-switches.ts). */
+	/**
+	 * The Storyteller's choices for rules' own switches (core/modes/switches.ts); one not made is
+	 * as the rule's file has it, the script's copy for a rule the script brings.
+	 */
 	switches = $state.raw<SwitchChoices>({});
 
 	constructor(chosen: () => Chosen) {
@@ -48,9 +49,6 @@ export class RulePicks {
 			this.brought
 		)
 	);
-	#broughtSwitches = $derived.by(() => scriptSwitches(this.#metas));
-	/** The script's switches for the rules it brings, under the Storyteller's own. */
-	choices = $derived.by((): SwitchChoices => ({ ...this.#broughtSwitches, ...this.switches }));
 
 	/** Every rule on, the script's own first. */
 	ids = $derived.by(() => [
@@ -61,7 +59,7 @@ export class RulePicks {
 	on = $derived.by((): SpecialRule[] =>
 		this.ids
 			.flatMap((id) => this.brought.find((r) => r.id === id) ?? findRule(id) ?? [])
-			.map((r) => switched(r, this.choices))
+			.map((r) => switched(r, this.switches))
 	);
 	/** The rules the game keeps: the script's own lines are the script's. */
 	kept = $derived.by(() => this.on.filter((r) => r.id !== SCRIPT_TEXT));

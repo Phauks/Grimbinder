@@ -14,6 +14,7 @@ export { breaksRules } from './breaks-rules.ts';
 export { carrierIsDemon } from './carrier-is-demon.ts';
 export { carriesScriptRules } from './carries-script-rules.ts';
 export { changesCharacter } from './changes-character.ts';
+export { chooses } from './chooses.ts';
 export { choosesLikeDemon } from './chooses-like-demon.ts';
 export { choosesUnmarked } from './chooses-unmarked.ts';
 export { claimsPerDay } from './claims-per-day.ts';

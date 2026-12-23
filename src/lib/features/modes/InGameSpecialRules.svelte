@@ -3,10 +3,12 @@
 	import type { Game } from '#lib/core/model/index.ts';
 	import type { Command } from '#lib/core/engine/index.ts';
 	import {
+		choicesOf,
 		combineRules,
-		SPECIAL_RULES,
+		switched,
 		type GameMode,
-		type SpecialRule
+		type SpecialRule,
+		type SwitchChoices
 	} from '#lib/core/modes/index.ts';
 	import { gameRuleOf } from '#lib/core/modes/kept-files.ts';
 	import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
@@ -14,14 +16,13 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { customRules, findRule } from './custom-rules.svelte.ts';
+	import { builtInRules, customRules, findRule } from './custom-rules.svelte.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import { heldRules } from './held-picks.ts';
 	import { forGame } from './game-fit.ts';
 	import { modeOfRecord, readGameMode } from './game-mode-store.ts';
 	import { specialRulesOf } from './game-mode.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
-	import { choicesOf, switched, type SwitchChoices } from './rule-switches.ts';
 	import { conflictText, matchingRules } from './rule-search.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 
@@ -45,19 +46,24 @@
 	const inPlay = $derived(specialRulesOf(game));
 	const ids = $derived(inPlay.map((r) => r.id));
 	// The rules for the game from this device, then any the game keeps that it hasn't (a room's).
+	const fromScript = $derived(scriptSpecialRules(game.script.meta));
 	const listed = $derived.by(() => {
-		const mine = forGame([...SPECIAL_RULES, ...heldRules(), ...customRules.list], ruleset);
+		const mine = forGame([...builtInRules(), ...heldRules(), ...customRules.list], ruleset);
 		// The script's own that are off can go on too (Trevor, 2026-12-22).
-		for (const rule of [...inPlay, ...scriptSpecialRules(game.script.meta)])
+		// The script's file before the kept copy, which has no switches left to flip.
+		for (const rule of [...fromScript, ...inPlay])
 			if (!mine.some((m) => m.id === rule.id)) mine.push(rule);
 		return mine;
 	});
 	const shown = $derived(matchingRules(listed, query));
 
+	/** The file a kept rule was switched from: this device's, else the script's. */
+	const baseOf = (id: string) => findRule(id) ?? fromScript.find((r) => r.id === id);
+
 	let choices = $state<SwitchChoices>({});
 	$effect(() => {
 		const kept = inPlay;
-		untrack(() => (choices = choicesOf(kept, findRule)));
+		untrack(() => (choices = choicesOf(kept, baseOf)));
 	});
 
 	const record = $derived(readGameMode(game.gameId));

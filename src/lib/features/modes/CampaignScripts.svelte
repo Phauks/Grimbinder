@@ -28,10 +28,10 @@
 		/** The Library's search. */
 		term?: string;
 		/** Flush in the Library's frame, as its file list is. */
-		frameless?: boolean;
+		framed?: boolean;
 	}
 
-	let { data, term = '', frameless = false }: Props = $props();
+	let { data, term = '', framed = false }: Props = $props();
 
 	type ColumnId = 'name' | 'started';
 	const all = campaigns();
@@ -40,6 +40,7 @@
 	const columns = $derived<DataColumn<ColumnId, Campaign>[]>([
 		{
 			id: 'name',
+			width: 'minmax(0, 70fr)',
 			label: t('library.column.name'),
 			sortable: true,
 			flush: true,
@@ -49,7 +50,7 @@
 			id: 'started',
 			label: t('library.campaignStarted'),
 			sortable: true,
-			width: '30%',
+			width: 'minmax(0, 30fr)',
 			value: (c) => new Date(c.createdAt).toLocaleDateString()
 		}
 	]);
@@ -140,7 +141,7 @@
 		rowSelected={(c) => open && opened?.campaignId === c.campaignId}
 		narrow="hide"
 		empty={t('common.none')}
-		{frameless}
+		{framed}
 	/>
 </div>
 
@@ -197,7 +198,7 @@
 		min-height: var(--tap-target);
 		display: grid;
 		align-content: center;
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;
@@ -214,7 +215,6 @@
 	.text {
 		display: flex;
 		align-items: center;
-		min-height: var(--tap-target);
 		white-space: nowrap;
 	}
 	.sub,

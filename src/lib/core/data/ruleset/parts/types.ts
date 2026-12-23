@@ -10,7 +10,13 @@ export const TYPE_FIELDS = {
 	id: about('Lower-case id that characters’ type names.', STR),
 	one: about('Its name for one (“1 Outsider”).', STR),
 	many: about('Its name for more than one (“3 Outsiders”).', STR),
-	alignment: opt(about('The alignment its characters start with.', STR))
+	alignment: opt(about('The alignment its characters start with.', STR)),
+	about: opt(
+		about(
+			'What its characters are for, in a sentence or two, shown to someone making one. Left out, the rulebook’s entry with the type’s id says it.',
+			STR
+		)
+	)
 };
 
 /**

@@ -1,3 +1,11 @@
+<script lang="ts" module>
+	/** What a new game starts from, such as the night a group's poll picked. */
+	export interface ScheduleStart {
+		at?: number;
+		games?: string[];
+	}
+</script>
+
 <script lang="ts">
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { untrack } from 'svelte';
@@ -51,12 +59,14 @@
 		open = $bindable(false),
 		editing,
 		shownIn,
+		start,
 		onSaved
 	}: {
 		open?: boolean;
 		editing?: ScheduleView;
 		/** Where a new game shows at first: Public, or a group's code from that group's page. */
 		shownIn?: string;
+		start?: ScheduleStart;
 		onSaved?: (id: string) => void;
 	} = $props();
 
@@ -65,11 +75,11 @@
 	function fresh(): ScheduleDraft {
 		return {
 			name: '',
-			games: [MAIN_GAME.id],
+			games: start?.games ?? [MAIN_GAME.id],
 			host: 'me',
 			about: '',
 			tags: [],
-			at: defaultStart(Date.now()),
+			at: start?.at ?? defaultStart(Date.now()),
 			repeats: 'never',
 			seats: 12,
 			location: 'online',
