@@ -1,0 +1,316 @@
+import type { ShowcaseGroup } from './showcase-items.ts';
+
+/** The Features page's rows for a game itself: running it, playing it, and playing it online. */
+export const GAME_FEATURES: readonly ShowcaseGroup[] = [
+	{
+		id: 'run',
+		icon: 'grimoire',
+		label: 'showcase.shortRun',
+		title: 'showcase.groupRun',
+		items: [
+			{
+				id: 'grimoire',
+				icon: 'grimoire',
+				title: 'showcase.grimoire',
+				line: 'showcase.grimoireLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
+				id: 'night',
+				icon: 'night',
+				title: 'showcase.night',
+				line: 'showcase.nightLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
+				id: 'script-night',
+				icon: 'asList',
+				title: 'showcase.scriptNight',
+				line: 'showcase.scriptNightLine',
+				target: { demo: 'day', view: 'night' },
+				spot: '[data-testid="night-list"]'
+			},
+			{
+				id: 'day',
+				icon: 'day',
+				title: 'showcase.day',
+				line: 'showcase.dayLine',
+				target: { demo: 'day', view: 'day' }
+			},
+			{
+				id: 'day-timer',
+				icon: 'timer',
+				title: 'showcase.dayTimer',
+				line: 'showcase.dayTimerLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-testid="day-timer"]'
+			},
+			{
+				id: 'votes',
+				icon: 'vote',
+				title: 'showcase.votes',
+				line: 'showcase.votesLine',
+				target: { demo: 'day', view: 'votes' }
+			},
+			{
+				id: 'bluffs',
+				icon: 'demon',
+				title: 'showcase.bluffs',
+				line: 'showcase.bluffsLine',
+				target: { demo: 'day', view: 'bluffs' }
+			},
+			{
+				id: 'script',
+				icon: 'script',
+				title: 'showcase.script',
+				line: 'showcase.scriptLine',
+				target: { demo: 'day', view: 'script' }
+			},
+			{
+				id: 'players',
+				icon: 'players',
+				title: 'showcase.players',
+				line: 'showcase.playersLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
+				id: 'notes',
+				icon: 'notes',
+				title: 'showcase.notes',
+				line: 'showcase.notesLine',
+				target: { demo: 'day', view: 'notes' }
+			},
+			{
+				id: 'history',
+				icon: 'history',
+				title: 'showcase.history',
+				line: 'showcase.historyLine',
+				target: { demo: 'day', view: 'history' }
+			},
+			{
+				id: 'seats',
+				icon: 'arrange',
+				title: 'showcase.seats',
+				line: 'showcase.seatsLine',
+				target: { demo: 'day', view: 'seats' }
+			},
+			{
+				id: 'sounds',
+				icon: 'sound',
+				title: 'showcase.sounds',
+				line: 'showcase.soundsLine',
+				target: { demo: 'day', view: 'sounds' }
+			},
+			{
+				id: 'step-talk',
+				icon: 'mic',
+				title: 'showcase.stepTalk',
+				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' },
+				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(2)'
+			},
+			{
+				id: 'over',
+				icon: 'feedback',
+				title: 'showcase.over',
+				line: 'showcase.overLine',
+				target: { demo: 'over', view: 'board' },
+				spot: '[data-testid="game-over"]'
+			},
+			{
+				id: 'narrator',
+				icon: 'soundPlay',
+				title: 'showcase.narrator',
+				line: 'showcase.narratorLine',
+				target: { page: '/new' },
+				spot: 'section:has([data-testid="host-hint"])'
+			},
+			{
+				// Its own page needs a campaign under way.
+				id: 'campaigns',
+				icon: 'history',
+				title: 'showcase.campaigns',
+				line: 'showcase.campaignsLine',
+				target: { page: '/new' },
+				spot: '[data-testid="modes-and-rules"]'
+			},
+			{
+				// Its own page needs two games side by side.
+				id: 'towns',
+				icon: 'publicTown',
+				title: 'showcase.towns',
+				line: 'showcase.townsLine',
+				target: { page: '/new' },
+				spot: '[data-testid="modes-and-rules"]'
+			}
+		]
+	},
+	{
+		id: 'play',
+		icon: 'players',
+		label: 'showcase.shortPlay',
+		title: 'showcase.groupPlay',
+		items: [
+			{
+				// A player's screen needs a room to be in, which the demo never opens.
+				id: 'own-screen',
+				icon: 'script',
+				title: 'showcase.ownScreen',
+				line: 'showcase.ownScreenLine',
+				target: { page: '/join' },
+				spot: '[data-testid="join-as-player"]'
+			},
+			{
+				id: 'join',
+				icon: 'join',
+				title: 'showcase.join',
+				line: 'showcase.joinLine',
+				target: { page: '/join' }
+			},
+			{
+				id: 'phone-votes',
+				icon: 'vote',
+				title: 'showcase.phoneVotes',
+				line: 'showcase.phoneVotesLine',
+				target: { demo: 'day', view: 'day' },
+				spot: '[data-testid="votes-needed"]'
+			},
+			{
+				id: 'night-info',
+				icon: 'showToPlayer',
+				title: 'showcase.nightInfo',
+				line: 'showcase.nightInfoLine',
+				target: { demo: 'day', view: 'night' },
+				spot: '[data-testid="pane-night"] [data-step]:nth-of-type(3)'
+			},
+			{
+				id: 'raise-hand',
+				icon: 'callHand',
+				title: 'showcase.raiseHand',
+				line: 'showcase.raiseHandLine',
+				target: { demo: 'day', view: 'players' }
+			},
+			{
+				// Public Town needs a room too.
+				id: 'town',
+				icon: 'publicTown',
+				title: 'showcase.town',
+				line: 'showcase.townLine',
+				target: { page: '/join' },
+				spot: 'main button[aria-haspopup="menu"]'
+			},
+			{
+				// The recap page opens from a shared link; it is made from a finished game.
+				id: 'recap',
+				icon: 'share',
+				title: 'showcase.recap',
+				line: 'showcase.recapLine',
+				target: { demo: 'over', view: 'board' },
+				spot: '[data-testid="game-over"]'
+			}
+		]
+	},
+	{
+		id: 'online',
+		icon: 'callOpen',
+		label: 'showcase.shortOnline',
+		title: 'showcase.groupOnline',
+		items: [
+			{
+				id: 'room',
+				icon: 'room',
+				title: 'showcase.room',
+				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
+			{
+				// The vote opens a room, which the demo never does.
+				id: 'room-vote',
+				icon: 'vote',
+				title: 'showcase.roomVote',
+				line: 'showcase.roomVoteLine',
+				target: { page: '/new' },
+				spot: '[data-testid="new-game-vote"]'
+			},
+			{
+				// The Storyteller lets newcomers in, and may talk with them first (2026-12-23).
+				id: 'waiting-room',
+				icon: 'join',
+				title: 'showcase.waitingRoom',
+				line: 'showcase.waitingRoomLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-waiting-setting"]'
+			},
+			{
+				id: 'call',
+				icon: 'callOpen',
+				title: 'showcase.call',
+				line: 'showcase.callLine',
+				target: { demo: 'day', view: 'call' }
+			},
+			{
+				id: 'chat',
+				icon: 'messages',
+				title: 'showcase.chat',
+				line: 'showcase.chatLine',
+				target: { demo: 'day', view: 'chat' }
+			},
+			{
+				id: 'private-talks',
+				icon: 'lock',
+				title: 'showcase.privateTalks',
+				line: 'showcase.privateTalksLine',
+				target: { demo: 'day', view: 'board' },
+				spot: '[data-testid="seat"]'
+			},
+			{
+				id: 'captions',
+				icon: 'mic',
+				title: 'showcase.captions',
+				line: 'showcase.captionsLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'signing',
+				icon: 'camera',
+				title: 'showcase.signing',
+				line: 'showcase.signingLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'noise-removal',
+				icon: 'mic',
+				title: 'showcase.noise',
+				line: 'showcase.noiseLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'microphone-sensitivity',
+				icon: 'mic',
+				title: 'showcase.sensitivity',
+				line: 'showcase.sensitivityLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'push-to-talk',
+				icon: 'mic',
+				title: 'showcase.pushToTalk',
+				line: 'showcase.pushToTalkLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
+				id: 'discord-call',
+				icon: 'callOpen',
+				title: 'showcase.discordCall',
+				line: 'showcase.discordCallLine',
+				target: { page: '/room' },
+				spot: '[data-testid="room-call-change"]'
+			}
+		]
+	}
+];
