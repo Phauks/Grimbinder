@@ -126,7 +126,7 @@
 	}
 	.rail-tabs[data-along='top']
 		> :global([data-part='root'] > [data-part='list'] > [data-part='trigger']) {
-		flex: 1 1 calc(3.25 * var(--u));
+		flex: 1 1 var(--tap-target);
 		min-height: calc(3.25 * var(--u));
 	}
 	.rail-tabs

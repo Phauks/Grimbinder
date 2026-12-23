@@ -17,7 +17,7 @@ import { PaneChoice } from '#lib/ui/layout/pane-choice.svelte.ts';
 export const PANE_VIEWS = {
 	game: ['day', 'night', 'votes', 'bluffs', 'script', 'history'],
 	players: ['players', 'chat', 'call', 'notes'],
-	more: ['seats', 'sounds', 'theme', 'session']
+	more: ['rulings', 'seats', 'sounds', 'theme', 'session']
 } as const;
 
 export type PaneSubject = keyof typeof PANE_VIEWS;
@@ -29,7 +29,9 @@ export type PaneView = (typeof PANE_VIEWS)[PaneSubject][number];
  */
 export function paneSubjects(
 	watching: boolean,
-	waiting: { unread: number; urgent: boolean; call: number }
+	waiting: { unread: number; urgent: boolean; call: number },
+	/** Answers to the Storyteller's question about a ruling, not looked at yet. */
+	answers = 0
 ): { value: PaneSubject; label: string; icon: IconSlot; count?: number; warn?: boolean }[] {
 	return [
 		{ value: 'game', label: t('room.pane.game'), icon: 'script' },
@@ -44,7 +46,7 @@ export function paneSubjects(
 						warn: waiting.urgent || waiting.call > 0
 					}
 				]),
-		{ value: 'more', label: t('room.pane.more'), icon: 'more' }
+		{ value: 'more', label: t('room.pane.more'), icon: 'more', count: answers, warn: true }
 	];
 }
 

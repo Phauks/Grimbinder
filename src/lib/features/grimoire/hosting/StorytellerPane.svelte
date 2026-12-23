@@ -25,6 +25,7 @@
 	import VotesView from '#lib/features/nomination-vote/VotesView.svelte';
 	import DayCounts from '#lib/features/day/DayCounts.svelte';
 	import { phaseTab } from '#lib/features/reference/game-words.svelte.ts';
+	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import { LiveDay } from '#lib/features/day/live-day.svelte.ts';
 
 	/**
@@ -37,7 +38,7 @@
 	 * phone without its own ⋯ (Trevor, 2026-11-19). Players counts what waits from them.
 	 *
 	 * A spectator gets the same pane, to read (Trevor, 2026-11-18): Game's Day, Bluffs,
-	 * Votes, Script and History, and More's Session, without the night's steps, the players, the seats or sounds.
+	 * Votes, Script and History, and More's Session, without the night's steps, the players, rulings, the seats or sounds.
 	 */
 	interface Props {
 		game: OpenGame;
@@ -89,6 +90,7 @@
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('room.pane.notes'), icon: 'notes' },
+		rulings: { label: t('rulings.title'), icon: 'faq' },
 		seats: { label: t('room.pane.seats'), icon: 'arrange' },
 		sounds: { label: t('room.pane.sounds'), icon: 'sound' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
@@ -97,9 +99,15 @@
 	});
 	/** Where what waits from the players is seen to: the chat in a call, else the inbox. */
 	const waitingView = $derived<PaneView>(gameCall?.call ? 'chat' : 'players');
-	const subjects = $derived(paneSubjects(watching, waiting));
+	const subjects = $derived(paneSubjects(watching, waiting, watching ? 0 : rulingsWaiting.answers));
 	/** What a view needs from the board; a spectator's board gives no Night, Seats or Sounds. */
-	const given = $derived<Partial<Record<PaneView, unknown>>>({ bluffs, night, seats, sounds });
+	const given = $derived<Partial<Record<PaneView, unknown>>>({
+		bluffs,
+		night,
+		seats,
+		sounds,
+		rulings: !watching && !game.viewOnly
+	});
 	function views(subject: PaneSubject) {
 		return (PANE_VIEWS[subject] as readonly PaneView[])
 			.filter((view) => !(view in given) || given[view])
@@ -107,6 +115,7 @@
 				value: view,
 				...faces[view],
 				...(view === waitingView && { count: waiting.unread, warn: waiting.urgent }),
+				...(view === 'rulings' && { count: rulingsWaiting.answers, warn: true }),
 				...(view === 'call' && { count: waiting.call, warn: true })
 			}));
 	}
@@ -161,6 +170,13 @@
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
 			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
+		{:else if view === 'rulings'}
+			<!-- Its own download: most games never ask. -->
+			<div class="notes" data-testid="pane-rulings">
+				{#await import('#lib/features/rulings/RulingsPane.svelte') then { default: RulingsPane }}
+					<RulingsPane {game} {run} wide={!!sidePane.beside} />
+				{/await}
+			</div>
 		{:else if view === 'seats'}
 			<div class="phase">{@render seats?.()}</div>
 		{:else if view === 'sounds'}

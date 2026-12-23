@@ -122,3 +122,5 @@ class AccountPush {
 export const invitePush = new AccountPush('invites');
 /** This device for the account's groups' new games (plan M119), apart from invites. */
 export const groupPush = new AccountPush('groups');
+/** This device for questions about rulings (plan M159), apart from both. */
+export const rulingPush = new AccountPush('rulings');

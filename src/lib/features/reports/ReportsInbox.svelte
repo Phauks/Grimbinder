@@ -416,9 +416,13 @@
 					{#if !allowed}
 						{t('reports.hidden')}
 					{:else if current.message}
-						{@const { text, deleted, channelName } = current.message}
+						{@const { text, deleted, channelName, by } = current.message}
 						<div class="message" data-testid="report-message">
-							<span class="words">{deleted ? t('reports.messageDeleted', { text }) : text}</span>
+							<span class="words"
+								>{deleted ? t('reports.messageDeleted', { text }) : text}{#if by}<small
+										>{t('reports.messageBy', { name: by })}</small
+									>{/if}</span
+							>
 							<DeleteButton
 								label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
 								disabled={deleted}
@@ -562,6 +566,10 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-1);
+	}
+	.words small {
+		display: block;
+		color: var(--on-surface-muted);
 	}
 	.words {
 		white-space: pre-wrap;

@@ -29,7 +29,13 @@ import {
 } from '../../src/lib/features/rulings/rulings-protocol.ts';
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
-import { peopleOf, placeOf, type MessagesEnv, type Place, type Tell } from '../messages/messages.ts';
+import {
+	peopleOf,
+	placeOf,
+	type MessagesEnv,
+	type Place,
+	type Tell
+} from '../messages/messages.ts';
 import type { RulingDesk } from './desk.ts';
 import type { KeptQuestion, RulingQuestionBox } from './question.ts';
 

@@ -13,6 +13,7 @@
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
+	import { rulingsWaiting } from '#lib/features/rulings/waiting.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import {
 		PROFILE_ITEM,
@@ -29,6 +30,7 @@
 		navHref,
 		NAV_SECTIONS,
 		REPORTS_ITEM,
+		RULINGS_ITEM,
 		LIVE_GAMES_ITEM,
 		SERVER_ITEM,
 		SPIKE_ITEMS,
@@ -121,6 +123,11 @@
 					warn
 					testid="messages-count"
 				/>{/if}
+			{#if item === RULINGS_ITEM && rulingsWaiting.questions > 0}<CountBadge
+					count={rulingsWaiting.questions}
+					warn
+					testid="rulings-count"
+				/>{/if}
 			{#if item === GROUPS_ITEM && friends.groupRequests > 0}<CountBadge
 					count={friends.groupRequests}
 					testid="group-requests-count"
@@ -167,10 +174,11 @@
 		{#snippet youItems()}
 			{@render link(PROFILE_ITEM)}
 			{@render link(MESSAGES_ITEM)}
+			{@render link(RULINGS_ITEM)}
 			{@render link(FRIENDS_ITEM)}
 			{@render link(HISTORY_ITEM)}
 		{/snippet}
-		{@render section('you', t('shell.navSectionYou'), 4, youItems)}
+		{@render section('you', t('shell.navSectionYou'), 5, youItems)}
 		<!-- The app's own pages, where the footer had them (2026-10-23). -->
 		{#snippet appItems()}
 			{#if PLANS_OPEN}{@render link(PLANS_ITEM, resolve(PLANS_ITEM.path))}{/if}

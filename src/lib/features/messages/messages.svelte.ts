@@ -8,6 +8,7 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
+import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
 import { withoutBlocked } from './blocked.ts';
 import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
@@ -36,6 +37,7 @@ let generation = 0;
 
 const live = new LiveMessages(onEvent, () => {
 	void messages.load();
+	rulingsChanged();
 	if (shown) void messages.open(shown);
 });
 
@@ -69,6 +71,7 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
+	if (event.type === 'rulings') return rulingsChanged();
 	const open = opened[event.chat];
 	if (event.type === 'deleted') {
 		if (open) {

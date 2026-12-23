@@ -66,6 +66,7 @@ export const reports = {
 	'reports.channelSent': 'The channel’s name, so an admin can delete it',
 	'reports.channelDelete': 'Delete channel name',
 	'reports.channelDeleteTitle': 'Delete this channel’s name for everyone?',
+	'reports.messageBy': 'Written by {name}',
 	'reports.messageDeleted': 'Deleted: {text}',
 	'reports.delete': 'Delete report',
 	'reports.deleteTitle': 'Delete report #{id}?',

@@ -156,6 +156,7 @@
 		 */
 		watching?: boolean;
 		toolbar?: boolean; // False: none, filling its box (the final grimoire's dialog, 2026-11-15).
+		plain?: boolean; // The table alone: no bank, corner or notice (a ruling's question, M159).
 		/** The Storyteller's day timer, on a spectator's board. */
 		watchedTimer?: WatchedTimer;
 		/**
@@ -177,6 +178,7 @@
 		grimoire,
 		watching = false,
 		toolbar = true,
+		plain = false,
 		watchedTimer,
 		over,
 		watchedHistory = false,
@@ -805,7 +807,7 @@
 			class:ended={!!ended}
 			class:showing={showingGrim}
 			inert={showingGrim}
-			style:--tray-h="{chip + 30}px"
+			style:--tray-h="{plain ? 0 : chip + 30}px"
 			style:--strip-h={stripShown ? STRIP_H : undefined}
 			style:--name-scale={boardLooks.current.nameSize}
 			style:--name-offset={boardLooks.current.nameOffset}
@@ -866,7 +868,7 @@
 			{/if}
 			{#if ended}
 				<HistoryStrip {grimoire} />
-			{:else}
+			{:else if !plain}
 				<ReminderBank
 					bind:this={bank}
 					{gestures}
@@ -892,24 +894,24 @@
 					{@render ruleTokens(tokenSize)}
 				</div>
 			{/if}
-			<BoardCorner
-				{game}
-				{watching}
-				corner={cornerInfo}
-				gamePhase={phase}
-				fitRoom={sizing.fitCorner}
-				{width}
-				{rootFont}
-				{startedAt}
-				endedAt={ended?.endedAt}
-				editable
-				onShare={() => (phonesOpen = true)}
-				bind:titleW={sizing.titleW}
-				bind:titleH={sizing.titleH}
-				bind:room={corner}
-			></BoardCorner>
+			{#if !plain}<BoardCorner
+					{game}
+					{watching}
+					corner={cornerInfo}
+					gamePhase={phase}
+					fitRoom={sizing.fitCorner}
+					{width}
+					{rootFont}
+					{startedAt}
+					endedAt={ended?.endedAt}
+					editable
+					onShare={() => (phonesOpen = true)}
+					bind:titleW={sizing.titleW}
+					bind:titleH={sizing.titleH}
+					bind:room={corner}
+				></BoardCorner>{/if}
 			<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
-			{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
+			{#if secret && !plain}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
 			<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
 					class="board-timer"
 					bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}

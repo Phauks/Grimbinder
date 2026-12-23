@@ -61,7 +61,8 @@ import {
 	GROUP_PUSH_PATH,
 	groupGameNotification,
 	INVITE_PUSH_PATH,
-	inviteNotification
+	inviteNotification,
+	RULING_PUSH_PATH
 } from '#lib/core/sync/invite-push.ts';
 import {
 	isSchedulePagePath,
@@ -71,6 +72,7 @@ import {
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { rulings } from '#lib/i18n/messages/en/rulings.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { errors } from '#lib/i18n/messages/en/errors.ts';
 
@@ -452,7 +454,8 @@ async function tellNotified(): Promise<void> {
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
- * scheduled game its host opened (plan M117): to everyone going, on their invite devices. The service
+ * scheduled game its host opened (plan M117): to everyone going, on their invite devices. A question
+ * about a ruling (plan M159): to the people it was sent to who turned that on. The service
  * worker can't read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
@@ -499,6 +502,25 @@ sw.addEventListener('push', (event) => {
 		event.waitUntil(tellNotified());
 		return;
 	}
+	if (message?.type === 'ruling') {
+		const { title, body } = inviteNotification(message, {
+			title: rulings['rulings.push.title'],
+			body: rulings['rulings.push.body'],
+			bodyWithScript: rulings['rulings.push.bodyWithScript'],
+			someone: rulings['rulings.push.someone']
+		});
+		event.waitUntil(
+			sw.registration.showNotification(title, {
+				body,
+				// One per Storyteller: their next question replaces the last, which it closed.
+				tag: `ruling:${message.from ?? ''}`,
+				icon: BRAND.icons.small,
+				data: { open: RULING_PUSH_PATH }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
 	if (message?.type === 'scheduled-open') {
 		const { title, body } = scheduleOpenNotification(message, {
 			title: schedule['schedule.push.title'],
@@ -534,7 +556,10 @@ sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const opens = (event.notification.data as { open?: unknown } | null)?.open;
 	const invite =
-		opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
+		opens === INVITE_PUSH_PATH ||
+		opens === GROUP_PUSH_PATH ||
+		opens === RULING_PUSH_PATH ||
+		isSchedulePagePath(opens);
 	const path = invite ? opens : '/play';
 	event.waitUntil(
 		(async () => {

@@ -14,7 +14,8 @@ import { fetchJson } from '#lib/ui/fetch.ts';
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
 /** What this device's subscription is for. */
-export type PushUse = 'call-town' | 'invites' | 'groups';
+const PUSH_USES = ['call-town', 'invites', 'groups', 'rulings'] as const;
+export type PushUse = (typeof PUSH_USES)[number];
 
 const USES_KEY = 'grim-games:push-uses';
 
@@ -24,9 +25,7 @@ const USES_KEY = 'grim-games:push-uses';
  */
 export function parsePushUses(raw: unknown, subscribed: boolean): PushUse[] {
 	if (!Array.isArray(raw)) return subscribed ? ['call-town'] : [];
-	return raw.filter(
-		(use): use is PushUse => use === 'call-town' || use === 'invites' || use === 'groups'
-	);
+	return raw.filter((use): use is PushUse => PUSH_USES.includes(use as PushUse));
 }
 
 function canPush(): boolean {

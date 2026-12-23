@@ -1,0 +1,78 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { rulingPush } from '#lib/features/friends/invite-push.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { rulings } from './rulings.svelte.ts';
+
+	/**
+	 * Saying yes to questions (Trevor, 2026-12-23: "just make sure people sign off"): from friends
+	 * and from each group on its own, all off until turned on, and whether this device is notified.
+	 */
+	/** A switch moves at once and stays enabled while it saves; a failed save puts it back. */
+	let moved = $state.raw<Record<string, boolean>>({});
+	const agreed = $derived(
+		!!rulings.data?.friends || !!rulings.data?.groups.some((group) => group.on)
+	);
+
+	onMount(() => void rulingPush.refresh());
+
+	async function change(from: string, on: boolean, save: () => Promise<void>): Promise<void> {
+		moved = { ...moved, [from]: on };
+		try {
+			await save();
+		} catch (e) {
+			toast(t('rulings.failed'), e instanceof Error ? e.message : String(e));
+		} finally {
+			moved = Object.fromEntries(Object.entries(moved).filter(([key]) => key !== from));
+		}
+	}
+	const agree = (from: string, on: boolean) => change(from, on, () => rulings.agree(from, on));
+	const notify = (on: boolean) =>
+		change('notify', on, async () => {
+			if (!on) await rulingPush.turnOff();
+			else if (!(await rulingPush.turnOn()) && !rulingPush.blocked)
+				toast(t('rulings.who.notifyFailed'));
+		});
+</script>
+
+<div class="who" data-testid="who-can-ask">
+	<p>{t('rulings.who.text')}</p>
+	<Toggle
+		label={t('rulings.who.friends')}
+		checked={moved.friends ?? !!rulings.data?.friends}
+		onChange={(on) => void agree('friends', on)}
+	/>
+	{#each rulings.data?.groups ?? [] as group (group.chat)}
+		<Toggle
+			label={group.name}
+			checked={moved[group.chat] ?? group.on}
+			onChange={(on) => void agree(group.chat, on)}
+		/>
+	{/each}
+	<div class="notify">
+		<Toggle
+			label={t('rulings.who.notify')}
+			checked={moved.notify ?? rulingPush.on}
+			disabled={!!rulingPush.blocked || (!agreed && !rulingPush.on)}
+			onChange={(on) => void notify(on)}
+		/>
+	</div>
+</div>
+
+<style>
+	.who {
+		display: grid;
+		gap: var(--space-2);
+	}
+	p {
+		margin: 0;
+		color: var(--on-surface-muted);
+		line-height: calc(1.4 * var(--line-spacing));
+	}
+	.notify {
+		padding-block-start: var(--space-2);
+		border-top: var(--border-width) solid var(--border);
+	}
+</style>

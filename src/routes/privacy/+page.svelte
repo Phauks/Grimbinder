@@ -33,12 +33,12 @@
 			you share it, a live room's public table only while it is open (and the whole grimoire only while
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
-			in, with the messages you write to friends and groups. Voice, video and room chat in online play
-			are passed on, never recorded or stored. If you turn on Caption my voice, what you say is turned
-			into text that only the people who heard you receive, and our server keeps none of it (below). On
-			test copies of the app, if you agree to be recorded, what you say is kept for 30 days for the people
-			who heard you (below). The app also counts games and errors without saying who or which device they
-			came from (below).
+			in, with the messages you write to friends and groups and the questions you ask them about rulings.
+			Voice, video and room chat in online play are passed on, never recorded or stored. If you turn on
+			Caption my voice, what you say is turned into text that only the people who heard you receive, and
+			our server keeps none of it (below). On test copies of the app, if you agree to be recorded, what
+			you say is kept for 30 days for the people who heard you (below). The app also counts games and
+			errors without saying who or which device they came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -501,6 +501,36 @@
 			your account deletes everything you wrote, in every chat, and your chats with one friend.
 		</p>
 	</PageSection>
+	<PageSection title="Rulings">
+		<p>
+			Someone running a game can ask other people how they would rule. You get no questions until
+			you turn them on, for your friends and for each group on its own, and you can turn them off at
+			any time. While they are on, your friends or that group's members who run a game see your name
+			in the list of people they can ask. The Storyteller picks who gets each question, and nobody
+			in the game's room gets it. Our server keeps:
+		</p>
+		<ul>
+			<li>
+				Each question: who asked it, its words, the script's name, how many players there are, the
+				night or day, who it went to, and how the Storyteller ruled.
+			</li>
+			<li>
+				The board, only if the Storyteller turns on Show the grim: the script, the characters and
+				the reminders. It never holds the players' names or the Storyteller's notes.
+			</li>
+			<li>
+				Each answer: who gave it, what they picked and why. Only the person who asked sees who
+				answered and what they said.
+			</li>
+		</ul>
+		<p>
+			A question is deleted seven days after it was asked, with its board and answers. You can
+			report or block whoever wrote a question or an answer. A report goes with its words and who
+			wrote them, and an admin can delete them. If you turn on Notify me on this device, our server
+			keeps your browser's push address, as for game invites, and sends it who asked and the
+			script's name, never the question.
+		</p>
+	</PageSection>
 	<PageSection title="Reports">
 		<p>
 			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
@@ -583,7 +613,7 @@
 			<li>
 				An account's copy holds its email address, username, icon, accepted policy version and
 				synced data, but not its pictures and sounds. It never holds passwords, sign-in sessions,
-				API keys, friends, groups or messages.
+				API keys, friends, groups, messages or rulings.
 			</li>
 			<li>
 				When you delete something, or your whole account, or we delete it because its time is up, it
@@ -658,8 +688,8 @@
 		<ul>
 			<li>
 				<strong>To give you what you asked for</strong> (a contract with you): your account and what it
-				syncs, live rooms, calls and chat, friends, messages, groups, scheduled and public games, and
-				what you publish or share.
+				syncs, live rooms, calls and chat, friends, messages, rulings, groups, scheduled and public games,
+				and what you publish or share.
 			</li>
 			<li>
 				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions

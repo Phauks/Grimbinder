@@ -115,6 +115,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'call' }
 			},
 			{
+				// Asking friends and groups how to rule (plan M159, Trevor 2026-12-23).
+				id: 'rulings',
+				icon: 'faq',
+				title: 'showcase.rulings',
+				line: 'showcase.rulingsLine',
+				target: { demo: 'day', view: 'rulings' }
+			},
+			{
 				id: 'private-talks',
 				icon: 'lock',
 				title: 'showcase.privateTalks',
@@ -594,6 +602,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.messages',
 				line: 'showcase.messagesLine',
 				target: { page: '/messages' }
+			},
+			{
+				id: 'answer-rulings',
+				icon: 'faq',
+				title: 'showcase.answerRulings',
+				line: 'showcase.answerRulingsLine',
+				target: { page: '/rulings' }
 			},
 			{
 				id: 'friends',
