@@ -6,7 +6,8 @@
 	 * 2026-12-17: "storyteller view seems much better, so we should look into consolidation"):
 	 * ☰ and what sits beside it at the left (GameLead), the game's own buttons at the right. A
 	 * fixed height, so what swaps in (Seating's tools, a player's status) never moves the board.
-	 * Its buttons show icons on a phone and their words (`.tool-label`) where there is room.
+	 * Its buttons show icons on a phone and their words (`.tool-label`), each on one line, where
+	 * there is room for them all: wider with your microphone and camera in the row.
 	 */
 	interface Props {
 		/** What a screen reader calls the row. */
@@ -73,6 +74,7 @@
 	/* Phones show the toolbar's icons only; wider screens add the words. */
 	.toolbar :global(.tool-label) {
 		display: none;
+		white-space: nowrap;
 	}
 	@container beside (max-width: 719.98px) {
 		.toolbar:not(.seating) :global(.button:has(.tool-label)) {
@@ -84,6 +86,16 @@
 	@container beside (min-width: 720px) {
 		.toolbar :global(.tool-label) {
 			display: inline;
+		}
+	}
+	@container beside (min-width: 720px) and (max-width: 799.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) :global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+		.toolbar:has(> :global([data-in-toolbar])) :global(.tool-label) {
+			display: none;
 		}
 	}
 </style>
