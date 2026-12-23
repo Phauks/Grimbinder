@@ -40,6 +40,19 @@ export const schedule = {
 	// A game's page.
 	'schedule.going': 'Going',
 	'schedule.imGoing': "I'm going",
+	// A full game's waiting list, the reminder and the calendar (plan M171).
+	'schedule.waitingList': 'Waiting list',
+	'schedule.waiting': 'Waiting',
+	'schedule.yourPlace': 'Your place: {place}',
+	'schedule.remind': 'Remind me',
+	'schedule.remind.0': 'Never',
+	'schedule.remind.15': '15 minutes before',
+	'schedule.remind.60': '1 hour before',
+	'schedule.remind.1440': '1 day before',
+	'schedule.cancelled': 'Cancelled',
+	'schedule.calendar': 'Add to calendar',
+	'schedule.calendarGoogle': 'Google Calendar',
+	'schedule.calendarFile': 'Calendar file',
 	'schedule.beHost': 'Be the host',
 	'schedule.stopHosting': 'Stop hosting',
 	'schedule.openGame': 'Open the game',
@@ -56,7 +69,7 @@ export const schedule = {
 	'schedule.edit': 'Edit',
 	'schedule.cancelGame': 'Cancel this game',
 	'schedule.cancelAsk': 'Cancel this game?',
-	'schedule.cancelBody': 'It leaves every list, and everyone going loses it.',
+	'schedule.cancelBody': 'Everyone going, or waiting for a seat, is told it is cancelled.',
 	'schedule.gone': 'This game is no longer scheduled.',
 	'schedule.loadFailed': 'Could not load this game. Check the connection and try again.',
 	// A list row.
@@ -76,5 +89,12 @@ export const schedule = {
 	'schedule.refused.not-member': 'You are not in one of those groups.',
 	// The notification when the host opens it.
 	'schedule.push.title': '{name} is open',
-	'schedule.push.body': 'The host opened the game. Open this to join.'
+	'schedule.push.body': 'The host opened the game. Open this to join.',
+	// The reminder, a cancelled game, and a seat for someone waiting; {when} is its start.
+	'schedule.push.soon.title': '{name} is coming up',
+	'schedule.push.soon.body': 'Starts {when}',
+	'schedule.push.cancelled.title': '{name} is cancelled',
+	'schedule.push.cancelled.body': 'It was for {when}',
+	'schedule.push.seat.title': 'You have a seat in {name}',
+	'schedule.push.seat.body': 'Starts {when}'
 } as const;

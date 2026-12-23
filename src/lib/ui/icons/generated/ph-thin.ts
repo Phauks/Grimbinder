@@ -44,6 +44,7 @@ import ph_books_thin from '~icons/ph/books-thin';
 import ph_bug_thin from '~icons/ph/bug-thin';
 import ph_butterfly_thin from '~icons/ph/butterfly-thin';
 import ph_calculator_thin from '~icons/ph/calculator-thin';
+import ph_calendar_plus_thin from '~icons/ph/calendar-plus-thin';
 import ph_camera_thin from '~icons/ph/camera-thin';
 import ph_camera_plus_thin from '~icons/ph/camera-plus-thin';
 import ph_campfire_thin from '~icons/ph/campfire-thin';
@@ -354,6 +355,7 @@ const icons: IconMap = {
 	'ph:bug-thin': ph_bug_thin,
 	'ph:butterfly-thin': ph_butterfly_thin,
 	'ph:calculator-thin': ph_calculator_thin,
+	'ph:calendar-plus-thin': ph_calendar_plus_thin,
 	'ph:camera-thin': ph_camera_thin,
 	'ph:camera-plus-thin': ph_camera_plus_thin,
 	'ph:campfire-thin': ph_campfire_thin,

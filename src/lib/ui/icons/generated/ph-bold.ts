@@ -44,6 +44,7 @@ import ph_books_bold from '~icons/ph/books-bold';
 import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_butterfly_bold from '~icons/ph/butterfly-bold';
 import ph_calculator_bold from '~icons/ph/calculator-bold';
+import ph_calendar_plus_bold from '~icons/ph/calendar-plus-bold';
 import ph_camera_bold from '~icons/ph/camera-bold';
 import ph_camera_plus_bold from '~icons/ph/camera-plus-bold';
 import ph_campfire_bold from '~icons/ph/campfire-bold';
@@ -354,6 +355,7 @@ const icons: IconMap = {
 	'ph:bug-bold': ph_bug_bold,
 	'ph:butterfly-bold': ph_butterfly_bold,
 	'ph:calculator-bold': ph_calculator_bold,
+	'ph:calendar-plus-bold': ph_calendar_plus_bold,
 	'ph:camera-bold': ph_camera_bold,
 	'ph:camera-plus-bold': ph_camera_plus_bold,
 	'ph:campfire-bold': ph_campfire_bold,

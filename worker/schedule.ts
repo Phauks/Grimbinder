@@ -3,8 +3,9 @@
  * Worker so a game posted on one build is seen on every one, as accounts and groups are.
  *
  * `ScheduledGame` is one game, by its id: what its poster wrote, its host, the people going and
- * the room once it opens. A game that repeats moves to its next date when one is over, with no
- * one going yet; one that doesn't is deleted. `ScheduleList` is one list of game ids: the
+ * the room once it opens, those waiting for a seat and the reminders asked for (plan M171). A
+ * game that repeats moves to its next date when one is over, with no one going yet; one that
+ * doesn't is deleted. A cancelled one says so to those who were going, then is deleted. `ScheduleList` is one list of game ids: the
  * public one, a group's (`group:<code>`) or an account's own (`account:<id>`, games it posted,
  * hosts or goes to). A list keeps ids only; the routes (schedule-routes.ts) read each game and
  * drop ids whose game is gone.
@@ -12,8 +13,15 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
 	currentStart,
+	MAX_SCHEDULE_WAITING,
+	nextReminder,
+	reminderAhead,
+	reminderDue,
+	SCHEDULE_CANCELLED_MS,
 	SCHEDULE_OVER_AFTER_MS,
-	type ScheduleDraft
+	type ReminderRow,
+	type ScheduleDraft,
+	type ScheduleReminder
 } from '../src/lib/core/schedule/schedule.ts';
 
 /** A game as stored: the draft with `host` taken out, since the host is an account. */
@@ -23,6 +31,8 @@ export interface StoredGame {
 	host: string | null;
 	room: string | null;
 	created: number;
+	/** Cancelled: until when it still says so. */
+	cancelled?: number;
 }
 
 /** One person going: when they said so, and when their page last said they were here. */
@@ -34,6 +44,17 @@ export interface GoingRow {
 
 export interface GameRecord extends StoredGame {
 	people: GoingRow[];
+	/** Waiting for a seat, first come first; missing from an older data Worker. */
+	waiting?: string[];
+	reminders?: ReminderRow[];
+}
+
+/** The people to remind now, and when to look again. */
+export interface DueReminders {
+	name: string;
+	at: number;
+	people: string[];
+	next: number | null;
 }
 
 export class ScheduledGame extends DurableObject {
@@ -56,6 +77,14 @@ export class ScheduledGame extends DurableObject {
 				at INTEGER NOT NULL,
 				seen INTEGER
 			);
+			-- People waiting for a seat, by when they asked, and each person's reminder with the
+			-- start it was last sent for (plan M171).
+			CREATE TABLE IF NOT EXISTS waiting (id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS reminder (
+				id TEXT PRIMARY KEY,
+				minutes INTEGER NOT NULL,
+				sent INTEGER
+			);
 		`);
 	}
 
@@ -73,7 +102,30 @@ export class ScheduledGame extends DurableObject {
 
 	#write(game: StoredGame): void {
 		this.sql.exec('INSERT OR REPLACE INTO game (id, json) VALUES (1, ?)', JSON.stringify(game));
-		void this.ctx.storage.setAlarm(game.draft.at + SCHEDULE_OVER_AFTER_MS);
+		void this.ctx.storage.setAlarm(game.cancelled ?? game.draft.at + SCHEDULE_OVER_AFTER_MS);
+	}
+
+	#waiting(): string[] {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM waiting ORDER BY at, id')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	#reminders(): ReminderRow[] {
+		return this.sql
+			.exec<{ id: string; minutes: number; sent: number | null }>(
+				'SELECT id, minutes, sent FROM reminder'
+			)
+			.toArray()
+			.map(({ id, minutes, sent }) => ({ id, minutes, sent }));
+	}
+
+	/** Neither going nor waiting any more: their reminder goes too. */
+	#leave(id: string): void {
+		for (const table of ['going', 'waiting', 'reminder']) {
+			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
+		}
 	}
 
 	#people(): GoingRow[] {
@@ -92,6 +144,11 @@ export class ScheduledGame extends DurableObject {
 	async #current(now: number): Promise<StoredGame | undefined> {
 		const game = this.#read();
 		if (!game) return undefined;
+		if (game.cancelled !== undefined) {
+			if (now < game.cancelled) return game;
+			await this.#erase();
+			return undefined;
+		}
 		const at = currentStart(game.draft.at, game.draft.repeats, now);
 		if (at === undefined) {
 			await this.#erase();
@@ -101,10 +158,18 @@ export class ScheduledGame extends DurableObject {
 			game.draft.at = at;
 			game.room = null;
 			this.sql.exec('DELETE FROM going WHERE id IS NOT ?', game.host);
+			this.sql.exec('DELETE FROM waiting');
+			this.sql.exec('DELETE FROM reminder WHERE id IS NOT ?', game.host);
 			this.sql.exec('UPDATE going SET seen = NULL');
 			this.#write(game);
 		}
 		return game;
+	}
+
+	/** The game while it can still be changed: not over, nor cancelled. */
+	async #open(now: number): Promise<StoredGame | undefined> {
+		const game = await this.#current(now);
+		return game?.cancelled === undefined ? game : undefined;
 	}
 
 	/** Starts the game; false when the id is taken. */
@@ -117,7 +182,14 @@ export class ScheduledGame extends DurableObject {
 
 	async get(now: number): Promise<GameRecord | undefined> {
 		const game = await this.#current(now);
-		return game && { ...game, people: this.#people() };
+		return (
+			game && {
+				...game,
+				people: this.#people(),
+				waiting: this.#waiting(),
+				reminders: this.#reminders()
+			}
+		);
 	}
 
 	/** The poster changes what they wrote, and may take or give up hosting it. */
@@ -127,7 +199,7 @@ export class ScheduledGame extends DurableObject {
 		host: 'me' | 'needed',
 		now: number
 	): Promise<boolean> {
-		const game = await this.#current(now);
+		const game = await this.#open(now);
 		if (!game || game.poster !== poster) return false;
 		const moved = draft.at !== game.draft.at;
 		game.draft = draft;
@@ -135,6 +207,7 @@ export class ScheduledGame extends DurableObject {
 		if (host === 'me' && game.host === null) {
 			game.host = poster;
 			this.sql.exec('INSERT OR IGNORE INTO going (id, at) VALUES (?, ?)', poster, now);
+			this.sql.exec('DELETE FROM waiting WHERE id = ?', poster);
 		} else if (host === 'needed' && game.host === poster) {
 			game.host = null;
 		}
@@ -150,34 +223,110 @@ export class ScheduledGame extends DurableObject {
 		this.#write(game);
 	}
 
-	/** The poster cancels it: everyone who had it on a list, so each can forget it. */
-	async cancel(poster: string): Promise<{ people: string[]; visibility: string[] } | undefined> {
-		const game = this.#read();
+	/**
+	 * The poster cancels it: the others who were going or waiting, to tell. It says it is
+	 * cancelled to them for a while; with nobody to tell, it is deleted at once.
+	 */
+	async cancel(
+		poster: string,
+		now = Date.now()
+	): Promise<{ people: string[]; visibility: string[]; name: string; at: number } | undefined> {
+		const game = await this.#open(now);
 		if (!game || game.poster !== poster) return undefined;
-		const people = this.#people().map((p) => p.id);
-		await this.#erase();
-		return { people, visibility: game.draft.visibility };
+		const { visibility, name, at } = game.draft;
+		this.#leave(poster);
+		const people = [...this.#people().map((p) => p.id), ...this.#waiting()];
+		if (people.length) {
+			this.sql.exec('DELETE FROM reminder');
+			game.cancelled = Math.min(at + SCHEDULE_OVER_AFTER_MS, now + SCHEDULE_CANCELLED_MS);
+			game.room = null;
+			game.draft.visibility = [];
+			this.#write(game);
+		} else await this.#erase();
+		return { people, visibility, name, at };
 	}
 
-	/** Says someone is going, or not; 'full' when every seat is taken. The host stays going. */
-	async going(id: string, on: boolean, now: number): Promise<'ok' | 'full' | 'not-found' | 'host'> {
-		const game = await this.#current(now);
+	/**
+	 * Says someone is going, or not. With every seat taken, or others waiting for one, `wait`
+	 * puts them on the waiting list (plan M171) and anyone else is told it is 'full'. The host
+	 * stays going. A seat given up is filled by `fillSeats`.
+	 */
+	async going(
+		id: string,
+		on: boolean,
+		now: number,
+		wait = false
+	): Promise<'ok' | 'waiting' | 'full' | 'not-found' | 'host'> {
+		const game = await (on ? this.#open(now) : this.#current(now));
 		if (!game) return 'not-found';
 		if (!on) {
 			if (game.host === id) return 'host';
-			this.sql.exec('DELETE FROM going WHERE id = ?', id);
+			this.#leave(id);
 			return 'ok';
 		}
 		const people = this.#people();
 		if (people.some((p) => p.id === id)) return 'ok';
-		if (people.length >= game.draft.seats) return 'full';
+		const waiting = this.#waiting();
+		if (waiting.includes(id)) return 'waiting';
+		if (people.length >= game.draft.seats || waiting.length) {
+			if (!wait || waiting.length >= MAX_SCHEDULE_WAITING) return 'full';
+			this.sql.exec('INSERT INTO waiting (id, at) VALUES (?, ?)', id, now);
+			return 'waiting';
+		}
 		this.sql.exec('INSERT INTO going (id, at, seen) VALUES (?, ?, ?)', id, now, now);
 		return 'ok';
 	}
 
+	/** Gives every free seat to whoever has waited longest: who got one, to tell. */
+	async fillSeats(
+		now: number
+	): Promise<{ people: string[]; name: string; at: number } | undefined> {
+		const game = await this.#open(now);
+		if (!game) return undefined;
+		const free = Math.max(0, game.draft.seats - this.#people().length);
+		const people = this.#waiting().slice(0, free);
+		for (const id of people) {
+			this.sql.exec('DELETE FROM waiting WHERE id = ?', id);
+			this.sql.exec('INSERT INTO going (id, at) VALUES (?, ?)', id, now);
+		}
+		return people.length ? { people, name: game.draft.name, at: game.draft.at } : undefined;
+	}
+
+	/** Someone going or waiting picks when to be reminded, 0 for never; false for anyone else. */
+	async remind(id: string, minutes: ScheduleReminder, now: number): Promise<boolean> {
+		const game = await this.#open(now);
+		if (!game) return false;
+		if (!this.#people().some((p) => p.id === id) && !this.#waiting().includes(id)) return false;
+		if (!minutes) {
+			this.sql.exec('DELETE FROM reminder WHERE id = ?', id);
+			return true;
+		}
+		// One whose moment is past already isn't sent late; it waits for the next date, if any.
+		const { at } = game.draft;
+		this.sql.exec(
+			'INSERT OR REPLACE INTO reminder (id, minutes, sent) VALUES (?, ?, ?)',
+			id,
+			minutes,
+			reminderAhead(minutes, at, now) ? null : at
+		);
+		return true;
+	}
+
+	/** Who to remind at `now`, each once for this start, and when to look again. */
+	async dueReminders(now: number): Promise<DueReminders | undefined> {
+		const game = await this.#open(now);
+		if (!game) return undefined;
+		const { name, at, repeats } = game.draft;
+		const people = this.#reminders()
+			.filter((row) => reminderDue(row, at, now))
+			.map((row) => row.id);
+		for (const id of people) this.sql.exec('UPDATE reminder SET sent = ? WHERE id = ?', at, id);
+		return { name, at, people, next: nextReminder(this.#reminders(), at, repeats, now) ?? null };
+	}
+
 	/** Takes the host's place while it is needed, or gives it up; 'taken' when someone has it. */
 	async host(id: string, take: boolean, now: number): Promise<'ok' | 'taken' | 'not-found'> {
-		const game = await this.#current(now);
+		const game = await this.#open(now);
 		if (!game) return 'not-found';
 		if (!take) {
 			if (game.host === id) {
@@ -192,12 +341,13 @@ export class ScheduledGame extends DurableObject {
 		game.host = id;
 		this.#write(game);
 		this.sql.exec('INSERT OR IGNORE INTO going (id, at, seen) VALUES (?, ?, ?)', id, now, now);
+		this.sql.exec('DELETE FROM waiting WHERE id = ?', id);
 		return 'ok';
 	}
 
 	/** The host opens the game in `room`: the people going, to tell. Undefined for anyone else. */
 	async open(id: string, room: string, now: number): Promise<string[] | undefined> {
-		const game = await this.#current(now);
+		const game = await this.#open(now);
 		if (!game || game.host !== id) return undefined;
 		const first = game.room !== room;
 		game.room = room;
@@ -219,11 +369,11 @@ export class ScheduledGame extends DurableObject {
 		const game = this.#read();
 		if (!game) return { deleted: true, visibility: [], people: [] };
 		if (game.poster === id) {
-			const people = this.#people().map((p) => p.id);
+			const people = [...this.#people().map((p) => p.id), ...this.#waiting()];
 			await this.#erase();
 			return { deleted: true, visibility: game.draft.visibility, people };
 		}
-		this.sql.exec('DELETE FROM going WHERE id = ?', id);
+		this.#leave(id);
 		if (game.host === id) {
 			game.host = null;
 			game.room = null;

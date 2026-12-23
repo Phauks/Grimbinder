@@ -44,6 +44,7 @@ import ph_books_light from '~icons/ph/books-light';
 import ph_bug_light from '~icons/ph/bug-light';
 import ph_butterfly_light from '~icons/ph/butterfly-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
+import ph_calendar_plus_light from '~icons/ph/calendar-plus-light';
 import ph_camera_light from '~icons/ph/camera-light';
 import ph_camera_plus_light from '~icons/ph/camera-plus-light';
 import ph_campfire_light from '~icons/ph/campfire-light';
@@ -354,6 +355,7 @@ const icons: IconMap = {
 	'ph:bug-light': ph_bug_light,
 	'ph:butterfly-light': ph_butterfly_light,
 	'ph:calculator-light': ph_calculator_light,
+	'ph:calendar-plus-light': ph_calendar_plus_light,
 	'ph:camera-light': ph_camera_light,
 	'ph:camera-plus-light': ph_camera_plus_light,
 	'ph:campfire-light': ph_campfire_light,
