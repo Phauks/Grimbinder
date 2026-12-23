@@ -93,5 +93,9 @@
 	},
 	"tokenFlow": {
 		"tokens": ["Poisoned", "Dead"]
+	},
+	"asksPlayers": {
+		"first": ["Poisoned"],
+		"other": ["Poisoned"]
 	}
 }
