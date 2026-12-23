@@ -4,6 +4,7 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import CallSwitch from './CallSwitch.svelte';
+	import type { NightTalk } from './night-talk.ts';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
 	import {
 		CAMERA_VIEWS,
@@ -38,9 +39,10 @@
 		offline?: boolean;
 		/** As CallSwitch's. */
 		nominations?: boolean;
+		night?: NightTalk;
 	}
 	const gameCall = gameCallOf();
-	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations }: Props = $props();
+	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations, night }: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
 	const seats = $derived(callSettings.current.view === 'seats');
@@ -48,7 +50,7 @@
 
 <div data-testid="call-view">
 	<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
-		<CallSwitch {call} {offline} readOnly={!runs} {nominations} />
+		<CallSwitch {call} {offline} readOnly={!runs} {nominations} {night} />
 	</Collapsible>
 	<Collapsible title={t('voice.call.yours')} storageKey="call.yours" level={3}>
 		<div class="yours">

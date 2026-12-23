@@ -50,7 +50,7 @@ export const showcase = {
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
-		'Turns voice, video and chat on for everyone, and sets where faces show on your own screen.',
+		'Turns voice, video and chat on for everyone, says what players may do at night, and sets where faces show on your own screen.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
