@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { OFFICIAL_EDITIONS } from '#lib/core/data/index.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
@@ -152,7 +153,7 @@
 				<ReportButton name={reportName} />
 			</div>
 			<!-- A set height that scrolls, so a character with more partners moves nothing below. -->
-			<div class="partners" data-testid="lab-partners">
+			<div class="partners" {@attach moreGlow} data-testid="lab-partners">
 				{#each session.opponents as opponent, i (opponent.id)}
 					<Chip
 						pressed={i === session.at}
@@ -197,7 +198,7 @@
 				>{session.loading ? t('lab.loading') : t('lab.load')}</Button
 			>
 			<!-- A set height that scrolls, so a pairing with more jinxes moves nothing below. -->
-			<div class="jinx-list" data-testid="lab-jinxes">
+			<div class="jinx-list" {@attach moreGlow} data-testid="lab-jinxes">
 				{#each session.pairJinxes as jinx (jinx.characters.join('+'))}
 					<JinxNote {jinx} />
 				{/each}

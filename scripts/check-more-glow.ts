@@ -4,8 +4,7 @@
  * glowing line of `{@attach moreGlow}` (src/lib/ui/more-glow.ts). A component whose styles make
  * a box scroll up and down and that never attaches it fails.
  *
- * MORE_GLOW_TODO lists the components still to get it (the game screen and the shared dialogs
- * came first); it only shrinks. NO_GLOW lists the boxes that go without, each with why.
+ * MORE_GLOW_TODO lists the components still to get it; it only shrinks. NO_GLOW lists the boxes that go without, each with why.
  *
  * Scans src. Run by `npm run lint`.
  */
@@ -18,45 +17,14 @@ export const NO_GLOW: Readonly<Record<string, string>> = {
 	'src/lib/ui/primitives/RichTextField.svelte': 'A field being typed in, which follows the caret.',
 	'src/lib/features/about/LaunchScreen.svelte':
 		'A logo and a progress bar over the app for a few seconds, with nothing to read down.',
+	'src/lib/features/voice/CaptionsStrip.svelte': 'Captions, which follow what is being said.',
 	'src/lib/features/room-map/RoomMapEditor.svelte': 'A map that is moved about, not read down.',
 	'src/lib/features/test-room/TestRoomPage.svelte': 'A wall of phones that also scrolls sideways.'
 };
 
 /** Still to get it; only shrinks. */
 export const MORE_GLOW_TODO: readonly string[] = [
-	'src/lib/features/about/UpdateBanner.svelte',
-	'src/lib/features/admin/CopiesPanel.svelte',
-	'src/lib/features/character-lab/LabPanel.svelte',
-	'src/lib/features/characters/CharacterPicker.svelte',
-	'src/lib/features/info-tokens/ChainBar.svelte',
-	'src/lib/features/library/ItemPane.svelte',
-	'src/lib/features/library/LibraryBrowser.svelte',
-	'src/lib/features/messages/PickFriends.svelte',
-	'src/lib/features/mode-builder/BuilderOutput.svelte',
-	'src/lib/features/mode-builder/DesignerNav.svelte',
-	'src/lib/features/modes/CampaignPage.svelte',
-	'src/lib/features/modes/CampaignScripts.svelte',
-	'src/lib/features/modes/ModeInspectDialog.svelte',
-	'src/lib/features/reference/CharacterDataDialog.svelte',
-	'src/lib/features/reports/ReportDialog.svelte',
-	'src/lib/features/reports/ReportsInbox.svelte',
-	'src/lib/features/script-builder/ScriptBuilderPage.svelte',
-	'src/lib/features/scripts/ImportBox.svelte',
-	'src/lib/features/scripts/ScriptPicker.svelte',
-	'src/lib/features/setup/RevealDialog.svelte',
-	'src/lib/features/shell/AppNav.svelte',
-	'src/lib/features/show/ShownCard.svelte',
-	'src/lib/features/showcase/ShowcasePage.svelte',
-	'src/lib/features/voice/CallBeside.svelte',
-	'src/lib/features/voice/CaptionsStrip.svelte',
-	'src/lib/features/voice/chat/ChatComposer.svelte',
-	'src/lib/features/voice/chat/ChatConduct.svelte',
-	'src/lib/features/voice/chat/ChatList.svelte',
-	'src/lib/features/voice/chat/ChatThread.svelte',
-	'src/lib/features/voice/talks/TalkStage.svelte',
-	'src/lib/ui/builder/JsonDialog.svelte',
-	'src/lib/ui/layout/ContentsLayout.svelte',
-	'src/lib/ui/layout/PageSection.svelte',
+	// Being rebuilt with every other table.
 	'src/lib/ui/table/DataTable.svelte'
 ];
 

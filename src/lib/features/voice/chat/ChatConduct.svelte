@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
@@ -17,7 +18,7 @@
 
 <section class="conduct" aria-label={t('voice.chat.conduct')} data-testid="chat-conduct">
 	<ChatHead title={t('voice.chat.conduct')} {subtitle} icon="conduct" />
-	<div class="text"><JoinRulesView {rules} /></div>
+	<div class="text" {@attach moreGlow}><JoinRulesView {rules} /></div>
 </section>
 
 <style>

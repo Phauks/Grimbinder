@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { onMount } from 'svelte';
@@ -654,7 +655,7 @@
 <!-- The Library's file manager, scripts only (Trevor, 2026-10-18), not a bare list. -->
 <Dialog bind:open={openOpen} title={t('script-builder.openTitle')} size="max">
 	{#snippet headActions()}<PreviewToggle browser={libraryBrowser} />{/snippet}
-	<div class="library" data-testid="builder-saved-list">
+	<div class="library" {@attach moreGlow} data-testid="builder-saved-list">
 		<LibraryBrowser
 			bind:this={libraryBrowser}
 			kind="script"

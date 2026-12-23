@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -30,7 +31,7 @@
 </script>
 
 <nav class="nav" aria-label={t('modes.designer.nav')} data-testid="designer-nav">
-	<div class="list" data-column-scroll>
+	<div class="list" data-column-scroll {@attach moreGlow}>
 		{#each groups as group (group.id)}
 			{#if group.heading}<h3>{group.heading}</h3>{/if}
 			{#each group.sections as section (section.id)}

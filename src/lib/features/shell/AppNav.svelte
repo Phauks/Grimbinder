@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy } from 'svelte';
@@ -18,12 +19,14 @@
      name and the hamburger that closes it head the sidebar, and Account and Settings end it. -->
 {#if !navDrawer.hidden}
 	<nav class="app-nav" aria-label={t('shell.navLabel')}>
-		<div class="nav-scroll" data-own-scroll>
-			<div class="brand-row">
-				<NavMenuButton />
-				<a class="brand" href={resolve('/')}><AppName /></a>
+		<div class="nav-pin">
+			<div class="nav-scroll" {@attach moreGlow} data-own-scroll>
+				<div class="brand-row">
+					<NavMenuButton />
+					<a class="brand" href={resolve('/')}><AppName /></a>
+				</div>
+				<NavList />
 			</div>
-			<NavList />
 		</div>
 	</nav>
 {/if}
@@ -42,13 +45,17 @@
 			border-right: 1px solid var(--border);
 		}
 		/* The links stay in view while the page scrolls. */
-		.nav-scroll {
+		.nav-pin {
 			position: sticky;
 			top: var(--app-top);
+			height: calc(100dvh - var(--app-top));
+		}
+		/* Inside the column that stays in view, so its glowing lines stay with it. */
+		.nav-scroll {
 			display: flex;
 			flex-direction: column;
 			gap: var(--space-2);
-			height: calc(100dvh - var(--app-top));
+			height: 100%;
 			overflow-y: auto;
 			/* No top padding: a pinned section heading stops at the very top, so no rows show
 			   in a strip above it (Trevor, 2026-11-05). The brand row holds that space instead. */

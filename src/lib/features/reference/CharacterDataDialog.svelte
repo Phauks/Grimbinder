@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Character } from '#lib/core/data/index.ts';
 	import {
 		characterData,
@@ -66,7 +67,7 @@
 				/>{/snippet}</Sentence
 		>
 	{/snippet}
-	<div class="data" data-testid="character-data">
+	<div class="data" {@attach moreGlow} data-testid="character-data">
 		{#each sources as source (source.part)}
 			<section class="group" data-part={source.part}>
 				<h3>{t(`reference.data.part.${source.part}`)}</h3>

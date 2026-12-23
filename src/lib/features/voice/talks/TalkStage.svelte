@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { untrack } from 'svelte';
 	import { facesFor, ownFace } from '../call-faces.ts';
 	import { callSettings } from '../call-settings.svelte.ts';
@@ -49,6 +50,7 @@
 	<TalkTitle {call} {talk} />
 	<div
 		class="faces"
+		{@attach moreGlow}
 		style:--tall-across={tall}
 		style:--tall-rows={Math.ceil(faces.length / tall)}
 		style:--wide-across={wide}
