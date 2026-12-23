@@ -123,8 +123,8 @@
 		box-sizing: border-box;
 		border: 3px solid var(--accent);
 		box-shadow:
-			0 0 0 3px rgb(0 0 0 / 0.55),
-			0 0 18px 6px color-mix(in srgb, var(--accent) 55%, transparent);
+			0 0 0 3px var(--feature-line),
+			0 0 18px 6px var(--feature-glow);
 		pointer-events: none;
 	}
 	.ring.shown {

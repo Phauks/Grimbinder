@@ -314,7 +314,7 @@
 		margin-inline-start: auto;
 		color: var(--on-surface-muted);
 		font-size: 0.85em;
-		font-weight: 400;
+		font-weight: var(--text-weight);
 	}
 	/* Room for the longest words, so the app over them never changes size. */
 	.words {
@@ -335,10 +335,10 @@
 	p {
 		margin: 0;
 		color: var(--on-surface-muted);
-		line-height: 1.4;
+		line-height: calc(1.4 * var(--line-spacing));
 	}
 	.line {
-		min-height: 4.2em;
+		min-height: calc(4.2em * var(--line-spacing));
 	}
 	.turns {
 		display: flex;
