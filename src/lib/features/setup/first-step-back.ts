@@ -17,7 +17,6 @@ export function firstStepBack(
 	if (before)
 		return {
 			label: before.label,
-			// eslint-disable-next-line svelte/no-navigation-without-resolve -- townStep resolves it
 			open: () => void goto(before.href, { replaceState: true })
 		};
 	return {
