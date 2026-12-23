@@ -50,6 +50,7 @@ import {
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { relayChat } from './room-chat.ts';
+import type { AccountEnv } from './account/objects.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
 	facesShownBig,
@@ -74,7 +75,7 @@ import {
 	type ListenSwitch,
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
-import { followRecordGame, recordReaders } from './room-record.ts';
+import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 const VOICE_KEY = 'voice';
@@ -83,7 +84,7 @@ const MOVES_KEY = 'voice-moves';
 
 export interface VoiceHost {
 	ctx: DurableObjectState;
-	env: RealtimeEnv & TranscribeRoomEnv;
+	env: RealtimeEnv & TranscribeRoomEnv & AccountEnv;
 }
 
 type Speaking = Extract<Attachment, { role: 'host' } | { role: 'player' }>;
@@ -481,7 +482,10 @@ export function voiceMessage(
 		);
 	}
 	if (isListenSwitch(message)) {
-		return transcribeStep(host, speaker, message, room);
+		if (message.type !== 'voice-record-me') return transcribeStep(host, speaker, message, room);
+		return checkedChoice(host.ctx, host.env, ws, message).then((checked) =>
+			transcribeStep(host, speaker, checked, room)
+		);
 	}
 	return serial(host.ctx, () => voiceStep(host, ws, who, message, speaker, room));
 }

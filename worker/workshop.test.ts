@@ -2,8 +2,10 @@ import { runDurableObjectAlarm } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COPY_KEPT_MS } from '../src/lib/features/account/admin-copies-protocol.ts';
 import {
+	fileBytes,
 	itemPath,
 	KEPT_FILES,
+	maxFile,
 	workshopChecksum,
 	type WorkshopDownload,
 	type WorkshopList,
@@ -62,6 +64,22 @@ describe('publishing', () => {
 		expect(changed.status).toBe(400);
 		expect((await publish(author, { file: [{ id: '_meta', name: 5 }, 7] })).status).toBe(400);
 		expect(await listed()).not.toContain('Strict');
+	});
+
+	it('takes a file as large as its kind may be', async () => {
+		const author = await signedIn('large@example.com', 'Large');
+		const pack = (audio: string) => ({
+			kind: 'sound-pack',
+			format: 1,
+			id: 'long',
+			name: 'Long',
+			sounds: [{ id: 'song', name: 'Song', audio: `data:audio/mpeg;base64,${audio}` }]
+		});
+		const file = pack('A'.repeat(maxFile('sound-pack') - fileBytes(pack(''))));
+		expect(fileBytes(file)).toBe(maxFile('sound-pack'));
+		const { id } = await published(author, { kind: 'sound-pack', game: undefined, file });
+		const got = (await (await download(id)).json()) as WorkshopDownload;
+		expect(fileBytes(got.file)).toBe(maxFile('sound-pack'));
 	});
 
 	it('takes a new version from its author alone', async () => {

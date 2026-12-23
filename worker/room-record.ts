@@ -7,6 +7,8 @@
  * bucket keeps only a hash of it (people.json).
  */
 import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { isAdult, type AccountEnv } from './account/objects.ts';
+import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
@@ -49,6 +51,23 @@ export function recordAvailable(env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown }
 
 export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> {
 	return { ...newRecordState(), ...(await ctx.storage.get<RecordState>(STATE_KEY)) };
+}
+
+/**
+ * Someone's own choice as the room takes it: a signed-in person's yes to 18 or over must be the
+ * account's own answer too (consent wording; the device keeps it for someone with no account).
+ * When the account can't be asked, the yes doesn't count, so nothing of them is recorded.
+ */
+export async function checkedChoice<M extends { adult: boolean }>(
+	ctx: DurableObjectState,
+	env: AccountEnv,
+	ws: WebSocket,
+	message: M
+): Promise<M> {
+	const account = socketAccount(ctx, ws);
+	if (!message.adult || !account) return message;
+	const adult = await isAdult(env, account).catch(() => false);
+	return adult ? message : { ...message, adult: false };
 }
 
 /** The Storyteller's switch, or someone agreeing or taking it back; `true` when it changed. */
