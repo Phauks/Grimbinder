@@ -106,7 +106,7 @@
 		night,
 		seats,
 		sounds,
-		rulings: !watching && !game.viewOnly
+		rulings: !watching
 	});
 	function views(subject: PaneSubject) {
 		return (PANE_VIEWS[subject] as readonly PaneView[])
