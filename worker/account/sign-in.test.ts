@@ -365,7 +365,7 @@ describe('confirming it is you', () => {
 			expect(await answer.json()).toMatchObject({ confirm: true });
 		}
 		// Anything else goes on as before, ending a plan included.
-		expect((await device.post(CANCEL_API)).status).toBe(404);
+		expect((await device.post(CANCEL_API)).status).toBe(200);
 		expect((await device.put('/api/account/username', { username: 'Holder' })).status).toBe(200);
 		expect((await device.session()).user?.hasPassword).toBe(false);
 	});
