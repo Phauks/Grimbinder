@@ -135,8 +135,6 @@ export const showcase = {
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
-	'showcase.undercover': 'Undercover',
-	'showcase.undercoverLine':
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
@@ -245,7 +243,6 @@ export const showcase = {
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from a plain word game, then change what each player’s card says, the clues, the vote and the points.',
-		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
