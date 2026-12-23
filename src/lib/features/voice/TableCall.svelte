@@ -5,6 +5,7 @@
 	import CallFaceView from './CallFaceView.svelte';
 	import CallSetupButton from './CallSetupButton.svelte';
 	import CallSwitch from './CallSwitch.svelte';
+	import CaptionsStrip from './CaptionsStrip.svelte';
 	import { facesOf } from './faces-of.ts';
 	import { gameCallOf } from './game-call.svelte.ts';
 	import OwnFace from './OwnFace.svelte';
@@ -13,7 +14,8 @@
 	 * The room's call on a screen with no board to put faces on: a party game's lobby, and the
 	 * games whose play is a page (Trevor, 2026-12-22: "We want video and Audio for all games").
 	 * Voice, Video and Chat on the device that opened the room, and while the call is on
-	 * everyone's face, yours last, over your microphone and camera. Nothing outside a room.
+	 * everyone's face, yours last, over your microphone and camera, and the captions this device
+	 * reads. Nothing outside a room.
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
@@ -36,6 +38,7 @@
 				{/each}
 				<li><OwnFace {call} face={ownFace(facesOf(call))} /></li>
 			</ul>
+			{#if gameCall?.captioned}<CaptionsStrip {call} />{/if}
 			<span class="yours"><CallControls {call} /><CallSetupButton /></span>
 		{:else if call.discord}
 			<span class="yours"><CallControls {call} /></span>

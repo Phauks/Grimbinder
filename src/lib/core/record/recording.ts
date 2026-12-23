@@ -53,6 +53,11 @@ export interface RecordingPeople {
 export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
 export const timelineKey = (id: string) => `rec/${id}/timeline.json`;
+/**
+ * What each person agreed to, when and with which wording (record-rules.ts Consent), kept with
+ * the recording and deleted with it (consent wording, section 4.6). No route serves it.
+ */
+export const consentsKey = (id: string) => `rec/${id}/consents.json`;
 
 /** The line's facts as object metadata (strings only). */
 export function lineMetadata(line: RecordedLine): Record<string, string> {

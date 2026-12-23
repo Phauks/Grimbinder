@@ -71,7 +71,8 @@ export function chooseOwn(
 	const camera = yes && choice.camera;
 	const without = (list: string[]) => list.filter((s) => s !== speaker);
 	const theirs = state.consents.filter((c) => c.speaker === speaker);
-	const dropped = theirs.length >= CONSENTS_KEPT ? theirs[0] : undefined;
+	// Their first answer stays, so what they first agreed to can always be shown.
+	const dropped = theirs.length >= CONSENTS_KEPT ? theirs[1] : undefined;
 	return {
 		...state,
 		optedIn: voice ? [...without(state.optedIn), speaker] : without(state.optedIn),
@@ -84,8 +85,8 @@ export function chooseOwn(
 }
 
 /**
- * How many of one person's choices a game keeps, newest last: enough to show what they agreed
- * to and when, while someone flicking a switch can't fill the room's storage.
+ * How many of one person's choices a game keeps: their first and the newest, enough to show
+ * what they agreed to and when, while someone flicking a switch can't fill the room's storage.
  */
 export const CONSENTS_KEPT = 20;
 
@@ -95,14 +96,20 @@ export const CONSENTS_KEPT = 20;
  */
 export const nextGame = (): RecordState => newRecordState();
 
-/** The game ended; the owner's download opens from now. Only the first end counts. */
+/**
+ * The game ended: recording stops, so nothing said after it lands in a file people think is
+ * finished, and the owner's download opens from now. Only the first end counts.
+ */
 export function endGame(state: RecordState, now: number): RecordState {
-	return state.recording && state.endedAt === undefined ? { ...state, endedAt: now } : state;
+	if (!state.recording || state.endedAt !== undefined)
+		return state.on ? { ...state, on: false } : state;
+	return { ...state, on: false, endedAt: now };
 }
 
 /**
  * Follows the room's game: the first one it sees is noted, a different one starts afresh
- * (`nextGame`), and Game over ends the recording (`endGame`). The same state when nothing changed.
+ * (`nextGame`), and Game over or going back to no game ends the recording (`endGame`). The
+ * same state when nothing changed.
  */
 export function forGame(
 	state: RecordState,
@@ -110,7 +117,8 @@ export function forGame(
 	over: boolean,
 	now: number
 ): RecordState {
-	if (!game) return state;
+	// Back to the lobby with no game: a recording of the last one ends there.
+	if (!game) return state.game === undefined ? state : endGame(state, now);
 	if (state.game === undefined) return forGame({ ...state, game }, game, over, now);
 	if (state.game !== game) return { ...nextGame(), game };
 	return over ? endGame(state, now) : state;
@@ -134,6 +142,8 @@ export function switchRecording(
 ): RecordState {
 	if (state.on === on) return state;
 	if (!on) return { ...state, on: false };
+	// An ended recording isn't carried on: the next game makes a new one.
+	if (state.endedAt !== undefined) return state;
 	const recording = state.recording ?? { id, startedAt: now, ...(owner && { owner }) };
 	return { ...state, on: true, recording };
 }

@@ -7,6 +7,7 @@
  * bucket keeps only a hash of it (people.json).
  */
 import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
 	forGame,
@@ -17,6 +18,7 @@ import {
 } from '../src/lib/core/record/record-rules.ts';
 import {
 	keyHash,
+	consentsKey,
 	peopleKey,
 	randomHex,
 	type RecordingPeople
@@ -61,15 +63,22 @@ export async function recordMessage(
 	const next =
 		message.type === 'voice-record-me'
 			? chooseOwn(state, speaker, message, Date.now())
-			: switchRecording(state, message.on, randomHex(), Date.now());
+			: switchRecording(state, message.on, randomHex(), Date.now(), await proPayer(ctx));
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
+	// Kept beside the recording for its 30 days, as the room forgets them at the next game.
+	if (next.recording && (next.consents !== state.consents || next.recording !== state.recording))
+		await env.RECORDINGS?.put(consentsKey(next.recording.id), JSON.stringify(next.consents), {
+			httpMetadata: { contentType: 'application/json' }
+		});
 	return true;
 }
 
 /**
  * The room's game changed or ended (record-rules.ts forGame): a new game forgets every yes and
- * starts no recording; Game over ends this one. `true` when the call's streams may change.
+ * starts no recording; Game over ends this one. A recording made on someone's Pro stops when
+ * the game no longer has Pro (room-pro-changed.ts runs this then). `true` when the call's
+ * streams may change.
  */
 export async function followRecordGame(
 	ctx: DurableObjectState,
@@ -79,7 +88,9 @@ export async function followRecordGame(
 	if (!recordAvailable(env)) return false;
 	const state = await loadRecord(ctx);
 	const over = !!room.gameId && room.ended?.gameId === room.gameId;
-	const next = forGame(state, room.gameId, over, Date.now());
+	const game = forGame(state, room.gameId, over, Date.now());
+	const proGone = game.on && !!game.recording?.owner && !(await proPayer(ctx));
+	const next = proGone ? switchRecording(game, false, '', Date.now()) : game;
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
 	return next.optedIn !== state.optedIn || next.on !== state.on;

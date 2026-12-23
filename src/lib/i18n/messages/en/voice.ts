@@ -112,7 +112,9 @@ export const voice = {
 	'voice.setup.captions': 'Show captions',
 	'voice.setup.captionsHint': 'Read what people say',
 	'voice.setup.captionMe': 'Caption my voice',
-	'voice.setup.captionMeHint': 'Only for people who hear you',
+	'voice.setup.captionMeHint': 'Cloudflare turns it into text for people who hear you',
+	'voice.setup.captionMeKept':
+		'Cloudflare turns it into text for people who hear you, and their devices keep it',
 	'voice.captions.title': 'Captions',
 	'voice.captions.from': 'Captions on for {names}',
 	'voice.captions.none': 'Nobody else captions their voice yet',

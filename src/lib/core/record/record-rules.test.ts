@@ -113,11 +113,12 @@ describe('own choices', () => {
 		expect(recordedCameras(switchRecording(state, true, 'r1', 2))).toEqual(['bob']);
 	});
 
-	it("keeps each person's newest choices, so flicking a switch can't fill the room", () => {
+	it("keeps each person's first and newest choices, so flicking a switch can't fill the room", () => {
 		let state = chooseOwn(newRecordState(), 'bob', yes, 0);
 		for (let at = 1; at <= CONSENTS_KEPT + 5; at++) state = chooseOwn(state, 'ann', yes, at);
 		const anns = state.consents.filter((c) => c.speaker === 'ann');
 		expect(anns).toHaveLength(CONSENTS_KEPT);
+		expect(anns[0]?.at).toBe(1);
 		expect(anns.at(-1)?.at).toBe(CONSENTS_KEPT + 5);
 		expect(state.consents.filter((c) => c.speaker === 'bob')).toHaveLength(1);
 	});
@@ -136,7 +137,14 @@ describe("following the room's game", () => {
 		expect(state.game).toBe('g1');
 		expect(state.optedIn).toEqual(['ann']);
 		expect(forGame(state, 'g1', false, 4)).toBe(state);
-		expect(forGame(state, undefined, false, 4)).toBe(state);
+		expect(forGame(on, undefined, false, 4)).toBe(on);
+	});
+
+	it('ends the recording when the room goes back to no game', () => {
+		const back = forGame(forGame(on, 'g1', false, 3), undefined, false, 6);
+		expect(back.on).toBe(false);
+		expect(back.endedAt).toBe(6);
+		expect(forGame(back, undefined, false, 8)).toBe(back);
 	});
 
 	it('forgets every yes and the recording when a new game starts', () => {
@@ -144,10 +152,12 @@ describe("following the room's game", () => {
 		expect(state).toEqual({ ...newRecordState(), game: 'g2' });
 	});
 
-	it('ends the recording at Game over, once', () => {
+	it('stops and ends the recording at Game over, once, and it is not carried on after', () => {
 		const over = forGame(forGame(on, 'g1', false, 3), 'g1', true, 7);
+		expect(over.on).toBe(false);
 		expect(over.endedAt).toBe(7);
 		expect(forGame(over, 'g1', true, 9)).toBe(over);
+		expect(switchRecording(over, true, 'r2', 10)).toBe(over);
 	});
 });
 
