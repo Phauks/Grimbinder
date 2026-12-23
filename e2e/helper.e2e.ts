@@ -64,7 +64,7 @@ test('an admin has a character and a game written, changed and undone', async ({
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Helper' })).toHaveCount(0);
 
-	await signIn(page, listedAdmin(testInfo, 12));
+	await signIn(page, listedAdmin(testInfo, 13));
 	const asked = await fakeHelper(page, [
 		'The Helper isn’t answering. Try again in a minute.',
 		{ reply: 'Here is a Guardian.', draft: GUARDIAN, byHand: ['Never the same player twice'] },
