@@ -339,6 +339,10 @@
 		min-height: max(16rem, calc(var(--seats) * 1.4rem));
 		margin: var(--space-2) var(--space-2) var(--space-6);
 	}
+	/* A middle that needs height, such as the Room's QR code. */
+	.ring:has(:global([data-tall-middle])) {
+		min-height: max(24rem, calc(var(--seats) * 1.4rem));
+	}
 	/* Nothing in the middle: the ring gives its room to the turn, so a short phone shows it all. */
 	.ring:not(:has(:global(.middle > *))) {
 		min-height: max(12rem, calc(var(--seats) * 1.4rem));

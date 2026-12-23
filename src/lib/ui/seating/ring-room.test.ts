@@ -59,6 +59,17 @@ describe('ringRoom', () => {
 		expect(320 - centreHeight / 2).toBeGreaterThanOrEqual(foot);
 	});
 
+	it('lets a narrow middle be taller, as seats to its sides are not over it', () => {
+		// Twelve on a phone: over the whole width the seats leave no height at all.
+		const { centreHeight, coreHeight } = ring(12, 396, 384);
+		expect(centreHeight).toBeLessThan(80);
+		expect(coreHeight).toBeGreaterThan(150);
+		for (const count of [1, 5, 12, 20]) {
+			const room = ring(count, 969, 808);
+			expect(room.coreHeight).toBeGreaterThanOrEqual(room.centreHeight);
+		}
+	});
+
 	it('gives the middle the whole width when nobody sits beside it', () => {
 		for (const count of [0, 1, 2]) expect(ring(count, 800, 700).centre).toBe(768);
 		// Three have two at the sides of the middle.
