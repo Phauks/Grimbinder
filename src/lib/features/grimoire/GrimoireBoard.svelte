@@ -31,7 +31,9 @@
 		type ReminderId,
 		type SeatId
 	} from '#lib/core/model/index.ts';
-	import InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
+	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
+	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
+	import type InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
 	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
 	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
@@ -75,6 +77,7 @@
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { endGameRequest } from './end-game-request.svelte.ts';
 	import BoardScriptDialog from './BoardScriptDialog.svelte';
 	import BoardSeats from './BoardSeats.svelte';
@@ -87,8 +90,6 @@
 	import SavantAsk from '#lib/features/savant/SavantAsk.svelte';
 	import { playersDialog } from '#lib/features/room/players-dialog.svelte.ts';
 	import { DAY_HASH } from '#lib/features/day/day-hash.ts';
-	import SeatSheet from '#lib/features/grimoire/seats/SeatSheet.svelte';
-	import SeatProfileDialog from '#lib/features/grimoire/seats/SeatProfileDialog.svelte';
 	import NominationChooser from './NominationChooser.svelte';
 	import ShownBluffs from './ShownBluffs.svelte';
 	import ReminderBank from '#lib/features/grimoire/reminders/ReminderBank.svelte';
@@ -115,11 +116,9 @@
 	import NewGameSheet from '#lib/features/modes/NewGameSheet.svelte';
 	import AlignmentAsk from '#lib/features/grimoire/night/AlignmentAsk.svelte';
 	import type { WatchedTimer } from '#lib/features/day/watched-timer.svelte.ts';
-	import ExportGameDialog from '#lib/features/history/ExportGameDialog.svelte';
 	import { gameResult } from '#lib/features/room/game-result.ts';
 	import { screenshotPart } from '#lib/ui/screenshot.ts';
 	import { EXPORT_HASH } from '#lib/features/history/export-hash.ts';
-	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
@@ -661,7 +660,7 @@
 	let newGameSheet = $state<NewGameSheet>();
 	// ── Info tokens: the cards shown to players, one tap from the toolbar ──
 	let infoOpen = $state(false);
-	let infoSheet = $state<ReturnType<typeof InfoTokensSheet>>();
+	let infoSheet = $state<{ ready: () => Promise<ReturnType<typeof InfoTokensSheet>> }>();
 	/** Where closing the info sheet goes back to, when something other than the toolbar opened it. */
 	let infoReturn: (() => void) | undefined;
 	const infoCharacters = $derived(infoSheetCharacters(game, characters));
@@ -1022,7 +1021,9 @@
 	onChange={() => (endedRead += 1)}
 />
 
-<InfoTokensSheet
+<LazyDialog
+	load={() => import('#lib/features/info-tokens/InfoTokensSheet.svelte')}
+	soon
 	bind:this={infoSheet}
 	bind:open={infoOpen}
 	characters={infoCharacters}
@@ -1045,7 +1046,9 @@
 
 <LeaveGuard {game} {watching} />
 
-<SeatSheet
+<LazyDialog
+	load={() => import('#lib/features/grimoire/seats/SeatSheet.svelte')}
+	soon
 	bind:open={sheetOpen}
 	{grimoire}
 	seatId={selected}
@@ -1076,7 +1079,12 @@
 		place={(add, pending) => placing.start(add, pending)}
 	/>{/if}
 
-<ExportGameDialog bind:open={exportOpen} load={exportGame} {capture} />
+<LazyDialog
+	load={() => import('#lib/features/history/ExportGameDialog.svelte')}
+	bind:open={exportOpen}
+	source={exportGame}
+	{capture}
+/>
 {#if !watching}
 	<GameFeedbackSheet bind:open={feedbackOpen} {game} />
 {/if}
@@ -1126,7 +1134,8 @@
 		onDrag={tokens.drag}
 		onInfoTokens={(token, filled, send) => {
 			// A card the step's text names opens over the step, which stays as it is.
-			if (token && infoSheet) return infoSheet.openWith(token, filled, send);
+			if (token && infoSheet)
+				return void infoSheet.ready().then((sheet) => sheet.openWith(token, filled, send));
 			infoReturn = undefined;
 			infoOpen = true;
 		}}
