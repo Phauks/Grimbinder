@@ -2,6 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
+	import { filmType } from './camera-recorder.ts';
 	import { chooseOwnRecording, type OwnRecordingChange } from './own-recording.ts';
 
 	/**
@@ -14,6 +15,7 @@
 	}
 	let { call }: Props = $props();
 	const on = $derived(!!call?.recording.on);
+	const canFilm = filmType() !== undefined;
 	/** Bumped when a switch was refused, so it shows off again (the room was told nothing). */
 	let refused = $state(0);
 	async function choose(change: OwnRecordingChange): Promise<void> {
@@ -29,12 +31,13 @@
 			disabled={!on}
 			onChange={(voice) => void choose({ voice })}
 		/>
-		<!-- Each device recording its own camera comes next: kept in place, off, until it does. -->
+		<!-- This device films its own camera (CameraRecording); one that can't keeps it off. -->
 		<Toggle
 			label={t('voice.record.camera')}
-			note={t('voice.record.cameraLater')}
+			description={t('voice.record.cameraWhen')}
+			note={canFilm ? undefined : t('voice.record.cameraCant')}
 			checked={!!call?.recording.camera}
-			disabled
+			disabled={!on || !canFilm}
 			onChange={(camera) => void choose({ camera })}
 		/>
 	{/key}
