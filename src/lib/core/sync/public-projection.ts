@@ -107,7 +107,7 @@ export interface PublicSeatLayout {
 export type PublicPhase = GamePhase;
 
 /**
- * The board's lower left corner as the Storyteller shows it (Trevor, 2026-10-24: the player
+ * The game's info on the board as the Storyteller shows it (Trevor, 2026-10-24: the player
  * grim shows "the same information in the bottom left"), so a phone's corner says what the
  * board's does. Each line is here only while the board shows it; the table can read all of
  * them off the Storyteller's board anyway.

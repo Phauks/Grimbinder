@@ -33,7 +33,6 @@ it.each([
 			storytellerName: 'Dana',
 			corner: corner(modes),
 			roomCode: '070601',
-			watching: true,
 			fitRoom: (height: number) => (height < seat ? 150 : 20),
 			width: 412,
 			rootFont: 16
