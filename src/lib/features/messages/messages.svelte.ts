@@ -59,7 +59,6 @@ function keep(response: MessagesResponse): void {
 	error = '';
 	// A channel that was deleted while it was open leaves the group's first in its place.
 	if (shown && !chatOf(chats, shown)) shown = chatAndChannel(shown).chat;
-	listenOrNot();
 }
 
 /** Runs `task` for the account signed in now; its answer is dropped if that changes meanwhile. */
@@ -248,6 +247,10 @@ if (typeof document !== 'undefined') {
 	document.addEventListener('visibilitychange', () => {
 		listenOrNot();
 		if (visible()) void messages.load();
+	});
+	// The friends can come after the chats, or be the first there are.
+	$effect.root(() => {
+		$effect(listenOrNot);
 	});
 }
 
