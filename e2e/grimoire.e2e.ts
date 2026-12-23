@@ -74,6 +74,7 @@ import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
 import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 import { openFilter } from './tables.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -7121,6 +7122,7 @@ test(
 	'with I See Dead People, the walk-through says a poisoned player doesn’t wake',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7157,6 +7159,7 @@ test(
 	'with The Ballad of Seat 7, the walk-through says seat 7 has no player',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7193,6 +7196,7 @@ test(
 	'with The Ballad of Seat 7, any seat can be the one no one plays, spoken for once',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7247,6 +7251,7 @@ test(
 	'Seat 7’s optional rules: speaking twice, voting once a day, never shown its character',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -8130,6 +8135,7 @@ async function startWithRule(
 	rule: string,
 	cast: readonly (readonly [number, string])[]
 ) {
+	await addSpecialRules(page);
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
