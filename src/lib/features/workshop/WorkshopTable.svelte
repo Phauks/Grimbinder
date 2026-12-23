@@ -25,9 +25,9 @@
 	import { countText, gameName, kindIcon, playersText, sinceText } from './workshop-text.ts';
 
 	/**
-	 * Search's Workshop table (Trevor, 2026-12-17, layout A): one lead column, the name over a
-	 * muted kind, game and author line, then short numbers only, so no cell wraps. A phone keeps
-	 * Players and Downloads under the name. The search
+	 * Search's Workshop table (Trevor, 2026-12-17, layout A; 2026-12-23, open lines): one lead
+	 * column, the name over what it is and who made it, then its game and short numbers, so no
+	 * cell wraps. A phone's row is the lead and Downloads. The search
 	 * box and the Kind, Game and Tags drop-downs above it narrow it; a row opens the item's own
 	 * page.
 	 */
@@ -59,24 +59,25 @@
 	});
 
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
+	/** The game an item is for; nothing for a game itself or a kind that suits every game. */
+	const forGame = (item: WorkshopItem) => (item.kind === 'game' ? '' : name(itemGame(item)));
 	const matches = $derived(itemsOfAge(filterItems(list.items, filter, name), age, Date.now()));
 	const ranked = $derived(chart ? chartItems(matches, chart) : matches);
-	const rows = $derived(sort ? sortItems(ranked, sort) : ranked);
+	const rows = $derived(sort ? sortItems(ranked, sort, forGame) : ranked);
 
-	/**
-	 * "Game mode · Blood on the Clocktower · jonah"; a game leaves out its game, a collection
-	 * adds how many characters it holds.
-	 */
+	/** "Script by jonah", with how many characters or cards a collection of them holds. */
 	function line(item: WorkshopItem): string {
-		const parts = [t(`workshop.kind.${item.kind}`)];
-		if (item.kind !== 'game') parts.push(name(itemGame(item)));
-		if (item.count !== undefined) parts.push(countText(item.kind, item.count));
-		return [...parts, item.author].join(' · ');
+		const kind = t(`workshop.kind.${item.kind}`);
+		const { author } = item;
+		return item.count === undefined
+			? t('workshop.column.line', { kind, author })
+			: t('workshop.column.lineCount', { kind, author, count: countText(item.kind, item.count) });
 	}
 
 	const columns = $derived<DataColumn<WorkshopSortColumn, WorkshopItem>[]>([
 		{
 			id: 'name',
+			width: 'minmax(8rem, 2fr)',
 			label: t('workshop.column.name'),
 			rowHeader: true,
 			sortable: true,
@@ -84,12 +85,22 @@
 			noFilter: t('workshop.column.nameFilter')
 		},
 		{
+			id: 'game',
+			label: t('workshop.fact.game'),
+			sortable: true,
+			flush: true,
+			wider: true,
+			width: 'minmax(7rem, 1.2fr)',
+			value: forGame
+		},
+		{
 			id: 'players',
 			label: t('workshop.fact.players'),
 			sortable: true,
 			flush: true,
-			width: '9rem',
-			secondLine: true,
+			align: 'end',
+			wide: true,
+			width: '4rem',
 			value: (i) => playersText(i)
 		},
 		{
@@ -98,8 +109,7 @@
 			sortable: true,
 			flush: true,
 			align: 'end',
-			width: '10.5rem',
-			secondLine: true,
+			width: '6rem',
 			value: (i) => i.downloads
 		},
 		{
@@ -108,7 +118,7 @@
 			sortable: true,
 			flush: true,
 			align: 'end',
-			width: '10.5rem',
+			width: '5.5rem',
 			wider: true,
 			value: (i) => i.favourites
 		},
@@ -117,7 +127,8 @@
 			label: t('workshop.column.updated'),
 			sortable: true,
 			flush: true,
-			width: '10rem',
+			align: 'end',
+			width: '6rem',
 			wider: true,
 			value: (i) => i.updated
 		}
@@ -169,10 +180,14 @@
 						<span class="name">{item.name}</span>
 						<span class="line">{line(item)}</span>
 					</span>
+				{:else if column.id === 'game'}
+					<span class="cut">{forGame(item)}</span>
 				{:else if column.id === 'players'}
-					{playersText(item)}
+					<span class={[!item.players && 'any']}>{playersText(item)}</span>
 				{:else if column.id === 'downloads'}
 					<span class="num">{intl.number(item.downloads)}</span>
+					<!-- A phone's row has this one figure and no headers over it. -->
+					<span class="download"><Icon name="download" /></span>
 				{:else if column.id === 'favourites'}
 					<span class="num">{intl.number(item.favourites)}</span>
 				{:else}
@@ -190,7 +205,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: var(--tap-target);
-		padding: var(--space-2);
+		padding: var(--row-pad) 0;
 		color: inherit;
 		text-decoration: none;
 		white-space: nowrap;
@@ -204,29 +219,49 @@
 	.lead {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
-		column-gap: var(--space-3);
+		column-gap: calc(0.875 * var(--u));
 		align-items: center;
 		min-width: 0;
 		width: 100%;
 	}
 	.icon {
 		grid-row: span 2;
-		font-size: 1.4em;
-		color: var(--heading);
+		font-size: 1.3em;
+		color: var(--on-surface-muted);
 	}
 	.name {
-		color: var(--heading);
-		letter-spacing: 0.04em;
+		font-weight: 600;
+		line-height: calc(1.3 * var(--line-spacing));
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.line {
 		color: var(--on-surface-muted);
-		font-size: 0.9em;
+		font-size: 0.875rem;
+		font-weight: var(--text-weight);
+		line-height: calc(1.3 * var(--line-spacing));
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
+	.cut {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.any {
+		color: var(--on-surface-muted);
+	}
 	.num {
 		font-variant-numeric: tabular-nums;
+	}
+	.download {
+		display: none;
+		margin-inline-start: 0.35em;
+		--icon-size: 1em;
+		color: var(--on-surface-muted);
+	}
+	@container data-table (max-width: 40rem) {
+		.download {
+			display: inline-grid;
+		}
 	}
 </style>
