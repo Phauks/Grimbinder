@@ -11,10 +11,10 @@
 	/**
 	 * The game's info on one line under the reminder bank (Trevor's pick, 2026-12-23: "A line
 	 * under the reminder bank"; it was in the board's lower left corner, cut off beside the
-	 * seats). The script's name opens Game info; the join code, the night or day and Game time
-	 * are never cut off. Where the line is short, the game's name goes first, then the author,
-	 * then the Storyteller, each whole or not at all. A player's grim keeps the corner
-	 * (BoardCorner), with the same words (corner-text.svelte.ts).
+	 * seats). The script's name opens Game info; the join code is never cut off. Where the line
+	 * is short, the game's name goes first, then the author, then the Storyteller, and with
+	 * large text on a small phone Game time and the night or day, each whole or not at all. A
+	 * player's grim keeps the corner (BoardCorner), with the same words (corner-text.svelte.ts).
 	 */
 	interface Props {
 		game: Game;
@@ -102,10 +102,11 @@
 			{#if text.watchers > 0}<BoardWatchers count={text.watchers} />{/if}
 			<!-- Read only: Share is the toolbar's Share button (Trevor, 2026-10-24). -->
 			{#if text.joinCode}<span data-testid="board-room-code"
-					>{t('room.joinCode')} <span class="join code">{text.joinCode}</span></span
+					><span class="join-label">{t('room.joinCode')}</span>
+					<span class="join code">{text.joinCode}</span></span
 				>{/if}
-			{#if text.phase}<span data-testid="board-phase">{text.phase}</span>{/if}
-			{#if text.gameTime}<span data-testid="board-game-clock"
+			{#if text.phase}<span class="phase" data-testid="board-phase">{text.phase}</span>{/if}
+			{#if text.gameTime}<span class="clock" data-testid="board-game-clock"
 					><span class="label">{t('history.gameLength')}:</span>
 					<span class="code" role="timer">{text.gameTime}</span></span
 				>{/if}
@@ -196,6 +197,39 @@
 			gap: var(--space-2);
 		}
 		.label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	/* A small phone, or large text: first the join code goes without its label, then Game time
+	   goes, then the night or day, which other parts of the screen have too. Screen readers
+	   keep them all. */
+	@container (max-width: 22rem) {
+		.join-label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	@container (max-width: 18.5rem) {
+		.name {
+			min-width: 2rem;
+		}
+		.clock {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	@container (max-width: 13.5rem) {
+		.phase {
 			position: absolute;
 			width: 1px;
 			height: 1px;

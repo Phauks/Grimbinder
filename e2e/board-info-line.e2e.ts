@@ -74,3 +74,20 @@ test('on a laptop the line shows everything', async ({ page }, testInfo) => {
 		})
 	).toEqual(['storyteller', 'author', 'game']);
 });
+
+test('on a small phone with the largest text the join code stays whole', async ({
+	page
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'phone');
+	await page.setViewportSize({ width: 320, height: 700 });
+	await page.goto('/');
+	await page.evaluate(() =>
+		localStorage.setItem('grim-games:preferences:v1', JSON.stringify({ textScale: 1.5 }))
+	);
+	await startGame(page);
+	const box = (await line(page).boundingBox())!;
+	const code = (await line(page).getByTestId('board-room-code').boundingBox())!;
+	expect(code.x).toBeGreaterThanOrEqual(box.x);
+	expect(code.x + code.width).toBeLessThanOrEqual(box.x + box.width + 1);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
