@@ -26,9 +26,9 @@
 			Your sign-in sessions: a random token, stored only as a hash, with a short device description
 			such as "Chrome on Android", the rough place it was last used from (the city and country
 			Cloudflare estimates from your IP address; the address itself is not kept), and when the
-			session was created and last used. A session ends when you sign out, or after 180 days unused.
-			"Keep me signed in" keeps you signed in on that device; without it, the session ends when the
-			browser closes, or after 12 hours unused.
+			session was created and last used. A session ends when you sign out, after 180 days unused, or
+			a year after you signed in. "Keep me signed in" keeps you signed in on that device; without
+			it, the session ends when the browser closes, or after 12 hours unused.
 		</li>
 		<li>
 			Your password, only if you choose to set one (passwords are optional; a sign-in code always

@@ -5,7 +5,9 @@ export const USER_TABLES = `
 		email TEXT NOT NULL,
 		created_at INTEGER NOT NULL
 	);
-	CREATE TABLE IF NOT EXISTS session (
+	-- Everyone signs in afresh (Trevor, 2026-12-23): the sessions from before then are gone.
+	DROP TABLE IF EXISTS session;
+	CREATE TABLE IF NOT EXISTS sessions (
 		id TEXT PRIMARY KEY,
 		token_hash TEXT NOT NULL UNIQUE,
 		device TEXT NOT NULL,

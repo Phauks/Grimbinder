@@ -27,6 +27,8 @@ export const MAX_WRONG_CODES_PER_DAY = 10;
 export const CONFIRMED_MS = 10 * 60 * 1000;
 /** A session ends after this long unused. */
 export const SESSION_IDLE_MS = 180 * 24 * 60 * 60 * 1000;
+/** However much it is used, a session ends this long after signing in (Trevor, 2026-12-23: "A year"). */
+export const MAX_SESSION_MS = 365 * 24 * 60 * 60 * 1000;
 /** Without "Keep me signed in", a session ends when the browser closes, or after this long unused. */
 export const SHORT_SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 /** Passwords are at least this long; no other rules (NIST SP 800-63B §3.1.1.2). */
@@ -40,8 +42,11 @@ export const MAX_PASSWORD_FAILURES = 10;
  * every account to accept again at its next sign-in.
  */
 export const PRIVACY_VERSION = '2027-01-03';
-/** Name of the HttpOnly session cookie. */
-export const SESSION_COOKIE = 'gg_session';
+/**
+ * Name of the HttpOnly session cookie. A browser takes a `__Secure-` name only over https and
+ * with `Secure` set, so nothing on a plain connection can plant one.
+ */
+export const SESSION_COOKIE = '__Secure-session';
 
 /**
  * Kinds of documents kept in a profile; every kind of data people make gets one (Trevor,

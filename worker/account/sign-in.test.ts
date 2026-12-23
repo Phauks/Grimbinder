@@ -9,6 +9,7 @@ import {
 	MAX_PASSWORD_FAILURES,
 	PRIVACY_VERSION,
 	readSignInHash,
+	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS
 } from '../../src/lib/features/account/account-protocol.ts';
@@ -143,7 +144,7 @@ describe('signing in with a code', () => {
 			return d.id;
 		});
 		const sessions = await runInDurableObject(accounts.user(id), (_, state) =>
-			JSON.stringify(state.storage.sql.exec('SELECT * FROM session').toArray())
+			JSON.stringify(state.storage.sql.exec('SELECT * FROM sessions').toArray())
 		);
 		expect(sessions).toContain('token_hash');
 		expect(sessions).not.toContain(device.cookie!.split('.')[1]);
@@ -226,6 +227,17 @@ describe('the session cookie', () => {
 		later(SESSION_IDLE_MS - HOUR);
 		expect((await device.session()).user).not.toBeNull();
 		later(SESSION_IDLE_MS + HOUR);
+		expect((await device.session()).user).toBeNull();
+	});
+
+	it('ends a year after signing in, however much it is used', async () => {
+		const device = await signedIn('regular@example.com');
+		// Used every 100 days: never idle for long, and the fourth time is over a year on.
+		for (let visit = 1; visit <= 3; visit++) {
+			later(100 * 24 * HOUR);
+			expect((await device.session()).user).not.toBeNull();
+		}
+		later(MAX_SESSION_MS - 300 * 24 * HOUR + HOUR);
 		expect((await device.session()).user).toBeNull();
 	});
 

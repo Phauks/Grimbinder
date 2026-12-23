@@ -1,3 +1,4 @@
+import { SESSION_COOKIE } from '../src/lib/features/account/account-protocol.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
 import { listedAdmin, signIn } from './admin.ts';
@@ -107,7 +108,7 @@ test('signing in with an emailed code, then signing out', async ({ page }) => {
 	// The session survives a reload: it's a cookie the page can't read.
 	await page.reload();
 	await expect(page.getByTestId('account-email')).toHaveText(email);
-	expect(await page.evaluate(() => document.cookie)).not.toContain('gg_session');
+	expect(await page.evaluate(() => document.cookie)).not.toContain(SESSION_COOKIE);
 	// Devices are rows; this device signs out from its own row or the card at the top.
 	const devices = page.getByTestId('devices-table');
 	await expect(devices.getByText('(this device)')).toBeVisible();
@@ -626,7 +627,7 @@ test('my data downloads whole when it is more than is read at once', async ({ pa
 
 /** The session cookie the browser holds, if any. */
 async function sessionCookie(page: Page) {
-	return (await page.context().cookies()).find((cookie) => cookie.name === 'gg_session');
+	return (await page.context().cookies()).find((cookie) => cookie.name === SESSION_COOKIE);
 }
 
 test('a password set in Account settings signs in from Welcome back', async ({ page }) => {

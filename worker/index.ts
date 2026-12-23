@@ -7,6 +7,7 @@ import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts'
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
+import { foreignSocket, withAnswerHeaders } from './answer-headers.ts';
 import { appPage } from './app-page.ts';
 import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
@@ -201,9 +202,11 @@ async function route(
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
-		const answer = await route(request, env, ctx, url);
+		const answer = foreignSocket(request, url)
+			? new Response('Not from another site', { status: 403 })
+			: await route(request, env, ctx, url);
 		logRefusal(request, url.pathname, answer.status);
-		return answer;
+		return withAnswerHeaders(answer);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */

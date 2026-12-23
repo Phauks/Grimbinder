@@ -3,6 +3,7 @@ import {
 	MAX_DOC_BYTES,
 	maxDocs,
 	CONFIRMED_MS,
+	MAX_SESSION_MS,
 	SESSION_IDLE_MS,
 	SHORT_SESSION_IDLE_MS,
 	type AccountUser as User,
@@ -281,7 +282,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		const id = randomToken(9);
 		noteUse(this.sql, now);
 		this.sql.exec(
-			'INSERT INTO session (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
+			'INSERT INTO sessions (id, token_hash, device, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)',
 			id,
 			await sha256(`session:${secret}`),
 			device.slice(0, 60),
@@ -322,7 +323,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	/** When any of this account's devices was last seen, to the hour (friends' presence, plan F5). */
 	async lastSeen(): Promise<number | undefined> {
 		const row = this.sql
-			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM session')
+			.exec<{ at: number | null }>('SELECT MAX(last_seen_at) AS at FROM sessions')
 			.one();
 		return row.at ?? undefined;
 	}
@@ -345,25 +346,29 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	): Promise<Authenticated | undefined> {
 		const user = this.user();
 		if (!user) return undefined;
-		this.sql.exec('DELETE FROM session WHERE last_seen_at < ?', now - SESSION_IDLE_MS);
 		this.sql.exec(
-			'DELETE FROM session WHERE last_seen_at < ? AND id IN (SELECT id FROM short_session)',
+			'DELETE FROM sessions WHERE last_seen_at < ? OR created_at < ?',
+			now - SESSION_IDLE_MS,
+			now - MAX_SESSION_MS
+		);
+		this.sql.exec(
+			'DELETE FROM sessions WHERE last_seen_at < ? AND id IN (SELECT id FROM short_session)',
 			now - SHORT_SESSION_IDLE_MS
 		);
-		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM session)');
-		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM session)');
-		this.sql.exec('DELETE FROM session_confirmed WHERE id NOT IN (SELECT id FROM session)');
-		this.sql.exec('DELETE FROM session_second_step WHERE id NOT IN (SELECT id FROM session)');
+		this.sql.exec('DELETE FROM short_session WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_place WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_confirmed WHERE id NOT IN (SELECT id FROM sessions)');
+		this.sql.exec('DELETE FROM session_second_step WHERE id NOT IN (SELECT id FROM sessions)');
 		const hash = await sha256(`session:${secret}`);
 		const row = this.sql
 			.exec<{ id: string; last_seen_at: number }>(
-				'SELECT id, last_seen_at FROM session WHERE token_hash = ?',
+				'SELECT id, last_seen_at FROM sessions WHERE token_hash = ?',
 				hash
 			)
 			.toArray()[0];
 		if (!row) return undefined;
 		if (now - row.last_seen_at > SEEN_GRANULARITY_MS) {
-			this.sql.exec('UPDATE session SET last_seen_at = ? WHERE id = ?', now, row.id);
+			this.sql.exec('UPDATE sessions SET last_seen_at = ? WHERE id = ?', now, row.id);
 			noteUse(this.sql, now);
 			if (place) this.setPlace(row.id, place);
 		}
@@ -422,7 +427,7 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				country: string | null;
 			}>(
 				`SELECT s.id, s.device, s.created_at, s.last_seen_at, p.city, p.country
-				FROM session s LEFT JOIN session_place p ON p.id = s.id ORDER BY s.last_seen_at DESC`
+				FROM sessions s LEFT JOIN session_place p ON p.id = s.id ORDER BY s.last_seen_at DESC`
 			)
 			.toArray()
 			.map((row) => ({
@@ -471,15 +476,15 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	}
 
 	async endSession(id: string): Promise<void> {
-		this.sql.exec('DELETE FROM session WHERE id = ?', id);
+		this.sql.exec('DELETE FROM sessions WHERE id = ?', id);
 	}
 
 	async endOtherSessions(keepId: string): Promise<void> {
-		this.sql.exec('DELETE FROM session WHERE id != ?', keepId);
+		this.sql.exec('DELETE FROM sessions WHERE id != ?', keepId);
 	}
 
 	async endAllSessions(): Promise<void> {
-		this.sql.exec('DELETE FROM session');
+		this.sql.exec('DELETE FROM sessions');
 	}
 
 	async listDocs(kind: DocKind): Promise<ProfileDoc[]> {
