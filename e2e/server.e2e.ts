@@ -6,6 +6,7 @@ import {
 } from '../src/lib/features/account/admin-copies-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
 import { theMenu } from './shell.ts';
+import { openFilter } from './tables.ts';
 
 // The admins' Server page (the Dec 22 app review, points 6 and 8): the anonymous counts of games
 // and errors by version, and the copies of the server's data with a way to put back what is gone.
@@ -83,8 +84,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	const putBack = admin.getByRole('button', { name: 'Put back', exact: true });
 	await expect(take).toBeEnabled({ timeout: 30_000 });
 	await expect(putBack).toBeDisabled();
-	await list.getByRole('button', { name: /^Filter Name/ }).tap();
-	const filter = admin.getByRole('dialog', { name: 'Filter Name' });
+	const filter = await openFilter(list, 'Name');
 	await filter.getByLabel('Search Name', { exact: true }).fill(email);
 	await filter.getByRole('button', { name: 'Close' }).tap();
 	const row = list.getByRole('row').filter({ hasText: email });

@@ -3,6 +3,7 @@
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 
 	interface Props {
@@ -16,8 +17,14 @@
 		anchor?: HTMLElement;
 		/** Taps on these elements do not dismiss it (another trigger that will switch it). */
 		keepOpenOn?: (target: Element) => boolean;
+		/** Where it opens beside its anchor; it still turns or shifts to stay on the screen. */
+		placement?: 'bottom' | 'bottom-end';
+		/** Room for a few controls side by side (the day timer's), not only a line of text. */
+		wide?: boolean;
 		/** Extra icon buttons in the header, just before Close, as Dialog's. */
 		headActions?: Snippet;
+		/** A Back button before the title, for a popover with a list and a page for each row. */
+		onback?: () => void;
 		children: Snippet;
 	}
 
@@ -26,7 +33,10 @@
 		title,
 		anchor,
 		keepOpenOn,
+		placement = 'bottom',
+		wide = false,
 		headActions,
+		onback,
 		children
 	}: Props = $props();
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
@@ -52,7 +62,7 @@
 	lazyMount
 	unmountOnExit
 	positioning={{
-		placement: 'bottom',
+		placement,
 		gutter: 6,
 		overflowPadding: 12,
 		flip: true,
@@ -69,8 +79,18 @@
 >
 	<Portal container={portalTarget()}>
 		<Popover.Positioner>
-			<Popover.Content aria-label={title}>
+			<Popover.Content aria-label={title} data-wide={wide ? '' : undefined}>
 				<div class="head">
+					{#if onback}
+						<!-- Takes the focus the tapped row had, so it isn't lost with the list. -->
+						<button
+							type="button"
+							class="back"
+							aria-label={t('common.back')}
+							onclick={onback}
+							{@attach (button) => button.focus()}><Icon name="back" /></button
+						>
+					{/if}
 					<Popover.Title>{title}</Popover.Title>
 					{#if headActions}<span class="head-actions">{@render headActions()}</span>{/if}
 					<Popover.CloseTrigger aria-label="Close"><Icon name="close" /></Popover.CloseTrigger>
@@ -101,6 +121,10 @@
 		text-transform: none;
 		letter-spacing: normal;
 	}
+	:global([data-scope='popover'][data-part='content'][data-wide]) {
+		width: min(25rem, calc(100vw - 2 * var(--space-4)));
+		padding: var(--space-2) var(--space-4) var(--space-4);
+	}
 	:global([data-scope='popover'][data-part='content'][data-state='open']) {
 		animation: popover-in var(--duration-fast) var(--ease-out);
 	}
@@ -123,6 +147,23 @@
 		color: inherit;
 		cursor: pointer;
 		--icon-size: 1.25rem;
+	}
+	.back {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--tap-target);
+		margin-inline: calc(var(--space-2) * -1);
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+		color: inherit;
+		cursor: pointer;
+		--icon-size: 1.25rem;
+	}
+	/* The title follows Back; Close keeps the far end. */
+	.back + :global([data-part='title']) {
+		margin-inline-end: auto;
 	}
 	.head-actions {
 		display: flex;

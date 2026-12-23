@@ -56,12 +56,37 @@
 			id: 'version',
 			label: t('server.counts.version'),
 			rowHeader: true,
+			width: 'minmax(0, 26fr)',
 			value: (v) => v.build.slice(0, 7)
 		},
-		{ id: 'since', label: t('server.counts.since'), width: '20%', wide: true, noFilter },
-		{ id: 'started', label: t('server.counts.startedShort'), width: '20%', noFilter },
-		{ id: 'joined', label: t('server.counts.joinedShort'), width: '20%', noFilter },
-		{ id: 'errors', label: t('server.counts.errors'), width: '20%', noFilter }
+		{
+			id: 'since',
+			label: t('server.counts.since'),
+			width: 'minmax(0, 20fr)',
+			wide: true,
+			noFilter
+		},
+		{
+			id: 'started',
+			align: 'end',
+			label: t('server.counts.startedShort'),
+			width: 'minmax(4rem, 18fr)',
+			noFilter
+		},
+		{
+			id: 'joined',
+			align: 'end',
+			label: t('server.counts.joinedShort'),
+			width: 'minmax(4rem, 18fr)',
+			noFilter
+		},
+		{
+			id: 'errors',
+			align: 'end',
+			label: t('server.counts.errors'),
+			width: 'minmax(4rem, 18fr)',
+			noFilter
+		}
 	];
 
 	type ErrorColumn = 'error' | 'place' | 'count' | 'version' | 'last';
@@ -70,33 +95,35 @@
 			id: 'error',
 			label: t('server.counts.error'),
 			rowHeader: true,
+			width: 'minmax(0, 27fr)',
 			value: (e) => `${e.name} ${e.area}`
 		},
 		{
 			id: 'place',
 			label: t('server.counts.place'),
-			width: '42%',
+			width: 'minmax(0, 42fr)',
 			secondLine: true,
 			value: (e) => e.place || t('common.none')
 		},
 		{
 			id: 'count',
+			align: 'end',
 			label: t('server.counts.count'),
-			width: 'max(9%, 6rem)',
+			width: 'minmax(5rem, 9fr)',
 			secondLine: true,
 			value: (e) => e.count
 		},
 		{
 			id: 'version',
 			label: t('server.counts.version'),
-			width: '11%',
+			width: 'minmax(0, 11fr)',
 			wide: true,
 			value: (e) => e.build.slice(0, 7)
 		},
 		{
 			id: 'last',
 			label: t('server.counts.last'),
-			width: '11%',
+			width: 'minmax(0, 11fr)',
 			wide: true,
 			value: (e) => e.last
 		}
