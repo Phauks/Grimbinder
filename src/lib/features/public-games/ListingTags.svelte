@@ -20,8 +20,19 @@
 		align-items: center;
 		gap: 0.3em;
 	}
+	/* In a row, the first tag ends in an ellipsis rather than run into the next column. */
 	.tags.one {
 		flex-wrap: nowrap;
+		min-inline-size: 0;
+		max-inline-size: 100%;
+	}
+	.one .tag {
+		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.one .more {
+		flex: none;
 	}
 	.tag {
 		padding: 0.1em 0.6em;

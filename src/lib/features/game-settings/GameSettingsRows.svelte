@@ -74,6 +74,12 @@
 				/>
 				<!-- Off until the game has a room, so the row never appears later and moves the others. -->
 				<SettingToggle
+					label={t('room.spectators.mayJoin')}
+					checked={host.spectators.allowed}
+					disabled={!host.code}
+					onChange={(on) => host.spectators.set(on)}
+				/>
+				<SettingToggle
 					label={t('room.spectators.mayMessage')}
 					checked={!host.inbox.spectatorsMuted}
 					disabled={!host.code}

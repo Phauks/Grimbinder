@@ -158,6 +158,8 @@ export interface PublicGame {
 	 * trusts or not when joining (Trevor, 2026-12-18); left out for none.
 	 */
 	own?: OwnFile[];
+	/** The room keeps out spectators (room-spectators.ts); left out when it welcomes them. */
+	noSpectators?: true;
 }
 
 /** What a listed room says of itself besides its state. */
@@ -195,6 +197,7 @@ export function publicGame(
 	if (own.length) game.own = own;
 	const phase = room.public?.corner?.phase;
 	if (phase && phase.kind !== 'setup') game.playing = phase;
+	if (room.noSpectators) game.noSpectators = true;
 	return game;
 }
 

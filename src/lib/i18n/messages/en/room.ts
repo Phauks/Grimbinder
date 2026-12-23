@@ -75,6 +75,7 @@ export const room = {
 	'room.noSeat': 'No seat',
 	'room.spectators': 'Spectators',
 	'room.spectators.mayMessage': 'Spectators can message',
+	'room.spectators.mayJoin': 'Spectators can join',
 	'room.giveSeat': 'Give a seat',
 	'room.giveSeat.open': 'Open',
 	'room.giveSeat.taken': 'Has a player',
@@ -209,6 +210,8 @@ export const room = {
 	'room.adultPublic':
 		'This game is in Public games, which are for people {age} or over. Say so to join it.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
+	'room.noSpectators':
+		'This game has no spectators, and every seat is taken or the game has begun.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',
 	'room.closeRoom': 'Close room',

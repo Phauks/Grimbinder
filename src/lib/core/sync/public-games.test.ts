@@ -145,6 +145,13 @@ describe('publicGame', () => {
 		expect(hasFreeSeat(game)).toBe(false);
 	});
 
+	it('says when the room keeps out spectators, and nothing when it welcomes them', () => {
+		const room = seatedRoom(5, ['Ana']);
+		expect(publicGame('482913', room, script, listing, {})).not.toHaveProperty('noSpectators');
+		room.noSpectators = true;
+		expect(publicGame('482913', room, script, listing, {}).noSpectators).toBe(true);
+	});
+
 	it('names a werewolf game’s host by its own word', () => {
 		const werewolf = {
 			meta: { name: 'Classic', ruleset: 'werewolf' },

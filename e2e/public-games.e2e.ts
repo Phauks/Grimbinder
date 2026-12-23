@@ -3,11 +3,12 @@ import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { adult, liveRoom, sayAdult, signedIn } from './friends.ts';
 import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
-import { openPane } from './players.ts';
+import { openPane, paneButton } from './players.ts';
 import { openMenu } from './shell.ts';
 import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 import { crampedTables } from './tables.ts';
+import { tapStartGame } from './start-game.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -272,4 +273,72 @@ test("New game's Visibility card sets the room's language once it is Public", as
 			name: 'Language'
 		})
 	).toHaveText(/Deutsch/);
+});
+
+// Trevor (2026-12-23): "Rooms should notify if they allow non-playing spectators or not"; he
+// picked A, a Spectators column. Off, the room turns away someone new who could only watch.
+test('a room that keeps out spectators says so, and turns away someone new once the game has begun', async ({
+	browser,
+	page
+}) => {
+	test.slow();
+	const host = await signedIn(browser, 'keeper');
+	await adult(host.page);
+	const { board, code } = await liveRoom(host.page);
+	await host.page.goto(board);
+	await (
+		await openPane(host.page, 'Session')
+	)
+		.getByTestId('pane-session')
+		.getByRole('button', { name: 'Public listing' })
+		.tap();
+	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
+	await dialog.getByText('Listed in Public games', { exact: true }).tap();
+	const name = `Closed ${code}`;
+	await dialog.getByLabel('Name').fill(name);
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(dialog).toBeHidden();
+
+	// Game settings, beside "Spectators can message".
+	await paneButton(host.page, 'Session', 'Game settings');
+	const settings = host.page.getByRole('dialog', { name: 'Game settings' });
+	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	const join = settings.getByRole('checkbox', { name: 'Spectators can join', includeHidden: true });
+	await expect(join).toBeChecked();
+	await settings.getByText('Spectators can join', { exact: true }).tap();
+	await expect(join).not.toBeChecked();
+	await settings.getByRole('button', { name: 'Close' }).tap();
+
+	// Public games says so: a crossed-out eye by the name, or a Spectators column on the widest
+	// tables (a laptop's).
+	await page.goto('/join#public');
+	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
+	await expect(row.getByRole('img', { name: 'No spectators' })).toBeVisible();
+	expect(await crampedTables(page)).toEqual([]);
+	await page.goto(`/public-games/${code}`);
+	await expect(page.getByRole('definition').filter({ hasText: 'Not allowed' })).toBeVisible();
+
+	// Once the game has begun, someone new could only watch, so the room turns them away.
+	// One character, so the bank offers Start game.
+	await host.page.goto(board);
+	await host.page.getByRole('button', { name: /^Seat 1:/ }).tap();
+	const sheet = host.page.locator('[data-scope="drawer"][data-part="content"]');
+	await sheet.getByRole('button', { name: 'Choose' }).first().tap();
+	await host.page
+		.getByRole('dialog', { name: 'Character for Seat 1' })
+		.getByRole('button', { name: 'Imp', exact: true })
+		.tap();
+	await host.page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	await tapStartGame(
+		host.page,
+		host.page
+			.getByRole('list', { name: 'Reminder bank' })
+			.locator('..')
+			.getByRole('button', { name: 'Start game', exact: true })
+	);
+	const late = await signedIn(browser, 'latecomer');
+	await adult(late.page);
+	await late.page.goto(`/join/${code}`);
+	await expect(late.page.getByRole('alert')).toContainText('This game has no spectators');
 });

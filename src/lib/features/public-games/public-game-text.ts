@@ -61,6 +61,14 @@ export const startsText = (game: PublicGame, now: number) =>
 export const talkText = (game: PublicGame) =>
 	t(game.listing.talk === 'video' ? 'public-games.talkVideo' : 'public-games.talkVoice');
 
+/** Whether people may watch without a seat, short for the list's column. */
+export const spectatorsText = (game: PublicGame) =>
+	t(game.noSpectators ? 'public-games.spectatorsNo' : 'public-games.spectatorsAllowed');
+
+/** The same, in full for the game's page. */
+export const spectatorsAllowedText = (game: PublicGame) =>
+	t(game.noSpectators ? 'public-games.spectatorsNotAllowed' : 'public-games.spectatorsAllowed');
+
 export const dataText = (game: PublicGame) =>
 	t(game.listing.talk === 'video' ? 'public-games.dataVideo' : 'public-games.dataVoice');
 
