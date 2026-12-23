@@ -16,7 +16,7 @@ import { runsSection } from './pool.ts';
 import { readSpec } from '#lib/core/data/read-spec.ts';
 import { readElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import { readNightParts } from '#lib/core/data/ruleset/read-night.ts';
-import { readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
+import { checkFitsFrom, readCategories, readGameParts } from '#lib/core/data/ruleset/read.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import { MAX_SWITCHES, mixesOf, withSwitches } from './switches.ts';
 import {
@@ -126,6 +126,7 @@ function checkGameHeader(
 	rulesOnly(value, 'a game', add);
 	const read = new Issues();
 	const categories = readCategories(value.categories, 'categories', read);
+	checkFitsFrom(value, read);
 	addAll(read, add);
 	return categories;
 }
@@ -427,6 +428,7 @@ const FILE_FIELDS: readonly string[] = [
 	'conflictsWith',
 	'setup',
 	'version',
+	'fitsFrom',
 	'categories',
 	'fonts',
 	...CONTENT_FIELDS,
@@ -462,6 +464,8 @@ function checkHeader(
 	// categories.
 	if (fileKind(value) !== 'game') {
 		checkGames(value.games, add, named);
+		if (value.fitsFrom !== undefined)
+			add('fitsFrom', 'only a game of its own has versions that fit');
 		if (value.categories !== undefined) add('categories', 'only a game of its own has categories');
 		if (value.fonts !== undefined) add('fonts', 'only a game of its own has fonts');
 		for (const field of CONTENT_FIELDS)

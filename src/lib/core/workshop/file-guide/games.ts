@@ -28,6 +28,7 @@ const ONLY: Readonly<Record<string, readonly ('game' | 'game-mode' | 'special-ru
 	games: ['game-mode', 'special-rule'],
 	conflictsWith: ['game-mode', 'special-rule'],
 	version: ['game'],
+	fitsFrom: ['game'],
 	categories: ['game'],
 	characters: ['game'],
 	scripts: ['game'],
