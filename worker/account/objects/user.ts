@@ -37,7 +37,7 @@ import {
 } from '../../copies/account.ts';
 import { exportedDocs, toDoc, type DocKey, type DocRow } from './docs.ts';
 import { AccountFiles } from './files.ts';
-import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames, type OldName } from './old-names.ts';
+import { dropOldName, keepOldName, OLD_NAMES_TABLE, oldNames } from './old-names.ts';
 import { checkKey, createKey, listKeys, updateKey, type KeyReach } from './keys.ts';
 import {
 	lookToClear,
@@ -46,6 +46,8 @@ import {
 	type AccountLook,
 	type LookPicture
 } from './look.ts';
+import { helperAsked, readHelperAsks, returnHelperAsk, takeHelperAsk } from './helper-asks.ts';
+import { storedSessions, type AccountKept } from './kept.ts';
 import { HOUR_MS, type PasswordHash } from './shared.ts';
 import { createSubscriptions, readSubscriptions, writeSubscription } from './subscriptions.ts';
 import { adultSince, USER_TABLES } from './user-tables.ts';
@@ -658,28 +660,16 @@ export class AccountUser extends DurableObject<AccountEnv> {
 	 * What is stored for this user, for "Download my data", but for the documents and files, which
 	 * may be too many to send at once (`exportDocs`, `getFile`).
 	 */
-	async exportAll(): Promise<{
-		user: User | undefined;
-		privacy: { version: string; acceptedAt: number } | undefined;
-		sessions: Omit<DeviceSession, 'current'>[];
-		subscriptions: KeptSubscription[];
-		adultConfirmedAt: number | undefined;
-		apiKeys: AccountKey[];
-		oldUsernames: OldName[];
-		storytellerRatings: ReturnType<typeof votes.exportedVotes>;
-	}> {
+	async exportAll(): Promise<AccountKept> {
 		return {
 			user: this.user(),
 			privacy: this.privacy(),
-			sessions: (await this.sessions('')).map((session) => {
-				const { current, ...stored } = session;
-				void current;
-				return stored;
-			}),
+			sessions: storedSessions(await this.sessions('')),
 			subscriptions: await this.subscriptions(),
 			adultConfirmedAt: adultSince(this.sql),
 			apiKeys: await this.listKeys(Date.now()),
 			oldUsernames: oldNames(this.sql, Date.now()),
+			helperAsks: readHelperAsks(this.sql),
 			storytellerRatings: votes.exportedVotes(this.sql, Date.now())
 		};
 	}
@@ -693,6 +683,20 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		if (!this.user()) return false;
 		writeSubscription(this.sql, subscription, askedAt);
 		return true;
+	}
+
+	/** How many times the account asked the Helper in `month` (core/helper/helper.ts). */
+	async helperAsked(month: string): Promise<number> {
+		return helperAsked(this.sql, month);
+	}
+
+	/** Counts one ask of the Helper before it is made; false once `most` are used up. */
+	async takeHelperAsk(month: string, most: number): Promise<boolean> {
+		return !!this.user() && takeHelperAsk(this.sql, month, most);
+	}
+
+	async returnHelperAsk(month: string): Promise<void> {
+		returnHelperAsk(this.sql, month);
 	}
 
 	/** The documents after `after`, for "Download my data" (`exportedDocs`). */
