@@ -44,6 +44,14 @@ export function closeSocket(ws: WebSocket, code: number, reason: string): void {
 	}
 }
 
+/** Tells every device the room is over, and closes its sockets. */
+export function closeAll(ctx: DurableObjectState, reason: string): void {
+	for (const socket of ctx.getWebSockets()) {
+		send(socket, { type: 'closed' });
+		closeSocket(socket, 1000, reason);
+	}
+}
+
 /** Turns a device away: why, for its app to act on, then the socket closes. */
 export function refuse(ws: WebSocket, reason: RefusedReason, code: number, closing: string): void {
 	send(ws, { type: 'refused', reason });

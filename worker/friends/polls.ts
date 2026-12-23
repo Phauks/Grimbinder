@@ -141,6 +141,11 @@ export class GroupPolls {
 		return true;
 	}
 
+	/** Who posted it, for a report of it. */
+	author(id: number): string | undefined {
+		return this.row(id)?.by;
+	}
+
 	/** Its question and answers, for a report of it. */
 	words(id: number): string | undefined {
 		const row = this.row(id);

@@ -267,6 +267,7 @@ export const account = {
 	'account.admin.title': 'Accounts',
 	'account.admin.listFailed': 'Could not load the accounts',
 	'account.admin.actionFailed': 'The account could not be changed',
+	'account.loadFailed': 'This page did not load. Check your connection, then try again.',
 	'account.admin.adminsOnly': 'Only admin accounts see accounts.',
 	'account.admin.devices': 'Signed-in devices',
 	'account.admin.lastUsed': 'Last used',

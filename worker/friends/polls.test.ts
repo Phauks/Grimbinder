@@ -171,6 +171,9 @@ describe('a poll in a group', () => {
 		const [cats, bobs] = reports;
 		expect(cats.message).toBeUndefined();
 		expect(bobs.message).toEqual({ text: 'Snacks?\nYes\nNo', about: 'poll' });
+		// So does who posted it.
+		expect(cats.about).toBeUndefined();
+		expect(bobs.about?.account).toMatchObject({ id: ann.id });
 		expect((await admin.delete(reportMessagePath(bobs.id))).status).toBe(204);
 		expect(await seen(bob, code)).toEqual([]);
 	});

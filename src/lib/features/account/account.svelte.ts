@@ -4,6 +4,7 @@
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { isPlaceOf } from '#lib/ui/storage-slot.ts';
+import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi, callAs } from './account-api.ts';
 import { ACCOUNT_CHANNEL } from './account-protocol.ts';
 import type { AccountUser, EmailDelivery, SecondStep, SessionInfo } from './account-protocol.ts';
@@ -21,11 +22,20 @@ let others = $state(0);
 /** What this page has stored is this account's (storage-slot.ts). */
 let placed = $state(true);
 let checking: Promise<void> | undefined;
+/** Set while the last answer here was an admin's. It only decides what shows while asking again. */
+const ADMIN_HERE = 'grim-games:admin-here';
+let adminHere = $state(readStored(ADMIN_HERE) === true);
 /** Bumped by every sign-in or sign-out, so an older session check can't undo it. */
 let generation = 0;
 // Not reactive state: a plain registry of callbacks.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const listeners = new Set<(user: AccountUser | undefined) => void>();
+
+function rememberAdmin(): void {
+	if (admin === adminHere) return;
+	adminHere = admin;
+	writeStoredText(ADMIN_HERE, admin ? 'true' : undefined);
+}
 
 function apply(info: SessionInfo): void {
 	const before = user?.id;
@@ -36,6 +46,8 @@ function apply(info: SessionInfo): void {
 	secondStep = user && info.secondStep;
 	if (info.others !== undefined) others = info.others;
 	placed = isPlaceOf(user?.id);
+	// Switching: what is stored on this page is still the last account's.
+	if (placed) rememberAdmin();
 	callAs(user?.id, () => void account.refresh());
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
@@ -63,6 +75,10 @@ export const account = {
 	/** Whether the signed-in account is an admin (it can open the reports inbox). */
 	get admin(): boolean {
 		return admin;
+	},
+	/** Whether the last answer on this device was an admin's, before this visit's arrives. */
+	get adminHere(): boolean {
+		return adminHere;
 	},
 	/** Whether the signed-in account has Pro. */
 	get pro(): boolean {

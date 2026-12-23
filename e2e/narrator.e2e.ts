@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
+import { addGameFiles } from './game-files.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 import { silence } from './silence.ts';
 
@@ -35,7 +36,7 @@ const said = (page: Page) => page.evaluate(() => (window as unknown as { said: s
 async function dealWerewolf(page: Page): Promise<string> {
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const create = page.getByRole('button', { name: 'Create game' });
-	await chooseGame(page, 'Werewolf');
+	await chooseGame(page, 'Werewolf (Custom)');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await host.tap();
@@ -69,6 +70,7 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 }) => {
 	await fakeVoice(page);
 	await page.clock.install();
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const host = page.getByRole('combobox', { name: 'Host' });
 	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
@@ -145,6 +147,7 @@ test('Bella reads the night from recordings fetched at the deal, offline too', a
 		asked.push((route.request().postDataJSON() as { text: string }).text);
 		await route.fulfill({ contentType: 'audio/mpeg', body: silence(0.1) });
 	});
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	const board = await dealWerewolf(page);
 	// Fetched while the players look at their characters, each phrase once.

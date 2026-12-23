@@ -6,9 +6,11 @@
  */
 import type { Script } from '#lib/core/data/index.ts';
 import type { Game } from '#lib/core/model/index.ts';
+import { gameScripts } from '#lib/core/modes/index.ts';
 import type { RoomNeed } from '#lib/core/sync/room-needs.ts';
 import type { WorkshopPage } from '#lib/core/workshop/workshop.ts';
 import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 import { picksOf } from '#lib/features/modes/game-mode.ts';
 import { readGameMode } from '#lib/features/modes/game-mode-store.ts';
 import { currentScript, recentScripts } from '#lib/features/scripts/current-script.svelte.ts';
@@ -24,7 +26,7 @@ export interface UsedItem {
 
 /**
  * The Workshop items game `gameId` uses: its script, when the script it plays came from the
- * Workshop (a saved script of its name); its game mode and special rules; the art pack this device offers the room; and the sound
+ * Workshop (a saved script of its name), or the game that script comes with; its game mode and special rules; the art pack this device offers the room; and the sound
  * packs its moments play.
  * Reads reactive state, so an effect that calls it runs again when any of them changes.
  */
@@ -37,6 +39,8 @@ export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script):
 	if (saved?.source.kind === 'workshop') {
 		used.push({ id: saved.source.id, version: saved.source.workshopVersion });
 	}
+	const from = gameItem(script);
+	if (from) used.push(from);
 	const record = readGameMode(game.gameId);
 	const mode = record && workshopItemOf('game-mode', record.modeId);
 	if (mode) used.push(mode);
@@ -52,6 +56,20 @@ export function usedItems(game: Pick<Game, 'gameId' | 'rules'>, script: Script):
 		if (item) used.push(item);
 	}
 	return used.filter((u, i) => used.findIndex((v) => v.id === u.id) === i);
+}
+
+/**
+ * The Workshop game whose own script `script` is, so nobody is asked to trust what they can get
+ * there; none for a script with characters someone added to it, which is the Storyteller's own.
+ */
+function gameItem(script: Script): UsedItem | undefined {
+	const file = customGames.list.find((g) => g.id === script.meta?.game?.id);
+	const ids = script.entries.map((e) => (e.kind === 'official' ? e.id : e.character.id));
+	const same = (listed: readonly string[]) =>
+		listed.length === ids.length && listed.every((id) => ids.includes(id));
+	return file && gameScripts(file).some((s) => same(s.characters))
+		? workshopItemOf('game', file.id)
+		: undefined;
 }
 
 /** Item pages read once per session: a room asks again only for items it hasn't named yet. */

@@ -540,6 +540,7 @@ export const room = {
 	'room.gameHistory.minutes': '{minutes} min',
 	'room.gameHistory.hoursMinutes': '{hours} h {minutes} min',
 	'room.gameHistory.loadFailed': 'Could not load game history',
+	'room.gameHistory.loading': '…',
 	'room.gameHistory.adminsOnly': 'Only admin accounts see game history.',
 	// Test room (Trevor, 2026-10-30): phone-sized frames of the app and bots in one room.
 	'room.testRoom.title': 'Test room',
