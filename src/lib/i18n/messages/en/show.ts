@@ -68,6 +68,8 @@ export const show = {
 	'show.send.named': 'Name the character on the card',
 	'show.send.ask': 'Ask',
 	'show.send.asked': 'Asked',
+	'show.send.noOne': 'No one',
+	'show.send.place': 'Place',
 	// The same on the player's own board.
 	'show.send.choosePlayers': { one: 'Choose {count} player', other: 'Choose {count} players' }
 } as const;

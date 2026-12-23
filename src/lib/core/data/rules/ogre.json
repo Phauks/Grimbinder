@@ -65,5 +65,8 @@
 			"stage": "learns",
 			"after": "spy"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Friend"]
 	}
 }
