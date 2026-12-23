@@ -7,6 +7,7 @@
 	import { everyoneElse } from '#lib/features/voice/call-faces.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import WaitingRows from './WaitingRows.svelte';
 	import { waitingCount, waitingSeats } from './waiting-seats.ts';
@@ -73,17 +74,19 @@
 {#snippet people()}<PeopleList people={inRoom} hosting={false} testid="waiting-inside" />{/snippet}
 
 <div class="cover page-cover" data-testid="waiting-cover" {@attach covers}>
-	<TableGameScreen
-		name={t('room.waiting.title')}
-		status={waitingCount(waiting.people.length)}
-		phase="waiting"
-		{seats}
-		{centre}
-		{turn}
-		turnView={{ label: t('room.waiting.view'), icon: 'room' }}
-		{people}
-		testid="waiting-room"
-	/>
+	<div class="scroll" {@attach moreGlow}>
+		<TableGameScreen
+			name={t('room.waiting.title')}
+			status={waitingCount(waiting.people.length)}
+			phase="waiting"
+			{seats}
+			{centre}
+			{turn}
+			turnView={{ label: t('room.waiting.view'), icon: 'room' }}
+			{people}
+			testid="waiting-room"
+		/>
+	</div>
 </div>
 
 <style>
@@ -91,6 +94,9 @@
 		position: fixed;
 		inset: 0;
 		z-index: var(--z-banner);
+	}
+	.scroll {
+		block-size: 100%;
 		overflow-y: auto;
 	}
 	.who,
