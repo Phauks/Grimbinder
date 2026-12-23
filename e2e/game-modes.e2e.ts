@@ -1,3 +1,4 @@
+import { TABLE_READERS } from '../src/lib/core/data/ruleset/table-kinds.ts';
 import { openTab } from './tabs.ts';
 import { paneDay } from './players.ts';
 import { expectInRoom } from './player-status.ts';
@@ -1287,8 +1288,9 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	// Every part of the one format for game modes and special rules (2026-11-01), less the five
-	// that moved into the file's rules block (M61e).
-	await expect(sections.getByRole('button')).toHaveCount(25);
+	// that moved into the file's rules block (M61e), then each kind of game played its own way.
+	const kinds = Object.keys(TABLE_READERS).length;
+	await expect(sections.getByRole('button')).toHaveCount(23 + kinds);
 	await sections.getByRole('button', { name: 'Character pool', exact: true }).tap();
 	await expect(guide.locator('section[data-part="pool"]')).toBeVisible();
 	if (!(await sections.isVisible()))

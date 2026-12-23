@@ -29,6 +29,7 @@ import {
 	type KeptSubscription
 } from '../../src/lib/core/payments/subscriptions.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
+import { proveFirst } from '../account/confirm-routes.ts';
 import { isAdult, userStub, type AccountEnv } from '../account/objects.ts';
 import { getUser, isKeyRequest, readBody, sameOriginJson } from '../account/routes.ts';
 import { noStore, text } from '../http.ts';
@@ -187,6 +188,9 @@ async function handleAccountPayments(
 		return done ? status() : text('The amount has changed. Look at it again.', 409);
 	}
 	if (path === MANAGE_API) {
+		// Cards, receipts and the billing address are for the account's owner alone.
+		const first = proveFirst(auth);
+		if (first) return first;
 		const newest = newestOf(await currentSubscriptions(providers, user, now), now);
 		const provider = providers.find(({ id }) => id === newest?.provider);
 		if (!newest?.customerId || !provider?.managePage) return text('Nothing to manage.', 404);

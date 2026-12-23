@@ -17,45 +17,23 @@ import { rulesOf as nightRulesOf, type NightResult } from '#lib/core/one-night/n
 import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
 import type { TableResult } from '#lib/core/stats/index.ts';
 import {
+	askRoleAt,
+	askRulesOf,
+	askWinner,
+	sideAt,
+	type AskGame
+} from '#lib/core/word-games/ask.ts';
+import {
 	roleAt,
 	roundWinners,
 	rulesOf as wordRulesOf,
 	type ClueGame
 } from '#lib/core/word-games/clues.ts';
-import { leaders, type HeadsUpGame } from '#lib/core/word-games/heads-up.ts';
-import { isOver, winners, type SoundsFishyGame } from '#lib/core/word-games/sounds-fishy.ts';
-import { roleOf as insiderRole, type InsiderGame } from '#lib/core/word-games/insider.ts';
-import type { SpyfallGame } from '#lib/core/word-games/spyfall.ts';
+import { isOver, winners, type BluffGame } from '#lib/core/word-games/bluff.ts';
+import { leaders, type QuickGame } from '#lib/core/word-games/quick.ts';
+import { placeRoleAt, placeWinner, type PlaceGame } from '#lib/core/word-games/place.ts';
 import { oddRoles, restOf } from '#lib/core/word-games/rules.ts';
-import { roleOf as werewordsRole, type WerewordsGame } from '#lib/core/word-games/werewords.ts';
-import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-
-/** Two sides: the one seat on `alone`'s team, and everyone else on `rest`'s. */
-function oneAgainstAll(
-	game: string,
-	players: readonly string[],
-	seat: number,
-	alone: { role: string; team: string; name: PlainMessageKey },
-	rest: { role: string; team: string; name: PlainMessageKey },
-	aloneWon: boolean
-): TableResult {
-	return {
-		game,
-		winner: aloneWon ? alone.team : rest.team,
-		rounds: 0,
-		seats: players.map((name, i) => {
-			const side = i === seat ? alone : rest;
-			return {
-				name,
-				role: side.role,
-				roleName: t(side.name),
-				team: side.team,
-				won: (i === seat) === aloneWon
-			};
-		})
-	};
-}
 
 const PLAYER = { role: 'player', team: 'players', name: 'history.role.player' } as const;
 
@@ -91,56 +69,39 @@ export function clueResult(game: ClueGame): TableResult | undefined {
 	};
 }
 
-export function spyfallResult(game: SpyfallGame): TableResult | undefined {
-	const { round } = game;
-	if (round.phase !== 'done') return undefined;
-	const spy = { role: 'spy', team: 'spy', name: 'word-games.spy' } as const;
-	const spyWon = round.outcome !== 'caught' && round.outcome !== 'missed';
-	return oneAgainstAll('spyfall', game.players, round.spy, spy, PLAYER, spyWon);
-}
-
-export function insiderResult(game: InsiderGame): TableResult | undefined {
-	const { round } = game;
-	if (round.phase !== 'done') return undefined;
-	// The word lost: everyone loses (rulebook); caught: the Master and Commons win.
-	const winner =
-		round.outcome === 'lost' ? undefined : round.outcome === 'caught' ? 'commons' : 'insider';
+/** A round of a game of places, by its file: which side won it, and what everyone was. */
+export function placeResult(game: PlaceGame): TableResult | undefined {
+	const winner = placeWinner(game);
+	if (game.round.phase !== 'done' || winner === undefined) return undefined;
 	return {
-		game: 'insider',
-		...(winner ? { winner } : {}),
+		game: game.game,
+		winner,
 		rounds: 0,
 		seats: game.players.map((name, seat) => {
-			const role = insiderRole(game, seat);
-			const side = role === 'insider' ? 'insider' : 'commons';
-			return {
-				name,
-				role,
-				roleName: t(`word-games.role.${role}`),
-				team: side,
-				won: side === winner
-			};
+			const { id, one, alignment } = placeRoleAt(game, seat);
+			return { name, role: id, roleName: one, team: alignment, won: alignment === winner };
 		})
 	};
 }
 
-export function werewordsResult(game: WerewordsGame): TableResult | undefined {
-	const { round } = game;
-	if (round.phase !== 'done') return undefined;
-	const winner =
-		round.outcome === 'named' || round.outcome === 'escaped' ? 'werewolves' : 'village';
+/** A round of questions, by its game's file: which side won it, and what everyone was. */
+export function askResult(game: AskGame): TableResult | undefined {
+	if (game.round.phase !== 'done') return undefined;
+	const winner = askWinner(game);
 	return {
-		game: 'werewords',
-		winner,
+		game: game.game,
+		...(winner === undefined ? {} : { winner }),
 		rounds: 0,
 		seats: game.players.map((name, seat) => {
-			const role = werewordsRole(game, seat);
-			const side = role === 'werewolf' ? 'werewolves' : 'village';
+			const role = askRoleAt(game, seat);
+			const team = sideAt(game, seat);
 			return {
 				name,
-				role,
-				roleName: t(`word-games.role.${role}`),
-				team: side,
-				won: side === winner
+				// Whoever answers the questions without a role sides with those who don't know the word.
+				role: role?.id ?? 'master',
+				roleName: role?.one ?? askRulesOf(game).questions.answerer.one,
+				team,
+				won: team === winner
 			};
 		})
 	};
@@ -160,12 +121,12 @@ const mostPoints = (game: string, players: readonly string[], won: number[]): Ta
 });
 
 /** Whoever leads once the round is over won. */
-export const headsUpResult = (game: HeadsUpGame): TableResult | undefined =>
-	game.turn.phase === 'done' ? mostPoints('heads-up', game.players, leaders(game)) : undefined;
+export const quickResult = (game: QuickGame): TableResult | undefined =>
+	game.turn.phase === 'done' ? mostPoints(game.game, game.players, leaders(game)) : undefined;
 
 /** Whoever has the most points once everyone has guessed as often as agreed won. */
-export const soundsFishyResult = (game: SoundsFishyGame): TableResult | undefined =>
-	isOver(game) ? mostPoints('sounds-fishy', game.players, winners(game)) : undefined;
+export const bluffResult = (game: BluffGame): TableResult | undefined =>
+	isOver(game) ? mostPoints(game.game, game.players, winners(game)) : undefined;
 
 /** The side that won a one night game; none when several did, or no one. */
 function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner?: string } {

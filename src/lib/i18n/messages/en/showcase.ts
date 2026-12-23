@@ -240,12 +240,21 @@ export const showcase = {
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
+	'showcase.dealDesigner': 'Say how many of each are dealt',
+	'showcase.dealDesignerLine':
+		'Give each character type a rule, such as everyone else, always 1 or 1 for every 4 players, and see every table it deals.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+	'showcase.roundDesigner': 'Make a game of questions',
+	'showcase.roundDesignerLine':
+		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
+	'showcase.wordDesigner': 'Make a secret word game',
+	'showcase.wordDesignerLine':
+		'Start from Imposter, Undercover or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
