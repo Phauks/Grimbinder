@@ -99,7 +99,7 @@
 				<Drawer.Grabber>
 					<Drawer.GrabberIndicator />
 				</Drawer.Grabber>
-				<header>
+				<header class:one-line={!description && !lead}>
 					{#if lead}<div class="lead">{@render lead()}</div>{/if}
 					<div class="titles">
 						{#if heading || titleEnd}
@@ -223,6 +223,10 @@
 		padding-bottom: var(--space-3);
 		/* Dragging the header moves the sheet instead of scrolling the page. */
 		touch-action: none;
+	}
+	/* A title alone lines up with the buttons beside it. */
+	header.one-line {
+		align-items: center;
 	}
 	.titles {
 		flex: 1;

@@ -52,6 +52,7 @@ import {
 	kindRow,
 	nameRow,
 	one,
+	PICTURE_LIMIT,
 	rows,
 	type FileGuide,
 	type GuideField
@@ -63,10 +64,7 @@ export const ART_PACK_GUIDE: FileGuide = {
 		'A pack names characters by id and belongs to no game or script. A character it leaves out keeps its usual picture.',
 		'In the Workshop a pack holds its own pictures. One that links to them is refused, so what people download is what you published.'
 	],
-	limits: [
-		{ name: 'Characters', value: `1 to ${MAX_ART_CHARACTERS}` },
-		{ name: 'Pictures', value: 'PNG, JPEG or WebP, 1024 pixels a side at most' }
-	],
+	limits: [{ name: 'Characters', value: `1 to ${MAX_ART_CHARACTERS}` }, PICTURE_LIMIT],
 	objects: [
 		one(
 			'',

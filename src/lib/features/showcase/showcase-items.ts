@@ -52,6 +52,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'day-timer',
+				icon: 'timer',
+				title: 'showcase.dayTimer',
+				line: 'showcase.dayTimerLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
 				id: 'phone-votes',
 				icon: 'vote',
 				title: 'showcase.phoneVotes',

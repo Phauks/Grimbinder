@@ -149,11 +149,12 @@ export async function openPlayerSheet(page: Page, name: string) {
 
 /**
  * The day timer's full controls: the toolbar's timer (Trevor, 2026-11-18), the only one since
- * the Day moved into the pane (2026-11-16), opened as its sheet. A phone's pane closes first.
+ * the Day moved into the pane (2026-11-16), opened under it, or as a phone's sheet (2026-12-23).
+ * A phone's pane closes first.
  */
 export async function boardTimer(page: Page): Promise<Locator> {
-	const sheet = page.getByTestId('timer-sheet');
-	if (!(await sheet.isVisible())) {
+	const controls = page.getByTestId('timer-controls');
+	if (!(await controls.isVisible())) {
 		await closePane(page);
 		await page
 			.locator('.toolbar-timer')
@@ -161,8 +162,18 @@ export async function boardTimer(page: Page): Promise<Locator> {
 			.getByRole('button', { name: /open its controls$/ })
 			.tap();
 	}
-	await expect(sheet).toBeVisible();
-	return sheet.getByTestId('day-timer');
+	await expect(controls).toBeVisible();
+	return controls;
+}
+
+/** The day timer's settings, behind the cog on its controls, which they replace. */
+export async function timerSettings(page: Page): Promise<Locator> {
+	await boardTimer(page);
+	await page.getByRole('button', { name: 'Timer settings' }).tap();
+	const settings = page.getByTestId('timer-settings');
+	await expect(settings).toBeVisible();
+	await expect(page.getByTestId('timer-controls')).toBeHidden();
+	return settings;
 }
 
 /**
@@ -178,7 +189,7 @@ export async function timerControls(page: Page): Promise<Locator> {
 
 /** Closes the timer's sheet, if a phone opened it for its controls. */
 export async function closeTimerSheet(page: Page) {
-	const sheet = page.getByTestId('timer-sheet');
+	const sheet = page.getByTestId('timer-controls');
 	if (!(await sheet.isVisible())) return;
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();

@@ -8,16 +8,17 @@ test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: fa
 
 // Hovering tints a control over its own fill. Replacing the fill made the Demon bluffs
 // drop-down's light text vanish on the cream sheet (Trevor, 2026-10-18). That drop-down is
-// now a toggle, so the day timer sheet's sound drop-down stands in for it.
+// now a toggle, so the day timer's sound drop-down stands in for it.
 test('hovering a drop-down keeps its fill', async ({ page }) => {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Day timer, .*open its controls$/ }).click();
+	await page.getByRole('button', { name: 'Timer settings' }).click();
 
 	const trigger = page
-		.getByRole('dialog', { name: 'Day timer' })
+		.getByRole('dialog', { name: 'Timer settings' })
 		.getByRole('combobox', { name: 'Timer sound' });
 	const fill = () => trigger.evaluate((el) => getComputedStyle(el).backgroundColor);
 	const before = await fill();
@@ -115,7 +116,7 @@ test('the day timer sheet and Info tokens read on their panel', async ({ page })
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	await page.getByRole('button', { name: /^Day timer, .*open its controls$/ }).click();
-	const sheet = page.getByTestId('timer-sheet');
+	const sheet = page.getByTestId('timer-controls');
 	await expect(sheet).toBeVisible();
 	await page.waitForTimeout(400);
 	expect(await textContrast(sheet.getByRole('timer'))).toBeGreaterThanOrEqual(4.5);
@@ -150,9 +151,9 @@ test('the board timer shows one ring round the whole pill', async ({ page }) => 
 	const ring = (el: typeof timer) => el.evaluate((node) => getComputedStyle(node).outlineStyle);
 
 	await open.click();
-	await expect(page.getByTestId('timer-sheet')).toBeVisible();
+	await expect(page.getByTestId('timer-controls')).toBeVisible();
 	await page.mouse.click(5, 5);
-	await expect(page.getByTestId('timer-sheet')).toBeHidden();
+	await expect(page.getByTestId('timer-controls')).toBeHidden();
 	expect(await ring(open)).toBe('none');
 	expect(await ring(timer)).toBe('none');
 

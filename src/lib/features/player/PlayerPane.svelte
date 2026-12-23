@@ -79,6 +79,8 @@
 		actions?: Snippet;
 		/** More's Session: leaving the game, a Local game's New game. None, no Session. */
 		session?: Snippet;
+		/** A card floating over the screen (PaneScreen): rating the game that ended. */
+		notice?: Snippet;
 		/**
 		 * The screen's tab as the script page names them (`script`, `night`, `grim`, `notes`):
 		 * set from outside, it turns the pane to that view or back to the grim.
@@ -101,6 +103,7 @@
 		status,
 		actions,
 		session,
+		notice,
 		tab = $bindable('script')
 	}: Props = $props();
 
@@ -235,6 +238,7 @@
 		foot={gameCall?.captioned && !inDialog ? captions : undefined}
 		barMiddle={!inDialog && gameCall?.call?.reachable ? callButtons : undefined}
 		testid="player-screen"
+		{notice}
 		{pane}
 	>
 		<div class="board">

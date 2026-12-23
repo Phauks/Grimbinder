@@ -35,11 +35,13 @@ export const stoppedClock = (clock: RoundClock, now: number): RoundClock => ({
 /** A whole number from 0 up to, not including, `count`. */
 export const pick = (count: number, random: Random): number => Math.floor(random() * count);
 
+/** Through capitals and back, as some letters share one: Turkish `ı` is `I`, so it reads as `i`. */
 const plain = (text: string) =>
 	text
 		.normalize('NFD')
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]/gu, '');
+		.replace(/[^\p{L}\p{N}]/gu, '')
+		.toUpperCase()
+		.toLowerCase();
 
 /** Nothing typed, but for spaces and punctuation. */
 export const isBlank = (text: string): boolean => !plain(text);

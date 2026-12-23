@@ -108,6 +108,7 @@ describe('parsePreferences', () => {
 			timerKeepAwake: false,
 			timerPerPlayer: 45,
 			timerMinutes: 5,
+			timerShowTime: true,
 			setupForPlayers: 'town',
 			dayForPlayers: false,
 			coverPin: true,
