@@ -24,10 +24,25 @@ import {
 	type RecordingPeople
 } from '../../src/lib/core/record/recording.ts';
 import { WEBM_TYPE } from '../../src/lib/core/record/webm.ts';
+import {
+	CLIP_ENDED_HEADER,
+	CLIP_MAX_BYTES,
+	CLIPS_PER_PERSON,
+	camerasKey,
+	clipKey,
+	clipMetadata,
+	clipsPrefix,
+	clipTimesFit,
+	clipType,
+	deletedKey
+} from '../../src/lib/core/record/camera-clips.ts';
+import { readCappedBytes } from '../../src/lib/core/sync/request-body.ts';
 import { noStore, text } from '../http.ts';
 import type { RecordEnv } from '../room-record.ts';
 
-const PATH = /^\/api\/recordings\/([0-9a-f]{64})(?:\/(timeline|voice|lines\/([0-9a-f-]{36})))?$/;
+const PATH =
+	/^\/api\/recordings\/([0-9a-f]{64})(?:\/(timeline|voice|lines\/([0-9a-f-]{36})|cameras\/(\d{1,16})))?$/;
+
 /** The largest game timeline taken: a whole game's log is far smaller. */
 const MAX_TIMELINE = 1024 * 1024;
 /** The most lines read for one listing. */
@@ -41,7 +56,7 @@ export async function handleRecordings(
 	const match = PATH.exec(url.pathname);
 	if (!match) return undefined;
 	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
-	const [, id, part, lineId] = match;
+	const [, id, part, lineId, clipStart] = match;
 	if (!bucket || !isRandomId(id)) return text('Not found', 404);
 	const who = await listener(bucket, id, request.headers.get(LISTEN_KEY_HEADER));
 	if (!who) return text('Not found', 404);
@@ -50,6 +65,8 @@ export async function handleRecordings(
 	if (lineId && request.method === 'GET') return playLine(bucket, id, lineId, speaker);
 	if (part === 'timeline') return timeline(request, bucket, id, speaker);
 	if (part === 'voice' && request.method === 'DELETE') return deleteVoice(bucket, id, speaker);
+	if (clipStart && request.method === 'PUT')
+		return takeClip(request, bucket, id, people, speaker, Number(clipStart));
 	return text('Method not allowed', 405);
 }
 
@@ -136,11 +153,63 @@ async function timeline(
 	return text('Saved', 200);
 }
 
-/** Takes every line this person said out of the recording, for everyone. */
+/** Takes every line this person said, and every clip of their camera, out of the recording. */
 async function deleteVoice(bucket: R2Bucket, id: string, speaker: string): Promise<Response> {
+	// A clip begun before now that arrives after it is refused (takeClip).
+	await bucket.put(deletedKey(id, speaker), String(Date.now()));
 	const mine = (await allLines(bucket, id)).filter((line) => line.speaker === speaker);
-	for (let i = 0; i < mine.length; i += 1000) {
-		await bucket.delete(mine.slice(i, i + 1000).map((line) => lineKey(id, line.id)));
-	}
-	return Response.json({ deleted: mine.length }, { headers: noStore });
+	const keys = [
+		...mine.map((line) => lineKey(id, line.id)),
+		...(await clipsOf(bucket, id, speaker))
+	];
+	for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
+	return Response.json({ deleted: keys.length }, { headers: noStore });
+}
+
+/** The names of every clip of `speaker`'s camera in the recording. */
+async function clipsOf(bucket: R2Bucket, id: string, speaker: string): Promise<string[]> {
+	const keys: string[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await bucket.list({
+			prefix: clipsPrefix(id, speaker),
+			...(cursor && { cursor })
+		});
+		keys.push(...page.objects.map((object) => object.key));
+		cursor = page.truncated ? page.cursor : undefined;
+	} while (cursor);
+	return keys;
+}
+
+/**
+ * A clip of someone's own camera (camera-clips.ts), from their own device: taken only while the
+ * room films them (`cameras.json`), and only as a clip of the right kind, length and size.
+ */
+async function takeClip(
+	request: Request,
+	bucket: R2Bucket,
+	id: string,
+	people: RecordingPeople,
+	speaker: string,
+	startedAt: number
+): Promise<Response> {
+	const filmed = await bucket.get(camerasKey(id));
+	const cameras = filmed ? ((await filmed.json()) as unknown) : [];
+	if (!Array.isArray(cameras) || !cameras.includes(speaker)) return text('Not recorded', 403);
+	const type = clipType(request.headers.get('Content-Type'));
+	if (!type) return text('Not a clip', 415);
+	const endedAt = Number(request.headers.get(CLIP_ENDED_HEADER));
+	// Nothing from before the recording began, or begun before its owner last deleted theirs.
+	const deleted = await bucket.get(deletedKey(id, speaker));
+	const from = Math.max(people.startedAt, Number(deleted ? await deleted.text() : 0) || 0);
+	if (!clipTimesFit(startedAt, endedAt, Date.now(), from)) return text('Bad times', 400);
+	const kept = await bucket.list({ prefix: clipsPrefix(id, speaker), limit: CLIPS_PER_PERSON });
+	if (kept.objects.length >= CLIPS_PER_PERSON) return text('Too many clips', 429);
+	const body = await readCappedBytes(request, CLIP_MAX_BYTES);
+	if (!body?.byteLength) return text('Too large', 413);
+	await bucket.put(clipKey(id, speaker, startedAt), body, {
+		httpMetadata: { contentType: type },
+		customMetadata: clipMetadata({ speaker, startedAt, endedAt })
+	});
+	return text('Saved', 200);
 }
