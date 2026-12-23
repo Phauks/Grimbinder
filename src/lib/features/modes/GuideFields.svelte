@@ -103,6 +103,10 @@
 	.field[data-target] {
 		background: var(--accent-wash);
 	}
+	/* The muted colour is too faint on the mark's tint. */
+	.field[data-target] .muted {
+		color: inherit;
+	}
 	.values {
 		display: flex;
 		flex-wrap: wrap;

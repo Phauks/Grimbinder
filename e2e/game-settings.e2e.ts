@@ -40,7 +40,7 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await expect(track).toBeChecked();
 	// What phones show beside Setup is chosen here too (Trevor, 2026-10-28).
-	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
 	const look = settings.getByRole('combobox', { name: 'Picture before the game starts' });
 	await look.tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
@@ -58,7 +58,7 @@ test('Game settings opens on Character selection, and a choice there is kept for
 		dialog.getByRole('checkbox', { name: 'Track nominations', includeHidden: true })
 	).toBeChecked();
 	await dialog.getByText('Track nominations', { exact: true }).tap();
-	await dialog.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await dialog.getByRole('tab', { name: 'Players’ devices' }).tap();
 	await expect(dialog.getByRole('combobox', { name: 'Picture before the game starts' })).toHaveText(
 		/Town/
 	);
@@ -90,7 +90,7 @@ test('Game settings splits into Day, Players’ phones and Bag draw tabs that ke
 	// Trevor (2026-10-29): "game settings page should be tabbed, so it doesn't run down one screen".
 	const settings = await startToGameSettings(page);
 	const tabs = settings.getByRole('tab');
-	await expect(tabs).toHaveText(['Day', 'Players’ phones', 'Bag draw']);
+	await expect(tabs).toHaveText(['Day', 'Players’ devices', 'Bag draw']);
 	await expect(settings.getByText('Track nominations', { exact: true })).toBeVisible();
 	await expect(settings.getByText('Slot machine reveal', { exact: true })).toBeHidden();
 	const dialog = page.getByRole('dialog', { name: 'Game settings' });

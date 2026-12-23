@@ -36,7 +36,8 @@
 		/**
 		 * Off by default: sheets never focus a field when they open, so a phone's keyboard
 		 * stays closed until a field is tapped (Trevor, 2026-10-16 and 2026-10-19: "we don't
-		 * always need keyboard"). True only where typing is the sheet's whole point.
+		 * always need keyboard"). The sheet itself is focused instead, so a screen reader reads
+		 * its title and Tab goes on inside it. True only where typing is the sheet's whole point.
 		 */
 		focusFirstField?: boolean;
 		/** Room for two columns on a computer, where the sheet opens as a centred panel. */
@@ -79,8 +80,24 @@
 		if (!open) return;
 		const taken = openLayer();
 		layer = taken.layer;
-		return taken.close;
+		return () => {
+			taken.close();
+			focused = false;
+		};
 	});
+
+	let content = $state<Element | null>(null);
+	let focused = false;
+	/**
+	 * The sheet itself, once each time it opens. Ark asks again when a dialog over the sheet
+	 * closes, and moving the focus from inside that close crashes Svelte 5.57 (null batch); the
+	 * dialog gives the focus back to its own opener.
+	 */
+	function focusOnOpening(): HTMLElement | null | false {
+		if (focused) return false;
+		focused = true;
+		return content as HTMLElement | null;
+	}
 </script>
 
 <!--
@@ -94,7 +111,7 @@
 	onSnapPointChange={(details) => onSnap?.(details.snapPoint)}
 	lazyMount
 	unmountOnExit
-	initialFocusEl={focusFirstField ? undefined : () => false}
+	initialFocusEl={focusFirstField ? undefined : focusOnOpening}
 	onEscapeKeyDown={fieldTakesEscape}
 	onInteractOutside={frameInSheet}
 >
@@ -102,6 +119,7 @@
 		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />
 		<Drawer.Positioner style={layerStyle(layer, 'content')}>
 			<Drawer.Content
+				bind:ref={content}
 				style={height ? `height: ${height}` : undefined}
 				data-wide={wide || undefined}
 			>

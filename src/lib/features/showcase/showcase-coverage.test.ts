@@ -71,7 +71,9 @@ const NOT_FEATURES: Record<string, string> = {
 	'/towns/[groupId]/draw': 'needs two games side by side; Several towns is shown',
 	'/towns/[groupId]/review': 'needs two games side by side; Several towns is shown',
 	'/campaigns/[campaignId]': 'needs a campaign under way; Campaigns shows where one starts',
-	'/recap/[id]': 'a shared link; Game recap shows the finished game it is made from'
+	'/recap/[id]': 'a shared link; Game recap shows the finished game it is made from',
+	'/recordings': 'recording games, on test builds only until it goes public',
+	'/recordings/[id]': 'recording games, on test builds only until it goes public'
 };
 
 /**

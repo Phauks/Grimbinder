@@ -88,6 +88,8 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	// Each person's own yes to being recorded, kept in place and off while nothing is recorded.
 	await expect(own.getByRole('checkbox', { name: 'Record my voice' })).toBeDisabled();
 	await expect(own.getByRole('checkbox', { name: 'Record my camera' })).toBeDisabled();
+	// The Recordings page opens from here once this device has a recording to play.
+	await expect(own.getByRole('button', { name: 'Your recordings' })).toBeDisabled();
 	await expect(phone.getByTestId('recording-mark')).toHaveCount(0);
 	await own.getByRole('button', { name: 'Microphone and camera, needs attention' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });

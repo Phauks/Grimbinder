@@ -99,6 +99,10 @@ export const ICON_SLOTS = {
 	/** Plays the sound picked in the pane's Sounds, and stops it (Trevor, 2026-11-19). */
 	soundPlay: { label: 'Play sound', choices: ['ph:play-circle', 'ph:play'] },
 	soundStop: { label: 'Stop sound', choices: ['ph:stop-circle', 'ph:stop'] },
+	/** A game's recording (Pro, test builds only), on the Recordings page and its player. */
+	recording: { label: 'Recording', choices: ['ph:record', 'ph:film-reel'] },
+	recordingPlay: { label: 'Play recording', choices: ['ph:play', 'ph:play-circle'] },
+	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
 	settings: { label: 'Settings', choices: ['ph:gear', 'ph:gear-six', 'ph:sliders'] },
 	account: { label: 'Account', choices: ['ph:user-circle', 'ph:user'] },
@@ -277,9 +281,9 @@ export const ICON_SLOTS = {
 	/** React to one chat line. */
 	react: { label: 'React', choices: ['ph:smiley'] },
 	/** A player's phone on Players (Trevor, 2026-10-30: "a checkmark, x or none or some other symbols"). */
-	phoneHere: { label: 'Phone here', choices: ['ph:check-circle', 'ph:device-mobile'] },
-	phoneAway: { label: 'Phone away', choices: ['ph:moon', 'ph:clock'] },
-	noPhone: { label: 'No phone', choices: ['ph:minus-circle', 'ph:minus'] },
+	phoneHere: { label: 'Device here', choices: ['ph:check-circle', 'ph:device-mobile'] },
+	phoneAway: { label: 'Device away', choices: ['ph:moon', 'ph:clock'] },
+	noPhone: { label: 'No device', choices: ['ph:minus-circle', 'ph:minus'] },
 	roleSeen: { label: 'Has seen their character', choices: ['ph:eye', 'ph:check'] },
 	/** Opens Your character from the status line while players may see theirs (Trevor, 2026-11-03). */
 	yourCharacter: { label: 'Your character', choices: ['ph:mask-happy', 'ph:user-circle'] },

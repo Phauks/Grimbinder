@@ -16,7 +16,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { builtInRules, customRules, findRule } from './custom-rules.svelte.ts';
+	import { customRules, findRule } from './custom-rules.svelte.ts';
 	import { findMode } from './custom-modes.svelte.ts';
 	import { heldRules } from './held-picks.ts';
 	import { forGame } from './game-fit.ts';
@@ -48,7 +48,7 @@
 	// The rules for the game from this device, then any the game keeps that it hasn't (a room's).
 	const fromScript = $derived(scriptSpecialRules(game.script.meta));
 	const listed = $derived.by(() => {
-		const mine = forGame([...builtInRules(), ...heldRules(), ...customRules.list], ruleset);
+		const mine = forGame([...heldRules(), ...customRules.list], ruleset);
 		// The script's own that are off can go on too (Trevor, 2026-12-22).
 		// The script's file before the kept copy, which has no switches left to flip.
 		for (const rule of [...fromScript, ...inPlay])
