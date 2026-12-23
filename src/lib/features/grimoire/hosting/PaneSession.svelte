@@ -130,9 +130,11 @@
 	<div class="session" data-testid="pane-session">
 		<div class="scroll">
 			{#if watching}
-				<div class="now">
-					{#if gameInfo}{@render info()}{:else}<NoneState />{/if}
-				</div>
+				{#if gameInfo}
+					<div class="now">{@render info()}</div>
+				{:else}
+					<NoneState icon="info" text={t('none.info')} fill />
+				{/if}
 			{:else}
 				<div class="now">{@render now()}</div>
 				<div class="sections">{@render sections()}</div>

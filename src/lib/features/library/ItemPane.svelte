@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -38,7 +39,8 @@
 		/** Replaces the title's text, e.g. with a character badge (names show as badges). */
 		heading?: Snippet;
 		actions?: ItemActions;
-		children: Snippet;
+		/** None for the pane with nothing open. */
+		children?: Snippet;
 	}
 
 	let { open = $bindable(false), title, inline, heading, actions, children }: Props = $props();
@@ -82,16 +84,16 @@
 				</div>
 			</header>
 			{@render acts()}
-			<div class="body" data-own-scroll>{@render children()}</div>
+			<div class="body" data-own-scroll>{@render children?.()}</div>
 		{:else}
-			<p class="none">{t('library.paneEmpty')}</p>
+			<div class="none"><NoneState icon="library" text={t('none.open')} fill /></div>
 		{/if}
 	</section>
 {:else}
 	<Dialog bind:open {title} size="full" {heading}>
 		{@render acts()}
 		<!-- A full dialog doesn't scroll itself: its content does (Trevor, 2026-10-18). -->
-		<div class="body screen" data-testid="library-pane">{@render children()}</div>
+		<div class="body screen" data-testid="library-pane">{@render children?.()}</div>
 	</Dialog>
 {/if}
 
@@ -179,10 +181,7 @@
 	}
 	.none {
 		grid-row: 1 / -1;
-		align-self: center;
-		margin: 0;
-		padding: var(--space-4);
-		text-align: center;
-		color: var(--on-surface-muted);
+		display: flex;
+		flex-direction: column;
 	}
 </style>
