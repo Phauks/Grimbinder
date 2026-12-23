@@ -63,18 +63,22 @@ export function unstampedFile(file: Record<string, unknown>): Record<string, unk
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */
 const shortened = (part: unknown): unknown => (Array.isArray(part) ? part.slice(0, 2) : part);
 
-/** Every bundled game as a file of someone's own, its parts as the game's own file writes them. */
+/**
+ * Every bundled game as a file of someone's own, its parts as the game's own file writes them. A
+ * secret word game can't be anyone's own yet, so none is kept.
+ */
 function games(): Record<string, unknown>[] {
 	return (
 		readdirSync(RULESETS)
 			// Its tests file has a second dot in its name.
 			.filter((name) => /^[a-z-]+\.json$/.test(name))
 			.sort()
-			.map((name) => {
-				const raw = JSON.parse(readFileSync(new URL(name, RULESETS), 'utf8')) as Record<
-					string,
-					unknown
-				>;
+			.map(
+				(name) =>
+					JSON.parse(readFileSync(new URL(name, RULESETS), 'utf8')) as Record<string, unknown>
+			)
+			.filter((raw) => raw.word === undefined)
+			.map((raw) => {
 				// Only a game on the board has setup sections of its own.
 				const board = raw.election === undefined && raw.vote === undefined;
 				const parts = board ? GAME_PARTS : raw.vote ? NIGHT_PARTS : ELECTION_PARTS;

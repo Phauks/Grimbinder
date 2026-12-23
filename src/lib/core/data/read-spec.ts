@@ -5,7 +5,7 @@
  * review A1). Each problem is recorded in `issues` under its path, as the hand-written readers
  * do, and a value with any problem reads as undefined.
  */
-import { inEnum, variantOf, type FieldSpec, type SpecValue } from './field-spec.ts';
+import { inEnum, inRange, variantOf, type FieldSpec, type SpecValue } from './field-spec.ts';
 import { ownReminder } from './reminder-fields.ts';
 import type { ReminderLabel } from './types.ts';
 import { describe, isObject, type Issues } from './validate.ts';
@@ -55,9 +55,12 @@ function read(
 				? issues.add(path, `expected a whole number above 0, got ${raw}`)
 				: expected('number');
 		case 'number':
-			if (isWhole(raw) && raw >= 0) return raw;
+			if (isWhole(raw) && inRange(spec, raw)) return raw;
 			return typeof raw === 'number'
-				? issues.add(path, `expected a whole number, 0 or more, got ${raw}`)
+				? issues.add(
+						path,
+						`expected a whole number, ${spec.most === undefined ? '0 or more' : `0 to ${spec.most}`}, got ${raw}`
+					)
 				: expected('number');
 		case 'integer':
 			if (isWhole(raw)) return raw;

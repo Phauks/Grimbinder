@@ -818,6 +818,7 @@ export const modes = {
 	// Seat 7's seat, Stowed Away's Travellers and I See Dead People's deaths (Trevor, 2026-10-19:
 	// Seat 7 read as "1 towns").
 	'modes.field.seats.count': 'Seats',
+	'modes.field.bluffs.count': 'How many',
 	'modes.field.speaks': '{Host} speaks for it',
 	'modes.field.votes': '{Host} adds its vote once a day',
 	'modes.value.once-per-game': 'Once per game',
@@ -858,7 +859,6 @@ export const modes = {
 	'modes.field.outsider': '{outsider_many}',
 	'modes.field.minion': '{minion_many}',
 	'modes.field.demon': '{demon_many}',
-	'modes.kind.standard': 'Standard',
 	'modes.kind.table': 'A table by player count',
 	'modes.kind.free': 'No table, the {Host} picks the counts',
 	'modes.kind.block': 'Nominations and the block',

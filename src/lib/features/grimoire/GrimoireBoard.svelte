@@ -39,7 +39,8 @@
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
 	import { playedRules } from '#lib/features/modes/game-mode.ts';
 	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
-	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
+	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
+	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
 	import DayTimer from '#lib/features/day/DayTimer.svelte';
 	import BoardActionSounds from '#lib/features/sound/BoardActionSounds.svelte';
@@ -272,6 +273,8 @@
 		revived: revivedToday(grimoire.open.session.log)
 	});
 
+	/** How many bluffs the game's Demon learns, 0 for none. */
+	const bluffs = $derived(gameBluffs(game, characters));
 	/** The game's special rules, with its mode's own rule parts first (playedRules). */
 	const gameRules = $derived(playedRules(game));
 	/** The game's rule sources: its Fabled and Loric in play, then its mode and rules (M61e). */
@@ -648,7 +651,7 @@
 	let infoReturn: (() => void) | undefined;
 	const infoCharacters = $derived(infoSheetCharacters(game, characters));
 	// "These characters are not in play" shows a bluff set (Trevor, 2026-10-16).
-	const infoBluffSets = $derived(showableBluffSets(game, characters));
+	const infoBluffSets = $derived(bluffs ? showableBluffSets(game, characters) : undefined);
 	// ── The corner and the phones: where the game is up to (board-status.svelte.ts) ──
 	const status = new BoardStatus(() => ({
 		grimoire,
@@ -750,7 +753,7 @@
 		bind:beside={paneAt}
 		day={dayPane}
 		night={watching || !gameHasNights() ? undefined : nightPane}
-		bluffs={gameHasDemonBluffs(game, characters)}
+		{bluffs}
 		{playerView}
 		seats={watching ? undefined : seatsView}
 		session={sessionView}>{@render boardBody()}</BoardPane
@@ -1075,6 +1078,7 @@
 	bind:open={bluffsOpen}
 	{game}
 	{characters}
+	max={bluffs || MAX_BLUFFS}
 	readOnly={watching}
 	dispatch={(command) => grimoire.open.run(command)}
 />

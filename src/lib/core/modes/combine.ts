@@ -82,9 +82,9 @@ export function combineRules(mode: GameMode, rules: readonly StackedPick[]): Com
 			const value = add[key];
 			if (value === undefined) continue;
 			const current = setup[key];
-			// A mode's pool of plain script is the standard one, which a rule's pool may add to.
-			const standard = key === 'pool' && setup.pool?.kind === 'script';
-			if (current === undefined || standard) {
+			// A mode's pool of plain script is the chosen script, which a rule's pool may add to.
+			const plain = key === 'pool' && setup.pool?.kind === 'script';
+			if (current === undefined || plain) {
 				Object.assign(setup, { [key]: value });
 				setBy.set(key, rule.id);
 			} else if (!same(current, value)) {
