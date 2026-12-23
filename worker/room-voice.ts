@@ -51,8 +51,9 @@ import {
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
 import { relayChat } from './room-chat.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
-import { nextRetry, syncOne, type SfuState } from './room-voice-sync.ts';
+import { nextRetry, syncHd, syncOne, type SfuState } from './room-voice-sync.ts';
 import { voiceBudget } from './voice-budget.ts';
+import { proPayer } from './room-pro.ts';
 import { hasRoomToWatch, type BudgetLevel } from '../src/lib/core/sync/voice-limits.ts';
 import { sendText, type Attachment } from './room-sockets.ts';
 import {
@@ -139,7 +140,12 @@ async function loadSfu(ctx: DurableObjectState): Promise<SfuState> {
 }
 
 /** Tells every voice socket what it may know of the voice room. */
-function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room: RoomState): void {
+async function tellViews(
+	ctx: DurableObjectState,
+	voice: VoiceState | undefined,
+	room: RoomState
+): Promise<void> {
+	const pro = (await proPayer(ctx)) !== undefined;
 	const roster = rosterOf(room);
 	const names = namesOf(room);
 	const pictures = picturesOf(room);
@@ -169,6 +175,7 @@ function tellViews(ctx: DurableObjectState, voice: VoiceState | undefined, room:
 			...(voice.noChat && { noChat: true as const }),
 			...(voice.discord && { discord: voice.discord }),
 			...(unsent.length > 0 && { cantSend: unsent }),
+			...(pro && { pro: true as const }),
 			...(canSpectatorChat(voice, roster, speaker) && { spectatorChat: true as const }),
 			...(privateTo.length > 0 && { privateTo })
 		});
@@ -227,6 +234,9 @@ async function syncAll(host: VoiceHost, sfu: Sfu, room: RoomState): Promise<void
 						console.error('voice sync', speaker, String(error));
 				}
 			})
+		);
+		syncHd(state, (await proPayer(host.ctx)) !== undefined, (speaker, message) =>
+			toSpeaker(host.ctx, speaker, message)
 		);
 	}
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -322,6 +332,7 @@ async function drop(
 	delete state.unclosed?.[speaker];
 	delete state.spotlight?.[speaker];
 	delete state.unseen?.[speaker];
+	delete state.hd?.[speaker];
 	const wasMirrored = state.mirrored?.[speaker];
 	delete state.mirrored?.[speaker];
 	await host.ctx.storage.put(SFU_KEY, state);
@@ -414,7 +425,7 @@ export function voiceMessage(
 				resync: async () => {
 					const voice = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 					if (voice?.talks)
-						tellViews(host.ctx, await settledTalks(host.ctx, rosterOf(room), voice), room);
+						await tellViews(host.ctx, await settledTalks(host.ctx, rosterOf(room), voice), room);
 					if (sfu) await syncAll(host, sfu, room);
 				}
 			});
@@ -425,7 +436,7 @@ export function voiceMessage(
 		return serial(host.ctx, async () => {
 			const next = await talkMessage(host.ctx, rosterOf(room), speaker, talk);
 			if (!next) return;
-			tellViews(host.ctx, next, room);
+			await tellViews(host.ctx, next, room);
 			const sfu = sfuOf(host.env);
 			if (sfu && hasMedia(next)) await syncAll(host, sfu, room);
 		});
@@ -494,7 +505,7 @@ async function voiceStep(
 					// No call here, but room chat still works, and so does what the Storyteller held.
 					send(ws, { type: 'voice-unavailable', reason: 'not-set-up' });
 				} else send(ws, { type: 'voice-ice', iceServers: await iceServers(host.env) });
-				tellViews(ctx, voice, room);
+				await tellViews(ctx, voice, room);
 				await tellModeration(ctx, room, [{ ws, speaker }]);
 				await tellTranscribing(ctx, host.env, [{ ws, speaker }], namesOf(room));
 				tellMirrors(ctx, await loadSfu(ctx), ws);
@@ -514,7 +525,7 @@ async function voiceStep(
 				}
 				// Only chat left on: phones close their connections, and the room forgets them.
 				if (next && !hasMedia(next)) await ctx.storage.delete(SFU_KEY);
-				tellViews(ctx, next, room);
+				await tellViews(ctx, next, room);
 				await tellModeration(ctx, room, voiceSockets(ctx));
 				// Voice or video turned off stops reaching anyone at once; on again, it comes back.
 				if (next && hasMedia(next) && voice && sfu) await syncAll(host, sfu, room);
@@ -530,7 +541,7 @@ async function voiceStep(
 				if (change === voice) return;
 				await ctx.storage.put(VOICE_KEY, change);
 				const next = await settledTalks(ctx, rosterOf(room), change);
-				tellViews(ctx, next, room);
+				await tellViews(ctx, next, room);
 				const by = speaker === STORYTELLER ? 'storyteller' : 'self';
 				const moves = movesBetween(voice, next, Date.now(), by);
 				if (moves.length) {
@@ -691,13 +702,13 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 /**
  * Someone joined, left, took a seat or was renamed: names follow at once (the Storyteller chat
  * shows them with the call off), and the call follows while it is on. So it does when a
- * nomination opens or closes, which can say who is heard.
+ * nomination opens or closes, which can say who is heard, and when the game gains or loses Pro.
  */
-function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
+export function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
 		const saved = await host.ctx.storage.get<VoiceState>(VOICE_KEY);
 		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
-		tellViews(host.ctx, voice, room);
+		await tellViews(host.ctx, voice, room);
 		const sfu = sfuOf(host.env);
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
