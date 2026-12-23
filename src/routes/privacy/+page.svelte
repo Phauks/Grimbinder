@@ -321,12 +321,14 @@
 		<p>
 			Captions turn what people say in a call into text. Your voice is captioned only if you turn on
 			Caption my voice yourself, and only while someone who hears you has Show captions on. You can
-			turn it off at any time. While that is so, Cloudflare's Realtime service also sends your
-			microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare). To help it
-			spell, it also gets the names of everyone in the room, whether or not they use captions, and
-			words from the script. Workers AI keeps neither the audio nor the text once it answers, and
-			does not train on them (<a
+			turn it off at any time. While anyone else in the call has Show captions on, your device sends
+			our server each thing you say, and leaves out the silence. On a device that can't, and while a
+			game is recorded, Cloudflare's Realtime service sends our server your microphone, and our
+			server leaves out the silence. What nobody with Show captions on hears is deleted at once. The
+			rest goes to Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by
+			Cloudflare). To help it spell, it also gets the names of everyone in the room, whether or not
+			they use captions, and words from the script. Workers AI keeps neither the audio nor the text
+			once it answers, and does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a

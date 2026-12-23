@@ -19,6 +19,7 @@ describe('precached', () => {
 		expect(precached('/_app/immutable/chunks/abc.js')).toBe(true);
 		expect(precached('/_app/immutable/assets/gtcrn.CEZja-vj.wasm')).toBe(false);
 		expect(precached('/_app/immutable/assets/workletProcessor.CNYDzuyz.js')).toBe(false);
+		expect(precached('/_app/immutable/assets/opus.B1x2y3z4.wasm')).toBe(false);
 		expect(precached('/_app/immutable/assets/0.css')).toBe(true);
 		expect(precached('/data/roles.json')).toBe(true);
 		expect(precached('/data/icons/generic/character.svg')).toBe(true);
