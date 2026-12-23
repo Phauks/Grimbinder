@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import { onMount, tick } from 'svelte';
 	import { closestPath } from '#lib/core/modes/builder.ts';
 	import {
@@ -254,6 +255,8 @@
 			}
 		]
 	});
+	/** Room for the nav beside the editor: the page fills the window and each column scrolls. */
+	const sided = new MediaQuery('min-width: 40rem', true);
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -446,7 +449,7 @@
 
 <svelte:window onhashchange={openFromHash} />
 
-<Page title={t('modes.builder.heading')} wide>
+<Page title={t('modes.builder.heading')} full fill={sided.current}>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -481,7 +484,7 @@
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" data-testid="mode-builder" data-tab={tab}>
+		<div class="designer" class:sided={sided.current} data-testid="mode-builder" data-tab={tab}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -682,39 +685,58 @@
 		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
-	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. How it plays has
-	   room for a row of seven steps. */
+	/* Wide: nav, editor and How it plays side by side to the page's edges, a line between them,
+	   each scrolling on its own (Trevor, 2026-12-23: full space). How it plays has room for a row
+	   of seven steps. */
 	.cols {
 		display: grid;
 		grid-template-columns: 12rem minmax(0, 1fr) minmax(21rem, 27%);
-		gap: var(--space-3);
-		align-items: start;
 	}
 	.nav-col,
 	.side {
-		position: sticky;
-		top: var(--space-3);
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100dvh - var(--app-top, 0rem) - var(--space-6));
 		min-width: 0;
+		min-height: 0;
+	}
+	.nav-col {
+		border-inline-end: var(--card-border);
 	}
 	.back {
 		display: grid;
-		margin-bottom: var(--space-2);
+		padding: var(--space-2) var(--space-2) 0;
 	}
 	.side {
 		gap: var(--space-2);
 		overflow-y: auto;
 		padding: var(--space-3);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-radius: var(--radius-sm);
-		background: var(--surface);
+		border-inline-start: var(--card-border);
 	}
 	.settings {
 		display: grid;
-		gap: var(--space-3);
+		align-content: start;
 		min-width: 0;
+	}
+	/* The sections follow each other down the column, each under its own header band. */
+	.section > :global(.builder-card) {
+		border: 0;
+		border-bottom: var(--card-border);
+		border-radius: 0;
+		background: none;
+	}
+	/* From a tablet up the page is as tall as the window, and the columns scroll. */
+	.designer.sided {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+	.sided .cols {
+		flex: 1;
+		grid-template-rows: minmax(0, 1fr);
+		min-height: 0;
+	}
+	.sided .settings {
+		overflow-y: auto;
 	}
 	.section {
 		scroll-margin-top: var(--space-3);
@@ -727,7 +749,7 @@
 	@container designer (max-width: 64rem) {
 		.tabs {
 			display: block;
-			margin-bottom: var(--space-2);
+			padding-inline: var(--space-3);
 		}
 		.side-tabs {
 			display: none;
@@ -736,12 +758,8 @@
 			grid-template-columns: 12rem minmax(0, 1fr);
 		}
 		.side {
-			position: static;
 			grid-column: 1 / -1;
-			max-height: none;
-			padding: 0;
 			border: 0;
-			background: none;
 		}
 		[data-tab='settings'] .side,
 		[data-tab='plays'] :is(.nav-col, .settings),
@@ -755,8 +773,11 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 		.nav-col {
-			position: static;
-			max-height: none;
+			padding: var(--space-3);
+			border: 0;
+		}
+		.back {
+			padding: 0 0 var(--space-2);
 		}
 	}
 	/* Outlined for a moment where the output jumped to. */
@@ -765,7 +786,8 @@
 		outline-offset: 2px; /* px-ok: focus ring */
 	}
 	.group {
-		margin: var(--space-2) 0 0;
+		margin: 0;
+		padding: var(--space-4) var(--space-3) var(--space-2);
 		font-size: 1rem;
 	}
 	.open-row {

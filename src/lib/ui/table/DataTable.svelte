@@ -546,8 +546,9 @@
 		--gap: calc(1.5 * var(--u));
 		/* Above and below each cell. A `flush` cell's own button or link reads it. */
 		--row-pad: calc(0.625 * var(--u));
-		/* From the table's edge to its words: none, so they line up with the page's. */
-		--edge: 0rem;
+		/* From the table's edge to its words: none, so they line up with the page's, unless the
+		   table runs to the edges of a page with no margin (`--table-edge`). */
+		--edge: var(--table-edge, 0rem);
 		container: data-table / inline-size;
 		min-width: 0;
 		/* Keeps the sticky header and pinned cells' z-index inside the table, so a sticky

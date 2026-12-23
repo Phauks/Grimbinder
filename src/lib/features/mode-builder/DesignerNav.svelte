@@ -84,9 +84,6 @@
 		min-height: 0;
 		max-height: 100%;
 		padding: var(--space-2);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-radius: var(--radius-sm);
-		background: var(--panel-background);
 	}
 	.list {
 		display: grid;

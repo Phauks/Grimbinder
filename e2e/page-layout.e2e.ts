@@ -84,3 +84,31 @@ test('every header keeps three icon buttons at most, on the title row', async ({
 		}
 	}
 });
+
+// Trevor (2026-12-23, "I don't think library should be a card within the area, might as well
+// use full space", then "Library and the other work screens"): a work screen's content reaches
+// the edges of the page area at every width, with no frame round it.
+test('the work screens run edge to edge with no card round them', async ({ page }) => {
+	const edgeToEdge = async (screen: string) => {
+		const main = (await page.getByRole('main').boundingBox())!;
+		const content = page.getByTestId(screen);
+		const box = (await content.boundingBox())!;
+		expect(box.x, `${screen}: starts at the left edge`).toBeCloseTo(main.x, 0);
+		expect(box.x + box.width, `${screen}: ends at the right edge`).toBeCloseTo(
+			main.x + main.width,
+			0
+		);
+		await expect(content, `${screen}: no frame`).toHaveCSS('border-left-width', '0px');
+		await expect(content, `${screen}: no frame`).toHaveCSS('border-right-width', '0px');
+	};
+	await page.goto('/library');
+	await expect(page.getByTestId('library-table')).toBeVisible();
+	await edgeToEdge('library-manager');
+	await page.goto('/build-mode');
+	await expect(page.getByTestId('mode-builder')).toBeVisible();
+	await edgeToEdge('mode-builder');
+	await page.goto('/room-map');
+	await page.getByRole('button', { name: 'New room' }).first().tap();
+	await expect(page.getByTestId('room-map-editor')).toBeVisible();
+	await edgeToEdge('room-map-editor');
+});

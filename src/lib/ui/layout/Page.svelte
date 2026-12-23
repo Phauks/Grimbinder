@@ -67,6 +67,13 @@
 		 * Library's scrollbar belongs inside the Library).
 		 */
 		fill?: boolean;
+		/**
+		 * A work screen with parts of its own (the Library's folders, list and item): the content
+		 * runs from the sidebar to the window's edges with no margin or frame, a line between its
+		 * parts, and each part brings its own padding (Trevor, 2026-12-23: "might as well use full
+		 * space"). A page people read or fill in keeps its margins and a `Panel`.
+		 */
+		full?: boolean;
 		children: Snippet;
 	}
 
@@ -87,6 +94,7 @@
 		wide = false,
 		gameMenu = false,
 		fill = false,
+		full = false,
 		children
 	}: Props = $props();
 
@@ -122,7 +130,7 @@
 			>{/if}
 	</h1>
 {/snippet}
-<main class="page" class:wide class:fill>
+<main class="page" class:wide class:fill class:full>
 	<PageMenuButton show={showMenu} />
 	<div class="head" class:visually-hidden={hideTitle}>
 		<header class="head-grid">
@@ -224,6 +232,25 @@
 		min-height: 0;
 		grid-template-rows: minmax(0, 1fr);
 		align-content: stretch;
+	}
+	/* A work screen: the content starts at the header's line and reaches every edge. */
+	.page.full {
+		align-content: start;
+		gap: 0;
+		width: 100%;
+		max-width: none;
+		min-height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
+		padding-inline: 0;
+		padding-bottom: 0;
+		background: var(--card-background);
+		--pin-background: var(--card-background);
+	}
+	.page.full > .head {
+		padding: 0 var(--page-gutter) calc(0.5 * var(--space-4));
+	}
+	/* Its parts scroll themselves, so no room is kept for the window's scrollbar. */
+	:global(html:has(.page.full.fill)) {
+		scrollbar-gutter: auto;
 	}
 	/* Keeps the title clear of the hamburger, one spacing step after it. */
 	.menu-room {

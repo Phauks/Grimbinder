@@ -271,21 +271,16 @@
 		block-size: 100%;
 		min-block-size: 0;
 	}
-	/* A phone's chats reach its edges, as the game's chat does. */
+	/* The chats reach the screen's edges, as the game's chat does (Page's `full`). */
 	.messages {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		block-size: 100%;
 		min-block-size: 0;
-		margin-inline: calc(-1 * var(--page-gutter));
 	}
 	.messages.wide {
 		grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
-		margin-inline: 0;
 		overflow: hidden;
-		border: var(--card-border);
-		border-radius: var(--radius-md);
-		background: var(--surface);
 	}
 	.list {
 		display: grid;
