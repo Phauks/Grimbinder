@@ -22,6 +22,7 @@ export const reports = {
 	'reports.about.channelText': 'The channel name: {text}',
 	'reports.about.room': 'Room {code}',
 	'reports.about.profile': 'Profile {name}',
+	'reports.about.links': 'Links on the profile:\n{links}',
 	'reports.about.group': 'Group {name}',
 	'reports.about.publicGame': 'Public game {name}',
 	'reports.content': 'Report',

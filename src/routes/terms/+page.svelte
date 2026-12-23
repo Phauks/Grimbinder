@@ -42,6 +42,10 @@
 				lists every age.
 			</li>
 			<li>
+				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
+				friends see them whatever your age.
+			</li>
+			<li>
 				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used
 				your account.
 			</li>
@@ -90,7 +94,7 @@
 			everywhere in the app. You can report any message, profile, group, public game or Workshop
 			item, and block anyone who writes to you. Only friends can send you messages directly, and you
 			join a chat with several people, or a group's chat, only if you say yes. Public games are for
-			people of 18 or over, and so is showing links on your profile to everyone.
+			people of {AGES['public-games']} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">

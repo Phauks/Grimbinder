@@ -733,6 +733,14 @@ test('links show to friends, and to everyone from someone 18 or over', async ({ 
 	await expect(rows(ann.page).first()).toHaveAttribute('rel', 'noopener noreferrer nofollow');
 	await expect(rows(ann.page).last()).toHaveText(/Website\s*bob\.example/);
 
+	// A report of the page takes the links Ann sees along: no admin could see them otherwise.
+	await ann.page.getByRole('button', { name: 'More actions' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
+	const report = ann.page.getByRole('dialog', { name: 'Report', exact: true });
+	await report.getByRole('button', { name: 'Metadata' }).tap();
+	await expect(report).toContainText(/https:\/\/twitch\.tv\/bob\s+https:\/\/bob\.example\//);
+	await report.getByRole('button', { name: 'Cancel' }).tap();
+
 	// Opening the page to everyone asks Bob's age; without a yes his links stay with friends.
 	const switched = bob.page.getByText('Show my profile to everyone', { exact: true });
 	const asked = bob.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });

@@ -394,8 +394,8 @@
 			<li>
 				Links to your pages on other sites, if you add any. Your friends see them, and everyone does
 				if you open your profile page to everyone and have said you are {AGES['profile-links']} or over;
-				then they also show on the page of a public game you list. We don't check or load those sites,
-				and they have their own privacy policies.
+				then they also show on the page of a public game you list. We don't check or load those sites.
+				Opening one takes you there, and its own privacy policy applies.
 			</li>
 			<li>
 				Your pronouns, if you add them, show to the people in your games. Your friends and your
@@ -568,6 +568,10 @@
 				When you report a chat message, its words and who sent it, and the room's code, only if you
 				leave them in. A report of a message between accounts always goes with that message's words,
 				and one of a channel's name with that name, so an admin can check it and delete it.
+			</li>
+			<li>
+				When you report someone's profile page, a copy of the links to other sites you see on it,
+				only if you leave them in, so an admin can judge links that only friends see.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
