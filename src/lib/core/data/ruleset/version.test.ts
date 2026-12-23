@@ -60,7 +60,7 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		9: 'd062977b492abd3e',
 		10: '8a04334ac91944e3'
 	},
-	'secret-hitler': { 1: '466d0b432abde0dc' },
+	'crooked-council': { 1: '344e12ee6000253c' },
 	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71' },
 	'one-night': { 1: '6c3760f7b6c73e91' },
 	'cheese-thief': { 1: '2ed343b8998e51b0' },

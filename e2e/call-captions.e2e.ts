@@ -1,3 +1,4 @@
+import { joinCall } from './call-service.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, createGame, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
@@ -92,8 +93,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	await setup.getByText('Show captions', { exact: true }).tap();
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
-	await setup.getByRole('button', { name: 'Join the call' }).tap();
-	await expect(setup).toHaveCount(0);
+	await joinCall(phone);
 
 	const strip = phone.getByTestId('call-captions');
 	await expect(strip).toHaveText('Nobody else captions their voice yet');
@@ -119,7 +119,7 @@ test('each person turns captions on for themselves, and reads them under every t
 	const theirs = page.getByRole('dialog', { name: 'Voice and video' });
 	await expect(theirs).toBeVisible();
 	await theirs.getByText('Show captions', { exact: true }).tap();
-	await theirs.getByRole('button', { name: 'Join the call' }).tap();
+	await joinCall(page);
 	await expect(page.getByTestId('call-captions')).toBeInViewport({ ratio: 0.99 });
 	await closePane(page);
 	// The board gives up the strip's height: nothing of it is under the strip.
@@ -142,7 +142,7 @@ test('captions follow the call from the Room into the set-up, and into a lobby',
 	await page.goto('/room');
 	const setup = page.getByRole('dialog', { name: 'Voice and video' });
 	await setup.getByText('Show captions', { exact: true }).tap();
-	await setup.getByRole('button', { name: 'Join the call' }).tap();
+	await joinCall(page);
 	const strip = page.getByTestId('call-captions');
 	await expect(strip).toBeInViewport({ ratio: 0.99 });
 	await expect(strip).toHaveText('Nobody else captions their voice yet');

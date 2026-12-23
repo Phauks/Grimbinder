@@ -1,7 +1,7 @@
 /**
  * The rounds of an election game: a leader nominates, everyone votes at once, and the chosen
  * seats play secret cards onto public tracks (`core/elections/`). A government enacts cards
- * from a deck (`policies`, as Secret Hitler does) or a team goes on quests (`quests`, as Avalon
+ * from a deck (`policies`, as Crooked Council does) or a team goes on quests (`quests`, as Avalon
  * does); a game sets one of them. The rest of the file is what every game has: its teams
  * (`alignments`), roles (`types`) and setup sheet (`setup`).
  */
@@ -143,7 +143,21 @@ const ELECTION = about(
 				no: about('A vote against.', STR),
 				round: about('A round’s name, with {number} where its number goes.', STR),
 				failTrack: about('The count of failed votes in a row.', STR),
-				failShort: about('The same where room is short.', STR)
+				failShort: about('The same where room is short.', STR),
+				investigate: opt(
+					about('The power to see a player’s team. The app’s own words when left out.', STR)
+				),
+				specialElection: opt(
+					about('The power to choose the next leader. The app’s own words when left out.', STR)
+				),
+				peek: opt(about('The power to see the top cards. The app’s own words when left out.', STR)),
+				execute: opt(about('The power to kill a player. The app’s own words when left out.', STR)),
+				executed: opt(
+					about(
+						'What was done to a player it killed, as in “Ana was …”. The app’s own words when left out.',
+						STR
+					)
+				)
 			})
 		),
 		leaderLimitAbove: opt(
