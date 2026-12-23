@@ -33,15 +33,17 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 	void presence;
 	void looks;
 	void counts;
-	const [groups, scheduledGames, published, written, team, reports, messages] = await Promise.all([
-		accountGroups(env, userId),
-		accountSchedule(env, userId),
-		workshop(env)?.mine(userId, null),
-		workshop(env)?.written(userId),
-		workshop(env)?.team(userId),
-		sentReports(env, userId),
-		env.DATA?.exportMessages(userId)
-	]);
+	const [groups, scheduledGames, published, written, team, reports, messages, rulings] =
+		await Promise.all([
+			accountGroups(env, userId),
+			accountSchedule(env, userId),
+			workshop(env)?.mine(userId, null),
+			workshop(env)?.written(userId),
+			workshop(env)?.team(userId),
+			sentReports(env, userId),
+			env.DATA?.exportMessages(userId),
+			env.DATA?.exportRulings(userId)
+		]);
 	return {
 		...(account as object),
 		friends: {
@@ -60,7 +62,8 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			team: team ?? []
 		},
 		reports,
-		messages: messages ?? []
+		messages: messages ?? [],
+		rulings: rulings ?? {}
 	};
 }
 

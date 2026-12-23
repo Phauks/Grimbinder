@@ -24,6 +24,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
+	RulingDesk,
+	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
 	SharedScript,

@@ -81,7 +81,7 @@ async function pairChatId(a: string, b: string): Promise<string> {
 }
 
 /** A chat as `me` stands in it. Undefined when it isn't theirs to see. */
-interface Place {
+export interface Place {
 	id: string;
 	/** The channel asked for, in a group's chat; else 0. */
 	channel: number;
@@ -106,7 +106,11 @@ interface Place {
 	members: ChatMember[];
 }
 
-async function placeOf(env: MessagesEnv, me: string, thread: string): Promise<Place | undefined> {
+export async function placeOf(
+	env: MessagesEnv,
+	me: string,
+	thread: string
+): Promise<Place | undefined> {
 	const { chat: id, channel } = chatAndChannel(thread);
 	const chat = chatRoom(env, id);
 	const code = groupOfChat(id);
@@ -190,7 +194,7 @@ async function person(env: MessagesEnv, id: string): Promise<ChatPerson> {
 }
 
 /** People by id, each looked up once. */
-function peopleOf(env: MessagesEnv, ids: Iterable<string>): Promise<ChatPerson[]> {
+export function peopleOf(env: MessagesEnv, ids: Iterable<string>): Promise<ChatPerson[]> {
 	return Promise.all([...new Set(ids)].map((id) => person(env, id)));
 }
 

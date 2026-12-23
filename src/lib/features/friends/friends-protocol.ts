@@ -181,9 +181,11 @@ export const FRIEND_PUSH_API = `${FRIENDS_API}/push`;
 
 /**
  * What a device is notified of with the app closed: friends' game invites (plan F8), or new
- * games in the account's groups (plan M119). Each kind keeps its own devices.
+ * games in the account's groups (plan M119), or a question about a ruling (plan M159). Each kind
+ * keeps its own devices.
  */
-export type PushKind = 'invites' | 'groups';
+export const PUSH_KINDS = ['invites', 'groups', 'rulings'] as const;
+export type PushKind = (typeof PUSH_KINDS)[number];
 
 /** Whether this device gets invite notifications, and when an invite was last pushed to it. */
 export interface InvitePushState {

@@ -69,6 +69,8 @@ interface Row extends Record<string, SqlStorageValue> {
 export interface ReportedMessage extends MessageRef {
 	text: string;
 	deleted?: true;
+	/** Whose it was, for a question about a ruling or an answer to one. */
+	by?: string;
 }
 
 /** What a report says about who sent it, emptied when their account is gone. */
@@ -270,11 +272,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withScripts && row.has_script) report.hasScript = true;
 				if (withGames && row.has_game) report.hasGame = true;
 				if (withMessages && row.message) {
-					const { text, deleted, line } = JSON.parse(row.message) as ReportedMessage;
+					const { text, deleted, line, by } = JSON.parse(row.message) as ReportedMessage;
 					report.message = {
 						text,
 						...(deleted ? { deleted } : {}),
-						...(line === CHANNEL_NAME_LINE ? { channelName: true } : {})
+						...(line === CHANNEL_NAME_LINE ? { channelName: true } : {}),
+						...(by !== undefined ? { by } : {})
 					};
 				}
 				if (row.user_id !== null) report.userId = row.user_id;

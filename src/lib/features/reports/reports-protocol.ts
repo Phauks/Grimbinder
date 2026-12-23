@@ -136,9 +136,10 @@ export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'message' 
 	hasGame?: boolean;
 	/**
 	 * The message it is about, for the admins: its words, as our server read them when the report
-	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
+	 * came, so nobody can have an admin delete some other message; whether it was deleted; and, for
+	 * a question about a ruling or an answer to one, who wrote it, by username.
 	 */
-	message?: { text: string; deleted?: true; channelName?: true };
+	message?: { text: string; deleted?: true; channelName?: true; by?: string };
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */

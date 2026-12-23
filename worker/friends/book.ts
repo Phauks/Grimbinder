@@ -27,7 +27,8 @@ import type { PushKind } from '../../src/lib/features/friends/friends-protocol.t
 /** Each kind of notification's own devices: turning one on never turns the other on. */
 const PUSH_TABLES: Record<PushKind, string> = {
 	invites: 'push_device',
-	groups: 'group_push_device'
+	groups: 'group_push_device',
+	rulings: 'ruling_push_device'
 };
 import {
 	planReceive,
@@ -180,6 +181,14 @@ export class FriendBook extends DurableObject {
 			);
 			-- Devices this account gets its groups' new games on (plan M119), apart from invites.
 			CREATE TABLE IF NOT EXISTS group_push_device (
+				endpoint TEXT PRIMARY KEY,
+				p256dh TEXT NOT NULL,
+				auth TEXT NOT NULL,
+				added_at INTEGER NOT NULL,
+				pushed_at INTEGER
+			);
+			-- Devices this account is notified of questions about a ruling on (plan M159).
+			CREATE TABLE IF NOT EXISTS ruling_push_device (
 				endpoint TEXT PRIMARY KEY,
 				p256dh TEXT NOT NULL,
 				auth TEXT NOT NULL,
@@ -429,6 +438,17 @@ export class FriendBook extends DurableObject {
 			.exec<{ code: string }>('SELECT code FROM playing ORDER BY at DESC')
 			.toArray()
 			.map((row) => row.code);
+	}
+
+	/**
+	 * Every room this account is in, also while it hides its presence: for the server's own checks
+	 * (a question about a game never reaches its players), never to tell anyone.
+	 */
+	async roomsPrivately(now: number): Promise<string[]> {
+		return this.entries(
+			'SELECT code AS id, at FROM playing WHERE at >= ?',
+			now - PRESENCE_TTL_MS
+		).map(({ id }) => id);
 	}
 
 	/** Counts an invite this account sends against the day's limit; false when it is used up. */

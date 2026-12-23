@@ -13,6 +13,7 @@ import {
 	type Report,
 	type ReportList
 } from '../src/lib/features/reports/reports-protocol.ts';
+import { reportedRuling } from '../src/lib/features/rulings/rulings-protocol.ts';
 import { userStub } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
@@ -52,6 +53,10 @@ async function reportList(
 			const name = names.get(userId);
 			if (name) report.reporter = name;
 			if (own) report.mine = true;
+		}
+		if (report.message?.by !== undefined) {
+			const writer = (await userStub(env, report.message.by).profile())?.username;
+			report.message = { ...report.message, by: writer ?? undefined };
 		}
 		// Their own reports' details only where sign-in can be trusted (not on other previews).
 		if (!reader.admin && !(report.mine && reader.ownTrusted)) {
@@ -102,9 +107,16 @@ export async function handleReports(
 		let message: ReportedMessage | undefined;
 		if (draft.message && sender && env.DATA) {
 			const { chat, line } = draft.message;
-			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
+			const ruling = reportedRuling(chat);
+			const words = await (
+				ruling === undefined
+					? env.DATA.messageSeenBy(sender.userId, chat, line)
+					: env.DATA.rulingSeenBy(sender.userId, ruling, line)
+			).catch(() => null);
 			if (words === null) return text('Not available yet', 503);
-			if (words !== undefined) message = { chat, line, text: words };
+			if (words !== undefined) {
+				message = { chat, line, ...(typeof words === 'string' ? { text: words } : words) };
+			}
 		}
 		const id = await box.add(draft, Date.now(), sender?.userId, message);
 		if (id === undefined) return text('Full', 503);
@@ -163,7 +175,10 @@ export async function handleReports(
 	if (messageId !== undefined && request.method === 'DELETE') {
 		const message = await box.message(messageId);
 		if (!message || !env.DATA) return text('Not found', 404);
-		const told = await env.DATA.takeDownMessage(message.chat, message.line);
+		const ruling = reportedRuling(message.chat);
+		const told = await (ruling === undefined
+			? env.DATA.takeDownMessage(message.chat, message.line)
+			: env.DATA.takeDownRuling(ruling, message.line));
 		await box.messageDeleted(messageId);
 		await tellAll(env, told);
 		return new Response(null, { status: 204, headers: noStore });

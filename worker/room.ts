@@ -102,6 +102,7 @@ import {
 	type Attachment
 } from './room-sockets.ts';
 import {
+	accountsAtTable,
 	accountTags,
 	linkAccount,
 	restartStorytellers,
@@ -261,6 +262,11 @@ export class Room extends DurableObject<RoomEnv> {
 		change?: RoomFriendsChange
 	): Promise<RoomFriends | undefined> {
 		return (await this.load()) ? roomFriends(this.ctx, requester, change) : undefined;
+	}
+
+	/** Who a question about this room's game must never reach (plan M159), for its Storyteller. */
+	async rulingRoom(requester: string): Promise<string[] | undefined> {
+		return (await this.load()) ? accountsAtTable(this.ctx, requester) : undefined;
 	}
 
 	/** What friends and groups may see of this room while it is open (plan F5, F6). */

@@ -1,8 +1,8 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts) and messages between
- * accounts (worker/messages/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
+ * accounts (worker/messages/) and questions about rulings (worker/rulings/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -33,7 +33,11 @@ import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
+import { RulingDesk } from './rulings/desk.ts';
+import { RulingQuestionBox } from './rulings/question.ts';
+import * as rulings from './rulings/rulings.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
+import type { RulingAction } from '../src/lib/features/rulings/rulings-protocol.ts';
 
 export {
 	AccountChatRoom,
@@ -45,6 +49,8 @@ export {
 	FriendGroup,
 	GameLedger,
 	ReportBox,
+	RulingDesk,
+	RulingQuestionBox,
 	ScheduledGame,
 	ScheduleList,
 	SharedScript,
@@ -61,6 +67,8 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
+		RULING_DESKS: DurableObjectNamespace<RulingDesk>;
+		RULING_QUESTIONS: DurableObjectNamespace<RulingQuestionBox>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -172,6 +180,35 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	exportMessages(account: string) {
 		return messages.exportMessages(this.env, account);
+	}
+
+	listRulings(account: string) {
+		return rulings.listRulings(this.env, account);
+	}
+
+	runRulings(
+		account: string,
+		action: RulingAction,
+		body: Record<string, unknown>,
+		room?: rulings.RulingRoom
+	) {
+		return rulings.runRulings(this.env, account, action, body, room);
+	}
+
+	forgetRulings(account: string) {
+		return rulings.forgetRulings(this.env, account);
+	}
+
+	exportRulings(account: string) {
+		return rulings.exportRulings(this.env, account);
+	}
+
+	rulingSeenBy(account: string, id: string, line: string) {
+		return rulings.rulingSeenBy(this.env, account, id, line);
+	}
+
+	takeDownRuling(id: string, line: string) {
+		return rulings.takeDownRuling(this.env, id, line);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

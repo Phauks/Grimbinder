@@ -37,6 +37,7 @@ import {
 } from './mirror.ts';
 import { endOldData } from './time-limits.ts';
 import { handleMessages, type MessagesRoutesEnv } from './messages/routes.ts';
+import { handleRulings } from './rulings/routes.ts';
 import { isWorldCupYear, worldCupSource } from './world-cups.ts';
 import { COLLECTIONS } from '../src/lib/features/scripts/collection-api.ts';
 
@@ -182,6 +183,8 @@ export default {
 		if (friends) return friends;
 		const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
 		if (messages) return messages;
+		const rulings = await handleRulings(request, env, url, (p) => ctx.waitUntil(p));
+		if (rulings) return rulings;
 		const payments = await handlePayments(request, env, url);
 		if (payments) return payments;
 		const account = await handleAccount(request, env, url);

@@ -109,6 +109,8 @@ export class AccountChatRoom extends DurableObject {
 			);
 			-- Who knows that their yes to a group's chat covers its channels.
 			CREATE TABLE IF NOT EXISTS knows_channels (id TEXT PRIMARY KEY);
+			-- Members who said yes to questions about a ruling (worker/rulings/), apart from the chat.
+			CREATE TABLE IF NOT EXISTS ruler (id TEXT PRIMARY KEY);
 			-- What an edited line said before, and when it was replaced.
 			CREATE TABLE IF NOT EXISTS version (
 				line INTEGER NOT NULL,
@@ -153,9 +155,12 @@ export class AccountChatRoom extends DurableObject {
 		);
 	}
 
-	/** Someone leaves, or says no. What they wrote stays; which channels they muted goes. */
+	/**
+	 * Someone leaves, or says no. What they wrote stays; which channels they muted goes, and their
+	 * yes to its members' questions.
+	 */
 	async leave(id: string): Promise<void> {
-		for (const table of ['member', 'mute']) {
+		for (const table of ['member', 'mute', 'ruler']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 	}
@@ -226,6 +231,22 @@ export class AccountChatRoom extends DurableObject {
 	/** `me` knows that their yes to the chat covers its channels. */
 	async knowChannels(me: string): Promise<void> {
 		this.sql.exec('INSERT OR IGNORE INTO knows_channels (id) VALUES (?)', me);
+	}
+
+	/** Whether `me` gets questions about a ruling from this group. */
+	async takeRulings(me: string, on: boolean): Promise<void> {
+		this.sql.exec(
+			on ? 'INSERT OR IGNORE INTO ruler (id) VALUES (?)' : 'DELETE FROM ruler WHERE id = ?',
+			me
+		);
+	}
+
+	/** The members who said yes to those questions. */
+	async rulers(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM ruler ORDER BY rowid')
+			.toArray()
+			.map(({ id }) => id);
 	}
 
 	async switchOff(off: boolean): Promise<void> {
@@ -540,7 +561,7 @@ export class AccountChatRoom extends DurableObject {
 	async forget(id: string): Promise<ChatMember[]> {
 		this.dropLines('sender = ?', id);
 		this.sql.exec('DELETE FROM reaction WHERE who = ?', id);
-		for (const table of ['seen', 'mute', 'knows_channels', 'member']) {
+		for (const table of ['seen', 'mute', 'knows_channels', 'member', 'ruler']) {
 			this.sql.exec(`DELETE FROM ${table} WHERE id = ?`, id);
 		}
 		this.sql.exec('UPDATE member SET asked_by = NULL WHERE asked_by = ?', id);

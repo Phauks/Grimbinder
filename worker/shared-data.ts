@@ -19,6 +19,11 @@ import type {
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
 import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type {
+	RulingAction,
+	RulingsResponse
+} from '../src/lib/features/rulings/rulings-protocol.ts';
+import type { RulingRoom, RulingsAnswer } from './rulings/rulings.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =
@@ -71,6 +76,24 @@ export interface DataBinding {
 	leaveGroupChat(code: string, account: string): Promise<void>;
 	endGroupChat(code: string): Promise<void>;
 	exportMessages(account: string): Promise<object[]>;
+	/** Questions about rulings (worker/rulings/rulings.ts), for an account signed in. */
+	listRulings(account: string): Promise<RulingsResponse>;
+	runRulings(
+		account: string,
+		action: RulingAction,
+		body: Record<string, unknown>,
+		room?: RulingRoom
+	): Promise<RulingsAnswer>;
+	forgetRulings(account: string): Promise<void>;
+	exportRulings(account: string): Promise<object>;
+	/** A question or answer `account` can read, and who wrote it, for a report of it. */
+	rulingSeenBy(
+		account: string,
+		id: string,
+		line: string
+	): Promise<{ text: string; by: string } | undefined>;
+	/** Deletes a reported question or answer; who to tell. */
+	takeDownRuling(id: string, line: string): Promise<Tell>;
 }
 
 interface Waiting {
