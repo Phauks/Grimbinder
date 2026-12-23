@@ -105,7 +105,7 @@
 			flush: true,
 			label: t('reports.summary'),
 			rowHeader: true,
-			width: 'minmax(9rem, 37fr)',
+			width: 'minmax(8rem, 37fr)',
 			value: (r) => r.title
 		},
 		{
@@ -113,7 +113,7 @@
 			flush: true,
 			label: '#',
 			width: 'minmax(3.5rem, 6fr)',
-			wide: true,
+			wider: true,
 			value: (r) => r.id
 		},
 		{
@@ -128,7 +128,7 @@
 			id: 'reporter',
 			flush: true,
 			label: t('reports.reporter'),
-			width: 'minmax(6rem, 17fr)',
+			width: 'minmax(5.5rem, 17fr)',
 			wide: true,
 			value: reporter
 		},
@@ -150,7 +150,7 @@
 			flush: true,
 			label: t('reports.summary'),
 			rowHeader: true,
-			width: 'minmax(9rem, 37fr)',
+			width: 'minmax(8rem, 37fr)',
 			value: (r) => r.title
 		},
 		{
@@ -171,11 +171,10 @@
 		},
 		{
 			id: 'reporter',
-			secondLine: true,
 			flush: true,
 			label: t('reports.reporter'),
 			width: 'minmax(6rem, 15fr)',
-			wide: true,
+			wider: true,
 			value: reporter
 		},
 		sent
