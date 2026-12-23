@@ -37,8 +37,7 @@ test('signed out, Friends asks to sign in', async ({ page }) => {
 	await page.goto('/');
 	await openFriends(page);
 	await expect(page.getByText('Sign in to add friends.')).toBeVisible();
-	await page.getByRole('link', { name: 'Sign in' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await expect(page.getByLabel('Email address')).toBeVisible();
 });
 
 test('asking by username, accepting, and removing a friend', async ({ browser }) => {
@@ -646,6 +645,8 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 test('pronouns and a profile look show to friends, and to everyone once opened', async ({
 	browser
 }) => {
+	// Two sign-ups, a friendship, then four views of it: 17 s alone, as the next test is.
+	test.slow();
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');
 	await befriend(ann, bob);

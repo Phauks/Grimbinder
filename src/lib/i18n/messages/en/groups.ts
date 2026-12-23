@@ -42,7 +42,6 @@ export const groups = {
 	'groups.refused.unavailable': 'That didn’t work. Try again.',
 	'groups.refused.rules': 'The group’s rules changed. Read them again before asking.',
 	'groups.yours': 'Your groups',
-	'groups.signIn': 'Sign in',
 	'groups.signedOut': 'Sign in to start or join groups.',
 	'groups.waiting': 'Waiting for the owner to approve',
 	'groups.cancelRequest': 'Cancel request',

@@ -204,8 +204,7 @@ export const room = {
 	'room.countOff.done': 'Done',
 	'room.removedYou': 'The {Host} removed you from this game.',
 	// A game listed in Public games takes newcomers who are signed in.
-	'room.signInPublic':
-		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
+	'room.signInPublic': 'This game is in Public games, so joining it needs an account.',
 	'room.adultPublic':
 		'This game is in Public games, which are for people {age} or over. Say so to join it.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',

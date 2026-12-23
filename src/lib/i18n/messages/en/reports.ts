@@ -79,6 +79,7 @@ export const reports = {
 	'reports.sentAt': 'Sent',
 	'reports.reporter': 'Reporter',
 	'reports.noUsername': 'No username',
+	'reports.needsAccount': 'Sign in to read reports.',
 	'reports.signedOut': 'Signed out',
 	'reports.hidden': 'Hidden',
 	'reports.loadFailed': 'Could not load reports',

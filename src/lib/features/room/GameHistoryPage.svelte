@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import { parseEndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
@@ -266,7 +267,11 @@
 
 	onMount(() => {
 		void loadOfficialData().catch(() => {});
-		void load();
+	});
+	// Read again once someone signs in here, or into another account.
+	$effect(() => {
+		void account.user?.id;
+		if (account.status !== 'checking') untrack(() => void load());
 	});
 
 	async function load() {
