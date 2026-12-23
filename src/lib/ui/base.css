@@ -104,22 +104,22 @@ body::before,
    The navigation bar's inset is already kept by the root layout. */
 body:has(.pinned-bottom) {
 	--pinned-border: 1px; /* px-ok: the bar's top border */
-	padding-bottom: calc(
-		var(--space-4) + var(--tap-target) + 2 * var(--space-2) + var(--pinned-border)
+	/* How tall the bar is, the navigation bar's inset aside. */
+	--pinned-room: calc(
+		var(--tap-target) + 2 * var(--space-2) + var(--pinned-border) + var(--pinned-call, 0rem) +
+			var(--pinned-captions, 0rem)
 	);
+	padding-bottom: calc(var(--space-4) + var(--pinned-room));
 }
 
-/* The same bar with the call's microphone and camera above its buttons. */
-body:has(.pinned-bottom[data-call]) {
-	padding-bottom: calc(
-		var(--space-4) + 2 * var(--tap-target) + 3 * var(--space-2) + var(--pinned-border)
-	);
+/* The same bar with the call's microphone and camera on a row above its buttons. */
+body:has(.pinned-bottom[data-call='row']) {
+	--pinned-call: calc(var(--tap-target) + var(--space-2));
 }
 /* And the call's captions over those (CaptionsStrip: three lines and its padding). */
 body:has(.pinned-bottom[data-captions]) {
-	padding-bottom: calc(
-		var(--space-4) + 2 * var(--tap-target) + 5 * var(--space-2) + 2 * var(--pinned-border) + 3 *
-			1.05rem * 1.4 * var(--line-spacing)
+	--pinned-captions: calc(
+		2 * var(--space-2) + var(--pinned-border) + 3 * 1.05rem * 1.4 * var(--line-spacing)
 	);
 }
 

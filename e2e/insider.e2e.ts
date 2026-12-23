@@ -27,7 +27,7 @@ async function startAndDeal(page: Page): Promise<Saved['round']> {
 	const { round } = await saved(page);
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(page.getByTestId('insider')).toContainText(
-			new RegExp(`Pass the phone to\\s*${name}`)
+			new RegExp(`Pass the device to\\s*${name}`)
 		);
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });

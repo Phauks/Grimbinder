@@ -207,7 +207,7 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await expect(alex).toContainText(/Alex\s*No seat/);
 	// The phone is a symbol, not words (Trevor, 2026-10-30).
 	await expect(alex.getByTestId('room-player-phone')).toHaveAttribute('data-phone', 'here');
-	await expect(alex.getByRole('img', { name: 'Phone: Here' })).toBeVisible();
+	await expect(alex.getByRole('img', { name: 'Device: Here' })).toBeVisible();
 	// The avatar opens the player's profile, as on the board (Trevor, 2026-10-29), from their
 	// details beside the list (Trevor, 2026-11-01).
 	await alex.getByRole('button').tap();
@@ -850,7 +850,9 @@ test('after a game the room votes on the next script, and the next game opens in
 	// The phone ranks them, then votes (Trevor, 2026-10-26: "I chose my choices but can't
 	// vote, change, or review details"); nothing is sent until Vote.
 	const ballot = phone.getByTestId('ballot-screen');
-	await expect(ballot.getByText('Tap the scripts in order, your favourite first.')).toBeVisible();
+	await expect(
+		ballot.getByText('Choose the scripts in order, your favourite first.')
+	).toBeVisible();
 	await expect(ballot.getByTestId('script-vote-time')).toHaveText(/^Time left: [12]:\d\d$/);
 	const vote = ballot.getByRole('button', { name: 'Vote', exact: true });
 	await expect(vote).toBeDisabled();
