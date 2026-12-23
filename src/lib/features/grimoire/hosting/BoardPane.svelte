@@ -10,7 +10,6 @@
 	import ScriptPane from './ScriptPane.svelte';
 	import StorytellerPane from './StorytellerPane.svelte';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
-	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import { playersWaiting } from './players-waiting.ts';
@@ -106,7 +105,7 @@
 		locked={hidden}
 		foot={gameCall?.captioned ? captions : undefined}
 		barMiddle={!watching && gameCall?.call?.reachable ? callButtons : undefined}
-		{pane}><CallBeside toolbar>{@render children()}</CallBeside></PaneScreen
+		{pane}>{@render children()}</PaneScreen
 	>
 </div>
 

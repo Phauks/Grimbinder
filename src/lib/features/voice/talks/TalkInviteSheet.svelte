@@ -41,7 +41,7 @@
 					>{t(invited ? 'voice.talk.invited' : 'voice.talk.invite')}</Button
 				>
 			</li>
-		{:else}<NoneState as="li" />{/each}
+		{:else}<NoneState as="li" icon="players" text={t('none.players')} />{/each}
 	</ul>
 </BottomSheet>
 

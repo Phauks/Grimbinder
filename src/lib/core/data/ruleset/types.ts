@@ -62,6 +62,12 @@ export type Ruleset = {
 	 */
 	version: number;
 	/**
+	 * The oldest version whose modes and special rules still play right with this one; none, only
+	 * this version's. Raised to the new version by a change that could break one written before
+	 * it, so an edit that changes no play doesn't mark every published file "for older rules".
+	 */
+	fitsFrom?: number;
+	/**
 	 * The page the rules come from, linked on New game; empty when the app has none to link (the
 	 * Clocktower wiki is never linked, Trevor 2026-12-17).
 	 */

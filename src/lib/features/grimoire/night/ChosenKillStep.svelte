@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
@@ -171,7 +172,7 @@
 				<span class="result">{result(seatId)}</span>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="players" text={t('none.players')} />
 		{/each}
 	</ul>
 	<Button variant="quiet" disabled={!changes} onclick={apply}>Apply</Button>
