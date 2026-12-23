@@ -3,7 +3,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { chatTime, CONDUCT, speakerName, type Conversation } from './conversations.ts';
+	import { chatTime, CONDUCT, lineWords, speakerName, type Conversation } from './conversations.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/**
@@ -29,10 +29,9 @@
 	function preview(chat: Conversation): string {
 		const last = chat.lines.at(-1);
 		if (!last) return '';
-		if (last.from === you) return `${t('voice.chat.you')}: ${last.text}`;
-		return chat.kind === 'private'
-			? last.text
-			: `${speakerName({ names }, last.from)}: ${last.text}`;
+		const words = lineWords(last);
+		if (last.from === you) return `${t('voice.chat.you')}: ${words}`;
+		return chat.kind === 'private' ? words : `${speakerName({ names }, last.from)}: ${words}`;
 	}
 </script>
 

@@ -30,12 +30,15 @@ export class AccountLine extends DurableObject {
 		return (socket.deserializeAttachment() as number | null) ?? 0;
 	}
 
-	async tell(event: LiveEvent): Promise<void> {
+	/** Whether an app was open to hear it. */
+	async tell(event: LiveEvent): Promise<boolean> {
 		const text = JSON.stringify(event);
-		for (const socket of this.ctx.getWebSockets()) {
+		const open = this.ctx.getWebSockets();
+		for (const socket of open) {
 			if (Date.now() - this.opened(socket) > MAX_AGE_MS) closeSocket(socket, 4001, 'Sign in again');
 			else sendText(socket, text);
 		}
+		return open.length > 0;
 	}
 
 	/** Nothing is sent this way: everything an app does is a request of its own. */

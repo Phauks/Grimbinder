@@ -11,6 +11,7 @@ import {
 describe('lasting share hashes', () => {
 	it('keeps editions, BotC Scripts scripts and whole scripts', () => {
 		expect(isLastingHash('#e=tb')).toBe(true);
+		expect(isLastingHash('#k=no-greater-joy')).toBe(true);
 		expect(isLastingHash('#bs=1234')).toBe(true);
 		expect(isLastingHash('#bs=1234/1.0.2')).toBe(true);
 		expect(isLastingHash('#s=1.eJyLjgUAARUAuQ')).toBe(true);

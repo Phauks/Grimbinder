@@ -26,15 +26,21 @@ async function serviceWorkerReady(page: Page) {
 }
 
 /** What the account says about this device's invite notifications. */
-async function pushState(page: Page): Promise<{ on: boolean; pushedAt?: number }> {
-	return page.evaluate(async (endpoint) => {
-		const response = await fetch('/api/friends/push', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ endpoint })
-		});
-		return response.json();
-	}, ENDPOINT);
+async function pushState(
+	page: Page,
+	kind = 'invites'
+): Promise<{ on: boolean; pushedAt?: number }> {
+	return page.evaluate(
+		async ([endpoint, kind]) => {
+			const response = await fetch('/api/friends/push', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ endpoint, kind })
+			});
+			return response.json();
+		},
+		[ENDPOINT, kind]
+	);
 }
 
 test('invite notifications start off, and turning them on keeps this device on the account', async ({
@@ -116,4 +122,80 @@ test('invite notifications are off and disabled where the browser has no push', 
 	const toggle = bob.page.getByRole('checkbox', { name: LABEL });
 	await expect(toggle).toBeDisabled();
 	await expect(toggle).not.toBeChecked();
+});
+
+test("a chat's new messages reach this device once that is on, and the notification opens the chat", async ({
+	browser
+}) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([
+		signedIn(browser, 'ann'),
+		signedIn(browser, 'bob', { serviceWorkers: 'allow' })
+	]);
+	await befriend(ann, bob);
+	await fakePush(bob.page);
+	const lines = (page: Page) => page.getByTestId('chat-lines');
+	const write = async (text: string) => {
+		await ann.page.getByRole('textbox', { name: `Message ${bob.username}` }).fill(text);
+		await ann.page.getByRole('button', { name: 'Send', exact: true }).tap();
+		await expect(lines(ann.page)).toContainText(text);
+	};
+	await ann.page.goto(`/u/${bob.username}`);
+	await ann.page.getByRole('button', { name: `Message ${bob.username}` }).tap();
+	await write('Good game last night!');
+	const listed = await bob.page.request.get('/api/messages');
+	const { chats } = (await listed.json()) as { chats: { id: string }[] };
+
+	// Where a notification's tap opens the app: at its chat.
+	const path = `/messages#${chats[0].id}`;
+	await bob.page.goto('/friends');
+	await bob.page.goto(path);
+	await expect(lines(bob.page)).toContainText('Good game last night!');
+	await expect(bob.page).toHaveURL(/\/messages$/);
+
+	await bob.page.getByRole('button', { name: 'Chat details' }).tap();
+	const notify = bob.page.getByRole('checkbox', { name: 'Notify me of new messages' });
+	await expect(notify).not.toBeChecked();
+	await serviceWorkerReady(bob.page);
+	const saved = bob.page.waitForResponse('**/api/messages/notify');
+	await bob.page.getByText('Notify me of new messages').tap();
+	expect((await saved).ok()).toBe(true);
+	await expect(notify).toBeChecked();
+	expect(await pushState(bob.page, 'messages')).toEqual({ on: true });
+	expect(await pushState(bob.page)).toEqual({ on: false });
+
+	// With the app open it hears the line itself, and nothing is pushed.
+	await write('Same time Friday?');
+	await expect(lines(bob.page)).toContainText('Same time Friday?');
+	expect(await pushState(bob.page, 'messages')).toEqual({ on: true });
+
+	// With it closed, the next one is pushed.
+	await bob.page.goto('about:blank');
+	await write('Bring the big table');
+	await expect
+		.poll(async () => {
+			const answer = await bob.page.request.post('/api/friends/push', {
+				headers: { Origin: new URL(ann.page.url()).origin },
+				data: { endpoint: ENDPOINT, kind: 'messages' }
+			});
+			return typeof ((await answer.json()) as { pushedAt?: number }).pushedAt;
+		})
+		.toBe('number');
+
+	// Its tap on a Messages page that is already open goes to the chat too.
+	await bob.page.goto('/messages');
+	const row = bob.page.getByTestId('messages').getByRole('button', { name: ann.username });
+	await expect(row.first()).toBeVisible();
+	await bob.page.goto(path);
+	await expect(lines(bob.page)).toContainText('Bring the big table');
+
+	// Signing out lets the device go, also where no screen with such a switch was opened.
+	const subscribed = () => bob.page.evaluate(() => !!localStorage.getItem('e2e-fake-push'));
+	await bob.page.goto('/account');
+	expect(await subscribed()).toBe(true);
+	await bob.page
+		.getByTestId('devices-table')
+		.getByRole('button', { name: /^Sign out .*\(this device\)$/ })
+		.tap();
+	await expect.poll(subscribed).toBe(false);
 });
