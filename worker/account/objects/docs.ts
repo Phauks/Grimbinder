@@ -1,5 +1,12 @@
 /** An account's synced documents as its database keeps them. */
-import type { DocKind, ProfileDoc } from '../../../src/lib/features/account/account-protocol.ts';
+import {
+	MAX_SYNC_BYTES,
+	type DocKind,
+	type ProfileDoc
+} from '../../../src/lib/features/account/account-protocol.ts';
+
+/** Names one document. */
+export type DocKey = { kind: string; id: string };
 
 export interface DocRow extends Record<string, SqlStorageValue> {
 	kind: string;
@@ -19,4 +26,29 @@ export function toDoc(row: DocRow): ProfileDoc {
 		deleted: row.deleted === 1,
 		...(row.body === null ? {} : { body: JSON.parse(row.body) as unknown })
 	};
+}
+
+/**
+ * The documents after `after`, up to about MAX_SYNC_BYTES of them, for "Download my data":
+ * their JSON, and the last one's key to go on from. Undefined once all have been read.
+ */
+export function exportedDocs(
+	sql: SqlStorage,
+	after?: DocKey
+): { json: string; last: DocKey } | undefined {
+	const rows = sql.exec<DocRow>(
+		`SELECT kind, id, rev, updated_at, deleted, body FROM doc
+		 WHERE deleted = 0 AND (kind, id) > (?, ?) ORDER BY kind, id`,
+		after?.kind ?? '',
+		after?.id ?? ''
+	);
+	const docs: ProfileDoc[] = [];
+	let bytes = 0;
+	for (const row of rows) {
+		docs.push(toDoc(row));
+		bytes += row.body?.length ?? 0;
+		if (bytes > MAX_SYNC_BYTES) break;
+	}
+	const last = docs.at(-1);
+	return last && { json: JSON.stringify(docs), last: { kind: last.kind, id: last.id } };
 }

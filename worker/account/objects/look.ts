@@ -45,6 +45,13 @@ function profileDoc(sql: SqlStorage): LookDoc | undefined {
 		.toArray()[0];
 }
 
+/** Whether its Profile shows its Storyteller rating to everyone (Trevor, 2026-12-23). */
+export function sharesRating(sql: SqlStorage): boolean {
+	const row = profileDoc(sql);
+	const item = row && (JSON.parse(row.body) as { item?: { shareRating?: unknown } } | null)?.item;
+	return item?.shareRating === true;
+}
+
 export function readLook(sql: SqlStorage, adult: boolean): AccountLook {
 	const row = profileDoc(sql);
 	const item = row && (JSON.parse(row.body) as { item?: unknown } | null)?.item;
