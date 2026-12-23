@@ -12,12 +12,12 @@ const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
 const KEY = 'grim-games:fake-artist-game:v1';
 
 interface Saved {
-	laps: number;
 	round: { fake: number; master?: number; first: number; strokes: unknown[]; word: string };
 }
 
 async function saved(page: Page): Promise<Saved> {
-	return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY);
+	const { round } = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY);
+	return { round: { ...round, fake: round.roles.indexOf('fake') } };
 }
 
 async function create(page: Page, master: boolean): Promise<void> {
@@ -79,7 +79,7 @@ async function deal(page: Page): Promise<Saved['round']> {
 			.getByRole('button', { name: last ? 'Seen, start drawing' : 'Seen, pass it on' })
 			.tap();
 	}
-	await expect(page.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'draw');
+	await expect(page.getByTestId('fake-artist')).toHaveAttribute('data-phase', 'clues');
 	return round;
 }
 
@@ -125,7 +125,7 @@ test('a caught Fake Artist names the drawing aloud, then the word shows', async 
 	const round = await deal(page);
 	await page.evaluate((key) => {
 		const game = JSON.parse(localStorage.getItem(key)!);
-		game.laps = 1;
+		game.rounds = 1;
 		localStorage.setItem(key, JSON.stringify(game));
 	}, KEY);
 	await page.reload();

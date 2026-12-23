@@ -149,3 +149,34 @@ describe('a connection too many tracks have come and gone on', () => {
 		expect(live()).toBe(1);
 	});
 });
+
+describe('the camera in a game with Pro', () => {
+	const view = (more = {}) => say({ type: 'voice-view', on: true, names: {}, ...more });
+	const heights = () =>
+		vi
+			.mocked(navigator.mediaDevices.getUserMedia)
+			.mock.calls.map(([wanted]) => (wanted?.video as MediaTrackConstraints | false) || undefined)
+			.filter((video) => video !== undefined)
+			.map((video) => (video.height as ConstrainULongRange).ideal);
+
+	it('opens large enough for HD, and at its usual size in any other game', async () => {
+		view({ pro: true });
+		await call.join({ mic: true, camera: true });
+		expect(heights()).toEqual([720]);
+		call.stop();
+	});
+
+	it('opens again when the game gains Pro, letting go of the smaller one first', async () => {
+		view();
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+		view({ pro: true });
+		await expect.poll(heights).toEqual([480, 720]);
+		await expect.poll(live).toBe(1);
+		// Losing Pro leaves the camera as it is: only what it sends goes back.
+		view();
+		expect(live()).toBe(1);
+		expect(heights()).toEqual([480, 720]);
+	});
+});

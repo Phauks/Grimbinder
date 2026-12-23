@@ -10,6 +10,7 @@ import {
 } from '#lib/core/sync/call-devices.ts';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
+import { cameraSize } from './call-pictures.ts';
 import { browserCleans } from './voice-cleaner.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 
@@ -48,6 +49,8 @@ export interface MediaWanted {
 	video: boolean;
 	mic?: string;
 	camera?: string;
+	/** The game has Pro: a camera large enough for an HD face (call-pictures.ts). */
+	pro?: boolean;
 }
 
 /**
@@ -64,12 +67,12 @@ async function audioConstraints(mic: string | undefined): Promise<MediaTrackCons
 	};
 }
 
-function videoConstraints(camera: string | undefined): MediaTrackConstraints {
-	// The largest picture voice-call.svelte.ts sends (PICTURES) is 640 by 480 at 15 a second.
+function videoConstraints(camera: string | undefined, pro = false): MediaTrackConstraints {
+	const { width, height, fps } = cameraSize(pro);
 	return {
-		width: { ideal: 640 },
-		height: { ideal: 480 },
-		frameRate: { ideal: 15, max: 15 },
+		width: { ideal: width },
+		height: { ideal: height },
+		frameRate: { ideal: fps, max: fps },
 		...(camera ? { deviceId: { exact: camera } } : { facingMode: 'user' })
 	};
 }
@@ -83,6 +86,7 @@ async function open(wanted: MediaWanted): Promise<MediaStream> {
 		return await navigator.mediaDevices.getUserMedia({
 			audio: wanted.audio ? await audioConstraints(wanted.mic) : false,
 			video: wanted.video ? videoConstraints(wanted.camera) : false
+			video: wanted.video ? videoConstraints(wanted.camera, wanted.pro) : false
 		});
 	} catch (error) {
 		const { name, message } = error instanceof Error ? error : { name: undefined, message: '' };
@@ -119,11 +123,15 @@ export async function openMedia(wanted: MediaWanted): Promise<Opened> {
 }
 
 /** Opens one new track of `kind`, to put in place of one that stopped or a newly picked device. */
-export async function openTrack(kind: MediaKind, device?: string): Promise<MediaStreamTrack> {
+export async function openTrack(
+	kind: MediaKind,
+	device?: string,
+	pro?: boolean
+): Promise<MediaStreamTrack> {
 	const wanted: MediaWanted =
 		kind === 'audio'
 			? { audio: true, video: false, mic: device }
-			: { audio: false, video: true, camera: device };
+			: { audio: false, video: true, camera: device, pro };
 	const { stream } = await openMedia(wanted);
 	const [track] = kind === 'audio' ? stream.getAudioTracks() : stream.getVideoTracks();
 	return track;

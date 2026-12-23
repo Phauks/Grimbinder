@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startGame } from '#lib/core/elections/game.ts';
 import { electionRules } from '#lib/core/elections/rules.ts';
-import { startImposter, voted } from '#lib/core/word-games/imposter.ts';
-import { electionResult, imposterResult } from './table-games.ts';
+import { startClues, voted } from '#lib/core/word-games/clues.ts';
+import { wordRules } from '#lib/core/word-games/rules.ts';
+import { electionResult, clueResult } from './table-games.ts';
 import { stampTablePlay, tablePlays } from './table-plays.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
@@ -21,8 +22,12 @@ describe('games played without a board, still going on this device', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it('stamps a game as it moves on, newest first, and drops it when it ends', () => {
-		const game = startImposter({ players, rounds: 1, list: 'places' }, first);
-		stampTablePlay('imposter', game, imposterResult, 100);
+		const game = startClues(
+			wordRules('imposter'),
+			{ players, rounds: 1, counts: {}, list: 'places' },
+			first
+		);
+		stampTablePlay('imposter', game, clueResult, 100);
 		const rules = electionRules('avalon');
 		if (!rules) throw new Error('no Avalon');
 		const avalon = startGame(rules, players, first);
@@ -33,7 +38,7 @@ describe('games played without a board, still going on this device', () => {
 		]);
 
 		// The round ends: it is History's now, not a game to go back to.
-		stampTablePlay('imposter', voted(game, null), imposterResult, 300);
+		stampTablePlay('imposter', voted(game, null), clueResult, 300);
 		expect(tablePlays().map((p) => p.game)).toEqual(['avalon']);
 		// Cleared from its screen.
 		stampTablePlay('avalon', undefined, electionResult, 400);

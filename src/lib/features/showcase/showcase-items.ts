@@ -122,6 +122,20 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'players' }
 			},
 			{
+				id: 'captions',
+				icon: 'mic',
+				title: 'showcase.captions',
+				line: 'showcase.captionsLine',
+				target: { page: '/room' }
+			},
+			{
+				id: 'signing',
+				icon: 'camera',
+				title: 'showcase.signing',
+				line: 'showcase.signingLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'raise-hand',
 				icon: 'callHand',
 				title: 'showcase.raiseHand',
@@ -399,6 +413,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.myItems',
 				line: 'showcase.myItemsLine',
 				target: { page: '/workshop/mine' }
+			},
+			{
+				id: 'file-guide',
+				icon: 'fileGuide',
+				title: 'showcase.fileGuide',
+				line: 'showcase.fileGuideLine',
+				target: { page: '/workshop/guide' }
 			},
 			{
 				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).

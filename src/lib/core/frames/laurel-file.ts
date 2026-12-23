@@ -60,6 +60,10 @@ const NUMBERS = [
 	['jitter', 0, 30, false]
 ] as const satisfies readonly (readonly [keyof Wreath, number, number, boolean])[];
 type NumberKey = (typeof NUMBERS)[number][0];
+/** The same limits by setting, for the file guide. */
+export const WREATH_LIMITS = Object.fromEntries(
+	NUMBERS.map(([key, min, max]) => [key, { min, max }])
+) as Readonly<Record<NumberKey, { min: number; max: number }>>;
 const REQUIRED: readonly NumberKey[] = ['nodes', 'length', 'width', 'outerAngle'];
 const FRUIT = [
 	['every', 1, 10, true],

@@ -131,8 +131,8 @@ test('changing a setting of a part that is off turns it on, and each setting lin
 	// The guide opens at the setting's own row.
 	await builder.getByRole('button', { name: 'Guide: Name', exact: true }).tap();
 	const guide = page.getByTestId('mode-guide');
-	await expect(guide.locator('tr[data-target]')).toContainText('name');
-	await expect(guide.locator('tr[data-target]')).toBeInViewport();
+	await expect(guide.locator('[data-target]')).toContainText('name');
+	await expect(guide.locator('[data-target]')).toBeInViewport();
 });
 
 test('opens a built-in mode as a copy to start from', async ({ page }) => {

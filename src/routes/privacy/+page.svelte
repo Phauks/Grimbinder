@@ -34,10 +34,11 @@
 			its view-only link is on or an admin watches), a short record of each game played in a live room
 			with no names in it (below), a report only when you send one, and your account only if you sign
 			in, with the messages you write to friends and groups. Voice, video and room chat in online play
-			are passed on, never recorded or stored. On test copies of the app, if you turn on Caption my voice,
-			what you say is turned into text that only the people who heard you receive (below), and if you
-			agree to be recorded, what you say is kept for 30 days for the people who heard you (below). The
-			app also counts games and errors without saying who or which device they came from (below).
+			are passed on, never recorded or stored. If you turn on Caption my voice, what you say is turned
+			into text that only the people who heard you receive, and our server keeps none of it (below). On
+			test copies of the app, if you agree to be recorded, what you say is kept for 30 days for the people
+			who heard you (below). The app also counts games and errors without saying who or which device they
+			came from (below).
 		</p>
 	</PageSection>
 	<PageSection title="What stays on your device">
@@ -300,32 +301,34 @@
 			</li>
 		</ul>
 		<p>
-			Captions are a test, offered only on test copies of the app and not on this site. Your voice
-			is captioned only if you turn on Caption my voice yourself, and only while someone who hears
-			you has Show captions on. While that is so, Cloudflare's Realtime service also sends your
+			Captions turn what people say in a call into text. Your voice is captioned only if you turn on
+			Caption my voice yourself, and only while someone who hears you has Show captions on. You can
+			turn it off at any time. While that is so, Cloudflare's Realtime service also sends your
 			microphone to our server, which leaves out the silence and sends each thing you say to
-			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare), with the
-			names in the room and the script to help it spell them. Workers AI keeps neither the audio nor
-			the text once it answers, and does not train on them (<a
+			Cloudflare Workers AI to be turned into text (OpenAI's Whisper, run by Cloudflare). To help it
+			spell, it also gets the names of everyone in the room, whether or not they use captions, and
+			words from the script. Workers AI keeps neither the audio nor the text once it answers, and
+			does not train on them (<a
 				href="https://developers.cloudflare.com/workers-ai/platform/data-usage/"
 				target="_blank"
 				rel="noreferrer">Workers AI data usage</a
 			>). Each line of text goes only to the people who heard you say it and have Show captions on,
 			you too if you have, and only if they heard all of it. Our server keeps no audio and no text.
-			Your device keeps the lines until you close the app, unless the Storyteller turns on Keep
-			transcripts after the game on the voice test page: then each device keeps the lines it heard,
-			in that browser only, for its 20 most recent games, until the Storyteller turns it off again
-			or you clear the site's data. The voice test page says which it is.
+			Your device keeps the lines until you close the app. On test copies of the app, the
+			Storyteller can turn on Keep transcripts after the game on the voice test page: then each
+			device keeps the lines it heard, in that browser only, for its 20 most recent games, until the
+			Storyteller turns it off again or you clear the site's data. The voice test page says which it
+			is.
 		</p>
 		<p>
-			Recording is also offered only on test copies of the app. It is off until the Storyteller
-			turns it on, everyone in the call sees that it is on, and your voice is recorded only if you
-			turn on Record my voice yourself. While it is on, your microphone reaches our server the same
-			way, and each thing you say is stored as a sound file in Cloudflare R2 storage, with who heard
-			it live. You can play back only what you heard live, and only from the device you were in the
-			call on, which keeps a key for it. You can delete everything you said from a recording at any
-			time, and every recording is deleted 30 days after it was made. The Storyteller can add the
-			game's timeline to their recording, which only they can read.
+			Recording is a test, offered only on test copies of the app and not on this site. It is off
+			until the Storyteller turns it on, everyone in the call sees that it is on, and your voice is
+			recorded only if you turn on Record my voice yourself. While it is on, your microphone reaches
+			our server the same way, and each thing you say is stored as a sound file in Cloudflare R2
+			storage, with who heard it live. You can play back only what you heard live, and only from the
+			device you were in the call on, which keeps a key for it. You can delete everything you said
+			from a recording at any time, and every recording is deleted 30 days after it was made. The
+			Storyteller can add the game's timeline to their recording, which only they can read.
 		</p>
 	</PageSection>
 	<AccountsSection />
@@ -660,9 +663,9 @@
 				what you publish or share.
 			</li>
 			<li>
-				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, transcription
-				and recording, your pronouns, and showing your profile to everyone. You can turn each off at any
-				time, which doesn't change what was done before.
+				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
+				of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
+				each off at any time, which doesn't change what was done before.
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
