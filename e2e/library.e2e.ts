@@ -527,6 +527,9 @@ test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts f
 		'Info token sets',
 		'Themes',
 		'Nomination clocks',
+		'Sound packs',
+		'Backgrounds',
+		'Connectors',
 		'Campaigns'
 	]);
 	await page.getByRole('option', { name: 'Campaigns', exact: true }).tap();
