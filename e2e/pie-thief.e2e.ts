@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import pieThief from '../src/lib/core/testing/games/pie-thief.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { addGameFiles } from './game-files.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
@@ -9,6 +10,10 @@ import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
  * learns who was awake with them; the table votes and the phone says who won.
  */
 const GAME_KEY = 'grim-games:wildheart-pie-thief-game:v1';
+
+const { game: parts, id, name, version } = pieThief;
+/** The file a game keeps from its start. */
+const RULES = { ...parts, id, name, version };
 
 async function turn(page: Page, name: string) {
 	await expect(page.getByTestId('wildheart-pie-thief')).toContainText(
@@ -25,7 +30,7 @@ test('New game picks The Pie Thief, and its own screen sets it up and deals', as
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night\/wildheart-pie-thief$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
-	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains 1 Helper.');
+	await expect(page.getByTestId('followers')).toHaveText('The Pie Thief gains 1 Helper.');
 	// The Patsy needs six players.
 	await expect(page.getByRole('checkbox', { name: /Patsy/, includeHidden: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
@@ -34,21 +39,25 @@ test('New game picks The Pie Thief, and its own screen sets it up and deals', as
 
 test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ page }) => {
 	await page.goto('/');
-	await page.evaluate((key) => {
-		localStorage.setItem(
-			key,
-			JSON.stringify({
-				format: 2,
-				game: 'pie-thief',
-				players: ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'],
-				roles: ['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
-				dice: [[3], [3], [5], [2], [4]],
-				choices: [{}, {}, {}, {}, {}],
-				phase: 'night',
-				done: [false, false, false, false, false]
-			})
-		);
-	}, GAME_KEY);
+	await page.evaluate(
+		([key, rules]) => {
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					format: 2,
+					game: 'wildheart-pie-thief',
+					rules,
+					players: ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'],
+					roles: ['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
+					dice: [[3], [3], [5], [2], [4]],
+					choices: [{}, {}, {}, {}, {}],
+					phase: 'night',
+					done: [false, false, false, false, false]
+				})
+			);
+		},
+		[GAME_KEY, RULES] as const
+	);
 	await page.goto('/one-night/wildheart-pie-thief');
 
 	await turn(page, 'Alex');
@@ -97,7 +106,7 @@ test('each player plays on their own device: the hours chosen at once, then ever
 	const phones = [page];
 	for (const name of ['Bea', 'Cal', 'Dee'])
 		phones.push(await phoneJoins(browser, testInfo, 'one-night/wildheart-pie-thief', code, name));
-	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains no Helpers.');
+	await expect(page.getByTestId('followers')).toHaveText('The Pie Thief gains no Helpers.');
 	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 

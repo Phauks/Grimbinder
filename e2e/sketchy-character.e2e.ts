@@ -18,7 +18,7 @@ interface Saved {
 
 async function saved(page: Page): Promise<Saved> {
 	const { round } = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), KEY);
-	return { round: { ...round, fake: round.roles.indexOf('fake') } };
+	return { round: { ...round, fake: round.roles.indexOf('phony') } };
 }
 
 async function create(page: Page, master: boolean): Promise<void> {

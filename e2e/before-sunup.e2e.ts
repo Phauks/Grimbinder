@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import beforeSunup from '../src/lib/core/testing/games/before-sunup.game.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { addGameFiles } from './game-files.ts';
 import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
@@ -9,6 +10,10 @@ import { hostRoom, phoneJoins, vote } from './table-rooms.ts';
  * table votes and the phone shows every card.
  */
 const GAME_KEY = 'grim-games:wildheart-before-sunup-game:v1';
+
+const { game: parts, id, name, version } = beforeSunup;
+/** The file a game keeps from its start. */
+const RULES = { ...parts, id, name, version };
 
 async function turn(page: Page, name: string) {
 	await expect(page.getByTestId('wildheart-before-sunup')).toContainText(
@@ -53,28 +58,32 @@ test('New game picks Before Sunup, and its own screen sets it up and deals', asy
 
 test('the Pickpocket takes the Outlaw, and the town votes out them', async ({ page }) => {
 	await page.goto('/');
-	await page.evaluate((key) => {
-		localStorage.setItem(
-			key,
-			JSON.stringify({
-				format: 2,
-				game: 'before-sunup',
-				players: ['Alex', 'Bea', 'Cal'],
-				dealt: [
-					{ role: 'pickpocket' },
-					{ role: 'tracker' },
-					{ role: 'outlaw' },
-					{ role: 'card-sharp' },
-					{ role: 'settler' },
-					{ role: 'settler' }
-				],
-				choices: [{}, {}, {}],
-				phase: 'night',
-				done: [false, false, false],
-				clock: { left: 60_000 }
-			})
-		);
-	}, GAME_KEY);
+	await page.evaluate(
+		([key, rules]) => {
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					format: 2,
+					game: 'wildheart-before-sunup',
+					rules,
+					players: ['Alex', 'Bea', 'Cal'],
+					dealt: [
+						{ role: 'pickpocket' },
+						{ role: 'tracker' },
+						{ role: 'outlaw' },
+						{ role: 'card-sharp' },
+						{ role: 'settler' },
+						{ role: 'settler' }
+					],
+					choices: [{}, {}, {}],
+					phase: 'night',
+					done: [false, false, false],
+					clock: { left: 60_000 }
+				})
+			);
+		},
+		[GAME_KEY, RULES] as const
+	);
 	await page.goto('/one-night/wildheart-before-sunup');
 
 	// First round: Alex picks from Cal; Bea and Cal have nothing to do yet.
@@ -134,21 +143,25 @@ test('the Pickpocket takes the Outlaw, and the town votes out them', async ({ pa
 
 test('a dead Quick Draw takes who they were pointing at', async ({ page }) => {
 	await page.goto('/');
-	await page.evaluate((key) => {
-		const roles = ['quick-draw', 'outlaw', 'settler', 'tracker', 'pickpocket', 'barfly'];
-		localStorage.setItem(
-			key,
-			JSON.stringify({
-				format: 2,
-				game: 'before-sunup',
-				players: ['Alex', 'Bea', 'Cal'],
-				dealt: roles.map((role) => ({ role })),
-				choices: [{}, {}, {}],
-				phase: 'day',
-				done: [false, false, false]
-			})
-		);
-	}, GAME_KEY);
+	await page.evaluate(
+		([key, rules]) => {
+			const roles = ['quick-draw', 'outlaw', 'settler', 'tracker', 'pickpocket', 'barfly'];
+			localStorage.setItem(
+				key,
+				JSON.stringify({
+					format: 2,
+					game: 'wildheart-before-sunup',
+					rules,
+					players: ['Alex', 'Bea', 'Cal'],
+					dealt: roles.map((role) => ({ role })),
+					choices: [{}, {}, {}],
+					phase: 'day',
+					done: [false, false, false]
+				})
+			);
+		},
+		[GAME_KEY, RULES] as const
+	);
 	await page.goto('/one-night/wildheart-before-sunup');
 	await page.getByTestId('table-seat-0').tap();
 	await page.getByTestId('vote-done').tap();

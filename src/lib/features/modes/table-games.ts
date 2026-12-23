@@ -1,9 +1,11 @@
 /**
  * The games played on their own screen, with no board or script (History's table games): the
  * secret word games, the election games, the one night games and those of two rooms. All come from
- * this device's Library (Trevor, 2026-12-23: "All games are workshop items"). One entry each says everything the rest of the app asks of such a game: its name, which family New game
- * lists it under, its teams as History counts them, its own screen, and how a game of it left in
- * play is cleared. A new kind of game is an entry here and nowhere else (code-health review C2, 2026-12-19).
+ * this device's Library (Trevor, 2026-12-23: "All games are workshop items"). One entry each says
+ * everything the rest of the app asks of such a game: its name, which family New game lists it
+ * under, its teams as History counts them, its own screen, and how a game of it left in play is
+ * cleared. A new kind of game is an entry here and nowhere else (code-health review C2,
+ * 2026-12-19).
  *
  * All are data (core/elections, core/one-night, core/word-games, core/two-rooms), so names and
  * teams come from each game's file; only the screen of each kind is named here.

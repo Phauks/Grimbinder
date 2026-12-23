@@ -6,7 +6,7 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 /**
  * Leading Question (Trevor, 2026-12-17, the fourth of the secret word family), on one phone passed round
  * the table and then laid in the middle: each player sees their role, the Host and the
- * Leading Question the word too; the table questions the Host on a clock, and once someone finds the
+ * Tipster the word too; the table questions the Host on a clock, and once someone finds the
  * word the phone records the vote on them, then who the table points at.
  */
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
@@ -23,7 +23,7 @@ async function saved(page: Page): Promise<Saved> {
 	);
 }
 
-/** Where the Host and the Leading Question sit, and the word. */
+/** Where the Host and the Tipster sit, and the word. */
 async function startAndDeal(page: Page) {
 	await createGame(page, 'Leading Question', /\/question-games\/wildheart-leading-question$/);
 	await addPlayers(page, PLAYERS);
@@ -40,7 +40,7 @@ async function startAndDeal(page: Page) {
 			seat === round.host
 				? new RegExp(`You are the\\s*Host\\s*The word\\s*${round.word}`)
 				: seat === round.tipster
-					? new RegExp(`You are the\\s*Leading Question\\s*The word\\s*${round.word}`)
+					? new RegExp(`You are the\\s*Tipster\\s*The word\\s*${round.word}`)
 					: /^\s*You are the\s*Regular\s*$/
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
@@ -54,7 +54,7 @@ async function startAndDeal(page: Page) {
 
 test.beforeEach(({ page }) => addGameFiles(page, 'leading-question'));
 
-test('a Regular finds the word, is cleared, and the table points at the Leading Question', async ({
+test('a Regular finds the word, is cleared, and the table points at the Tipster', async ({
 	page
 }) => {
 	const round = await startAndDeal(page);
@@ -72,7 +72,7 @@ test('a Regular finds the word, is cleared, and the table points at the Leading 
 	await seat(page, round.tipster).tap();
 	await page.getByRole('button', { name: 'Reveal' }).tap();
 	await expect(page.getByTestId('wildheart-leading-question-outcome')).toHaveText(
-		`${tipster} was the Leading Question, and was caught. The Host and the Regulars win.`
+		`${tipster} was the Tipster, and was caught. The Host and the Regulars win.`
 	);
 	await page.getByRole('button', { name: 'Next round' }).tap();
 	expect((await saved(page)).round.answerer).toBe((round.host + 1) % PLAYERS.length);
@@ -112,8 +112,8 @@ test('on their own devices the Host says who found the word, and both votes come
 	await page.getByRole('button', { name: 'Start', exact: true }).tap();
 	const cards = await lookAtCards(phones);
 	const host = cards.findIndex((card) => card.includes('Host'));
-	const tipster = cards.findIndex((card) => card.includes('Leading Question'));
-	// Only the Host and the Leading Question have the word.
+	const tipster = cards.findIndex((card) => card.includes('Tipster'));
+	// Only the Host and the Tipster have the word.
 	expect(cards.filter((card) => card.includes('The word'))).toHaveLength(2);
 	const [finder, other] = [0, 1, 2, 3].filter((i) => i !== host && i !== tipster);
 
@@ -142,6 +142,6 @@ test('on their own devices the Host says who found the word, and both votes come
 	for (const phone of phones) await phone.getByTestId('vote').tap();
 	for (const phone of phones)
 		await expect(phone.getByTestId('wildheart-leading-question-outcome')).toHaveText(
-			`${names[tipster]} was the Leading Question, and was caught. The Host and the Regulars win.`
+			`${names[tipster]} was the Tipster, and was caught. The Host and the Regulars win.`
 		);
 });
