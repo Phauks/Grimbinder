@@ -6,10 +6,49 @@ export const showcase = {
 	'showcase.title': 'Features',
 	'showcase.screen': 'Demo',
 	'showcase.loadError': 'The demo game could not be made: {error}',
-	'showcase.groupGame': 'In a game',
-	'showcase.groupBefore': 'Before the game',
-	'showcase.groupCreate': 'Make your own',
-	'showcase.groupYou': 'You',
+	'showcase.search': 'Search features',
+	'showcase.group': 'Group',
+	'showcase.previous': 'Previous feature',
+	'showcase.next': 'Next feature',
+	'showcase.place': '{number} of {count}',
+	'showcase.open': 'Open',
+	'showcase.shortRun': 'Run',
+	'showcase.shortPlay': 'Play',
+	'showcase.shortOnline': 'Online',
+	'showcase.shortGames': 'Games',
+	'showcase.shortWorkshop': 'Workshop',
+	'showcase.shortMake': 'Make',
+	'showcase.shortLook': 'Look',
+	'showcase.shortPeople': 'People',
+	'showcase.groupRun': 'Run a game',
+	'showcase.groupPlay': 'Play',
+	'showcase.groupOnline': 'Online and calls',
+	'showcase.groupGames': 'Games to play',
+	'showcase.groupWorkshop': 'Workshop',
+	'showcase.groupMake': 'Make your own',
+	'showcase.groupLook': 'Looks and sounds',
+	'showcase.groupPeople': 'You and friends',
+	'showcase.campaigns': 'Campaigns',
+	'showcase.campaignsLine':
+		'Some game modes join several games into one, each changed by how the last one ended.',
+	'showcase.towns': 'Several towns',
+	'showcase.townsLine':
+		'Some game modes seat a big group as two or more towns, played side by side.',
+	'showcase.roomVote': 'Room vote',
+	'showcase.roomVoteLine': 'Everyone in the room votes from their own device on what to play next.',
+	'showcase.ownScreen': 'Your own screen',
+	'showcase.ownScreenLine':
+		'Join with the room code to keep your character, the script and your notes on your own device.',
+	'showcase.town': 'Public Town',
+	'showcase.townLine': 'The seats and who still lives, on a tablet or TV the whole table can see.',
+	'showcase.recap': 'Game recap',
+	'showcase.recapLine': 'Look back on the whole game once it ends, and share it as a link.',
+	'showcase.pushToTalk': 'Push to talk',
+	'showcase.pushToTalkLine':
+		'Hold a button or a key to speak, and set how loud each other person is.',
+	'showcase.discordCall': 'Call on Discord',
+	'showcase.discordCallLine':
+		'Keep your group’s own call: everyone in the room gets a button that opens it.',
 	'showcase.grimoire': 'Grimoire',
 	'showcase.grimoireLine': 'Every seat with its character, reminders and death, round the table.',
 	'showcase.stepTalk': 'Talk with who wakes',
@@ -18,9 +57,6 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
-	'showcase.goToPhase': 'Any day or night',
-	'showcase.goToPhaseLine':
-		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.narrator': 'The app reads the night',
 	'showcase.narratorLine':
 		'Pick The app as Host, and it reads each step of a Werewolf night aloud while everyone plays.',
@@ -56,15 +92,15 @@ export const showcase = {
 		"Players talk apart in an online game's call: choose a seat, then Private talk.",
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
-		'Read what people say in the call as text, in Voice and video. Each person chooses to read captions, and whether their own voice is captioned.',
+		'Read what people say in the call as text. Each person chooses to read captions, and whether their own voice is captioned.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
-		'Turn on I sign in Voice and video, and your camera stays smooth while your microphone is quiet.',
+		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
 	'showcase.raiseHand': 'Raise hand',
 	'showcase.raiseHandLine':
 		'Ask to speak in the call. Everyone sees whose hand is up, and who is next in line.',
 	'showcase.notes': 'Notes',
-	'showcase.notesLine': 'Notes on each player and on the whole game.',
+	'showcase.notesLine': 'Notes on each player and on the whole game, by day and night.',
 	'showcase.history': 'History',
 	'showcase.historyLine': 'Everything that happened in the game, in order.',
 	'showcase.seats': 'Seats',
@@ -83,25 +119,25 @@ export const showcase = {
 	'showcase.overLine': 'Who won and why, once the game ends, and how players rate it.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
-		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
+		'Gather with voice and video before you choose a game. Anyone can become the {Host}.',
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
-		'In a call, Strong keeps typing, fans and eating out of your voice. It runs on your device, under Voice and video.',
+		'Strong keeps typing, fans and eating out of your voice. It runs on your own device.',
 	'showcase.sensitivity': 'Microphone sensitivity',
 	'showcase.sensitivityLine':
 		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
-		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
+		'Pick a game and a script, who runs it, and any game modes and special rules, with their conflicts shown.',
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
-		'A secret word game on one device passed round the table: everyone but the Imposter sees the word.',
+		'Everyone but the Imposter sees the secret word, on one device passed round or each player’s own.',
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
-		'A secret word game of near words: one player holds a different word, and nobody knows who.',
+		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
@@ -141,7 +177,7 @@ export const showcase = {
 	'showcase.pollsLine': 'Ask which night or game suits, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
-		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
+		'A group or a public game can have rules, which people accept before they join.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
 		'Players join on their own devices with the room code, or find a public game to join.',
@@ -172,7 +208,7 @@ export const showcase = {
 		'Share a Workshop item with chosen people, and let testers try the next version first.',
 	'showcase.collaborators': 'Collaborators and teams',
 	'showcase.collaboratorsLine':
-		'Invite people to work on a Workshop item, or to publish as a shared account',
+		'Invite people to work on a Workshop item, or to publish as a shared account.',
 	'showcase.collections': 'Collections',
 	'showcase.collectionsLine':
 		'Workshop items kept together. Subscribe to one to get everything in it.',
@@ -181,7 +217,8 @@ export const showcase = {
 	'showcase.fileGuide': 'File guide',
 	'showcase.fileGuideLine': 'Every field of every file the Workshop takes, each with an example.',
 	'showcase.library': 'Library',
-	'showcase.libraryLine': 'The scripts you saved or made.',
+	'showcase.libraryLine':
+		'Everything you saved, made or added from the Workshop: scripts, characters, games, themes and packs.',
 	'showcase.soundPacks': 'Sound packs',
 	'showcase.soundPacksLine':
 		'Recordings for every moment of a game and the app, from Search or your own files. Settings > Sound edits and plays them.',
@@ -214,7 +251,7 @@ export const showcase = {
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
-		'In the Game designer, choose a screen of the round to change it, for games like Werewords and Spyfall',
+		'In the Game designer, choose a screen of the round to change it, for games like Werewords and Spyfall.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from Imposter, Undercover or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
