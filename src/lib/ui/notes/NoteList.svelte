@@ -95,7 +95,7 @@
 		{/if}
 	</ul>
 {:else}
-	<NoneState />
+	<NoneState icon="notes" text={t('none.notes')} />
 {/if}
 
 <ConfirmDialog

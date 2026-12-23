@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { rulesOf } from '#lib/core/data/rules-of.ts';
@@ -121,7 +122,7 @@
 			</li>
 		{/each}
 		{#if held.length === 0 && custom.length === 0}
-			<NoneState as="li" />
+			<NoneState as="li" icon="yourCharacter" text={t('none.characters')} />
 		{/if}
 	</ul>
 	<div class="add">

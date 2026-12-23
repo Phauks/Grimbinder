@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { nightKiller } from '#lib/core/rules/night/night-killers.ts';
 	import { noAttackState } from '#lib/core/rules/night/demon-attack.ts';
@@ -60,7 +61,7 @@
 				<span class="where">On <SeatBadge {game} {seatId} />, comes off</span>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="players" text={t('none.players')} />
 		{/each}
 	</ul>
 	<Button variant="quiet" disabled={pending.length === 0} onclick={noAttack}>No attack</Button>

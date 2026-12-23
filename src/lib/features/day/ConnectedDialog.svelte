@@ -45,7 +45,7 @@
 				<span class="state">{stateLabel(seat.state)}</span>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="players" text={t('none.players')} />
 		{/each}
 		<!-- Kept when there are none, so the list's end never moves. -->
 		<li data-testid="connected-unseated">
