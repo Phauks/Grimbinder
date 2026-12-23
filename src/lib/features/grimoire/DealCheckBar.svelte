@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { dealAgain, swapDealt, type DealtTile } from '#lib/core/rules/setup/bag-plan.ts';
+	import ShowCharactersDialog from '#lib/features/room/ShowCharactersDialog.svelte';
 	import { dealCheck } from '#lib/features/setup/deal-check.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -42,6 +43,13 @@
 	>
 	<IconButton icon="close" label={t('setup.dealCheck.done')} onclick={() => dealCheck.stop()} />
 </BankAsk>
+
+<ShowCharactersDialog
+	bind:open={dealCheck.asking}
+	{game}
+	characters={grimoire.open.characters}
+	onShow={() => dealCheck.stop()}
+/>
 
 <style>
 	.act {
