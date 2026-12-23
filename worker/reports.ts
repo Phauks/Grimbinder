@@ -1,5 +1,6 @@
 import { noStore, text } from './http.ts';
 import {
+	MAX_REPORT_BYTES,
 	isReportStatus,
 	parseReportDraft,
 	parseReportGamePath,
@@ -14,6 +15,7 @@ import {
 	type ReportList,
 	type ReportSubject
 } from '../src/lib/features/reports/reports-protocol.ts';
+import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import { userStub } from './account/objects.ts';
 import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
@@ -137,12 +139,8 @@ export async function handleReports(
 		if (env.SHARE_LIMITS !== 'off' && !(await env.REPORT_CREATES.limit({ key: caller })).success) {
 			return text('Slow down', 429);
 		}
-		let raw: unknown;
-		try {
-			raw = await request.json();
-		} catch {
-			return text('Not JSON', 400);
-		}
+		const raw = await readCappedJson(request, MAX_REPORT_BYTES);
+		if (raw === undefined) return text('Not JSON, or too large', 400);
 		const draft = parseReportDraft(raw);
 		if ('error' in draft) return text(draft.error, 400);
 		// Sent while signed in: stored with the account, so it shows under its user.
@@ -168,7 +166,7 @@ export async function handleReports(
 	// account only. Answers 404 otherwise, so the routes don't advertise themselves.
 	const auth = await getUser(request, env);
 	if (!auth) return text('Not found', 404);
-	const admin = await isAdmin(env, url, auth.user.email);
+	const admin = await isAdmin(env, url, auth);
 	const scriptId = parseReportScriptPath(url.pathname);
 	if (scriptId !== undefined && request.method === 'GET') {
 		// Like the rest of what it was sent with: for the admins and its sender. A data Worker
@@ -224,7 +222,7 @@ export async function handleReports(
 	const id = parseReportIdPath(url.pathname);
 	if (id === undefined) return text('Not found', 404);
 	if (request.method === 'PATCH') {
-		const body = (await request.json().catch(() => null)) as { status?: unknown } | null;
+		const body = (await readCappedJson(request, 1000)) as { status?: unknown } | undefined;
 		if (!isReportStatus(body?.status)) return text('Bad status', 400);
 		return (await box.setStatus(id, body.status))
 			? new Response(null, { status: 204, headers: noStore })

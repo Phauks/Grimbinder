@@ -9,7 +9,7 @@ import type {
 import { reportEmail } from './account/email.ts';
 import { localReports } from './report-box.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from './testing/client.ts';
-import { isAdmin } from './admins.ts';
+import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
 
@@ -107,14 +107,14 @@ describe('admin routes', () => {
 		expect((await admin.post(ACCOUNTS, {}, elsewhere)).status).toBe(403);
 		const { code } = await openRoom();
 		const watch = { ...elsewhere, Upgrade: 'websocket' };
-		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(404);
+		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(403);
 	});
 
 	it('trust no admin where sign-in codes are shown on screen', async () => {
 		const env = { ...testEnv, ADMINS_TRUST_PREVIEW_SIGN_IN: undefined };
 		const local = new URL('http://localhost/');
-		expect(await isAdmin(env, local, ADMIN_EMAIL)).toBe(false);
-		expect(await isAdmin(testEnv, local, ADMIN_EMAIL)).toBe(true);
+		expect(await isAdminAccount(env, local, ADMIN_EMAIL)).toBe(false);
+		expect(await isAdminAccount(testEnv, local, ADMIN_EMAIL)).toBe(true);
 	});
 });
 

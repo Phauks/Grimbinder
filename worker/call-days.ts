@@ -46,7 +46,7 @@ export async function handleCallDays(
 ): Promise<Response | undefined> {
 	if (url.pathname !== ADMIN_CALL_DAYS_API) return undefined;
 	const auth = await getUser(request, env);
-	if (!auth || !(await isAdmin(env, url, auth.user.email))) return text('Not found', 404);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
 	return Response.json({ days: await everyCallDay(env) } satisfies CallDays, { headers: noStore });
