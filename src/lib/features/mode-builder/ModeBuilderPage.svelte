@@ -19,6 +19,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { inDesigner } from '#lib/features/modes/designed-games.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -395,7 +396,7 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
+		...customGames.all.filter(inDesigner),
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,

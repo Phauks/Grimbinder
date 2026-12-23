@@ -1,26 +1,32 @@
 import { describe, expect, it } from 'vitest';
+import { roomsRules } from './rules.ts';
 import {
-	act,
-	deck,
 	inRoom,
-	parseAction,
-	parseSetup,
-	results,
-	defaultSeconds,
-	hostagePlan,
-	seatView,
-	start,
-	tableView,
-	waitingOn,
+	roomsParty,
 	type RoomIndex,
 	type TwoRoomsAction,
 	type TwoRoomsState
 } from './two-rooms.ts';
 
+/**
+ * How a game of two rooms moves on. What Two Rooms and a Boom itself deals, sends and counts as a
+ * win is in its own tests (`data/ruleset/two-rooms.tests.json`).
+ */
+const {
+	act: play,
+	parseAction,
+	parseSetup,
+	seatView,
+	start,
+	tableView,
+	waitingOn
+} = roomsParty(roomsRules('two-rooms'));
+const act = (state: TwoRoomsState, by: number | 'host', action: TwoRoomsAction, now: number) =>
+	play(state, by, action, Math.random, now);
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal'];
 /** The same "random" every time: the deal and the rooms come out in a known order. */
 const fixed = () => 0;
-const THREE = { rounds: 3 as const, extras: [] as string[], seconds: [180, 120, 60] };
+const THREE = { rounds: 3, extras: [] as string[], seconds: [180, 120, 60] };
 
 function ok(state: TwoRoomsState | string): TwoRoomsState {
 	if (typeof state === 'string') throw new Error(`refused: ${state}`);
@@ -29,40 +35,15 @@ function ok(state: TwoRoomsState | string): TwoRoomsState {
 
 /** A game with a known deal: seat i holds cards[i] and sits in rooms[i]. */
 function game(cards: string[], rooms: RoomIndex[]): TwoRoomsState {
-	const base = start(THREE, NAMES.slice(0, cards.length), fixed);
+	const base = start(THREE, NAMES.slice(0, cards.length), fixed, 0);
 	return { ...base, cards, rooms };
 }
 
-describe('deck', () => {
-	it('deals President, Bomber and even teams, with a Gambler for an odd count', () => {
-		expect(deck(8, []).sort()).toEqual(
-			['president', 'bomber', 'blue', 'blue', 'blue', 'red', 'red', 'red'].sort()
-		);
-		expect(deck(9, [])).toContain('gambler');
-		expect(deck(9, ['intern']).filter((c) => c === 'gambler')).toEqual([]);
-	});
-});
-
-describe('rounds', () => {
-	it('follows the rulebook chart for three rounds', () => {
-		expect(defaultSeconds(3)).toEqual([180, 120, 60]);
-		expect(hostagePlan(8, 3)).toEqual([1, 1, 1]);
-		expect(hostagePlan(11, 3)).toEqual([2, 1, 1]);
-		expect(hostagePlan(22, 3)).toEqual([3, 2, 1]);
-	});
-
-	it('has five rounds only past ten players', () => {
-		const five = { rounds: 5, extras: [], seconds: defaultSeconds(5) };
-		expect(parseSetup(five, 10)).toBeNull();
-		expect(parseSetup(five, 12)).toEqual(five);
-		expect(defaultSeconds(5)).toEqual([300, 240, 180, 120, 60]);
-		expect(hostagePlan(12, 5)).toEqual([2, 2, 1, 1, 1]);
-	});
-
+describe('setup', () => {
 	it('takes any round lengths the host sets, a whole number of seconds each', () => {
-		const setup = { rounds: 3 as const, extras: [], seconds: [45, 600, 90] };
+		const setup = { rounds: 3, extras: [], seconds: [45, 600, 90] };
 		expect(parseSetup(setup, 8)).toEqual(setup);
-		expect(start(setup, NAMES.slice(0, 8), Math.random).clock).toEqual({ left: 45_000 });
+		expect(start(setup, NAMES.slice(0, 8), Math.random, 0).clock).toEqual({ left: 45_000 });
 		expect(parseSetup({ ...setup, seconds: [45, 600] }, 8)).toBeNull();
 		expect(parseSetup({ ...setup, seconds: [45, 600, 1.5] }, 8)).toBeNull();
 		expect(parseSetup({ ...setup, seconds: [0, 600, 90] }, 8)).toBeNull();
@@ -75,11 +56,18 @@ describe('rounds', () => {
 		});
 		expect(parseSetup(THREE, 5)).toBeNull();
 	});
+
+	it('takes the rounds the game has, with enough players for them', () => {
+		const five = { rounds: 5, extras: [], seconds: [300, 240, 180, 120, 60] };
+		expect(parseSetup(five, 10)).toBeNull();
+		expect(parseSetup(five, 12)).toEqual(five);
+		expect(parseSetup({ rounds: 4, extras: [], seconds: [60, 60, 60, 60] }, 12)).toBeNull();
+	});
 });
 
 describe('start', () => {
 	it('splits the table into two rooms as evenly as it goes', () => {
-		const state = start(THREE, NAMES.slice(0, 7), Math.random);
+		const state = start(THREE, NAMES.slice(0, 7), Math.random, 0);
 		const sizes = [inRoom(state, 0).length, inRoom(state, 1).length].sort();
 		expect(sizes).toEqual([3, 4]);
 		expect(state.phase).toBe('ready');
@@ -121,7 +109,7 @@ describe('a round', () => {
 		state = ok(act(state, 0, { type: 'appoint', seat: 1 }, 0));
 		state = ok(act(state, 4, { type: 'appoint', seat: 5 }, 0));
 		state = ok(act(state, 0, { type: 'time-up' }, 180_000));
-		expect(waitingOn(state)).toEqual([1, 5]);
+		expect(waitingOn(state, 0)).toEqual([1, 5]);
 		expect(act(state, 0, { type: 'hostages', seats: [2] }, 0)).toBe('leader');
 		expect(act(state, 1, { type: 'hostages', seats: [1] }, 0)).toBe('target');
 		expect(act(state, 1, { type: 'hostages', seats: [2, 3] }, 0)).toBe('target');
@@ -140,39 +128,10 @@ describe('a round', () => {
 	});
 });
 
-describe('the end', () => {
-	function finish(state: TwoRoomsState): TwoRoomsState {
-		return { ...state, round: state.seconds.length, phase: 'done' };
-	}
-
-	it('gives Red the win when the Bomber ends with the President', () => {
-		const state = finish(
-			game(['president', 'bomber', 'blue', 'red', 'blue', 'red'], [0, 0, 1, 1, 0, 1])
-		);
-		expect(tableView(state, 0).winner).toBe('red');
-		expect(results(state)).toEqual([false, true, false, true, false, true]);
-	});
-
-	it('scores the grey cards by where they end and what they said', () => {
-		const cards = ['president', 'bomber', 'blue', 'red', 'intern', 'rival', 'survivor', 'gambler'];
-		let state = game(cards, [0, 1, 0, 1, 0, 0, 0, 1]);
-		state = { ...state, phase: 'predict' };
-		expect(waitingOn(state)).toEqual([7]);
-		expect(act(state, 0, { type: 'predict', team: 'red' }, 0)).toBe('card');
-		state = ok(act(state, 7, { type: 'predict', team: 'blue' }, 0));
-		expect(state.phase).toBe('done');
-		const won = results(state);
-		expect(tableView(state, 0).winner).toBe('blue');
-		// Intern with the President; Rival is with them too, so loses; Survivor away from the
-		// Bomber; Gambler said Blue.
-		expect(won.slice(4)).toEqual([true, false, true, true]);
-	});
-});
-
 describe('views', () => {
 	it('shows each seat its own card only, and every card at the end', () => {
 		const state = game(['president', 'bomber', 'blue', 'red', 'blue', 'red'], [0, 1, 0, 1, 0, 1]);
-		expect(seatView(state, 1)).toMatchObject({ card: 'bomber', team: 'red', room: 1 });
+		expect(seatView(state, 1, 0)).toMatchObject({ card: 'bomber', team: 'red', room: 1 });
 		expect(JSON.stringify(tableView(state, 0))).not.toContain('bomber');
 		expect(tableView({ ...state, phase: 'done' }, 0).cards).toEqual(state.cards);
 	});
@@ -188,7 +147,7 @@ describe('parseAction', () => {
 		];
 		for (const action of sent) expect(parseAction(action)).toEqual(action as TwoRoomsAction);
 		expect(parseAction({ type: 'hostages', seats: 'all' })).toBeNull();
-		expect(parseAction({ type: 'predict', team: 'grey' })).toBeNull();
+		expect(parseAction({ type: 'predict', team: 3 })).toBeNull();
 		expect(parseAction('begin')).toBeNull();
 	});
 });

@@ -6,6 +6,7 @@
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
+	import { inDesigner } from '#lib/features/modes/designed-games.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
@@ -62,7 +63,12 @@
 			disabled={!addOn}
 			onclick={() => (inspecting = true)}
 		/>
-		<IconButton icon="edit" label={t('library.editMode', { name: mode.name })} onclick={edit} />
+		<IconButton
+			icon="edit"
+			label={t('library.editMode', { name: mode.name })}
+			disabled={!inDesigner(mode)}
+			onclick={edit}
+		/>
 		<IconButton
 			icon="share"
 			label={t('modes.shareFile', { name: mode.name })}

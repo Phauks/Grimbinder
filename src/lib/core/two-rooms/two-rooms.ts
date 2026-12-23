@@ -1,58 +1,34 @@
 /**
- * Two Rooms and a Boom (Trevor, 2026-12-18: option A, "Each player's phone"): the players are
+ * A game of two rooms (Trevor, 2026-12-18: option A, "Each player's phone"): the players are
  * split between two rooms; each round the rooms' leaders send hostages to the other room, and
- * when the last round ends the Red team wins if the Bomber is in the President's room. The
- * cards and the rounds are data (cards.json, rounds.json); this is how a game moves on. It runs
- * as a party game (core/party), so the room server holds the deal and each phone sees its own
- * card only.
+ * when the last round ends, whether the two cards that decide the game are in the same room says
+ * which side won. The sides, cards and rounds are the game's file (`rules.ts`); this is how a
+ * game moves on. It runs as a party game (core/party), so the room server holds the deal and
+ * each phone sees its own card only.
  */
-import cardsData from './cards.json' with { type: 'json' };
-import roundsData from './rounds.json' with { type: 'json' };
+import { MOST_PLAYERS, NEITHER, roundLengthFits } from '#lib/core/data/ruleset/read-rooms.ts';
 import type { Actor, PartyRules, Random } from '#lib/core/party/types.ts';
+import {
+	cardOf,
+	extraCards,
+	planFrom,
+	planOf,
+	sidesOf,
+	type RoomsParts,
+	type RoomsRules
+} from './rules.ts';
 
-export const MIN_PLAYERS = 6;
-export const MAX_PLAYERS = 30;
-/** Past this many players a game may have five rounds, and players may show only a colour. */
-export const SMALL_TABLE = 10;
-
-export type Team = 'blue' | 'red' | 'grey';
-export type Prediction = 'blue' | 'red' | 'none';
 /** The two rooms, 0 and 1 (shown as Room 1 and Room 2). */
 export type RoomIndex = 0 | 1;
 
-export type WinRule =
-	| { kind: 'team' }
-	/** Says which team wins before the cards are shown (the Gambler). */
-	| { kind: 'predict' }
-	/** Ends in the room of the player holding `card`. */
-	| { kind: 'with'; card: string }
-	/** Ends in the other room from the player holding `card`. */
-	| { kind: 'away'; card: string };
-
-export interface Card {
-	id: string;
-	team: Team;
-	win: WinRule;
-	/** Dealt by the basic game itself, never picked as an extra. */
-	core?: boolean;
-}
-
-export const CARDS: readonly Card[] = cardsData.cards as Card[];
-const card = (id: string): Card | undefined => CARDS.find((c) => c.id === id);
-/** The cards a host may add, beyond the basic game's. */
-export const EXTRA_CARDS: readonly Card[] = CARDS.filter((c) => !c.core);
-
 export interface TwoRoomsSetup {
-	/** How many rounds: three, or five past ten players. */
-	rounds: 3 | 5;
+	/** How many rounds, one of the game's plans. */
+	rounds: number;
 	/** The extra cards dealt, each once. */
 	extras: string[];
-	/** Each round's length in seconds, as the host sets it (`defaultSeconds` to start from). */
+	/** Each round's length in seconds, as the host sets it (its plan's to start from). */
 	seconds: number[];
 }
-
-/** The shortest and longest round a host may set, in seconds. */
-export const ROUND_SECONDS = { min: 10, max: 3600 } as const;
 
 export type Phase =
 	/** Cards dealt and rooms told; the host starts the first round. */
@@ -63,7 +39,7 @@ export type Phase =
 	| 'pick'
 	/** Both rooms picked: the leaders meet and send them over. */
 	| 'swap'
-	/** The last swap is done: the Gambler and the like answer before the cards are shown. */
+	/** The last swap is done: cards that predict answer before the cards are shown. */
 	| 'predict'
 	| 'done';
 
@@ -94,8 +70,8 @@ export interface TwoRoomsState {
 	picks: [number[] | null, number[] | null];
 	/** Each room's leader has sent their hostages over. */
 	sent: [boolean, boolean];
-	/** Each seat's answer, for cards that predict. */
-	predictions: (Prediction | null)[];
+	/** Each seat's answer, for cards that predict: a side's id, or `NEITHER`. */
+	predictions: (string | null)[];
 }
 
 export type TwoRoomsAction =
@@ -105,55 +81,46 @@ export type TwoRoomsAction =
 	| { type: 'time-up' }
 	| { type: 'hostages'; seats: number[] }
 	| { type: 'send' }
-	| { type: 'predict'; team: Prediction };
+	| { type: 'predict'; team: string };
 
-/** The deck for `players` players: the extras, then President and Bomber, the teams, and a Gambler for an odd count. */
-export function deck(players: number, extras: readonly string[]): string[] {
+/**
+ * The deck for `players` players: the two who decide the game, then as many of each side's as
+ * come out even, the odd one for a player over, and the extras.
+ */
+export function deck(rules: RoomsParts, players: number, extras: readonly string[]): string[] {
+	const { seek, hide } = rules.rooms.meet;
 	const rest = players - extras.length;
-	const gambler = rest % 2 === 1 ? ['gambler'] : [];
-	const each = (rest - gambler.length - 2) / 2;
+	const odd = rest % 2 === 1 ? rules.types.filter((card) => card.dealt === 'odd') : [];
+	const each = (rest - odd.length - 2) / 2;
 	return [
-		'president',
-		'bomber',
-		...Array<string>(each).fill('blue'),
-		...Array<string>(each).fill('red'),
-		...gambler,
+		hide,
+		seek,
+		...rules.types
+			.filter((card) => card.dealt === 'rest')
+			.flatMap((card) => Array<string>(each).fill(card.id)),
+		...odd.map((card) => card.id),
 		...extras
 	];
 }
 
-/** Whether `players` players may play `rounds` rounds. */
-export const roundsAllowed = (players: number, rounds: number): boolean =>
-	rounds === 3 || (rounds === 5 && players >= roundsData.five.from);
-
-const roundsTable = (rounds: 3 | 5) => (rounds === 5 ? roundsData.five : roundsData.three);
-
-/** The rulebook's round lengths in seconds, which the host may change. */
-export const defaultSeconds = (rounds: 3 | 5): number[] =>
-	roundsTable(rounds).minutes.map((m) => m * 60);
-
-/** Each round's hostages per room for `players` players. */
-export function hostagePlan(players: number, rounds: 3 | 5): number[] {
-	const table = roundsTable(rounds);
-	const row = [...table.hostages].reverse().find((r) => players >= r.from) ?? table.hostages[0];
-	return [...row.each];
+/** Each round's hostages per room for `players` players, in a game of `rounds` rounds. */
+export function hostagePlan(rules: RoomsParts, players: number, rounds: number): number[] {
+	const rows = planOf(rules, rounds)?.hostages ?? [];
+	return [...(rows.findLast((row) => players >= row.from) ?? rows[0]).each];
 }
-
-const roundLengthFits = (seconds: unknown): boolean =>
-	Number.isInteger(seconds) &&
-	(seconds as number) >= ROUND_SECONDS.min &&
-	(seconds as number) <= ROUND_SECONDS.max;
 
 /** What keeps a setup from starting, or none. */
 export function setupProblem(
+	rules: RoomsParts,
 	players: number,
 	setup: TwoRoomsSetup
 ): 'players' | 'rounds' | 'clock' | 'extras' | undefined {
-	if (players < MIN_PLAYERS || players > MAX_PLAYERS) return 'players';
-	if (!roundsAllowed(players, setup.rounds)) return 'rounds';
+	if (players < rules.setup.min || players > rules.setup.max) return 'players';
+	const plan = planOf(rules, setup.rounds);
+	if (!plan || players < planFrom(rules, plan)) return 'rounds';
 	if (setup.seconds.length !== setup.rounds || !setup.seconds.every(roundLengthFits))
 		return 'clock';
-	// President, Bomber and one of each team stay, whatever is added.
+	// The two who decide the game and one more of each side stay, whatever is added.
 	if (players - setup.extras.length < 4) return 'extras';
 	return undefined;
 }
@@ -169,11 +136,12 @@ function shuffle<T>(items: readonly T[], random: Random): T[] {
 
 /** A new game: cards dealt, the table split as evenly as it goes, the first clock set. */
 export function start(
+	rules: RoomsParts,
 	setup: TwoRoomsSetup,
 	names: readonly string[],
 	random: Random
 ): TwoRoomsState {
-	const cards = shuffle(deck(names.length, setup.extras), random);
+	const cards = shuffle(deck(rules, names.length, setup.extras), random);
 	const order = shuffle(
 		names.map((_, seat) => seat),
 		random
@@ -185,7 +153,7 @@ export function start(
 		cards,
 		rooms,
 		seconds: [...setup.seconds],
-		hostages: hostagePlan(names.length, setup.rounds),
+		hostages: hostagePlan(rules, names.length, setup.rounds),
 		round: 0,
 		phase: 'ready',
 		clock: { left: setup.seconds[0] * 1000 },
@@ -211,8 +179,11 @@ export function hostagesDue(state: TwoRoomsState, room: RoomIndex): number {
 }
 
 /** Seats holding a card that predicts, who answer before the cards are shown. */
-const predictors = (state: TwoRoomsState): number[] =>
-	state.cards.flatMap((id, seat) => (card(id)?.win.kind === 'predict' ? [seat] : []));
+const predictors = (rules: RoomsParts, state: TwoRoomsState): number[] =>
+	state.cards.flatMap((id, seat) => {
+		const wins = cardOf(rules, id)?.wins;
+		return wins && 'predicts' in wins ? [seat] : [];
+	});
 
 const isSeat = (state: TwoRoomsState, seat: unknown): seat is number =>
 	Number.isInteger(seat) && (seat as number) >= 0 && (seat as number) < state.names.length;
@@ -241,7 +212,7 @@ function usurped(state: TwoRoomsState, room: RoomIndex): TwoRoomsState {
 }
 
 /** The hostages change rooms; the next round starts, or the game moves to its end. */
-function swap(state: TwoRoomsState, now: number): TwoRoomsState {
+function swap(rules: RoomsParts, state: TwoRoomsState, now: number): TwoRoomsState {
 	const moving = new Set([...(state.picks[0] ?? []), ...(state.picks[1] ?? [])]);
 	const rooms = state.rooms.map((r, seat) => (moving.has(seat) ? ((1 - r) as RoomIndex) : r));
 	const round = state.round + 1;
@@ -260,11 +231,16 @@ function swap(state: TwoRoomsState, now: number): TwoRoomsState {
 			clock: { left: state.seconds[round] * 1000, since: now }
 		};
 	}
-	return { ...base, phase: predictors(state).length ? 'predict' : 'done', clock: { left: 0 } };
+	return {
+		...base,
+		phase: predictors(rules, state).length ? 'predict' : 'done',
+		clock: { left: 0 }
+	};
 }
 
 /** The game after `by` acts, or why it may not. */
 export function act(
+	rules: RoomsParts,
 	state: TwoRoomsState,
 	by: Actor,
 	action: TwoRoomsAction,
@@ -325,45 +301,41 @@ export function act(
 			if (state.leaders[room] !== by) return 'leader';
 			const sent: TwoRoomsState['sent'] = [...state.sent];
 			sent[room] = true;
-			return sent[0] && sent[1] ? swap({ ...state, sent }, now) : { ...state, sent };
+			return sent[0] && sent[1] ? swap(rules, { ...state, sent }, now) : { ...state, sent };
 		}
 		case 'predict': {
 			if (state.phase !== 'predict') return 'phase';
-			if (!predictors(state).includes(by)) return 'card';
+			if (!predictors(rules, state).includes(by)) return 'card';
+			if (action.team !== NEITHER && !sidesOf(rules).includes(action.team)) return 'target';
 			if (state.predictions[by] !== null) return 'answered';
 			const predictions = state.predictions.map((p, seat) => (seat === by ? action.team : p));
 			const next = { ...state, predictions };
-			return predictors(next).every((s) => next.predictions[s] !== null)
+			return predictors(rules, next).every((s) => next.predictions[s] !== null)
 				? { ...next, phase: 'done' }
 				: next;
 		}
 	}
 }
 
-/** The team that won: Red when the Bomber ends in the President's room. */
-export function winningTeam(state: TwoRoomsState): 'blue' | 'red' {
-	const president = state.cards.indexOf('president');
-	const bomber = state.cards.indexOf('bomber');
-	return state.rooms[president] === state.rooms[bomber] ? 'red' : 'blue';
+/** The side that won: by whether the two cards that decide the game ended in the same room. */
+export function winningTeam(rules: RoomsParts, state: TwoRoomsState): string {
+	const { seek, hide } = rules.rooms.meet;
+	const [together, apart] = sidesOf(rules);
+	const roomOf = (id: string) => state.rooms[state.cards.indexOf(id)];
+	return roomOf(seek) === roomOf(hide) ? together : apart;
 }
 
-/** Whether each seat won, once the game is done. */
-export function results(state: TwoRoomsState): boolean[] {
-	const winner = winningTeam(state);
+/** Whether each seat won, once the game is done: with its side, or by its own card. */
+export function results(rules: RoomsParts, state: TwoRoomsState): boolean[] {
+	const winner = winningTeam(rules, state);
 	const roomOf = (id: string) => state.rooms[state.cards.indexOf(id)];
 	return state.cards.map((id, seat) => {
-		const c = card(id);
-		if (!c) return false;
-		switch (c.win.kind) {
-			case 'team':
-				return c.team === winner;
-			case 'predict':
-				return state.predictions[seat] === winner;
-			case 'with':
-				return roomOf(c.win.card) === state.rooms[seat];
-			case 'away':
-				return roomOf(c.win.card) !== undefined && roomOf(c.win.card) !== state.rooms[seat];
-		}
+		const card = cardOf(rules, id);
+		if (!card?.wins) return card?.alignment === winner;
+		if ('predicts' in card.wins) return state.predictions[seat] === winner;
+		return 'with' in card.wins
+			? roomOf(card.wins.with) === state.rooms[seat]
+			: roomOf(card.wins.away) !== state.rooms[seat];
 	});
 }
 
@@ -371,12 +343,13 @@ export function results(state: TwoRoomsState): boolean[] {
 export interface TwoRoomsSeatView {
 	seat: number;
 	card: string;
-	team: Team;
+	/** Its side, by its id. */
+	team: string;
 	room: RoomIndex;
 	/** Their room's hostages, once its leader picked them. */
 	picks?: number[];
 	/** Their own answer, where their card predicts. */
-	prediction?: Prediction;
+	prediction?: string;
 	/** Their card asks them to predict now. */
 	predicts: boolean;
 }
@@ -398,24 +371,25 @@ export interface TwoRoomsTableView {
 	/** Both rooms' hostages, once both are picked: they are walking over. */
 	picks?: [number[], number[]];
 	sent: [boolean, boolean];
-	/** Players may show only their colour: more than ten at the table (the rulebook). */
+	/** Players may show only their colour (`rooms.colourFrom`). */
 	colourShare: boolean;
 	/** At the end: every card, every answer, who won. */
 	cards?: string[];
-	predictions?: (Prediction | null)[];
-	winner?: 'blue' | 'red';
+	predictions?: (string | null)[];
+	/** The side that won, by its id. */
+	winner?: string;
 	won?: boolean[];
 }
 
-export function seatView(state: TwoRoomsState, seat: number): TwoRoomsSeatView {
+export function seatView(rules: RoomsParts, state: TwoRoomsState, seat: number): TwoRoomsSeatView {
 	const id = state.cards[seat];
 	const room = state.rooms[seat];
 	const view: TwoRoomsSeatView = {
 		seat,
 		card: id,
-		team: card(id)?.team ?? 'grey',
+		team: cardOf(rules, id)?.alignment ?? '',
 		room,
-		predicts: state.phase === 'predict' && predictors(state).includes(seat)
+		predicts: state.phase === 'predict' && predictors(rules, state).includes(seat)
 	};
 	const picks = state.picks[room];
 	if (picks) view.picks = picks;
@@ -424,7 +398,7 @@ export function seatView(state: TwoRoomsState, seat: number): TwoRoomsSeatView {
 	return view;
 }
 
-export function tableView(state: TwoRoomsState, now: number): TwoRoomsTableView {
+export function tableView(rules: RoomsParts, state: TwoRoomsState, now: number): TwoRoomsTableView {
 	const view: TwoRoomsTableView = {
 		names: state.names,
 		rooms: state.rooms,
@@ -437,21 +411,21 @@ export function tableView(state: TwoRoomsState, now: number): TwoRoomsTableView 
 		leaders: state.leaders,
 		points: state.points,
 		sent: state.sent,
-		colourShare: state.names.length > SMALL_TABLE
+		colourShare: state.names.length >= (rules.rooms.colourFrom ?? Infinity)
 	};
 	if (state.phase === 'swap' && state.picks[0] && state.picks[1])
 		view.picks = [state.picks[0], state.picks[1]];
 	if (state.phase === 'done') {
 		view.cards = state.cards;
 		view.predictions = state.predictions;
-		view.winner = winningTeam(state);
-		view.won = results(state);
+		view.winner = winningTeam(rules, state);
+		view.won = results(rules, state);
 	}
 	return view;
 }
 
 /** The seats the game waits on: leaders to pick or send, cards to predict. */
-export function waitingOn(state: TwoRoomsState): number[] {
+export function waitingOn(rules: RoomsParts, state: TwoRoomsState): number[] {
 	const leaders = ([0, 1] as const).flatMap((room) => {
 		const leader = state.leaders[room];
 		if (leader === null) return [];
@@ -460,12 +434,12 @@ export function waitingOn(state: TwoRoomsState): number[] {
 		return [];
 	});
 	if (state.phase === 'predict')
-		return predictors(state).filter((seat) => state.predictions[seat] === null);
+		return predictors(rules, state).filter((seat) => state.predictions[seat] === null);
 	return leaders;
 }
 
 const isSeatList = (v: unknown): v is number[] =>
-	Array.isArray(v) && v.length <= MAX_PLAYERS && v.every((s) => Number.isInteger(s));
+	Array.isArray(v) && v.length <= MOST_PLAYERS && v.every((s) => Number.isInteger(s));
 
 export function parseAction(raw: unknown): TwoRoomsAction | null {
 	if (typeof raw !== 'object' || raw === null) return null;
@@ -484,43 +458,42 @@ export function parseAction(raw: unknown): TwoRoomsAction | null {
 		case 'hostages':
 			return isSeatList(a.seats) ? { type: 'hostages', seats: a.seats } : null;
 		case 'predict':
-			return a.team === 'blue' || a.team === 'red' || a.team === 'none'
-				? { type: 'predict', team: a.team }
-				: null;
+			return typeof a.team === 'string' ? { type: 'predict', team: a.team } : null;
 		default:
 			return null;
 	}
 }
 
-export function parseSetup(raw: unknown, seats: number): TwoRoomsSetup | null {
+export function parseSetup(rules: RoomsParts, raw: unknown, seats: number): TwoRoomsSetup | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const { rounds, extras, seconds } = raw as Record<string, unknown>;
-	if (rounds !== 3 && rounds !== 5) return null;
-	if (!Array.isArray(extras) || !Array.isArray(seconds)) return null;
-	const known = new Set(EXTRA_CARDS.map((c) => c.id));
+	if (typeof rounds !== 'number' || !Array.isArray(extras) || !Array.isArray(seconds)) return null;
+	const known = new Set(extraCards(rules).map((card) => card.id));
 	const picked = [...new Set(extras)].filter((id): id is string => known.has(id as string));
 	const setup: TwoRoomsSetup = { rounds, extras: picked, seconds: seconds as number[] };
-	return setupProblem(seats, setup) ? null : setup;
+	return setupProblem(rules, seats, setup) ? null : setup;
 }
 
-/** Two Rooms and a Boom as a party game, for the room server and the registry. */
-export const TWO_ROOMS: PartyRules<
+export type RoomsParty = PartyRules<
 	TwoRoomsSetup,
 	TwoRoomsState,
 	TwoRoomsAction,
 	TwoRoomsSeatView,
 	TwoRoomsTableView
-> = {
-	kind: 'two-rooms',
-	minPlayers: MIN_PLAYERS,
-	maxPlayers: MAX_PLAYERS,
-	parseSetup,
-	start: (setup, names, random) => start(setup, names, random),
+>;
+
+/** A game of two rooms as a party game, for the room server and the registry. */
+export const roomsParty = (rules: RoomsRules): RoomsParty => ({
+	kind: rules.id,
+	minPlayers: rules.setup.min,
+	maxPlayers: rules.setup.max,
+	parseSetup: (raw, seats) => parseSetup(rules, raw, seats),
+	start: (setup, names, random) => start(rules, setup, names, random),
 	parseAction,
-	act: (state, by, action, _random, now) => act(state, by, action, now),
-	seatView: (state, seat) => seatView(state, seat),
-	tableView: (state, now) => tableView(state, now),
-	waitingOn: (state) => waitingOn(state),
+	act: (state, by, action, _random, now) => act(rules, state, by, action, now),
+	seatView: (state, seat) => seatView(rules, state, seat),
+	tableView: (state, now) => tableView(rules, state, now),
+	waitingOn: (state) => waitingOn(rules, state),
 	// Two real rooms, out of each other's hearing, until every card is shown.
 	places: (state) => (state.phase === 'done' ? undefined : state.rooms)
-};
+});
