@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { withNightChoices } from '#lib/core/sync/night-talk.ts';
+	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
 	import type { Communication } from '#lib/core/sync/room-voice.ts';
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
 	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
@@ -65,16 +67,17 @@
 	});
 	// The room's call talks as the game says (its communication part), and keeps a game's dead
 	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
-	// from speaking today; sent again on reconnect.
+	// from speaking today. The Storyteller's choices for the night go over the game's (Room
+	// Settings, Trevor 2026-12-23). The room holds them with only chat on, and with no call service.
 	const callRules = $derived.by(() => {
 		const call = gameCall.call;
-		if (!call?.on || call.status !== 'ready') return '';
+		if (!call || !(call.on || call.chatOn) || call.status === 'connecting') return '';
 		const ruleset = rulesetOf(grimoire?.open.game.script);
 		const silentSeats = grimoire
 			? keptFromSpeaking(grimoire.open.game, grimoire.open.characters)
 			: [];
 		return JSON.stringify({
-			rules: ruleset.communication,
+			rules: withNightChoices(ruleset.communication, gameSettings.of(gameId).atNight),
 			deadSpeak: ruleset.death.speak,
 			silentSeats
 		});

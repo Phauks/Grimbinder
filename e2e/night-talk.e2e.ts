@@ -3,7 +3,7 @@ import { firstNight, seat } from './first-night.ts';
 import { checklistRow, nightChecklist, nightStep } from './night-step.ts';
 import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane, paneIsSheet } from './players.ts';
-import { phoneChat, words } from './storyteller-chat.ts';
+import { openChat, phoneChat, words } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
 // Message and Private talk in a night step (Trevor, 2026-12-22, "A: Checklist first": "Each step
@@ -116,4 +116,44 @@ test('the call knows when it is night', { tag: '@data-check' }, async ({ page })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect.poll(() => phase).toBe('day');
+});
+
+test('the Storyteller says what players may do at night, one switch each', async ({
+	page,
+	browser
+}, testInfo) => {
+	// Trevor, 2026-12-23: "Create granular controls for what can happen at night". Who reaches
+	// whom with each is unit tested (core/sync/night-talk.test.ts).
+	test.setTimeout(120_000);
+	await firstNight(page);
+	await closePane(page);
+	const phone = await roomWithPhone(page, browser, testInfo, 1);
+	const town = async () => {
+		await openTab(phone, 'Chat');
+		const chat = await openChat(phone.getByTestId('chat-panel'), 'Town');
+		return chat.getByTestId('chat-field');
+	};
+	const switches = (await openPane(page, 'Call')).getByTestId('night-switches');
+	const chat = switches.getByRole('checkbox', { name: 'Type to everyone' });
+	// Off to the touch while the room has no chat at all, and as the game says until changed.
+	await expect(chat).toBeDisabled();
+	await page.getByTestId('call-switch').getByText('Chat', { exact: true }).tap();
+	await expect(chat).toBeEnabled();
+	await expect(chat).not.toBeChecked();
+	await expect(await town()).toBeDisabled();
+
+	await switches.getByText('Type to everyone').tap();
+	await expect(chat).toBeChecked();
+	await expect(switches.getByRole('checkbox', { name: 'Talk aloud' })).not.toBeChecked();
+	await expect(await town()).toBeEnabled();
+	// The player sees the choice in their own Room Settings, and can't change it.
+	await openTab(phone, 'Call');
+	const seen = phone.getByTestId('night-switches');
+	await expect(seen.getByRole('checkbox', { name: 'Type to everyone' })).toBeChecked();
+	await expect(seen.locator('input:enabled')).toHaveCount(0);
+
+	await switches.getByText('Type to everyone').tap();
+	await expect(chat).not.toBeChecked();
+	await expect(seen.getByRole('checkbox', { name: 'Type to everyone' })).not.toBeChecked();
+	await expect(await town()).toBeDisabled();
 });

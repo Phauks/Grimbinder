@@ -3,6 +3,8 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import NightSwitches from './NightSwitches.svelte';
+	import type { NightTalk } from './night-talk.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
 
 	/**
@@ -13,7 +15,8 @@
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
 	 * Record is a fourth: each person still says yes for themselves (RecordYou).
 	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
-	 * setting to mute non nominators or nominated"); off by default.
+	 * setting to mute non nominators or nominated"); off by default. Last, what players may do at
+	 * night (NightSwitches).
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -36,8 +39,17 @@
 		 * a game with none, which has no switch for them.
 		 */
 		nominations?: boolean;
+		/** What players may do at night; left out by a game with no Storyteller to say so. */
+		night?: NightTalk;
 	}
-	let { call, offline = false, readOnly = false, row = false, nominations }: Props = $props();
+	let {
+		call,
+		offline = false,
+		readOnly = false,
+		row = false,
+		nominations,
+		night
+	}: Props = $props();
 	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
 </script>
@@ -86,6 +98,7 @@
 			data-testid="call-place-open">{t('voice.discord.change')}</Button
 		></span
 	>
+	{#if night}<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
 
