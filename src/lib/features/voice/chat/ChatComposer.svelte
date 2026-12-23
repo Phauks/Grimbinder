@@ -32,7 +32,7 @@
 		people: readonly Mentionable[];
 		/** What it answers or changes, above the field. */
 		about?: { icon: IconSlot; title: string; text: string; cancel: string };
-		/** Why the last message or change didn't go; reserved so nothing moves. */
+		/** Why the last message or change didn't go, over the field, which stays where it is. */
 		problem?: string;
 		editing: boolean;
 		/** Asks the Storyteller for a word in private; it can go with no words. */
@@ -106,6 +106,7 @@
 			<IconButton icon="close" label={about.cancel} onclick={onCancel} />
 		</div>
 	{/if}
+	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
 	<div class="say" class:attaches={!!attach} bind:this={say}>
 		{#if attach}
 			<Menu
@@ -129,7 +130,14 @@
 			oncommit={send}
 			testid="chat-field"
 		/>
-		<Button variant="accent" disabled={!canSend || (!value.trim() && !asks)} onclick={send}>
+		<!-- A press leaves the focus in the field, so a phone's keyboard stays for the next message
+		     (Trevor, 2026-12-23), as Enter does. -->
+		<Button
+			variant="accent"
+			disabled={!canSend || (!value.trim() && !asks)}
+			onmousedown={(event) => event.preventDefault()}
+			onclick={send}
+		>
 			{editing ? t('voice.chat.save') : t('voice.chat.send')}
 		</Button>
 	</div>
@@ -145,7 +153,6 @@
 			<FairPlayNotice kind="message" info />
 		</div>
 	{/if}
-	<p class="problem" aria-live="polite" data-testid="chat-problem">{problem ?? ''}</p>
 </div>
 
 <style>
@@ -153,7 +160,7 @@
 		position: relative;
 		display: grid;
 		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3) 0;
+		padding: var(--space-2) var(--space-3);
 		border-block-start: 1px solid var(--border);
 	}
 	.consult {
@@ -226,8 +233,11 @@
 	}
 	.problem {
 		margin: 0;
-		min-block-size: 1.4em;
 		color: var(--on-surface-muted);
 		font-size: 0.85em;
+	}
+	/* Stays in the page, so what comes into it is read out. */
+	.problem:empty {
+		position: absolute;
 	}
 </style>

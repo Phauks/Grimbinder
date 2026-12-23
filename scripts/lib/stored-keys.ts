@@ -192,6 +192,10 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: "this tab's answers about a room's Workshop items, for the session"
 	},
+	'grim-games:launched': {
+		home: 'device',
+		why: 'this tab has opened the app, so a reload is not a launch'
+	},
 	'grim-games:room-setup:v1': { home: 'device', why: 'where the Room was last, on this device' },
 	'grim-games:two-rooms-setup:v1': { home: 'device', why: 'last options on this device' },
 	'grim-games:*-game:v1': {
@@ -253,6 +257,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'rules accepted for rooms this device joined'
 	},
+	'grim-games:rate-asked': { home: 'device', why: 'the game this device was asked to rate' },
 	'grim-games:recordings:v1': {
 		home: 'device',
 		why: 'listen keys for call recordings heard on this device (test builds)'

@@ -4,6 +4,7 @@ import { newUsername } from './sign-in.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { menuButton, theMenu } from './shell.ts';
+import { openFilter } from './tables.ts';
 
 test('a report sent from the menu reaches the inbox, where it can be triaged and deleted', async ({
 	page
@@ -62,16 +63,16 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 	// The list starts with no filter on (Trevor, 2026-10-27), so it stays, now In progress.
 	await expect(report).toBeHidden();
 	await expect(row).toContainText('In progress');
-	await expect(table.getByRole('button', { name: 'Filter Status (set)' })).toHaveCount(0);
-	await table.getByRole('button', { name: 'Filter Status' }).tap();
-	const status = page.getByRole('dialog', { name: 'Filter Status' });
+	await expect(table.getByRole('button', { name: 'Filters (1 set)' })).toHaveCount(0);
+	const status = await openFilter(table, 'Status');
 	await status.getByLabel('In progress').check();
+	await expect(table.getByRole('button', { name: 'Filters (1 set)' })).toBeVisible();
 	await status.getByRole('button', { name: 'Close' }).tap();
 	await expect(row).toBeVisible();
 
 	// Still an admin after a reload, with no filter on again.
 	await page.reload();
-	await expect(table.getByRole('button', { name: 'Filter Status (set)' })).toHaveCount(0);
+	await expect(table.getByRole('button', { name: 'Filters (1 set)' })).toHaveCount(0);
 
 	// Trevor, 2026-11-16: a second screen for finished reports, "closed, not finished". Done
 	// moves it from the Open tab to Closed; delete confirms first.
@@ -111,12 +112,6 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 	await expect(page.getByText('Only mine', { exact: true })).toHaveCount(0);
 	// The old admin list API is gone.
 	expect((await page.request.get('/api/reports/admins')).status()).toBe(404);
-	// The spike pages have their own Spikes section after Admin (Trevor, 2026-12-17).
-	await menuButton(page).tap();
-	const spikes = page.getByRole('dialog', { name: APP_NAME }).getByRole('list', { name: 'Spikes' });
-	await expect(spikes.getByRole('link')).toHaveCount(1);
-	await spikes.getByRole('link', { name: 'Voice' }).tap();
-	await expect(page).toHaveURL(/\/spikes\/voice$/);
 });
 
 test('a signed-in account that is not an admin reads reports but cannot triage them', async ({
@@ -147,7 +142,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const menu = reader.getByRole('dialog', { name: APP_NAME });
 	await expect(menu.getByRole('link', { name: 'Library' })).toBeVisible();
 	await expect(menu.getByRole('link', { name: 'Reports' })).toHaveCount(0);
-	await expect(menu.getByRole('list', { name: 'Spikes' })).toHaveCount(0);
+	await expect(menu.getByRole('list', { name: 'Admin' })).toHaveCount(0);
 	await reader.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await reader.getByRole('button', { name: 'Reports', exact: true }).tap();
@@ -168,7 +163,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	await report.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(reader.getByRole('button', { name: 'Admins' })).toHaveCount(0);
 	// Yourself as the reporter: the Reporter column filters (Trevor, 2026-10-22).
-	await expect(table.getByRole('button', { name: 'Filter Reporter' })).toBeVisible();
+	await (await openFilter(table, 'Reporter')).getByRole('button', { name: 'Close' }).tap();
 	expect((await reader.request.get('/api/reports/admins')).status()).toBe(404);
 	expect(
 		(

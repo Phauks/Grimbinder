@@ -63,6 +63,11 @@
 		 * board and the pane give up; hidden, in place, while `locked`.
 		 */
 		foot?: Snippet;
+		/**
+		 * A card floating low over the board, or over a phone's pane, above the bar (how was the
+		 * game?). It covers and never moves what is under it, and brings its own way to close.
+		 */
+		notice?: Snippet;
 		pane: Snippet;
 		children: Snippet;
 	}
@@ -82,6 +87,7 @@
 		barMiddle,
 		testid = 'pane',
 		foot,
+		notice,
 		pane,
 		children
 	}: Props = $props();
@@ -89,6 +95,7 @@
 	const board = $derived(tabs[0]?.value);
 	const over = $derived(placement ? wide : value !== board);
 	let barHeight = $state(0);
+	let footHeight = $state(0);
 	const low = $derived(!placement || foot ? `${barHeight}px` : undefined);
 	let screen = $state<HTMLElement>();
 
@@ -115,10 +122,12 @@
 	bind:this={screen}
 	data-phone={!placement || undefined}
 	data-foot={!!foot || undefined}
+	data-over={over || undefined}
 	data-edge={edge || undefined}
 	style:--screen-room={room}
 	style:--bar-height={low}
 	style:--beside-bottom={low}
+	style:--foot-height={foot ? `${footHeight}px` : undefined}
 	style:--over-top={overTop}
 >
 	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
@@ -137,11 +146,16 @@
 	{/if}
 	{#if !placement || foot}
 		<div class="bar" bind:offsetHeight={barHeight}>
-			{#if foot}<div class="foot" inert={locked} data-locked={locked || undefined}>
+			{#if foot}<div
+					class="foot"
+					inert={locked}
+					data-locked={locked || undefined}
+					bind:offsetHeight={footHeight}
+				>
 					{@render foot()}
 				</div>{/if}
 			{#if !placement}
-				<div data-testid="{testid}-bar" inert={locked}>
+				<div class="tabs" data-testid="{testid}-bar" inert={locked}>
 					<Tabs
 						bind:value={() => value, (chosen) => onChoose(chosen)}
 						{tabs}
@@ -154,6 +168,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if notice && !locked}<div class="notice" data-beside={placement}>{@render notice()}</div>{/if}
 </div>
 
 <style>
@@ -195,6 +210,57 @@
 		position: relative;
 		z-index: var(--z-raised);
 		--page-gutter: 0rem;
+	}
+	/* Typing in the pane on a phone, it fills what is shown above the on-screen keyboard
+	   (keyboard-inset.ts), from the top of it: the browser scrolls the screen up to show the
+	   field, which took a chat's name and lines off it (Trevor, 2026-12-23: "Couldn't see
+	   previously typed message or header"). The bar makes way until the keyboard closes; the
+	   strip over it stays, just above the keyboard. */
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge] > .over {
+		--start: max(var(--over-top, 0rem), var(--keyboard-top, 0rem));
+		top: var(--start);
+		height: max(
+			0rem,
+			calc(
+				var(--screen-room) + var(--edge-inset) - var(--foot-height, 0rem) -
+					var(--keyboard-inset, 0rem) - var(--start)
+			)
+		);
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar {
+		pointer-events: none;
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar > .tabs {
+		visibility: hidden;
+	}
+	:global(html[data-keyboard]) .pane-screen[data-phone][data-edge][data-over] > .bar > .foot {
+		pointer-events: auto;
+		translate: 0
+			calc(var(--bar-height, 0rem) - var(--foot-height, 0rem) - var(--keyboard-inset, 0rem));
+	}
+	/* Low over the board, clear of the tray at its foot; on a phone just above the bar. Its own
+	   box lets taps through round the card. */
+	.notice {
+		position: absolute;
+		inset: auto 0 calc(var(--bar-height, 0rem) + var(--space-3));
+		z-index: var(--z-raised);
+		display: flex;
+		justify-content: center;
+		padding-inline: var(--space-3);
+		pointer-events: none;
+	}
+	.notice > :global(*) {
+		pointer-events: auto;
+	}
+	.notice[data-beside] {
+		bottom: calc(var(--bar-height, 0rem) + 8.5 * var(--u));
+	}
+	.notice[data-beside='side'] {
+		right: var(--pane-width);
+	}
+	/* The pane under the board takes two fifths of the room (BesidePane). */
+	.notice[data-beside='under'] {
+		bottom: calc(var(--bar-height, 0rem) + 0.4 * var(--room-above) + 8.5 * var(--u));
 	}
 	/* Showing the board to someone: what was said isn't theirs to read. */
 	.foot[data-locked] {

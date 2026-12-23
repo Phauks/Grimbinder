@@ -5,8 +5,7 @@
  * what arrives; this side only answers its offers, so it can't pick who to hear.
  */
 import { moveOnto } from '#lib/ui/drag-reorder.ts';
-import { buildInfo } from '#lib/build-info.ts';
-import { ROOM_PROTOCOL, type ClientMessage, type ServerMessage } from '#lib/core/sync/room.ts';
+import type { ClientMessage, ServerMessage } from '#lib/core/sync/room.ts';
 import {
 	FULL_OFFER,
 	type IncomingTrack,
@@ -33,7 +32,7 @@ import {
 import { withOpusDtx } from '#lib/core/sync/opus-dtx.ts';
 import type { MediaKind, VoicePhase, VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { VoiceMove } from '#lib/core/sync/room-voice-moves.ts';
-import { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
+import type { RoomSocket } from '#lib/features/room/room-socket.svelte.ts';
 import { roomImagePaths } from '#lib/core/sync/room-images.ts';
 import { CallKeeper, type KeptCall } from './call-keeper.svelte.ts';
 import {
@@ -81,6 +80,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	voiceOn = $state(true);
 	videoOn = $state(true);
+	/**
+	 * The Voice and Video switches as they are set for the room, whatever this device may send:
+	 * a spectator who only listens still sees them on (CallSwitch).
+	 */
+	room = $state({ voice: false, video: false });
 	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
 	camerasOff = $state(false);
 	/** The game has Pro (core/sync/room-pro.ts): a face shown big comes in HD. */
@@ -201,8 +205,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 
 	readonly #socket: VoiceSocket;
 	readonly #release: () => void;
-	/** The socket this call opened for itself (the test bench's), stopped with it. */
-	#own: RoomSocket | undefined;
 	#pc: RTCPeerConnection | undefined;
 	/** What sends this device's microphone and camera, to take their tracks away when off. */
 	#senders: Senders = { audio: [], video: [] };
@@ -245,15 +247,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 			receive: (message) => this.#receive(message),
 			opened: () => this.#send({ type: 'voice-ready' })
 		});
-	}
-
-	/** A call on a socket of its own, for the test bench (/spikes/voice). */
-	static standalone(code: string, key: string, role: 'host' | 'player'): VoiceCall {
-		const hello = { type: 'hello', role, key, protocol: ROOM_PROTOCOL, builtAt: buildInfo.builtAt };
-		const socket = new RoomSocket(code, hello as ClientMessage, () => {});
-		const call = new VoiceCall(socket, role, code);
-		call.#own = socket;
-		return call;
 	}
 
 	/** The room's voice messages share its socket; the room's own protocol doesn't list them. */
@@ -599,7 +592,6 @@ export class VoiceCall extends CallChat implements KeptCall {
 		if (this.#pc || this.local) this.#send({ type: 'voice-leave' });
 		this.#closeConnection();
 		this.#release();
-		this.#own?.stop();
 	}
 
 	/** Closes the connection; the microphone and camera too, unless `keep` is the stream to keep. */
@@ -720,6 +712,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.problem = undefined;
 				}
 				this.on = media;
+				this.room = { voice: media && !message.noVoice, video: media && !message.noVideo };
 				// Checked again here: the button opens only Discord, whatever the server says.
 				this.discord = discordLink(message.discord);
 				this.view = message.view;

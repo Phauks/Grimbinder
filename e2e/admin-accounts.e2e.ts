@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { theMenu } from './shell.ts';
+import { crampedTables, openFilter } from './tables.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
 // and clicking into an account opens a modal for the details"): an admin sees every account in a
@@ -47,11 +48,11 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 	// just signed in, is on the first page whatever else the server holds.
 	const list = admin.getByTestId('admin-accounts');
 	await expect(list.getByRole('button', { name: adminEmail })).toBeVisible();
+	expect(await crampedTables(admin)).toEqual([]);
 
 	// A column's filter narrows the list by any part of a username.
 	const filterBy = async (column: string, text: string) => {
-		await list.getByRole('button', { name: new RegExp(`^Filter ${column}`) }).tap();
-		const popover = admin.getByRole('dialog', { name: `Filter ${column}` });
+		const popover = await openFilter(list, column);
 		await popover.getByLabel(`Search ${column}`, { exact: true }).fill(text);
 		await popover.getByRole('button', { name: 'Close' }).tap();
 	};

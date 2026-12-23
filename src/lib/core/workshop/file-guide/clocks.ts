@@ -6,7 +6,6 @@ import {
 	HAND_WIDTH,
 	MAX_CLOCK_ABOUT,
 	MAX_CLOCK_AUTHOR,
-	MAX_CLOCK_CHARS,
 	MAX_CLOCK_NAME,
 	MAX_CLOCK_SOUND_CHARS,
 	type ClockExtras,
@@ -15,6 +14,7 @@ import {
 	type ClockPlate,
 	type ClockScene
 } from '#lib/core/nomination-clock/clock-file.ts';
+import { SOUND_TYPES } from '#lib/core/sound/sound-pack.ts';
 import {
 	aboutRow,
 	authorRow,
@@ -24,7 +24,9 @@ import {
 	kindRow,
 	nameRow,
 	one,
+	PICTURE_LIMIT,
 	rows,
+	typeList,
 	type FileGuide
 } from './guide.ts';
 
@@ -41,12 +43,12 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 		'A scene has pictures for the stages of the vote instead, and none of a clock’s own parts but marks and sounds. The app writes the count under it and lights up the seat being counted.'
 	],
 	limits: [
-		{ name: 'Pictures', value: 'PNG, JPEG or WebP, 1024 pixels a side at most' },
+		PICTURE_LIMIT,
 		{
 			name: 'Sounds',
-			value: `${MAX_CLOCK_SOUND_CHARS.toLocaleString('en')} characters each, about 15 seconds of MP3`
-		},
-		{ name: 'File', value: `${MAX_CLOCK_CHARS.toLocaleString('en')} characters at most` }
+			// A recording's text is a third longer than the recording itself.
+			value: `${typeList(SOUND_TYPES)}, about ${Math.round((MAX_CLOCK_SOUND_CHARS * 0.75) / 1000)} kB each at most (15 seconds of MP3)`
+		}
 	],
 	objects: [
 		one(

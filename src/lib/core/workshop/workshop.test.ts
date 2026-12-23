@@ -4,7 +4,8 @@ import {
 	canonicalJson,
 	fitsKind,
 	itemFacets,
-	MAX_ART_FILE,
+	fileBytes,
+	maxFile,
 	MAX_FILE,
 	MAX_TESTS,
 	MAX_NAME,
@@ -137,7 +138,7 @@ describe('readPublish', () => {
 		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: big })?.file).toEqual(big);
 		const huge = {
 			...art,
-			pictures: { imp: { default: `${picture}${'A'.repeat(MAX_ART_FILE)}` } }
+			pictures: { imp: { default: `${picture}${'A'.repeat(maxFile('art-pack'))}` } }
 		};
 		expect(readPublish({ ...mode, kind: 'art-pack', tags: [], file: huge })).toBeUndefined();
 	});
@@ -161,6 +162,14 @@ describe('readPublish', () => {
 		expect(
 			readPublish({ ...mode, file: { id: 'big', about: 'x'.repeat(MAX_FILE) } })
 		).toBeUndefined();
+	});
+
+	it('counts a file’s size in bytes, so letters of any script weigh what they weigh', () => {
+		const file = (letters: number) => ({ id: 'big', about: 'я'.repeat(letters) });
+		const most = Math.floor((MAX_FILE - fileBytes(file(0))) / 2);
+		expect(fileBytes(file(most))).toBeGreaterThan(MAX_FILE - 2);
+		expect(readPublish({ ...mode, file: file(most) })).toBeDefined();
+		expect(readPublish({ ...mode, file: file(most + 1) })).toBeUndefined();
 	});
 });
 

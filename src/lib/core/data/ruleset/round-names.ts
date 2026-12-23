@@ -55,7 +55,7 @@ export function withoutNumber(name: string): string {
 	return name.replace('{number}', '').replace(/\s+/g, ' ').trim();
 }
 
-/** Whether the game's rounds have a night (Avalon's kind of round has none). */
+/** Whether the game's rounds have a night (Dry County's kind of round has none). */
 export function hasNights(ruleset: Ruleset): boolean {
 	return ruleset.rounds.phases.some((p) => p.runs === 'night');
 }

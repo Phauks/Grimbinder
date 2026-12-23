@@ -17,6 +17,7 @@ import { parseCharacterRules, readableRules } from '#lib/core/data/character-rul
 import { Issues } from '#lib/core/data/validate.ts';
 import { parseCharacter } from '#lib/core/data/parse.ts';
 import { withSpecialParts } from '#lib/core/data/tpi-special-hooks.ts';
+import { abilityChoice, choiceRule } from '#lib/core/rules/abilities/ability-parts.ts';
 import { bracketText, unreadSetupClauses } from '#lib/core/rules/setup/setup-modifiers.ts';
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import type { NightPlace } from '#lib/core/data/parts/night-order.ts';
@@ -95,11 +96,32 @@ export function withSetupSwitch(fields: CharacterFields, on: boolean): Character
 /**
  * The fields with a new ability. Once its [setup] bracket changes, Changes setup follows the
  * ability again (Trevor, 2026-12-16: the builder was "not reactive enough"): adding a setup
- * change turns it on even after it was switched off by hand.
+ * change turns it on even after it was switched off by hand. So does the rule for how many
+ * players it chooses.
  */
 export function withAbility(fields: CharacterFields, ability: string): CharacterFields {
 	const next = { ...fields, ability };
 	if (bracketText(ability) !== bracketText(fields.ability)) delete next.setup;
+	return withChoiceRule(next, fields);
+}
+
+/**
+ * The fields with the rules saying how many players the ability chooses (`chooses`), once that
+ * changes; the reminder picked for it on the Rules tab is kept, and so is a rule set there while
+ * the ability's choice is the same.
+ */
+function withChoiceRule(next: CharacterFields, before: CharacterFields): CharacterFields {
+	const ruleOf = ({ ability, name }: CharacterFields) => {
+		const choice = abilityChoice(ability, name);
+		return choice && choiceRule(choice);
+	};
+	const rule = ruleOf(next);
+	if (JSON.stringify(rule) === JSON.stringify(ruleOf(before))) return next;
+	const { chooses, ...rules } = next.rules ?? {};
+	const token = isRecord(chooses) ? chooses.token : undefined;
+	if (rule) next.rules = { ...rules, chooses: { ...rule, ...(token ? { token } : {}) } };
+	else if (Object.keys(rules).length) next.rules = rules;
+	else delete next.rules;
 	return next;
 }
 

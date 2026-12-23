@@ -24,7 +24,7 @@ describe('the File guide', () => {
 		const md = kindGuideText('sound-pack', 'md');
 		expect(md).toMatch(/^# File guide: Sound packs\n/);
 		expect(md).toContain('## `sounds`');
-		expect(md).toContain('Largest file: 8,000,000 characters');
+		expect(md).toContain('File Types: JSON (.json)\n\nMax File Size: 8 MB');
 		expect(md).toContain('```json\n{\n  "kind": "sound-pack"');
 		const txt = kindGuideText('sound-pack', 'txt');
 		expect(txt).not.toContain('```');

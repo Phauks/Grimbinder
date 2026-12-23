@@ -16,12 +16,14 @@
 		seatId: SeatId;
 		/** How many players they choose. */
 		count: number;
-		/** The players chosen in the step now. */
-		chosen: readonly SeatId[];
-		onAnswer: (seats: readonly SeatId[]) => void;
+		/** They may choose no one. */
+		orNoOne?: boolean;
+		/** The players chosen in the step now; without it, they can be asked again once they answer. */
+		chosen?: readonly SeatId[];
+		onAnswer?: (seats: readonly SeatId[]) => void;
 	}
 
-	let { seatId, count, chosen, onAnswer }: Props = $props();
+	let { seatId, count, orNoOne = false, chosen, onAnswer }: Props = $props();
 
 	const send = useNightSend();
 	const what = $derived(`ask:${seatId}`);
@@ -30,17 +32,19 @@
 	/** One word per answer, so another message from the room never fills them in again. */
 	const answered = $derived(item && answer && [item.id, ...answer].join(' '));
 	$effect(() => {
-		if (answered) untrack(() => answer && onAnswer(answer));
+		if (answered) untrack(() => answer && onAnswer?.(answer));
 	});
-	const asked = $derived(!!item && (!answer || answer.every((s) => chosen.includes(s))));
+	const asked = $derived(
+		!!item && (!answer || (!!chosen && answer.every((s) => chosen.includes(s))))
+	);
 </script>
 
 {#if send?.on}
 	<Button
-		variant={asked ? 'quiet' : 'accent'}
+		variant={asked || (answer && !chosen) ? 'quiet' : 'accent'}
 		disabled={asked || !send.reaches(seatId)}
 		data-testid="ask-player"
-		onclick={() => send.ask(what, seatId, count)}
+		onclick={() => send.ask(what, seatId, count, orNoOne)}
 		><span class="names"
 			><span data-off={asked || undefined} aria-hidden={asked}
 				>{t('show.send.ask')}
