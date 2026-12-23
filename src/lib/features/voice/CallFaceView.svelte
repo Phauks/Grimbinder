@@ -4,6 +4,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import HandMark from './HandMark.svelte';
 	import CallMarks from './moderation/CallMarks.svelte';
+	import RecordMark from './recording/RecordMark.svelte';
 	import type { CallFace } from './call-faces.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 
@@ -99,7 +100,10 @@
 		>
 	{:else}<span class="name">{name}</span>{/if}
 	<span class="marks"
-		><HandMark who={face.id} />{#if muted || cameraOff}<CallMarks {muted} {cameraOff} />{/if}</span
+		><RecordMark who={face.id} /><HandMark who={face.id} />{#if muted || cameraOff}<CallMarks
+				{muted}
+				{cameraOff}
+			/>{/if}</span
 	>
 	<span class="waiting" role="status" data-testid="call-waiting">{waiting ?? ''}</span>
 </span>
