@@ -96,9 +96,9 @@ export const showcase = {
 	'showcase.crookedCouncil': 'Crooked Council',
 	'showcase.crookedCouncilLine':
 		'Elect a Mayor and a Sheriff, pass their laws in secret and find the Kingpin, on everyone’s own device or one passed round.',
-	'showcase.avalon': 'Avalon',
-	'showcase.avalonLine':
-		'Approve each quest’s team, play Success or Fail face down, and give the Assassin one chance to name Merlin.',
+	'showcase.dryCounty': 'Dry County',
+	'showcase.dryCountyLine':
+		'Pick who rides on the truck, play Delivered or Busted face down, and give the Marshal one chance to name the Lookout.',
 	'showcase.werewords': 'Werewords',
 	'showcase.werewordsLine':
 		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
@@ -184,7 +184,7 @@ export const showcase = {
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
-		'Start from Crooked Council or Avalon, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

@@ -262,11 +262,11 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/crooked-council' }
 			},
 			{
-				id: 'avalon',
+				id: 'dry-county',
 				icon: 'players',
-				title: 'showcase.avalon',
-				line: 'showcase.avalonLine',
-				target: { page: '/avalon' }
+				title: 'showcase.dryCounty',
+				line: 'showcase.dryCountyLine',
+				target: { page: '/dry-county' }
 			},
 			{
 				id: 'fake-artist',

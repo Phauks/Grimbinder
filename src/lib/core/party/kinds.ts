@@ -6,7 +6,7 @@
 export const PARTY_KINDS: readonly string[] = [
 	'two-rooms',
 	'crooked-council',
-	'avalon',
+	'dry-county',
 	'one-night',
 	'cheese-thief',
 	'fake-artist',

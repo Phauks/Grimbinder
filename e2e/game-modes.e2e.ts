@@ -1296,12 +1296,12 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
-	// A whole game of elections: every object of the file, and Avalon's to start from.
+	// A whole game of elections: every object of the file, and Dry County's to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A game of elections', exact: true }).tap();
 	await expect(guide.locator('section[data-part="game.election.quests"]')).toBeVisible();
-	await expect(guide.getByText('"id": "my-avalon"')).toBeVisible();
+	await expect(guide.getByText('"id": "my-dry-county"')).toBeVisible();
 	// A whole one night game, with One Night to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
@@ -1960,8 +1960,8 @@ test('every game gets the same New game cards, off where the game cannot use the
 			'Not in this game yet'
 		],
 		[
-			'Avalon (Beta)',
-			'The app runs Avalon. Players can join on their own devices.',
+			'Dry County (Beta)',
+			'The app runs Dry County. Players can join on their own devices.',
 			'Not in this game yet'
 		]
 	] as const) {

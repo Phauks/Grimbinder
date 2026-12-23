@@ -10,7 +10,7 @@
  * - Policies (Crooked Council): the leader draws cards, discards one and passes
  *   the rest; the partner enacts one (or, once unlocked, asks to veto). A filled track space
  *   may give the leader a power.
- * - Quests (https://rulespal.com/resistance-avalon/rulebook): each seat on the team plays one
+ * - Quests (Dry County): each seat on the team plays one
  *   card face down; enough fail cards sink the quest. When one team has won its quests, the
  *   other may have a last chance to name a role.
  * The lead passes clockwise after every round.
