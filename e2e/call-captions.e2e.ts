@@ -27,6 +27,8 @@ async function withCaptions(page: Page) {
 	const idOf = (name: string) => Object.keys(names).find((id) => names[id] === name)!;
 	await page.routeWebSocket(/\/api\/room\//, (ws) => {
 		const server = ws.connectToServer();
+		// Told once: told again, a device in the call joins it afresh.
+		let told = false;
 		toPage = (message) => ws.send(message);
 		ws.onMessage((raw) => {
 			const { type } = JSON.parse(String(raw)) as Message;
@@ -37,9 +39,10 @@ async function withCaptions(page: Page) {
 			const message = JSON.parse(String(raw)) as Message;
 			if (message.type === 'voice-view' && message.names)
 				names = message.names as Record<string, string>;
-			if (message.type === 'voice-unavailable')
-				ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
-			else if (message.type !== 'voice-error') ws.send(raw);
+			if (message.type === 'voice-unavailable') {
+				if (!told) ws.send(JSON.stringify({ type: 'voice-ice', iceServers: [] }));
+				told = true;
+			} else if (message.type !== 'voice-error') ws.send(raw);
 		});
 	});
 	let worker = 0;
@@ -125,13 +128,15 @@ test('each person turns captions on for themselves, and reads them under every t
 	).toBe(true);
 	// Downloading turns them on; the row keeps its place through it, then offers to delete it.
 	const row = setup.getByTestId('captions-download');
-	await row.scrollIntoViewIfNeeded();
-	const place = await row.boundingBox();
+	// Its place in the dialog, however far that is scrolled.
+	const inDialog = () =>
+		row.evaluate((of: HTMLElement) => [of.offsetTop, of.offsetWidth, of.offsetHeight]);
+	const place = await inDialog();
 	await download(setup);
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
 	await expect(row).toContainText('On this device');
 	await expect(row.getByRole('button', { name: 'Delete captions download' })).toBeVisible();
-	expect(await row.boundingBox()).toEqual(place);
+	expect(await inDialog()).toEqual(place);
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
 	await joinCall(phone);
 
@@ -328,6 +333,8 @@ test('a voice in the call is written down on the device that hears it @data-chec
 	await page.addInitScript(() => localStorage.setItem('grim-games-room-name', '"Ann"'));
 	await page.routeWebSocket(/\/api\/room\//, (ws) => {
 		const server = ws.connectToServer();
+		// Told once: told again, a device in the call joins it afresh.
+		let told = false;
 		toPage = (message) => ws.send(JSON.stringify(message));
 		ws.onMessage(async (raw) => {
 			const message = JSON.parse(String(raw)) as Message;
@@ -340,9 +347,10 @@ test('a voice in the call is written down on the device that hears it @data-chec
 			if (message.type === 'voice-view') {
 				names = { ...(message.names as Record<string, string>), quilter: 'Quilter' };
 				toPage!({ ...message, names });
-			} else if (message.type === 'voice-unavailable')
-				toPage!({ type: 'voice-ice', iceServers: [] });
-			else if (message.type !== 'voice-error') ws.send(raw);
+			} else if (message.type === 'voice-unavailable') {
+				if (!told) toPage!({ type: 'voice-ice', iceServers: [] });
+				told = true;
+			} else if (message.type !== 'voice-error') ws.send(raw);
 		});
 	});
 	// What this device sends anywhere while it listens and writes.
