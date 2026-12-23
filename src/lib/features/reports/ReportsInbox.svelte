@@ -192,7 +192,14 @@
 	// ones of both under Closed (Trevor, 2026-11-16), not among those still to work on.
 	type Tab = 'safety' | 'feedback' | 'closed';
 	const TABS: readonly Tab[] = ['safety', 'feedback', 'closed'];
-	let tab = $state<Tab>('feedback');
+	// Safety first, unless the menu already knows none wait there; `start` settles it.
+	let tab = $state<Tab>(adminStatus.current?.safetyReports === 0 ? 'feedback' : 'safety');
+	/** Someone picked a tab: the list arriving later must not move them off it. */
+	let tabChosen = false;
+	function chooseTab(next: Tab) {
+		tab = next;
+		tabChosen = true;
+	}
 	const tabOf = (report: Report): Tab => {
 		if (isClosedStatus(report.status)) return 'closed';
 		return PRIVATE_REPORT_KINDS.includes(report.kind) ? 'safety' : 'feedback';
@@ -277,7 +284,7 @@
 		if (linked) {
 			tab = tabOf(linked);
 			show(linked);
-		} else if (allowed && inTab('safety').length > 0) tab = 'safety';
+		} else if (!tabChosen && !(allowed && inTab('safety').length > 0)) tab = 'feedback';
 	}
 
 	function show(report: Report) {
@@ -420,7 +427,7 @@
 			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
 		</div>
 	{:else}
-		<Tabs bind:value={tab} {tabs} label={t('reports.tabs')}>
+		<Tabs bind:value={() => tab, chooseTab} {tabs} label={t('reports.tabs')}>
 			{#snippet panel(shownTab)}
 				<!-- One table at a time: a tab seen before keeps its panel, which would list the
 				     other tab's rows. -->

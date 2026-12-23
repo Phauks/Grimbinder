@@ -148,6 +148,22 @@ test('a report of harm waits on Safety with its time left, and opens the account
 	expect(await crampedTables(page)).toEqual([]);
 	await tabs.getByRole('tab', { name: /^Feedback/ }).tap();
 	expect(await crampedTables(page)).toEqual([]);
+
+	// A tab picked while the list is still on its way stays picked once it arrives.
+	let release = () => {};
+	const held = new Promise<void>((done) => (release = done));
+	await page.route('**/api/reports', async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.reload();
+	await tabs.getByRole('tab', { name: /^Feedback/ }).tap();
+	release();
+	await expect(tabs.getByRole('tab', { name: /^Safety/ })).toContainText(/[1-9]/);
+	await expect(tabs.getByRole('tab', { name: /^Feedback/ })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await menuButton(page).tap();
 	const menu = page.getByRole('dialog', { name: APP_NAME });
 	await expect(menu.getByTestId('reports-count')).toHaveText(/[1-9]/);
