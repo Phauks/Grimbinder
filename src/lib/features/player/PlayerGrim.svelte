@@ -442,7 +442,7 @@
 			room={final.room}
 		/>{/await}{/if}
 {#if seats.length === 0 || (!code && !local)}
-	<NoneState testid="grim-none" />
+	<NoneState testid="grim-none" icon="grimoire" text={t('none.grimoire')} fill />
 {:else}
 	{#snippet townBoard()}
 		<div

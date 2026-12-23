@@ -405,7 +405,7 @@
 	{#snippet aside()}<section aria-label={t('savant.earlier')}>
 			<h3 class="pane-title">{t('savant.earlier')}</h3>
 			{#if earlier.length === 0}
-				<NoneState />
+				<NoneState icon="info" text={t('none.info')} />
 			{:else}
 				<ol class="earlier" data-testid="savant-earlier">
 					{#each earlier as given, k (k)}

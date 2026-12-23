@@ -203,7 +203,7 @@
 			</li>
 		{/each}
 		{#if died.length === 0 && !nobodyDied && revived.length === 0 && announcers.length === 0}
-			<NoneState as="li" />
+			<NoneState as="li" icon="day" text={t('none.announcements')} />
 		{/if}
 	</ul>
 </Collapsible>

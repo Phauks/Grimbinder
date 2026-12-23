@@ -412,7 +412,7 @@ test("players' Day lists today's nominations and executions, as the town saw the
 	await expect(day.getByTestId('player-day-nominations').getByRole('listitem')).toHaveText([
 		'Seat 1 nominated Seat 3'
 	]);
-	await expect(day.getByTestId('player-day-executions')).toHaveText('None');
+	await expect(day.getByTestId('player-day-executions')).toHaveText('No executions');
 
 	// A Storyteller who keeps the day off phones (Trevor, 2026-12-18: "some storytellers don't
 	// want this shown"): phones are sent neither, so players have no Day.

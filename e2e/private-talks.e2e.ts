@@ -157,7 +157,7 @@ test('players talk in private: ask, join, invite, choose its look; the Storytell
 	await expect(talks).toContainText('Cal');
 	await expect(talks).not.toContainText('Ann');
 	await talks.getByRole('button', { name: /^End the talk of/ }).tap();
-	await expect(talks).toContainText('None');
+	await expect(talks).toContainText('No private talks');
 	for (const { phone } of [bea, cal]) {
 		await expect(centre(phone)).toHaveCount(0);
 		await expect(phone.getByTestId('talk-outside')).toHaveCount(0);

@@ -1939,7 +1939,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 	await seats.nth(1).tap();
 	const seatTwo = phone.getByRole('dialog', { name: 'Seat 2 · Seat 2' });
 	const yours = seatTwo.getByTestId('seat-guesses');
-	await expect(yours).toHaveText(/None/);
+	await expect(yours).toHaveText(/No guesses/);
 	await seatTwo.getByRole('button', { name: 'Empath', exact: true }).tap();
 	await expect(seats.nth(1)).toHaveAttribute('aria-label', 'Seat 2: Seat 2, your guess: Empath');
 	await expect(seats.nth(1)).toHaveAttribute('data-guess', 'true');

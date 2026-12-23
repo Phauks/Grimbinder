@@ -181,7 +181,7 @@
 							<CharacterPiece template="row" {character} info onclick={() => pickHere(character)} />
 						</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="traveller" text={t('none.travellers')} />
 					{/each}
 				</ul>
 			{:else if allowed === 'recommended'}
@@ -190,7 +190,7 @@
 					{#each recommended as character (character.id)}
 						<li><CharacterPiece template="row" {character} info /></li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="traveller" text={t('none.travellers')} />
 					{/each}
 				</ul>
 			{:else if allowed === 'chosen'}
