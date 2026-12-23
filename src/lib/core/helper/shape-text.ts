@@ -36,6 +36,8 @@ export function shapeText(spec: FieldSpec, inside: readonly FieldSpec[] = []): s
 				return spec.most === undefined ? 'int>=0' : `int 0-${spec.most}`;
 			case 'integer':
 				return 'int';
+			case 'seconds':
+				return `seconds 0-${spec.most}`;
 			case 'string':
 				return 'text';
 			case 'token':
