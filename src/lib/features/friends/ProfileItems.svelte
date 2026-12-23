@@ -152,7 +152,11 @@
 				</ul>
 			</PageSection>
 		{:else}
-			{#if !quiet}<NoneState testid="profile-items-none" />{/if}
+			{#if !quiet}<NoneState
+					testid="profile-items-none"
+					icon="library"
+					text={t('none.items')}
+				/>{/if}
 		{/each}
 	</div>
 {/if}

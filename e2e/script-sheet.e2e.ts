@@ -45,7 +45,7 @@ test('New game finds an online script in the sheet without leaving the screen', 
 	const field = await openCustomSheet(page);
 	// This device's scripts first: none saved yet.
 	await expect(sheet(page).getByRole('combobox', { name: 'Where' })).toHaveText(/On this device/);
-	await expect(sheet(page)).toContainText('None');
+	await expect(sheet(page)).toContainText('No scripts');
 	await lookIn(page, 'Carousel Script Collection');
 	await sheet(page).getByRole('button').filter({ hasText: 'Big Town' }).tap();
 	await expect(sheet(page)).toBeHidden();

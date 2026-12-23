@@ -10,9 +10,9 @@ export const player = {
 	'player.offline.more': 'What an offline game has',
 	'player.offline.join': 'Join game',
 	'player.offline.title': 'Offline game',
-	'player.offline.hereTitle': 'On this phone',
+	'player.offline.hereTitle': 'On this device',
 	'player.offline.here': 'The script, the night order, {overrides}, your notes and your own grim.',
-	'player.offline.notHereTitle': 'Not coming to this phone',
+	'player.offline.notHereTitle': 'Not coming to this device',
 	'player.offline.notHere':
 		'The town, votes, the timer, your character and the final grimoire. The {Host} tells the table, or players join the room once there is internet.',
 	'player.tab.script': 'Script',
@@ -71,9 +71,9 @@ export const player = {
 	'player.local.storyteller': '{Host}',
 	'player.local.local': 'Local',
 	'player.local.storytellerHint':
-		'You run the game on this device. Players can join on their phones.',
+		'You run the game on this device. Players can join on their own devices.',
 	'player.local.localHint':
-		'The {Host} runs the game outside the app. Keep your own town on this phone.',
+		'The {Host} runs the game outside the app. Keep your own town on this device.',
 	'player.local.newGame': 'New game',
 	'player.local.newGameTitle': 'Start a new game?',
 	'player.local.newGameBody': 'The board and your notes are cleared for a new game on this script.',
@@ -252,7 +252,7 @@ export const player = {
 	'player.printDownload': 'Download PDF',
 	'player.jinxedWith': '{Override} with {names}',
 	'player.seating.open': 'Seating is open',
-	'player.seating.tapOpen': 'Tap an open seat',
+	'player.seating.tapOpen': 'Choose an open seat',
 	'player.seating.setName': 'Set your name',
 	'player.seating.dragYours': 'Drag your seat to where you sit',
 	'player.seating.drag': 'Your seat: drag it to where you sit',

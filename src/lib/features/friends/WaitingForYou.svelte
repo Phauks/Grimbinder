@@ -85,6 +85,7 @@
 		problem={friends.error}
 		key={(item) => item.key}
 		testid="friend-waiting"
+		none={{ icon: 'messages', text: t('none.waiting') }}
 		person={(item) => item.from}
 		{label}
 		{actions}

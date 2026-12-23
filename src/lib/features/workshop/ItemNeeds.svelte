@@ -22,7 +22,7 @@
 
 <PageSection title={t('workshop.needs')} count={needs.length}>
 	{#if needs.length === 0}
-		<NoneState />
+		<NoneState icon="library" text={t('none.items')} />
 	{:else}
 		<ul class="rows" data-testid="workshop-needs">
 			{#each needs as need (need.id)}

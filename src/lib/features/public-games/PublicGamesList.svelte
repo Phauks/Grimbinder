@@ -224,7 +224,7 @@
 				key={(g) => g.code}
 				narrow="hide"
 				fit="container"
-				empty={games ? t('common.none') : ''}
+				none={games ? { icon: 'grimoire', text: t('none.games') } : { text: '' }}
 				testid="public-games"
 			>
 				{#snippet cell(g, column)}

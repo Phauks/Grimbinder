@@ -26,6 +26,7 @@
 	const ALL = 'all';
 	const mayRead = $derived(account.status === 'signed-in' && (FORUM_OPEN || account.admin));
 	let writing = $state(false);
+	const narrowed = $derived(Boolean(forumList.search.trim() || forumList.board || forumList.game));
 
 	$effect(() => {
 		if (mayRead) void forumList.load();
@@ -96,7 +97,11 @@
 			<p>{t('forum.loading')}</p>
 		{:else}
 			{@const { posts, page, pages } = forumList.data}
-			{#if posts.length}<PostRows {posts} />{:else}<NoneState />{/if}
+			{#if posts.length}<PostRows {posts} />{:else}<NoneState
+					icon={narrowed ? 'search' : 'forum'}
+					text={narrowed ? t('none.matches') : t('none.posts')}
+					fill
+				/>{/if}
 			<nav class="pages" aria-label={t('forum.title')}>
 				<Button icon="back" disabled={page <= 1} onclick={() => turn(page - 1)}
 					>{t('forum.newer')}</Button

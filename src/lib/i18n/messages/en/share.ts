@@ -39,7 +39,7 @@ export const share = {
 	'share.scan.camera': 'Camera',
 	'share.scan.starting': 'Opening the camera',
 	'share.scan.denied':
-		'The camera is blocked for this app. Allow it in your browser or phone settings, then try again.',
+		'The camera is blocked for this app. Allow it in your browser or device settings, then try again.',
 	'share.scan.noCamera': 'No camera could be opened on this device.',
 	'share.scan.failed': 'Codes could not be read on this device.',
 	'share.scan.closer': 'Move closer to the code',
