@@ -255,7 +255,7 @@
 	<PaneScreen
 		{placement}
 		label={t('room.pane.game')}
-		room="calc(100dvh - env(safe-area-inset-bottom))"
+		room="calc(var(--screen-height) - env(safe-area-inset-bottom))"
 		tabs={[{ value: 'board', label: t('room.pane.table'), icon: 'grimoire' }, ...subjects]}
 		value={choice.tab}
 		onChoose={(tab) => choice.choose(tab)}
@@ -301,7 +301,7 @@
 	.table {
 		display: flex;
 		flex-direction: column;
-		min-height: var(--panel-room, 100dvh);
+		min-height: var(--panel-room, var(--screen-height));
 	}
 	/* Held at the top while a short phone's table scrolls under it. */
 	.table > :global(.game-toolbar) {

@@ -84,6 +84,19 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 	await expect(bob.getByTestId('call-controls')).toBeVisible();
 	for (const device of [page, cat]) await expect(device).toHaveURL(new RegExp(`/join/${code}$`));
 
+	// The left button goes back to the Room (Trevor, 2026-12-23: "One step back, everywhere"),
+	// with everyone in it and New game open over it as it was.
+	const setup = bob.getByRole('navigation', { name: 'Setup', exact: true });
+	await setup.getByRole('button', { name: 'Room' }).tap();
+	await expect(bob).toHaveURL(/\/room$/);
+	for (const device of [page, cat]) await expect(device).toHaveURL(new RegExp(`/room#${code}$`));
+	const again = dialog(bob, 'Choose game').getByRole('button', { name: 'Create game' });
+	await expect(again).toBeVisible();
+	await expect(bob.getByTestId('room-storyteller')).toContainText('Bob');
+	await again.tap();
+	await expect(bob).toHaveURL(/\/game\/[\w-]+\/setup$/);
+	for (const device of [page, cat]) await expect(device).toHaveURL(new RegExp(`/join/${code}$`));
+
 	// Back in the Room, the game on is named; changing it brings everyone back.
 	await bob.goto('/room');
 	await expect(bob.getByTestId('room-game')).toHaveText('Trouble Brewing');
@@ -313,4 +326,22 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	await expect(bob).toHaveURL(new RegExp(`/two-rooms#${code}$`));
 	for (const name of ['Ann', 'Bob'])
 		await expect(page.getByTestId('two-rooms-lobby')).toContainText(name);
+});
+
+test('a game on its own screen goes back to the Room, with it still picked', async ({ page }) => {
+	await openRoom(page, 'Ann');
+	await page.getByTestId('room-choose-game').tap();
+	const choose = dialog(page, 'Choose game');
+	await choose.getByTestId('new-game-category').tap();
+	await page.getByRole('option', { name: 'Party games' }).tap();
+	await choose.getByTestId('table-game-create').tap();
+	await expect(page).toHaveURL(/\/two-rooms$/);
+	await page
+		.getByRole('navigation', { name: 'Setup', exact: true })
+		.getByRole('button', { name: 'Room' })
+		.tap();
+	await expect(page).toHaveURL(/\/room$/);
+	await expect(choose.getByTestId('new-game-category')).toContainText('Party games');
+	await choose.getByRole('button', { name: 'Close' }).tap();
+	await expect(page.getByTestId('room-status')).toHaveText('1 person');
 });

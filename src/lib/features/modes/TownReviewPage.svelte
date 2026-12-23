@@ -14,8 +14,9 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { findMode } from './custom-modes.svelte.ts';
+	import SetupNav from '#lib/features/setup/SetupNav.svelte';
 	import { townGroup } from './town-groups.ts';
-	import { townDrawHref } from './town-setup.ts';
+	import { townDrawHref, townStep } from './town-setup.ts';
 
 	/**
 	 * Both towns' characters side by side once every bag is built, before anyone draws
@@ -31,6 +32,10 @@
 
 	const group = $derived(townGroup(groupId));
 	const mode = $derived(findMode(group?.modeId ?? ''));
+	/** The last town's setup, the step before this one. */
+	const last = $derived(
+		group?.gameIds.length ? townStep(group, group.gameIds.length - 1) : undefined
+	);
 	let towns = $state.raw<OpenGame[] | undefined>();
 	let missing = $state(false);
 
@@ -111,17 +116,20 @@
 				</li>
 			{/each}
 		</ol>
-
-		<div class="next">
-			<Button
-				variant="accent"
-				icon="bag"
-				disabled={!ready || !group}
-				onclick={() => group && void goto(townDrawHref(group, mode))}
-			>
-				{t('modes.towns.reviewDraw')}
-			</Button>
-		</div>
+	{/if}
+	{#if group && last}
+		<SetupNav backHref={last.href} backLabel={last.label}>
+			{#snippet next()}
+				<Button
+					variant="accent"
+					icon="bag"
+					disabled={!ready}
+					onclick={() => void goto(townDrawHref(group, mode))}
+				>
+					{t('modes.towns.reviewDraw')}
+				</Button>
+			{/snippet}
+		</SetupNav>
 	{/if}
 </Page>
 
@@ -170,9 +178,5 @@
 	}
 	.muted {
 		color: var(--on-surface-muted);
-	}
-	.next {
-		display: flex;
-		justify-content: flex-end;
 	}
 </style>

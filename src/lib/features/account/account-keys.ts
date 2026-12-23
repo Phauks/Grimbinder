@@ -113,6 +113,15 @@ export interface CreateKeyResponse {
 	key: string;
 	info: AccountKey;
 }
+/**
+ * `GET /api/account/key` with a key: which account it is on and its own settings, so a script
+ * can check its key. Never the email address or other keys.
+ */
+export const KEY_SELF_API = '/api/account/key';
+export interface KeySelfResponse {
+	account: { id: string; username: string | null };
+	key: AccountKey;
+}
 /** `GET /api/account/keys` answer. */
 export interface KeysResponse {
 	keys: AccountKey[];

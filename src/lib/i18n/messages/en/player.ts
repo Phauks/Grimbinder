@@ -40,6 +40,8 @@ export const player = {
 	'player.grim.revealed': 'Was the {name}',
 	'player.grim.guess': 'your guess: {name}',
 	'player.grim.guesses': 'Guesses',
+	// The Grimoire a player looks at for their night step (the Spy), in place of their town.
+	'player.nightGrimoire': '{Board}',
 	'player.grim.offScript': 'Off-script characters',
 	'player.grim.generic': 'Guess a type or alignment',
 	'player.grim.hasNote': 'your note',

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { AGES } from '#lib/core/ages.ts';
 import { deviceAge } from '#lib/features/account/device-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import CaptionsStripTest from './CaptionsStrip.test-support.svelte';
@@ -52,9 +51,9 @@ describe('captions, each person for themselves', () => {
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
 		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
-		// Old enough for a call, as said on this device before. Only told so, never stored: files
-		// running at once share this browser's storage, and CallSetup's starts with no age said.
-		vi.spyOn(deviceAge, 'atLeast').mockImplementation((age) => age <= AGES.call);
+		// Old enough for a call. Never said for real: the browser keeps it for every test file, so
+		// it would answer the question CallSetup's test asks.
+		vi.spyOn(deviceAge, 'atLeast').mockReturnValue(true);
 	});
 
 	it('shows no strip, and tells the room nothing, until this device turns them on', async () => {
