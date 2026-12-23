@@ -23,7 +23,7 @@ export const PROTECTS: readonly Fact[] = [
 	{
 		icon: 'hide',
 		name: 'Secrets stay secret',
-		text: "The server sends each player's phone only what that seat may know. The grimoire reaches a phone only when the Storyteller turns on Grim view."
+		text: "The server sends each player's device only what that seat may know. The grimoire reaches a player's device only when the Storyteller turns on Grim view."
 	},
 	{
 		icon: 'lock',

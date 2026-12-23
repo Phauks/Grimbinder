@@ -31,6 +31,7 @@
 	import CallView from '#lib/features/voice/CallView.svelte';
 	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { callTrouble } from '#lib/features/voice/call-state.ts';
+	import { nightTalkSeen } from '#lib/features/voice/night-talk.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
@@ -326,7 +327,7 @@
 						{:else if view === 'transcript'}
 							<TranscriptView />
 						{:else if view === 'call'}
-							<CallView nominations />
+							<CallView nominations night={nightTalkSeen(gameCall?.call?.view?.communication)} />
 						{:else}
 							<PlayerSheet
 								{view}

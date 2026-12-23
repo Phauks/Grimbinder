@@ -34,10 +34,10 @@ export const showcase = {
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.dayTimer': 'Day timer',
 	'showcase.dayTimerLine':
-		'A timer or stopwatch for the day, with a sun crossing every player’s phone.',
-	'showcase.phoneVotes': 'Nominations and votes from phones',
+		'A timer or stopwatch for the day, with a sun crossing every player’s screen.',
+	'showcase.phoneVotes': 'Nominations and votes from any device',
 	'showcase.phoneVotesLine':
-		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
+		'Players choose someone to nominate them, raise a hand on their own device, and the count goes round the table.',
 	'showcase.votes': 'Votes',
 	'showcase.votesLine': 'Every nomination of the game: who voted, the count and what came of it.',
 	'showcase.bluffs': '{demon_one} bluffs',
@@ -45,15 +45,15 @@ export const showcase = {
 	'showcase.script': 'Script',
 	'showcase.scriptLine': 'Every character on the script, beside the board.',
 	'showcase.players': 'Players',
-	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
+	'showcase.playersLine': 'Every player in one list, with the devices in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
 	'showcase.call': 'Call',
 	'showcase.callLine':
-		'Turns voice, video and chat on for everyone, and sets where faces show on your own screen.',
+		'Turns voice, video and chat on for everyone, says what players may do at night, and sets where faces show on your own screen.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
-		"Players talk apart in an online game's call: tap a seat, then Private talk.",
+		"Players talk apart in an online game's call: choose a seat, then Private talk.",
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call as text, in Voice and video. Each person chooses to read captions, and whether their own voice is captioned.',
@@ -101,7 +101,7 @@ export const showcase = {
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
-		'A secret word game on one phone passed round the table: everyone but the Imposter sees the word.',
+		'A secret word game on one device passed round the table: everyone but the Imposter sees the word.',
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
 		'A secret word game of near words: one player holds a different word, and nobody knows who.',
@@ -110,7 +110,7 @@ export const showcase = {
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
 	'showcase.twoRooms': 'Two Rooms and a Boom',
 	'showcase.twoRoomsLine':
-		'Two rooms, one Bomber, one President: everyone holds their card on their own phone, and leaders trade hostages between rounds.',
+		'Two rooms, one Bomber, one President: everyone holds their card on their own device, and leaders trade hostages between rounds.',
 	'showcase.insider': 'Insider',
 	'showcase.insiderLine':
 		'Twenty questions against the clock, with one player secretly knowing the word all along.',
@@ -134,7 +134,7 @@ export const showcase = {
 		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
 	'showcase.headsUp': 'Heads Up!',
 	'showcase.headsUpLine':
-		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own.',
+		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
 	'showcase.soundsFishy': 'Sounds Fishy',
 	'showcase.soundsFishyLine':
 		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
@@ -147,7 +147,7 @@ export const showcase = {
 		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
 	'showcase.join': 'Join game',
 	'showcase.joinLine':
-		'Players join on their phones with the room code, or find a public game to join.',
+		'Players join on their own devices with the room code, or find a public game to join.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time, see who is going, and let someone else host it.',
