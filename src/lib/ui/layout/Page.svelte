@@ -13,6 +13,8 @@
 		title: string;
 		/** Keeps the title for screen readers only (the blank Home page). */
 		hideTitle?: boolean;
+		/** Drawn in place of the title's words, which it must say as text too (the app's logo). */
+		heading?: Snippet;
 		/** Before the title, in the same heading (the locked draw's script logo). */
 		lead?: Snippet;
 		/**
@@ -71,6 +73,7 @@
 	let {
 		title,
 		hideTitle = false,
+		heading,
 		lead,
 		actions,
 		more,
@@ -111,9 +114,12 @@
 	an optional toolbar, then the content.
 	No Back button: the sidebar navigates. Overlays (dialogs, sheets) go beside it, not inside.
 -->
-{#snippet heading()}
+{#snippet headingRow()}
 	<h1>
-		{#if lead}{@render lead()}{/if}<span class="title-text" {@attach fitWords(title)}>{title}</span>
+		{#if lead}{@render lead()}{/if}{#if heading}{@render heading()}{:else}<span
+				class="title-text"
+				{@attach fitWords(title)}>{title}</span
+			>{/if}
 	</h1>
 {/snippet}
 <main class="page" class:wide class:fill>
@@ -144,7 +150,7 @@
 					)}
 				>
 					{#if showMenu && !hideTitle}<span class="menu-room" aria-hidden="true"></span>{/if}
-					{@render heading()}
+					{@render headingRow()}
 					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
 							{#if actions}{@render actions()}{/if}
 							{#if more?.length}<Menu label={t('common.morePageActions')} items={more} />{/if}
@@ -155,10 +161,10 @@
 					{#if showMenu && !hideTitle}
 						<div class="start">
 							<span class="menu-room" aria-hidden="true"></span>
-							{@render heading()}
+							{@render headingRow()}
 						</div>
 					{:else}
-						{@render heading()}
+						{@render headingRow()}
 					{/if}
 					{#if actions || more?.length}<div class="actions" data-testid="page-actions">
 							{#if actions}{@render actions()}{/if}
@@ -213,6 +219,16 @@
 		flex-direction: column;
 		height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-bottom: var(--space-4);
+	}
+	/* Typing in it, only what is shown above the on-screen keyboard (keyboard-inset.ts), so a
+	   chat's name and last lines stay on the screen, as in a game's pane (PaneScreen). */
+	:global(html[data-keyboard]) .page.fill {
+		position: relative;
+		top: var(--keyboard-top, 0rem);
+		height: calc(
+			var(--screen-height) - var(--app-top) - var(--keyboard-top, 0rem) -
+				max(var(--keyboard-inset, 0rem), env(safe-area-inset-bottom))
+		);
 	}
 	.page.fill > .content {
 		flex: 1;

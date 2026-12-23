@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
 import {
 	changeEmailCode,
+	confirmCode,
 	emailChangedNotice,
 	emailSender,
 	signInEmail,
@@ -13,6 +14,7 @@ const LINK = 'https://example.com/account#sign-in=a%40example.com&token=abc';
 const ALL = [
 	signInEmail('a@example.com', '482913', LINK),
 	changeEmailCode('a@example.com', '730284'),
+	confirmCode('a@example.com', '615027'),
 	emailChangedNotice('a@example.com', 'new@example.com'),
 	unusedAccountEmail('a@example.com')
 ];

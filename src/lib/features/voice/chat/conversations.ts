@@ -8,6 +8,7 @@ import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { STORYTELLER, TOWN, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
+import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 import { watchedTalk } from '../talks/talk-now.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
@@ -226,6 +227,11 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 		});
 	}
 	return list;
+}
+
+/** The face of a chat that is neither one person's nor a place's (ChatFace). */
+export function chatIcon(chat: Pick<Conversation, 'kind'>): IconSlot | undefined {
+	return chat.kind === 'spectators' ? 'watchers' : undefined;
 }
 
 /** Lines from others this device hasn't read, in every chat: the Chat button's count. */
