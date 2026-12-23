@@ -5,6 +5,7 @@
 		DEFAULT_BOARD_LOOKS,
 		LOGO_OPACITY
 	} from '#lib/features/board/board-looks.svelte.ts';
+	import ClockSetting from '#lib/features/nomination-clock/ClockSetting.svelte';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
@@ -47,6 +48,8 @@
 	format={(opacity) => intl.number(opacity, { style: 'percent' })}
 	onChange={(logoOpacity) => boardLooks.update({ logoOpacity })}
 />
+<!-- The clock a nomination's vote shows, for the whole table (Trevor, 2026-12-22). -->
+<ClockSetting />
 <!-- A used ghost vote: grey outline ghost, or struck through in red (Trevor, 2026-10-19). -->
 <SettingToggle
 	label={t('settings.strikeUsedGhostVote')}

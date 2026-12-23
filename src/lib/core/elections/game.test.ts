@@ -11,10 +11,10 @@ import {
 } from './game.ts';
 import { electionRules } from './rules.ts';
 
-// What the rules decide is tested beside the game's file (secret-hitler.tests.json); here is what
+// What the rules decide is tested beside the game's file (crooked-council.tests.json); here is what
 // each seat and the table may see, the deck, and saved games. Rules from
-// https://secrethitler.io/rules (mechanics only, paraphrased in rules.ts).
-const rules = electionRules('secret-hitler')!;
+// Crooked Council.
+const rules = electionRules('crooked-council')!;
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo'];
 
 /** A fixed random so a test reads the same every run. */
@@ -33,7 +33,7 @@ function table(players: number, roles: string[], deck: string[] = []): ElectionG
 		...game,
 		roles,
 		leader: 0,
-		deck: [...deck, ...Array<string>(17).fill('fascist')].slice(0, 17)
+		deck: [...deck, ...Array<string>(17).fill('crooked')].slice(0, 17)
 	};
 }
 
@@ -65,13 +65,13 @@ function legislate(game: ElectionGame, partner: number, card: string): ElectionG
 	return run(passed, [[partner, { kind: 'enact', index: passed.hand.indexOf(card) }]]);
 }
 
-const FIVE = ['liberal', 'liberal', 'liberal', 'fascist', 'hitler'];
+const FIVE = ['settler', 'settler', 'settler', 'outlaw', 'kingpin'];
 
 describe('deal', () => {
-	it('starts with 6 Liberal and 11 Fascist policies', () => {
+	it('starts with 6 fair and 11 crooked laws', () => {
 		const game = startGame(rules, NAMES.slice(0, 5), seeded());
-		expect(game.deck.filter((c) => c === 'liberal')).toHaveLength(6);
-		expect(game.deck.filter((c) => c === 'fascist')).toHaveLength(11);
+		expect(game.deck.filter((c) => c === 'fair')).toHaveLength(6);
+		expect(game.deck.filter((c) => c === 'crooked')).toHaveLength(11);
 	});
 
 	it('refuses tables outside 5 to 10 and blank or repeated names', () => {
@@ -93,20 +93,20 @@ describe('elections', () => {
 });
 
 describe('policies and powers', () => {
-	it('hands the President 3, the Chancellor 2, and nobody else any', () => {
-		const game = elect(table(5, FIVE, ['liberal', 'fascist', 'fascist']), 2);
-		expect(seatView(game, 0).hand).toEqual(['liberal', 'fascist', 'fascist']);
+	it('hands the Mayor 3, the Sheriff 2, and nobody else any', () => {
+		const game = elect(table(5, FIVE, ['fair', 'crooked', 'crooked']), 2);
+		expect(seatView(game, 0).hand).toEqual(['fair', 'crooked', 'crooked']);
 		expect(seatView(game, 2).hand).toEqual([]);
 		const passed = run(game, [[0, { kind: 'discard', index: 1 }]]);
 		expect(seatView(passed, 0).hand).toEqual([]);
-		expect(seatView(passed, 2).hand).toEqual(['liberal', 'fascist']);
+		expect(seatView(passed, 2).hand).toEqual(['fair', 'crooked']);
 		expect(JSON.stringify(tableView(passed))).not.toContain('"hand"');
 	});
 
-	it('reshuffles the discards when fewer than 3 policies are left', () => {
+	it('reshuffles the discards when fewer than 3 laws are left', () => {
 		let game = table(5, FIVE);
-		game = { ...game, deck: game.deck.slice(0, 3), discard: Array<string>(11).fill('liberal') };
-		game = legislate(game, 2, 'fascist');
+		game = { ...game, deck: game.deck.slice(0, 3), discard: Array<string>(11).fill('fair') };
+		game = legislate(game, 2, 'crooked');
 		expect(game.deck.length).toBeGreaterThanOrEqual(3);
 		expect(game.deck.length + game.discard.length).toBe(13);
 	});

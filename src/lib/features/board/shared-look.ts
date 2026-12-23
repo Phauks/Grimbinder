@@ -36,6 +36,8 @@ export interface DrawnLook {
 	image?: string;
 	/** The Storyteller's moving background (M43), which each phone may hold still. */
 	moving?: MovingChoice;
+	/** The room's nomination clock, by its hash (core/sync/room-clock.ts). */
+	clock?: string;
 	vignette?: number;
 	logo?: number;
 }
@@ -60,6 +62,7 @@ export function drawnLook(look: PublicLook | undefined): DrawnLook {
 			: {}),
 		...(background === 'image' && look.image ? { image: look.image } : {}),
 		...(background === 'moving' && look.moving ? { moving: look.moving } : {}),
+		...(look.clock ? { clock: look.clock } : {}),
 		...(look.vignette !== undefined ? { vignette: look.vignette } : {}),
 		...(look.logo !== undefined ? { logo: look.logo } : {})
 	};
