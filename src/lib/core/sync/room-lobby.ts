@@ -9,6 +9,7 @@
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { RoomMember, RoomState } from './room.ts';
 import { numberedNames } from './room-names.ts';
+import { betweenGames } from './room-presence.ts';
 import { completeTransfer } from './room-transfer.ts';
 
 /** Where the people in the room are: at one table with their phones, or each in their own place. */
@@ -77,8 +78,12 @@ function playing(room: RoomState): boolean {
 	return !!room.party?.game || (!!room.gameId && room.ended?.gameId !== room.gameId);
 }
 
-/** The room with its game taken off the table: what belongs to the people in it stays. */
-function cleared(room: RoomState): RoomState {
+/**
+ * The room with its game taken off the table: what belongs to the people in it stays. A phone
+ * not here now keeps the game it was in, so it is not taken for part of the next one (Trevor,
+ * 2026-12-23: a new game had a seat named for someone who wasn't there).
+ */
+function cleared(room: RoomState, present?: ReadonlySet<string>): RoomState {
 	const { schemaVersion, hostKeyHash, lobby, storytellerBuiltAt, newestBuiltAt, inbox } = room;
 	return {
 		...(schemaVersion === undefined ? {} : { schemaVersion }),
@@ -88,9 +93,9 @@ function cleared(room: RoomState): RoomState {
 		...(newestBuiltAt ? { newestBuiltAt } : {}),
 		...(inbox ? { inbox } : {}),
 		...(room.removed ? { removed: room.removed } : {}),
-		members: room.members.map(({ seatId: _seat, game: _game, ...member }) => {
-			void [_seat, _game];
-			return member;
+		members: room.members.map(({ seatId: _seat, ...member }) => {
+			void _seat;
+			return !present || present.has(member.memberId) ? betweenGames(member) : member;
 		})
 	};
 }
@@ -103,14 +108,23 @@ function withLobby(room: RoomState, change: Partial<RoomLobby>): RoomState {
 	return { ...room, lobby };
 }
 
-/** The host's message, as the room applies it; anything out of place changes nothing. */
-export function lobbyHostMessage(room: RoomState, message: LobbyHostMessage): RoomState {
+/**
+ * The host's message, as the room applies it; anything out of place changes nothing. `present`
+ * holds the members whose phone is connected now.
+ */
+export function lobbyHostMessage(
+	room: RoomState,
+	message: LobbyHostMessage,
+	present?: ReadonlySet<string>
+): RoomState {
 	switch (message.type) {
 		case 'lobby': {
 			const place = ROOM_PLACES.find((p) => p === message.place);
 			if (!place) return room;
 			if (playing(room))
-				return message.clear === true ? withLobby(cleared(room), { open: true, place }) : room;
+				return message.clear === true
+					? withLobby(cleared(room, present), { open: true, place })
+					: room;
 			if (room.lobby?.open && room.lobby.place === place) return room;
 			// A party game's lobby with no game yet gives way: its people are here.
 			const { party: _party, ...rest } = room;

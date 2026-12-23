@@ -11,6 +11,7 @@ import { roomHost } from './host.svelte.ts';
  */
 export function callTown(): boolean {
 	if (liveDayTimer.running) liveDayTimer.toggle();
+	liveDayTimer.usedSinceTown = false;
 	const sound = momentSound('townCall');
 	if (sound && soundPacks.trial) soundboard.play(sound, 'townCall', { after: true });
 	return roomHost().callTown(sound);
