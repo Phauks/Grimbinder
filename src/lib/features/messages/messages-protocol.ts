@@ -31,6 +31,8 @@ export const MESSAGE_ACTIONS = [
 	'delete',
 	/** `{ chat, line, emoji, on }` */
 	'react',
+	/** `{ chat, line, on }`: pins a line for everyone in the chat, or unpins it. */
+	'pin',
 	/** `{ chat, at }`: read up to then. Nobody else is told. */
 	'read',
 	/** `{ chat, join }`: whether you join a chat a friend asked you into. */
@@ -74,6 +76,8 @@ export const MAX_CHAT_NAME = 60;
 /** Channels in one group's chat, the first included. */
 export const MAX_CHANNELS = 20;
 export const MAX_CHANNEL_NAME = 40;
+/** Lines pinned at once in one chat, or one channel of a group's. */
+export const MAX_PINS = 50;
 /** Lines sent at a time, the newest first asked for. */
 export const LINES_PER_PAGE = 60;
 /** A message is deleted this long after it was sent; the page and the privacy page say so. */
@@ -163,6 +167,8 @@ export interface OpenedChat {
 	people: ChatPerson[];
 	/** There are earlier lines. */
 	more: boolean;
+	/** Every pinned line of the chat, oldest first; none with an earlier page. */
+	pins: ChatLine[];
 }
 
 export interface SentLine {
@@ -171,7 +177,7 @@ export interface SentLine {
 
 /** What an open app is told as it happens. */
 export type LiveEvent =
-	/** A line that is new, edited or reacted to, as it is now, and who wrote it or reacted. */
+	/** A line that is new, edited, pinned or reacted to, as it is now, and who wrote it or reacted. */
 	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson }
 	| { type: 'deleted'; chat: string; line: string }
 	/** The chats or the people in them changed: ask for the list again. */

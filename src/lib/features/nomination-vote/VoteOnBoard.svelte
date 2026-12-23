@@ -75,7 +75,15 @@
 	);
 	/** No clock hand when everyone is counted at once. */
 	const hand = $derived(
-		vote.counting === 'sequence' ? clockHand({ vote, places, board, size }) : undefined
+		vote.counting === 'sequence' && !clock?.scene
+			? clockHand({ vote, places, board, size })
+			: undefined
+	);
+	/** With a scene, a glow on the seat the count has reached does the clock hand's work. */
+	const reachedAt = $derived(
+		clock?.scene && vote.counting === 'sequence' && vote.counted < vote.order.length
+			? places.get(vote.order[vote.counted - 1])
+			: undefined
 	);
 	const counted = $derived(new Set(vote.order.slice(0, vote.counted)));
 
@@ -124,6 +132,16 @@
 		style:top="{centre.y}%"
 		style:width="{hand.length}px"
 		style:rotate="{hand.angle}deg"
+	></span>
+{/if}
+{#if reachedAt}
+	<span
+		class="reached"
+		data-testid="vote-reached"
+		aria-hidden="true"
+		style:left="{reachedAt.x}%"
+		style:top="{reachedAt.y}%"
+		style:width="{size}px"
 	></span>
 {/if}
 {#each seats as seat, i (seat.seatId)}
@@ -222,6 +240,17 @@
 		block-size: var(--size);
 		translate: -50% -50%;
 		pointer-events: none;
+	}
+	/* Under the seat, so its name and marks stay clear of the glow. */
+	.reached {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		pointer-events: none;
+		box-shadow:
+			0 0 0 calc(0.2 * var(--u)) var(--heading),
+			0 0 calc(1.2 * var(--u)) calc(0.4 * var(--u)) var(--heading);
 	}
 	.slot {
 		display: grid;

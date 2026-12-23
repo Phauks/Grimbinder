@@ -201,6 +201,8 @@
 	}
 	.notes {
 		padding-inline: var(--pane-gutter, 0rem);
+		/* The last row ends clear of a phone's bottom bar (Trevor, 2026-12-23), in every view. */
+		padding-block-end: var(--space-3);
 		flex: 1;
 		min-height: 0;
 		overflow-y: auto;

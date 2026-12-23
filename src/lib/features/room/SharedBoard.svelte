@@ -48,6 +48,8 @@
 		 * by default the screen's.
 		 */
 		boxHeight?: number;
+		/** Clean, as Show the Grimoire shows it to a player: nothing to tap, the bluffs in the bank. */
+		showing?: boolean;
 	}
 
 	let {
@@ -59,7 +61,8 @@
 		history = false,
 		toolbar = true,
 		plain = false,
-		boxHeight
+		boxHeight,
+		showing = false
 	}: Props = $props();
 
 	let board = $state.raw<Grimoire>();
@@ -120,6 +123,7 @@
 			{toolbar}
 			{plain}
 			{boxHeight}
+			{showing}
 		/>
 	</ErrorBoundary>
 {/if}

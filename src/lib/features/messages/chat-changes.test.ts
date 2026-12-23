@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { withoutBlocked } from './blocked.ts';
-import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
+import { chatOf, dropLine, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import type { AccountChat, ChatPerson, OpenedChat } from './messages-protocol.ts';
 
 const person = (id: string): ChatPerson => ({ id, username: id, icon: null });
@@ -16,7 +16,8 @@ const line = (id: number, from = 'ann', extra: Partial<ChatLine> = {}): ChatLine
 const opened = (...ids: number[]): OpenedChat => ({
 	lines: ids.map((id) => line(id)),
 	people: [person('ann')],
-	more: true
+	more: true,
+	pins: []
 });
 const chat = (id: string, extra: Partial<AccountChat> = {}): AccountChat => ({
 	id,
@@ -44,6 +45,29 @@ describe('a line that arrives', () => {
 
 	it('joins earlier lines without repeating any', () => {
 		expect(ids(putEarlier(opened(9, 10), opened(7, 8, 9)))).toEqual(['7', '8', '9', '10']);
+	});
+});
+
+describe('pinned lines', () => {
+	const pinned = (id: number) => line(id, 'ben', { pinned: true });
+	const pins = (page: OpenedChat) => page.pins.map((l) => l.id);
+
+	it('are kept oldest first, one older than what is shown too', () => {
+		const page = [pinned(10), pinned(2)].reduce(
+			(p, l) => putLine(p, l, person('ben')),
+			opened(9, 10)
+		);
+		expect(pins(page)).toEqual(['2', '10']);
+		expect(ids(page)).toEqual(['9', '10']);
+		// Who wrote the old one is known, for the list of pinned messages.
+		expect(page.people.map((p) => p.id)).toContain('ben');
+	});
+
+	it('go when unpinned or deleted, and stay when earlier lines come', () => {
+		const page = putLine(opened(9, 10), pinned(10), person('ben'));
+		expect(pins(putEarlier(page, opened(7, 8)))).toEqual(['10']);
+		expect(pins(putLine(page, line(10, 'ben'), person('ben')))).toEqual([]);
+		expect(dropLine(page, '10')).toMatchObject({ pins: [], lines: [{ id: '9' }] });
 	});
 });
 

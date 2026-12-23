@@ -10,6 +10,7 @@
 	import type { RawEntry } from '#lib/core/item-tests/entry-forms.ts';
 	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import type { ElectionFormId } from '#lib/core/item-tests/election-forms.ts';
+	import type { NightFormId } from '#lib/core/item-tests/night-forms.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -98,10 +99,11 @@
 	}
 
 	/** A form's name; every one of a kit's has its own (`labels.test.ts`). */
-	const formName = (form: string) =>
-		table.election
-			? t(`election-designer.form.${form as ElectionFormId}`)
-			: t(`modes.tests.form.${form as BoardFormId}`);
+	function formName(form: string): string {
+		if (table.election) return t(`election-designer.form.${form as ElectionFormId}`);
+		if (table.night) return t(`night-designer.form.${form as NightFormId}`);
+		return t(`modes.tests.form.${form as BoardFormId}`);
+	}
 
 	const title = $derived(
 		kind === 'step'

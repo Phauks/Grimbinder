@@ -32,10 +32,13 @@ export type EntryFieldKind =
 	| 'team'
 	/** A game the app plays, or the one being written, by id. */
 	| 'game'
-	/** A card of a game of elections, a list of them in order, or how many of each. */
+	/** A card of the game (a policy, a role), a list of them in order, or how many of each. */
 	| 'card'
 	| 'cards'
 	| 'cardCounts'
+	/** What each seat rolled, and the seat each one votes for, both in seat order. */
+	| 'rolls'
+	| 'pointsAt'
 	| 'probe'
 	| 'json';
 
@@ -45,6 +48,8 @@ export interface EntryField {
 	optional?: boolean;
 	/** A choice's options, or the only alignments a `team` may be. */
 	of?: readonly string[];
+	/** The cards in the centre too, for `seats` that name cards (`centre-0`). */
+	centre?: boolean;
 }
 
 export type EntryValues = Record<string, unknown>;
@@ -237,6 +242,8 @@ export interface FormKit {
 	steps: Readonly<Record<string, EntryForm>>;
 	/** `probe` is the last, and writes any check. */
 	checks: Readonly<Record<string, EntryForm>>;
+	/** Steps whose value lists one thing for each seat, with what a new player's is. */
+	perSeat?: Readonly<Record<string, (others: readonly unknown[]) => unknown>>;
 }
 
 export const BOARD_FORMS: FormKit = { kit: BOARD_KIT, steps: STEP_FORMS, checks: CHECK_FORMS };

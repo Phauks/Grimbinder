@@ -23,6 +23,9 @@ import { specPart, type PartValue, partWords } from './part.ts';
  *   Philosopher's good character). Its night step offers the pick: a character in play puts
  *   `token` on its player; any other is held by the player (`Seat.abilities`, via this
  *   character), whose token stays as it is (Trevor, 2026-11-03).
+ * - `known`: its player knows whose ability they have, so information from it may name that
+ *   character on their own device (`sync/info-source.ts`): the Philosopher chose it, the Pixie
+ *   was shown it. Left out, it is never named (the Cannibal).
  */
 export const gainedFrom = partWords(
 	specPart(
@@ -35,7 +38,8 @@ export const gainedFrom = partWords(
 			swapped: opt(T),
 			wakes: opt(T),
 			ifEvil: opt(TOKEN),
-			choose: opt(typesOf(SEATED_TYPES))
+			choose: opt(typesOf(SEATED_TYPES)),
+			known: opt(T)
 		})
 	),
 	{
@@ -58,6 +62,10 @@ export const gainedFrom = partWords(
 		},
 		choose: {
 			label: 'Chooses a character of these types'
+		},
+		known: {
+			label: 'Its player knows which',
+			about: 'Information from it may name that character.'
 		}
 	}
 );

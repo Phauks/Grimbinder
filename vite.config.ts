@@ -201,7 +201,14 @@ export default defineConfig({
 		// source text, only names and positions, which the public repository already shows.
 		sourcemap: 'hidden',
 		rollupOptions: {
-			output: { sourcemapExcludeSources: true },
+			output: {
+				sourcemapExcludeSources: true,
+				// Files name what they share by its own name, not by letters given out in order. With
+				// letters, one new export re-lettered the rest, and every file importing from that one
+				// changed: one merge's update downloaded 171 files, 1.2 MB of Brotli, against 76 and
+				// 0.75 MB with names (2026-12-23). Costs a first visit about 4% more.
+				minifyInternalExports: false
+			},
 			// Core is pure TypeScript: loading one of its files does nothing by itself. Told so, the
 			// bundler gives a screen only the core files it uses, not everything an `index.ts` lists.
 			treeshake: {

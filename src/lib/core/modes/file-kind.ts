@@ -49,13 +49,13 @@ export function gamePartsOf(file: unknown): GamePartKey[] {
 }
 
 /**
- * A game mode's rule parts and rules block as a special rule of its own (same id and name), for
+ * A game mode's rule parts, bluffs and rules block as a special rule of its own (same id and name), for
  * the screens that read a game's rules list (night wakes, nominations, abilities). Undefined
  * when the mode sets none of them.
  */
 export function modeRule(mode: GameMode): SpecialRule | undefined {
 	const setup = Object.fromEntries(
-		RULE_ONLY_SECTIONS.flatMap((part) =>
+		([...RULE_ONLY_SECTIONS, 'bluffs'] as const).flatMap((part) =>
 			mode.setup[part] === undefined ? [] : [[part, mode.setup[part]]]
 		)
 	) as RuleSetup;

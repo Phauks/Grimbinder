@@ -140,6 +140,8 @@ export class AccountChatRoom extends DurableObject {
 				emoji TEXT NOT NULL,
 				PRIMARY KEY (line, emoji, who)
 			);
+			-- The pinned lines. Not who pinned them: nothing shows it.
+			CREATE TABLE IF NOT EXISTS pin (line INTEGER PRIMARY KEY);
 		`);
 	}
 
@@ -313,8 +315,8 @@ export class AccountChatRoom extends DurableObject {
 
 	private withDetails(rows: Row[]): ChatLine[] {
 		if (!rows.length) return [];
-		const ids = rows.map((row) => row.id);
-		const [low, high] = [Math.min(...ids), Math.max(...ids)];
+		// As one JSON value: a statement takes only so many bound values.
+		const ids = JSON.stringify(rows.map((row) => row.id));
 		const lines = new Map(
 			rows.map(({ id, sender, text, at, reply_to: replyTo }): [number, ChatLine] => [
 				id,
@@ -329,17 +331,15 @@ export class AccountChatRoom extends DurableObject {
 			])
 		);
 		for (const { line, text, at } of this.sql.exec<{ line: number; text: string; at: number }>(
-			'SELECT line, text, at FROM version WHERE line BETWEEN ? AND ? ORDER BY rowid',
-			low,
-			high
+			'SELECT line, text, at FROM version WHERE line IN (SELECT value FROM json_each(?)) ORDER BY rowid',
+			ids
 		)) {
 			const of = lines.get(line);
 			if (of) of.history = [...(of.history ?? []), { text, at }];
 		}
 		for (const { line, kind } of this.sql.exec<{ line: number; kind: ChatCard }>(
-			'SELECT line, kind FROM card WHERE line BETWEEN ? AND ?',
-			low,
-			high
+			'SELECT line, kind FROM card WHERE line IN (SELECT value FROM json_each(?))',
+			ids
 		)) {
 			const of = lines.get(line);
 			if (of) of.card = kind;
@@ -349,14 +349,20 @@ export class AccountChatRoom extends DurableObject {
 			who: string;
 			emoji: string;
 		}>(
-			'SELECT line, who, emoji FROM reaction WHERE line BETWEEN ? AND ? ORDER BY rowid',
-			low,
-			high
+			'SELECT line, who, emoji FROM reaction WHERE line IN (SELECT value FROM json_each(?)) ORDER BY rowid',
+			ids
 		)) {
 			const of = lines.get(line);
 			if (!of || !REACTIONS.includes(emoji as Reaction)) continue;
 			const key = emoji as Reaction;
 			of.reactions = { ...of.reactions, [key]: [...(of.reactions?.[key] ?? []), who] };
+		}
+		for (const { line } of this.sql.exec<{ line: number }>(
+			'SELECT line FROM pin WHERE line IN (SELECT value FROM json_each(?))',
+			ids
+		)) {
+			const of = lines.get(line);
+			if (of) of.pinned = true;
 		}
 		return [...lines.values()];
 	}
@@ -395,6 +401,20 @@ export class AccountChatRoom extends DurableObject {
 			.toArray();
 		const more = rows.length > LINES_PER_PAGE;
 		return { lines: this.withDetails(rows.slice(0, LINES_PER_PAGE).reverse()), more };
+	}
+
+	/** A channel's pinned lines sent from `since` on, oldest first. */
+	async pins(channel: number, since: number): Promise<ChatLine[]> {
+		return this.withDetails(
+			this.sql
+				.exec<Row>(
+					`SELECT id, sender, text, at, reply_to FROM line JOIN pin ON pin.line = line.id
+					WHERE channel = ? AND at >= ? ORDER BY id`,
+					channel,
+					since
+				)
+				.toArray()
+		);
 	}
 
 	/**
@@ -617,9 +637,36 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(channel, id);
 	}
 
+	/**
+	 * Pins a line or unpins it; undefined when there is no such line, or it was sent before
+	 * `since`, and `full` when its channel has `most` pinned already.
+	 */
+	async pin(
+		channel: number,
+		id: number,
+		on: boolean,
+		since: number,
+		most: number
+	): Promise<ChatLine | 'full' | undefined> {
+		const line = this.line(channel, id);
+		if (!line || line.at < since) return undefined;
+		if (!!line.pinned === on) return line;
+		if (on) {
+			const { n } = this.sql
+				.exec<{ n: number }>(
+					'SELECT COUNT(*) AS n FROM pin JOIN line ON line.id = pin.line WHERE channel = ?',
+					channel
+				)
+				.one();
+			if (n >= most) return 'full';
+			this.sql.exec('INSERT INTO pin (line) VALUES (?)', id);
+		} else this.sql.exec('DELETE FROM pin WHERE line = ?', id);
+		return this.line(channel, id);
+	}
+
 	/** Deletes the lines `where` holds for, with everything kept about them. */
 	private dropLines(where: string, value: SqlStorageValue): void {
-		for (const table of ['version', 'reaction', 'card']) {
+		for (const table of ['version', 'reaction', 'pin', 'card']) {
 			this.sql.exec(
 				`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`,
 				value

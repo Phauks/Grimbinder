@@ -5,7 +5,8 @@
 	/**
 	 * One row of the game's board on the Game designer, drawn as players see it, each space a
 	 * button that picks it to change (Trevor picked "Edit on the game's own tracks",
-	 * 2026-12-22): a card's track, or the quests. A phone shows three spaces to a line.
+	 * 2026-12-22): a card's track, the quests, or the roles in the order they wake. A phone shows
+	 * three spaces to a line.
 	 */
 	interface Props {
 		title: string;
@@ -19,16 +20,16 @@
 		head?: Snippet;
 		/** What one space shows. */
 		slot: Snippet<[number]>;
-		/** Quests are round. */
-		round?: boolean;
+		/** Quests are round; cards take as many lines as they need. */
+		shape?: 'track' | 'round' | 'cards';
 		testid: string;
 	}
-	let { title, tone, count, picked, onPick, head, slot, round = false, testid }: Props = $props();
+	let { title, tone, count, picked, onPick, head, slot, shape = 'track', testid }: Props = $props();
 </script>
 
 <div
 	class="track"
-	class:round
+	data-shape={shape}
 	data-team={tone}
 	role="group"
 	aria-label={title}
@@ -110,17 +111,24 @@
 	.slot :global(.number) {
 		color: var(--on-surface-muted);
 	}
-	.round .slots {
+	[data-shape='round'] .slots {
 		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
 	}
-	.round .slot {
+	[data-shape='cards'] .slots {
+		grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
+	}
+	[data-shape='cards'] .slot {
+		justify-content: start;
+		padding: 0.4rem 0.3rem;
+	}
+	[data-shape='round'] .slot {
 		aspect-ratio: 1;
 		min-height: 0;
 		border-radius: 50%;
 	}
 	@container (max-width: 34rem) {
 		.slots,
-		.round .slots {
+		.track[data-shape] .slots {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 		.slot {

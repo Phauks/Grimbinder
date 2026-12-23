@@ -124,11 +124,11 @@ describe('random Demon bluffs', () => {
 
 describe('toggleBluff', () => {
 	it('adds a character, takes it out again, and stops at three', () => {
-		expect(toggleBluff([], 'soldier')).toEqual(['soldier']);
-		expect(toggleBluff(['soldier', 'monk'], 'soldier')).toEqual(['monk']);
-		expect(toggleBluff(['soldier', 'monk', 'chef'], 'mayor')).toBeUndefined();
+		expect(toggleBluff([], 'soldier', 3)).toEqual(['soldier']);
+		expect(toggleBluff(['soldier', 'monk'], 'soldier', 3)).toEqual(['monk']);
+		expect(toggleBluff(['soldier', 'monk', 'chef'], 'mayor', 3)).toBeUndefined();
 		// Taking one out of a full set still works.
-		expect(toggleBluff(['soldier', 'monk', 'chef'], 'chef')).toEqual(['soldier', 'monk']);
+		expect(toggleBluff(['soldier', 'monk', 'chef'], 'chef', 3)).toEqual(['soldier', 'monk']);
 	});
 });
 
