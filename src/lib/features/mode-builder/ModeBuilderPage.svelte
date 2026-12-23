@@ -44,10 +44,8 @@
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
-	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
-	import NightFlow from './one-night/NightFlow.svelte';
-	import WordFlow from './word-games/WordFlow.svelte';
+	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -257,21 +255,6 @@
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
-	/** What the flowchart of a game the app runs needs besides the game. */
-	const tableFlow = $derived({
-		chosen: designer.players,
-		onPlayers: showPlayers,
-		current: currentPart,
-		tested: testedParts,
-		failed: failedParts,
-		lines: testsLine && [
-			{
-				id: 'tests',
-				icon: testsLine.failing ? ('warning' as const) : ('check' as const),
-				...testsLine
-			}
-		]
-	});
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -570,27 +553,16 @@
 							{#snippet panel()}{/snippet}
 						</Tabs>
 					</div>
-					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-						<ElectionFlow
-							game={designer.electionParts}
-							{...tableFlow}
-							bind:open={openStep}
+					{#if sideTab === 'plays' && designer.tableKind}
+						<TableFlow
+							{designer}
+							current={currentPart}
 							onPick={go}
 							{places}
-						/>
-					{:else if sideTab === 'plays' && designer.tableKind?.id === 'word'}
-						<WordFlow
-							game={designer.wordParts}
-							{...tableFlow}
-							onPick={(part) => void go(`game.${part}`)}
-						/>
-					{:else if sideTab === 'plays' && designer.tableKind}
-						<NightFlow
-							game={designer.nightParts}
-							{...tableFlow}
 							bind:open={openStep}
-							onPick={go}
-							{places}
+							tested={testedParts}
+							failed={failedParts}
+							{testsLine}
 						/>
 					{:else if sideTab === 'plays'}
 						<GameFlow
