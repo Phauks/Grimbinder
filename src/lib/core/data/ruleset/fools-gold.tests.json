@@ -2,7 +2,7 @@
 	"tests": [
 		{
 			"name": "plays with 4 to 10 players",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: 4 to 10 players.",
+			"source": "Fool's Gold's rules: 4 to 10 players.",
 			"steps": [
 				{
 					"probe": "bluff.starts",
@@ -28,7 +28,7 @@
 		},
 		{
 			"name": "each player guesses twice at 4 or 5 players and once from 6",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: with 4 or 5 players everyone is the Guesser twice, with 6 or more once.",
+			"source": "Fool's Gold's rules: with 4 or 5 players everyone is the Prospector twice, with 6 or more once.",
 			"steps": [
 				{
 					"probe": "bluff.turns",
@@ -53,9 +53,9 @@
 			]
 		},
 		{
-			"name": "everyone but the Guesser sees the true answer, and one of them gives it",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: everyone but the Guesser reads the answer, and the True Blue Kipper gives it.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"name": "everyone but the Prospector sees the true answer, and one of them gives it",
+			"source": "Fool's Gold's rules: everyone but the Prospector reads the answer, and the Real Gold gives it.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"probe": "bluff.seat",
@@ -66,9 +66,9 @@
 				},
 				{
 					"probe": "bluff.seat",
-					"seat": "kipper",
+					"seat": "real-gold",
 					"is": {
-						"seat": "@kipper",
+						"seat": "@real-gold",
 						"real": "The truth",
 						"honest": true
 					}
@@ -88,13 +88,13 @@
 				},
 				{
 					"answers": {
-						"seat": "kipper",
+						"seat": "real-gold",
 						"text": "Something else"
 					}
 				},
 				{
 					"probe": "bluff.seat",
-					"seat": "kipper",
+					"seat": "real-gold",
 					"at": "answer",
 					"is": "The truth"
 				}
@@ -102,8 +102,8 @@
 		},
 		{
 			"name": "a made-up answer is not the true one, nor nothing",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: each Red Herring makes up an answer of their own.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"source": "Fool's Gold's rules: each Fool's Gold makes up an answer of their own.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"probe": "bluff.refused",
@@ -150,7 +150,7 @@
 		{
 			"name": "no answer is seen until all are in",
 			"source": "Our own: answers are typed, so they show together.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"answers": {
@@ -184,9 +184,9 @@
 			]
 		},
 		{
-			"name": "the Guesser scores for each Red Herring picked out, and once more for all of them",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: a point for each Red Herring found, and a bonus point for finding every one.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"name": "the Prospector scores for each Fool's Gold picked out, and once more for all of them",
+			"source": "Fool's Gold's rules: a point for each Fool's Gold found, and a bonus point for finding every one.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"allAnswer": true
@@ -213,9 +213,9 @@
 			]
 		},
 		{
-			"name": "picking the True Blue Kipper ends the turn, and the Guesser scores nothing",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: the Guesser loses the turn's points on the True Blue Kipper, who scores for each Red Herring not found; those score for each player found.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"name": "picking the Real Gold ends the turn, and the Prospector scores nothing",
+			"source": "Fool's Gold's rules: the Prospector loses the turn's points on the Real Gold, who scores for each Fool's Gold not found; those score for each player found.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"allAnswer": true
@@ -224,7 +224,7 @@
 					"picks": 2
 				},
 				{
-					"picks": "kipper"
+					"picks": "real-gold"
 				},
 				{
 					"probe": "bluff.table",
@@ -248,9 +248,9 @@
 			]
 		},
 		{
-			"name": "the Guesser may stop and keep their points",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: the Guesser may stop at any time and keep the points so far.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"name": "the Prospector may stop and keep their points",
+			"source": "Fool's Gold's rules: the Prospector may stop at any time and keep the points so far.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"allAnswer": true
@@ -280,8 +280,8 @@
 		},
 		{
 			"name": "the next player guesses, and the most points win once all have had their turns",
-			"source": "https://rulespal.com/sounds-fishy/rulebook: the Guesser passes round the table, and the most points win.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring", "red-herring"],
+			"source": "Fool's Gold's rules: the Prospector passes round the table, and the most points win.",
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"allAnswer": true
@@ -361,7 +361,7 @@
 		{
 			"name": "the host goes on without whoever left",
 			"source": "Our own: a player who leaves would leave the table stuck.",
-			"cast": ["guesser", "kipper", "red-herring", "red-herring", "red-herring"],
+			"cast": ["guesser", "real-gold", "fools-gold", "fools-gold", "fools-gold"],
 			"steps": [
 				{
 					"answers": {

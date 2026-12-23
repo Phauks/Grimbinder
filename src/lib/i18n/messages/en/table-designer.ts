@@ -14,7 +14,7 @@ export const tableDesigner = {
 		'The app runs it: one night, then one vote, as One Night and Cheese Thief play',
 	'table-designer.played.word': 'Secret word',
 	'table-designer.played.wordAbout':
-		'The app runs it: someone doesn’t know the word, as Imposter and Undercover play',
+		'The app runs it: someone doesn’t know the word, as Imposter and Crossed Wires play',
 	'table-designer.played.ask': 'Questions',
 	'table-designer.played.askAbout':
 		'The app runs it: ask about a word, then find who knew it, as Insider and Werewords play',
@@ -26,7 +26,7 @@ export const tableDesigner = {
 		'The app runs it: guess words against the clock, as Heads Up! plays',
 	'table-designer.played.bluff': 'Made-up answers',
 	'table-designer.played.bluffAbout':
-		'The app runs it: pick out the fake answers, as Sounds Fishy plays',
+		'The app runs it: pick out the fake answers, as Fool’s Gold plays',
 	'table-designer.played.rooms': 'Two rooms',
 	'table-designer.played.roomsAbout':
 		'The app runs it: two rooms trade players each round, as Two Rooms and a Boom plays',

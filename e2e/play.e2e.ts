@@ -250,7 +250,10 @@ test('Notes show beside the chosen tab where there is room, and as a tab on a ph
 	// Under the Script tab on an upright tablet, which stays chosen.
 	await toggle.tap();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+	await expect(page.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(page.getByRole('button', { name: 'Townsfolk', exact: true })).toBeVisible();
 	await addNote(page, notes, { title: 'Day 1', text: 'Seat 3 claims Chef' });
 	const panel = page.getByRole('tabpanel', { name: 'Script' });

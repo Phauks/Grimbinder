@@ -87,17 +87,17 @@ describe('quick guessing', () => {
 });
 
 describe('made-up answers', () => {
-	const fishy = bluffDraft(bluffRules('sounds-fishy'));
+	const gold = bluffDraft(bluffRules('fools-gold'));
 	const reads = (game: BluffParts) => problems(readBluffParts, game);
 
 	it('start with no more turns than the most', () => {
-		const game = withTurns(withTurns(fishy, { first: 3 }), { most: 1 });
+		const game = withTurns(withTurns(gold, { first: 3 }), { most: 1 });
 		expect(game.turns).toMatchObject({ most: 1, first: 1, small: { first: 1 } });
 		expect(reads(game)).toEqual([]);
 	});
 
 	it('start with a number of their own at a small table, or don’t', () => {
-		const none = withSmall(fishy, { upTo: 0 });
+		const none = withSmall(gold, { upTo: 0 });
 		expect(none.turns).not.toHaveProperty('small');
 		expect(withTurns(none, { most: 2 }).turns).not.toHaveProperty('small');
 		const small = withSmall(none, { upTo: 6 });
@@ -106,7 +106,7 @@ describe('made-up answers', () => {
 	});
 
 	it('ask one kind of question, or every kind', () => {
-		expect(withKind(fishy, 'music').answers.kind).toBe('music');
-		expect(withKind(fishy, undefined)).toEqual(fishy);
+		expect(withKind(gold, 'music').answers.kind).toBe('music');
+		expect(withKind(gold, undefined)).toEqual(gold);
 	});
 });

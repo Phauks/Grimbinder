@@ -23,7 +23,7 @@ export const BLUFF_PARTS = {
 					many,
 					called: opt(
 						about(
-							'It in a sentence, after “You are” (“a Red Herring”); its name when left out.',
+							'It in a sentence, after “You are” (“the Real Gold”); its name when left out.',
 							STR
 						)
 					),

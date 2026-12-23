@@ -154,7 +154,7 @@
 					</section>
 				{/each}
 				<FileView
-					title={t(table.exampleTitle)}
+					title={t('modes.guide.wholeExample')}
 					text={JSON.stringify(table.example, null, 2)}
 					fileName="{table.example.id}.json"
 					copyLabel={t('modes.copyFile')}

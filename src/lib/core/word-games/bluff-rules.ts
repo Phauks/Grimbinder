@@ -6,21 +6,20 @@
  * another file.
  *
  * Mechanics only come from each game's published rules (`source`); its text and art are not
- * copied. Names are the game's own (Trevor, 2026-12-17: "there is no need to rename or make fake
- * names").
+ * copied. Names are our own (Trevor, 2026-12-23).
  */
 import {
 	bundledBluff,
 	type BluffParts,
 	type BluffRules
 } from '#lib/core/data/ruleset/read-bluff.ts';
-import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
+import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 
 export type { BluffRules };
 
 export type BluffRole = BluffParts['types'][number];
 
-export const BLUFF_GAMES: readonly BluffRules[] = [soundsFishy].map(bundledBluff);
+export const BLUFF_GAMES: readonly BluffRules[] = [foolsGold].map(bundledBluff);
 
 /** A bundled game's rules; an id the app doesn't bring is a bug in the caller. */
 export function bluffRules(id: string): BluffRules {
