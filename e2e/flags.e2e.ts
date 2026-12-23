@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { befriend, sayAdult, signedIn } from './friends.ts';
 import { openProfile } from './player-name.ts';
+import { paneButton } from './players.ts';
 import { openTab } from './tabs.ts';
 
 // Trevor, 2026-12-23: "enable flag usage, next to name or with images"; "Each person picks A or
@@ -95,6 +97,83 @@ test('a player picks flags for their name or picture, and only the people playin
 	await dialog.getByRole('button', { name: 'Show no flags' }).tap();
 	await expect(about.locator('[data-flag]')).toHaveCount(0);
 	await expect(seat.locator('[data-flag]')).toHaveCount(0);
+});
+
+/** How many pixels of a PNG are the Transgender flag's blue, which nothing else on a board is. */
+function flagBlue(page: Page, png: Buffer): Promise<number> {
+	return page.evaluate(async (b64) => {
+		const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+		const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+		const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+		ctx.drawImage(bitmap, 0, 0);
+		const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+		const near = (at: number, want: number) => Math.abs(data[at] - want) <= 3;
+		let found = 0;
+		for (let i = 0; i < data.length; i += 4)
+			if (near(i, 0x5b) && near(i + 1, 0xce) && near(i + 2, 0xfa)) found++;
+		return found;
+	}, png.toString('base64'));
+}
+
+/** Everything the app keeps on this device: its local storage and every record it saved. */
+function kept(page: Page): Promise<string> {
+	return page.evaluate(async () => {
+		const done = <T>(request: IDBRequest<T>) =>
+			new Promise<T>((resolve, reject) => {
+				request.onsuccess = () => resolve(request.result);
+				request.onerror = () => reject(request.error);
+			});
+		const all: unknown[] = [{ ...localStorage }];
+		for (const { name } of await indexedDB.databases()) {
+			const db = await done(indexedDB.open(name!));
+			for (const store of db.objectStoreNames)
+				all.push(name, await done(db.transaction(store).objectStore(store).getAll()));
+			db.close();
+		}
+		return JSON.stringify(all);
+	});
+}
+
+test("a player's flags are in no picture of the board and in no saved game @data-check", async ({
+	page,
+	browser
+}, { project }) => {
+	test.slow();
+	const code = await demoRoom(page);
+	const ana = await join(browser, project.use, code, 'Ana');
+	const ben = await join(browser, project.use, code, 'Ben');
+	await openProfile(ana);
+	const dialog = await editFlags(ana);
+	await dialog.getByRole('button', { name: 'Transgender', exact: true }).tap();
+	await dialog.getByRole('button', { name: 'Show this flag' }).tap();
+	await openTab(ben, 'Grim');
+	for (const board of [page, ben]) await expect(board.locator('[data-flag]')).toHaveCount(1);
+	expect(await flagBlue(page, await page.screenshot())).toBeGreaterThan(10);
+
+	// The picture of the finished board, which goes to anyone it is sent to.
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: 'Evil', exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+	await expect(page.locator('[data-flag]')).toHaveCount(1);
+	await page.getByTestId('game-over').tap();
+	await page.getByRole('menuitem', { name: 'Export game', exact: true }).tap();
+	const download = page.waitForEvent('download');
+	const exporting = page.getByRole('dialog', { name: 'Export game' });
+	await exporting.getByRole('button', { name: 'Image', exact: true }).tap();
+	const picture = readFileSync(await (await download).path());
+	expect(await flagBlue(page, picture)).toBe(0);
+	// The board has them again.
+	await expect(page.locator('[data-flag]')).toHaveCount(1);
+
+	// Neither the Storyteller's saved game nor what another player's phone keeps has them.
+	for (const device of [page, ben]) {
+		const saved = await kept(device);
+		expect(saved).toContain(device === page ? 'Ana' : code);
+		expect(saved).not.toMatch(/"trans\\*"/);
+	}
+	expect(await kept(ana)).toMatch(/"trans\\*"/);
 });
 
 test('flags show to friends, and to everyone at 18 or over, only once each is turned on', async ({

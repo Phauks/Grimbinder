@@ -89,7 +89,7 @@ export const account = {
 	'account.adult.profileLinks':
 		'Showing your links to everyone is for adults, because they lead people you don’t know to your other accounts. Your friends see them either way.',
 	'account.adult.profileFlags':
-		'Showing your flags to everyone is for adults, because a flag can tell people you don’t know something personal about you. Your friends see them either way if you turn that on.',
+		'Showing your flags to everyone is for adults, because a flag can tell people you don’t know something personal about you. Friends can see them at any age, if you turn that on.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
