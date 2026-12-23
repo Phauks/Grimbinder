@@ -1,162 +1,69 @@
 <script lang="ts">
-	import { adminWatches } from '#lib/features/room/admin-watching.svelte.ts';
 	import {
 		cornerHeights,
 		fitCornerLines,
 		type CornerHeights,
 		type OptionalLine
 	} from '#lib/features/board/corner-room.ts';
-	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import type { ScriptMeta } from '#lib/core/data/index.ts';
-	import type { Game } from '#lib/core/model/index.ts';
-	import * as gameClock from '#lib/core/rules/game-clock.ts';
 	import type { PublicCorner, PublicStoryteller } from '#lib/core/sync/public-projection.ts';
-	import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
-	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
 	import TownGameInfo from '#lib/features/modes/TownGameInfo.svelte';
-	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ScriptLogo from '#lib/features/scripts/ScriptLogo.svelte';
-	import Icon from '#lib/ui/icons/Icon.svelte';
-	import { phaseText } from '#lib/features/reference/phase-text.ts';
+	import AdminWatching from './AdminWatching.svelte';
+	import BoardWatchers from './BoardWatchers.svelte';
+	import { CornerText } from './corner-text.svelte.ts';
 
 	/**
-	 * The board's lower left corner (Trevor, 2026-10-17): the script's name, small and clear of
-	 * the seats, the game being played (Trevor, 2026-12-17), with the game's mode and rules, the author, the Storyteller, the join code and
-	 * Game time under it, and who watches above it. A player's grim shows the same corner
-	 * (plan J13), from its script and the lines the Storyteller's board sends (corner-lines.ts);
-	 * its name opens a read-only Game info (TownGameInfo) and nothing is shared.
+	 * The lower left corner of a player's grim and the Public Town (Trevor, 2026-10-17): the
+	 * script's name, small and clear of the seats, the game being played (Trevor, 2026-12-17),
+	 * with the game's mode and rules, the author, the Storyteller, the join code and Game time
+	 * under it, and who watches above it. Its lines are the ones the Storyteller's board sends
+	 * (plan J13, corner-lines.ts); its name opens a read-only Game info (TownGameInfo). The
+	 * Storyteller's own board has the same words on a line under the bank (BoardInfoLine).
 	 */
 	interface Props {
-		/** The Storyteller's game; a player's grim gives `meta` and `storytellerName` instead. */
-		game?: Game;
 		meta?: ScriptMeta;
 		storytellerName?: string;
-		/** A spectator's board: nothing to share or edit. */
-		watching?: boolean;
-		/** A player's grim: its name opens Game info, read only, for this room (TownGameInfo). */
+		/** The name opens Game info, read only, for this room (TownGameInfo). */
 		townInfo?: { roomCode?: string; storyteller?: PublicStoryteller };
 		/** The lines under the name, as the Storyteller's board shows them (corner-lines.ts). */
 		corner?: PublicCorner;
-		/** The join code to show; the room this device runs, if not given. */
+		/** The join code to show. */
 		roomCode?: string;
-		/** The script's logo before its name, on a player's grim (Trevor, 2026-10-24). */
+		/** The script's logo before its name (Trevor, 2026-10-24). */
 		logo?: string;
 		/** How wide the corner may be for a given height, in px (corner-room.ts). */
 		fitRoom: (height: number) => number;
 		/** The board's width and the root font size, in px. */
 		width: number;
 		rootFont: number;
-		/** When the game started and ended, for the Game info sheet. */
-		startedAt?: number;
-		endedAt?: number;
-		/** The night or day in play, for the Game info sheet (ModeMenu). */
-		gamePhase?: string;
-		/** The Storyteller's own board: Game info has an eye per corner line (ModeMenu). */
-		editable?: boolean;
-		/** Game info's join code opens Share (ModeMenu). */
-		onShare?: () => void;
 		/** The corner's size, kept clear of reminders. */
 		titleW?: number;
 		titleH?: number;
-		/** How wide the corner may be now; under two rem it is hidden. */
-		room?: number;
 	}
 
 	let {
-		game,
-		meta: givenMeta,
+		meta,
 		storytellerName,
-		watching = false,
 		townInfo,
 		corner,
-		roomCode: givenCode,
+		roomCode,
 		logo,
 		fitRoom,
 		width,
 		rootFont,
-		startedAt,
-		endedAt,
-		gamePhase,
-		editable = false,
-		onShare,
 		titleW = $bindable(0),
-		titleH = $bindable(0),
-		// eslint-disable-next-line no-useless-assignment -- bindable: the board reads it
-		room = $bindable(0)
+		titleH = $bindable(0)
 	}: Props = $props();
 
-	/**
-	 * A game played in an alternative mode says so where the script's name is (Trevor,
-	 * 2026-10-18), in its own colour; the mode is the game modes thread's (game-mode-store).
-	 */
-	const modeNames = $derived(corner?.modes ?? []);
-	const watcherCount = $derived(corner?.watchers ?? 0);
-	const meta = $derived(game ? game.script.meta : givenMeta);
-	// Each line has an eye in Game info and Theme > Board (corner-lines.ts); the name always shows.
-	const author = $derived(corner?.author === false ? undefined : meta?.author);
-	const version = $derived(corner?.version);
-	const players = $derived(corner?.players);
-	const storyteller = $derived((game ? game.storytellerName : storytellerName)?.trim());
-	/**
-	 * A town's script is named after its mode ("Two Towns and a Boomdandy 1"): the name then
-	 * says it once, in the mode's colour, rather than twice (Trevor, 2026-10-18).
-	 */
-	const modeInName = $derived(
-		modeNames.length > 0 && (meta?.name ?? '').toLowerCase().startsWith(modeNames[0].toLowerCase())
-	);
-	/** The mode, then each special rule, a line each under the name (Trevor, 2026-10-19). */
-	const modeLines = $derived(modeInName ? modeNames.slice(1) : modeNames);
-	/**
-	 * The game being played, under the script's name (Trevor, 2026-12-17: "we need to include
-	 * the game name, Werewolf, Mafia"); where the corner has no room for its line, it starts the
-	 * line under it, the mode's or the author's.
-	 */
-	const gameName = $derived(corner?.game);
-	const gameCanShare = $derived(modeLines.length > 0 || !!author);
-	/** The join code under the script's name (a Board setting, on by default). */
-	const showRoomCode = $derived(!!corner?.joinCode);
-	const roomCode = $derived(givenCode ?? roomHost().code);
-	const adminWatching = $derived(adminWatches(roomCode));
-	/**
-	 * How long the game has run, from Start game to End game (Trevor, 2026-10-23), under the
-	 * join code; "Game time: Setup" until the first night begins (Trevor, 2026-10-24).
-	 */
-	const showGameClock = $derived(!!corner?.gameTime);
-	const clockStart = $derived(corner?.gameTime?.startedAt);
-	const clockEnd = $derived(corner?.gameTime?.endedAt);
-	/**
-	 * The night or day in play (Trevor, 2026-10-23): a line of its own with its own eye, above
-	 * Game time (Trevor, 2026-10-26). Setup before the first night, so nothing moves then.
-	 */
-	const begun = $derived(!!corner?.gameTime?.begun);
-	const showPhase = $derived(!!corner?.phase);
-	const phase = $derived(corner?.phase ? phaseText(corner.phase) : undefined);
+	const text = new CornerText(() => ({ meta, storytellerName, corner, roomCode }));
+	/** Where the corner has no room for the game's name, it starts the line under it. */
+	const gameCanShare = $derived(text.modes.length > 0 || !!text.author);
 	/** The day or night and Game time, kept together where the corner has room for them. */
-	const showClockLine = $derived(showGameClock || showPhase);
+	const showClockLine = $derived(!!text.phase || !!text.gameTime);
 	/** Between lines that share one: Svelte trims plain spaces at a block's edges. */
 	const SEPARATOR = ' · ';
-	let clockNow = $state(Date.now());
-	$effect(() => {
-		if (!showGameClock || clockStart === undefined || clockEnd !== undefined) return;
-		clockNow = Date.now();
-		const tick = setInterval(() => (clockNow = Date.now()), 1000);
-		return () => clearInterval(tick);
-	});
-	const gameLengthText = $derived(
-		// 0:00 before the first night, in place so nothing moves when it starts: Game phase
-		// says Setup (Trevor, 2026-10-26: "game time should no longer say setup").
-		!begun
-			? gameClock.formatGameLength(0)
-			: clockStart === undefined
-				? t('common.none')
-				: gameClock.formatGameLength(
-						gameClock.gameLength(clockStart, Math.max(clockNow, clockStart), clockEnd)
-					)
-	);
-	// Always shown, unless the script itself asks not to (Trevor, 2026-10-23: "always show
-	// script name and author on board, remove as an option").
-	const showTitle = $derived(!meta?.hideTitle);
 
 	/**
 	 * The script's name in the corner keeps clear of every seat and name (Trevor, 2026-10-18),
@@ -169,11 +76,11 @@
 		fitCornerLines(
 			heights,
 			{
-				rules: modeLines.length,
-				game: !!gameName,
+				rules: text.modes.length,
+				game: !!text.game,
 				gameCanShare,
 				clock: showClockLine,
-				clockCanShare: showRoomCode
+				clockCanShare: !!text.joinCode
 			},
 			fitRoom,
 			2 * rootFont
@@ -182,7 +89,9 @@
 	/** Whether the game's name and Game time have lines of their own, and the rules one each. */
 	const gameFits = $derived(cornerFit.game);
 	const clockFits = $derived(cornerFit.clock);
-	const stackRules = $derived(cornerFit.stack);
+	const modeLines = $derived(
+		cornerFit.stack ? text.modes : text.modes.length ? [text.modes.join(' + ')] : []
+	);
 	/** The corner's lines as drawn now: the optional ones carry `data-line`. */
 	function measureLines() {
 		if (!titleEl) return;
@@ -196,61 +105,49 @@
 			heights
 		);
 	}
-	$effect.pre(() => {
-		room = cornerFit.room;
-	});
 </script>
 
 <!-- The day or night, then Game time: a line each, or after the join code where the corner has
      no lines to spare (shared), where Game time's label is for screen readers only. -->
 {#snippet clockLine(shared: boolean)}
-	{#if showPhase}<span data-testid="board-phase" class:line={!shared}>{phase}</span
-		>{/if}{#if shared && showPhase && showGameClock}{SEPARATOR}{/if}{#if showGameClock}<span
+	{#if text.phase}<span data-testid="board-phase" class:line={!shared}>{text.phase}</span
+		>{/if}{#if shared && text.phase && text.gameTime}{SEPARATOR}{/if}{#if text.gameTime}<span
 			data-testid="board-game-clock"
 			class:line={!shared}
 			>{#if shared}<span class="visually-hidden">{t('history.gameLength')}</span>{:else}{t(
 					'history.gameLength'
 				)}:{/if}
-			<span class="code" role="timer">{gameLengthText}</span></span
+			<span class="code" role="timer">{text.gameTime}</span></span
 		>{/if}
 {/snippet}
 
 {#snippet nameLine()}<span class="name-line"
 		>{#if logo}<ScriptLogo src={logo} class="corner-logo" />{/if}<span
 			class="script-name"
-			class:mode={modeInName}
-			data-testid={modeInName ? 'game-mode' : undefined}>{meta?.name}</span
+			class:mode={text.modeInName}
+			data-testid={text.modeInName ? 'game-mode' : undefined}>{text.name}</span
 		></span
 	>{/snippet}
 
 <!-- The game's name at the start of the line under the script's name, where it has no line of
      its own. -->
 {#snippet sharedGame()}
-	{#if gameName && !gameFits}<span class="shared-game"
-			><span data-testid="board-game">{gameName}</span>{SEPARATOR}</span
+	{#if text.game && !gameFits}<span class="shared-game"
+			><span data-testid="board-game">{text.game}</span>{SEPARATOR}</span
 		>{/if}
 {/snippet}
 
 {#snippet codeLine()}
 	<span class="room-code-line"
 		>{t('room.joinCode')}
-		<span class="code">{roomCode ? shownRoomCode(roomCode) : t('common.none')}</span
+		<span class="code">{text.joinCode}</span
 		>{#if showClockLine && !clockFits}{SEPARATOR}{@render clockLine(true)}{/if}</span
 	>
 {/snippet}
 
-<!-- An admin watching from Live games (Trevor, 2026-12-22), in the lower right corner, which is
-     clear of the seats, the script's name, the rule tokens and the timer. -->
-{#if adminWatching}<p
-		class="admin"
-		class:raised={!!game && watching}
-		role="status"
-		data-testid="board-admin-watching"
-	>
-		<Icon name="watchers" />{t('room.adminWatching')}
-	</p>{/if}
+<AdminWatching {roomCode} />
 
-{#if showTitle && meta?.name}
+{#if text.name}
 	<!-- Small in the lower left corner, clear of the seats (Trevor, 2026-10-17). -->
 	<p
 		class="corner-title"
@@ -266,66 +163,42 @@
 		<!-- Who watches the view-only grimoire, above the name (Trevor,
 		     2026-10-22); held off the title's own height so the corner's measurements stay as
 		     they are. -->
-		{#if watcherCount > 0}<span class="above"
-				><span
-					class="watchers"
-					role="status"
-					aria-label={t('room.watching', { count: watcherCount })}
-					data-testid="board-watchers"
-					><Icon name="watchers" /><span aria-hidden="true"
-						><CountBadge count={watcherCount} /></span
-					></span
-				></span
-			>{/if}
-		<!-- A mode's name opens its actions (Alternative game modes, Trevor 2026-10-18). -->
-		{#if game}<ModeMenu
-				{game}
-				editable={editable && !watching}
-				{startedAt}
-				{endedAt}
-				phase={gamePhase}
-				{watcherCount}
-				onShare={watching ? undefined : onShare}
-				><span
-					class="script-name"
-					class:mode={modeInName}
-					data-testid={modeInName ? 'game-mode' : undefined}>{meta.name}</span
-				></ModeMenu
-			>{:else if townInfo}<!-- A player's grim opens Game info from the name too (Trevor,
-			     2026-10-30), with the Storyteller's profile in it. --><TownGameInfo
+		{#if text.watchers > 0}<span class="above"><BoardWatchers count={text.watchers} /></span>{/if}
+		<!-- Game info from the name, with the Storyteller's profile in it (Trevor, 2026-10-30). -->
+		{#if townInfo && meta}<TownGameInfo
 				{meta}
-				storytellerName={storyteller}
+				storytellerName={storytellerName?.trim()}
 				{corner}
 				roomCode={townInfo.roomCode}
 				storyteller={townInfo.storyteller}>{@render nameLine()}</TownGameInfo
 			>{:else}{@render nameLine()}{/if}
 		<!-- The game being played, a line of its own where the corner has room for it. -->
-		{#if gameName && gameFits}<span class="author" data-line="game" data-testid="board-game"
-				>{gameName}</span
+		{#if text.game && gameFits}<span class="author" data-line="game" data-testid="board-game"
+				>{text.game}</span
 			>{/if}
 		<!-- The mode and rules take the author's line: a line each where the corner has room
 		     for them all (corner-room.ts), else one line joined with " + ". -->
-		{#each stackRules ? modeLines : modeLines.length ? [modeLines.join(' + ')] : [] as line, i (i)}{#if i === 0 && gameName && !gameFits}<span
-					class="mode">{@render sharedGame()}<span data-testid="game-mode">{line}</span></span
+		{#each modeLines as line, i (i)}{#if i === 0 && text.game && !gameFits}<span class="mode"
+					>{@render sharedGame()}<span data-testid="game-mode">{line}</span></span
 				>{:else}<span class="mode" data-testid="game-mode" data-line={i > 0 ? 'rule' : undefined}
 					>{line}</span
-				>{/if}{:else}{#if author}<span class="author">{@render sharedGame()}by {author}</span
+				>{/if}{:else}{#if text.author}<span class="author"
+					>{@render sharedGame()}by {text.author}</span
 				>{/if}{/each}
-		{#if version}<span class="author" data-testid="board-version"
-				>{t('modes.info.version')}: {version}</span
+		{#if text.version}<span class="author" data-testid="board-version"
+				>{t('modes.info.version')}: {text.version}</span
 			>{/if}
-		{#if players}<span class="author" data-testid="board-players"
-				>{t('modes.info.players')}: {players}</span
+		{#if text.players}<span class="author" data-testid="board-players"
+				>{t('modes.info.players')}: {text.players}</span
 			>{/if}
 		<!-- Who runs the game, under the author (Trevor, 2026-10-23); no line when unnamed. -->
-		{#if storyteller && corner?.storyteller !== false}<span
-				class="author"
-				data-testid="board-storyteller">{t('settings.storytellerLine', { name: storyteller })}</span
+		{#if text.storyteller}<span class="author" data-testid="board-storyteller"
+				>{t('settings.storytellerLine', { name: text.storyteller })}</span
 			>{/if}
 		<!-- The room's join code, to read without opening Share (Trevor, 2026-10-22). Kept in
 		     place before a room opens, so nothing moves when its code arrives. Read only: Share
 		     is the toolbar's Share button (Trevor, 2026-10-24). -->
-		{#if showRoomCode}<span class="room-code" data-testid="board-room-code"
+		{#if text.joinCode}<span class="room-code" data-testid="board-room-code"
 				>{@render codeLine()}</span
 			>{/if}
 		<!-- The game's length (Trevor, 2026-10-23), kept in place before the first night so
@@ -380,34 +253,6 @@
 		overflow: visible;
 		visibility: visible;
 		pointer-events: auto;
-	}
-	.watchers {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		font-family: var(--font-control);
-		font-size: 0.9rem;
-		color: var(--on-surface-muted);
-	}
-	.admin {
-		position: absolute;
-		right: var(--edge-right, var(--space-1));
-		bottom: calc(var(--edge-bottom, var(--space-1)) + var(--foot-room, 0rem));
-		z-index: var(--z-above);
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-		margin: 0;
-		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-md);
-		background: var(--surface);
-		font-size: 0.75rem;
-		white-space: nowrap;
-		pointer-events: none;
-	}
-	/* Above the spectators' reminder, which has the corner. */
-	.admin.raised {
-		bottom: calc(var(--edge-bottom, var(--space-1)) + 2.5rem);
 	}
 	.corner-title.no-room {
 		visibility: hidden;

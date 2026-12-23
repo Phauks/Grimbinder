@@ -104,25 +104,25 @@ test.describe('notifications', () => {
 		test.slow();
 		await page.goto('/');
 		await page.evaluate(async () => void (await navigator.serviceWorker.ready));
-		const cdp = await context.newCDPSession(page);
-		const registration = new Promise<string>((resolve) =>
-			cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
-				if (registrations[0]) resolve(registrations[0].registrationId);
-			})
-		);
-		await cdp.send('ServiceWorker.enable');
-		const registrationId = await registration;
+		const worker = context.serviceWorkers()[0];
+		// A browser in a test draws no notifications, so the worker keeps what it would show.
+		await worker.evaluate(() => {
+			const shown: string[] = [];
+			Object.assign(self, { shown });
+			const { registration } = self as unknown as { registration: ServiceWorkerRegistration };
+			registration.showNotification = async (title, options) =>
+				void shown.push(`${title}: ${options?.body}`);
+		});
 		const push = (chat: string) =>
-			cdp.send('ServiceWorker.deliverPushMessage', {
-				origin: new URL(page.url()).origin,
-				registrationId,
-				data: JSON.stringify({ type: 'account-message', from: 'Bob', name: 'Friday game', chat })
-			});
-		const notes = () =>
-			page.evaluate(async () => {
-				const registration = await navigator.serviceWorker.ready;
-				return (await registration.getNotifications()).map((n) => `${n.title}: ${n.body}`);
-			});
+			worker.evaluate(
+				(data) => {
+					const Push = (self as unknown as { PushEvent: new (type: string, init: object) => Event })
+						.PushEvent;
+					self.dispatchEvent(new Push('push', { data }));
+				},
+				JSON.stringify({ type: 'account-message', from: 'Bob', name: 'Friday game', chat })
+			);
+		const notes = () => worker.evaluate(() => (self as unknown as { shown: string[] }).shown);
 
 		await push('one');
 		await expect.poll(notes).toEqual(['Friday game: Bob sent a message']);

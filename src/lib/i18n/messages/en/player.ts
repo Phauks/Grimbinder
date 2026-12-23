@@ -142,6 +142,8 @@ export const player = {
 	'player.flags.place.ring': 'Around your picture',
 	'player.flags.most.name': 'Up to two',
 	'player.flags.most.ring': 'One flag',
+	'player.flags.search': 'Search countries and territories',
+	'player.flags.countries': 'Countries and territories',
 	'player.flags.friends': 'Also show to friends',
 	'player.flags.everyone': 'Also show to everyone on my profile page',
 	'player.flags.show': { one: 'Show this flag', other: 'Show these flags' },
@@ -179,6 +181,10 @@ export const player = {
 	'player.publicProfile': 'Show my profile to everyone',
 	'player.publicProfile.who':
 		'Anyone who opens your profile page sees your picture, laurel, tag-line, details and links. Off, only your friends do.',
+	'player.shareRating': 'Show my {Host} rating',
+	'player.shareRating.who':
+		'Anyone sees what players rate you, on your profile and your public games, once {players} players have given {ratings} ratings over {games} games. Comments are never shown. For people {age} or over.',
+	'player.shareRating.soFar': 'Ratings so far: {count}.',
 	'player.seenBy': 'People in your games see this, public games included, and so do your friends.',
 	'player.seenByAll':
 		'People in your games see your Profile, public games included. Your friends see it too, without your pronouns or flags unless you share them.',

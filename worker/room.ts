@@ -130,6 +130,7 @@ import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import { dropNightGrimoires, giveNightInfo, sendNightGrimoire } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
+import type { TakenDown } from './room-record.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
@@ -224,10 +225,16 @@ export class Room extends DurableObject<RoomEnv> {
 		return linkGame(this.ctx.storage, await this.load());
 	}
 
+	/** An account deleted, or a recording an admin took down: this room records no more of it. */
+	async recordTakenDown(what: TakenDown): Promise<void> {
+		const room = await this.load();
+		if (room) await voice.recordTakenDown(this.parts, room, what);
+	}
+
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
 	async publicGame(code: string) {
 		const room = await this.load();
-		return room && listing.roomPublicGame(this.ctx.storage, code, room);
+		return room && listing.roomPublicGame(this.ctx.storage, this.env, code, room);
 	}
 
 	/**

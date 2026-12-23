@@ -263,7 +263,7 @@ export const settings = {
 	'settings.reminderLines.away': 'When away from the seat',
 	'settings.reminderLines.held': 'While held',
 	'settings.reminderLines.never': 'Never',
-	'settings.groupCorner': 'Board corner',
+	'settings.groupBoardInfo': 'Game info on the board',
 	'settings.warning': 'Warning',
 	'settings.storytellerLine': '{Host}: {name}',
 	'settings.rulesGrouped.each': 'Individual',

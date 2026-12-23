@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { menuButton, openMenu, openSettingsDialog } from './shell.ts';
+import { menuButton, openMenu, openSettingsDialog, goTo } from './shell.ts';
 import { openTheme } from './theme.ts';
 
 /** Opens settings from the menu and goes to a section (drill-in on phones). */
@@ -61,7 +61,7 @@ test('the grimoire theme is on every page, and the menu ends with Profile and Se
 	await expect(menu.getByRole('heading', { name: APP_NAME })).toBeVisible();
 	await expect(menu.getByRole('button', { name: 'Settings' })).toBeVisible();
 
-	await menu.getByRole('link', { name: 'Profile', exact: true }).tap();
+	await goTo(page, 'You', 'Profile');
 	await expect(page).toHaveURL(/\/profile$/);
 });
 
@@ -347,6 +347,7 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Player',
 		'Print',
 		'Language',
+		'Streaming',
 		'Data'
 	]);
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([
