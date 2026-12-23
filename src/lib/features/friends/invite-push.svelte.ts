@@ -18,18 +18,9 @@ export class AccountPush {
 	/** Bumped when the account changes, so an answer for the previous one is dropped. */
 	#generation = 0;
 
-	/** The account signed in when last seen. */
-	#user: string | undefined;
-
 	constructor(kind: PushKind) {
 		this.#kind = kind;
-		account.onChange((user) => {
-			// Signed out, or another account: the device's address stops working, so the account
-			// that turned this on reaches this device no more (it forgets the address then).
-			if (this.#user && this.#user !== user?.id && devicePush.has(this.#kind)) {
-				void devicePush.release(this.#kind);
-			}
-			this.#user = user?.id;
+		account.onChange(() => {
 			this.#generation++;
 			this.on = false;
 			this.#endpoint = undefined;
@@ -124,3 +115,12 @@ export const invitePush = new AccountPush('invites');
 export const groupPush = new AccountPush('groups');
 /** This device for new messages in the chats the account turned that on for. */
 export const messagePush = new AccountPush('messages');
+
+/**
+ * Signed out, or another account: the device's address stops working, so the account that
+ * turned any of these on reaches this device no more (it forgets the address then). Called from
+ * friends.svelte.ts, which every screen has, as this file may not be loaded yet.
+ */
+export function releaseAccountPush(): Promise<void> {
+	return devicePush.release(['invites', 'groups', 'messages']);
+}

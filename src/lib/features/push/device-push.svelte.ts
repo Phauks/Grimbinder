@@ -52,11 +52,14 @@ class DevicePush {
 	#permission = $state<NotificationPermission>(canPush() ? Notification.permission : 'default');
 	readonly #listeners = new Set<() => void>();
 
+	/** Settled once this device's uses are read. */
+	readonly #ready: Promise<void>;
+
 	constructor() {
-		if (!canPush()) return;
 		// Read once the app is running, and never in its way: a throw here would stop every
 		// screen that imports this from loading.
-		queueMicrotask(async () => {
+		this.#ready = Promise.resolve().then(async () => {
+			if (!canPush()) return;
 			try {
 				const registration = await navigator.serviceWorker.getRegistration();
 				const subscription = (await registration?.pushManager?.getSubscription()) ?? undefined;
@@ -121,8 +124,11 @@ class DevicePush {
 	 * (listen). `forgotten`: everyone given the address for `use` already forgot it (the account,
 	 * for invites), so another use keeps the same address.
 	 */
-	async release(use: PushUse, forgotten = false): Promise<void> {
-		const rest = this.#uses.filter((other) => other !== use);
+	async release(use: PushUse | readonly PushUse[], forgotten = false): Promise<void> {
+		await this.#ready;
+		const gone = [use].flat();
+		const rest = this.#uses.filter((other) => !gone.includes(other));
+		if (rest.length === this.#uses.length) return;
 		this.#setUses(rest);
 		if (rest.length && forgotten) {
 			this.#notify();

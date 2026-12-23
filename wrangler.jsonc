@@ -120,6 +120,9 @@
 	// they keep showing the code on screen instead of sending email.
 	"send_email": [{ "name": "EMAIL" }],
 	"vars": { "ENVIRONMENT": "production", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
+	// Workers AI, for captions in calls (worker/transcribe/adapters/): on the live site with no
+	// spending limit (Trevor, 2026-12-22). Only speech whose owner agreed and someone reads is sent.
+	"ai": { "binding": "AI" },
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
@@ -133,8 +136,7 @@
 	"previews": {
 		// A preview sends real sign-in email from the same address (account/email.ts).
 		"vars": { "ENVIRONMENT": "preview", "EMAIL_FROM": "sign-in@themidnightsaloon.com" },
-		// Transcription (spike, worker/transcribe/): Workers AI on Previews only; production has
-		// no AI binding until Trevor says.
+		// Captions, as on the live site, and the voice test page's spoken lines.
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
 		"services": [{ "binding": "DATA", "service": "grim-games-data" }],

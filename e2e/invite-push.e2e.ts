@@ -188,4 +188,14 @@ test("a chat's new messages reach this device once that is on, and the notificat
 	await expect(row.first()).toBeVisible();
 	await bob.page.goto(path);
 	await expect(lines(bob.page)).toContainText('Bring the big table');
+
+	// Signing out lets the device go, also where no screen with such a switch was opened.
+	const subscribed = () => bob.page.evaluate(() => !!localStorage.getItem('e2e-fake-push'));
+	await bob.page.goto('/account');
+	expect(await subscribed()).toBe(true);
+	await bob.page
+		.getByTestId('devices-table')
+		.getByRole('button', { name: /^Sign out .*\(this device\)$/ })
+		.tap();
+	await expect.poll(subscribed).toBe(false);
 });
