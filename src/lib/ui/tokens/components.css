@@ -155,6 +155,9 @@
 	--choice-color: var(--on-surface);
 	--choice-selected-border: var(--accent);
 	--choice-selected-background: var(--surface-selected);
+	/* A table's lines (Trevor, 2026-12-23, "Open lines"): between its rows, and under its header. */
+	--row-line: color-mix(in srgb, var(--on-surface) 11%, transparent);
+	--head-line: color-mix(in srgb, var(--heading) 55%, transparent);
 	/* Mouse hover on anything pressable: a faint wash of the text colour, on any surface. */
 	--surface-hover: color-mix(in srgb, currentColor 9%, transparent);
 
