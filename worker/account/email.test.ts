@@ -19,7 +19,7 @@ const ALL = [
 
 describe('the emails the app sends', () => {
 	it.each(ALL)('$subject: designed, with the name where the picture is not shown', ({ html }) => {
-		expect(html).toContain(`src="cid:saloon" width="520" alt="${APP_NAME}"`);
+		expect(html).toContain(`src="cid:saloon" width="680" alt="${APP_NAME}"`);
 		// Nothing is fetched when someone opens it.
 		expect(html).not.toMatch(/src="(?!cid:)/);
 		expect(html).toContain('prefers-color-scheme:dark');

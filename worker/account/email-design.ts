@@ -82,6 +82,10 @@ const FONT = `font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Hel
 const STYLE = [
 	':root{color-scheme:light dark}',
 	'@media (max-width:480px){.pad{padding-left:22px!important;padding-right:22px!important}}',
+	// A desktop mail app: more room round the words, larger text, and a button its own size.
+	'@media (min-width:640px){.pad{padding:38px 56px 44px!important}.heading{font-size:28px!important;line-height:36px!important}',
+	'.code{font-size:54px!important;line-height:64px!important;letter-spacing:16px!important;padding-left:16px!important}',
+	'.fit{width:auto!important}.fit a{padding:15px 44px!important}}',
 	'@media (prefers-color-scheme:dark){',
 	`.page{background:${DARK.page}!important}`,
 	`.sheet{background:${DARK.sheet}!important}`,
@@ -116,12 +120,12 @@ function blockHtml(block: EmailBlock): string {
 		// One run of digits, spaced by style alone, so a double tap copies the code as it is.
 		return table(
 			'',
-			`<tr><td class="panel heading" align="center" bgcolor="${LIGHT.panel}" style="${FONT}${PANEL};padding:18px 0 18px 10px;font-size:40px;line-height:48px;font-weight:700;letter-spacing:10px;color:${LIGHT.heading}">${escapeHtml(block.code)}</td></tr>`
+			`<tr><td class="panel heading code" align="center" bgcolor="${LIGHT.panel}" style="${FONT}${PANEL};padding:18px 0 18px 10px;font-size:40px;line-height:48px;font-weight:700;letter-spacing:10px;color:${LIGHT.heading}">${escapeHtml(block.code)}</td></tr>`
 		);
 	}
 	if ('button' in block) {
 		return table(
-			'',
+			'class="fit"',
 			`<tr><td class="button" align="center" bgcolor="${LIGHT.button}" style="background:${LIGHT.button};border-radius:10px"><a class="button" href="${escapeHtml(block.url)}" style="${FONT}display:block;border-radius:10px;padding:14px 20px;font-size:17px;line-height:22px;font-weight:700;color:${LIGHT.onButton};text-decoration:none">${escapeHtml(block.button)}</a></td></tr>`
 		);
 	}
@@ -146,10 +150,10 @@ function blockHtml(block: EmailBlock): string {
 /** The designed version, a whole HTML page. */
 export function emailHtml({ subject, preview, heading, blocks }: EmailContent): string {
 	const gap = '<div style="height:18px;line-height:18px;font-size:0">&nbsp;</div>';
-	const picture = `<tr><td align="center" bgcolor="${SKY}" style="background:${SKY};border-radius:14px 14px 0 0;font-size:0;line-height:0"><img src="cid:${PICTURE_ID}" width="520" alt="${escapeHtml(APP_NAME)}" style="${FONT}display:block;width:100%;height:auto;border-radius:14px 14px 0 0;font-size:21px;line-height:76px;font-weight:700;color:${LAMP};text-align:center"></td></tr>`;
+	const picture = `<tr><td align="center" bgcolor="${SKY}" style="background:${SKY};border-radius:14px 14px 0 0;font-size:0;line-height:0"><img src="cid:${PICTURE_ID}" width="680" alt="${escapeHtml(APP_NAME)}" style="${FONT}display:block;width:100%;height:auto;border-radius:14px 14px 0 0;font-size:21px;line-height:76px;font-weight:700;color:${LAMP};text-align:center"></td></tr>`;
 	const words = `<tr><td class="pad" style="padding:26px 32px 30px"><h1 class="heading" style="${FONT}margin:0 0 16px;font-size:25px;line-height:32px;font-weight:700;color:${LIGHT.heading}">${escapeHtml(heading)}</h1>${blocks.map(blockHtml).join(gap)}</td></tr>`;
 	const sheet = table(
-		`class="sheet" bgcolor="${LIGHT.sheet}" style="max-width:520px;background:${LIGHT.sheet};border-radius:14px"`,
+		`class="sheet" bgcolor="${LIGHT.sheet}" style="max-width:680px;background:${LIGHT.sheet};border-radius:14px"`,
 		picture + words
 	);
 	const foot = `<p class="muted" style="${FONT}margin:18px 0 0;font-size:13px;line-height:20px;color:${LIGHT.muted}"><a class="muted" href="${SITE_URL}" style="color:${LIGHT.muted}">${BRAND.domain}</a><br><a class="muted" href="mailto:${BRAND.supportEmail}" style="color:${LIGHT.muted}">${BRAND.supportEmail}</a></p>`;
