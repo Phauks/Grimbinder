@@ -512,7 +512,7 @@
 						{/if}
 					</section>
 					<div class="entry">
-						<Button type="submit" variant="accent" disabled={!canJoin}>
+						<Button type="submit" variant="accent" disabled={!canJoin} data-testid="join-as-player">
 							{t('room.join')}
 						</Button>
 						<!-- A camera icon, not words (Trevor, 2026-10-23). -->
