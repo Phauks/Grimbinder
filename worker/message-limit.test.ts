@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MessageLimit } from './message-limit.ts';
 import { openRoom, RoomPhone } from './testing/client.ts';
 
 const socket = () => new WebSocketPair()[0];
 
 describe('MessageLimit', () => {
+	afterEach(() => vi.useRealTimers());
+
 	it('takes a burst, then as many as come back each second, for each device apart', () => {
 		const limit = new MessageLimit();
 		const [one, other] = [socket(), socket()];
@@ -20,9 +22,11 @@ describe('MessageLimit', () => {
 		const { code, host } = await openRoom();
 		const phone = await RoomPhone.connect(code, 'player');
 		await phone.until(() => phone.last('player-view'), 'joining');
+		// The clock stands still, so on a busy machine the limit doesn't fill up again meanwhile.
+		vi.useFakeTimers({ toFake: ['Date'] });
 		// Not one the room knows: it counts too, and takes no time to answer.
 		for (let i = 0; i < 400; i++) phone.sendRaw('{"type":"nothing"}');
-		await phone.until(() => phone.closed, 'being closed');
+		await vi.waitFor(() => expect(phone.closed).toBeDefined(), { timeout: 15_000 });
 		expect(host.closed).toBeUndefined();
-	});
+	}, 20_000);
 });
