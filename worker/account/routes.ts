@@ -41,6 +41,7 @@ import {
 } from '../../src/lib/features/account/account-protocol.ts';
 import {
 	bearerKey,
+	KEY_SELF_API,
 	LIBRARY_PARTS,
 	parseKey,
 	partScope,
@@ -52,6 +53,7 @@ import {
 	type CreateKeyResponse,
 	type KeyRequest,
 	type KeyScope,
+	type KeySelfResponse,
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
@@ -71,7 +73,7 @@ import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
-import { fileRoom } from '../payments/providers.ts';
+import { roomForFiles } from '../storage-room.ts';
 import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
 	hashPassword,
@@ -254,6 +256,20 @@ export async function getRequester(
 			}
 		);
 	}
+	const keyed = await keyRequester(request, env);
+	const scopes = keyed?.requester.scopes;
+	return keyed && scopes !== 'all' && scopes && scopesAllow(scopes, need)
+		? keyed.requester
+		: undefined;
+}
+
+/** The account and key of a request's valid API key, whatever it may do; else undefined. */
+async function keyRequester(
+	request: Request,
+	env: AccountEnv
+): Promise<
+	{ requester: Requester; keyId: string; stub: DurableObjectStub<AccountUser> } | undefined
+> {
 	const parts = parseKey(bearerKey(request.headers.get('Authorization')) ?? '');
 	if (!parts) return undefined;
 	let stub: DurableObjectStub<AccountUser>;
@@ -268,13 +284,17 @@ export async function getRequester(
 		Date.now(),
 		request.headers.get('CF-Connecting-IP')
 	);
-	if (!found || !scopesAllow(found.scopes, need)) return undefined;
+	if (!found) return undefined;
 	return {
-		userId: parts.accountId,
-		user: found.user,
-		via: 'key',
-		scopes: found.scopes,
-		workshopItems: found.items
+		keyId: parts.keyId,
+		stub,
+		requester: {
+			userId: parts.accountId,
+			user: found.user,
+			via: 'key',
+			scopes: found.scopes,
+			workshopItems: found.items
+		}
 	};
 }
 
@@ -284,6 +304,18 @@ export async function getRequester(
  */
 async function handleKeyRequest(request: Request, env: Env): Promise<Response> {
 	const url = new URL(request.url);
+	// A key may always ask about itself: its account's id and username, and its own settings.
+	// Never the email address or the account's other keys (Trevor, 2026-12-23).
+	if (url.pathname === KEY_SELF_API) {
+		if (request.method !== 'GET') return fail(405, 'Method not allowed');
+		const keyed = await keyRequester(request, env);
+		const key = keyed && (await keyed.stub.keyInfo(keyed.keyId, Date.now()));
+		if (!keyed || !key) return fail(401, 'This key is not valid.');
+		return json({
+			account: { id: keyed.requester.userId, username: keyed.requester.user.username },
+			key
+		} satisfies KeySelfResponse);
+	}
 	const docs = /^\/api\/account\/docs\/([a-z-]+)(?:\/([^/]+))?$/.exec(url.pathname);
 	const kind = docs?.[1] ?? '';
 	const part = isDocKind(kind) ? LIBRARY_PARTS[kind] : undefined;
@@ -737,7 +769,7 @@ export async function handleAccount(
 	}
 	if (path.startsWith(FILES_PATH)) {
 		return file
-			? handleFile(request, user, file, () => fileRoom(env, url, user))
+			? handleFile(request, user, file, () => roomForFiles(env, url, auth.userId))
 			: fail(400, 'Bad file.');
 	}
 	if (path === '/api/account' && method === 'DELETE') {

@@ -15,14 +15,17 @@
 		keepSeats: boolean;
 		/** Chosen in the Room with people in it: each plays on their own device. */
 		ownDevices?: boolean;
+		/** Just before it opens, for New game to keep what its Back returns to. */
+		onstart: () => void;
 	}
 
-	let { game, keepSeats, ownDevices = false }: Props = $props();
+	let { game, keepSeats, ownDevices = false, onstart }: Props = $props();
 
 	async function create() {
 		await game.clear?.();
 		if (!keepSeats) (await game.seats?.())?.forgetPlayers();
 		if (ownDevices) await game.onOwnDevices?.();
+		onstart();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- screen() resolves it
 		await goto(game.screen());
 	}

@@ -12,7 +12,8 @@ import {
 	type ClockExtras,
 	type ClockFile,
 	type ClockHandPicture,
-	type ClockPlate
+	type ClockPlate,
+	type ClockScene
 } from '#lib/core/nomination-clock/clock-file.ts';
 import {
 	aboutRow,
@@ -27,13 +28,17 @@ import {
 	type FileGuide
 } from './guide.ts';
 
+/** A clock that isn't a scene, whose own parts it can't do without. */
+type DrawnClock = ClockFile & Required<Pick<ClockFile, 'face' | 'hand' | 'colors'>>;
+
 export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 	about: 'The clock in the middle of the board while the town votes on a nomination.',
 	notes: [
 		'The app writes the count on the face, and draws a mark round its edge for each player and the hands that are up, so every clock reads the same.',
 		'The file holds its own pictures, each as data:image/…;base64,… One that links to them is refused.',
 		'New nomination clock in the Library makes this file from your pictures and sounds, and finds the ends of the hand and the name plate by itself.',
-		'Only the face, the hand and the colours are needed. A part left out stays the app’s own.'
+		'A clock needs only its face, hand and colours. A part left out stays the app’s own.',
+		'A scene has pictures for the stages of the vote instead, and none of a clock’s own parts but marks and sounds. The app writes the count under it and lights up the seat being counted.'
 	],
 	limits: [
 		{ name: 'Pictures', value: 'PNG, JPEG or WebP, 1024 pixels a side at most' },
@@ -47,16 +52,27 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 		one(
 			'',
 			'The clock itself.',
-			rows<ClockFile>({
+			rows<DrawnClock>({
 				kind: kindRow(CLOCK_KIND),
 				format: formatRow(CLOCK_FORMAT),
 				id: ID_ROW,
 				name: nameRow(MAX_CLOCK_NAME),
 				author: authorRow(MAX_CLOCK_AUTHOR),
 				about: aboutRow(MAX_CLOCK_ABOUT),
-				face: { type: 'picture', about: 'The clock’s face, square. It is shown as a circle.' },
-				hand: { type: 'object', about: 'The hand, which turns to each player.' },
-				colors: { type: 'object of colours', about: 'What the app writes on the face in.' },
+				face: {
+					type: 'picture',
+					about: 'The clock’s face, square. It is shown as a circle. Not in a scene.'
+				},
+				hand: { type: 'object', about: 'The hand, which turns to each player. Not in a scene.' },
+				colors: {
+					type: 'object of colours',
+					about: 'What the app writes on the face in. Not in a scene.'
+				},
+				scene: {
+					type: 'object of pictures',
+					optional: true,
+					about: 'A scene, in place of the face, hand and colours.'
+				},
 				ticks: {
 					type: 'true',
 					optional: true,
@@ -105,10 +121,20 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 		one(
 			'colors',
 			'The three colours, each written as #rrggbb.',
-			rows<ClockFile['colors']>({
+			rows<DrawnClock['colors']>({
 				numbers: { type: 'colour', about: 'The count.' },
 				marks: { type: 'colour', about: 'Each player’s mark round the edge.' },
 				counted: { type: 'colour', about: 'The mark of a player whose vote is counted.' }
+			})
+		),
+		one(
+			'scene',
+			'A picture for each stage of the vote, shown whole. One left out shows the stage before it.',
+			rows<ClockScene>({
+				none: { type: 'picture', about: 'No votes, until a third of those needed.' },
+				third: { type: 'picture', optional: true, about: 'From a third of the votes needed.' },
+				twoThirds: { type: 'picture', optional: true, about: 'From two thirds of them.' },
+				enough: { type: 'picture', about: 'Enough votes.' }
 			})
 		),
 		one(

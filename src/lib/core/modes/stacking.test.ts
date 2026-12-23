@@ -64,14 +64,14 @@ describe('stacking game modes', () => {
 		const rule: SpecialRule = {
 			kind: 'special-rule',
 			format: SPECIAL_RULE_FORMAT,
-			id: 'no-bluffs',
-			name: 'No bluffs',
+			id: 'two-bluffs',
+			name: 'Two bluffs',
 			games: [{ id: 'botc', version: 1 }],
 			sources: [],
-			setup: { bluffs: { kind: 'standard' } }
+			setup: { bluffs: { count: 2 } }
 		};
 		const { conflicts } = combineRules(STANDARD, [rule, sushi]);
-		expect(conflicts).toEqual([{ ids: ['no-bluffs', 'sushi-buffet'], part: 'bluffs' }]);
+		expect(conflicts).toEqual([{ ids: ['two-bluffs', 'sushi-buffet'], part: 'bluffs' }]);
 	});
 });
 

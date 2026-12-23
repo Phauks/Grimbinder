@@ -90,6 +90,7 @@
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
+	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
@@ -424,6 +425,11 @@
 	$effect(() => {
 		if (voteId) tab = 'grim';
 	});
+	// So does what the Storyteller gives this player for their night step (plan M161), once.
+	const nightInfoId = $derived(held.player?.view?.nightInfo?.id);
+	$effect(() => {
+		if (nightInfoId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).
@@ -651,7 +657,9 @@
 		files={callRoom?.ownFiles}
 		art={callRoom?.view?.art}
 	/>{/if}
-{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} />{/if}
+{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
+		call={gameCall.call}
+	/>{/if}
 <CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->
@@ -719,7 +727,7 @@
 	.game-screen {
 		display: flex;
 		flex-direction: column;
-		min-height: 100dvh;
+		min-height: var(--screen-height);
 	}
 	.session {
 		display: grid;

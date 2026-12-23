@@ -128,7 +128,7 @@ export async function signedIn(email: string, username?: string): Promise<Device
 /** Buys a plan from the pretend provider. Returns the subscription's id. */
 export async function goPro(device: Device): Promise<string> {
 	const bought = await device.post(CHECKOUT_API, { plan: 'monthly' });
-	const id = ((await bought.json()) as PaymentsPage).url.split('#')[1];
+	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
 	await device.post(
 		`${NOTICES_API}practice-test`,
 		{ id },
