@@ -5,8 +5,9 @@
  * recording is deleted `RECORDING_DAYS` after it started.
  */
 
-/** How long a recording is kept (Trevor's pick pending; the design's recommendation). */
+/** How long a recording is kept (Trevor, 2026-12-22: "available for like a month"). */
 export const RECORDING_DAYS = 30;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const HEX_64 = /^[0-9a-f]{64}$/;
@@ -52,6 +53,11 @@ export interface RecordingPeople {
 export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
 export const timelineKey = (id: string) => `rec/${id}/timeline.json`;
+/**
+ * What each person agreed to, when and with which wording (record-rules.ts Consent), kept with
+ * the recording and deleted with it (consent wording, section 4.6). No route serves it.
+ */
+export const consentsKey = (id: string) => `rec/${id}/consents.json`;
 
 /** The line's facts as object metadata (strings only). */
 export function lineMetadata(line: RecordedLine): Record<string, string> {
