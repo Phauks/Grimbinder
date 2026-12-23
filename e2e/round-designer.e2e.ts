@@ -87,14 +87,19 @@ test('a quick guessing game and one of made-up answers are changed the same way'
 	expect((await gameOf(page)).points).toMatchObject({ caught: 4 });
 });
 
-test('How it plays opens the screen a step is about', async ({ page }) => {
+test('a step of How it plays opens its own page, whose details open their screen', async ({
+	page
+}) => {
 	await openDesigner(page, 'Questions', 'Insider');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
-	await page
-		.getByTestId('game-flow')
-		.getByRole('button', { name: /^Not found/ })
-		.tap();
+	await page.getByTestId('flow-questions').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByTestId('flow-step-clock')).toContainText('5:00');
+	expect(await fits(page)).toBe(true);
+	await opened.getByTestId('flow-page-back').tap();
+	await page.getByTestId('flow-missed').tap();
+	await opened.getByRole('button', { name: 'Everyone loses' }).tap();
 	await expect(screens(page).nth(3)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByTestId('round-missed')).toBeVisible();
 });

@@ -97,3 +97,19 @@ test('writes a test of a game of two rooms', async ({ page }) => {
 	await tests.getByTestId('tests-run').tap();
 	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
 });
+
+test('a step of How it plays opens its own page, whose details open their round', async ({
+	page
+}) => {
+	await open(page);
+	const plays = page.getByRole('tab', { name: 'How it plays' });
+	if (await plays.isVisible()) await plays.tap();
+	await page.getByTestId('flow-round-1').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByTestId('flow-step-hostages')).toContainText('1 from each room');
+	expect(await fits(page)).toBe(true);
+	await opened.getByRole('button', { name: 'The leaders pick hostages' }).tap();
+	await expect(
+		page.getByTestId('rooms-screens').getByRole('button', { name: /Round 2/ })
+	).toHaveAttribute('aria-pressed', 'true');
+});
