@@ -1,9 +1,9 @@
 /**
  * Reads a line from Bella's recordings (night-lines.ts), with the pauses between its phrases
- * (`PAUSES`). A line is put together as one sound, so Pause can hold it anywhere, a silence
+ * (the game's cadence). A line is put together as one sound, so Pause can hold it anywhere, a silence
  * included, and Resume goes on from there.
  */
-import { phrasesOf } from '#lib/core/voice/narrator-voice.ts';
+import { phrasesOf, type Cadence } from '#lib/core/voice/narrator-voice.ts';
 import { audio, claimSpeaker } from '#lib/features/sound/sound.ts';
 import { preferences } from '#lib/ui/preferences.svelte.ts';
 import { phraseSound } from './night-lines.ts';
@@ -18,8 +18,15 @@ interface Reading {
 let reading: Reading | undefined;
 
 /** A line's phrases and pauses as one sound; none when a phrase is missing. */
-function lineSound(context: BaseAudioContext, line: string): AudioBuffer | undefined {
-	const parts = phrasesOf(line).map(({ text, pause }) => ({ sound: phraseSound(text), pause }));
+function lineSound(
+	context: BaseAudioContext,
+	line: string,
+	cadence: Cadence | undefined
+): AudioBuffer | undefined {
+	const parts = phrasesOf(line, cadence).map(({ text, pause }) => ({
+		sound: phraseSound(text),
+		pause
+	}));
 	const rate = context.sampleRate;
 	const length = parts.reduce(
 		(sum, { sound, pause }) => sum + (sound?.length ?? 0) + Math.round(pause * rate),
@@ -36,9 +43,9 @@ function lineSound(context: BaseAudioContext, line: string): AudioBuffer | undef
 	return whole;
 }
 
-function speak(line: string, signal: AbortSignal): Promise<void> {
+function speak(line: string, signal: AbortSignal, cadence: Cadence | undefined): Promise<void> {
 	const context = audio();
-	const sound = context && lineSound(context, line);
+	const sound = context && lineSound(context, line, cadence);
 	if (!context || !sound) return phoneVoice.speak(line, signal);
 	return new Promise((done) => {
 		if (signal.aborted) return done();
@@ -94,9 +101,9 @@ function speak(line: string, signal: AbortSignal): Promise<void> {
 	});
 }
 
-/** Bella, from the recordings. */
-export const recordedVoice: LineVoice = {
-	speak,
+/** Bella, from the recordings, pausing as the game says. */
+export const recordedVoice = (cadence?: Cadence): LineVoice => ({
+	speak: (line, signal) => speak(line, signal, cadence),
 	hold(held) {
 		if (held) reading?.hold();
 		else reading?.play();
@@ -106,4 +113,4 @@ export const recordedVoice: LineVoice = {
 		reading?.finish();
 		phoneVoice.hush();
 	}
-};
+});

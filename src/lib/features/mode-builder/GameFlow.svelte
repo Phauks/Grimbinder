@@ -120,7 +120,7 @@
 	const round = $derived<FlowStep[]>([
 		...(parts.rounds?.phases ?? []).map((phase): FlowStep => ({
 			part: phase.runs,
-			also: phase.runs === 'night' ? ['host'] : ['nominations', 'communication'],
+			also: phase.runs === 'night' ? ['host', 'narrator'] : ['nominations', 'communication'],
 			id: phase.runs,
 			icon: phase.runs === 'night' ? 'night' : 'day',
 			title: withoutNumber(phase.name),

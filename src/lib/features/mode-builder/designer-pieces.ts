@@ -68,6 +68,7 @@ export interface DesignerPiece {
 const PART_ICONS: Record<string, IconSlot> = {
 	terms: 'pen',
 	host: 'players',
+	narrator: 'sound',
 	types: 'tag',
 	alignments: 'alignment',
 	setup: 'deal',

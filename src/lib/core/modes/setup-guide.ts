@@ -22,6 +22,8 @@ export function typeText(spec: FieldSpec): string {
 		case 'number':
 		case 'integer':
 			return 'whole number';
+		case 'seconds':
+			return 'seconds';
 		case 'character':
 			return 'character id';
 		case 'enums': {
@@ -67,6 +69,7 @@ function valuesOf(spec: FieldSpec): readonly string[] | undefined {
 	if (spec.kind === 'enum' || spec.kind === 'enums') return spec.values;
 	if (spec.kind === 'number' && spec.most !== undefined)
 		return Array.from({ length: spec.most + 1 }, (_, n) => String(n));
+	if (spec.kind === 'seconds') return spec.offers.map(String);
 	return undefined;
 }
 

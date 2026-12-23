@@ -297,6 +297,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="designer-nav"] [data-section="game.night"]'
 			},
 			{
+				// How the app reads a game's night aloud, paced by its designer.
+				id: 'narrator-pauses',
+				icon: 'sound',
+				title: 'showcase.narratorPauses',
+				line: 'showcase.narratorPausesLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.narrator"]'
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',

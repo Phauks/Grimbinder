@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BuilderPart from './BuilderPart.svelte';
+	import NarratorPart from './NarratorPart.svelte';
 	import type { PieceProps } from './designer-pieces.ts';
 
 	/**
@@ -12,7 +13,9 @@
 	const base = $derived(designer.baseGame);
 </script>
 
-{#if section.part}
+{#if section.id === 'game.narrator'}
+	<NarratorPart {designer} {section} />
+{:else if section.part}
 	{@const part = section.part}
 	{#if root === 'game'}
 		<BuilderPart
