@@ -13,7 +13,9 @@
  * URL hash and a group page's path, never a query.
  */
 import type { JoinRules, JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
+import type { Poll } from '#lib/core/polls/polls.ts';
 import type { FriendAccount } from '#lib/features/friends/friends-protocol.ts';
+import { POLL_CHAT } from '../reports/reports-protocol.ts';
 
 /** Groups one account can be in, its own and those it asked to join included. */
 export const MAX_GROUPS = 20;
@@ -148,6 +150,18 @@ export interface GroupRoomResponse {
 	shown: string[];
 }
 
+/** A group's poll, with who posted it. */
+export interface GroupPoll extends Poll {
+	by?: FriendAccount;
+	/** This account may end it and delete it: it posted it, or owns the group. */
+	mayEnd?: true;
+}
+
+/** Every polls path answers with the group's polls as they are now, open ones first. */
+export interface GroupPollsResponse {
+	polls: GroupPoll[];
+}
+
 export const GROUPS_API = '/api/friends/groups';
 export const GROUP_CREATE_API = `${GROUPS_API}/create`;
 export const GROUP_JOIN_API = `${GROUPS_API}/join`;
@@ -165,3 +179,25 @@ export const GROUP_DECLINE_API = `${GROUPS_API}/decline`;
 export const GROUP_SET_RULES_API = `${GROUPS_API}/set-rules`;
 /** `{ code, notify }`: this account's notifications for one group, answered with its groups. */
 export const GROUP_NOTIFY_API = `${GROUPS_API}/notify`;
+/** `{ code }`: a group's polls (core/polls), for its members. */
+export const GROUP_POLLS_API = `${GROUPS_API}/polls`;
+/** `{ code, draft }`: posts one (`PollDraft`). */
+export const GROUP_POLL_POST_API = `${GROUP_POLLS_API}/post`;
+/** `{ code, poll, answer, on }`: picks an answer by its place, or takes the pick back. */
+export const GROUP_POLL_PICK_API = `${GROUP_POLLS_API}/pick`;
+/** `{ code, poll }`: ends one. */
+export const GROUP_POLL_END_API = `${GROUP_POLLS_API}/end`;
+/** `{ code, poll }`: deletes one, with everyone's picks. */
+export const GROUP_POLL_DELETE_API = `${GROUP_POLLS_API}/delete`;
+
+/** A poll as a report names it (`MessageRef.chat`), its number in place of the line. */
+export const pollChat = (code: string): string => `${POLL_CHAT}${code}`;
+/** The group and poll a report is about; undefined when it is about a message. */
+export function reportedPoll(
+	chat: string,
+	line: string
+): { code: string; poll: number } | undefined {
+	if (!chat.startsWith(POLL_CHAT) || !/^\d{1,15}$/.test(line)) return undefined;
+	const code = normaliseGroupCode(chat.slice(POLL_CHAT.length));
+	return code ? { code, poll: Number(line) } : undefined;
+}

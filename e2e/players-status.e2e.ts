@@ -3,7 +3,8 @@ import {
 	boardTimer as openBoardTimer,
 	paneIsSheet,
 	paneButton,
-	timerControls
+	timerControls,
+	timerSettings
 } from './players.ts';
 import { walkThrough } from './night-step.ts';
 import { expectInRoom } from './player-status.ts';
@@ -56,7 +57,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	// The Storyteller can show the town at dusk instead, from Game settings; not from the
 	// timer's controls (Trevor, 2026-11-02: "does not belong in timer").
 	await page.getByRole('button', { name: /^Day timer, .*; open its controls$/ }).tap();
-	const timerSheet = page.getByTestId('timer-sheet');
+	const timerSheet = page.getByTestId('timer-controls');
 	await expect(
 		timerSheet.getByRole('combobox', { name: 'Picture before the game starts' })
 	).toHaveCount(0);
@@ -157,17 +158,25 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 		{ timeout: 10_000 }
 	);
 
-	// Always a sun (Trevor, 2026-10-29): the timer's own sheet on the board has no choice of
-	// how players see it.
+	// Always a sun (Trevor, 2026-10-29), its time beside it only while the Storyteller's switch,
+	// off to start, is on (Trevor, 2026-12-23: "Time showing should be a storyteller toggle").
 	await closePane(page);
 	if (await paneIsSheet(page)) await expect(day).toBeHidden();
-	await page.getByRole('button', { name: /^Day timer, .*; open its controls$/ }).tap();
-	const controls = page.getByTestId('timer-sheet');
-	await expect(
-		controls.getByRole('combobox', { name: 'Day timer on players’ phones' })
-	).toHaveCount(0);
+	const time = phone.getByTestId('players-time');
+	await expect(time).toHaveCount(0);
+	const box = (await status.boundingBox())!;
+	const settings = await timerSettings(page);
+	const show = settings.getByRole('checkbox', { name: 'Show the time to players' });
+	await expect(show).not.toBeChecked();
+	await settings.getByText('Show the time to players', { exact: true }).tap();
+	await expect(time).toHaveText(/^3:\d\d$/);
+	await expect(shown.getByRole('img')).toBeVisible();
+	// It takes no more room on the phone.
+	expect((await status.boundingBox())!.height).toBeCloseTo(box.height, 0);
+	await settings.getByText('Show the time to players', { exact: true }).tap();
+	await expect(time).toHaveCount(0);
 	await page.keyboard.press('Escape');
-	await expect(controls).toBeHidden();
+	await expect(settings).toBeHidden();
 
 	// Back to town, confirmed: the rest of the day is Town, still saying which day; the day
 	// timer stops and the players' sun has set (Trevor, 2026-10-27).

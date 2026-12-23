@@ -52,6 +52,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'day-timer',
+				icon: 'timer',
+				title: 'showcase.dayTimer',
+				line: 'showcase.dayTimerLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
 				id: 'phone-votes',
 				icon: 'vote',
 				title: 'showcase.phoneVotes',
@@ -337,6 +344,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'groups',
 				title: 'showcase.groups',
 				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A vote on nights, games or anything else, on a group's own page.
+				id: 'group-polls',
+				icon: 'charts',
+				title: 'showcase.polls',
+				line: 'showcase.pollsLine',
 				target: { page: '/groups' }
 			},
 			{

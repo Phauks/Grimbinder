@@ -8,6 +8,7 @@
  * limit is the reader's own constant, and `file-guide.test.ts` reads every example with
  * `checkSharedFile` and takes each field away in turn.
  */
+import { MAX_PICTURE_SIDE, PICTURE_TYPES } from '#lib/core/art/picture-size.ts';
 import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
 import type { GuideField } from '#lib/core/modes/guide-fields.ts';
 
@@ -30,6 +31,18 @@ export interface FileGuide {
 	/** A whole file that reads as it is. */
 	example: unknown;
 }
+
+/** Types of picture or recording a file may hold: "PNG, JPEG or WebP". */
+export function typeList(types: Readonly<Record<string, string>>): string {
+	const names = [...new Set(Object.values(types))];
+	return `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+}
+
+/** What every guide of a kind that holds pictures says of them. */
+export const PICTURE_LIMIT: GuideLimit = {
+	name: 'Pictures',
+	value: `${typeList(PICTURE_TYPES)}, ${MAX_PICTURE_SIDE} pixels a side at most`
+};
 
 /** Whether `T` may leave `K` out. */
 type MayLeaveOut<T, K extends keyof T> = Record<never, never> extends Pick<T, K> ? true : false;

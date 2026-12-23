@@ -19,9 +19,9 @@
 	import { reportOutbox } from './outbox.svelte.ts';
 	import ReportOutboxList from './ReportOutboxList.svelte';
 	import {
-		CHANNEL_NAME_LINE,
 		REPORT_KINDS,
 		REPORT_LIMITS,
+		reportedThing,
 		type ReportKind
 	} from './reports-protocol.ts';
 
@@ -181,9 +181,17 @@
 					<dt>{t('reports.device')}</dt>
 					<dd>{navigator.userAgent}</dd>
 					{#if message}
-						{@const named = message.line === CHANNEL_NAME_LINE}
-						<dt>{t(named ? 'reports.channel' : 'reports.message')}</dt>
-						<dd>{t(named ? 'reports.channelSent' : 'reports.messageSent')}</dd>
+						{@const thing = reportedThing(message)}
+						{#if thing === 'poll'}
+							<dt>{t('reports.poll')}</dt>
+							<dd>{t('reports.pollSent')}</dd>
+						{:else if thing === 'channel'}
+							<dt>{t('reports.channel')}</dt>
+							<dd>{t('reports.channelSent')}</dd>
+						{:else}
+							<dt>{t('reports.message')}</dt>
+							<dd>{t('reports.messageSent')}</dd>
+						{/if}
 					{/if}
 					{#if script}
 						<dt>{t('reports.script')}</dt>
