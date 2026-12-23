@@ -3,6 +3,7 @@
 	import type { Alignment } from '#lib/core/data/types.ts';
 	import { DEFAULT_SHARE_CHOICES, type ShareChoices } from '#lib/core/engine/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
@@ -27,6 +28,8 @@
 		watching: boolean;
 		onExport: () => void;
 		onFeedback?: () => void;
+		/** How many players have sent feedback, on the pill's corner (Trevor, 2026-12-23). */
+		answers?: number;
 		/** Only while the room is connected. */
 		shareGrim?: {
 			/** What went with the grimoire, while the phones have it. */
@@ -36,7 +39,7 @@
 		};
 	}
 
-	let { winner, text, watching, onExport, onFeedback, shareGrim }: Props = $props();
+	let { winner, text, watching, onExport, onFeedback, answers = 0, shareGrim }: Props = $props();
 
 	const tone = $derived(gameTeamTone(winner));
 	let shareOpen = $state(false);
@@ -44,6 +47,9 @@
 	/** The grimoire's characters and reminders always go; the rest is the Storyteller's call. */
 	let choices = $state.raw<ShareChoices>(DEFAULT_SHARE_CHOICES);
 
+	const feedbackLabel = $derived(
+		answers ? t('room.feedback.viewCount', { count: answers }) : t('room.feedback.view')
+	);
 	const items = $derived([
 		...(shareGrim
 			? [
@@ -69,7 +75,7 @@
 			? [
 					{
 						value: 'feedback',
-						label: t('room.feedback.view'),
+						label: feedbackLabel,
 						icon: 'feedback' as const,
 						onSelect: onFeedback
 					}
@@ -89,11 +95,14 @@
 	>
 {:else}
 	<Menu
-		label={`${t('room.gameOver')}: ${text}`}
+		label={`${t('room.gameOver')}: ${text}${answers ? `, ${feedbackLabel}` : ''}`}
 		{items}
 		triggerAttrs={{ 'data-testid': 'game-over', 'data-team': tone, class: 'game-over-pill' }}
 	>
-		{#snippet trigger()}{@render face()}<Icon name="expand" />{/snippet}
+		{#snippet trigger()}{@render face()}<Icon name="expand" />{#if answers}<span
+					class="answers"
+					data-testid="feedback-count"><CountBadge count={answers} /></span
+				>{/if}{/snippet}
 	</Menu>
 {/if}
 
@@ -129,12 +138,20 @@
 </Dialog>
 
 <style>
+	/* On the pill's corner, so the pill keeps its width as answers come in. */
+	.answers {
+		position: absolute;
+		top: calc(-1 * var(--space-2));
+		right: calc(-1 * var(--space-1));
+	}
 	.dialog-text {
 		margin: 0;
 	}
 	/* The board's old Game over label, now the menu's button, in the winning team's colour;
 	   repeated class to win over a menu button's own look, padding and open colour. */
 	:global(.game-over-pill.game-over-pill.game-over-pill) {
+		position: relative;
+		overflow: visible;
 		display: flex;
 		align-items: center;
 		box-sizing: border-box;

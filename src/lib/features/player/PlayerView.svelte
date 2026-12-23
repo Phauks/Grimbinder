@@ -69,6 +69,7 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { finalGrimoire } from '#lib/features/room/final-grimoire.svelte.ts';
 	import PlayerRoom from './PlayerRoom.svelte';
+	import RateCard from '#lib/features/room/RateCard.svelte';
 	import { gameKey, lastRoom, leaveLastRoom, roomTable } from '#lib/features/room/player.svelte.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -600,6 +601,7 @@
 					status={game ? room : undefined}
 					actions={game ? gameActions : undefined}
 					session={game ? gameSession : undefined}
+					notice={game && held.player ? rateCard : undefined}
 					day={game ? townDay : undefined}
 					bind:tab
 				/>{/await}{/key}
@@ -618,6 +620,9 @@
 		game
 	/>
 {/snippet}
+
+<!-- How was the game, once it ends (Trevor, 2026-12-23). -->
+{#snippet rateCard()}{#if held.player}<RateCard player={held.player} />{/if}{/snippet}
 
 <!-- More's Session: a Local game's New game, and leaving the game, which asks first
      (LeaveGuard), as leaving from the drawer does. -->

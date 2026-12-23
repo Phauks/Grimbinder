@@ -484,6 +484,75 @@ test('after End game a phone rates the game in half stars and sends accolades', 
 	await expect(scriptSheet.getByTestId('feedback-entry')).toHaveCount(2);
 });
 
+test('after End game stars over the board ask how the game was, until closed or sent', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(60_000);
+	const board = await startGame(page);
+	await page.goto(`${board}/room`);
+	await expect(page.getByTestId('share-code')).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await page.getByTestId('share-code').textContent())!.replace(/\s/g, '');
+	const contexts = await Promise.all(
+		[0, 1].map(() => browser.newContext({ ...testInfo.project.use }))
+	);
+	const [phone, other] = await Promise.all(
+		contexts.map(async (context) => {
+			const joined = await context.newPage();
+			await joined.goto(`/join/${code}`);
+			await expectInRoom(joined);
+			return joined;
+		})
+	);
+	const card = phone.getByTestId('rate-card');
+	await expect(card).toHaveCount(0);
+	const grim = phone.getByTestId('player-grim');
+	const before = await grim.boundingBox();
+
+	await page.goto(board);
+	await expect(page.getByTestId('feedback-count')).toHaveCount(0);
+	await paneButton(page, 'Session', 'End game');
+	const end = page.getByRole('alertdialog', { name: 'End game?' });
+	await end.getByRole('combobox', { name: 'Winner' }).tap();
+	await page.getByRole('option', { name: 'Good', exact: true }).tap();
+	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
+
+	// It floats: the screen under it keeps its place.
+	await expect(card).toBeVisible();
+	expect(await grim.boundingBox()).toEqual(before);
+	// Over the board, not the pane under it on an upright tablet.
+	const over = (await grim.boundingBox())!;
+	const box = (await card.boundingBox())!;
+	expect(box.y).toBeGreaterThan(over.y);
+	expect(box.y + box.height).toBeLessThan(over.y + over.height);
+	// A star opens the sheet with that rating in; closed without sending, the stars are back.
+	await card.getByRole('button', { name: 'Star 4' }).tap();
+	const sheet = phone.getByRole('dialog', { name: 'Game over' });
+	await expect(sheet.getByTestId('feedback-rating')).toHaveText('4 of 5');
+	await expect(card).toHaveCount(0);
+	await phone.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+	await card.getByRole('button', { name: 'Star 5' }).tap();
+	await expect(sheet.getByTestId('feedback-rating')).toHaveText('5 of 5');
+	await sheet.getByRole('button', { name: 'Send' }).tap();
+	await expect(sheet).toHaveCount(0);
+	await expect(card).toHaveCount(0);
+
+	// Closed, it stays closed after a reload, and the status box still opens the sheet.
+	const otherCard = other.getByTestId('rate-card');
+	await otherCard.getByRole('button', { name: 'Close' }).tap();
+	await expect(otherCard).toHaveCount(0);
+	await other.reload();
+	await expect(other.getByRole('button', { name: /Rate this game/ })).toBeVisible();
+	await expect(otherCard).toHaveCount(0);
+
+	// The Storyteller's Game over counts who has answered.
+	await expect(page.getByTestId('feedback-count')).toHaveText('1');
+	await page.getByTestId('game-over').tap();
+	await expect(page.getByRole('menuitem', { name: 'Player feedback (1)' })).toBeVisible();
+	await Promise.all(contexts.map((context) => context.close()));
+});
+
 test('after End game the Storyteller shares the finished grimoire with the room', async ({
 	page,
 	browser
