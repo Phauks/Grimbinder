@@ -55,7 +55,8 @@ test("the sidebar's places glow, and a bar pinned to the foot hides none of them
 	await page.setViewportSize({ width: 1024, height: 500 });
 	await page.goto('/character-analyzer');
 	// The one section with more places than a short window has room for.
-	const places = (await menuAt(page, 'App')).locator('.places');
+	const menu = await menuAt(page, 'App');
+	const places = menu.getByRole('tabpanel', { name: 'App' }).locator('.places');
 	await followsScrolling(places);
 	const dock = (await page.locator('.pinned-bottom').boundingBox())!;
 	const box = (await places.boundingBox())!;
