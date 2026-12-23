@@ -160,7 +160,9 @@ export async function transcribeMessage(
 	if (!transcribeAvailable(env)) return false;
 	const state = await loadTranscribe(ctx);
 	if (message.type === 'voice-transcribe-keep') {
-		if (state.kept === message.on) return false;
+		// Test copies only, like the page its switch is on: in a game nothing says it came on after
+		// someone let their voice be captioned.
+		if (state.kept === message.on || (message.on && env.ENVIRONMENT !== 'preview')) return false;
 		await ctx.storage.put(STATE_KEY, { ...state, kept: message.on });
 		return true;
 	}
