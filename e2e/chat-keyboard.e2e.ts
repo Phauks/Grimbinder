@@ -25,22 +25,31 @@ test('a chat keeps its name and newest line in view over the on-screen keyboard'
 
 	const chat = await openChat(await openPane(page, 'Chat'), 'Town');
 	const field = chat.getByRole('textbox');
+	// A short chat's line is down by the field, not at the top of an empty screen.
+	await field.fill('Hello');
+	await field.press('Enter');
+	await expect(words(chat, 'Hello')).toBeVisible();
+	const [line, room] = [
+		(await words(chat, 'Hello').boundingBox())!,
+		(await chat.getByTestId('chat-lines').boundingBox())!
+	];
+	expect(line.y - room.y).toBeGreaterThan(room.y + room.height - line.y - line.height);
 	// Long ones: the room takes eight in a row, and they have to run past the shorter chat.
 	const long = ' and more words after it, enough of them to fill several rows of the chat'.repeat(
 		4
 	);
-	for (let line = 1; line <= 7; line++) {
+	for (let line = 1; line <= 6; line++) {
 		await field.fill(`Line ${line}${long}`);
 		await field.press('Enter');
 		await expect(words(chat, `Line ${line}`).last()).toBeVisible();
 	}
 	const name = chat.getByText('Town', { exact: true }).first();
+	// Send keeps the field, and with it the keyboard, for the next message.
 	await field.fill('The newest');
-	await field.press('Enter');
+	await chat.getByRole('button', { name: 'Send', exact: true }).tap();
 	const newest = words(chat, 'The newest');
 	await expect(newest).toBeVisible();
-
-	await field.focus();
+	await expect(field).toBeFocused();
 	for (const scrolled of [0, 0.5, 1]) {
 		const shown = await setKeyboard(page, 0.42, scrolled);
 		for (const part of [name, newest, field]) {

@@ -41,8 +41,10 @@
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
 	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
+	import type { PinnedButton } from './ChatStrip.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import {
+		chatIcon,
 		chatTime,
 		lineWords,
 		speakerName,
@@ -64,12 +66,14 @@
 		wide: boolean;
 		/** On a phone, the other chats, from this one's name (ChatHead). */
 		switcher?: ChatSwitcher;
+		/** What stands in for its head: a game's chats along the top (ChatStrip). */
+		head?: Snippet<[PinnedButton]>;
 		/** A button at the end of its head, such as Chat details. */
 		end?: Snippet;
 		/** What an account's chat has and a game's hasn't: its lines are kept (features/messages). */
 		kept?: KeptChat;
 	}
-	let { call, chat, wide, switcher, end, kept }: Props = $props();
+	let { call, chat, wide, switcher, head, end, kept }: Props = $props();
 
 	let text = $state('');
 	/**
@@ -301,16 +305,23 @@
 </script>
 
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
-	<ChatHead
-		title={chat.title}
-		subtitle={chat.subtitle}
-		picture={chat.with ? call.pictures[chat.with] : undefined}
-		group={chat.kind !== 'private'}
-		{switcher}
-		profiles={chat.profiles}
-		end={tools}
-	/>
-	<ol class="lines" bind:this={list} data-testid="chat-lines" {@attach keepEnd}>
+	{#if head}{@render head({ count: pins.length, onOpen: () => (pinsOpen = true) })}{:else}<ChatHead
+			title={chat.title}
+			subtitle={chat.subtitle}
+			picture={chat.with ? call.pictures[chat.with] : undefined}
+			group={chat.kind !== 'private'}
+			icon={chatIcon(chat)}
+			{switcher}
+			profiles={chat.profiles}
+			end={tools}
+		/>{/if}
+	<ol
+		class="lines"
+		class:started={chat.lines.length}
+		bind:this={list}
+		data-testid="chat-lines"
+		{@attach keepEnd}
+	>
 		{#if kept?.earlier}
 			<li class="earlier">
 				<Button variant="quiet" disabled={loadingEarlier} onclick={() => void earlier()}
@@ -489,9 +500,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
-		padding: var(--space-4) var(--space-3) var(--space-3);
+		padding: var(--space-2) var(--space-3);
 		overflow: auto;
 		min-block-size: 0;
+	}
+	/* A short chat sits down by the field, where the next line goes. */
+	.started > :global(:first-child) {
+		margin-block-start: auto;
 	}
 	.earlier {
 		align-self: center;
