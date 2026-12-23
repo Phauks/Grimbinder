@@ -73,9 +73,9 @@ import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
-import { HostNightInfo, NIGHT_GRIMOIRE } from './host-night-info.svelte.ts';
+import { HostNightInfo } from './host-night-info.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
-import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
+import { RolesShown, rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
 
@@ -380,14 +380,7 @@ export class RoomHost {
 		const roles = this.#roles;
 		// Sent after the game's public state, which the room checks the seats against.
 		if (!roles || roles.gameId !== this.#published?.gameId) return;
-		this.#socket?.send({
-			type: 'roles',
-			gameId: roles.gameId,
-			show: roles.show,
-			...(roles.show || roles.open.length ? { roles: roles.roles } : {}),
-			...(roles.open.length ? { open: roles.open } : {}),
-			...(roles.until !== undefined ? { until: roles.until } : {})
-		});
+		this.#socket?.send(rolesMessage(roles));
 	}
 
 	/**
@@ -460,11 +453,10 @@ export class RoomHost {
 	 */
 	reveal(game: OpenGame, choices: ShareChoices, notes?: BoardNotes): boolean {
 		const gameId = game.game.gameId;
-		const saved = sharedSave(toSavedGame(game.session, Date.now()), choices);
 		const message = {
 			type: 'reveal',
 			gameId,
-			grimoire: this.#drawn(gameId, saved, notes ?? storedNotes(gameId))
+			grimoire: this.sharedGrimoire(game, choices, notes)
 		} as const;
 		if (JSON.stringify(message).length > MAX_GRIMOIRE_BYTES) return false;
 		if (!this.#socket?.send(message)) return false;
@@ -472,10 +464,10 @@ export class RoomHost {
 		return true;
 	}
 
-	/** The Grimoire a player looks at for their night step: no history, no notes, every bluff. */
-	nightGrimoire(game: OpenGame): SharedGrimoire {
-		const saved = sharedSave(toSavedGame(game.session, Date.now()), NIGHT_GRIMOIRE);
-		return this.#drawn(game.game.gameId, saved, storedNotes(game.game.gameId));
+	/** The Grimoire for another device to draw, with only what `choices` lets through. */
+	sharedGrimoire({ session, game }: OpenGame, choices: ShareChoices, notes?: BoardNotes) {
+		const saved = sharedSave(toSavedGame(session, Date.now()), choices);
+		return this.#drawn(game.gameId, saved, notes ?? storedNotes(game.gameId));
 	}
 
 	/**

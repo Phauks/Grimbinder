@@ -4,6 +4,7 @@ import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 import { infoSource } from '#lib/core/sync/info-source.ts';
 import type { NightInfoCard, NightInfoGiven, NightInfoStatus } from '#lib/core/sync/room.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { NIGHT_GRIMOIRE } from '#lib/features/room/host-night-info.svelte.ts';
 import { roomHost } from '#lib/features/room/host.svelte.ts';
 import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 import type { ShownInfoCard } from './shown.ts';
@@ -131,7 +132,7 @@ export class NightSend {
 	}
 
 	grimoire(key: string): void {
-		const grimoire = this.#host.nightGrimoire(this.#step().open);
+		const grimoire = this.#host.sharedGrimoire(this.#step().open, NIGHT_GRIMOIRE);
 		this.#give(key, this.holders, () => ({ kind: 'grimoire' }), grimoire);
 	}
 
