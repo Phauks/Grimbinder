@@ -4,7 +4,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
-	import { keptRecordings } from '../recordings.ts';
+	import { keptKeys } from '../recordings.ts';
 	import { filmType } from './camera-recorder.ts';
 	import { chooseOwnRecording, type OwnRecordingChange } from './own-recording.ts';
 
@@ -19,7 +19,7 @@
 		withRecordings?: boolean;
 	}
 	let { call, withRecordings = false }: Props = $props();
-	const kept = keptRecordings().length > 0;
+	const kept = keptKeys().length > 0;
 	const on = $derived(!!call?.recording.on);
 	const canFilm = filmType() !== undefined;
 	/** Bumped when a switch was refused, so it shows off again (the room was told nothing). */

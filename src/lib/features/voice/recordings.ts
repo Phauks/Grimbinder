@@ -3,7 +3,14 @@
  * remembers each recording's listen key it was given in the call, for playing back only the
  * lines it heard live, and sends it in a header, never in the address.
  */
-import { keep, parseKept, type KeptRecording } from '#lib/core/record/kept.ts';
+import {
+	byRecording,
+	keep,
+	parseKept,
+	type KeptKeys,
+	type KeptRecording
+} from '#lib/core/record/kept.ts';
+import { mergeListings } from '#lib/core/record/playback.ts';
 import { LISTEN_KEY_HEADER } from '#lib/core/record/recording.ts';
 import type { RecordingListing } from '#lib/core/record/recording.ts';
 import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
@@ -12,8 +19,7 @@ import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const STORE_KEY = 'grim-games:recordings:v1';
 
-/** The recordings this device can still play back, newest first. */
-export function keptRecordings(): KeptRecording[] {
+function keptRecordings(): KeptRecording[] {
 	return readParsed(STORE_KEY, (raw) => parseKept(raw, Date.now()));
 }
 
@@ -69,40 +75,68 @@ export async function saveTimeline(
 	return response.ok;
 }
 
-/** What this device's key may play of a recording; none when it is gone or the key unknown. */
-export async function listRecording(kept: KeptRecording): Promise<RecordingListing | undefined> {
-	try {
-		const response = await ask(kept);
-		return response.ok ? ((await response.json()) as RecordingListing) : undefined;
-	} catch {
-		return undefined;
-	}
+/** The recordings this device can play back, each with every key it holds, newest first. */
+export const keptKeys = (): KeptKeys[] => byRecording(keptRecordings());
+
+/**
+ * What this device's keys may play of a recording, joined; 'gone' when the server answered
+ * that it isn't there for any of them, none when it couldn't be asked (offline, say).
+ */
+export async function listRecording(
+	kept: KeptKeys
+): Promise<RecordingListing | 'gone' | undefined> {
+	const answers = await Promise.all(
+		kept.keys.map(async (key) => {
+			try {
+				const response = await ask({ id: kept.id, key });
+				if (response.ok) return (await response.json()) as RecordingListing;
+				return response.status === 404 ? ('gone' as const) : undefined;
+			} catch {
+				return undefined;
+			}
+		})
+	);
+	const listings = answers.filter((answer) => typeof answer === 'object');
+	if (listings.length) return mergeListings(listings);
+	return answers.every((answer) => answer === 'gone') ? 'gone' : undefined;
 }
 
 /**
  * One line's sound or one clip of a camera, as a page address to play it from (the key goes in
- * a header, so it can't be the file's own address); none when it can't be had. Free it with
- * `URL.revokeObjectURL` once played.
+ * a header, so it can't be the file's own address), from the first key that may have it; none
+ * when none can. Free it with `URL.revokeObjectURL` once played.
  */
-export async function recordedFile(kept: KeptRecording, path: string): Promise<string | undefined> {
-	try {
-		const response = await ask(kept, path);
-		return response.ok ? URL.createObjectURL(await response.blob()) : undefined;
-	} catch {
-		return undefined;
+export async function recordedFile(kept: KeptKeys, path: string): Promise<string | undefined> {
+	for (const key of kept.keys) {
+		try {
+			const response = await ask({ id: kept.id, key }, path);
+			if (response.ok) return URL.createObjectURL(await response.blob());
+		} catch {
+			// The next key, or none.
+		}
 	}
+	return undefined;
 }
 
 export const linePath = (lineId: string) => `/lines/${lineId}`;
 export const clipPath = (speaker: string, startedAt: number) =>
 	`/clips/${encodeURIComponent(speaker)}/${startedAt}`;
 
-/** Takes this person's voice and camera out of the recording; how many files went, or none. */
-export async function deleteMine(kept: KeptRecording): Promise<number | undefined> {
-	try {
-		const response = await ask(kept, '/voice', { method: 'DELETE' });
-		return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
-	} catch {
-		return undefined;
-	}
+/**
+ * Takes this person's voice and camera out of the recording, with every key this device holds
+ * for it; how many files went, or none when no key was heard.
+ */
+export async function deleteMine(kept: KeptKeys): Promise<number | undefined> {
+	const counts = await Promise.all(
+		kept.keys.map(async (key) => {
+			try {
+				const response = await ask({ id: kept.id, key }, '/voice', { method: 'DELETE' });
+				return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
+			} catch {
+				return undefined;
+			}
+		})
+	);
+	const heard = counts.filter((count) => count !== undefined);
+	return heard.length ? heard.reduce((sum, count) => sum + count, 0) : undefined;
 }

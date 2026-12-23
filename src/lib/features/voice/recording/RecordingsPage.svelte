@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { KeptRecording } from '#lib/core/record/kept.ts';
+	import type { KeptKeys } from '#lib/core/record/kept.ts';
 	import { daysLeft, PRO_RECORDING_BYTES, storageUsed } from '#lib/core/record/playback.ts';
 	import type { RecordingListing } from '#lib/core/record/recording.ts';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
@@ -10,24 +10,30 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { deleteMine, keptRecordings, listRecording } from '../recordings.ts';
+	import { deleteMine, keptKeys, listRecording } from '../recordings.ts';
 
 	/**
 	 * The recordings this device can play back (Pro, test builds only; mockup storage-*.png in
 	 * online-play/recording/pro-mockups): each game's row opens its player, and its bin takes
 	 * this person's own voice and camera out of it. The owner's share of their 15 GB is above.
 	 */
-	const kept = keptRecordings();
-	/** Each recording's listing once read: `null` when it is gone or can't be read. */
-	let listings = $state<Record<string, RecordingListing | null>>({});
+	const kept = keptKeys();
+	/** Each recording's listing once read: 'gone' when the server says so, `null` when unread. */
+	let listings = $state<Record<string, RecordingListing | 'gone' | null>>({});
+	const read = async (recording: KeptKeys) =>
+		(listings[recording.id] = (await listRecording(recording)) ?? null);
 	$effect(() => {
-		for (const recording of kept)
-			void listRecording(recording).then((listing) => {
-				listings[recording.id] = listing ?? null;
-			});
+		for (const recording of kept) void read(recording);
 	});
+	const listingOf = (id: string) => {
+		const listing = listings[id];
+		return typeof listing === 'object' && listing ? listing : undefined;
+	};
 
-	const used = $derived(storageUsed(Object.values(listings).map((l) => l ?? undefined)));
+	const known = $derived(kept.map((r) => listingOf(r.id)));
+	/** Only an owner's recordings count against their 15 GB, so only an owner sees the line. */
+	const owner = $derived(known.some((listing) => listing?.owner));
+	const used = $derived(storageUsed(known));
 	const now = Date.now();
 	const day = (at: number) =>
 		intl.date(at, {
@@ -38,10 +44,11 @@
 			minute: '2-digit'
 		});
 
-	function facts(recording: KeptRecording): string {
+	function facts(recording: KeptKeys): string {
 		const listing = listings[recording.id];
 		if (listing === undefined) return t('voice.recordings.loading');
-		if (listing === null) return t('voice.recordings.gone');
+		if (listing === 'gone') return t('voice.recordings.gone');
+		if (listing === null) return t('voice.recordings.failed');
 		const count = listing.lines.length;
 		return [
 			t('voice.recordings.left', { count: daysLeft(listing.startedAt, now) }),
@@ -52,17 +59,18 @@
 			.join(' · ');
 	}
 
-	let deleting = $state<KeptRecording | undefined>();
-	async function deleteFrom(recording: KeptRecording): Promise<void> {
+	let deleting = $state<KeptKeys | undefined>();
+	async function deleteFrom(recording: KeptKeys): Promise<void> {
 		const count = await deleteMine(recording);
 		if (count === undefined) return toast(t('voice.recordings.deleteFailed'));
 		toast(t('voice.recordings.deleted', { count }));
-		listings[recording.id] = (await listRecording(recording)) ?? null;
+		await read(recording);
 	}
 </script>
 
 <Page title={t('voice.recordings.title')}>
-	<p class="storage" data-testid="recordings-storage">
+	<!-- Kept in place for everyone, shown to an owner: nothing moves once the listings come. -->
+	<p class="storage" class:owner aria-hidden={!owner} data-testid="recordings-storage">
 		<span class="bar" style:--used={`${Math.min(100, (used / PRO_RECORDING_BYTES) * 100)}%`}></span>
 		{t('voice.recordings.storage', {
 			used: formatBytes(used),
@@ -74,7 +82,7 @@
 			<ItemRow
 				icon="recording"
 				name={t('voice.recordings.game', {
-					date: day(listings[recording.id]?.startedAt ?? recording.at)
+					date: day(listingOf(recording.id)?.startedAt ?? recording.at)
 				})}
 				line={facts(recording)}
 				href={`/recordings/${recording.id}`}
@@ -82,7 +90,7 @@
 				{#snippet end()}
 					<DeleteButton
 						label={t('voice.recordings.deleteMine')}
-						disabled={!listings[recording.id]}
+						disabled={!listingOf(recording.id)}
 						onclick={() => (deleting = recording)}
 					/>
 				{/snippet}
@@ -113,10 +121,14 @@
 		display: grid;
 	}
 	.storage {
+		visibility: hidden;
 		display: grid;
 		gap: var(--space-2);
 		margin: 0 0 var(--space-4);
 		color: var(--on-surface-muted);
+	}
+	.storage.owner {
+		visibility: visible;
 	}
 	.bar {
 		block-size: calc(var(--u) * 1);

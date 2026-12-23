@@ -6,55 +6,53 @@ import { silence } from './recordings.ts';
 // Delete takes their own voice and camera out. The room server is stood in for here; what it
 // lets each key have is checked in worker/record/routes.test.ts.
 const ID = 'a'.repeat(64);
+/** A player's key, and the Storyteller's from after they took over the same game. */
 const KEY = 'b'.repeat(64);
+const LATER_KEY = 'c'.repeat(64);
 const STARTED = Date.now() - 60 * 60 * 1000;
+const line = (id: string, speaker: string, at: number) => ({
+	id,
+	speaker,
+	startedAt: STARTED + at,
+	endedAt: STARTED + at + 4_000
+});
 
 test('a recording is listed, plays what you heard, and you can delete yourself from it', async ({
 	page
 }) => {
 	await page.addInitScript(
-		({ id, key }) =>
+		({ id, keys }) =>
 			localStorage.setItem(
 				'grim-games:recordings:v1',
-				JSON.stringify({ format: 1, recordings: [{ id, key, at: Date.now() }] })
+				JSON.stringify({
+					format: 1,
+					recordings: keys.map((key) => ({ id, key, at: Date.now() }))
+				})
 			),
-		{ id: ID, key: KEY }
+		{ id: ID, keys: [LATER_KEY, KEY] }
 	);
-	const keys: string[] = [];
-	let deleted = false;
+	const deletedBy = new Set<string>();
 	await page.route(`**/api/recordings/${ID}**`, async (route) => {
 		const request = route.request();
-		keys.push((await request.headerValue('x-listen-key')) ?? '');
+		const key = (await request.headerValue('x-listen-key')) ?? '';
 		const path = new URL(request.url()).pathname.replace(`/api/recordings/${ID}`, '');
 		if (path === '/voice' && request.method() === 'DELETE') {
-			deleted = true;
+			deletedBy.add(key);
 			return route.fulfill({ json: { deleted: 1 } });
 		}
 		if (path.startsWith('/lines/'))
 			return route.fulfill({ contentType: 'audio/wav', body: silence(5) });
+		// Each key may play its own part: the player's first line, and what the Storyteller heard.
+		const lines =
+			key === KEY
+				? [line('line-1', 's1', 5_000), line('line-2', 's2', 95_000)]
+				: [line('line-2', 's2', 95_000)];
 		return route.fulfill({
 			json: {
 				id: ID,
 				startedAt: STARTED,
 				names: { s1: 'Ada', s2: 'Bo' },
-				lines: deleted
-					? [
-							{
-								id: 'line-2',
-								speaker: 's2',
-								startedAt: STARTED + 95_000,
-								endedAt: STARTED + 99_000
-							}
-						]
-					: [
-							{ id: 'line-1', speaker: 's1', startedAt: STARTED + 5_000, endedAt: STARTED + 9_000 },
-							{
-								id: 'line-2',
-								speaker: 's2',
-								startedAt: STARTED + 95_000,
-								endedAt: STARTED + 99_000
-							}
-						],
+				lines: deletedBy.size ? lines.filter((l) => l.speaker !== 's1') : lines,
 				clips: []
 			}
 		});
@@ -64,6 +62,8 @@ test('a recording is listed, plays what you heard, and you can delete yourself f
 	const row = page.getByTestId('recordings').getByRole('listitem');
 	await expect(row).toHaveCount(1);
 	await expect(row).toContainText('Deleted in 30 days · 2 lines');
+	// The 15 GB is the owner's; this person isn't it.
+	await expect(page.getByTestId('recordings-storage')).toBeHidden();
 
 	await row.getByRole('link').tap();
 	await expect(page).toHaveURL(`/recordings/${ID}`);
@@ -86,7 +86,29 @@ test('a recording is listed, plays what you heard, and you can delete yourself f
 	await page.goto('/recordings');
 	await row.getByRole('button', { name: 'Delete what was recorded of me' }).tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByText('1 file deleted')).toBeVisible();
+	await expect(page.getByText('2 files deleted')).toBeVisible();
 	await expect(row).toContainText('1 line');
-	expect(new Set(keys)).toEqual(new Set([KEY]));
+	// Delete goes with every key this device holds for the recording.
+	expect(deletedBy).toEqual(new Set([KEY, LATER_KEY]));
+});
+
+test('a recording that couldn’t be asked for is not said to be gone', async ({ page }) => {
+	await page.addInitScript(
+		({ id, key }) =>
+			localStorage.setItem(
+				'grim-games:recordings:v1',
+				JSON.stringify({ format: 1, recordings: [{ id, key, at: Date.now() }] })
+			),
+		{ id: ID, key: KEY }
+	);
+	let gone = false;
+	await page.route(`**/api/recordings/${ID}**`, (route) =>
+		gone ? route.fulfill({ status: 404, json: { error: 'not found' } }) : route.abort()
+	);
+	await page.goto('/recordings');
+	const row = page.getByTestId('recordings').getByRole('listitem');
+	await expect(row).toContainText('Couldn’t load');
+	gone = true;
+	await page.reload();
+	await expect(row).toContainText('No longer here');
 });

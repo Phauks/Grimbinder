@@ -55,3 +55,32 @@ export function clipAt(
 export function storageUsed(listings: readonly (RecordingListing | undefined)[]): number {
 	return listings.reduce((sum, listing) => sum + (listing?.owner ? (listing.bytes ?? 0) : 0), 0);
 }
+
+/**
+ * What every key a device holds for one recording may play, as one listing: a Storyteller who
+ * handed over holds two (kept.ts). None when no key had an answer.
+ */
+export function mergeListings(listings: readonly RecordingListing[]): RecordingListing | undefined {
+	const [first, ...rest] = listings;
+	if (!first) return undefined;
+	if (!rest.length) return first;
+	const byStart = <T extends { startedAt: number }>(a: T, b: T) => a.startedAt - b.startedAt;
+	const lines = new Map(listings.flatMap((l) => l.lines.map((line) => [line.id, line] as const)));
+	const clips = new Map(
+		listings.flatMap((l) =>
+			l.clips.map((clip) => [`${clip.speaker}/${clip.startedAt}`, clip] as const)
+		)
+	);
+	const owners = listings.filter((l) => l.owner);
+	return {
+		...first,
+		names: Object.assign({}, ...listings.map((l) => l.names)),
+		lines: [...lines.values()].sort(byStart),
+		clips: [...clips.values()].sort(byStart),
+		timeline: listings.some((l) => l.timeline) || undefined,
+		owner: owners.length > 0 || undefined,
+		all: listings.some((l) => l.all) || undefined,
+		endedAt: listings.find((l) => l.endedAt !== undefined)?.endedAt,
+		bytes: owners[0]?.bytes
+	};
+}

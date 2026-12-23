@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipAt, daysLeft, lengthOf, sinceStart, storageUsed } from './playback.ts';
+import { clipAt, daysLeft, lengthOf, mergeListings, sinceStart, storageUsed } from './playback.ts';
 import type { RecordingListing } from './recording.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -45,5 +45,32 @@ describe('playing a recording back', () => {
 		expect(
 			storageUsed([{ ...base, owner: true, bytes: 5 }, { ...base, bytes: 9 }, undefined])
 		).toBe(5);
+	});
+
+	it('joins what two keys of one device may play, each line once and in order', () => {
+		const base = { id: 'r', startedAt: 0, clips: [] };
+		const player: RecordingListing = {
+			...base,
+			names: { a: 'Ada' },
+			lines: [
+				{ id: 'l2', speaker: 'a', startedAt: 20, endedAt: 25 },
+				{ id: 'l1', speaker: 'a', startedAt: 10, endedAt: 15 }
+			]
+		};
+		const storyteller: RecordingListing = {
+			...base,
+			names: { s: 'Sam' },
+			lines: [
+				{ id: 'l1', speaker: 'a', startedAt: 10, endedAt: 15 },
+				{ id: 'l0', speaker: 's', startedAt: 5, endedAt: 8 }
+			],
+			timeline: true
+		};
+		const both = mergeListings([player, storyteller])!;
+		expect(both.lines.map((line) => line.id)).toEqual(['l0', 'l1', 'l2']);
+		expect(both.names).toEqual({ a: 'Ada', s: 'Sam' });
+		expect(both.timeline).toBe(true);
+		expect(both.owner).toBeUndefined();
+		expect(mergeListings([])).toBeUndefined();
 	});
 });

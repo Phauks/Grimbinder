@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import type { KeptRecording } from '#lib/core/record/kept.ts';
+	import type { KeptKeys } from '#lib/core/record/kept.ts';
 	import { clipAt, lengthOf, sinceStart } from '#lib/core/record/playback.ts';
 	import type { RecordingListing } from '#lib/core/record/recording.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -8,13 +8,7 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import {
-		clipPath,
-		keptRecordings,
-		linePath,
-		listRecording,
-		recordedFile
-	} from '../recordings.ts';
+	import { clipPath, keptKeys, linePath, listRecording, recordedFile } from '../recordings.ts';
 
 	/**
 	 * One recording played back (mockup play-*.png in online-play/recording/pro-mockups): the
@@ -24,11 +18,13 @@
 	 */
 	let { id }: { id: string } = $props();
 
-	const kept: KeptRecording | undefined = keptRecordings().find((r) => r.id === id);
-	let listing = $state<RecordingListing | null | undefined>(kept ? undefined : null);
+	const kept: KeptKeys | undefined = keptKeys().find((r) => r.id === id);
+	/** Undefined while loading; 'gone' when the server says so or this device has no key. */
+	let answer = $state<RecordingListing | 'gone' | null | undefined>(kept ? undefined : 'gone');
 	$effect(() => {
-		if (kept) void listRecording(kept).then((l) => (listing = l ?? null));
+		if (kept) void listRecording(kept).then((l) => (answer = l ?? null));
 	});
+	const listing = $derived(typeof answer === 'object' && answer ? answer : undefined);
 
 	let at = $state(-1);
 	let playing = $state(false);
@@ -113,8 +109,16 @@
 	</div>
 	<audio bind:this={audio} onended={() => play(at + 1)}></audio>
 	<ul class="rows" data-testid="recording-moments">
-		{#if listing === undefined}
-			<li class="loading">{t('voice.recordings.loading')}</li>
+		{#if !listing}
+			<li class="loading">
+				{t(
+					answer === undefined
+						? 'voice.recordings.loading'
+						: answer === 'gone'
+							? 'voice.recordings.gone'
+							: 'voice.recordings.failed'
+				)}
+			</li>
 		{:else}
 			{#each listing?.lines ?? [] as line, index (line.id)}
 				<ItemRow
