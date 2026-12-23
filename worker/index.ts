@@ -2,6 +2,7 @@ import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminStatus } from './admin-status.ts';
+import { handleCallDays, keepCallDays } from './call-days.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
@@ -127,6 +128,8 @@ async function route(
 	if (adminCopies) return adminCopies;
 	const adminStatus = await handleAdminStatus(request, env, url);
 	if (adminStatus) return adminStatus;
+	const callDays = await handleCallDays(request, env, url);
+	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);
 	if (counts) return counts;
 	const pushKey = await handlePushKey(request, env, url);
@@ -216,9 +219,11 @@ export default {
 		return withAnswerHeaders(answer);
 	},
 
-	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */
+	/** Each night (`triggers` in wrangler.jsonc). */
 	async scheduled(controller, env, ctx): Promise<void> {
 		ctx.waitUntil(refreshAll(env, MIRRORED_SOURCES));
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
+		// Cloudflare drops its own figures after 32 days.
+		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));
 	}
 } satisfies ExportedHandler<Env>;
