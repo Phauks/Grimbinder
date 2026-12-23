@@ -12,6 +12,8 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
 	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
 	import { changePeople } from '#lib/features/workshop/workshop-api.ts';
@@ -254,6 +256,7 @@
 			</div>
 			<div class="columns">
 				<div class="column">
+					{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
 					<PageSection title={t('account.you.signingIn')} card>
 						<div class="rows">
 							<SettingRow

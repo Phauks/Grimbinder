@@ -80,12 +80,13 @@ describe('admin routes', () => {
 			kinds: ['profile', 'media'],
 			changes: []
 		});
-		const { changes } = (await synced.json()) as { changes: object[] };
+		const { changes } = (await synced.json()) as { changes: { body?: unknown }[] };
 		expect(changes).toMatchObject([
 			{ kind: 'profile', rev: 2, body: { item: { avatar: 'initials', publicProfile: true } } },
 			{ kind: 'media', rev: 2, deleted: true }
 		]);
-		expect(JSON.stringify(changes)).not.toMatch(/they|cruel|2023/);
+		// The bodies alone: the time a change was made can have 2023 among its digits.
+		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023/);
 	});
 
 	it('tell an admin the limits on call data, and nothing it could not read', async () => {
@@ -100,7 +101,7 @@ describe('admin routes', () => {
 		expect((await admin.post(ACCOUNTS, {}, elsewhere)).status).toBe(403);
 		const { code } = await openRoom();
 		const watch = { ...elsewhere, Upgrade: 'websocket' };
-		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(404);
+		expect((await admin.get(`/api/admin/games/${code}`, watch)).status).toBe(403);
 	});
 
 	it('trust no admin where sign-in codes are shown on screen', async () => {

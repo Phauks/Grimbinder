@@ -68,7 +68,7 @@ import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
 import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
-import { fileRoom } from '../payments/providers.ts';
+import { roomForFiles } from '../storage-room.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
 import { startEmailChange, verifyEmailChange } from './email-change-routes.ts';
 import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
@@ -709,7 +709,7 @@ export async function handleAccount(
 	}
 	if (path.startsWith(FILES_PATH)) {
 		return file
-			? handleFile(request, user, file, () => fileRoom(env, url, user))
+			? handleFile(request, user, file, () => roomForFiles(env, url, auth.userId))
 			: fail(400, 'Bad file.');
 	}
 	if (path === '/api/account' && method === 'DELETE') {

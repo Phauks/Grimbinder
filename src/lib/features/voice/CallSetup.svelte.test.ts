@@ -8,6 +8,10 @@ import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+// Another test file may have said an age in this same browser; here nobody has yet. Before the
+// imports, because the stored age is read once, as its module loads.
+vi.hoisted(() => localStorage.removeItem('grim-games:age-said:v1'));
+
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
 /** A room whose call is on, with no microphone here: what this device sends is kept. */
@@ -56,8 +60,7 @@ describe('voice and video set-up', () => {
 		const screen = render(CallSetupTest, { socket });
 		start();
 		const setup = screen.getByTestId('call-setup');
-		// The first test also waits for the dialog's code, which on a busy machine takes a while.
-		await expect.element(setup, { timeout: 10_000 }).toBeVisible();
+		await expect.element(setup).toBeVisible();
 		const join = screen.getByRole('button', { name: 'Join the call' });
 		await expect.element(join).toBeDisabled();
 		await screen.getByText('I am 13 or over').click();

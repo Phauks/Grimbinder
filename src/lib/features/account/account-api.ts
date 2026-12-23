@@ -28,7 +28,7 @@ const KEYS_PATH = '/api/account/keys';
 
 /** Everything stored for the account, as JSON. */
 const EXPORT_PATH = '/api/account/export';
-/** An account's pictures and sounds can be 100 MB. */
+/** An account's pictures and sounds can be 300 MB, or 5 GB with Pro. */
 const EXPORT_TIMEOUT_MS = 10 * 60_000;
 
 /** A failed call, with a message to show. `status` is 0 when the server couldn't be reached. */
