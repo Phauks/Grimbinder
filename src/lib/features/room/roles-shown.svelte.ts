@@ -15,6 +15,18 @@ export interface SentRoles {
 	until?: number;
 }
 
+/** What the room is sent of `roles`: the characters only while someone may see theirs. */
+export function rolesMessage({ gameId, show, roles, open, until }: SentRoles) {
+	return {
+		type: 'roles',
+		gameId,
+		show,
+		...(show || open.length ? { roles } : {}),
+		...(open.length ? { open } : {}),
+		...(until !== undefined ? { until } : {})
+	} as const;
+}
+
 /**
  * The game whose players may see their own character on their phone (Trevor, 2026-10-26:
  * "can turn on and off when ppl can see it"). Off until turned on, and per game. It turns

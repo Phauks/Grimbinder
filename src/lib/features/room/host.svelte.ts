@@ -74,8 +74,9 @@ import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
+import { HostNightInfo } from './host-night-info.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
-import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
+import { RolesShown, rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
 
@@ -122,6 +123,7 @@ export class RoomHost {
 	onMessage: ((message: ServerMessage) => void) | undefined; // Hears the room first (transfer).
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
+	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
@@ -381,14 +383,7 @@ export class RoomHost {
 		const roles = this.#roles;
 		// Sent after the game's public state, which the room checks the seats against.
 		if (!roles || roles.gameId !== this.#published?.gameId) return;
-		this.#socket?.send({
-			type: 'roles',
-			gameId: roles.gameId,
-			show: roles.show,
-			...(roles.show || roles.open.length ? { roles: roles.roles } : {}),
-			...(roles.open.length ? { open: roles.open } : {}),
-			...(roles.until !== undefined ? { until: roles.until } : {})
-		});
+		this.#socket?.send(rolesMessage(roles));
 	}
 
 	/**
@@ -461,16 +456,21 @@ export class RoomHost {
 	 */
 	reveal(game: OpenGame, choices: ShareChoices, notes?: BoardNotes): boolean {
 		const gameId = game.game.gameId;
-		const saved = sharedSave(toSavedGame(game.session, Date.now()), choices);
 		const message = {
 			type: 'reveal',
 			gameId,
-			grimoire: this.#drawn(gameId, saved, notes ?? storedNotes(gameId))
+			grimoire: this.sharedGrimoire(game, choices, notes)
 		} as const;
 		if (JSON.stringify(message).length > MAX_GRIMOIRE_BYTES) return false;
 		if (!this.#socket?.send(message)) return false;
 		this.revealed = { gameId, grimoire: message.grimoire, choices };
 		return true;
+	}
+
+	/** The Grimoire for another device to draw, with only what `choices` lets through. */
+	sharedGrimoire({ session, game }: OpenGame, choices: ShareChoices, notes?: BoardNotes) {
+		const saved = sharedSave(toSavedGame(session, Date.now()), choices);
+		return this.#drawn(game.gameId, saved, notes ?? storedNotes(game.gameId));
 	}
 
 	/**
@@ -668,6 +668,7 @@ export class RoomHost {
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
 			this.nominationVote = message.nominationVote;
+			this.nightInfo.receive(message.nightInfo);
 			this.party = message.party;
 			this.lobby = message.lobby;
 			applyTravellerPicks(this.#game, this.travellerPick, message.travellerPick);
@@ -770,6 +771,7 @@ export class RoomHost {
 		this.rolesSeen = [];
 		this.sendingGame = false;
 		this.inbox.clear();
+		this.nightInfo.clear();
 		this.listing.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();

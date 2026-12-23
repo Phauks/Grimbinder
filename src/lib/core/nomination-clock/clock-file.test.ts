@@ -81,6 +81,28 @@ describe('nomination clock files', () => {
 		);
 	});
 
+	it('may be a scene, a picture for each stage of the vote, in place of a clock', () => {
+		const { face, hand, colors, ticks, ...named } = moon;
+		const scene = { none: face, enough: hand.picture };
+		expect(readClockFile({ ...named, scene })).toEqual({ ok: true, clock: { ...named, scene } });
+		const whole = { ...named, scene: { ...scene, third: face, twoThirds: face } };
+		expect(readClockFile(whole)).toEqual({ ok: true, clock: whole });
+		// It has none of a clock's own parts, but may have marks and sounds.
+		const marks = { counted: face };
+		const both = { ...named, face, hand, colors, ticks, behind: face, scene, marks };
+		expect(readClockFile(both)).toEqual({ ok: true, clock: { ...named, scene, marks } });
+		for (const [part, wrong] of [
+			['none', { enough: face }],
+			['enough', { none: face }],
+			['third', { ...scene, third: 'https://example.com/x.png' }]
+		] as const)
+			expect(readClockFile({ ...named, scene: wrong })).toEqual({
+				ok: false,
+				problem: 'bad-picture',
+				where: `scene.${part}`
+			});
+	});
+
 	it('says what is wrong with a file', () => {
 		expect(problemOf({ kind: 'theme' })).toBe('not-clock');
 		expect(problemOf({ ...moon, format: 2 })).toBe('other-format');

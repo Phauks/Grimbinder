@@ -103,6 +103,9 @@
 		{ value: 'info-tokens', label: t('library.kind.info-tokens') },
 		{ value: 'theme', label: t('library.kind.themes') },
 		{ value: 'clock', label: t('library.kind.clocks') },
+		{ value: 'sound', label: t('library.kind.sounds') },
+		{ value: 'background', label: t('library.kind.backgrounds') },
+		{ value: 'connector', label: t('library.kind.connectors') },
 		// Each version of a living script (Trevor, 2026-10-18).
 		{ value: 'campaigns', label: t('library.campaigns') }
 	]);

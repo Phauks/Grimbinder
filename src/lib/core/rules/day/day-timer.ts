@@ -114,6 +114,21 @@ export function adjust(
 	return { ...t, durationMs };
 }
 
+/**
+ * Another length for today (Trevor picked the timer's Length row, 2026-12-23). Counting down the
+ * clock then reads the length chosen, still running if it was, so a choice never ends the day.
+ * Counting up only the target moves: the time used is kept.
+ */
+export function relength(
+	t: DayTimer,
+	durationMs: number,
+	now: number,
+	mode: DayTimerMode = 'down'
+): DayTimer {
+	if (mode === 'up') return { ...t, durationMs };
+	return { durationMs, elapsedMs: 0, ...(isRunning(t) ? { startedAt: now } : {}) };
+}
+
 /** The target has been reached. */
 export function isOver(t: DayTimer, now: number): boolean {
 	return elapsed(t, now) >= t.durationMs;
@@ -168,6 +183,8 @@ export function parseSharedTimer(value: unknown): SharedDayTimer | undefined {
  */
 export interface PublicDayTimer extends SharedDayTimer {
 	look: 'sun';
+	/** The time shows beside the sun, by the Storyteller's switch (Trevor, 2026-12-23); else not. */
+	showTime?: true;
 }
 
 /**
@@ -176,7 +193,9 @@ export interface PublicDayTimer extends SharedDayTimer {
  */
 export function parsePublicTimer(value: unknown): PublicDayTimer | undefined {
 	const timer = parseSharedTimer(value);
-	return timer && { ...timer, look: 'sun' };
+	if (!timer) return undefined;
+	const showTime = (value as { showTime?: unknown }).showTime === true;
+	return { ...timer, look: 'sun', ...(showTime ? { showTime } : {}) };
 }
 
 /** The share of the day's time still to come: 1 before it starts, 0 at the target or past it. */

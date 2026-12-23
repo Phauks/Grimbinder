@@ -13,7 +13,8 @@
 						"types": ["townsfolk", "outsider"],
 						"notInPlay": true,
 						"whileWorks": true,
-						"setup": true
+						"setup": true,
+						"known": true
 					}
 				}
 			]

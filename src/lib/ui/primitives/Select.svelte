@@ -286,7 +286,8 @@
 		padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
 		border: var(--control-border);
 		border-radius: var(--card-radius);
-		background: var(--choice-background);
+		/* The colour alone: `background` would reset the shared hover tint (base.css). */
+		background-color: var(--choice-background);
 		color: var(--choice-color);
 		font-family: var(--font-control);
 		text-align: left;

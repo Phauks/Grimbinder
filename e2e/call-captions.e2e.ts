@@ -78,7 +78,7 @@ test('each person turns captions on for themselves, and reads them under every t
 
 	const session = await openPane(page, 'Call');
 	await session.getByText('Voice', { exact: true }).tap();
-	// Hidden once the Storyteller's own set-up opens over the pane, which the first call does.
+	// Hidden once the Storyteller's own set-up opens over the pane, which it does at once.
 	await expect(
 		page
 			.getByTestId('call-switch')

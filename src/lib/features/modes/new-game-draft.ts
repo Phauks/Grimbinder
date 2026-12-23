@@ -1,10 +1,20 @@
-import { goto } from '$app/navigation';
+import { beforeNavigate, goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
+import { page } from '$app/state';
 import type { Game, GameId } from '#lib/core/model/index.ts';
-import { readStored, writeStored } from '#lib/ui/stored.ts';
-import type { RulesOff } from './script-rules.ts';
+import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
+import { OpenGame } from '#lib/features/game/session.svelte.ts';
+import { readStored, writeStored } from '#lib/ui/stored.ts';
+import { setupSelection } from '#lib/features/setup/selection.svelte.ts';
+import { customGames, OWN_GAME } from './custom-games.svelte.ts';
+import { findMode } from './custom-modes.svelte.ts';
+import { NEW_DRAFT, type DraftChoices } from './draft-choices.ts';
+import { keepChoices } from './kept-choices.ts';
+import type { RulesOff } from './script-rules.ts';
+import { TABLE_GAMES, tableGame } from './table-games.ts';
+import { forgetTownGroup, townGroupOf } from './town-groups.ts';
 
 /**
  * What New game was set to when Start game was pressed, so Back from the start flow's next
@@ -12,8 +22,14 @@ import { forgetGame } from '#lib/features/game/forget-game.ts';
  * go back to those previous menus"). Device-only; overwritten by the next Start.
  */
 export interface NewGameDraft {
-	/** The game Start made, dropped when Back returns to New game before it begins. */
-	gameId?: GameId;
+	/** The game Start made, or one per town: dropped when Back returns before any begins. */
+	gameIds?: GameId[];
+	/** The game played on its own screen that was chosen, as the Game drop-down has it. */
+	table?: string;
+	/** New game was open over the Room, so Back returns there. */
+	fromRoom?: boolean;
+	/** The players seated when Back dropped the game, in order; none for an unnamed seat. */
+	names?: (string | null)[];
 	/** The script chosen, and Standard's player count (NewGame.svelte). */
 	edition?: string;
 	players?: number;
@@ -27,6 +43,11 @@ export interface NewGameDraft {
 	banned?: string[];
 	allowed?: string[];
 	modePlayers?: number;
+	/** Each town's script and player count, for a mode of several towns. */
+	townScripts?: string[];
+	townPlayers?: number[];
+	/** A draft mode's own settings (Sushi Buffet). */
+	draftChoices?: DraftChoices;
 }
 
 const KEY = 'grim-games:new-game-draft:v1';
@@ -55,7 +76,10 @@ export function readDraft(): NewGameDraft {
 	const offKey = text(off?.key);
 	const offIds = strings(off?.ids);
 	const draft: NewGameDraft = {
-		gameId: text(r.gameId) as GameId | undefined,
+		gameIds: strings(r.gameIds) as GameId[] | undefined,
+		table: text(r.table),
+		fromRoom: r.fromRoom === true ? true : undefined,
+		names: Array.isArray(r.names) ? r.names.map((n) => text(n) ?? null) : undefined,
 		edition: text(r.edition),
 		players: number(r.players),
 		modeId: text(r.modeId),
@@ -65,7 +89,15 @@ export function readDraft(): NewGameDraft {
 		rulesOff: offKey !== undefined && offIds ? { key: offKey, ids: offIds } : undefined,
 		banned: strings(r.banned),
 		allowed: strings(r.allowed),
-		modePlayers: number(r.modePlayers)
+		modePlayers: number(r.modePlayers),
+		townScripts: strings(r.townScripts),
+		townPlayers: Array.isArray(r.townPlayers)
+			? r.townPlayers.flatMap((n) => number(n) ?? [])
+			: undefined,
+		draftChoices:
+			r.draftChoices && typeof r.draftChoices === 'object'
+				? { ...NEW_DRAFT, ...r.draftChoices }
+				: undefined
 	};
 	return Object.fromEntries(
 		Object.entries(draft).filter(([, v]) => v !== undefined)
@@ -77,9 +109,9 @@ export function saveDraft(part: NewGameDraft, fresh = false): void {
 	writeStored(KEY, { ...(fresh ? {} : readDraft()), ...part });
 }
 
-/** True when New game was opened by Back, so it should put the draft back. */
+/** True when New game was opened by Back, over the Room too, so it should put the draft back. */
 export function openedByBack(): boolean {
-	return typeof location !== 'undefined' && location.hash === BACK_HASH;
+	return typeof location !== 'undefined' && (location.hash === BACK_HASH || !!page.state.back);
 }
 
 /**
@@ -93,10 +125,94 @@ export function notBegun(game: Game): boolean {
 	);
 }
 
-/** Back to New game as it was: the unstarted game Start made is dropped, so none piles up. */
-export async function backToNewGame(gameId: GameId, players?: number): Promise<void> {
-	// Character selection's count, for the next game New game starts (Trevor, 2026-10-28).
-	if (players) saveDraft({ players });
-	if (readDraft().gameId === gameId) await forgetGame(gameId);
-	await goto(`${resolve('/new')}${BACK_HASH}` as ResolvedPathname);
+/** Whether the game was started from the Room, so its first step's Back goes there. */
+export function startedInRoom(gameId: GameId): boolean {
+	const { gameIds, fromRoom } = readDraft();
+	return !!fromRoom && !!gameIds?.includes(gameId);
+}
+
+/**
+ * Back to where the game was chosen, as it was: New game's screen, or the Room with New game
+ * over it. It takes the place of the step left, whose game may be gone.
+ */
+export async function reopenNewGame(inRoom: boolean): Promise<void> {
+	if (inRoom) await goto(resolve('/room'), { replaceState: true, state: { back: true } });
+	else await goto(`${resolve('/new')}${BACK_HASH}` as ResolvedPathname, { replaceState: true });
+}
+
+/**
+ * Where a game on its own screen was chosen: the Room when New game was open over it, else New
+ * game. `opened` is the screen it is set up on.
+ */
+export function tableStart(opened: string): { inRoom: boolean; open: () => void } {
+	const { table, fromRoom } = readDraft();
+	const here = (value: string) => tableGame(value)?.screen() === opened;
+	const inRoom = !!fromRoom && !!table && here(table);
+	return {
+		inRoom,
+		open: () => {
+			// Set up again after a game, or opened from a link: New game shows this game all the same.
+			if (!table || !here(table)) {
+				const own = customGames.tables.map((game) => `${OWN_GAME}${game.id}`);
+				const value = [...TABLE_GAMES.map((game) => game.id), ...own].find(here);
+				saveDraft({ table: value }, true);
+			}
+			void reopenNewGame(inRoom);
+		}
+	};
+}
+
+/** The games Back dropped on this visit, whose screens can still be in the browser's history. */
+const dropped = new Set<string>();
+
+/**
+ * The browser's Back past the screens of a game Back dropped, on to the one before them. Call it
+ * while the screen Back returned to starts.
+ */
+export function skipDropped(): void {
+	beforeNavigate((navigation) => {
+		if (navigation.type !== 'popstate' || !dropped.has(navigation.to?.params?.gameId ?? '')) return;
+		const { delta } = navigation;
+		navigation.cancel();
+		// Cancelling puts this screen's own entry back first, which is done at the next popstate.
+		addEventListener('popstate', () => history.go(delta + Math.sign(delta)), { once: true });
+	});
+}
+
+/** The unstarted games Start made, every town's; none once any of them began. */
+async function unstarted(gameId: GameId): Promise<OpenGame[]> {
+	const { gameIds = [] } = readDraft();
+	if (!gameIds.includes(gameId)) return [];
+	const data = await loadOfficialData();
+	const opened = await Promise.all(gameIds.map((id) => OpenGame.open(data, id)));
+	const games = opened.filter((open) => open !== undefined);
+	return games.every((open) => notBegun(open.game)) ? games : [];
+}
+
+/**
+ * Back from the first step: the unstarted game Start made is dropped, so none piles up, and what
+ * was chosen for it waits for the next one (kept-choices.ts).
+ */
+export async function backToNewGame(gameId: GameId, players: number): Promise<void> {
+	const inRoom = startedInRoom(gameId);
+	const group = townGroupOf(gameId);
+	// Character selection's count, for the next game New game starts (Trevor, 2026-10-28). Towns
+	// with players of their own each keep their count instead.
+	if (group && !findMode(group.modeId)?.setup.towns?.samePlayers)
+		saveDraft({
+			townPlayers: group.gameIds.map((id) => setupSelection.of(id)?.players ?? players)
+		});
+	else saveDraft({ players, modePlayers: players });
+	const games = await unstarted(gameId);
+	if (games.length) {
+		keepChoices(games);
+		const { seating, seats } = games[0].game;
+		saveDraft({ names: seating.map((id) => seats[id]?.playerName ?? null) });
+		if (group) forgetTownGroup(group.groupId);
+		for (const { game } of games) {
+			dropped.add(game.gameId);
+			await forgetGame(game.gameId);
+		}
+	}
+	await reopenNewGame(inRoom);
 }
