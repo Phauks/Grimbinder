@@ -1,5 +1,5 @@
 import { frameNames, openTab } from './tabs.ts';
-import { chooseExecution } from './execution.ts';
+import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
 import { tapStartGame } from './start-game.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -8540,6 +8540,8 @@ async function trackNominations(page: Page) {
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
+	// Nobody nominates before the first day (Trevor, 2026-12-23).
+	await toDayOne(page);
 }
 
 /** Records on `nominator`'s seat sheet that they nominated `nominee`. */
