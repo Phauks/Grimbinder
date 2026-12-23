@@ -1,0 +1,427 @@
+{
+	"tests": [
+		{
+			"name": "deals each table size its roles, with one Kingpin",
+			"source": "Crooked Council's rules: the Settler and Outlaw players at each table size, and one Kingpin.",
+			"steps": [
+				{ "probe": "election.deal", "players": 4, "is": null },
+				{
+					"probe": "election.deal",
+					"players": 5,
+					"is": { "settler": 3, "outlaw": 1, "kingpin": 1 }
+				},
+				{
+					"probe": "election.deal",
+					"players": 6,
+					"is": { "settler": 4, "outlaw": 1, "kingpin": 1 }
+				},
+				{
+					"probe": "election.deal",
+					"players": 7,
+					"is": { "settler": 4, "outlaw": 2, "kingpin": 1 }
+				},
+				{
+					"probe": "election.deal",
+					"players": 8,
+					"is": { "settler": 5, "outlaw": 2, "kingpin": 1 }
+				},
+				{
+					"probe": "election.deal",
+					"players": 9,
+					"is": { "settler": 5, "outlaw": 3, "kingpin": 1 }
+				},
+				{
+					"probe": "election.deal",
+					"players": 10,
+					"is": { "settler": 6, "outlaw": 3, "kingpin": 1 }
+				},
+				{ "probe": "election.deal", "players": 11, "is": null }
+			]
+		},
+		{
+			"name": "gives each table size its own crooked law track powers",
+			"source": "Crooked Council's rules: the three crooked law tracks, for 5 or 6, 7 or 8, and 9 or 10 players.",
+			"steps": [
+				{
+					"probe": "election.powers",
+					"card": "crooked",
+					"players": 5,
+					"is": [null, null, "peek", "execute", "execute", null]
+				},
+				{
+					"probe": "election.powers",
+					"card": "crooked",
+					"players": 8,
+					"is": [null, "investigate", "special-election", "execute", "execute", null]
+				},
+				{
+					"probe": "election.powers",
+					"card": "crooked",
+					"players": 9,
+					"at": "0",
+					"is": "investigate"
+				}
+			]
+		},
+		{
+			"name": "shows the Kingpin the Outlaw at five players",
+			"source": "Crooked Council's rules: with five or six players the Kingpin and the Outlaw know each other.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{
+					"probe": "election.seat",
+					"seat": "kingpin",
+					"at": "knows",
+					"is": [{ "seat": "@outlaw", "role": "outlaw" }]
+				}
+			]
+		},
+		{
+			"name": "keeps the Outlaws from the Kingpin at seven players, but not the Kingpin from them",
+			"source": "Crooked Council's rules: with seven or more players the Outlaws learn who the Kingpin is, and the Kingpin does not learn who they are.",
+			"cast": ["settler", "settler", "settler", "settler", "outlaw", "outlaw", "kingpin"],
+			"steps": [
+				{ "probe": "election.seat", "seat": "kingpin", "at": "knows", "is": [] },
+				{
+					"probe": "election.seat",
+					"seat": "outlaw",
+					"at": "knows",
+					"is": [
+						{ "seat": 5, "role": "outlaw" },
+						{ "seat": "@kingpin", "role": "kingpin" }
+					]
+				},
+				{ "probe": "election.seat", "seat": "settler", "at": "knows", "is": [] }
+			]
+		},
+		{
+			"name": "keeps the last Sheriff and Mayor off the ballot at seven players",
+			"source": "Crooked Council's rules: the last elected Mayor and Sheriff can't be nominated as Sheriff.",
+			"cast": ["settler", "settler", "settler", "settler", "outlaw", "outlaw", "kingpin"],
+			"steps": [
+				{ "deck": ["fair", "fair", "fair"] },
+				{ "elect": [3] },
+				{ "discard": "fair" },
+				{ "enact": "fair" },
+				{ "probe": "election.table", "matches": { "leader": 1, "nominees": [2, 4, 5, 6] } }
+			]
+		},
+		{
+			"name": "keeps only the last Sheriff off the ballot at five players",
+			"source": "Crooked Council's rules: with five players alive only the last elected Sheriff can't be nominated.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "deck": ["fair", "fair", "fair"] },
+				{ "elect": [3] },
+				{ "discard": "fair" },
+				{ "enact": "fair" },
+				{ "probe": "election.table", "at": "nominees", "is": [0, 2, 4] }
+			]
+		},
+		{
+			"name": "fails an election on a tie and passes the office of Mayor on",
+			"source": "Crooked Council's rules: a majority of votes elects the council; a tie or less fails it, and the office of Mayor moves clockwise.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin", "settler"],
+			"steps": [
+				{ "nominate": [1] },
+				{ "votes": [0, 1, 2] },
+				{ "probe": "election.table", "matches": { "phase": "nominate", "failed": 1, "leader": 1 } }
+			]
+		},
+		{
+			"name": "enacts the top law with no power after three failed elections, and forgets term limits",
+			"source": "Crooked Council's rules: after three failed councils in a row the top law is enacted, its power is ignored, and term limits are forgotten.",
+			"cast": ["settler", "settler", "settler", "settler", "outlaw", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 1 } },
+				{ "deck": ["fair", "fair", "fair", "crooked"] },
+				{ "elect": [3] },
+				{ "discard": "fair" },
+				{ "enact": "fair" },
+				{ "nominate": [2] },
+				{ "votes": [] },
+				{ "nominate": [4] },
+				{ "votes": [] },
+				{ "nominate": [4] },
+				{ "votes": [] },
+				{
+					"probe": "election.table",
+					"matches": {
+						"phase": "nominate",
+						"failed": 0,
+						"termLimited": [],
+						"enacted": { "fair": 1, "crooked": 2 }
+					}
+				},
+				{
+					"probe": "election.table",
+					"at": "log.-1",
+					"matches": { "kind": "enacted", "card": "crooked", "forced": true }
+				}
+			]
+		},
+		{
+			"name": "refuses moves out of turn",
+			"source": "Crooked Council's rules: the Mayor nominates someone else as Sheriff, and only then does everyone vote.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{
+					"probe": "election.refused",
+					"seat": 1,
+					"action": { "kind": "nominate", "seats": [2] },
+					"is": "not-your-turn"
+				},
+				{
+					"probe": "election.refused",
+					"seat": 0,
+					"action": { "kind": "nominate", "seats": [0] },
+					"is": "not-eligible"
+				},
+				{
+					"probe": "election.refused",
+					"seat": 0,
+					"action": { "kind": "vote", "yes": true },
+					"is": "not-now"
+				}
+			]
+		},
+		{
+			"name": "hands the Mayor three laws, then the Sheriff two",
+			"source": "Crooked Council's rules: the Mayor draws three laws, discards one and passes two to the Sheriff, who enacts one.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "deck": ["fair", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{
+					"probe": "election.seat",
+					"seat": 0,
+					"at": "hand",
+					"is": ["fair", "crooked", "crooked"]
+				},
+				{ "probe": "election.seat", "seat": 2, "at": "hand", "is": [] },
+				{ "discard": "crooked" },
+				{ "probe": "election.seat", "seat": 0, "at": "hand", "is": [] },
+				{ "probe": "election.seat", "seat": 2, "at": "hand", "is": ["fair", "crooked"] }
+			]
+		},
+		{
+			"name": "lets the Mayor question a player, and only they learn the team",
+			"source": "Crooked Council's rules: the Mayor looks at one player's team.",
+			"cast": ["settler", "settler", "settler", "settler", "outlaw", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 1 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [3] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{
+					"probe": "election.table",
+					"matches": { "phase": "power", "power": "investigate" }
+				},
+				{ "power": "kingpin" },
+				{
+					"probe": "election.seat",
+					"seat": 0,
+					"at": "learned",
+					"is": [{ "kind": "team", "seat": "@kingpin", "team": "outlaw" }]
+				},
+				{ "probe": "election.seat", "seat": 1, "at": "learned", "is": [] }
+			]
+		},
+		{
+			"name": "returns the office of Mayor, after one is appointed, to the left of who appointed them",
+			"source": "Crooked Council's rules: after an appointed Mayor the office goes back to the player left of the Mayor who appointed them.",
+			"cast": ["settler", "settler", "settler", "settler", "outlaw", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 2 } },
+				{ "deck": ["crooked", "crooked", "crooked", "fair", "fair", "fair"] },
+				{ "elect": [3] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{ "power": 5 },
+				{ "probe": "election.table", "at": "leader", "is": 5 },
+				{ "elect": [2] },
+				{ "discard": "fair" },
+				{ "enact": "fair" },
+				{ "probe": "election.table", "at": "leader", "is": 1 }
+			]
+		},
+		{
+			"name": "shows the Mayor the next three laws by reading the drafts",
+			"source": "Crooked Council's rules: the Mayor looks at the top three laws and puts them back in order.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 2 } },
+				{ "deck": ["crooked", "crooked", "crooked", "fair", "fair", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{
+					"probe": "election.seat",
+					"seat": 0,
+					"at": "peek",
+					"is": ["fair", "fair", "crooked"]
+				},
+				{ "probe": "election.seat", "seat": 1, "at": "peek", "is": [] },
+				{ "power": true },
+				{
+					"probe": "election.seat",
+					"seat": 0,
+					"at": "learned",
+					"is": [{ "kind": "top", "cards": ["fair", "fair", "crooked"] }]
+				}
+			]
+		},
+		{
+			"name": "wins for the Settlers when the Kingpin is run out of town",
+			"source": "Crooked Council's rules: the Settlers win when the Kingpin is run out of town.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 3 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{ "power": "kingpin" },
+				{
+					"probe": "election.table",
+					"at": "winner",
+					"is": { "team": "settler", "reason": "killed" }
+				}
+			]
+		},
+		{
+			"name": "takes a player run out of town out of the vote and the ballot",
+			"source": "Crooked Council's rules: a player run out of town may not speak, vote or run for office.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 3 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{ "power": "outlaw" },
+				{ "probe": "election.table", "at": "dead.3", "is": true },
+				{ "probe": "election.table", "at": "nominees", "is": [0, 4] },
+				{ "nominate": [0] },
+				{ "probe": "election.table", "at": "waitingOn", "is": [0, 1, 2, 4] }
+			]
+		},
+		{
+			"name": "wins for the Outlaws when the Kingpin is elected Sheriff after three crooked laws",
+			"source": "Crooked Council's rules: the Outlaws win when the Kingpin is elected Sheriff once three crooked laws are enacted.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 3 } },
+				{ "elect": ["kingpin"] },
+				{
+					"probe": "election.table",
+					"at": "winner",
+					"is": { "team": "outlaw", "reason": "elected" }
+				}
+			]
+		},
+		{
+			"name": "plays on when the Kingpin is elected Sheriff after two crooked laws",
+			"source": "Crooked Council's rules: electing the Kingpin wins for the Outlaws only once three crooked laws are enacted.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 2 } },
+				{ "elect": ["kingpin"] },
+				{ "probe": "election.table", "at": "winner", "is": null }
+			]
+		},
+		{
+			"name": "wins for the Settlers on five fair laws",
+			"source": "Crooked Council's rules: the Settlers win when five fair laws are enacted.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "deck": ["fair", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "enacted": { "fair": 4 } },
+				{ "enact": "fair" },
+				{
+					"probe": "election.table",
+					"at": "winner",
+					"is": { "team": "settler", "reason": "track" }
+				}
+			]
+		},
+		{
+			"name": "wins for the Outlaws on six crooked laws",
+			"source": "Crooked Council's rules: the Outlaws win when six crooked laws are enacted.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 5 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "enact": "crooked" },
+				{
+					"probe": "election.table",
+					"at": "winner",
+					"is": { "team": "outlaw", "reason": "track" }
+				}
+			]
+		},
+		{
+			"name": "keeps the veto locked at four crooked laws",
+			"source": "Crooked Council's rules: the veto power opens once five crooked laws are enacted.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 4 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{
+					"probe": "election.refused",
+					"seat": 2,
+					"action": { "kind": "veto" },
+					"is": "veto-locked"
+				}
+			]
+		},
+		{
+			"name": "discards both laws and moves the Unrest track on an agreed veto",
+			"source": "Crooked Council's rules: when the Mayor consents, both laws are discarded and the Unrest track advances.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 5 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "veto": true },
+				{ "probe": "election.table", "at": "veto", "is": "asked" },
+				{ "vetoAnswer": true },
+				{
+					"probe": "election.table",
+					"matches": { "phase": "nominate", "failed": 1, "enacted": { "crooked": 5 } }
+				}
+			]
+		},
+		{
+			"name": "makes the Sheriff enact a law when the Mayor refuses the veto",
+			"source": "Crooked Council's rules: when the Mayor refuses, the Sheriff must enact a law as normal.",
+			"cast": ["settler", "settler", "settler", "outlaw", "kingpin"],
+			"steps": [
+				{ "enacted": { "crooked": 5 } },
+				{ "deck": ["crooked", "crooked", "crooked"] },
+				{ "elect": [2] },
+				{ "discard": "crooked" },
+				{ "veto": true },
+				{ "vetoAnswer": false },
+				{
+					"probe": "election.table",
+					"matches": { "phase": "partner-cards", "veto": "refused" }
+				},
+				{
+					"probe": "election.refused",
+					"seat": 2,
+					"action": { "kind": "veto" },
+					"is": "veto-locked"
+				}
+			]
+		}
+	]
+}
