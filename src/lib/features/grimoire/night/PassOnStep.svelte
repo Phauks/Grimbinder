@@ -60,7 +60,7 @@
 				alignment={alignmentOf(game, made)}
 				playerName={seatName(game, made)}
 			/>
-			<ShowToPlayerButton onclick={() => onShow(characterId)} />
+			<ShowToPlayerButton what="passed" to={[made]} onclick={() => onShow(characterId)} />
 		{:else}
 			<NoneState inline />
 			<Button variant="quiet" disabled={offered.size === 0} onclick={() => (open = true)}

@@ -8,8 +8,7 @@ import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
-// Another test file may have said an age in this same browser; here nobody has yet. Before the
-// imports, because the stored age is read once, as its module loads.
+// Another test's age may still be stored in this browser (CaptionsStrip); it is read on import.
 vi.hoisted(() => localStorage.removeItem('grim-games:age-said:v1'));
 
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
