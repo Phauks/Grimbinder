@@ -124,7 +124,7 @@
 				</button>
 			</li>
 		{:else}
-			<li><NoneState /></li>
+			<li><NoneState icon="search" text={t('none.matches')} /></li>
 		{/each}
 	</ul>
 {/snippet}
