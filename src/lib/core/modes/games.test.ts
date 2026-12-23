@@ -9,7 +9,7 @@ import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { checkGames, currentGame, gameFit } from './games.ts';
 import { GAME_MODES, STANDARD } from './registry.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { parseGameMode } from './validate.ts';
 
