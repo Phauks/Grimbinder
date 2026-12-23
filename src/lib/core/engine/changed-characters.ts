@@ -14,7 +14,6 @@ import type { CharacterId } from '#lib/core/data/types.ts';
 import type { Game, SeatId } from '#lib/core/model/types.ts';
 import { replay, type GameLog } from './log.ts';
 import { appliedEntries } from './applied-entries.ts';
-import { dawnPlaces } from '#lib/core/rules/dawns.ts';
 
 export interface CharacterChange {
 	seatId: SeatId;
@@ -29,14 +28,10 @@ export interface CharacterChange {
 	by?: CharacterId;
 }
 
-/** The place of the most recent New day in `entries`, or -1 before the first one. */
-const lastDawn = (entries: ReturnType<typeof appliedEntries>): number =>
-	dawnPlaces(entries.map((e) => e.events)).at(-1) ?? -1;
-
 /** The game at the most recent New day, or undefined before the first one. */
 function atDawn(log: GameLog): Game | undefined {
 	const applied = appliedEntries(log);
-	const dawn = lastDawn(applied);
+	const dawn = applied.findLastIndex((e) => e.events.some((ev) => ev.type === 'DayStarted'));
 	return dawn < 0 ? undefined : replay({ entries: applied, cursor: dawn + 1 });
 }
 
@@ -45,7 +40,7 @@ export function changedCharacters(log: GameLog, game: Game): CharacterChange[] {
 	const before = atDawn(log);
 	if (!before) return [];
 	const since = appliedEntries(log);
-	const dawn = lastDawn(since);
+	const dawn = since.findLastIndex((e) => e.events.some((ev) => ev.type === 'DayStarted'));
 	return game.seating.flatMap((seatId) => {
 		const from = before.seats[seatId]?.characterId;
 		const now = game.seats[seatId]?.characterId;

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import jsQR from 'jsqr';
 
 /**
  * The Room before any game (Trevor, 2026-12-22: "A room created before a game should still have
@@ -107,6 +108,55 @@ test('people gather in the Room, and one of them becomes the Storyteller and sta
 		await expect(device).toHaveURL(new RegExp(`/room#${code}$`));
 		await expect(device.getByTestId('room-storyteller')).toContainText('Bob');
 	}
+});
+
+// Trevor, 2026-12-23: "Joincode in room should generate QR code".
+test('the join code has its QR code, clear of the people round it, and Share has it large', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const code = await openRoom(page, 'Ann');
+	const qr = page.getByTestId('room-qr');
+	const clear = async () => {
+		const middle = (await qr.boundingBox())!;
+		// Big enough to scan off the screen.
+		expect(middle.width).toBeGreaterThan(90);
+		for (const seat of await page.getByTestId(/^table-seat-\d+$/).all()) {
+			const box = (await seat.boundingBox())!;
+			const apart =
+				box.x >= middle.x + middle.width ||
+				box.x + box.width <= middle.x ||
+				box.y >= middle.y + middle.height ||
+				box.y + box.height <= middle.y;
+			expect(apart).toBe(true);
+		}
+	};
+	await expect(qr).toBeVisible();
+	await clear();
+	// A phone's camera reads the room's own link from the screen.
+	const picture = (await qr.screenshot()).toString('base64');
+	const { data, width, height } = await page.evaluate(async (base64) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${base64}`;
+		await image.decode();
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const context = canvas.getContext('2d')!;
+		context.drawImage(image, 0, 0);
+		const pixels = context.getImageData(0, 0, image.width, image.height);
+		return { data: [...pixels.data], width: pixels.width, height: pixels.height };
+	}, picture);
+	const read = jsQR(new Uint8ClampedArray(data), width, height);
+	expect(read?.data).toBe(new URL(`/join/${code}#pick`, page.url()).href);
+
+	for (const name of ['Bob', 'Cat', 'Dee', 'Eli']) await joins(browser, testInfo, code, name);
+	await expect(page.getByTestId('room-status')).toHaveText('5 people');
+	await clear();
+
+	await qr.tap();
+	await expect(dialog(page, 'Share').getByTestId('share-code')).toHaveText(
+		`${code.slice(0, 3)} ${code.slice(3)}`
+	);
 });
 
 test('the Storyteller hands over to someone who says yes, and steps down', async ({
