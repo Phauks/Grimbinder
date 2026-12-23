@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import type { RowPerson } from './friends-protocol.ts';
 	import PersonAvatar from './PersonAvatar.svelte';
@@ -8,7 +9,7 @@
 	/**
 	 * A list of rows about accounts (plan F1, F9, F10): the Friends page's lists, Send to a
 	 * friend and a profile's scripts. Each row is an account's avatar (when it is about one),
-	 * its text and its actions at the end; an empty list says "None" (Trevor's UI rules). Still
+	 * its text and its actions at the end; an empty list says what it has none of. Still
 	 * loading, it says so on a line as tall as "None", so the buttons under it don't move from
 	 * under a finger as the lists arrive.
 	 */
@@ -19,19 +20,21 @@
 		problem?: string;
 		key: (item: T) => string | number;
 		testid: string;
+		/** What the list has none of. */
+		none: { icon: IconSlot; text: string; fill?: boolean };
 		/** The account whose avatar leads the row; none for a row about something else. */
 		person?: (item: T) => RowPerson | null;
 		label: Snippet<[T]>;
 		actions?: Snippet<[T]>;
 	}
 
-	let { items, problem, key, testid, person, label, actions }: Props = $props();
+	let { items, problem, key, testid, none, person, label, actions }: Props = $props();
 </script>
 
 {#if !items}
 	<p class="loading">{problem || t('friends.loading')}</p>
 {:else if items.length === 0}
-	<NoneState testid="{testid}-none" />
+	<NoneState testid="{testid}-none" {...none} />
 {:else}
 	<ul class="rows" data-testid={testid}>
 		{#each items as item (key(item))}

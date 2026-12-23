@@ -101,7 +101,7 @@
 						</Button>
 					</div>
 					{#if groups.length === 0}
-						<NoneState />
+						<NoneState icon="yourCharacter" text={t('none.characters')} />
 					{/if}
 					{#each groups as g (g.type)}
 						<div class="type">

@@ -52,7 +52,7 @@
 </div>
 
 {#if shown.length === 0}
-	<NoneState />
+	<NoneState icon="report" text={t('none.issues')} />
 {:else}
 	<ul class="rows" data-testid="workshop-issues">
 		{#each shown as issue (issue.n)}

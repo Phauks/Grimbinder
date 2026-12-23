@@ -238,7 +238,7 @@
 			testid="night-asleep"
 		>
 			{#snippet head()}
-				{#if !sleeping.length}<NoneState />{/if}
+				{#if !sleeping.length}<NoneState icon="night" text={t('none.cards')} />{/if}
 			{/snippet}
 			{#snippet slot(i)}
 				{@const type = sleeping[i]}

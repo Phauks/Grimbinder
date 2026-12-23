@@ -305,7 +305,7 @@ test('the cards sit under Questions, Actions and Info, and the number is picked 
 	// The table's questions and actions are a card set (Trevor, 2026-12-18), so Blood on the
 	// Clocktower's own cards are all Info.
 	for (const heading of ['Questions', 'Actions'])
-		await expect(section(heading).getByText('None', { exact: true })).toBeVisible();
+		await expect(section(heading).getByText('No info tokens', { exact: true })).toBeVisible();
 	const groups = {
 		Info: [
 			'These are your Minions',

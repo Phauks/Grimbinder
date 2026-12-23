@@ -135,7 +135,7 @@
 					<span>{background.name}</span>
 				</button>
 			{:else}
-				<NoneState />
+				<NoneState icon="photo" text={t('none.backgrounds')} />
 			{/each}
 		</div>
 		<Button icon="search" onclick={findInWorkshop}>{t('settings.backgroundFind')}</Button>
