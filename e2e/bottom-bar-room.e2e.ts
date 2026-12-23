@@ -19,6 +19,9 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
+// A file still loading when a test ends is let go, rather than failing it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
 async function startGame(page: Page) {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
