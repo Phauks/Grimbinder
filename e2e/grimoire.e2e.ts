@@ -7705,13 +7705,14 @@ test("a dragged seat's reminders go along with it, and fit around it again once 
 	await expect(chip).toHaveCount(1);
 });
 
-test('the walk-through shows the character as its row, its player on the band, with the count at the top right', async ({
+test('the walk-through shows the character as its row, its player on the band, with the count under its end', async ({
 	page
 }) => {
 	phoneStrip();
 	// Trevor (2026-11-02): the strip's character is the shared character row with its ability
-	// turned off, the player on its band; the count is the night's, so it sits beside the band,
-	// right-aligned before ⋯ and X (Trevor, 2026-10-20), never on it.
+	// turned off, the player on its band; the count is the night's, so it is never on the
+	// band but right-aligned before ⋯ and X (Trevor, 2026-10-20), under the band's end so the
+	// names keep the whole line (Trevor, 2026-12-23: "Cut off for investigator").
 	await startGame(page);
 	const sheet = await openSeat(page, 1);
 	await nameSeat(sheet, 'Samantha Longname-Example');
@@ -7739,14 +7740,15 @@ test('the walk-through shows the character as its row, its player on the band, w
 	});
 	expect(order.text).toBeGreaterThan(-1);
 	if (order.info > -1) expect(order.text).toBeLessThan(order.info);
-	// The text starts under the row, and the count sits level with the band.
+	// The text starts under the row, and the count sits between them.
 	const band = (await row.locator('.band').boundingBox())!;
 	const ring = (await row.locator('.ring').boundingBox())!;
 	const text = (await strip.locator('.text').boundingBox())!;
 	expect(text.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
 	const count = (await strip.locator('.count').boundingBox())!;
-	expect(Math.abs(count.y + count.height / 2 - (band.y + band.height / 2))).toBeLessThan(6);
-	expect(count.x).toBeGreaterThanOrEqual(band.x + band.width - 1);
+	expect(count.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
+	expect(count.y + count.height).toBeLessThanOrEqual(text.y + 1);
+	expect(count.x).toBeGreaterThan(band.x + band.width / 2);
 	expect(ring.x).toBeLessThan(band.x);
 	const more = (await strip.getByRole('button', { name: 'Character reminders' }).boundingBox())!;
 	expect(count.x + count.width).toBeLessThanOrEqual(more.x + 1);
