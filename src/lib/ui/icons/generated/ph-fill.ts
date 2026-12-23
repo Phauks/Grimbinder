@@ -58,6 +58,7 @@ import ph_certificate_fill from '~icons/ph/certificate-fill';
 import ph_chart_bar_fill from '~icons/ph/chart-bar-fill';
 import ph_chat_centered_text_fill from '~icons/ph/chat-centered-text-fill';
 import ph_chat_text_fill from '~icons/ph/chat-text-fill';
+import ph_chats_fill from '~icons/ph/chats-fill';
 import ph_check_fill from '~icons/ph/check-fill';
 import ph_check_circle_fill from '~icons/ph/check-circle-fill';
 import ph_check_square_fill from '~icons/ph/check-square-fill';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:chart-bar-fill': ph_chart_bar_fill,
 	'ph:chat-centered-text-fill': ph_chat_centered_text_fill,
 	'ph:chat-text-fill': ph_chat_text_fill,
+	'ph:chats-fill': ph_chats_fill,
 	'ph:check-fill': ph_check_fill,
 	'ph:check-circle-fill': ph_check_circle_fill,
 	'ph:check-square-fill': ph_check_square_fill,

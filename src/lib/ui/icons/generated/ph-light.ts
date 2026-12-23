@@ -58,6 +58,7 @@ import ph_certificate_light from '~icons/ph/certificate-light';
 import ph_chart_bar_light from '~icons/ph/chart-bar-light';
 import ph_chat_centered_text_light from '~icons/ph/chat-centered-text-light';
 import ph_chat_text_light from '~icons/ph/chat-text-light';
+import ph_chats_light from '~icons/ph/chats-light';
 import ph_check_light from '~icons/ph/check-light';
 import ph_check_circle_light from '~icons/ph/check-circle-light';
 import ph_check_square_light from '~icons/ph/check-square-light';
@@ -365,6 +366,7 @@ const icons: IconMap = {
 	'ph:chart-bar-light': ph_chart_bar_light,
 	'ph:chat-centered-text-light': ph_chat_centered_text_light,
 	'ph:chat-text-light': ph_chat_text_light,
+	'ph:chats-light': ph_chats_light,
 	'ph:check-light': ph_check_light,
 	'ph:check-circle-light': ph_check_circle_light,
 	'ph:check-square-light': ph_check_square_light,

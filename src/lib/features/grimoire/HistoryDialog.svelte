@@ -18,7 +18,7 @@
 	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
 	import { winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { endReasonCharacter } from '#lib/core/rules/game-end/end-reason.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import HistoryLine from './HistoryLine.svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
 

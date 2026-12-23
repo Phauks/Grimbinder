@@ -122,6 +122,8 @@ export const account = {
 		'Showing your links to everyone is for adults, because they lead people you don’t know to your other accounts. Your friends see them either way.',
 	'account.adult.recording':
 		'Being recorded is for adults, because a recording can be downloaded and shared.',
+	'account.adult.forum':
+		'The forum is read by people you don’t know, so writing in it is for adults.',
 	'account.adult.pro': 'Paying is a contract, so it is for adults.',
 	'account.adult.accountKeeps': 'We ask once, and your account keeps your answer.',
 	'account.adult.deviceKeeps': 'We ask once, and this device keeps your answer.',

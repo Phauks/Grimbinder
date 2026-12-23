@@ -4,7 +4,7 @@
  * the voice and the countdown; Skip moves on to the next step.
  */
 import type { NarratedStep } from '#lib/core/rules/night/narration.ts';
-import { holdVoice, hushVoice, speak } from './speech.ts';
+import { phoneVoice, type LineVoice } from './speech.ts';
 
 export type NarratorPart = 'ready' | 'wake' | 'act' | 'sleep' | 'done';
 
@@ -21,8 +21,12 @@ export class Narrator {
 	#stopped = false;
 	#resume: (() => void) | undefined;
 
-	constructor(steps: readonly NarratedStep[]) {
+	readonly #voice: LineVoice;
+
+	/** One voice reads the whole night, so it never changes part-way. */
+	constructor(steps: readonly NarratedStep[], voice: LineVoice = phoneVoice) {
 		this.steps = steps;
+		this.#voice = voice;
 	}
 
 	get step(): NarratedStep | undefined {
@@ -60,7 +64,7 @@ export class Narrator {
 		await this.#unpaused();
 		if (signal.aborted) return false;
 		this.line = line;
-		await speak(line, signal);
+		await this.#voice.speak(line, signal);
 		return !signal.aborted;
 	}
 
@@ -81,12 +85,12 @@ export class Narrator {
 
 	pause(): void {
 		this.paused = true;
-		holdVoice(true);
+		this.#voice.hold(true);
 	}
 
 	resume(): void {
 		this.paused = false;
-		holdVoice(false);
+		this.#voice.hold(false);
 		this.#resume?.();
 		this.#resume = undefined;
 	}
@@ -101,6 +105,6 @@ export class Narrator {
 	stop(): void {
 		this.#stopped = true;
 		this.skip();
-		hushVoice();
+		this.#voice.hush();
 	}
 }

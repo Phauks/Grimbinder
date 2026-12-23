@@ -12,6 +12,7 @@
 		'public-games': 'account.adult.publicGames',
 		'profile-links': 'account.adult.profileLinks',
 		recording: 'account.adult.recording',
+		forum: 'account.adult.forum',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
 
