@@ -5,7 +5,6 @@
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
 
 	/** The forum's screens for whoever may read them; anyone else learns why not. */
 	let { children }: { children: Snippet } = $props();
@@ -17,10 +16,7 @@
 	{:else if account.status === 'signed-in'}
 		{@render children()}
 	{:else}
-		<PageSection title={t('forum.signIn')} card>
-			<p>{t('forum.signedOut')}</p>
-			<SignInPanel />
-		</PageSection>
+		<SignInPanel reason={t('forum.signedOut')} />
 	{/if}
 </ErrorBoundary>
 
