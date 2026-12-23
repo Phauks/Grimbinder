@@ -23,6 +23,7 @@ import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
+import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
@@ -72,7 +73,8 @@ export interface Env
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
 		RecordEnv,
-		MessagesRoutesEnv {
+		MessagesRoutesEnv,
+		VoiceRoutesEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -110,6 +112,8 @@ async function route(
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);
 	if (transcribe) return transcribe;
+	const narratorVoice = await handleNarratorVoice(request, env, url);
+	if (narratorVoice) return narratorVoice;
 	const recordings = await handleRecordings(request, env, url);
 	if (recordings) return recordings;
 	const liveGames = await handleLiveGames(request, env, url);
