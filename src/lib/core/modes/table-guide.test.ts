@@ -1,6 +1,6 @@
 /** The guides to writing a game the app runs itself say everything a file of one may hold. */
 import { describe, expect, it } from 'vitest';
-import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
+import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import crookedCouncil from '#lib/core/data/ruleset/crooked-council.json' with { type: 'json' };
@@ -51,7 +51,7 @@ const GUIDES: Written[] = [
 		of: 'elections',
 		guide: ELECTION_GUIDE,
 		example: ELECTION_EXAMPLE,
-		games: [avalon, crookedCouncil]
+		games: [crookedCouncil, dryCounty]
 	},
 	{ of: 'one night', guide: NIGHT_GUIDE, example: NIGHT_EXAMPLE, games: [oneNight, cheeseThief] },
 	{

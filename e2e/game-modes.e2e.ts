@@ -185,10 +185,10 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	const line = modesPanel(page).getByTestId('modes-conflicts');
 	// The line is kept, so nothing moves when a conflict shows.
 	await expect(line).toBeHidden();
-	// Measured from the top of the page: opening the dialog scrolls the button into view.
+	// Measured from the panel's own top: the cards above it may still be loading.
 	const top = async () =>
-		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y +
-		(await page.evaluate(() => scrollY));
+		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y -
+		(await modesPanel(page).boundingBox())!.y;
 	const before = await top();
 	await pickModes(page, 'Sushi Buffet (Beta)', 'Whale Buffet (Beta)');
 	await expect(modesAndRules(page)).toHaveText(/^\s*Sushi Buffet, Whale Buffet\s*2$/);
@@ -1298,12 +1298,12 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
-	// A whole game of elections: every object of the file, and Avalon's to start from.
+	// A whole game of elections: every object of the file, and Dry County's to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A game of elections', exact: true }).tap();
 	await expect(guide.locator('section[data-part="game.election.quests"]')).toBeVisible();
-	await expect(guide.getByText('"id": "my-avalon"')).toBeVisible();
+	await expect(guide.getByText('"id": "my-dry-county"')).toBeVisible();
 	// A whole one night game, with One Night to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
@@ -1962,8 +1962,8 @@ test('every game gets the same New game cards, off where the game cannot use the
 			'Not in this game yet'
 		],
 		[
-			'Avalon (Beta)',
-			'The app runs Avalon. Players can join on their own devices.',
+			'Dry County (Beta)',
+			'The app runs Dry County. Players can join on their own devices.',
 			'Not in this game yet'
 		]
 	] as const) {
@@ -2781,6 +2781,38 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-rules:v1'))).toContain(
 		'house-rule'
 	);
+});
+
+test('an added rule with a built-in rule’s id takes its place until it is deleted @data-check', async ({
+	page
+}) => {
+	// Trevor, 2026-12-23: the app's own rules move to the Workshop, so its copies must load
+	// while the app still has them.
+	const dialog = await openRulesOnSetup(page);
+	const builtIn = dialog.getByTestId('special-rules');
+	const custom = dialog.getByTestId('custom-rules');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
+	const rule = {
+		kind: 'special-rule',
+		format: 2,
+		id: 'warrens',
+		name: 'The Warrens',
+		games: [{ id: 'botc', version: BOTC_VERSION }],
+		sources: [{ title: 'The Warrens', url: 'https://example.com/warrens' }],
+		setup: { text: ['The Workshop’s copy.'] }
+	};
+	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
+	const add = page.getByRole('dialog', { name: 'Import', exact: true });
+	await add.getByTestId('import-text').fill(JSON.stringify(rule));
+	await add.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(add).toHaveCount(0);
+	await expect(custom).toContainText('The Workshop’s copy.');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toHaveCount(0);
+
+	await custom.getByRole('button', { name: 'Delete The Warrens' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(custom).toHaveText('None');
+	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
 });
 
 test('a custom game mode can be shared; a built-in one cannot', async ({ page }) => {

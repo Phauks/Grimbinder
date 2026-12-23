@@ -3,7 +3,7 @@
  * by those of its own rounds: each problem that would leave a table stuck is named by its path.
  */
 import { describe, expect, it } from 'vitest';
-import avalon from './avalon.json' with { type: 'json' };
+import dryCounty from './dry-county.json' with { type: 'json' };
 import crookedCouncil from './crooked-council.json' with { type: 'json' };
 import { readElection } from './read-election.ts';
 import { changed } from './read.test-support.ts';
@@ -17,95 +17,90 @@ function issues(file: unknown): readonly string[] {
 describe('an election game file', () => {
 	it('reads the bundled games', () => {
 		expect(issues(crookedCouncil)).toEqual([]);
-		expect(issues(avalon)).toEqual([]);
+		expect(issues(dryCounty)).toEqual([]);
 	});
 
 	it('reads a file with no short word for the partner, as those written before there was one', () => {
-		expect(issues(changed(avalon, { 'election.words.partnerShort': undefined }))).toEqual([]);
+		expect(issues(changed(dryCounty, { 'election.words.partnerShort': undefined }))).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
-		const read = readGame(avalon);
+		const read = readGame(dryCounty);
 		expect(read.ok ? [] : read.issues).toContain('election: unknown part');
 	});
 
 	it.each<[string, unknown, Record<string, unknown>, string]>([
-		['its header', avalon, { version: 0 }, 'version: expected a whole number from 1'],
-		['a part left out', avalon, { setup: undefined }, 'setup: missing'],
-		['an unknown part', avalon, { night: {} }, 'night: unknown part'],
+		['its header', dryCounty, { version: 0 }, 'version: expected a whole number from 1'],
+		['a part left out', dryCounty, { setup: undefined }, 'setup: missing'],
+		['an unknown part', dryCounty, { night: {} }, 'night: unknown part'],
 		[
 			'a side no team has',
-			avalon,
+			dryCounty,
 			{ 'types.0.alignment': 'blue' },
 			'types[0].alignment: no alignment “blue”'
 		],
 		[
 			'a sheet that deals too few',
-			avalon,
-			{ 'setup.counts.5.merlin': 0 },
+			dryCounty,
+			{ 'setup.counts.5.lookout': 0 },
 			'setup.counts.5: deals 4 characters to 5 players'
 		],
 		[
 			'a role with no side',
-			avalon,
+			dryCounty,
 			{ 'types.0.alignment': undefined },
 			'types[0].alignment: missing'
 		],
-		[
-			'a role it sees',
-			avalon,
-			{ 'types.0.sees': ['oberon'] },
-			'types[0].sees[0]: no type “oberon”'
-		],
+		['a role it sees', dryCounty, { 'types.0.sees': ['spy'] }, 'types[0].sees[0]: no type “spy”'],
 		[
 			'a round with no number',
-			avalon,
+			dryCounty,
 			{ 'election.words.round': 'Quest' },
 			'election.words.round: must hold {number}'
 		],
 		[
 			'neither policies nor quests',
-			avalon,
+			dryCounty,
 			{ 'election.quests': undefined },
 			'election: must set policies or quests, and not both'
 		],
 		[
 			'a table size with no quests',
-			avalon,
+			dryCounty,
 			{ 'election.quests.sizes.7': undefined },
 			'election.quests.sizes.7: missing'
 		],
 		[
 			'too few quests to win',
-			avalon,
+			dryCounty,
 			{ 'election.quests.sizes.5': [2, 3, 2, 3] },
 			'election.quests.sizes.5: must be 5 quests, so one side wins 3'
 		],
 		[
 			'a quest bigger than the table',
-			avalon,
+			dryCounty,
 			{ 'election.quests.sizes.5': [2, 3, 2, 3, 6] },
 			'election.quests.sizes.5[4]: must be 1 to 5'
 		],
 		[
 			'more fails than a quest has players',
-			avalon,
+			dryCounty,
 			{ 'election.quests.moreFails.fails': 5 },
 			'election.quests.moreFails.fails: more than the 4 players on that quest'
 		],
 		[
 			'a side with no card to play',
-			avalon,
-			{ 'election.quests.cards.0.playedBy': ['evil'] },
-			'election.quests.cards: “good” has no card to play'
+			dryCounty,
+			{ 'election.quests.cards.0.playedBy': ['informant'] },
+			'election.quests.cards: “bootlegger” has no card to play'
 		],
 		[
 			'a last chance for a role it lacks',
-			avalon,
-			{ 'election.quests.lastChance.target': 'percival' },
-			'election.quests.lastChance.target: no type “percival”'
+			dryCounty,
+			{ 'election.quests.lastChance.target': 'spy' },
+			'election.quests.lastChance.target: no type “spy”'
 		],
-		['a table too big for a room', avalon, { 'setup.max': 1e9 }, 'setup.max: no more than 20'],
+		['a table too big for a room', dryCounty, { 'setup.max': 1e9 }, 'setup.max: no more than 20'],
 		[
 			'a deck too big to build',
 			crookedCouncil,

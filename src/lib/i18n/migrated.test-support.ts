@@ -22,7 +22,7 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/quick-games/',
 	'src/lib/features/elections/',
 	'src/routes/crooked-council/',
-	'src/routes/avalon/',
+	'src/routes/dry-county/',
 	'src/routes/fake-artist/',
 	'src/routes/heads-up/',
 	'src/routes/sounds-fishy/',

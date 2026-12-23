@@ -21,6 +21,7 @@ import {
 	type TableKindId
 } from '#lib/core/data/ruleset/table-kinds.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
+import { MAX_SWITCHES, mixesOf, withSwitches } from './switches.ts';
 import {
 	FILE_SECTIONS,
 	GAME_MODE_FORMAT,
@@ -37,6 +38,7 @@ import {
 	type NightFile,
 	type PlaceFile,
 	type QuickFile,
+	type RuleSwitch,
 	type SpecialRule,
 	type TableFile,
 	type WordFile
@@ -293,6 +295,7 @@ export function parseSpecialRule(
 	checkFile(value, RULE_SECTIONS, add, known, named);
 	checkRuleToken(value, add);
 	const rules = readRules(value, add, known);
+	checkSwitches(value, add, known, named);
 	return issues.length > 0
 		? { ok: false, issues }
 		: {
@@ -304,6 +307,69 @@ export function parseSpecialRule(
 				} as unknown as SpecialRule
 			};
 }
+
+/**
+ * A rule's switches (`switches.ts`): each one's own fields, then the rule with every mix of them
+ * on, which must read as a rule too, so no choice on New game can start a game with a rule the
+ * app can't read.
+ */
+function checkSwitches(
+	value: Record<string, unknown>,
+	add: (path: string, message: string) => void,
+	known: ReadonlySet<CharacterId> | undefined,
+	named: GameNames
+) {
+	const { switches, ...rule } = value;
+	if (switches === undefined) return;
+	if (!Array.isArray(switches) || switches.length > MAX_SWITCHES) {
+		add('switches', `must be a list of up to ${MAX_SWITCHES} switches`);
+		return;
+	}
+	let good = true;
+	const problem = (path: string, message: string) => {
+		good = false;
+		add(path, message);
+	};
+	const ids = new Set<unknown>();
+	for (const [i, sw] of switches.entries()) {
+		const at = `switches[${i}]`;
+		if (!isObject(sw)) {
+			problem(at, 'must be an object');
+			continue;
+		}
+		for (const key of Object.keys(sw))
+			if (!SWITCH_FIELDS.includes(key)) problem(`${at}.${key}`, 'unknown field');
+		if (typeof sw.id !== 'string' || !ID.test(sw.id))
+			problem(`${at}.id`, 'must be lower-case letters, digits and dashes');
+		else if (ids.has(sw.id)) problem(`${at}.id`, 'is another switch’s id');
+		ids.add(sw.id);
+		if (typeof sw.name !== 'string' || !sw.name.trim()) problem(`${at}.name`, 'must be a name');
+		if (sw.default !== undefined && typeof sw.default !== 'boolean')
+			problem(`${at}.default`, 'must be true or false');
+		if (sw.set === undefined && sw.add === undefined) problem(at, 'must set or add something');
+		for (const change of ['set', 'add'] as const) {
+			const parts = sw[change];
+			if (parts === undefined) continue;
+			if (!isObject(parts)) problem(`${at}.${change}`, 'must be an object');
+			else
+				for (const [part, fields] of Object.entries(parts)) {
+					if (part !== 'setup' && part !== 'rules')
+						problem(`${at}.${change}.${part}`, 'a switch changes only setup and rules');
+					else if (!isObject(fields)) problem(`${at}.${change}.${part}`, 'must be an object');
+				}
+		}
+	}
+	// The rule's own problems are listed already; a mix is read only for what switches bring.
+	if (!good || !parseSpecialRule(rule, known, named).ok) return;
+	for (const mix of mixesOf(switches as RuleSwitch[])) {
+		const read = parseSpecialRule(withSwitches(rule, mix), known, named);
+		if (read.ok) continue;
+		add('switches', `with ${mix.map((sw) => sw.name).join(' and ')} on, ${read.issues[0]}`);
+		return;
+	}
+}
+
+const SWITCH_FIELDS: readonly string[] = ['id', 'name', 'default', 'set', 'add'];
 
 /** Reads any file: a game mode or a special rule, as its parts say (`fileKind`). */
 export function parseModeOrRule(
@@ -327,7 +393,7 @@ function rulesOnly(
 	kind: string,
 	add: (path: string, message: string) => void
 ) {
-	for (const key of ['group', 'token'])
+	for (const key of ['group', 'token', 'switches'])
 		if (value[key] !== undefined) add(key, `only a special rule has one, and this file is ${kind}`);
 }
 
@@ -395,6 +461,7 @@ const FILE_FIELDS: readonly string[] = [
 	'game',
 	'group',
 	'token',
+	'switches',
 	'rules'
 ];
 

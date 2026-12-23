@@ -5,7 +5,7 @@ import { characterLookup, type DeathCause, type Game } from '#lib/core/model/ind
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { COUNCIL_OF_THE_DEAD } from '#lib/core/modes/rules/council-of-the-dead.ts';
+import { specialRuleById } from '#lib/core/modes/rules/index.ts';
 import { countedPlace, givesNumber, isBookend, nightProgress, stepName } from './night-steps.ts';
 import {
 	boardNightSteps,
@@ -42,6 +42,8 @@ function game(assign: string[], ...more: ((seats: string[]) => Command)[]): Game
 }
 
 const marker = (id: string) => ({ id, kind: 'marker' }) as unknown as NightStep;
+
+const COUNCIL_OF_THE_DEAD = specialRuleById('council-of-the-dead')!;
 
 describe('stepHolders', () => {
 	// https://wiki.bloodontheclocktower.com/Setup : the Minions wake together and learn who

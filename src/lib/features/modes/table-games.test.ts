@@ -78,7 +78,7 @@ describe('a game of elections someone made', () => {
 		expect(isScriptless(value)).toBe(true);
 		const game = tableGame(value);
 		expect(game?.screen()).toMatch(/\/elections\/round-table$/);
-		expect(game?.teams.map((t) => t.name)).toEqual(['Good', 'Evil']);
+		expect(game?.teams.map((t) => t.name)).toEqual(['Bootleggers', 'Informants']);
 		// History names it by the file's own id.
 		expect(tableGame('round-table')?.name).toBe('Round Table');
 		expect(electionGame('round-table')?.version).toBe(2);
@@ -92,14 +92,14 @@ describe('a game of elections someone made', () => {
 	});
 
 	it('can’t take the id of a game the app brings', () => {
-		for (const id of ['avalon', 'werewolf', 'two-rooms'])
+		for (const id of ['dry-county', 'werewolf', 'two-rooms'])
 			expect(customGames.add(electionFileValue(id)).ok).toBe(false);
 		expect(customGames.all).toEqual([]);
 	});
 
 	it('takes a phone to its screen by the file the room sent, with no copy in its Library', () => {
 		expect(partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
-		const file = electionGame('avalon');
+		const file = electionGame('dry-county');
 		expect(partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
 		);

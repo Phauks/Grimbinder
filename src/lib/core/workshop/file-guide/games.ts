@@ -17,7 +17,7 @@ import {
 	INSTRUCTIONS,
 	KEPT_FROM_REVISION
 } from '#lib/core/modes/guide-fields.ts';
-import { GUIDE_TOP } from '#lib/core/modes/mode-guide.ts';
+import { GUIDE_TOP, SWITCH_FIELDS } from '#lib/core/modes/mode-guide.ts';
 import { SETUP_SPECS } from '#lib/core/modes/setup-spec.ts';
 import {
 	FILE_SECTIONS,
@@ -26,7 +26,7 @@ import {
 	type FileSection
 } from '#lib/core/modes/types.ts';
 import { rulesObjects } from './characters.ts';
-import { one, type FileGuide, type GuideField, type GuideObject } from './guide.ts';
+import { many, one, type FileGuide, type GuideField, type GuideObject } from './guide.ts';
 
 /** Fields of the file only some kinds have; every kind has the rest of `GUIDE_TOP`. */
 const ONLY: Readonly<Record<string, readonly ('game' | 'game-mode' | 'special-rule')[]>> = {
@@ -40,7 +40,8 @@ const ONLY: Readonly<Record<string, readonly ('game' | 'game-mode' | 'special-ru
 	modesAndRules: ['game'],
 	game: ['game', 'game-mode'],
 	group: ['special-rule'],
-	token: ['special-rule']
+	token: ['special-rule'],
+	switches: ['special-rule']
 };
 /** Required in a game alone, where the shared guide can only say optional. */
 const GAME_NEEDS = ['version', 'game'];
@@ -217,6 +218,11 @@ export const SPECIAL_RULE_GUIDE: FileGuide = {
 	limits: [],
 	objects: [
 		one('', 'The rule itself.', top('special-rule')),
+		many(
+			'switches',
+			'A choice about the rule, shown as a switch under it wherever rules are turned on.',
+			SWITCH_FIELDS
+		),
 		...setupObjects(RULE_SECTIONS_ONLY),
 		...rulesObjects('rules')
 	],

@@ -1,7 +1,7 @@
 import { rosterOf, seatsOf } from '../../../../worker/room-voice-roster.ts';
 import { newVoiceState, receives } from './room-voice.ts';
 import { describe, expect, it } from 'vitest';
-import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
+import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
@@ -115,8 +115,8 @@ describe('party games in the room', () => {
 });
 
 describe('a game played from its own file', () => {
-	// Another game of Avalon's shape: the app brings no game with this id.
-	const file = { ...structuredClone(avalon), id: 'my-quests', name: 'My quests' };
+	// Another game of Dry County's shape: the app brings no game with this id.
+	const file = { ...structuredClone(dryCounty), id: 'my-quests', name: 'My quests' };
 	const open = (sent: unknown) => {
 		let r = openParty(newRoom('hash'), undefined, sent);
 		IDS.forEach((id, i) => (r = setName(join(r, id)!, id, { name: `P${i}` })));
@@ -131,10 +131,10 @@ describe('a game played from its own file', () => {
 		});
 		const started = startParty(r, { setup: undefined, members: IDS }, 'g1', random, 0);
 		const state = started.party?.game?.state as { leader: number; roles: string[] };
-		const seat = state.roles.indexOf('servant');
+		const seat = state.roles.indexOf('bootlegger');
 		const view = playerView(started, IDS[seat]!).party;
 		expect(view).toMatchObject({ kind: 'my-quests', file: { id: 'my-quests' }, seat });
-		expect(view?.mine).toMatchObject({ role: 'servant', knows: [] });
+		expect(view?.mine).toMatchObject({ role: 'bootlegger', knows: [] });
 		// No phone is told another seat's role by the table.
 		expect(view?.table).not.toHaveProperty('roles');
 		const nominate = { kind: 'nominate', seats: [0, 1] };
@@ -243,15 +243,15 @@ describe('a game played from its own file', () => {
 			{ ...file, election: undefined },
 			{ ...file, setup: { ...file.setup, max: 1e9 } },
 			{ ...file, about: 'x'.repeat(40_000) },
-			avalon,
+			dryCounty,
 			oneNight,
 			{ ...oneNight, id: 'long-night', night: {} },
 			undercover,
 			{ ...undercover, id: 'odd-one', clues: undefined },
-			'avalon',
+			'dry-county',
 			null
 		];
-		for (const sent of refused) expect(openParty(empty, 'avalon', sent)).toBe(empty);
+		for (const sent of refused) expect(openParty(empty, 'dry-county', sent)).toBe(empty);
 	});
 
 	it('keeps its game when the same file is opened again, and ends it for a changed one', () => {
