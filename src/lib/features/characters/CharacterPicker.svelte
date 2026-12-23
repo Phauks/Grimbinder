@@ -148,7 +148,7 @@
 		const before = head.getBoundingClientRect().top;
 		void tick().then(() => {
 			const moved = head.getBoundingClientRect().top - before;
-			if (moved < 0) window.scrollBy({ top: moved });
+			if (moved < 0) (head.closest('[data-column-scroll]') ?? window).scrollBy({ top: moved });
 		});
 	}
 
@@ -260,10 +260,16 @@
 				startClosed={closedTypes.includes(group.type)}
 			>
 				{#snippet aside()}{@render groupAside?.(group.type)}{/snippet}
-				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState />{/if}
+				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState
+						icon="yourCharacter"
+						text={t('none.characters')}
+					/>{/if}
 			</Collapsible>
 		{:else}
-			{#if !onNone && !after}<NoneState />{/if}
+			{#if !onNone && !after}<NoneState
+					icon={searching ? 'search' : 'yourCharacter'}
+					text={t(searching ? 'none.matches' : 'none.characters')}
+				/>{/if}
 		{/each}
 		{@render after?.(query)}
 	</div>

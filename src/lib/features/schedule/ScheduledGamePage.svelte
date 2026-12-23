@@ -15,7 +15,7 @@
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
 	import { profileHref } from '#lib/features/friends/friend-links.ts';
 	import ListingTags from '#lib/features/public-games/ListingTags.svelte';
-	import SignInDialog from '#lib/features/public-games/SignInDialog.svelte';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -30,7 +30,8 @@
 	import ScheduleDialog from './ScheduleDialog.svelte';
 	import { loadScheduled, scheduleApi } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
-	import { gameNames, nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
+	import { gameNames } from './game-names.ts';
+	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts
@@ -45,6 +46,8 @@
 	let now = $state(Date.now());
 	let busy = $state(false);
 	let signIn = $state(false);
+	/** What was tapped before signing in, done once they have. */
+	let afterSignIn: (() => void) | undefined;
 	/** Still finding out whether this device is signed in: a tap now would wrongly ask to sign in. */
 	const checking = $derived(account.status === 'checking');
 	let sharing = $state(false);
@@ -86,6 +89,7 @@
 	/** Runs a change, then reads the game again; says why when it is turned down. */
 	async function change(run: () => Promise<ScheduleChange>, after?: () => void) {
 		if (account.status !== 'signed-in') {
+			afterSignIn = () => void change(run, after);
 			signIn = true;
 			return;
 		}
@@ -252,20 +256,25 @@
 					items={game.people}
 					key={(p) => p.id}
 					testid="scheduled-people"
+					none={{ icon: 'players', text: t('none.players') }}
 					person={(p) => p}
 					label={person}
 				/>
-			{:else}<NoneState />{/if}
+			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
 		<PageSection title={t('schedule.about')} level={3}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
 			{#if game.tags.length}<ListingTags tags={game.tags} />{/if}
-			{#if !game.about && !game.tags.length}<NoneState />{/if}
+			{#if !game.about && !game.tags.length}<NoneState icon="info" text={t('none.about')} />{/if}
 		</PageSection>
 	{/if}
 </Page>
 
-<SignInDialog bind:open={signIn} body={t('schedule.signInBody')} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('schedule.signInBody')}
+	onSignedIn={() => afterSignIn?.()}
+/>
 <Dialog bind:open={sharing} title={t('schedule.share')}>
 	<SharePanel
 		{url}

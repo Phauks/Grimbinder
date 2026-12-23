@@ -7,6 +7,7 @@
 	import { withIssue } from '#lib/core/workshop/workshop-issues.ts';
 	import { managesItem } from '#lib/core/workshop/workshop-people.ts';
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { errorMessage } from '#lib/features/errors/app-error.ts';
@@ -281,10 +282,11 @@
 		await goto(resolve('/new'));
 	}
 
+	let signIn = $state(false);
 	async function toggleFavourite() {
 		if (!page) return;
 		if (account.status !== 'signed-in') {
-			toast(t('workshop.favouriteSignIn'));
+			signIn = true;
 			return;
 		}
 		const on = !page.favourite;
@@ -362,7 +364,7 @@
 		<dt>{t('workshop.fact.tags')}</dt>
 		<dd>
 			{#if i.tags.length === 0}
-				<NoneState />
+				<NoneState inline />
 			{:else}
 				<span class="tags">
 					{#each i.tags as tag (tag)}<span class="tag">{tag}</span>{/each}
@@ -420,7 +422,7 @@
 				{#if shown.item.about}
 					<p class="about">{shown.item.about}</p>
 				{:else}
-					<NoneState />
+					<NoneState icon="info" text={t('none.about')} />
 				{/if}
 			</PageSection>
 
@@ -658,6 +660,11 @@
 	onConfirm={() => void confirmTakeDown()}
 />
 
+<SignInSheet
+	bind:open={signIn}
+	reason={t('workshop.favouriteSignIn')}
+	onSignedIn={() => void toggleFavourite()}
+/>
 <Dialog bind:open={showLink} title={t('workshop.shareTitle', { name: item?.name ?? '' })}>
 	<SharePanel
 		url={shareUrl}

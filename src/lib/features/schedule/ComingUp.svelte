@@ -6,7 +6,7 @@
 	import { AccountApiError } from '#lib/features/account/account-api.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import FriendRows from '#lib/features/friends/FriendRows.svelte';
-	import SignInDialog from '#lib/features/public-games/SignInDialog.svelte';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -38,6 +38,12 @@
 	let games = $state<ScheduleSummary[]>();
 	let scheduling = $state(false);
 	let signIn = $state(false);
+	/** What was tapped before signing in, done once they have. */
+	let afterSignIn: (() => void) | undefined;
+	function askSignIn(then: () => void) {
+		afterSignIn = then;
+		signIn = true;
+	}
 	/** Rows whose Going is being changed. */
 	let busy = $state<Record<string, boolean>>({});
 
@@ -64,13 +70,13 @@
 	});
 
 	function schedule() {
-		if (!signedIn) signIn = true;
+		if (!signedIn) askSignIn(schedule);
 		else scheduling = true;
 	}
 
 	async function going(game: ScheduleSummary, on: boolean) {
 		if (!signedIn) {
-			signIn = true;
+			askSignIn(() => void going(game, on));
 			return;
 		}
 		busy[game.id] = true;
@@ -125,12 +131,13 @@
 			items={games}
 			key={(game) => game.id}
 			testid="coming-up"
+			none={{ icon: 'timer', text: t('none.games') }}
 			person={(game) => game.host}
 			{label}
 			{actions}
 		/>
 	{:else}
-		<NoneState />
+		<NoneState icon="timer" text={t('none.games')} />
 	{/if}
 </PageSection>
 
@@ -140,7 +147,11 @@
 	{shownIn}
 	onSaved={(id) => void goto(page(id))}
 />
-<SignInDialog bind:open={signIn} body={t('schedule.signInBody')} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('schedule.signInBody')}
+	onSignedIn={() => afterSignIn?.()}
+/>
 
 <style>
 	.when,

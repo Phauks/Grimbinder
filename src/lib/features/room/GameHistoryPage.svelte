@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import { parseEndReason } from '#lib/core/rules/game-end/end-reason.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
@@ -266,7 +267,11 @@
 
 	onMount(() => {
 		void loadOfficialData().catch(() => {});
-		void load();
+	});
+	// Read again once someone signs in here, or into another account.
+	$effect(() => {
+		void account.user?.id;
+		if (account.status !== 'checking') untrack(() => void load());
 	});
 
 	async function load() {
@@ -327,7 +332,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-scripts"
-				empty={t('common.none')}
+				none={{ icon: 'script', text: t('none.scripts') }}
 				testid="game-history-scripts"
 			>
 				{#snippet cell(s, column)}
@@ -350,7 +355,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-days"
-				empty={t('common.none')}
+				none={{ icon: 'day', text: t('none.days') }}
 				testid="game-history-days"
 			>
 				{#snippet cell(d, column)}
@@ -372,7 +377,7 @@
 				fit="container"
 				hideKey="game-history-games"
 				pageSize={50}
-				empty={t('common.none')}
+				none={{ icon: 'history', text: t('none.games') }}
 				testid="game-history-games"
 			>
 				{#snippet cell(g, column)}

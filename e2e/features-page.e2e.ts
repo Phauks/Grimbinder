@@ -2,9 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { theMenu } from './shell.ts';
 
 // The Features page (plan M95, Trevor 2026-12-16: "one page people can go to to see all the
-// features", option A): a list of the app's parts and the real app beside it (above it on a
-// phone), showing a demo game under way: Trouble Brewing, eight players, day 2
-// (src/lib/core/demo/demo-game.ts).
+// features"; M169, 2026-12-23, option A): the app's parts in eight groups with a search, and the
+// real app showing the one picked with a gold ring round it, beside the list on a computer and
+// in a sheet on a phone or an upright tablet. The demo game is Trouble Brewing under way, eight
+// players, day 2 (src/lib/core/demo/demo-game.ts).
 
 /**
  * The page builds both demo games, then boots the whole app a second time in its frame:
@@ -14,56 +15,146 @@ const DEMO_LOAD = 15_000;
 
 const frameOf = (page: Page) => page.getByTestId('showcase-frame').locator('iframe').contentFrame();
 
-async function pick(page: Page, id: string) {
-	const row = page.locator(`[data-showcase="${id}"]`);
-	await row.scrollIntoViewIfNeeded();
-	await row.tap();
-	await expect(row).toHaveAttribute('aria-pressed', 'true');
+const row = (page: Page, id: string) => page.locator(`[data-showcase="${id}"]`);
+const ring = (page: Page) => page.locator('[data-testid="feature-ring"][data-shown]');
+
+/** Opens a feature found by its name, whatever group it is in. */
+async function pick(page: Page, name: string, id: string) {
+	const sheet = page.getByRole('dialog');
+	if (await sheet.isVisible()) {
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+	}
+	await page.getByRole('searchbox', { name: 'Search features' }).fill(name);
+	await row(page, id).tap();
 }
 
-test('opens the demo game under way, with all eight players', async ({ page }) => {
+/** The page on a phone, with the demo game open in the sheet. */
+async function openGrimoire(page: Page) {
+	await page.goto('/features');
+	await row(page, 'grimoire').tap();
+	await expect(frameOf(page).getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
+}
+
+test('a feature opens in a sheet, in the demo game under way', async ({ page }) => {
 	await page.goto('/features');
 	await expect(page.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible();
-	const seats = frameOf(page).getByTestId('seat');
-	await expect(seats).toHaveCount(8, { timeout: DEMO_LOAD });
+	await row(page, 'day-timer').tap();
+	const sheet = page.getByRole('dialog', { name: 'Day timer' });
+	await expect(sheet).toBeVisible();
+	await expect(frameOf(page).getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
 	await expect(frameOf(page).getByText('Hal', { exact: true }).first()).toBeAttached();
-	// The list and the app are both on screen, each scrolling by itself.
-	await expect(page.locator('[data-showcase="grimoire"]')).toBeInViewport();
-	await expect(page.getByTestId('showcase-frame')).toBeInViewport();
+	// The timer is ringed, and the arrows and the way on are on screen under the app.
+	await expect(ring(page)).toBeVisible();
+	await expect(sheet.getByTestId('showcase-place')).toHaveText('5 of 18');
+	await expect(sheet.getByTestId('showcase-open')).toBeInViewport({ ratio: 1 });
+
+	// Using the app in the sheet keeps the sheet.
+	await frameOf(page).getByRole('button', { name: 'Script', exact: true }).tap();
+	await expect(frameOf(page).getByRole('dialog')).toBeVisible();
+	await expect(ring(page)).toHaveCount(0);
+	await page.waitForTimeout(500);
+	await expect(sheet).toBeVisible();
+
+	await sheet.getByRole('button', { name: 'Next feature' }).tap();
+	await expect(page.getByRole('dialog', { name: 'Votes' })).toBeVisible();
+	await expect(page.getByTestId('showcase-place')).toHaveText('6 of 18');
+});
+
+test('groups and the search list what there is', async ({ page }) => {
+	await page.goto('/features');
+	await expect(row(page, 'night')).toBeVisible();
+	await page.getByTestId('showcase-group').tap();
+	await page.getByRole('option', { name: 'Online and calls' }).tap();
+	await expect(row(page, 'captions')).toBeVisible();
+	await expect(row(page, 'night')).toHaveCount(0);
+
+	const search = page.getByRole('searchbox', { name: 'Search features' });
+	await search.fill('laurel');
+	await expect(row(page, 'laurels')).toContainText('Look');
+	await expect(row(page, 'captions')).toHaveCount(0);
+	await search.fill('zzzz');
+	await expect(
+		page.getByTestId('showcase-list').getByText('No matches', { exact: true })
+	).toBeVisible();
 });
 
 test('each row shows its place: a view of the game, the ended game, or a page', async ({
 	page
 }) => {
-	await page.goto('/features');
+	await openGrimoire(page);
 	const frame = frameOf(page);
-	await expect(frame.getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
 
-	await pick(page, 'night');
-	await expect(frame.getByText('Other nights').first()).toBeVisible();
+	await pick(page, 'Night order', 'night');
+	await expect(frame.getByText('Other nights').first()).toBeVisible({ timeout: DEMO_LOAD });
 
-	await pick(page, 'over');
-	await expect(frame.getByTestId('game-over')).toBeVisible();
+	await pick(page, 'Game over', 'over');
+	await expect(frame.getByTestId('game-over')).toBeVisible({ timeout: DEMO_LOAD });
 
-	await pick(page, 'scripts');
-	await expect(frame.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
+	// The menu's You group, which the frame once refused, leaving the page before on show.
+	await pick(page, 'Your games', 'games-history');
+	await expect(frame.getByRole('heading', { name: 'History', level: 1 })).toBeVisible({
+		timeout: DEMO_LOAD
+	});
+});
 
-	await pick(page, 'day');
-	await expect(frame.getByTestId('seat')).toHaveCount(8);
-	await expect(frame.getByTestId('game-over')).toHaveCount(0);
+test('a part of the game opens at its view after a page', async ({ page }) => {
+	await page.goto('/features');
+	await pick(page, 'Info tokens', 'info-tokens');
+	const frame = frameOf(page);
+	await expect(frame.getByRole('heading', { name: 'Info tokens', level: 1 })).toBeVisible({
+		timeout: DEMO_LOAD
+	});
+	await pick(page, 'Fonts and spacing', 'reading');
+	await expect(frame.getByTestId('theme-panel')).toBeVisible({ timeout: DEMO_LOAD });
+	await expect(ring(page)).toBeVisible();
+});
+
+test('Open leaves for the page, and the page is as it was on the way back', async ({ page }) => {
+	await page.goto('/features');
+	await pick(page, 'Info tokens', 'info-tokens');
+	await page.getByTestId('showcase-open').tap();
+	await expect(page).toHaveURL(/\/info-tokens$/);
+	await page.goBack();
+	await expect(row(page, 'info-tokens')).toBeVisible();
+});
+
+test.describe('on a computer', () => {
+	test.use({ viewport: { width: 1280, height: 800 } });
+
+	test('the list and the app are side by side, the feature ringed', async ({ page }) => {
+		await page.goto('/features');
+		const frame = frameOf(page);
+		await expect(frame.getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
+		await expect(row(page, 'grimoire')).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByTestId('showcase-frame')).toBeInViewport({ ratio: 1 });
+		await expect(page.getByTestId('showcase-open')).toBeInViewport({ ratio: 1 });
+		await expect(page.getByTestId('showcase-open')).toHaveText('New game');
+
+		// The app and the buttons never move, however long a feature's words are.
+		const before = await page.getByTestId('showcase-frame').boundingBox();
+		await row(page, 'towns').tap();
+		await expect(frame.getByRole('heading', { name: 'New game', level: 1 })).toBeVisible();
+		await expect(ring(page)).toBeVisible();
+		expect(await page.getByTestId('showcase-frame').boundingBox()).toEqual(before);
+
+		await page.getByRole('tab', { name: 'Online' }).tap();
+		await row(page, 'captions').tap();
+		await expect(frame.getByTestId('call-setup-open')).toBeVisible();
+		await expect(ring(page)).toBeVisible();
+	});
 });
 
 test('the demo games stay out of the games to resume and History', async ({ page }) => {
-	await page.goto('/features');
-	await expect(frameOf(page).getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
+	await openGrimoire(page);
 	// Each list says None once it has read this device's games (not just before it has).
 	await page.goto('/join');
 	const saved = page.getByRole('region', { name: 'Saved games' });
-	await expect(saved.getByText('None', { exact: true })).toBeVisible();
+	await expect(saved.getByText('No games', { exact: true })).toBeVisible();
 	await expect(saved.getByRole('link')).toHaveCount(0);
 	await page.goto('/history');
 	const past = page.getByRole('region', { name: 'Games' });
-	await expect(past.getByText('None', { exact: true })).toBeVisible();
+	await expect(past.getByText('No games', { exact: true })).toBeVisible();
 	await expect(past.getByRole('link')).toHaveCount(0);
 });
 
@@ -73,9 +164,8 @@ test('the demo game never opens a room anyone could join', async ({ page }) => {
 	page.on('request', (r) => {
 		if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/rooms') opened.push(r.url());
 	});
-	await page.goto('/features');
+	await openGrimoire(page);
 	const frame = frameOf(page);
-	await expect(frame.getByTestId('seat')).toHaveCount(8, { timeout: DEMO_LOAD });
 	await frame.getByRole('button', { name: 'Share' }).tap();
 	await expect(
 		frame.getByText(/This game stays on this device, so it has no room/).first()

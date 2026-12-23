@@ -432,7 +432,7 @@ test('Clear problems is a trash can beside the X and asks first', async ({ page 
 	expect(x.x - (c.x + c.width)).toBeLessThan(c.width);
 	await clear.tap();
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(dialog).toContainText('None');
+	await expect(dialog).toContainText('No problems');
 	await expect(clear).toBeDisabled();
 });
 

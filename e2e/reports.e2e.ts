@@ -36,8 +36,7 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 	await expect(page.getByRole('button', { name: 'Refresh' })).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Admins' })).toBeHidden();
 	await expect(page.getByLabel('Admin key')).toHaveCount(0);
-	await page.getByRole('main').getByRole('button', { name: 'Sign in' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await expect(page.getByText('Sign in to read reports.')).toBeVisible();
 	await signIn(page, listedAdmin(testInfo, 1));
 	await page.goto('/reports');
 

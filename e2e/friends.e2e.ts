@@ -11,6 +11,7 @@ import {
 	expectSent,
 	friendSettings,
 	liveRoom,
+	sayAdult,
 	sendRequest,
 	signedIn,
 	unique,
@@ -37,8 +38,7 @@ test('signed out, Friends asks to sign in', async ({ page }) => {
 	await page.goto('/');
 	await openFriends(page);
 	await expect(page.getByText('Sign in to add friends.')).toBeVisible();
-	await page.getByRole('link', { name: 'Sign in' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await expect(page.getByLabel('Email address')).toBeVisible();
 });
 
 test('asking by username, accepting, and removing a friend', async ({ browser }) => {
@@ -50,7 +50,7 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 		ann.username
 	);
 	await closeFriendSettings(ann.page);
-	await expect(ann.page.getByTestId('friend-list-none')).toHaveText('None');
+	await expect(ann.page.getByTestId('friend-list-none')).toHaveText('No friends');
 
 	// A name nobody holds, and Ann's own, are refused in the dialog.
 	let dialog = await sendRequest(ann.page, unique('nobody'));
@@ -646,6 +646,8 @@ test("friends see each other's presence, and join a game its Storyteller opened 
 test('pronouns and a profile look show to friends, and to everyone once opened', async ({
 	browser
 }) => {
+	// Two sign-ups, a friendship, then four views of it: 17 s alone, as the next test is.
+	test.slow();
 	const ann = await signedIn(browser, 'ann');
 	const bob = await signedIn(browser, 'bob');
 	await befriend(ann, bob);
@@ -696,6 +698,69 @@ test('pronouns and a profile look show to friends, and to everyone once opened',
 		});
 	}).toPass();
 	await expect(stranger.getByTestId('profile-games')).toContainText('they/them');
+});
+
+// Trevor, 2026-12-23: "Allow users to add links to other websites like social media and YouTube",
+// a row for each link (B), and 18 or over to show them to everyone.
+test('links show to friends, and to everyone from someone 18 or over', async ({ browser }) => {
+	const ann = await signedIn(browser, 'ann');
+	const bob = await signedIn(browser, 'bob');
+	await befriend(ann, bob);
+
+	await bob.page.goto('/profile');
+	await bob.page.getByRole('button', { name: 'Edit links' }).tap();
+	const dialog = bob.page.getByRole('dialog', { name: 'Links', exact: true });
+	const field = dialog.getByLabel('Paste a link');
+	await field.fill('http://twitch.tv/bob');
+	await dialog.getByRole('button', { name: 'Add' }).tap();
+	await expect(dialog.getByRole('status')).toContainText('over https');
+	await field.fill('twitch.tv/bob?ref=me');
+	await dialog.getByRole('button', { name: 'Add' }).tap();
+	await expect(dialog.getByRole('listitem')).toHaveText(/^\s*Twitch\s*twitch\.tv\/bob\s*$/);
+	// One still in the field is saved too.
+	await field.fill('https://bob.example');
+	await dialog.getByRole('button', { name: 'Save' }).tap();
+	await expect(dialog).toBeHidden();
+	const marks = bob.page.getByTestId('links-marks');
+	await expect(marks.getByRole('img', { name: 'Twitch' })).toBeVisible();
+	await expect(marks.getByRole('img', { name: 'Website' })).toBeVisible();
+
+	const rows = (page: Page) => page.getByTestId('profile-links').getByRole('link');
+	await expect(async () => {
+		await ann.page.goto(`/u/${bob.username}`);
+		await expect(rows(ann.page)).toHaveCount(2, { timeout: 3000 });
+	}).toPass();
+	await expect(rows(ann.page).first()).toHaveAttribute('href', 'https://twitch.tv/bob');
+	await expect(rows(ann.page).first()).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+	await expect(rows(ann.page).last()).toHaveText(/Website\s*bob\.example/);
+
+	// A report of the page takes the links Ann sees along: no admin could see them otherwise.
+	await ann.page.getByRole('button', { name: 'More actions' }).tap();
+	await ann.page.getByRole('menuitem', { name: 'Report' }).tap();
+	const report = ann.page.getByRole('dialog', { name: 'Report', exact: true });
+	await report.getByRole('button', { name: 'Metadata' }).tap();
+	await expect(report).toContainText(/https:\/\/twitch\.tv\/bob\s+https:\/\/bob\.example\//);
+	await report.getByRole('button', { name: 'Cancel' }).tap();
+
+	// Opening the page to everyone asks Bob's age; without a yes his links stay with friends.
+	const switched = bob.page.getByText('Show my profile to everyone', { exact: true });
+	const asked = bob.page.getByRole('alertdialog', { name: 'Are you 18 or over?' });
+	await switched.tap();
+	await asked.getByRole('button', { name: 'Cancel' }).tap();
+	const stranger = await (await browser.newContext(test.info().project.use)).newPage();
+	await expect(async () => {
+		await stranger.goto(`/u/${bob.username}`);
+		await expect(stranger.getByTestId('profile-look')).toBeVisible({ timeout: 3000 });
+	}).toPass();
+	await expect(rows(stranger)).toHaveCount(0);
+	await switched.tap();
+	await expect(asked).toBeHidden();
+	await switched.tap();
+	await sayAdult(bob.page);
+	await expect(async () => {
+		await stranger.reload();
+		await expect(rows(stranger)).toHaveCount(2, { timeout: 3000 });
+	}).toPass();
 });
 
 // Trevor, 2026-10-30: "hey, use this script to a friend. Or instead of having to login, they
@@ -801,7 +866,7 @@ test('the Storyteller hands the room to a friend in it, who takes over with no c
 	await paneButton(ann.page, 'Session', 'Room transfer');
 	const dialog = ann.page.getByRole('dialog', { name: 'Room transfer' });
 	const friendsHere = dialog.getByRole('region', { name: 'Friends in the room' });
-	await expect(friendsHere.getByTestId('transfer-friends-none')).toHaveText('None');
+	await expect(friendsHere.getByTestId('transfer-friends-none')).toHaveText('No friends');
 
 	// Bob joins as a player: the list shows him, with Hand over.
 	await bob.page.goto(`/join/${code}`);

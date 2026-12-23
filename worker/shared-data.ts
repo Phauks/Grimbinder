@@ -19,7 +19,8 @@ import type {
 	MessageAction,
 	MessagesResponse
 } from '../src/lib/features/messages/messages-protocol.ts';
-import type { AccountDevices, MessagesAnswer, NewLine, Tell } from './messages/messages.ts';
+import type { MessagesAnswer, Tell } from './messages/messages.ts';
+import type { AccountDevices, NewLine } from './messages/push.ts';
 
 /** The kinds of shared object, by what each is found by. */
 export type DataKind =

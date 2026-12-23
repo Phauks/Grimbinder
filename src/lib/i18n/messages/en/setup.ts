@@ -255,9 +255,9 @@ export const setup = {
 	'setup.dealCheck.done': 'Done',
 	'setup.deal.title': 'Deal at random?',
 	'setup.deal.body': {
-		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a phone.',
+		one: 'The tile left in the bag goes to an empty seat at random, whether or not that player has a device.',
 		other:
-			'The {count} tiles left in the bag go to the empty seats at random, whether or not those players have a phone.'
+			'The {count} tiles left in the bag go to the empty seats at random, whether or not those players have a device.'
 	},
 	'setup.draw.noBag': 'No bag. Select characters and build the bag first.',
 	'setup.draw.bag': 'Bag',
@@ -274,13 +274,13 @@ export const setup = {
 	'setup.reveal.other': 'Other: type a name',
 	'setup.reveal.otherLabel': 'Other name',
 	'setup.reveal.noName': 'No name',
-	'setup.reveal.noNameMark': 'No name set on this phone',
+	'setup.reveal.noNameMark': 'No name set on this device',
 	'setup.reveal.sameNameMark': 'Another player has this name',
-	'setup.reveal.noPhoneMark': 'No phone',
+	'setup.reveal.noPhoneMark': 'No device',
 	'setup.reveal.sameName': '{count} players are called {name}',
 	'setup.reveal.nameless': {
-		one: '{count} phone has no name yet',
-		other: '{count} phones have no name yet'
+		one: '{count} device has no name yet',
+		other: '{count} devices have no name yet'
 	},
 	'setup.reveal.change': 'Change your name',
 	'setup.reveal.alignment': 'Alignment',
@@ -308,7 +308,7 @@ export const setup = {
 		other: 'Unlocking in {count} seconds.'
 	},
 	'setup.lock.keepLocked': 'Keep locked',
-	'setup.lock.handBack': 'Every tile is drawn. Hand the phone back to the {Host}.',
+	'setup.lock.handBack': 'Every tile is drawn. Hand the device back to the {Host}.',
 	'setup.lock.clear': 'Clear PIN',
 	'setup.lock.boardTitle': 'The grimoire is locked',
 	'setup.lock.boardBody': 'The draw is locked. Only the {Host} can open the grimoire.',

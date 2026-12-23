@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
 	import {
@@ -15,6 +17,8 @@
 	import type { Character, CharacterId } from '#lib/core/data/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { keepSearchKind } from '#lib/features/workshop/search-kind.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -23,7 +27,7 @@
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-	import { builtInRules, customRules, findRule } from './custom-rules.svelte.ts';
+	import { customRules, findRule } from './custom-rules.svelte.ts';
 	import { allModes, customModes, findMode } from './custom-modes.svelte.ts';
 	import { heldModes, heldRules } from './held-picks.ts';
 	import { betaName, forGame } from './game-fit.ts';
@@ -51,8 +55,9 @@
 	 * official character's optional rule is its own functionality, not a special rule), each
 	 * a switch beside the character's badge, whose page has the rule's wiki text.
 	 * The rules inside the script come first, on until switched off (Trevor, 2026-12-22).
-	 * The app's own rules have no Delete; the rules added on this device sit in a Custom section
-	 * beneath them, each with Share and Delete (Trevor, 2026-10-31).
+	 * The app has no rules of its own (Trevor, 2026-12-23: "Workshop only, once published"), so
+	 * the one list holds the rules on this device, each with Share and Delete, and Find in
+	 * Workshop beneath it.
 	 */
 	interface Props {
 		open: boolean;
@@ -128,8 +133,18 @@
 		forGame(rules, ruleset).filter((r) => !fromScript.some((s) => s.id === r.id));
 	const shownFromScript = $derived(matchingRules(fromScript, term));
 	// With those a game of one's own comes with, which are its author's to change, not this list's.
-	const shown = $derived(matchingRules(listed([...builtInRules(), ...heldRules()]), term));
+	const shownHeld = $derived(matchingRules(listed(heldRules()), term));
 	const shownCustom = $derived(matchingRules(listed(customRules.list), term));
+	const listedOn = $derived(
+		listed([...heldRules(), ...customRules.list]).filter((r) => ruleIds.includes(r.id)).length
+	);
+
+	/** The Workshop's special rules, in Search. */
+	function findRules() {
+		keepSearchKind('special-rule');
+		open = false;
+		void goto(resolve('/scripts'));
+	}
 	/**
 	 * Every game mode for the game but Standard, which is what no mode means; a picked one stays,
 	 * marked, when the game changes under it (as the drop-down kept it).
@@ -248,7 +263,7 @@
 				{#each shownFromScript as rule (rule.id)}
 					<li>{@render ruleRow(rule, false, true)}</li>
 				{:else}
-					{#if !scriptText}<NoneState as="li" />{/if}
+					{#if !scriptText}<NoneState as="li" icon="search" text={t('none.matches')} />{/if}
 				{/each}
 			</ul>
 		</section>
@@ -287,7 +302,7 @@
 							</div>
 						</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="specialRule" text={t('none.rules')} />
 					{/each}
 				</ul>
 			</section>
@@ -324,7 +339,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<NoneState testid="rule-conflicts" />
+				<NoneState testid="rule-conflicts" icon="warning" text={t('none.conflicts')} />
 			{/if}
 		</section>
 		{#if modePicks}
@@ -338,39 +353,40 @@
 					{#each shownModes as m (m.id)}
 						<li>{@render modeRow(m)}</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState
+							as="li"
+							icon={term ? 'search' : 'buildMode'}
+							text={t(term ? 'none.matches' : 'none.modes')}
+						/>
 					{/each}
 				</ul>
 			</section>
 		{/if}
+		<!-- One list (Trevor, 2026-12-23: the app's own rules went to the Workshop): those a game of
+			one's own comes with, then this device's, which can be shared or deleted. -->
 		<section aria-labelledby="rule-list-title">
-			<h3 id="rule-list-title">{t('modes.allRules')}</h3>
-			<ul role="list" class="rule-list" data-testid="special-rules">
-				{#each shown as rule (rule.id)}
-					<li>
-						{@render ruleRow(rule, false, true)}
-					</li>
-				{:else}
-					<NoneState as="li" />
-				{/each}
-			</ul>
-		</section>
-		<!-- Beneath the app's own: the rules added on this device, the only ones that can be
-			shared or deleted (Trevor, 2026-10-31). -->
-		<section aria-labelledby="custom-rules-title">
-			<h3 id="custom-rules-title">
-				{t('modes.customRules')}
-				<CountBadge count={listed(customRules.list).length} />
+			<h3 id="rule-list-title">
+				{t('modes.allRules')}
+				<CountBadge count={listedOn} />
 			</h3>
-			<ul role="list" class="rule-list" data-testid="custom-rules">
-				{#each shownCustom as rule (rule.id)}
-					<li>
-						{@render ruleRow(rule, true, true)}
-					</li>
-				{:else}
-					<NoneState as="li" />
+			<ul role="list" class="rule-list" data-testid="special-rules">
+				{#each shownHeld as rule (rule.id)}
+					<li>{@render ruleRow(rule, false, true)}</li>
 				{/each}
+				{#each shownCustom as rule (rule.id)}
+					<li>{@render ruleRow(rule, true, true)}</li>
+				{/each}
+				{#if !shownHeld.length && !shownCustom.length}
+					<NoneState
+						as="li"
+						icon={term ? 'search' : 'specialRule'}
+						text={t(term ? 'none.matches' : 'none.specialRules')}
+					/>
+				{/if}
 			</ul>
+			<div class="find">
+				<Button icon="search" onclick={findRules}>{t('info-tokens.setsFind')}</Button>
+			</div>
 		</section>
 	</div>
 </Dialog>
@@ -406,6 +422,9 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.find {
+		margin-top: var(--space-2);
 	}
 	.rule-list {
 		display: grid;

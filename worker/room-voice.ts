@@ -49,7 +49,7 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { relayChat } from './room-chat.ts';
+import { relayChat, relayTyping } from './room-chat.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -76,6 +76,8 @@ import {
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
 import { checkedChoice, followRecordGame, recordReaders } from './room-record.ts';
+/** A recording still going ends with its room (room.ts forget), opening its owner's download. */
+export { recordGone } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 const VOICE_KEY = 'voice';
@@ -476,6 +478,22 @@ export function voiceMessage(
 				rosterOf(room),
 				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
 				ws,
+				speaker,
+				message
+			)
+		);
+	}
+	if (message.type === 'voice-chat-typing') {
+		return Promise.all([
+			host.ctx.storage.get<VoiceState>(VOICE_KEY),
+			loadModeration(host.ctx)
+		]).then(([voice, mod]) =>
+			relayTyping(
+				host.ctx,
+				voice,
+				room,
+				rosterOf(room),
+				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
 				speaker,
 				message
 			)

@@ -1,7 +1,9 @@
 <script lang="ts" generics="T extends string">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { RadioGroup } from '@ark-ui/svelte/radio-group';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import NoneState from './NoneState.svelte';
 
 	interface Option {
@@ -43,6 +45,8 @@
 		 * then '' while nothing is chosen.
 		 */
 		clearable?: boolean;
+		/** What there is none of, for a list that can be empty. */
+		none?: { icon: IconSlot; text: string };
 		testid?: string;
 	}
 
@@ -58,6 +62,7 @@
 		emphasized,
 		disabled = false,
 		clearable = false,
+		none,
 		testid
 	}: Props = $props();
 </script>
@@ -74,8 +79,8 @@
 	{#if !labelledBy}
 		<RadioGroup.Label class={hideLabel ? 'visually-hidden' : undefined}>{label}</RadioGroup.Label>
 	{/if}
-	<div class="options">
-		{#if layout === 'list' && options.length === 0}<NoneState />{/if}
+	<div class="options" {@attach moreGlow}>
+		{#if none && options.length === 0}<NoneState {...none} />{/if}
 		{#each options as option (option.value)}
 			<RadioGroup.Item
 				value={option.value}

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import type { PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import { FILE_ROOM, PLANS_OPEN, PRO_MONTH } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { formatBytes } from '#lib/i18n/bytes.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -23,6 +23,7 @@
 
 	let status = $state.raw<PaymentsStatus>();
 	let buying = $state(false);
+	let signIn = $state(false);
 	/** Nothing for someone who has Pro already. */
 	const offers = $derived(status && !status.subscribed ? status.plans : []);
 	$effect(() => {
@@ -110,12 +111,14 @@
 						>{status?.subscribed ? t('plans.have') : t('plans.get')}</Button
 					>
 				{:else}
-					<Button variant="accent" href={resolve('/account')}>{t('plans.get')}</Button>
+					<Button variant="accent" onclick={() => (signIn = true)}>{t('plans.get')}</Button>
 				{/if}
 			</div>
 			<p class="small">{t('plans.small')}</p>
 		</div>
 		{#if offers.length}<SubscribeSheet bind:open={buying} {offers} />{/if}
+		<!-- What is on sale opens once it is read for the account. -->
+		<SignInSheet bind:open={signIn} reason={t('plans.signIn')} onSignedIn={() => (buying = true)} />
 	{:else}
 		<NoneState text={t('plans.notOpen')} />
 	{/if}

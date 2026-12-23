@@ -9,7 +9,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -121,6 +120,7 @@
 						items={groups.data}
 						key={(group) => group.code}
 						testid="groups"
+						none={{ icon: 'groups', text: t('none.groups'), fill: true }}
 						label={groupLabel}
 						actions={groupActions}
 					/>
@@ -129,12 +129,7 @@
 				{/if}
 			</PageSection>
 		{:else}
-			<Panel first>
-				<PageSection title={t('groups.signIn')} card>
-					<p class="line">{t('groups.signedOut')}</p>
-					<SignInPanel bare />
-				</PageSection>
-			</Panel>
+			<SignInPanel reason={t('groups.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>

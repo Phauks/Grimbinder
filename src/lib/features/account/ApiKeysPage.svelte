@@ -3,8 +3,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -17,6 +15,7 @@
 	import type { AccountKey, CreateKeyResponse } from './account-keys.ts';
 	import KeyDialog from './KeyDialog.svelte';
 	import KeyCard from './KeyCard.svelte';
+	import SignInPanel from './SignInPanel.svelte';
 
 	// API keys for apps, scripts and AI agents, on a page of their own (Trevor, 2026-12-19).
 
@@ -76,24 +75,19 @@
 			onclick={openNew}
 		/>
 	{/snippet}
-	<div class="page">
+	{#if account.status === 'signed-out'}<SignInPanel reason={t('api-keys.signedOut')} />{/if}
+	<div class="page" hidden={account.status === 'signed-out'}>
 		<PageSection
 			title={account.user?.username
 				? t('api-keys.keysOn', { name: account.user.username })
 				: t('api-keys.keys')}
 		>
-			{#if account.status === 'signed-out'}
-				<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
-					{#snippet control()}<Button variant="quiet" href={resolve('/account')}
-							>{t('api-keys.signIn')}</Button
-						>{/snippet}
-				</SettingRow>
-			{:else if loadError}
+			{#if loadError}
 				<p class="muted">{loadError}</p>
 			{:else if !keys}
 				<p class="muted">{t('api-keys.loading')}</p>
 			{:else if keys.length === 0}
-				<NoneState testid="no-keys" />
+				<NoneState testid="no-keys" icon="lock" text={t('none.keys')} />
 			{:else}
 				<div class="cards">
 					{#each keys as key (key.id)}
@@ -152,7 +146,7 @@
 />
 
 <style>
-	.page {
+	.page:not([hidden]) {
 		display: grid;
 		gap: var(--space-3);
 		max-width: calc(var(--u) * 80);

@@ -10,6 +10,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CodeField from '#lib/ui/primitives/CodeField.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { QrFrameCollector } from '#lib/core/codes/qr-frames.ts';
@@ -156,9 +158,13 @@
 	// A party game (core/party), and the Room before a game, have screens of their own.
 	$effect(() => {
 		if (!view || !valid) return;
-		const to = roomPlace(view, valid);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		if (to !== resolve('/join/[code]', { code: valid })) leaveWithoutAsking(() => void goto(to));
+		const here = resolve('/join/[code]', { code: valid });
+		let moved = false;
+		void roomPlace(view, valid).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved && to !== here) leaveWithoutAsking(() => void goto(to));
+		});
+		return () => (moved = true);
 	});
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */
@@ -324,6 +330,18 @@
 			.catch(() => {});
 		return () => abort.abort();
 	});
+
+	// A listed game takes newcomers who are signed in: the room is asked again once they are.
+	const turnedForAccount = $derived(status === 'refused' && player?.refusedReason === 'sign-in');
+	let signIn = $state(false);
+	$effect(() => {
+		// Turned away while signed in (a sign-in that has ended): asking would join again without end.
+		if (turnedForAccount && untrack(() => account.status) !== 'signed-in') signIn = true;
+	});
+	function joinSignedIn() {
+		if (player) dropRoom(player);
+		attempt++;
+	}
 
 	// A listed game is for people 18 or over: the room asks, and joins once they say so.
 	const turnedForAge = $derived(status === 'refused' && player?.refusedReason === 'age');
@@ -498,7 +516,7 @@
 						{/if}
 					</section>
 					<div class="entry">
-						<Button type="submit" variant="accent" disabled={!canJoin}>
+						<Button type="submit" variant="accent" disabled={!canJoin} data-testid="join-as-player">
 							{t('room.join')}
 						</Button>
 						<!-- A camera icon, not words (Trevor, 2026-10-23). -->
@@ -603,6 +621,7 @@
 		offered
 	/>{/if}
 
+<SignInSheet bind:open={signIn} reason={t('room.signInPublic')} onSignedIn={joinSignedIn} />
 <LazyDialog
 	load={() => import('#lib/features/join-rules/AcceptRulesSheet.svelte')}
 	bind:open={acceptingRules}

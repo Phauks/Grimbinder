@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Popover } from '@ark-ui/svelte/popover';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -15,6 +16,8 @@
 		 * anchor and opens it. Focus returns to the anchor on close.
 		 */
 		anchor?: HTMLElement;
+		/** The button that opens it, where the anchor is a box around it: focus returns here. */
+		opener?: HTMLElement;
 		/** Taps on these elements do not dismiss it (another trigger that will switch it). */
 		keepOpenOn?: (target: Element) => boolean;
 		/** Where it opens beside its anchor; it still turns or shifts to stay on the screen. */
@@ -32,6 +35,7 @@
 		open = $bindable(false),
 		title,
 		anchor,
+		opener,
 		keepOpenOn,
 		placement = 'bottom',
 		wide = false,
@@ -68,7 +72,7 @@
 		flip: true,
 		getAnchorElement: () => anchor ?? null
 	}}
-	finalFocusEl={() => anchor ?? null}
+	finalFocusEl={() => opener ?? anchor ?? null}
 	onRequestDismiss={dismissedByParent}
 	onInteractOutside={(event) => {
 		const target = event.detail.originalEvent.target;
@@ -79,7 +83,7 @@
 >
 	<Portal container={portalTarget()}>
 		<Popover.Positioner>
-			<Popover.Content aria-label={title} data-wide={wide ? '' : undefined}>
+			<Popover.Content {@attach moreGlow} aria-label={title} data-wide={wide ? '' : undefined}>
 				<div class="head">
 					{#if onback}
 						<!-- Takes the focus the tapped row had, so it isn't lost with the list. -->

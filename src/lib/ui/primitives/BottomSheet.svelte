@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Drawer } from '@ark-ui/svelte/drawer';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -36,7 +37,8 @@
 		/**
 		 * Off by default: sheets never focus a field when they open, so a phone's keyboard
 		 * stays closed until a field is tapped (Trevor, 2026-10-16 and 2026-10-19: "we don't
-		 * always need keyboard"). True only where typing is the sheet's whole point.
+		 * always need keyboard"). The sheet itself is focused instead, so a screen reader reads
+		 * its title and Tab goes on inside it. True only where typing is the sheet's whole point.
 		 */
 		focusFirstField?: boolean;
 		/** Room for two columns on a computer, where the sheet opens as a centred panel. */
@@ -60,6 +62,15 @@
 		focusFirstField = false,
 		wide = false
 	}: Props = $props();
+	/**
+	 * A tap in a page framed in the sheet (the Features page's app) is a tap in the sheet: Zag
+	 * listens inside frames too, and took it for one outside, which closed the sheet.
+	 */
+	function frameInSheet(event: { preventDefault(): void; detail: { target?: unknown } }): void {
+		const doc = (event.detail.target as Partial<Node> | null | undefined)?.ownerDocument;
+		if (doc && doc !== document && doc.defaultView?.frameElement?.closest('[data-scope="drawer"]'))
+			event.preventDefault();
+	}
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
 	const portalTarget = usePortalTarget();
 
@@ -70,8 +81,24 @@
 		if (!open) return;
 		const taken = openLayer();
 		layer = taken.layer;
-		return taken.close;
+		return () => {
+			taken.close();
+			focused = false;
+		};
 	});
+
+	let content = $state<Element | null>(null);
+	let focused = false;
+	/**
+	 * The sheet itself, once each time it opens. Ark asks again when a dialog over the sheet
+	 * closes, and moving the focus from inside that close crashes Svelte 5.57 (null batch); the
+	 * dialog gives the focus back to its own opener.
+	 */
+	function focusOnOpening(): HTMLElement | null | false {
+		if (focused) return false;
+		focused = true;
+		return content as HTMLElement | null;
+	}
 </script>
 
 <!--
@@ -85,13 +112,15 @@
 	onSnapPointChange={(details) => onSnap?.(details.snapPoint)}
 	lazyMount
 	unmountOnExit
-	initialFocusEl={focusFirstField ? undefined : () => false}
+	initialFocusEl={focusFirstField ? undefined : focusOnOpening}
 	onEscapeKeyDown={fieldTakesEscape}
+	onInteractOutside={frameInSheet}
 >
 	<Portal container={portalTarget()}>
 		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />
 		<Drawer.Positioner style={layerStyle(layer, 'content')}>
 			<Drawer.Content
+				bind:ref={content}
 				style={height ? `height: ${height}` : undefined}
 				data-wide={wide || undefined}
 			>
@@ -121,7 +150,7 @@
 						><Icon name="close" /></Drawer.CloseTrigger
 					>
 				</header>
-				<div class="body">{@render children()}</div>
+				<div class="body" {@attach moreGlow}>{@render children()}</div>
 			</Drawer.Content>
 		</Drawer.Positioner>
 	</Portal>

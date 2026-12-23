@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { keep, KEPT_RECORDINGS_FORMAT, KEPT_RECORDINGS_MAX, parseKept } from './kept.ts';
+import {
+	byRecording,
+	keep,
+	KEPT_RECORDINGS_FORMAT,
+	KEPT_RECORDINGS_MAX,
+	parseKept
+} from './kept.ts';
 import { RECORDING_DAYS } from './recording.ts';
 
 const hex = (n: number) => n.toString(16).padStart(64, '0');
@@ -15,6 +21,15 @@ describe('recordings kept on a device', () => {
 			[hex(3), 2000]
 		]);
 		expect(again.format).toBe(KEPT_RECORDINGS_FORMAT);
+	});
+
+	it('keeps a second key for the same recording, so a Storyteller who handed over keeps both', () => {
+		const first = keep([], { id: hex(1), key: hex(2) }, 1000);
+		const both = keep(first.recordings, { id: hex(1), key: hex(3) }, 2000);
+		expect(both.recordings.map((kept) => kept.key)).toEqual([hex(3), hex(2)]);
+		expect(byRecording(both.recordings)).toEqual([
+			{ id: hex(1), keys: [hex(3), hex(2)], at: 1000 }
+		]);
 	});
 
 	it('keeps at most the newest few', () => {

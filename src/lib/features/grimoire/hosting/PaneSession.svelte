@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Snippet } from 'svelte';
@@ -70,13 +71,13 @@
 	}
 </script>
 
-<div class="session">
+<div class="session" {@attach moreGlow}>
 	<div class="items" data-testid="pane-session">
 		{#if watching}
 			{#if gameInfo}
 				<Button variant="quiet" icon="info" onclick={() => act(onGameInfo)}>Game info</Button>
 			{:else}
-				<NoneState />
+				<NoneState icon="info" text={t('none.info')} fill />
 			{/if}
 		{:else}{@render own()}{/if}
 	</div>

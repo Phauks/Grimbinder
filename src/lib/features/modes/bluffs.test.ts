@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stampRevision } from '#lib/core/modes/kept-files.ts';
-import { SPECIAL_RULES } from '#lib/core/modes/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import type { GameRule } from '#lib/core/model/game-rule.ts';
 import { castGame, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
 import { gameBluffs } from './bluffs.ts';
