@@ -106,6 +106,7 @@ import ph_file_arrow_down_duotone from '~icons/ph/file-arrow-down-duotone';
 import ph_file_arrow_up_duotone from '~icons/ph/file-arrow-up-duotone';
 import ph_file_code_duotone from '~icons/ph/file-code-duotone';
 import ph_file_text_duotone from '~icons/ph/file-text-duotone';
+import ph_film_reel_duotone from '~icons/ph/film-reel-duotone';
 import ph_fire_duotone from '~icons/ph/fire-duotone';
 import ph_fish_duotone from '~icons/ph/fish-duotone';
 import ph_flag_duotone from '~icons/ph/flag-duotone';
@@ -221,6 +222,7 @@ import ph_push_pin_slash_duotone from '~icons/ph/push-pin-slash-duotone';
 import ph_puzzle_piece_duotone from '~icons/ph/puzzle-piece-duotone';
 import ph_qr_code_duotone from '~icons/ph/qr-code-duotone';
 import ph_question_duotone from '~icons/ph/question-duotone';
+import ph_record_duotone from '~icons/ph/record-duotone';
 import ph_rectangle_duotone from '~icons/ph/rectangle-duotone';
 import ph_reddit_logo_duotone from '~icons/ph/reddit-logo-duotone';
 import ph_scales_duotone from '~icons/ph/scales-duotone';
@@ -414,6 +416,7 @@ const icons: IconMap = {
 	'ph:file-arrow-up-duotone': ph_file_arrow_up_duotone,
 	'ph:file-code-duotone': ph_file_code_duotone,
 	'ph:file-text-duotone': ph_file_text_duotone,
+	'ph:film-reel-duotone': ph_film_reel_duotone,
 	'ph:fire-duotone': ph_fire_duotone,
 	'ph:fish-duotone': ph_fish_duotone,
 	'ph:flag-duotone': ph_flag_duotone,
@@ -529,6 +532,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-duotone': ph_puzzle_piece_duotone,
 	'ph:qr-code-duotone': ph_qr_code_duotone,
 	'ph:question-duotone': ph_question_duotone,
+	'ph:record-duotone': ph_record_duotone,
 	'ph:rectangle-duotone': ph_rectangle_duotone,
 	'ph:reddit-logo-duotone': ph_reddit_logo_duotone,
 	'ph:scales-duotone': ph_scales_duotone,

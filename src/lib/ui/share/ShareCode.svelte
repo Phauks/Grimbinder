@@ -24,9 +24,19 @@
 		hideable?: boolean;
 		/** Fixed text before the code that is never typed ("T-" on a transfer code). */
 		prefix?: string;
+		/** The caller's own icon button after Copy (the Room's Share, when it shows no QR code). */
+		action?: Snippet;
 	}
 
-	let { label, value, testid = 'share-code', status, hideable = false, prefix }: Props = $props();
+	let {
+		label,
+		value,
+		testid = 'share-code',
+		status,
+		hideable = false,
+		prefix,
+		action
+	}: Props = $props();
 
 	let hidden = $state(untrack(() => hideable));
 	/** One dot per character, spaces kept, so the hidden code reads as the same shape. */
@@ -63,6 +73,7 @@
 				onclick={() => (hidden = !hidden)}
 			/>
 		{/if}
+		{@render action?.()}
 	</div>
 </div>
 
