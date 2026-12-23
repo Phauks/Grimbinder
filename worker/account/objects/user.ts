@@ -99,12 +99,12 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: string | null;
 				icon: string | null;
 				has_password: number;
-				adult: number;
+				adult_at: number | null;
 			}>(
 				`SELECT email, created_at, (SELECT name FROM username WHERE id = 1) AS username,
 				   (SELECT character_id FROM icon WHERE id = 1) AS icon,
 				   EXISTS (SELECT 1 FROM password) AS has_password,
-				   EXISTS (SELECT 1 FROM adult) AS adult
+				   (SELECT confirmed_at FROM adult) AS adult_at
 				 FROM profile WHERE id = 1`
 			)
 			.toArray()[0];
@@ -115,7 +115,8 @@ export class AccountUser extends DurableObject<AccountEnv> {
 				username: row.username,
 				icon: row.icon,
 				hasPassword: row.has_password === 1,
-				adult: row.adult === 1,
+				adult: row.adult_at !== null,
+				adultAt: row.adult_at,
 				createdAt: row.created_at
 			}
 		);
@@ -137,9 +138,10 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return this.user();
 	}
 
-	/** The person said they are 18 or over; the first time stays. */
-	async confirmAdult(now: number): Promise<User | undefined> {
-		this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
+	/** The person said they are 18 or over, where the first time stays, or took that back. */
+	async setAdult(adult: boolean, now: number): Promise<User | undefined> {
+		if (adult) this.sql.exec('INSERT OR IGNORE INTO adult (id, confirmed_at) VALUES (1, ?)', now);
+		else this.sql.exec('DELETE FROM adult');
 		return this.user();
 	}
 

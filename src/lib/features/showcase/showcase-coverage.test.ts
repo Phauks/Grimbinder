@@ -35,6 +35,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/roadmap': 'about the app, not a feature of it',
 	'/privacy': 'about the app, not a feature of it',
 	'/terms': 'about the app, not a feature of it',
+	'/ages': 'about the app, not a feature of it',
 	'/security': 'about the app, not a feature of it',
 	'/character-lab': 'opens the Character Analyzer, which is shown',
 	'/reference': 'opens the Character Analyzer, which is shown',
@@ -52,7 +53,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/one-night/[game]':
 		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
 	'/elections/[game]':
-		'an election game from the Workshop; Secret Hitler, Avalon and the Workshop are shown',
+		'an election game from the Workshop; Crooked Council, Avalon and the Workshop are shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",

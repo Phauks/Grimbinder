@@ -411,3 +411,31 @@ describe('whether AI was used', () => {
 		expect(await said(id)).toEqual({ parts: [], admin: true });
 	});
 });
+
+// Trending counts what an item gained, not when it was published (Trevor, 2026-12-23).
+describe('what an item gained lately', () => {
+	const lately = async (id: string) =>
+		((await (await new Device().get(ITEMS)).json()) as WorkshopList).items.find(
+			(item) => item.id === id
+		)?.lately;
+
+	it('counts the last seven days of downloads and favourites, however old the item is', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const author = await signedIn('trending@example.com', 'Trending');
+		const { id } = await published(author);
+		expect(await lately(id)).toBeUndefined();
+		await download(id);
+		await author.post(itemPath(id, 'favourite'), { on: true });
+		expect(await lately(id)).toEqual({ downloads: 1, favourites: 1 });
+
+		vi.setSystemTime(Date.now() + 3 * 24 * 60 * 60 * 1000);
+		await download(id);
+		await author.post(itemPath(id, 'favourite'), { on: false });
+		expect(await lately(id)).toEqual({ downloads: 2, favourites: 0 });
+
+		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
+		expect(await lately(id)).toEqual({ downloads: 1, favourites: 0 });
+		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
+		expect(await lately(id)).toBeUndefined();
+	});
+});

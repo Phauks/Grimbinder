@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminAccountList } from '../src/lib/features/account/admin-accounts-protocol.ts';
+import type { AdminStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import type { CreatedReport, ReportList } from '../src/lib/features/reports/reports-protocol.ts';
 import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from './testing/client.ts';
 import { isAdmin } from './admins.ts';
@@ -22,6 +23,7 @@ describe('admin routes', () => {
 				visitor.post(`/api/admin/accounts/${target.id}/sign-out`),
 				visitor.post(`/api/admin/accounts/${target.id}/remove-username`),
 				visitor.post(`/api/admin/accounts/${target.id}/clear-profile`),
+				visitor.post('/api/admin/status'),
 				visitor.get('/api/admin/games'),
 				visitor.get('/api/admin/history'),
 				visitor.get(`/api/admin/games/${code}`, { Upgrade: 'websocket' })
@@ -85,6 +87,12 @@ describe('admin routes', () => {
 		]);
 		// The bodies alone: the time a change was made can have 2023 among its digits.
 		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023/);
+	});
+
+	it('tell an admin the limits on call data, and nothing it could not read', async () => {
+		const answer = await (await theAdmin()).post('/api/admin/status');
+		const status = (await answer.json()) as AdminStatus;
+		expect(status.calls).toEqual({ audioOnlyGb: 800, stopGb: 950 });
 	});
 
 	it('refuse a request another site makes with the cookie of an admin', async () => {

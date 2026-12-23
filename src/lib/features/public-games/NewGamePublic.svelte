@@ -45,7 +45,7 @@
 			on = false;
 		} else if (account.status !== 'signed-in') {
 			signIn = true;
-		} else if (!(await ensureAdult())) {
+		} else if (!(await ensureAdult('public-games'))) {
 			on = false;
 		} else if (!readListingDraft().listing.name) {
 			turningOn = true;
@@ -69,7 +69,7 @@
 			return false;
 		}
 		if (!account.user?.adult) {
-			void ensureAdult();
+			void ensureAdult('public-games');
 			return false;
 		}
 		const draft = readListingDraft();

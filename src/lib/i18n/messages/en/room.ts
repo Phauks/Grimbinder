@@ -207,7 +207,7 @@ export const room = {
 	'room.signInPublic':
 		'This game is in Public games, so joining it needs an account. Sign in, then join again.',
 	'room.adultPublic':
-		'This game is in Public games, which are for people 18 or over. Say so to join it.',
+		'This game is in Public games, which are for people {age} or over. Say so to join it.',
 	'room.rulesToAccept': 'This game has rules to accept before you join.',
 	'room.refresh': 'New code',
 	'room.refreshTitle': 'Make a new code?',

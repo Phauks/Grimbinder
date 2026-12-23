@@ -96,22 +96,18 @@ describe("an election game's entries as forms", () => {
 		['power', { target: 0 }, { power: 0 }],
 		['veto', {}, { veto: true }],
 		['vetoAnswer', { agree: false }, { vetoAnswer: false }],
-		['enacted', { counts: { fascist: 3 } }, { enacted: { fascist: 3 } }],
-		['deck', { top: ['liberal'] }, { deck: ['liberal'] }],
+		['enacted', { counts: { crooked: 3 } }, { enacted: { crooked: 3 } }],
+		['deck', { top: ['fair'] }, { deck: ['fair'] }],
 		['wins', { team: 'good' }, { probe: 'election.table', matches: { winner: { team: 'good' } } }],
 		['goesOn', {}, { probe: 'election.table', not: true, matches: { phase: 'over' } }],
-		[
-			'onTrack',
-			{ card: 'liberal', count: 2 },
-			{ probe: 'election.table', at: 'enacted.liberal', is: 2 }
-		],
+		['onTrack', { card: 'fair', count: 2 }, { probe: 'election.table', at: 'enacted.fair', is: 2 }],
 		['failed', { count: 1 }, { probe: 'election.table', at: 'failed', is: 1 }],
 		['leads', { seat: 3 }, { probe: 'election.table', at: 'leader', is: '@3' }],
-		['leads', { seat: 'hitler' }, { probe: 'election.table', at: 'leader', is: '@hitler' }],
+		['leads', { seat: 'kingpin' }, { probe: 'election.table', at: 'leader', is: '@kingpin' }],
 		[
 			'deals',
-			{ players: 7, type: 'fascist', count: 2 },
-			{ probe: 'election.deal', players: 7, matches: { fascist: 2 } }
+			{ players: 7, type: 'outlaw', count: 2 },
+			{ probe: 'election.deal', players: 7, matches: { outlaw: 2 } }
 		]
 	])('%s %o', (id, values, raw) => {
 		expect(entryForm(id, ELECTION_FORMS).write(values)).toEqual(raw);
