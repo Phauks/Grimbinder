@@ -45,3 +45,13 @@ export async function readCappedText(
 	const bytes = await readCappedBytes(request, maxBytes);
 	return bytes && new TextDecoder().decode(bytes);
 }
+
+/** The body as JSON, or undefined when it is longer than `maxBytes` or isn't JSON. */
+export async function readCappedJson(request: Request, maxBytes: number): Promise<unknown> {
+	const text = await readCappedText(request, maxBytes);
+	try {
+		return text === undefined ? undefined : JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+}

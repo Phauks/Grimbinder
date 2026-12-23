@@ -45,7 +45,7 @@ export async function handleHelper(
 	if (url.pathname !== HELPER_API) return undefined;
 	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
 	if (!auth) return refuse('Sign in first.', 401);
-	const admin = await isAdmin(env, url, auth.user.email);
+	const admin = await isAdmin(env, url, auth);
 	// Admins only, like the plan it belongs to, until everyone can buy that.
 	if (!PLANS_OPEN && !admin) return refuse('Not found', 404);
 
