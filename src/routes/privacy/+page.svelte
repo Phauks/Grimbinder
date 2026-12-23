@@ -403,12 +403,6 @@
 				profile and how many games you've played; never your email address. Your friends also see
 				the picture, laurel, tag-line and details in your Profile.
 			</li>
-			<li>
-				Links to your pages on other sites, if you add any. Your friends see them, and everyone does
-				if you open your profile page to everyone and have said you are {AGES['profile-links']} or over;
-				then they also show on the page of a public game you list. We don't check or load those sites.
-				Opening one takes you there, and its own privacy policy applies.
-			</li>
 			<ProfileItems />
 			<li>
 				Your profile page shows your username, profile icon, the scripts you chose to show on it and
