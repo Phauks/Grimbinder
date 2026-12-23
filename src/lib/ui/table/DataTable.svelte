@@ -40,6 +40,8 @@
 		minWidth?: number;
 		/** Can't be hidden from the Columns list (a row's own controls, such as a tick box). */
 		alwaysShown?: boolean;
+		/** The last column, a tap target wide and `hideLabel`: the header's tools stand over it. */
+		underTools?: boolean;
 	}
 
 	/**
@@ -244,9 +246,10 @@
 	// Dragged widths apply to the full table only; narrow tables keep their own tracks.
 	// A resizable column also gets room for its handle, so its header keeps its width.
 	const tracks = $derived(columns.map((c, i) => columnTrack(dragged(c), track(c), room(i))));
-	/** The header's tools have a track of their own, which the rows leave empty. */
+	const sharesLast = $derived(!!columns.at(-1)?.underTools);
+	/** The header's tools have a track of their own, empty in the rows unless `underTools`. */
 	const withTools = (tracks: readonly string[]) =>
-		(hasTools ? [...tracks, 'var(--tap-target)'] : tracks).join(' ');
+		(hasTools && !sharesLast ? [...tracks, 'var(--tap-target)'] : tracks).join(' ');
 	const template = $derived(withTools(tracks));
 	const flexible = (track: string) => /fr|%|minmax|auto|content/.test(track);
 	/**
@@ -447,7 +450,7 @@
 						</th>
 					{/each}
 					{#if hasTools || bar}
-						<td class="tools" class:only-bar={!hasTools}>
+						<td class="tools" class:only-bar={!hasTools} class:over-last={sharesLast}>
 							<TableTools
 								columns={allColumns}
 								shown={columns}
@@ -690,6 +693,9 @@
 	}
 	.tools {
 		justify-content: flex-end;
+	}
+	.tools.over-last {
+		grid-area: 1 / -2 / auto / -1;
 	}
 	.only-bar {
 		display: none;

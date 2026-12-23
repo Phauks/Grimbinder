@@ -229,11 +229,14 @@
 		height: var(--choice-list-height, auto);
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		margin-inline: var(--choice-list-reach, 0rem);
 		border: var(--card-border);
-		border-radius: var(--card-radius);
+		border-inline: var(--choice-list-side, var(--card-border));
+		border-radius: var(--choice-list-radius, var(--card-radius));
 	}
 	:global([data-scope='radio-group'][data-layout='list'] [data-part='item']) {
 		flex: none;
+		padding-inline: var(--choice-list-inset, var(--space-3));
 		border: 0;
 		border-radius: 0;
 		background: transparent;

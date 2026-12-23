@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { SESSION_COOKIE } from '../src/lib/features/account/account-protocol.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openMenu, openSettingsDialog } from './shell.ts';
@@ -181,11 +182,11 @@ test(
 	{ tag: '@data-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste.getByLabel('Link or JSON').fill(JSON.stringify(homebrew));
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
+		await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 
 		await signInWithCode(page, uniqueEmail('scripts'));
 		// The first sign-in on this device offers what it already has (sync plan step 2).
@@ -202,7 +203,7 @@ test(
 
 		// Adding a script while signed in saves it straight away.
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const again = page.getByRole('dialog', { name: 'Import', exact: true });
 		await again
 			.getByLabel('Link or JSON')
@@ -211,7 +212,7 @@ test(
 			(r) => r.url().endsWith('/api/account/sync') && r.request().method() === 'POST'
 		);
 		await again.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Second Wind');
+		await expect(libraryItem(page, 'Second Wind')).toBeVisible();
 		expect((await saving).status()).toBe(200);
 		await expect.poll(() => profileScriptNames(page)).toContain('Second Wind');
 	}
@@ -220,13 +221,13 @@ test(
 /** Adds a pasted script in the Library. */
 async function addScript(page: Page, name: string) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
 		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name }, ...homebrew.slice(1)]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 }
 
 const libraryRow = (page: Page, name: string) =>

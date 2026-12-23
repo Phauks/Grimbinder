@@ -379,7 +379,18 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM block WHERE id = ?', id);
 	}
 
-	/** `id` blocked this account, or unblocked it: kept for `erase`, never shown to anyone. */
+	/**
+	 * Everyone this account blocks or is blocked by, for the server to leave out of what it sees
+	 * (the forum). Never sent on: nobody learns who blocked them.
+	 */
+	async apart(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM block UNION SELECT id FROM blocked_by')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	/** `id` blocked this account, or unblocked it: kept for `erase` and `apart`, never shown to anyone. */
 	async blockedBy(id: string, on: boolean): Promise<void> {
 		if (on) this.sql.exec('INSERT OR IGNORE INTO blocked_by (id) VALUES (?)', id);
 		else this.sql.exec('DELETE FROM blocked_by WHERE id = ?', id);

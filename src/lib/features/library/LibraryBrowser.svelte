@@ -11,57 +11,50 @@
 </script>
 
 <script lang="ts">
-	import { foldForSearch } from '#lib/core/text/fold.ts';
-	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { profileScripts } from '#lib/features/account/profile-scripts.svelte.ts';
-	import { savedCharacters } from '#lib/features/character-builder/stores.svelte.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import CampaignScripts from '#lib/features/modes/CampaignScripts.svelte';
-	import { fieldsFromEntry, previewCharacter } from '#lib/core/rules/character-builder.ts';
-	import type { Character, GameData } from '#lib/core/data/index.ts';
-	import { recentScripts, restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
-	import { describeSource } from '#lib/features/scripts/saved-scripts.ts';
-	import {
-		localListings,
-		profileProvider,
-		recentProvider
-	} from '#lib/features/scripts/script-providers.ts';
-	import type { Shareable } from '#lib/features/scripts/share-codes.ts';
+	import type { GameData } from '#lib/core/data/index.ts';
+	import { restoreScripts } from '#lib/features/scripts/current-script.svelte.ts';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
+	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import { readStored, writeStored } from '#lib/ui/stored.ts';
 	import DataTable, { type DataColumn, type DataSort } from '#lib/ui/table/DataTable.svelte';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import CharacterPane from './CharacterPane.svelte';
-	import CollectionPane from './CollectionPane.svelte';
-	import StorePane from './StorePane.svelte';
-	import { itemJson, storeItemAt, storeItems } from './item-files.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
-	import FolderNameDialog from './FolderNameDialog.svelte';
-	import ItemPane, { setLibraryPick, setLibraryWindow } from './ItemPane.svelte';
-	import LibrarySidebar, { type Place } from './LibrarySidebar.svelte';
+	import FolderActions from './FolderActions.svelte';
+	import { entry, rowEntries, type ItemActions } from './item-actions.ts';
+	import { setLibraryPick, setLibraryWindow } from './ItemPane.svelte';
+	import KindSelect from './KindSelect.svelte';
+	import type { Place } from './KindSelect.svelte';
+	import LibrarySidebar from './LibrarySidebar.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import { timestampName } from '#lib/core/timestamp-name.ts';
-	import ScriptPane, { type ScriptRow } from './ScriptPane.svelte';
+	import OpenedItem from './OpenedItem.svelte';
+	import RowActions from './RowActions.svelte';
+	import RowMenu from './RowMenu.svelte';
+	import SelectedBar from './SelectedBar.svelte';
 	import type { DragSource } from './drag-to-folder.ts';
 	import LibraryCell, { type ColumnId, type Row, type RowKind } from './LibraryCell.svelte';
+	import { libraryColumns } from './library-columns.ts';
 	import { characterCollections } from './library-collections.svelte.ts';
-	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
+	import { LibraryContents } from './library-contents.svelte.ts';
 	import {
-		characterKey,
 		collectionKey,
 		folderSize,
 		isBrowsing,
 		itemsShown,
 		type ItemKind,
-		type KindFilter,
-		type LibraryItem
+		type KindFilter
 	} from './library-items.ts';
 	import {
 		byName,
@@ -69,25 +62,23 @@
 		folderMoveProblem,
 		folderPath,
 		freeName,
-		libraryKey,
 		siblings
 	} from './library-labels.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { libraryLabels } from './library-labels.svelte.ts';
-	import { DoubleTap } from './double-tap.ts';
 
 	/**
 	 * Everything the user has kept, held like files in a file manager (Trevor, 2026-10-18): a
 	 * sidebar of folders, kinds and tags; a table of what the open folder holds, each row
-	 * draggable onto a folder; and the open item in a pane to the right. Scripts are read from
-	 * the Scripts feature's stores and characters from the Character builder's; nothing is
-	 * copied. Custom info tokens live on the Info tokens page only (Trevor, 2026-10-17).
+	 * draggable onto a folder; and the open item in a pane to the right. One tap opens
+	 * a folder or an item, and a row's ⋯ has everything else (Trevor, 2026-12-23: option A).
+	 * What it lists is library-contents.svelte.ts. Custom info tokens live on the Info tokens page only (Trevor, 2026-10-17).
 	 *
 	 * The Library page, and a picker elsewhere (Trevor, 2026-10-18: the Script builder's
 	 * "Open a saved script" opens the file manager in a modal): `kind` keeps it to one kind of
 	 * item, without the Kinds list, Campaigns or a Kind column, and `onpick` gets the tapped
 	 * item instead of the pane. With Preview on, a tap shows the item beside the list and the
-	 * pane's `pickLabel` button (or a double-click) hands it over.
+	 * pane's `pickLabel` button (or a double-click) hands it over. Rows have no ⋯ there.
 	 */
 	interface Props {
 		/** Only this kind of item. */
@@ -148,78 +139,8 @@
 
 	// ---- What the Library holds ----
 
-	const scripts = $derived.by<(ScriptRow & { haystack: string })[]>(() => {
-		if (!data) return [];
-		const profile = account.user ? profileScripts.list : [];
-		return localListings(
-			{
-				data,
-				recent: recentScripts.list,
-				profile,
-				describe: describeSource
-			},
-			[recentProvider, profileProvider]
-		).flatMap((listing) => {
-			const identity = listing.identity;
-			if (!identity) return [];
-			const shareable: Shareable | undefined =
-				listing.saved ??
-				(listing.target.kind === 'json'
-					? { json: listing.target.json, source: listing.target.source }
-					: undefined);
-			if (!shareable) return [];
-			const key = libraryKey(identity);
-			// Renamed in the Library: shown by that name, found by both (Trevor, 2026-10-18).
-			const renamed = libraryLabels.for(key).name;
-			const shown = renamed ? { ...listing, row: { ...listing.row, name: renamed } } : listing;
-			const haystack = renamed
-				? `${listing.row.haystack} ${foldForSearch(renamed)}`
-				: listing.row.haystack;
-			return [{ key, haystack, listing: shown, ownName: listing.row.name, shareable }];
-		});
-	});
-
-	const characters = $derived(
-		savedCharacters.list.map((saved) => {
-			const fields = fieldsFromEntry(saved.entry);
-			return { saved, fields, character: previewCharacter(fields) };
-		})
-	);
-
-	interface Item extends LibraryItem {
-		/** One muted line under the name. */
-		sub: string;
-		/** Characters: shown as a badge (names always show as badges). */
-		character?: Character;
-	}
-
-	const allItems = $derived<Item[]>([
-		...scripts.map((s) => ({
-			key: s.key,
-			kind: 'script' as const,
-			name: s.listing.row.name,
-			haystack: s.haystack,
-			sub: s.listing.row.author
-		})),
-		...characters.map(({ saved, fields, character }) => ({
-			key: characterKey(saved.savedId),
-			kind: 'character' as const,
-			name: fields.name,
-			haystack: foldForSearch(`${fields.name} ${fields.ability}`),
-			// The character type, as the character's own details name it.
-			sub: fields.team[0].toUpperCase() + fields.team.slice(1),
-			character
-		})),
-		...characterCollections.list.map((c) => ({
-			key: collectionKey(c.id),
-			kind: 'collection' as const,
-			name: c.name,
-			haystack: foldForSearch(c.name),
-			sub: t('library.characterCount', { count: c.characters.length })
-		})),
-		...storeItems()
-	]);
-
+	const contents = new LibraryContents(() => data);
+	const allItems = $derived(contents.items);
 	const items = $derived(onlyKind ? allItems.filter((item) => item.kind === onlyKind) : allItems);
 
 	// ---- Where the list is: folder, kind, tags, search ----
@@ -262,6 +183,8 @@
 			? folderName(labels.folders.find((f) => f.id === row.folderId)?.parent)
 			: folderName(libraryLabels.for(row.key).folder);
 
+	const tagsOf = (row: Row) => tagNames(libraryLabels.for(row.key).tags);
+
 	const rows = $derived.by<Row[]>(() => {
 		// Folders first, as a file manager lists them; only while browsing one folder.
 		const folders: Row[] = browsing
@@ -285,7 +208,7 @@
 			const text = (row: Row) => {
 				if (column === 'kind') return kindName(row.kind);
 				if (column === 'folder') return folderOf(row);
-				if (column === 'tags') return tagNames(libraryLabels.for(row.key).tags).join(', ');
+				if (column === 'tags') return tagsOf(row).join(', ');
 				return row.name;
 			};
 			const sign = direction === 'ascending' ? 1 : -1;
@@ -309,43 +232,11 @@
 					: undefined;
 	}
 
-	// Every column filters (Trevor, 2026-10-18), with the shared table's built-in filters.
-	const allColumns = $derived<DataColumn<ColumnId, Row>[]>([
-		{
-			id: 'name',
-			width: 'minmax(0, 36fr)',
-			label: t('library.column.name'),
-			sortable: true,
-			flush: true,
-			value: (row) => row.name
-		},
-		{
-			id: 'kind',
-			label: t('library.column.kind'),
-			sortable: true,
-			wide: true,
-			width: 'minmax(0, 16fr)',
-			value: (row) => kindName(row.kind)
-		},
-		{
-			id: 'folder',
-			label: t('library.column.folder'),
-			sortable: true,
-			wide: true,
-			width: 'minmax(0, 24fr)',
-			value: folderOf
-		},
-		{
-			id: 'tags',
-			label: t('library.column.tags'),
-			sortable: true,
-			wide: true,
-			width: 'minmax(0, 24fr)',
-			value: (row) => tagNames(libraryLabels.for(row.key).tags)
-		}
-	]);
-	// One kind only: no Kind column, as every row would say the same.
-	const columns = $derived(allColumns.filter((c) => !(onlyKind && c.id === 'kind')));
+	const allColumns = $derived(libraryColumns({ kindName, folderOf, tagsOf }));
+	// One kind only: no Kind column, as every row would say the same. A picker only picks.
+	const columns = $derived(
+		allColumns.filter((c) => !(onlyKind && c.id === 'kind') && !(onpick && c.id === 'more'))
+	);
 
 	// ---- Moving: drag a row onto a folder ----
 
@@ -364,18 +255,11 @@
 	// ---- The open item ----
 
 	let openKey = $state<string>();
-	const openScript = $derived(scripts.find((s) => s.key === openKey));
-	const openCharacter = $derived(
-		characters.find(({ saved }) => characterKey(saved.savedId) === openKey)?.saved
-	);
-	const openCollection = $derived(
-		characterCollections.list.find((c) => collectionKey(c.id) === openKey)
-	);
-	const openStore = $derived(storeItemAt(openKey));
-	// Closing the pane, or the item going (deleted here or elsewhere), clears it.
+	/** The open item while it is there: deleted here or elsewhere, nothing is open. */
+	const openItemKey = $derived(allItems.some((item) => item.key === openKey) ? openKey : undefined);
 	const paneOpen = {
 		get open() {
-			return !!(openScript || openCharacter || openCollection || openStore);
+			return openItemKey !== undefined;
 		},
 		set open(value: boolean) {
 			if (!value) openKey = undefined;
@@ -408,49 +292,31 @@
 		if (!paneOpen.open) windowOpen = false;
 	});
 
-	/**
-	 * One click or tap selects a row, and with Preview on a selected item shows beside the list; a
-	 * double click or double tap (or Enter) opens it: a folder is entered, an item opens in a
-	 * window, and a picker takes it (double-tap.ts).
-	 */
+	/** The row marked in the list: the open item, or the folder just made. */
 	let selectedKey = $state<string>();
-	const doubleTap = new DoubleTap();
-	/** A selected folder row in the list as it stands (not one left behind in another folder). */
-	const selectedFolder = $derived(rows.find((r) => r.key === selectedKey)?.folderId);
-
-	// ---- Download (Trevor, 2026-10-22: "add a download button to the library") ----
-
-	/** The selected row's file: a script in TPI's format, or another item's (item-files.ts). */
-	const download = $derived.by(() => {
-		const row = rows.find((r) => r.key === selectedKey);
-		if (!row || row.kind === 'folder') return undefined;
-		const json =
-			row.kind === 'script'
-				? scripts.find((s) => s.key === row.key)?.shareable.json
-				: itemJson(row.key);
-		return json === undefined ? undefined : { json, fileName: fileNameFor(row.name, row.kind) };
-	});
 	/** The Library page's window beside its sidebar fills the page (Page's `fill`). */
 	const framed = $derived(sided.current && !onpick);
 	export function fills() {
 		return framed;
 	}
-	/** Whether the selected row can be saved as a file (the page's Download button). */
-	export function canDownload() {
-		return !!download;
-	}
-	export function downloadSelected() {
-		if (download) downloadJson(download.fileName, download.json);
-	}
 
+	/**
+	 * One tap or click opens (Trevor, 2026-12-23: picked option A over ticking, in place of the
+	 * double click he asked for on 2026-10-18): a folder is entered, and an item shows beside the
+	 * list with Preview on, else in a window, or goes to a picker.
+	 */
 	function tapRow(row: Row, event: MouseEvent) {
-		if (doubleTap.tap(row.key, event)) activate(row);
-		else select(row);
+		// The second click of a double click lands on whatever the first one opened: not a tap.
+		if (event.detail > 1 && (event as PointerEvent).pointerType === 'mouse') return;
+		if (ticked && row.kind !== 'folder') toggleTicked(row.key);
+		else activate(row);
 	}
 
-	function select(row: Row) {
-		selectedKey = row.key;
-		if (row.kind !== 'folder' && previewing) openKey = row.key;
+	/** A double click on an item beside its preview goes one further: its window, or the pick. */
+	function doubleClickRow(row: Row) {
+		if (ticked || row.kind === 'folder' || !previewing) return;
+		if (onpick) pick(row.key);
+		else openWindow(row.key);
 	}
 
 	function rowKey(row: Row, event: KeyboardEvent) {
@@ -459,17 +325,8 @@
 			activate(row);
 		} else if (event.key === 'F2' && row.folderId) {
 			event.preventDefault();
-			renameFolder(row.folderId);
+			folderActions?.rename(row.folderId);
 		}
-	}
-
-	// ---- Renaming a folder from where it is listed (Trevor, 2026-10-18: "from outside the folder") ----
-
-	let renaming = $state<string>();
-	let renameOpen = $state(false);
-	function renameFolder(id: string) {
-		renaming = id;
-		renameOpen = true;
 	}
 
 	function activate(row: Row) {
@@ -477,6 +334,8 @@
 		if (row.kind === 'folder') {
 			currentFolder = row.folderId;
 			term = '';
+		} else if (previewing) {
+			openKey = row.key;
 		} else if (onpick) {
 			pick(row.key);
 		} else {
@@ -487,12 +346,57 @@
 	/** Hands the item to the picker's `onpick`. */
 	function pick(key: string | undefined) {
 		if (!onpick || !key) return;
-		const script = scripts.find((s) => s.key === key);
-		const saved = characters.find(({ saved }) => characterKey(saved.savedId) === key)?.saved;
-		const collection = characterCollections.list.find((c) => collectionKey(c.id) === key);
+		const script = contents.script(key);
+		const saved = contents.character(key);
+		const collection = contents.collection(key);
 		if (script) onpick({ kind: 'script', script });
 		else if (saved) onpick({ kind: 'character', saved });
 		else if (collection) onpick({ kind: 'collection', collection });
+	}
+
+	// ---- A row's ⋯ (Trevor, 2026-12-23: "a ⋯ on every row") ----
+
+	let folderActions = $state<FolderActions>();
+	let rowActions = $state<RowActions>();
+	/** The row whose ⋯ was opened last: what it opens (Publish, Delete, ...) stays with it. */
+	let menuKey = $state<string>();
+	let menuOpen = $state(false);
+	/** That item's own actions, told by its pane (RowActions). */
+	let menuActions = $state.raw<ItemActions>();
+	function openMenu(row: Row) {
+		if (menuKey !== row.key) menuActions = undefined;
+		menuKey = row.key;
+		menuOpen = true;
+	}
+	function menuOf(row: Row): MenuEntry[] | undefined {
+		if (row.key !== menuKey) return undefined;
+		const open = entry('open', () => activate(row));
+		const id = row.folderId;
+		if (id) {
+			return [
+				open,
+				entry('rename', () => folderActions?.rename(id)),
+				entry('move', () => folderActions?.move(id)),
+				entry('delete', () => folderActions?.remove(id))
+			];
+		}
+		const labels = entry('labels', () => rowActions?.editLabels());
+		return rowEntries(open, menuActions ?? { more: [] }, labels);
+	}
+
+	// ---- Select several (Trevor, 2026-12-23, with option A) ----
+
+	/** The ticked items' keys, from any folder; undefined while not selecting. */
+	let ticked = $state.raw<readonly string[]>();
+	const tickedItems = $derived(
+		(ticked ?? []).filter((key) => allItems.some((item) => item.key === key))
+	);
+	export function selectSeveral() {
+		place = 'files';
+		ticked = [];
+	}
+	function toggleTicked(key: string) {
+		ticked = ticked?.includes(key) ? ticked.filter((k) => k !== key) : [...(ticked ?? []), key];
 	}
 
 	/** An item that changed kind opens as its new self. */
@@ -507,8 +411,8 @@
 	 */
 	export function openAdded(key?: string) {
 		if (key) return openNew(key);
-		let newest: (typeof scripts)[number] | undefined;
-		for (const row of scripts) {
+		let newest: (typeof contents.scripts)[number] | undefined;
+		for (const row of contents.scripts) {
 			const used = row.listing.saved?.lastUsedAt ?? -1;
 			if (used > (newest?.listing.saved?.lastUsedAt ?? -1)) newest = row;
 		}
@@ -524,14 +428,21 @@
 	// ---- New folder, new collection ----
 
 	/**
-	 * A new folder is made at once, named "New folder" (numbered when taken) and selected, so
-	 * Rename or F2 names it (Trevor, 2026-10-23: "just create, and name new folder").
+	 * A new folder is made at once, named "New folder" (numbered when taken) and marked in the
+	 * list; Rename under its ⋯, or F2, names it (Trevor, 2026-10-23: "just create, and name new folder").
 	 */
-	function newFolder() {
+	export function newFolder() {
+		place = 'files';
+		foldersOpen = false;
 		const name = freeName(siblings(labels, 'folders', folder), t('library.newFolder'));
 		const id = libraryLabels.add('folders', name, folder);
 		if (id) selectedKey = `folder:${id}`;
 	}
+	/** A phone's Folders and tags sheet. */
+	let foldersOpen = $state(false);
+	/** What the phone's Folders button says: the open folder and the tags filtered by. */
+	const narrowed = $derived([folderName(folder), ...tagNames(activeTags)].filter(Boolean));
+
 	let collectionNaming = $state(false);
 	export function newCollection() {
 		collectionNaming = true;
@@ -555,29 +466,38 @@
 	>
 		{#if sided.current}
 			<div class="side" data-own-scroll>{@render sidebar()}</div>
-		{:else}
-			<!-- On a phone the sidebar folds away under the toolbar, a line between them, folded at
-			     first so the list shows first (Trevor, 2026-11-14: option A). -->
-			<SectionStack edge>
-				<PageSection
-					title={t('library.navigation')}
-					collapsible
-					defaultOpen={false}
-					storageKey="library-navigation"
-				>
-					{@render sidebar()}
-				</PageSection>
-			</SectionStack>
 		{/if}
 
 		<!-- One toolbar over the list (Trevor, 2026-10-18: the parts should feel connected). -->
-		<div class="toolbar">
-			<FolderBar
-				bind:current={currentFolder}
-				bind:term
-				searching={!browsing || place === 'campaigns'}
-				selected={selectedFolder}
+		<div class="toolbar" class:ticking={!!ticked && !roomy.current}>
+			{#if sided.current}
+				{#if ticked}{@render selected()}{:else}<FolderBar bind:current={currentFolder} />{/if}
+			{/if}
+			<SearchField
+				bind:value={term}
+				shortcut={!onpick}
+				label={t('library.search')}
+				placeholder={t('library.searchPlaceholder')}
 			/>
+			{#if !sided.current}
+				<!-- A phone's folders and tags open in a sheet, so the list starts near the top. -->
+				{#if ticked}
+					<div class="pinned">{@render selected()}</div>
+				{:else}
+					<div class="narrow" class:alone={!!onlyKind}>
+						{#if !onlyKind}<KindSelect bind:kind={chosenKind} bind:place />{/if}
+						<Button
+							variant="field"
+							icon="folder"
+							aria-haspopup="dialog"
+							aria-label={[t('library.navigation'), ...narrowed].join(', ')}
+							onclick={() => (foldersOpen = true)}
+							>{narrowed.join(' · ') || t('library.folders')}</Button
+						>
+					</div>
+				{/if}
+				{#if folder}<FolderBar bind:current={currentFolder} />{/if}
+			{/if}
 		</div>
 
 		<div class="files" data-own-scroll={framed ? '' : undefined}>
@@ -609,7 +529,14 @@
 
 		{#if previewing}
 			<div class="pane">
-				{@render pane(true)}
+				<OpenedItem
+					bind:open={() => isOpen(true), (v) => setOpen(true, v)}
+					itemKey={openItemKey}
+					{contents}
+					{data}
+					inline
+					onchanged={openItem}
+				/>
 			</div>
 		{/if}
 	</div>
@@ -617,78 +544,86 @@
 
 <!-- The open item in a window: always without Preview, and from the preview when opened. -->
 {#if !onpick && (!previewing || windowOpen)}
-	{@render pane(false)}
+	<OpenedItem
+		bind:open={() => isOpen(false), (v) => setOpen(false, v)}
+		itemKey={openItemKey}
+		{contents}
+		{data}
+		inline={false}
+		onchanged={openItem}
+	/>
+{/if}
+
+{#if !sided.current}
+	<BottomSheet bind:open={foldersOpen} title={t('library.navigation')}
+		>{@render sidebar()}</BottomSheet
+	>
 {/if}
 
 {#snippet sidebar()}
 	<LibrarySidebar
-		bind:current={currentFolder}
+		bind:current={
+			() => currentFolder,
+			(id) => {
+				currentFolder = id;
+				foldersOpen = false;
+			}
+		}
 		bind:kind={chosenKind}
-		kinds={!onlyKind}
+		kinds={!onlyKind && sided.current}
 		bind:place
 		bind:tags={tagFilter}
 		count={(f) => folderSize(items, labels, f)}
 		onnewfolder={newFolder}
 		onmove={move}
-		onrename={renameFolder}
+		onrename={(id) => folderActions?.rename(id)}
 	/>
 {/snippet}
 
-{#snippet pane(inline: boolean)}
-	{#if openScript}
-		<ScriptPane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			row={openScript}
-			{data}
-			{inline}
-			onchanged={openItem}
-		/>
-	{:else if openCharacter}
-		<CharacterPane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			saved={openCharacter}
-			{data}
-			{inline}
-			onchanged={openItem}
-		/>
-	{:else if openCollection}
-		<CollectionPane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			collection={openCollection}
-			{data}
-			{inline}
-			onchanged={openItem}
-		/>
-	{:else if openStore && openKey}
-		<StorePane
-			bind:open={() => isOpen(inline), (v) => setOpen(inline, v)}
-			itemKey={openKey}
-			{data}
-			{inline}
-		/>
-	{:else if inline}
-		<ItemPane title={t('library.pane')} inline />
-	{/if}
+{#snippet selected()}
+	<SelectedBar keys={tickedItems} {contents} onclose={() => (ticked = undefined)} />
 {/snippet}
 
 {#snippet cell(row: Row, column: DataColumn<ColumnId, Row>)}
-	<LibraryCell
-		{row}
-		column={column.id}
-		{browsing}
-		where={folderOf(row)}
-		kindName={kindName(row.kind)}
-		tags={tagNames(libraryLabels.for(row.key).tags)}
-		onTap={(e) => tapRow(row, e)}
-		onKey={(e) => rowKey(row, e)}
-		onMove={move}
-	/>
+	{#if column.id === 'more'}
+		<RowMenu
+			name={row.name || t('common.none')}
+			items={menuOf(row)}
+			hidden={!!ticked}
+			open={menuOpen}
+			onopen={() => openMenu(row)}
+			onclose={() => (menuOpen = false)}
+		/>
+	{:else}<LibraryCell
+			{row}
+			column={column.id}
+			{browsing}
+			where={folderOf(row)}
+			kindName={kindName(row.kind)}
+			ticked={ticked && row.kind !== 'folder' ? ticked.includes(row.key) : undefined}
+			tags={tagsOf(row)}
+			onTap={(e) => tapRow(row, e)}
+			onDoubleClick={() => doubleClickRow(row)}
+			onKey={(e) => rowKey(row, e)}
+			onMove={move}
+		/>{/if}
 {/snippet}
 
-<svelte:window onpointerdowncapture={doubleTap.interrupt} onkeydowncapture={doubleTap.interrupt} />
-
 <!-- The new folder isn't opened (Trevor, 2026-10-18); it is listed in the folder made in. -->
-<FolderNameDialog bind:open={renameOpen} folder={renaming} />
+<FolderActions bind:this={folderActions} />
+
+{#if menuKey && !menuKey.startsWith('folder:')}
+	{#key menuKey}
+		<RowActions
+			bind:this={rowActions}
+			itemKey={menuKey}
+			{contents}
+			{data}
+			onactions={(actions) => (menuActions = actions)}
+			onchanged={openItem}
+		/>
+	{/key}
+{/if}
 
 <NameDialog
 	bind:open={collectionNaming}
@@ -709,6 +644,23 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
+	/* Kinds and Folders share a row under the search. */
+	.narrow {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+		gap: var(--space-2);
+	}
+	.narrow.alone {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	/* Stays in reach while a long list is ticked. */
+	.pinned {
+		position: sticky;
+		top: var(--app-top);
+		z-index: var(--z-pinned-bar);
+		border-radius: var(--card-radius);
+		background: var(--card-background);
+	}
 	/*
 	 * Wider: one window, like a file manager (Trevor, 2026-10-18: the sidebar, list and pane
 	 * felt like separate parts). One frame, columns split by lines, one toolbar across the list
@@ -724,6 +676,12 @@
 		--pin-background: var(--card-background);
 		overflow: clip;
 	}
+	/* The whole row answers, its ⋯ too. */
+	@media (hover: hover) {
+		.files :global(tbody tr:has([data-row-key]):hover) {
+			background: var(--surface-selected);
+		}
+	}
 	.sided .files :global(tr.selected) {
 		box-shadow: inset 0.25rem 0 0 var(--accent);
 	}
@@ -737,9 +695,22 @@
 	/* The sidebar's dividing line runs the window's full height on the list's side. */
 	.sided .toolbar {
 		grid-column: 2 / -1;
+		grid-template-columns: minmax(0, 1fr) minmax(0, min(20rem, 60%));
+		align-items: center;
 		padding: var(--space-2) var(--space-3);
 		border-bottom: var(--card-border);
 		border-inline-start: var(--card-border);
+	}
+	/* No room for both beside the sidebar: the ticked items' bar takes the search's place. */
+	.sided .toolbar.ticking {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.sided .toolbar.ticking > :global(*) {
+		grid-area: 1 / 1;
+	}
+	/* Keeps the bar's height, so the list doesn't move. */
+	.sided .toolbar.ticking :global(.search-field) {
+		visibility: hidden;
 	}
 	/* The table runs to the column's walls (Trevor, 2026-10-18: not a separate instance). */
 	.sided .files {

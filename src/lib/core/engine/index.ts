@@ -5,6 +5,7 @@ export * from './decide.ts';
 export * from './reducer.ts';
 export * from './log.ts';
 export * from './applied-entries.ts';
+export * from './notes-written.ts';
 export * from './persistence.ts';
 export * from './shared-save.ts';
 export * from './changed-characters.ts';

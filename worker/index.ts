@@ -15,6 +15,7 @@ import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
+import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
@@ -23,6 +24,7 @@ import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
+import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
@@ -72,7 +74,8 @@ export interface Env
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
 		RecordEnv,
-		MessagesRoutesEnv {
+		MessagesRoutesEnv,
+		VoiceRoutesEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -110,6 +113,8 @@ async function route(
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);
 	if (transcribe) return transcribe;
+	const narratorVoice = await handleNarratorVoice(request, env, url);
+	if (narratorVoice) return narratorVoice;
 	const recordings = await handleRecordings(request, env, url);
 	if (recordings) return recordings;
 	const liveGames = await handleLiveGames(request, env, url);
@@ -181,6 +186,8 @@ async function route(
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;
+	const forum = await handleForum(request, env, url);
+	if (forum) return forum;
 	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const profile = await handleProfiles(request, env, url);

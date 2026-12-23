@@ -1,5 +1,13 @@
 import { BOTC_VERSION } from './shell.ts';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import {
+	itemAction,
+	libraryAdd,
+	libraryItem as pane,
+	libraryTable as table,
+	newFolder,
+	rowAction
+} from './library-actions.ts';
 import { pageAction } from './page-actions.ts';
 import { pickOption } from './new-game.ts';
 
@@ -16,30 +24,37 @@ const homebrew = [
 	'imp'
 ];
 
-const table = (page: Page) => page.getByTestId('library-table');
 const row = (page: Page, name: string | RegExp = 'Storm Front') =>
 	table(page).getByRole('button', {
 		name: typeof name === 'string' ? new RegExp(`^${name}`) : name
 	});
-/**
- * Opens a row like Finder: one tap only selects, a double tap opens (Trevor, 2026-10-18:
- * "require double clicking to enter a folder or file").
- */
-async function open(target: Locator) {
-	await target.tap();
-	await target.tap();
-}
 const crumbs = (page: Page) => page.getByRole('navigation', { name: 'Folder path' });
+/** Folders and tags: beside the list, or on a phone in the sheet its Folders button opens. */
 const sidebar = (page: Page) => page.getByTestId('library-sidebar');
-/** Kinds and Campaigns are one drop-down at the top of the sidebar (Trevor, 2026-11-14). */
+async function openSidebar(page: Page) {
+	const button = page.getByRole('button', { name: /^Folders and tags/ });
+	await expect(sidebar(page).or(button)).toBeVisible();
+	if (await button.isVisible()) await button.tap();
+	await expect(sidebar(page)).toBeVisible();
+	return sidebar(page);
+}
+/** A phone's sheet goes; the sidebar beside a list stays. */
+async function closeSidebar(page: Page) {
+	const sheet = page.getByRole('dialog', { name: 'Folders and tags' });
+	if (!(await sheet.isVisible())) return;
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+}
+/** Back at the top level, where the folder path isn't shown on a phone. */
+async function expectAtHome(page: Page) {
+	await expect(crumbs(page).getByRole('button')).toHaveCount(0);
+}
+/** Kinds and Campaigns are one drop-down (Trevor, 2026-11-14). */
 async function showKind(page: Page, name: string) {
 	// The first tap can land while the search box is still giving up focus, and on a busy runner
 	// the list can close again before its option is tapped: pickOption tries again.
-	await pickOption(page, sidebar(page).getByRole('combobox', { name: 'Kinds' }), name);
+	await pickOption(page, page.getByRole('combobox', { name: 'Kinds' }), name);
 }
-/** The open item: a pane beside the list on a computer, over the screen on a phone or tablet. */
-const pane = (page: Page, name: string) =>
-	page.getByRole('dialog', { name }).or(page.getByRole('region', { name }));
 
 async function addScript(page: Page, script: unknown[] = homebrew) {
 	await page.getByLabel('Script file').setInputFiles({
@@ -57,23 +72,9 @@ async function addStormFront(page: Page) {
 	return addScript(page);
 }
 
-/** New folder makes "New folder" at once and selects it; Rename then names it. */
-async function newFolder(page: Page, name: string) {
-	await page.getByRole('button', { name: 'New folder', exact: true }).tap();
-	await page.getByRole('button', { name: 'Rename New folder' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Rename' });
-	await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
-	await dialog.getByRole('textbox', { name: 'Name' }).press('Enter');
-	await expect(dialog).toHaveCount(0);
-}
-
-/** The search opens from its button beside the folder controls (Trevor, 2026-10-18). */
-async function search(page: Page, text: string) {
-	const box = page.getByRole('searchbox', { name: 'Search the Library' });
-	if (!(await box.isVisible()))
-		await page.getByRole('button', { name: 'Search the Library' }).tap();
-	await box.fill(text);
-}
+/** The search is always over the list (Trevor, 2026-12-23, option A). */
+const search = (page: Page, text: string) =>
+	page.getByRole('searchbox', { name: 'Search the Library' }).fill(text);
 
 async function noSidewaysScroll(page: Page) {
 	const overflow = await page.evaluate(
@@ -88,42 +89,41 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 	// Trevor (2026-10-17): "hold scripts like files in a file manager".
 	await page.goto('/library');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Library');
-	await expect(page.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toBeVisible();
-	// The folder actions are there but unusable at the top level, so nothing moves on opening one.
-	await expect(page.getByRole('button', { name: 'Delete folder' })).toBeDisabled();
 
 	// A new folder is listed where it was made, not opened (Trevor, 2026-10-18); the
 	// breadcrumb leads back.
 	await newFolder(page, 'Club night');
-	await expect(crumbs(page)).toHaveText('Home');
-	await open(row(page, 'Club night'));
-	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Club night/);
+	await expectAtHome(page);
+	await row(page, 'Club night').tap();
+	await expect(crumbs(page)).toHaveText(/\/\s*Club night/);
 	await expect(table(page)).toContainText('No items');
 	await newFolder(page, 'Teensy');
-	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Club night$/);
+	await expect(crumbs(page)).toHaveText(/\/\s*Club night$/);
 	await expect(row(page, 'Teensy')).toBeVisible();
 	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
 	await expect(row(page, 'Club night')).toContainText('1 item');
 	// The sidebar lists every folder with what it holds, and folders inside one fold away.
+	await openSidebar(page);
 	await expect(sidebar(page).getByRole('button', { name: 'Teensy' })).toBeVisible();
 	await expect(sidebar(page).getByRole('button', { name: /^Club night/ })).toContainText('1');
 	await sidebar(page).getByRole('button', { name: 'Folders in Club night' }).tap();
 	await expect(sidebar(page).getByRole('button', { name: /^Teensy/ })).toHaveCount(0);
 	await sidebar(page).getByRole('button', { name: 'Folders in Club night' }).tap();
 	await expect(sidebar(page).getByRole('button', { name: /^Teensy/ })).toBeVisible();
+	await closeSidebar(page);
 	await noSidewaysScroll(page);
 
 	// A script goes in any folder from its own details.
-	await open(row(page));
+	await row(page).tap();
 	const script = pane(page, 'Storm Front');
 	await script.getByRole('combobox', { name: 'Folder' }).tap();
 	await page.getByRole('option', { name: 'Club night / Teensy', exact: true }).tap();
 	await script.getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toHaveCount(0);
-	await open(row(page, 'Club night'));
-	await open(row(page, 'Teensy'));
+	await row(page, 'Club night').tap();
+	await row(page, 'Teensy').tap();
 	await expect(row(page)).toBeVisible();
 
 	// Search finds items in every folder and says where each one is.
@@ -134,87 +134,182 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 
 	// Kept on the device.
 	await page.reload();
-	await open(row(page, 'Club night'));
-	await open(row(page, 'Teensy'));
+	await row(page, 'Club night').tap();
+	await row(page, 'Teensy').tap();
 
-	// Rename, then move the open folder to the top level.
-	await page.getByRole('button', { name: 'Rename Teensy' }).tap();
+	await expect(row(page)).toBeVisible();
+
+	// Rename, then move it to the top level, both from where it is listed.
+	await crumbs(page).getByRole('button', { name: 'Club night' }).tap();
+	await (await rowAction(page, 'Teensy', 'Rename')).tap();
 	const rename = page.getByRole('dialog', { name: 'Rename' });
 	await rename.getByRole('textbox', { name: 'Name' }).fill('Small games');
 	await rename.getByRole('button', { name: 'Confirm' }).tap();
-	await page.getByRole('button', { name: 'Move Small games' }).tap();
+	await (await rowAction(page, 'Small games', 'Move')).tap();
 	const move = page.getByRole('dialog', { name: 'Move Small games' });
 	await move.getByRole('combobox', { name: 'Move to' }).tap();
 	await expect(page.getByRole('option', { name: 'Club night / Small games' })).toHaveCount(0);
 	await page.getByRole('option', { name: 'Home', exact: true }).tap();
 	await move.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Small games$/);
+	await expect(row(page, 'Small games')).toHaveCount(0);
+	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
 
 	// Deleting a folder asks, and what it held moves up a level.
-	await page.getByRole('button', { name: 'Delete Small games' }).tap();
+	await (await rowAction(page, 'Small games', 'Delete')).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Delete folder?' });
 	await expect(confirm).toContainText('What it holds moves to Home.');
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(crumbs(page)).toHaveText('Home');
+	await expect(row(page, 'Small games')).toHaveCount(0);
 	await expect(row(page)).toBeVisible();
 	await expect(row(page, 'Club night')).toContainText('0 items');
 });
 
-test('one tap selects a row and a double tap opens it; a selected folder is renamed from outside', async ({
-	page
-}) => {
-	// Trevor (2026-10-18): "require double clicking to enter a folder or file. allow renaming a
-	// folder", "from outside the folder".
+test('one tap opens a folder or an item, and the rest is under its ⋯', async ({ page }) => {
+	// Trevor (2026-12-23) picked "A: It opens the item": one tap opens, every row has a ⋯ with
+	// its actions in words. It replaces his double click of 2026-10-18.
 	await page.goto('/library');
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
 	await newFolder(page, 'Club night');
+	// The row says what it is.
+	await expect(row(page)).toContainText('Script by Trevor');
 
-	// One tap: selected, not opened.
 	await row(page).tap();
-	await expect(table(page).locator('tr.selected')).toContainText('Storm Front');
-	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(pane(page, 'Storm Front')).toBeVisible();
+	await pane(page, 'Storm Front').getByRole('button', { name: 'Close' }).tap();
 	await row(page, 'Club night').tap();
-	await expect(crumbs(page)).toHaveText('Home');
+	await expect(crumbs(page)).toHaveText(/\/\s*Club night$/);
+	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
 
-	// The folder controls now act on the selected folder, from where it is listed.
-	await page.getByRole('button', { name: 'Rename Club night' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Rename' });
-	await dialog.getByRole('textbox', { name: 'Name' }).fill('Late night');
-	await dialog.getByRole('textbox', { name: 'Name' }).press('Enter');
-	await expect(row(page, 'Late night')).toBeVisible();
-	await expect(crumbs(page)).toHaveText('Home');
+	// A script's ⋯ has everything its window has, and Open.
+	const deleting = await rowAction(page, 'Storm Front', 'Delete');
+	await expect(page.getByRole('menuitem')).toHaveText([
+		'Open',
+		'Play',
+		'Edit',
+		'Rename',
+		'Print',
+		'Share',
+		'Download',
+		'Publish to the Workshop',
+		'Change kind',
+		'Folder and tags',
+		'Delete'
+	]);
+	await deleting.tap();
+	const sure = page.getByRole('alertdialog', { name: 'Remove script?' });
+	await sure.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(sure).toBeHidden();
+	await expect(row(page)).toBeVisible();
+
+	// Moved without opening it.
+	await (await rowAction(page, 'Storm Front', 'Folder and tags')).tap();
+	const labels = page.getByRole('dialog', { name: 'Folder and tags' });
+	await pickOption(page, labels.getByRole('combobox', { name: 'Folder' }), 'Club night');
+	await page.keyboard.press('Escape');
+	await expect(labels).toBeHidden();
+	await expect(row(page, 'Club night')).toContainText('1 item');
 
 	// F2 on a folder row renames it too; a name already used beside it is refused.
 	await newFolder(page, 'Done');
-	await row(page, 'Late night').focus();
+	await row(page, 'Club night').focus();
 	await page.keyboard.press('F2');
+	const dialog = page.getByRole('dialog', { name: 'Rename' });
 	await dialog.getByRole('textbox', { name: 'Name' }).fill('Done');
 	await expect(dialog.getByText('That name is already used.')).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await dialog.getByRole('button', { name: 'Cancel' }).tap();
+});
 
-	// A double tap opens: the folder is entered, a file opens in a window.
-	await open(row(page, 'Late night'));
-	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Late night$/);
+test('Select several moves, tags and deletes the ticked items at once', async ({ page }) => {
+	// Trevor (2026-12-23), with option A: bulk changes have their own mode, so a tap can open.
+	await page.goto('/library');
+	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
+	for (const name of ['Pocket Storm', 'Long Winter']) {
+		const script = [{ id: '_meta', name }, 'imp', name === 'Long Winter' ? 'chef' : 'saint'];
+		await (await addScript(page, script)).getByRole('button', { name: 'Close' }).tap();
+	}
+	await newFolder(page, 'Club night');
+	const top = () =>
+		row(page, 'Club night').evaluate((r) => r.getBoundingClientRect().top + scrollY);
+	const before = await top();
+
+	const tick = (name: string) =>
+		table(page).getByRole('checkbox', { name: new RegExp(`^${name}`) });
+	const bar = page.getByTestId('library-selected');
+	const start = async () => (await pageAction(page, 'Select several')).tap();
+	await start();
+	await expect(bar).toContainText('0 selected');
+	await expect(bar.getByRole('button', { name: 'Move' })).toBeDisabled();
+	// Nothing moves under the finger.
+	expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+	await noSidewaysScroll(page);
+	await tick('Storm Front').tap();
+	await tick('Pocket Storm').tap();
+	await expect(tick('Pocket Storm')).toBeChecked();
+	await expect(bar).toContainText('2 selected');
+
+	// One tag on both: on for all, then off for all.
+	await bar.getByRole('button', { name: 'Tags' }).tap();
+	const tagging = page.getByRole('dialog', { name: 'Tag 2 items' });
+	await tagging.getByPlaceholder('New tag').fill('Favourite');
+	await tagging.getByPlaceholder('New tag').press('Enter');
+	const favourite = tagging.getByRole('button', { name: 'Favourite', exact: true });
+	await expect(favourite).toHaveAttribute('aria-pressed', 'true');
+	await tagging.getByRole('button', { name: 'Close' }).tap();
+
+	await bar.getByRole('button', { name: 'Move' }).tap();
+	const moving = page.getByRole('dialog', { name: 'Move 2 items' });
+	await pickOption(page, moving.getByRole('combobox', { name: 'Move to' }), 'Club night');
+	await moving.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(bar).toBeHidden();
+	await expect(row(page, 'Club night')).toContainText('2 items');
+	await expect(row(page, 'Long Winter')).toBeVisible();
+
+	// A folder still opens while selecting, and Delete asks once for them all.
+	await start();
+	await row(page, 'Club night').tap();
+	await tick('Storm Front').tap();
+	await tick('Pocket Storm').tap();
+	await bar.getByRole('button', { name: 'Delete 2 items' }).tap();
+	await page
+		.getByRole('alertdialog', { name: 'Delete 2 items?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(table(page)).toContainText('No items');
 	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
-	await open(row(page));
-	await expect(pane(page, 'Storm Front')).toBeVisible();
+	await expect(row(page, 'Club night')).toContainText('0 items');
+	await expect(row(page, 'Long Winter')).toBeVisible();
+});
+
+test('+ adds anything: a file, a new script, character or game, a folder', async ({ page }) => {
+	// Trevor (2026-12-23), with option A: the + only imported files.
+	await page.goto('/library');
+	await libraryAdd(page, 'New folder');
+	await expect(page.getByRole('menuitem')).toHaveText([
+		'Import a file or link',
+		'Find in the Workshop',
+		'New script',
+		'New character',
+		'New game or mode',
+		'New collection',
+		'New nomination clock',
+		'New folder'
+	]);
+	// A character is made over the Library, then listed and opened there.
+	await (await libraryAdd(page, 'New character')).tap();
+	const builder = page.getByRole('dialog', { name: 'New character' });
+	await builder.getByTestId('character-name').fill('Lamp Lighter');
+	await builder.getByTestId('character-ability').fill('Each night, learn something.');
+	await builder.getByRole('button', { name: 'Confirm' }).tap();
+	await pane(page, 'Lamp Lighter').getByRole('button', { name: 'Close' }).tap();
+	await expect(row(page, 'Lamp Lighter')).toContainText('Character · Townsfolk');
 });
 
 // Trevor (2026-10-22): "add a download button to the library next to the other buttons".
-test('Download saves the selected item as a file, and rests with nothing selected', async ({
-	page
-}) => {
+test('Download saves an item as a file from its row', async ({ page }) => {
 	await page.goto('/library');
-	const download = page.getByRole('button', { name: 'Download', exact: true });
-	await expect(download).toBeDisabled();
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
-	await newFolder(page, 'Club night');
-	// A folder is not a file to save.
-	await row(page, 'Club night').tap();
-	await expect(download).toBeDisabled();
-	await row(page).tap();
-	await expect(download).toBeEnabled();
+	const download = await rowAction(page, 'Storm Front', 'Download');
 	const saving = page.waitForEvent('download');
 	await download.tap();
 	const file = await saving;
@@ -232,7 +327,7 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	await newFolder(page, 'Club night');
 	await noSidewaysScroll(page);
 
-	const side = sidebar(page);
+	const side = await openSidebar(page);
 	const tags = side.getByRole('list', { name: 'Tags' });
 	// Compact (Trevor, 2026-10-18: "it is so big"): New tag and Manage tags open dialogs.
 	await side.getByRole('button', { name: 'New tag' }).tap();
@@ -252,9 +347,10 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	expect(await tags.getByRole('button', { name: 'Stupid fun', exact: true }).evaluate(fontOf)).toBe(
 		typedFont
 	);
+	await closeSidebar(page);
 
 	// An item sits in one folder and carries any tags.
-	await open(row(page));
+	await row(page).tap();
 	const script = pane(page, 'Storm Front');
 	await script.getByRole('combobox', { name: 'Folder' }).tap();
 	await page.getByRole('option', { name: 'Club night' }).tap();
@@ -262,20 +358,23 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	await fun.tap();
 	await expect(fun).toHaveAttribute('aria-pressed', 'true');
 	// Every saved script opens in the Script builder (Trevor, 2026-10-17).
-	await expect(script.getByRole('button', { name: 'Edit in Script builder' })).toBeEnabled();
+	await expect(script.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 	await expect(script.getByTestId('script-sheet')).toContainText('Washerwoman');
 	await script.getByRole('button', { name: 'Close' }).tap();
 
 	// A tag in the sidebar shows what carries it, from every folder.
+	await openSidebar(page);
 	await tags.getByRole('button', { name: 'Wanna try', exact: true }).tap();
 	await expect(row(page)).toHaveCount(0);
 	await tags.getByRole('button', { name: 'Wanna try', exact: true }).tap();
 	await tags.getByRole('button', { name: 'Stupid fun', exact: true }).tap();
+	await closeSidebar(page);
 	await expect(row(page)).toContainText('Club night');
 	await page.reload();
 	await expect(row(page)).toHaveCount(0);
 
 	// Deleting a tag, in Manage tags, asks, then takes it off the item, which stays.
+	await openSidebar(page);
 	await side.getByRole('button', { name: 'Manage tags' }).tap();
 	const manage = page.getByRole('dialog', { name: 'Manage tags' });
 	await manage.getByRole('button', { name: 'Delete Stupid fun' }).tap();
@@ -284,12 +383,13 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 	await confirmTag.getByRole('button', { name: 'Confirm' }).tap();
 	await manage.getByRole('button', { name: 'Close' }).tap();
 	await expect(tags.getByRole('listitem')).toHaveText(['Wanna try']);
+	await closeSidebar(page);
 
 	// Removing a script asks first.
-	await open(row(page, 'Club night'));
-	await open(row(page));
+	await row(page, 'Club night').tap();
+	await row(page).tap();
 	await expect(script.getByRole('button', { name: 'Stupid fun', exact: true })).toHaveCount(0);
-	await script.getByRole('button', { name: 'Remove script' }).tap();
+	await (await itemAction(script, 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Remove script?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -304,7 +404,7 @@ test('a saved script can be renamed in the Library and still knows where it came
 	// Trevor (2026-10-18): "allow renaming scripts saved in library (but still remember source)".
 	await page.goto('/library');
 	const script = await addStormFront(page);
-	await script.getByRole('button', { name: 'Rename script' }).tap();
+	await (await itemAction(script, 'Rename')).tap();
 	const naming = page.getByRole('dialog', { name: 'Rename script' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Club storm');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -322,13 +422,12 @@ test('a saved script can be renamed in the Library and still knows where it came
 	await expect(page.getByTestId('library-campaigns').getByRole('table')).toContainText(
 		'No campaigns'
 	);
-	await expect(page.getByRole('button', { name: 'Search the Library' })).toBeVisible();
 });
 
 test('a script added inside an open folder goes in that folder', async ({ page }) => {
 	await page.goto('/library');
 	await newFolder(page, 'Club night');
-	await open(row(page, 'Club night'));
+	await row(page, 'Club night').tap();
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toBeVisible();
 	await crumbs(page).getByRole('button', { name: 'Home' }).tap();
@@ -370,7 +469,7 @@ test('a row dragged onto a folder moves into it, by touch too', async ({ page })
 	await expect(row(page, 'Club night')).toContainText('1 item');
 	// No item opened: the drag's release isn't a tap.
 	await expect(pane(page, 'Storm Front')).toHaveCount(0);
-	await open(row(page, 'Club night'));
+	await row(page, 'Club night').tap();
 	await expect(row(page)).toBeVisible();
 });
 
@@ -385,13 +484,13 @@ test('characters and character collections are Library items too', async ({ page
 	await page.goto('/library');
 	await showKind(page, 'Characters');
 	await expect(table(page).locator('tbody tr')).toHaveCount(1);
-	await open(row(page, 'Lamp Lighter'));
+	await row(page, 'Lamp Lighter').tap();
 	const character = pane(page, 'Lamp Lighter');
 	await expect(character.getByTestId('library-character')).toContainText('learn something');
 
 	// A collection is a named set of characters, official or the user's own.
 	await character.getByRole('button', { name: 'Close' }).tap();
-	await (await pageAction(page, 'New collection')).tap();
+	await (await libraryAdd(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -419,8 +518,8 @@ test('characters and character collections are Library items too', async ({ page
 	await expect(row(page, 'Lamp Lighter')).toBeVisible();
 
 	// Deleting a collection asks; its characters stay.
-	await open(row(page, 'Lamp set'));
-	await collection.getByRole('button', { name: 'Delete collection' }).tap();
+	await row(page, 'Lamp set').tap();
+	await (await itemAction(collection, 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Delete collection?' })
 		.getByRole('button', { name: 'Confirm' })
@@ -429,8 +528,8 @@ test('characters and character collections are Library items too', async ({ page
 	await expect(row(page, 'Lamp Lighter')).toBeVisible();
 
 	// A character opens in the Character builder, over the Library, from its header.
-	await open(row(page, 'Lamp Lighter'));
-	await character.getByRole('button', { name: 'Edit character' }).tap();
+	await row(page, 'Lamp Lighter').tap();
+	await character.getByRole('button', { name: 'Edit', exact: true }).tap();
 	const builder = page.getByRole('dialog', { name: 'Edit character' });
 	await expect(builder.getByTestId('character-name')).toHaveValue('Lamp Lighter');
 	await expect(page).toHaveURL(/\/library/);
@@ -451,27 +550,27 @@ test('a script saved without a name is named after the time it was saved', async
 	).toBeVisible();
 });
 
-test('New folder makes "New folder" at once, selected, numbered when the name is taken', async ({
+test('New folder makes "New folder" at once, marked in the list, numbered when the name is taken', async ({
 	page
 }) => {
 	// Trevor (2026-10-23): "when creating a new folder, just create, and name new folder".
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'New folder', exact: true }).tap();
+	await (await libraryAdd(page, 'New folder')).tap();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(table(page).locator('tr.selected')).toContainText('New folder');
-	await page.getByRole('button', { name: 'New folder', exact: true }).tap();
+	await (await libraryAdd(page, 'New folder')).tap();
 	await expect(table(page).locator('tr.selected')).toContainText('New folder 2');
 	await expect(row(page, /^New folder(?! 2)/)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Rename New folder 2' })).toBeEnabled();
+	await expect(await rowAction(page, 'New folder 2', 'Rename')).toBeEnabled();
 });
 
 test('the sidebar’s folders and tags fold away, and folders are made there', async ({ page }) => {
 	// Trevor (2026-10-18): "allow collapsing of folders, kind, and tags" and "move add folder
 	// button into left sidebar, in nav area". Kinds became one drop-down (Trevor, 2026-11-14).
 	await page.goto('/library');
-	const nav = sidebar(page);
-	await expect(nav.getByRole('button', { name: 'New folder', exact: true })).toBeVisible();
 	await newFolder(page, 'Club night');
+	const nav = await openSidebar(page);
+	await expect(nav.getByRole('button', { name: 'New folder', exact: true })).toBeVisible();
 	await expect(nav.getByRole('button', { name: /^Club night/ })).toBeVisible();
 
 	for (const [group, inside] of [
@@ -486,32 +585,31 @@ test('the sidebar’s folders and tags fold away, and folders are made there', a
 	}
 	// Remembered on this device.
 	await page.reload();
+	await openSidebar(page);
 	const folders = nav.getByRole('button', { name: 'Folders', exact: true });
 	await expect(folders).toHaveAttribute('aria-expanded', 'false');
 	await folders.tap();
 	await expect(nav.getByRole('button', { name: /^Club night/ })).toBeVisible();
-	// The kind drop-down stays above them, folded or not.
-	await expect(nav.getByRole('combobox', { name: 'Kinds' })).toBeVisible();
+	// A folder chosen there opens, and a phone's sheet makes way for it.
+	await nav.getByRole('button', { name: /^Club night/ }).tap();
+	await expect(page.getByRole('dialog', { name: 'Folders and tags' })).toHaveCount(0);
+	await expect(crumbs(page)).toHaveText(/\/\s*Club night$/);
 });
 
-test('kinds and Campaigns are one drop-down, and on a phone the sidebar starts folded', async ({
+test('kinds and Campaigns are one drop-down, and on a phone the list starts near the top', async ({
 	page
 }, testInfo) => {
 	// Trevor (2026-11-14, option A): a short sidebar, so the list keeps its room and on a
 	// phone shows first.
 	await page.goto('/library');
-	await page.evaluate(() => localStorage.removeItem('grim-games:collapsed:library-navigation'));
-	await page.reload();
 	await expect(table(page)).toBeVisible();
-	const folded = page.getByRole('button', { name: 'Folders and tags', exact: true });
 	if (testInfo.project.name === 'phone') {
-		await expect(folded).toHaveAttribute('aria-expanded', 'false');
-		await expect(sidebar(page)).toBeHidden();
-		await folded.tap();
-	} else {
-		await expect(folded).toHaveCount(0);
+		// Folders and tags are a sheet, not a block over the list (Trevor, 2026-12-23).
+		await expect(sidebar(page)).toHaveCount(0);
+		const top = await table(page).evaluate((t) => t.getBoundingClientRect().top);
+		expect(top).toBeLessThan(page.viewportSize()!.height / 3);
 	}
-	const kinds = sidebar(page).getByRole('combobox', { name: 'Kinds' });
+	const kinds = page.getByRole('combobox', { name: 'Kinds' });
 	await expect(kinds).toHaveText(/Everything/);
 	await kinds.tap();
 	await expect(page.getByRole('option')).toHaveText([
@@ -544,7 +642,7 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	// Trevor (2026-10-18): "allow changing type of file from character collection to script or
 	// character, but note if being changed to incompatible format".
 	await page.goto('/library');
-	await (await pageAction(page, 'New collection')).tap();
+	await (await libraryAdd(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
@@ -556,16 +654,16 @@ test('an item changes kind, told first what won’t carry over', async ({ page }
 	await choose.getByRole('button', { name: 'Close' }).tap();
 
 	// Into a script: everything carries over.
-	await collection.getByRole('button', { name: 'Change kind' }).tap();
+	await (await itemAction(collection, 'Change kind')).tap();
 	let dialog = page.getByRole('dialog', { name: 'Change kind' });
 	await expect(dialog.getByRole('combobox', { name: 'New kind' })).toContainText('Script');
 	await expect(dialog).toContainText('Everything carries over.');
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
 	const script = pane(page, 'Lamp set');
-	await expect(script.getByRole('button', { name: 'Rename script' })).toBeVisible();
+	await expect(script.getByTestId('script-details')).toBeVisible();
 
 	// Into a character: official characters can't become one, so it says why and won't go.
-	await script.getByRole('button', { name: 'Change kind' }).tap();
+	await (await itemAction(script, 'Change kind')).tap();
 	dialog = page.getByRole('dialog', { name: 'Change kind' });
 	await dialog.getByRole('combobox', { name: 'New kind' }).tap();
 	await page.getByRole('option', { name: 'Character', exact: true }).tap();
@@ -601,11 +699,11 @@ test.describe('in a computer window', () => {
 		await expect(pane(page, 'Storm Front').getByTestId('script-sheet')).toContainText(
 			'Washerwoman'
 		);
-		// Its controls are in the header (Trevor, 2026-10-18).
-		const header = pane(page, 'Storm Front').getByTestId('script-details-top');
-		for (const name of ['Play', 'Print script', 'Share script', 'Edit in Script builder']) {
-			await expect(header.getByRole('button', { name, exact: true })).toBeVisible();
-		}
+		// One main button, Edit, and the rest in words under ⋯ (Trevor, 2026-12-23).
+		const buttons = pane(page, 'Storm Front').getByTestId('library-item-actions');
+		await expect(buttons.getByRole('button')).toHaveText(['Play', 'Edit', '']);
+		await itemAction(pane(page, 'Storm Front'), 'Print');
+		await page.keyboard.press('Escape');
 		await expect(table(page).locator('tr.selected')).toContainText('Storm Front');
 
 		await newFolder(page, 'Club night');
@@ -672,7 +770,7 @@ test.describe('in a computer window', () => {
 			'0'
 		);
 		// The drag's release didn't open the folder either.
-		await expect(crumbs(page)).toHaveText('Home');
+		await expectAtHome(page);
 
 		// Onto the Library at the top, Done comes back out.
 		await folder('Done').hover();
@@ -726,7 +824,7 @@ test.describe('in a computer window', () => {
 		);
 		await page.reload();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-		await row(page).dblclick();
+		await row(page).click();
 		await expect(window.getByTestId('script-sheet')).toContainText('Washerwoman');
 		await window.getByRole('button', { name: 'Close' }).click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -735,36 +833,20 @@ test.describe('in a computer window', () => {
 	});
 });
 
-test('search opens from its button over the folder path, and folds away', async ({ page }) => {
-	// Trevor (2026-10-18): "move search next to the pencil icon, when clicked, expand".
+test('search is always over the list, and folds nothing away', async ({ page }) => {
+	// Trevor (2026-12-23), with option A: the search no longer hides behind a button.
 	await page.goto('/library');
 	await (await addStormFront(page)).getByRole('button', { name: 'Close' }).tap();
-	const button = page.getByRole('button', { name: 'Search the Library' });
-	const box = page.getByRole('searchbox', { name: 'Search the Library' });
-	await expect(box).toBeHidden();
-	// Where nothing fits beside the list, items always open in a window: Preview rests.
-	await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeDisabled();
+	// Where nothing fits beside the list, items always open in a window: no Preview.
+	await expect(page.getByRole('button', { name: 'Preview', exact: true })).toHaveCount(0);
 	const listTop = () => table(page).evaluate((t) => t.getBoundingClientRect().top + scrollY);
 	const before = await listTop();
-
-	await button.tap();
-	await expect(box).toBeFocused();
-	await box.fill('nothing like it');
+	await search(page, 'nothing like it');
 	await expect(table(page)).toContainText('No matches');
-	// Opened in the path's place: the list doesn't move.
 	expect(await listTop()).toBe(before);
-	// A typed search stays open and marks the button.
-	await page.getByRole('heading', { level: 1 }).tap();
-	await expect(box).toBeVisible();
-	await expect(button).toHaveAttribute('aria-pressed', 'true');
-	// Esc clears it (as every search field does), then a second Esc folds it away.
-	await box.press('Escape');
-	await expect(box).toHaveValue('');
-	await box.press('Escape');
-	await expect(box).toBeHidden();
-	await expect(button).toHaveAttribute('aria-pressed', 'false');
+	// Esc clears it, as every search field does.
+	await page.getByRole('searchbox', { name: 'Search the Library' }).press('Escape');
 	await expect(row(page)).toBeVisible();
-	await expect(crumbs(page)).toHaveText('Home');
 });
 
 test('a script shows the same details as in Search, and plays from there', async ({ page }) => {
@@ -777,8 +859,9 @@ test('a script shows the same details as in Search, and plays from there', async
 	}
 	await expect(script.getByTestId('script-checks')).toBeVisible();
 	await expect(script.getByTestId('script-sheet')).toContainText('Washerwoman');
-	await expect(script.getByRole('button', { name: 'Print script' })).toBeVisible();
-	await expect(script.getByRole('button', { name: 'Share script' })).toBeVisible();
+	await expect(await itemAction(script, 'Print')).toBeEnabled();
+	await expect(await itemAction(script, 'Share')).toBeEnabled();
+	await page.keyboard.press('Escape');
 	await script.getByRole('button', { name: 'Play', exact: true }).tap();
 	await expect(page).toHaveURL(/\/new$/);
 });
@@ -811,7 +894,7 @@ test('a long script scrolls to its end in the Library', async ({ page }) => {
 	await scroller.evaluate((el, by) => el.scrollBy(0, by), typeTop);
 	await expect
 		.poll(async () => {
-			const head = await script.getByTestId('script-details-top').boundingBox();
+			const head = await script.getByTestId('library-item-actions').boundingBox();
 			const band = await townsfolk.boundingBox();
 			return head && band ? Math.abs(band.y - (head.y + head.height)) : Infinity;
 		})
@@ -842,8 +925,8 @@ test('a script made in the Script builder opens there from the Library', async (
 		.tap();
 
 	await page.goto('/library');
-	await open(row(page, 'Built here'));
-	await pane(page, 'Built here').getByRole('button', { name: 'Edit in Script builder' }).tap();
+	await row(page, 'Built here').tap();
+	await pane(page, 'Built here').getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(page).toHaveURL(/\/build-script$/);
 	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Built here');
 	await expect(page.getByTestId('count-demon')).toHaveText('1');
@@ -913,29 +996,32 @@ test('a saved BotC Scripts script still offers its other versions', async ({ pag
 	);
 
 	await page.goto('/library');
-	await open(row(page));
+	await row(page).tap();
 	const script = pane(page, 'Storm Front');
 	const save = script.getByRole('button', { name: 'Save', exact: true });
-	const remove = script.getByRole('button', { name: 'Remove script' });
-	// One place for Save and Remove: only the one that applies is there (Trevor, 2026-10-18).
+	const play = script.getByRole('button', { name: 'Play', exact: true });
+	// The one main button is Play, or Save for a version not in the Library yet.
 	await expect(save).toHaveCount(0);
-	await expect(remove).toBeEnabled();
+	await expect(play).toBeEnabled();
 	await expect(script.getByTestId('newer-version').getByRole('button')).toHaveText('Newer: 1.1.0');
 	await script.getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: /^1\.1\.0/ }).tap();
 	await expect(script.getByTestId('script-sheet')).toContainText('Mayor');
-	// Only a preview until saved: the Library still holds 1.0.0, so Save takes Remove's place.
+	// Only a preview until saved: the Library still holds 1.0.0, so nothing here deletes it.
 	await expect(save).toBeVisible();
-	await expect(remove).toHaveCount(0);
+	await expect(play).toHaveCount(0);
+	await itemAction(script, 'Print');
+	await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await script.getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toHaveCount(1);
 
 	// Saving another version keeps both.
-	await open(row(page));
+	await row(page).tap();
 	await script.getByRole('combobox', { name: 'Version' }).tap();
 	await page.getByRole('option', { name: /^1\.1\.0/ }).tap();
 	await save.tap();
-	await expect(remove).toBeVisible();
+	await expect(play).toBeVisible();
 	await expect(save).toHaveCount(0);
 	await script.getByRole('button', { name: 'Close' }).tap();
 	await expect(row(page)).toHaveCount(2);
@@ -946,7 +1032,7 @@ test('a script edited in the Script builder is marked as a variation, with what 
 }) => {
 	// Trevor (2026-10-17): an edited script says it is a variation, and shows what the variation is.
 	await page.goto('/library');
-	await (await addStormFront(page)).getByRole('button', { name: 'Edit in Script builder' }).tap();
+	await (await addStormFront(page)).getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(page).toHaveURL(/\/build-script$/);
 	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front (no Saint)');
 	await page
@@ -963,7 +1049,7 @@ test('a script edited in the Script builder is marked as a variation, with what 
 	await page.goto('/library');
 	// The original stays in the Library beside the variation.
 	await expect(row(page)).toHaveCount(2);
-	await open(row(page, /^Storm Front \(no Saint\)/));
+	await row(page, /^Storm Front \(no Saint\)/).tap();
 	const script = pane(page, 'Storm Front (no Saint)');
 	await expect(script.getByTestId('variation-of')).toContainText('Storm Front');
 	await script.getByRole('button', { name: 'What changed' }).tap();
@@ -1075,15 +1161,21 @@ test('game mode and special rule files are Library items, added and opened like 
 
 	// Edit opens it in the Mode builder.
 	await showKind(page, 'Everything');
-	await open(row(page, 'Tiny Mode'));
-	await mode.getByRole('button', { name: 'Edit Tiny Mode in the Game designer' }).tap();
+	await row(page, 'Tiny Mode').tap();
+	await mode.getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(page).toHaveURL(/\/build-mode/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Tiny Mode');
 
+	// Play opens New game with it chosen (Trevor, 2026-12-23: every item has one main button).
+	await page.goto('/library');
+	await (await rowAction(page, 'Tiny Mode', 'Play')).tap();
+	await expect(page).toHaveURL(/\/new/);
+	await expect(page.getByTestId('modes-and-rules')).toContainText('Tiny Mode');
+
 	// Deleted from the Library, it is gone from New game too.
 	await page.goto('/library');
-	await open(row(page, 'Tiny Mode'));
-	await mode.getByRole('button', { name: 'Delete Tiny Mode' }).tap();
+	await row(page, 'Tiny Mode').tap();
+	await (await itemAction(mode, 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Delete Tiny Mode from this device?' })
 		.getByRole('button', { name: 'Confirm' })

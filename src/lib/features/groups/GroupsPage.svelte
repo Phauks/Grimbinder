@@ -9,6 +9,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -129,10 +130,12 @@
 				{/if}
 			</PageSection>
 		{:else}
-			<PageSection title={t('groups.signIn')} card>
-				<p class="line">{t('groups.signedOut')}</p>
-				<SignInPanel />
-			</PageSection>
+			<Panel first>
+				<PageSection title={t('groups.signIn')} card>
+					<p class="line">{t('groups.signedOut')}</p>
+					<SignInPanel bare />
+				</PageSection>
+			</Panel>
 		{/if}
 	</ErrorBoundary>
 </Page>
