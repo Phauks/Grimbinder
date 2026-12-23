@@ -1,7 +1,8 @@
 /**
  * The anonymous counts (src/lib/features/errors/counts-protocol.ts), a table in the one
  * GameLedger: a number for each day, version and kind, so nothing in it is about one person or
- * one moment. Days older than COUNT_DAYS are deleted as new ones come.
+ * one moment. Days older than COUNT_DAYS are deleted as new ones come; each day's totals stay
+ * (day-totals.ts).
  */
 import {
 	COUNT_DAYS,
@@ -9,6 +10,7 @@ import {
 	type AppCounts,
 	type CountPeriod
 } from '../src/lib/features/errors/counts-protocol.ts';
+import { addToDay, dayOf, readDayCounts } from './day-totals.ts';
 
 /**
  * Different lines one day may hold. Far more than the app can cause; a flood of made-up errors
@@ -17,7 +19,6 @@ import {
 export const MAX_DAY_LINES = 1000;
 
 const DAY = 24 * 60 * 60 * 1000;
-const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 export function createCounts(sql: SqlStorage): void {
 	sql.exec(`
@@ -37,6 +38,7 @@ export function createCounts(sql: SqlStorage): void {
 
 export function addCount(sql: SqlStorage, { kind, build, error }: AppCount, now: number): void {
 	const day = dayOf(now);
+	addToDay(sql, day, kind);
 	const line = [
 		day,
 		build,
@@ -66,7 +68,8 @@ export function dropOldCounts(sql: SqlStorage, now: number): void {
 }
 
 export function readCounts(sql: SqlStorage, days: CountPeriod, now: number): AppCounts {
-	const after = dayOf(now - days * DAY);
+	const kept = days === 'all' ? COUNT_DAYS : Math.min(days, COUNT_DAYS);
+	const after = dayOf(now - kept * DAY);
 	const versions = sql
 		.exec<{ build: string; since: string; started: number; joined: number; errors: number }>(
 			`SELECT build, min(day) AS since,
@@ -94,5 +97,10 @@ export function readCounts(sql: SqlStorage, days: CountPeriod, now: number): App
 			after
 		)
 		.toArray();
-	return { versions, errors: errors.map((e) => ({ ...e, handled: e.handled === 1 })) };
+	const first = days === 'all' ? '' : dayOf(now - (days - 1) * DAY);
+	return {
+		days: readDayCounts(sql, first),
+		versions,
+		errors: errors.map((e) => ({ ...e, handled: e.handled === 1 }))
+	};
 }

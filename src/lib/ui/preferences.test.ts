@@ -71,7 +71,6 @@ describe('parsePreferences', () => {
 				inlineNameTextScale: 1.1,
 				inlineNameIconScale: 0.9,
 				inlineNameBadgeScale: 2,
-				reminderCount: false,
 				reminderHighlight: false,
 				reminderHighlightLook: 'both',
 				tokenIconScale: 0.9,

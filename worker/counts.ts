@@ -3,7 +3,8 @@ import {
 	ADMIN_COUNTS_API,
 	COUNTS_API,
 	countPeriod,
-	parseAppCount
+	parseAppCount,
+	type AppCounts
 } from '../src/lib/features/errors/counts-protocol.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import type { AccountEnv } from './account/objects.ts';
@@ -37,7 +38,9 @@ export async function handleCounts(
 		const days = countPeriod(await readBody(request));
 		if (!days) return text('Bad request', 400);
 		const counts = await gameLedger(env)?.counts(days, Date.now());
-		return Response.json(counts ?? { versions: [], errors: [] }, { headers: noStore });
+		// A preview may be newer than the shared data Worker, which then sends no `days`.
+		const none: AppCounts = { days: [], versions: [], errors: [] };
+		return Response.json({ ...none, ...counts }, { headers: noStore });
 	}
 	if (url.pathname !== COUNTS_API) return undefined;
 	if (request.method !== 'POST') return text('Method not allowed', 405);

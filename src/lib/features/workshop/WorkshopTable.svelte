@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
-	import { chartItems, type WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
+	import {
+		chartItems,
+		itemsOfAge,
+		type WorkshopAge,
+		type WorkshopChart
+	} from '#lib/core/workshop/workshop-charts.ts';
 	import {
 		DEFAULT_SORT,
 		filterItems,
@@ -35,8 +40,10 @@
 		source?: Pick<typeof workshopList, 'items' | 'status' | 'error'>;
 		/** Ranks the items as this chart does (Charts, Categories) until a header is tapped. */
 		chart?: WorkshopChart;
+		/** Keeps the items that have been in the Workshop this long, whatever ranks them. */
+		age?: WorkshopAge;
 	}
-	let { filter, source, chart }: Props = $props();
+	let { filter, source, chart, age = 'any' }: Props = $props();
 	const list = $derived(source ?? workshopList);
 
 	/** The header tapped, or undefined for the order the list starts in; another chart starts over. */
@@ -52,8 +59,8 @@
 	});
 
 	const name = (game: string | undefined) => gameName(game, workshopList.games);
-	const matches = $derived(filterItems(list.items, filter, name));
-	const ranked = $derived(chart ? chartItems(matches, chart, Date.now()) : matches);
+	const matches = $derived(itemsOfAge(filterItems(list.items, filter, name), age, Date.now()));
+	const ranked = $derived(chart ? chartItems(matches, chart) : matches);
 	const rows = $derived(sort ? sortItems(ranked, sort) : ranked);
 
 	/**

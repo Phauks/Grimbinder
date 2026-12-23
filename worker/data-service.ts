@@ -156,6 +156,14 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.runMessages(this.env, account, action, body);
 	}
 
+	messagePushDevices(line: messages.NewLine, open: string[]) {
+		return messages.pushDevices(this.env, line, open);
+	}
+
+	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]) {
+		return messages.dropPushDevices(this.env, gone);
+	}
+
 	forgetMessages(account: string) {
 		return messages.forgetMessages(this.env, account);
 	}

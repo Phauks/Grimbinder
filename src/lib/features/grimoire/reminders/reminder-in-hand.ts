@@ -24,6 +24,8 @@ export function heldTokenActions(
 	item: BankItem,
 	on: {
 		edit: (tokenId: string) => void;
+		/** The plain ∞ or #: its words and look before it goes on a seat, still in hand. */
+		editHeld: () => void;
 		duplicate: (tokenId: string) => void;
 		remove: (tokenId: string) => void;
 		putDown: () => void;
@@ -49,6 +51,8 @@ export function heldTokenActions(
 			});
 	}
 	const tokenId = item.token?.tokenId;
+	if (isGeneric(item) && !tokenId)
+		rows.push({ value: 'edit', label: 'Edit token', onSelect: on.editHeld });
 	// Its own ✎ in the pill (Trevor, 2026-11-10, option B), Duplicate and Delete under ⋯
 	// (Trevor, 2026-11-10): Delete asks first.
 	if (tokenId)

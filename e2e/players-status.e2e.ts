@@ -186,6 +186,15 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	);
 	await expect(status).toContainText('Town');
 	await expect(status).toContainText('Day 1');
+
+	// A reload keeps the day as it was: Town on the clock and on players' phones.
+	await page.reload();
+	const kept = await timerControls(page);
+	await expect(kept.getByRole('timer')).toHaveText('Town');
+	await expect(status).toHaveAttribute('data-phase', 'town');
+	// Started again, the clock shows its time.
+	await kept.getByRole('button', { name: 'Start timer' }).tap();
+	await expect(kept.getByRole('timer')).toHaveText(/^3:\d\d$/);
 	await phoneContext.close();
 });
 

@@ -14,6 +14,7 @@ import {
 	type BudgetLevel,
 	type VoiceLimits
 } from '../src/lib/core/sync/voice-limits.ts';
+import type { CallDay } from '../src/lib/features/admin/call-days-protocol.ts';
 
 export interface VoiceBudgetEnv {
 	/** The Cloudflare account whose Realtime use is read. */
@@ -44,16 +45,75 @@ const QUERY = `query ($account: string!, $from: Time!, $to: Time!) {
 	}
 }`;
 
+const DAYS_QUERY = `query ($account: string!, $from: Date!, $to: Date!) {
+	viewer {
+		accounts(filter: { accountTag: $account }) {
+			sfu: callsUsageAdaptiveGroups(limit: 100, filter: { date_geq: $from, date_leq: $to }) {
+				dimensions { date }
+				sum { egressBytes }
+			}
+			turn: callsTurnUsageAdaptiveGroups(limit: 100, filter: { date_geq: $from, date_leq: $to }) {
+				dimensions { date }
+				sum { egressBytes }
+			}
+		}
+	}
+}`;
+
+interface UsageGroup {
+	dimensions?: { date?: string };
+	sum?: { egressBytes?: number };
+}
+
 interface UsageAnswer {
-	data?: {
-		viewer?: {
-			accounts?: {
-				sfu?: { sum?: { egressBytes?: number } }[];
-				turn?: { sum?: { egressBytes?: number } }[];
-			}[];
-		};
-	};
+	data?: { viewer?: { accounts?: { sfu?: UsageGroup[]; turn?: UsageGroup[] }[] } };
 	errors?: unknown[] | null;
+}
+
+/** Every group Cloudflare answers with, SFU and TURN; undefined when it can't be read. */
+async function readUsage(
+	env: VoiceBudgetEnv,
+	query: string,
+	period: { from: string; to: string },
+	fetcher: typeof fetch
+): Promise<UsageGroup[] | undefined> {
+	if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) return undefined;
+	try {
+		const response = await fetcher(GRAPHQL, {
+			method: 'POST',
+			headers: {
+				Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({ query, variables: { account: env.CF_ACCOUNT_ID, ...period } })
+		});
+		const json = (await response.json()) as UsageAnswer;
+		const account = json.data?.viewer?.accounts?.[0];
+		if (response.ok && !json.errors?.length && account)
+			return [...(account.sfu ?? []), ...(account.turn ?? [])];
+		console.error('voice budget: usage not read', response.status);
+	} catch (error) {
+		console.error('voice budget: usage not read', String(error));
+	}
+	return undefined;
+}
+
+const bytesOf = (groups: readonly UsageGroup[]) =>
+	groups.reduce((total, group) => total + (group.sum?.egressBytes ?? 0), 0);
+
+const workerFetch: typeof fetch = (input, init) => fetch(input, init);
+
+/** The GB sent on each UTC day from `from` to `to`; none when it can't be read. */
+export async function recentCallDays(
+	env: VoiceBudgetEnv,
+	from: string,
+	to: string,
+	fetcher = workerFetch
+): Promise<CallDay[]> {
+	const groups = (await readUsage(env, DAYS_QUERY, { from, to }, fetcher)) ?? [];
+	const byDay = Map.groupBy(groups, (group) => group.dimensions?.date ?? '');
+	byDay.delete('');
+	return [...byDay].map(([day, all]) => ({ day, gb: gbOf(bytesOf(all)) }));
 }
 
 /** The last reading in this isolate, shared by the rooms it runs. */
@@ -63,39 +123,13 @@ let reading: { at: number; gb: number | undefined } | undefined;
 export async function monthUsageGb(
 	env: VoiceBudgetEnv,
 	now: Date = new Date(),
-	fetcher: typeof fetch = (input, init) => fetch(input, init)
+	fetcher = workerFetch
 ): Promise<number | undefined> {
 	if (!env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) return undefined;
 	if (reading && now.getTime() - reading.at < FRESH_MS) return reading.gb;
-	let gb: number | undefined;
-	try {
-		const response = await fetcher(GRAPHQL, {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				query: QUERY,
-				variables: {
-					account: env.CF_ACCOUNT_ID,
-					from: monthStart(now).toISOString(),
-					to: now.toISOString()
-				}
-			})
-		});
-		const json = (await response.json()) as UsageAnswer;
-		const account = json.data?.viewer?.accounts?.[0];
-		if (response.ok && !json.errors?.length && account) {
-			const bytes = (groups: { sum?: { egressBytes?: number } }[] | undefined) =>
-				(groups ?? []).reduce((total, group) => total + (group.sum?.egressBytes ?? 0), 0);
-			gb = gbOf(bytes(account.sfu) + bytes(account.turn));
-		} else {
-			console.error('voice budget: usage not read', response.status);
-		}
-	} catch (error) {
-		console.error('voice budget: usage not read', String(error));
-	}
+	const period = { from: monthStart(now).toISOString(), to: now.toISOString() };
+	const groups = await readUsage(env, QUERY, period, fetcher);
+	const gb = groups && gbOf(bytesOf(groups));
 	// A failed reading is kept as long as a good one, so a broken token doesn't ask every time.
 	reading = { at: now.getTime(), gb };
 	return gb;

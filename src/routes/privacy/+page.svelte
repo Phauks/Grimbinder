@@ -64,8 +64,9 @@
 				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>
-				Nomination clocks you add or make, with their pictures (IndexedDB). They also go to your
-				account if you sign in, and the one your board shows goes to a live room you share, below.
+				Nomination clocks you add or make, with their pictures and sounds (IndexedDB). They also go
+				to your account if you sign in, and the one your board shows goes to a live room you share,
+				below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
@@ -266,7 +267,8 @@
 		<p>
 			Online play is off until the Storyteller turns it on for their live room. Then you choose
 			whether to join the call with your microphone, with your camera too, or to listen only. You
-			can turn your microphone or camera off at any time.
+			can turn your microphone or camera off at any time. Strong noise removal, if you pick it, runs
+			on your device; no sound is sent anywhere for it.
 		</p>
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
@@ -492,6 +494,19 @@
 				The channels in a group's chat, their names, and which ones you mute. Nobody else is shown
 				what you mute.
 			</li>
+			<li>
+				What you send with the + button: a script, a Workshop item, or an invite to your live game.
+				The message keeps the item's name and its link or the room's code, and people in the chat
+				open it from there. An invite stops working when the game closes or after 12 hours.
+			</li>
+			<li>
+				If you turn on "Notify me of new messages" in a chat's details, that choice, until you turn
+				it off or leave the chat. Your account also keeps that device's push address (up to 5
+				devices, apart from game invites and groups) until you turn off the last chat's
+				notifications there. Signing out on that device stops its address working. Your browser's
+				push service (Google, Apple, Mozilla or Microsoft) carries the notification, encrypted so it
+				can't read it. It says who wrote and in which chat, never what they wrote.
+			</li>
 		</ul>
 		<p>
 			Only the people in a chat can read it. You join a chat with several people, or a group's chat,
@@ -590,7 +605,11 @@
 			</li>
 			<li>Nothing is counted while you are offline, and nothing is kept to send later.</li>
 			<li>You can turn this off in Settings, Data.</li>
-			<li>Only the site's admins see the numbers, and each day's are deleted after 90 days.</li>
+			<li>
+				Only the site's admins see the numbers. Which error it was and which version of the app it
+				happened in is deleted after 90 days. How many games were started, phones joined and errors
+				met each day is kept for good, with nothing about who.
+			</li>
 		</ul>
 	</PageSection>
 	<PageSection title="Copies of our server's data">

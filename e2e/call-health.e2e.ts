@@ -39,6 +39,32 @@ async function openCall(page: Page): Promise<void> {
 }
 
 test.describe('with a working microphone', () => {
+	// Trevor, 2026-12-22, picked "Noise removal": the model runs in the app as it is served, where
+	// the Content Security Policy decides what may (voice/voice-filter.ts).
+	test('Strong noise removal runs here, and is kept for next time', async ({ page, context }) => {
+		await context.grantPermissions(['microphone', 'camera']);
+		const blocked: string[] = [];
+		page.on('console', (message) => {
+			if (/noise removal|Content Security/i.test(message.text())) blocked.push(message.text());
+		});
+		await openCall(page);
+		const noise = page.getByTestId('call-noise');
+		await expect(noise).toHaveText(/Standard/);
+		await noise.tap();
+		const model = page.waitForResponse(/gtcrn.*\.wasm$/);
+		await page.getByRole('option', { name: /^Strong/ }).tap();
+		await model;
+		const level = page.getByTestId('call-level');
+		await page.getByTestId('call-check').tap();
+		await expect(level).toHaveAttribute('data-checking', 'true');
+		await expect(level).toHaveAttribute('data-checking', 'false', { timeout: 15_000 });
+		await expect(page.getByTestId('call-problem')).toHaveText('');
+		await expect(noise).toHaveText(/Strong/);
+		await openCall(page);
+		await expect(noise).toHaveText(/Strong/);
+		expect(blocked).toEqual([]);
+	});
+
 	test('Check microphone shows the level, and the drop-down lists and keeps the microphones', async ({
 		page,
 		context

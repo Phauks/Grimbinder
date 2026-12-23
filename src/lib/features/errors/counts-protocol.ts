@@ -7,6 +7,9 @@
  * came from; never its message, which could quote a name or a script. No account, device id,
  * page or address is sent or stored, and the server keeps only a number for each day.
  *
+ * Which error and which version goes after COUNT_DAYS. The day's three totals are kept for good
+ * (Trevor, 2026-12-23), so the admins can compare one month with another.
+ *
  *   POST /api/counts               body: AppCount -> 204
  *   POST /api/admin/counts         body: { days: CountPeriod } -> AppCounts, for admins
  */
@@ -15,9 +18,10 @@ import { isObject } from '#lib/core/data/validate.ts';
 export const COUNTS_API = '/api/counts';
 export const ADMIN_COUNTS_API = '/api/admin/counts';
 
-/** How long a day's counts are kept. */
+/** How long which version and which error is kept. */
 export const COUNT_DAYS = 90;
-export const COUNT_PERIODS = [7, 30, 90] as const;
+/** In days; the last two are for the totals, which are kept for good. */
+export const COUNT_PERIODS = [7, 30, 90, 365, 'all'] as const;
 export type CountPeriod = (typeof COUNT_PERIODS)[number];
 
 export const COUNT_KINDS = ['game-started', 'game-joined', 'error'] as const;
@@ -59,8 +63,19 @@ export interface ErrorCount extends CountedError {
 	last: string;
 }
 
+/** One day's totals. A day with nothing in it is left out. */
+export interface DayCounts {
+	/** `2026-12-23`, in UTC. */
+	day: string;
+	started: number;
+	joined: number;
+	errors: number;
+}
+
 export interface AppCounts {
-	/** Newest first. */
+	/** The period's days, oldest first. */
+	days: DayCounts[];
+	/** Newest first, from the last COUNT_DAYS at most. */
 	versions: VersionCounts[];
 	/** Most often first. */
 	errors: ErrorCount[];

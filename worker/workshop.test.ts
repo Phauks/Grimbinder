@@ -21,6 +21,7 @@ import {
 	WORKSHOP_TEAM_API
 } from '../src/lib/core/workshop/workshop-people.ts';
 import { issuePath } from '../src/lib/core/workshop/workshop-issues.ts';
+import { FILE_ROOM } from '../src/lib/core/payments/plans.ts';
 import type { WorkshopWritten } from './workshop-api.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from './testing/client.ts';
 import { publish, published } from './testing/publish.ts';
@@ -88,10 +89,10 @@ describe('publishing', () => {
 			file,
 			checksum: await workshopChecksum(file, undefined)
 		};
-		const first = await store.publish(account, 'Many', item, Date.now());
+		const first = await store.publish(account, 'Many', item, Date.now(), FILE_ROOM.free);
 		if (!first.ok) throw new Error(first.reason);
 		for (let i = 0; i < KEPT_FILES; i++) {
-			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now());
+			await store.publish(account, 'Many', { ...item, id: first.id }, Date.now(), FILE_ROOM.free);
 		}
 		expect((await download(first.id, 1)).status).toBe(404);
 		expect((await download(first.id, 2)).status).toBe(200);
@@ -292,7 +293,7 @@ describe('private sharing and beta versions', () => {
 		};
 		const store = testEnv.WORKSHOPS.get(testEnv.WORKSHOPS.idFromName('all'));
 		for (let i = 0; i <= KEPT_FILES; i++) {
-			await store.publish(author.id, 'Betas', beta, Date.now());
+			await store.publish(author.id, 'Betas', beta, Date.now(), FILE_ROOM.free);
 		}
 		expect((await download(id)).status).toBe(200);
 		expect((await author.post(itemPath(id, 'download', 2))).status).toBe(404);
@@ -408,5 +409,33 @@ describe('whether AI was used', () => {
 		expect(await said(id)).toEqual(corrected);
 		expect((await admin.post(itemPath(id, 'ai'), { parts: [] })).status).toBe(200);
 		expect(await said(id)).toEqual({ parts: [], admin: true });
+	});
+});
+
+// Trending counts what an item gained, not when it was published (Trevor, 2026-12-23).
+describe('what an item gained lately', () => {
+	const lately = async (id: string) =>
+		((await (await new Device().get(ITEMS)).json()) as WorkshopList).items.find(
+			(item) => item.id === id
+		)?.lately;
+
+	it('counts the last seven days of downloads and favourites, however old the item is', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+		const author = await signedIn('trending@example.com', 'Trending');
+		const { id } = await published(author);
+		expect(await lately(id)).toBeUndefined();
+		await download(id);
+		await author.post(itemPath(id, 'favourite'), { on: true });
+		expect(await lately(id)).toEqual({ downloads: 1, favourites: 1 });
+
+		vi.setSystemTime(Date.now() + 3 * 24 * 60 * 60 * 1000);
+		await download(id);
+		await author.post(itemPath(id, 'favourite'), { on: false });
+		expect(await lately(id)).toEqual({ downloads: 2, favourites: 0 });
+
+		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
+		expect(await lately(id)).toEqual({ downloads: 1, favourites: 0 });
+		vi.setSystemTime(Date.now() + 5 * 24 * 60 * 60 * 1000);
+		expect(await lately(id)).toBeUndefined();
 	});
 });

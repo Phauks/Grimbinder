@@ -1,0 +1,46 @@
+/** Calls to the payments API (`worker/payments/routes.ts`) for the signed-in account. */
+import {
+	CANCEL_API,
+	CHECKOUT_API,
+	COVER_FEES_API,
+	MANAGE_API,
+	PAYMENTS_API,
+	REFUND_API,
+	type PaymentsPage,
+	type PaymentsRefund,
+	type PaymentsStatus
+} from '#lib/core/payments/payments-api.ts';
+import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
+import { AccountApiError, call } from '#lib/features/account/account-api.ts';
+import { intl } from '#lib/i18n/locale.svelte.ts';
+
+/** Undefined for the answer that `status` stands for; any other failure is thrown. */
+async function unless<T>(status: number, asked: Promise<T>): Promise<T | undefined> {
+	try {
+		return await asked;
+	} catch (e) {
+		if (e instanceof AccountApiError && e.status === status) return undefined;
+		throw e;
+	}
+}
+
+export const payments = {
+	/** Undefined while payments are off. */
+	status: () => unless(404, call<PaymentsStatus>(PAYMENTS_API)),
+	checkout: (plan: string, coversFees: boolean) =>
+		call<PaymentsPage>(CHECKOUT_API, 'POST', { plan, coversFees }),
+	coverFees: (coversFees: boolean) => call<PaymentsStatus>(COVER_FEES_API, 'POST', { coversFees }),
+	stopRenewing: () => call<PaymentsStatus>(CANCEL_API, 'POST'),
+	refund: () => call<PaymentsRefund>(REFUND_API),
+	/** Undefined when `back` is no longer what comes back, with nothing done. */
+	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
+	manage: () => call<PaymentsPage>(MANAGE_API, 'POST')
+};
+
+/** What `offer` costs each time, before any tax. */
+export const priceOf = ({ amount, covering }: PlanOffer, coversFees: boolean): number =>
+	coversFees && covering ? covering.total : amount;
+
+/** An amount in the currency's smallest unit (cents), such as "$5.70". */
+export const money = (cents: number, currency: string): string =>
+	intl.number(cents / 100, { style: 'currency', currency });

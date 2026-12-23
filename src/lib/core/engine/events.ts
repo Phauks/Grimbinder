@@ -174,12 +174,7 @@ export type GameEvent =
 	/** Which Storyteller the player went to today; no `storyteller` clears it. */
 	| { type: 'StorytellerVisitSet'; seatId: SeatId; storyteller?: 0 | 1 }
 	/** Today's log moves to `pastDays` and an empty one starts. */
-	| { type: 'DayStarted'; at: number }
-	/**
-	 * Back to a night or day already played with the board kept as it is: `days` days have begun,
-	 * the last one's log is today's again, and the logs after it go.
-	 */
-	| { type: 'DayReopened'; days: number; phase: 'night' | 'day' };
+	| { type: 'DayStarted'; at: number };
 
 export type GameEventType = GameEvent['type'];
 export type EventOf<T extends GameEventType> = Extract<GameEvent, { type: T }>;

@@ -92,6 +92,8 @@ import {
 	teamsOf,
 	worksAt
 } from './workshop-people.ts';
+import { bytesHeld, itemBytes, whoseRoom, type TakesRoom } from './workshop-room.ts';
+import { count, withLately } from './workshop-lately.ts';
 import { deleteReview, reviewsBy, reviewsOf, writeReview } from './workshop-reviews.ts';
 
 /** The data Worker's R2 bucket of Workshop files (wrangler.data.jsonc). */
@@ -100,12 +102,6 @@ interface FilesEnv {
 	/** Where the rows are copied every night (worker/copies/). */
 	COPIES: R2Bucket;
 }
-
-/**
- * The most bytes of kept files one account's items may hold at once (security review W4): room
- * for a hundred big art packs, not for filling the bucket.
- */
-const MAX_BYTES_PER_AUTHOR = 200 * 1024 * 1024;
 
 /** The most items Search gets at once. */
 const LIST_LIMIT = 1000;
@@ -137,13 +133,11 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	async list(): Promise<WorkshopItem[]> {
-		return this.sql
-			.exec<ItemRow>(
-				'SELECT * FROM item WHERE listed = 1 AND hidden = 0 ORDER BY downloads DESC, updated DESC LIMIT ?',
-				LIST_LIMIT
-			)
-			.toArray()
-			.map(toItem);
+		const rows = this.sql.exec<ItemRow>(
+			'SELECT * FROM item WHERE listed = 1 AND hidden = 0 ORDER BY downloads DESC, updated DESC LIMIT ?',
+			LIST_LIMIT
+		);
+		return withLately(this.sql, rows.toArray().map(toItem));
 	}
 
 	/** What `reader` may do with an item; undefined when it is gone or not theirs to open. */
@@ -223,7 +217,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		reader: Reader = {}
 	): Promise<WorkshopDownload | undefined> {
 		const found = await this.file(id, version, reader);
-		if (found) this.sql.exec('UPDATE item SET downloads = downloads + 1 WHERE id = ?', id);
+		if (found) count(this.sql, 'downloads', id);
 		return found;
 	}
 
@@ -264,16 +258,12 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** The bytes of kept files an account's items hold. */
-	private bytesHeld(author: string): number {
-		return (
-			this.sql
-				.exec<{ n: number | null }>(
-					`SELECT SUM(version.bytes) AS n FROM version JOIN item ON item.id = version.item
-						WHERE item.author = ? AND version.kept = 1`,
-					author
-				)
-				.one().n ?? 0
-		);
+	async bytesOf(account: string): Promise<number> {
+		return bytesHeld(this.sql, account);
+	}
+
+	async whoseRoom(change: TakesRoom): Promise<string | undefined> {
+		return whoseRoom(this.sql, change);
 	}
 
 	private itemsOf(author: string): number {
@@ -282,12 +272,16 @@ export class Workshop extends DurableObject implements WorkshopApi {
 			.one().n;
 	}
 
-	/** Publishes as `author`: an item of theirs, of a team they are on, or one they work on. */
+	/**
+	 * Publishes as `author`: an item of theirs, of a team they are on, or one they work on. Its
+	 * owner's items may hold `room` bytes at once (security review W4; storage-room.ts).
+	 */
 	async publish(
 		author: string,
 		authorName: string,
 		item: WorkshopPublishRequest,
-		now: number
+		now: number,
+		room: number
 	): Promise<WorkshopPublishResult> {
 		const missing = item.needs.some((need) => !this.open(this.row(need), { account: author }));
 		if (missing) return { ok: false, reason: 'needs-missing' };
@@ -314,8 +308,8 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const body = JSON.stringify(
 			item.tests === undefined ? { file: item.file } : { file: item.file, tests: item.tests }
 		);
-		if (this.bytesHeld(owner) + body.length > MAX_BYTES_PER_AUTHOR) {
-			return { ok: false, reason: 'full' };
+		if (bytesHeld(this.sql, owner) + body.length > room) {
+			return { ok: false, reason: 'no-room' };
 		}
 		const details: Details = [
 			item.name,
@@ -437,10 +431,10 @@ export class Workshop extends DurableObject implements WorkshopApi {
 				.length > 0;
 		if (on && !had) {
 			this.sql.exec('INSERT INTO favourite (account, item) VALUES (?, ?)', account, id);
-			this.sql.exec('UPDATE item SET favourites = favourites + 1 WHERE id = ?', id);
+			count(this.sql, 'favourites', id);
 		} else if (!on && had) {
 			this.sql.exec('DELETE FROM favourite WHERE account = ? AND item = ?', account, id);
-			this.sql.exec('UPDATE item SET favourites = favourites - 1 WHERE id = ?', id);
+			count(this.sql, 'favourites', id, -1);
 		}
 		return this.row(id)?.favourites;
 	}
@@ -625,14 +619,15 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		id: string,
 		change: PeopleChange,
 		invitee: Named | undefined,
-		now: number
+		now: number,
+		room = 0
 	): Promise<PeopleResult | 'gone'> {
 		const row = this.row(id);
 		const role = row && this.role(row, by.account);
 		if (!row || !managesItem(role)) return 'gone';
 		if (change.action === 'hand-over') {
 			if (role !== 'owner') return 'gone';
-			const refused = this.handOver(row, change.name, now);
+			const refused = this.handOver(row, change.name, now, room);
 			if (refused) return { ok: false, reason: refused };
 			// They are a collaborator now, who doesn't see who is invited.
 			return { ok: true, people: peopleAt(this.sql, itemPlace(id), false) };
@@ -645,19 +640,18 @@ export class Workshop extends DurableObject implements WorkshopApi {
 	}
 
 	/** Gives an item to one of its collaborators; its owner stays on as a collaborator. */
-	private handOver(row: ItemRow, name: string, now: number): PeopleRefusal | undefined {
+	private handOver(
+		row: ItemRow,
+		name: string,
+		now: number,
+		room: number
+	): PeopleRefusal | undefined {
 		const at = itemPlace(row.id);
 		const next = personAt(this.sql, at, name);
 		if (!next) return 'not-found';
-		const bytes = this.sql
-			.exec<{ n: number | null }>(
-				'SELECT SUM(bytes) AS n FROM version WHERE item = ? AND kept = 1',
-				row.id
-			)
-			.one().n;
 		const full =
 			this.itemsOf(next.account) >= MAX_ITEMS_PER_AUTHOR ||
-			this.bytesHeld(next.account) + (bytes ?? 0) > MAX_BYTES_PER_AUTHOR;
+			bytesHeld(this.sql, next.account) + itemBytes(this.sql, row.id) > room;
 		if (full) return 'full';
 		removeNamed(this.sql, at, name);
 		place(this.sql, at, { account: row.author, name: row.author_name }, now);
@@ -726,9 +720,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		const favourited = this.sql
 			.exec<{ item: string }>('SELECT item FROM favourite WHERE account = ?', account)
 			.toArray();
-		for (const { item } of favourited) {
-			this.sql.exec('UPDATE item SET favourites = favourites - 1 WHERE id = ?', item);
-		}
+		for (const { item } of favourited) count(this.sql, 'favourites', item, -1);
 		this.sql.exec('DELETE FROM favourite WHERE account = ?', account);
 		this.sql.exec('DELETE FROM review WHERE account = ?', account);
 		forgetIssues(this.sql, account);
@@ -778,6 +770,7 @@ export class Workshop extends DurableObject implements WorkshopApi {
 		this.sql.exec('DELETE FROM item WHERE id = ?', id);
 		this.sql.exec('DELETE FROM version WHERE item = ?', id);
 		this.sql.exec('DELETE FROM favourite WHERE item = ?', id);
+		this.sql.exec('DELETE FROM lately WHERE item = ?', id);
 		this.sql.exec('DELETE FROM review WHERE item = ?', id);
 		dropIssues(this.sql, id);
 		clearPlace(this.sql, itemPlace(id));
