@@ -1,3 +1,4 @@
+import { loadScript } from '#lib/core/data/script.ts';
 import { describe, expect, it } from 'vitest';
 import { committedGameData, committedCharacters } from '#lib/core/testing/committed-data.ts';
 import { BASE_DISTRIBUTION } from '#lib/core/rules/setup/distribution.ts';
@@ -12,6 +13,7 @@ import {
 	withCustomCharacters,
 	type LabSetup
 } from './lab-game.ts';
+import { classicScript, WEREWOLF, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 
 // The Character Lab (M37): opponents come from the data, and a lab game seats the locked
 // characters first and fills the rest to the standard counts (src/lib/core/rules/setup/distribution.ts).
@@ -275,7 +277,10 @@ describe('labGame follows the setup rules', () => {
 
 // Trevor, 2026-12-18: the Character analyzer chooses the game it tests in.
 describe('a lab game of another game', () => {
-	const werewolf = gameLabData(data, gameCharacters('werewolf', data));
+	const werewolf = gameLabData(
+		data,
+		loadScript(classicScript(WEREWOLF_FILE), data).script!.characters
+	);
 
 	it("lists that game's characters only, with no jinxes", () => {
 		expect(werewolf.characters.map((c) => c.id)).toEqual(['villager', 'seer', 'werewolf']);
@@ -290,13 +295,13 @@ describe('a lab game of another game', () => {
 				locked: ['seer'],
 				place: 'in-play',
 				filler: 'all',
-				ruleset: rulesetById('werewolf')
+				ruleset: WEREWOLF
 			},
 			seeded()
 		);
 		expect(game.seats).toHaveLength(8);
 		expect(game.seats[0]).toBe('seer');
-		// Werewolf's table for 8: 6 Villagers and 2 Werewolves (ruleset/werewolf.json).
+		// Werewolf's table for 8: 6 Villagers and 2 Werewolves (its game file).
 		const count = (id: string) => game.seats.filter((s) => s === id).length;
 		expect([count('seer') + count('villager'), count('werewolf')]).toEqual([6, 2]);
 	});

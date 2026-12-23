@@ -211,7 +211,7 @@ const META = rows<Omit<ScriptMeta, 'textOff'> & { id: string }>({
 	ruleset: {
 		type: 'game id',
 		optional: true,
-		about: 'The game it plays, such as werewolf.'
+		about: 'The game it plays, such as ultimate-werewolf.'
 	},
 	game: {
 		type: 'object',
@@ -272,7 +272,7 @@ export const SCRIPT_GUIDE: FileGuide = {
 		...entryObjects('<character>', 'A character of its own, written out.', true)
 	],
 	example: [
-		{ id: '_meta', name: 'First hunt', author: 'You', ruleset: 'werewolf' },
+		{ id: '_meta', name: 'First hunt', author: 'You', ruleset: 'ultimate-werewolf' },
 		SEER,
 		{
 			id: 'werewolf',

@@ -4,26 +4,23 @@
  */
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import { BOTC } from './botc.ts';
-import { MAFIA } from './mafia.ts';
 import { MAIN_GAME } from './main-game.ts';
+import { movedRuleset } from './moved-games.ts';
 import { readGame } from './read.ts';
 import type { Ruleset } from './types.ts';
 import { ULTIMATE_WEREWOLF } from './ultimate-werewolf.ts';
-import { WEREWOLF } from './werewolf.ts';
 
 const RULESETS: Readonly<Record<string, Ruleset>> = {
 	botc: BOTC,
-	werewolf: WEREWOLF,
-	'ultimate-werewolf': ULTIMATE_WEREWOLF,
-	mafia: MAFIA
+	'ultimate-werewolf': ULTIMATE_WEREWOLF
 };
 
 /** Every game the app plays, Blood on the Clocktower first. */
 export const ALL_RULESETS: readonly Ruleset[] = Object.values(RULESETS);
 
-/** The game with this id, if the app plays it. */
+/** The game with this id, if the app plays it: its own, or a moved one the Library has. */
 export function rulesetById(id: string): Ruleset | undefined {
-	return Object.hasOwn(RULESETS, id) ? RULESETS[id] : undefined;
+	return Object.hasOwn(RULESETS, id) ? RULESETS[id] : movedRuleset(id);
 }
 
 /**
@@ -64,7 +61,7 @@ export function rulesetOf(
 ): Ruleset {
 	if (script?.meta?.game) return script.meta.game;
 	const id = script?.meta?.ruleset;
-	return (id && RULESETS[id]) || MAIN_GAME;
+	return (id && rulesetById(id)) || MAIN_GAME;
 }
 
 /** The fonts a script shows in: its own for each part it sets, else its game's. */

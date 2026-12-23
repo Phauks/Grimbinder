@@ -5,7 +5,10 @@
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { movedGame, setAddedGames } from '#lib/core/data/ruleset/moved-games.ts';
 import {
+	gameFileRuleset,
 	isTableFile,
 	type AnyGameFile,
 	type GameFile,
@@ -24,9 +27,9 @@ const KEY = 'grim-games:custom-games:v1';
  */
 export const OWN_GAME = 'own:';
 
-/** Whether the app brings a game with this id, so no file may take it. */
+/** Whether the app brings, or once brought, a game with this id, so no file may take it. */
 export const isBuiltInGame = (id: string): boolean =>
-	rulesetById(id) !== undefined || PARTY_KINDS.includes(id);
+	rulesetById(id) !== undefined || movedGame(id) !== undefined || PARTY_KINDS.includes(id);
 
 function read(): AnyGameFile[] {
 	const raw = readStored(KEY);
@@ -85,3 +88,11 @@ export const customGames = {
 		onChange = listener;
 	}
 };
+
+/** A game of the Library's played on the board, as its rules play; none for any other id. */
+export function libraryRuleset(id: string): Ruleset | undefined {
+	const file = customGames.list.find((g) => g.id === id);
+	return file && gameFileRuleset(file);
+}
+
+setAddedGames(libraryRuleset);

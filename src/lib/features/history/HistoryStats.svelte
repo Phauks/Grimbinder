@@ -6,7 +6,7 @@
 	 * {Host}s, {Role}s and players. A game played without a board (a word, table or election
 	 * game) has no scripts or {Host}s: its roles and players.
 	 */
-	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { heldRuleset } from '#lib/features/modes/game-names.ts';
 	import { finalAlive, typeWord } from '#lib/core/data/ruleset/ports.ts';
 	import {
 		historyStats,
@@ -55,7 +55,7 @@
 	const shown = $derived(all ? records : records.filter((r) => r.game === game));
 	const stats = $derived(historyStats(shown));
 	/** The chosen game's rules: its teams, its character types and how it ends. */
-	const ruleset = $derived(all ? undefined : rulesetById(game));
+	const ruleset = $derived(all ? undefined : heldRuleset(game));
 	/** A game played without a board: its teams, and whether it counts rounds and deaths. */
 	const table = $derived(all || ruleset ? undefined : tableGame(game));
 	const allTeams = $derived(all ? [] : gameTeams(game));

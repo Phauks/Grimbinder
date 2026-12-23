@@ -3,17 +3,16 @@
  * Classic Werewolf: Andrew Plotkin's rules (https://www.eblong.com/zarf/werewolf.html).
  */
 import { describe, expect, it } from 'vitest';
-import { loadScript, SCRIPT_COLLECTIONS, toScript } from '#lib/core/data/index.ts';
+import { loadScript, toScript } from '#lib/core/data/index.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { boardNightSteps } from '#lib/core/rules/night/board-steps.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { scenario } from '#lib/core/testing/scenario.ts';
 import { ACT_SECONDS, narrateNight } from './narration.ts';
+import { classicScript, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 
 function werewolfGame() {
-	const collection = SCRIPT_COLLECTIONS.find((c) => c.id === 'werewolf');
-	const json = collection && 'scripts' in collection ? collection.scripts[0].json : [];
-	const loaded = loadScript(json, committedGameData());
+	const loaded = loadScript(classicScript(WEREWOLF_FILE), committedGameData());
 	if (!loaded.script) throw new Error('Classic Werewolf did not load');
 	const script = toScript(loaded.script);
 	return scenario(['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager'], {

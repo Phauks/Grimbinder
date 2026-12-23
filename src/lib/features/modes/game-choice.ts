@@ -16,6 +16,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
+import { downloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
@@ -38,6 +39,10 @@ interface ListedGame {
 	categories: readonly string[];
 }
 
+/** Whether the Library downloaded the game from the Workshop. */
+const fromWorkshop = (id: string): boolean =>
+	Object.values(downloads.all).some((d) => d.kind === 'game' && d.ref === id);
+
 /** Every game New game can start, each with its categories. */
 function listedGames(): ListedGame[] {
 	return [
@@ -49,7 +54,8 @@ function listedGames(): ListedGame[] {
 		})),
 		...customGames.all.map((g) => ({
 			value: ownGameValue(g.id),
-			label: t('modes.game.own', { name: g.name }),
+			// One from the Workshop is a game like the app's own; one made here says so.
+			label: fromWorkshop(g.id) ? g.name : t('modes.game.own', { name: g.name }),
 			categories: g.categories ?? []
 		}))
 	];

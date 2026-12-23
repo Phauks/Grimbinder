@@ -5,7 +5,7 @@
 	 * multi-faceted nature of games that can be played"; picked A, a Game drop-down): All games
 	 * shows what every game shares, and one game shows its own.
 	 */
-	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+	import { heldRuleset } from '#lib/features/modes/game-names.ts';
 	import type { GameRecord } from '#lib/core/stats/index.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
@@ -32,7 +32,7 @@
 
 	let game = $state<GameChoice>(ALL_GAMES);
 	// The chosen game's words ({Host}, its character types) on every heading below.
-	useGameWords(() => (game === ALL_GAMES ? undefined : rulesetById(game)));
+	useGameWords(() => (game === ALL_GAMES ? undefined : heldRuleset(game)));
 
 	/**
 	 * All games, then each game played here, most played first, each with its count in a badge

@@ -7,6 +7,7 @@
  * the Storyteller decides (warn, never lock).
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { currentGameId, libraryGame, movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { GameHeader } from '#lib/core/data/ruleset/read.ts';
@@ -36,7 +37,7 @@ export const everyGame = (): GameVersion[] => ALL_RULESETS.map(currentGame);
 export type GameFit = 'fits' | 'older' | 'newer' | 'other-game';
 
 export function gameFit(file: { games: readonly GameVersion[] }, ruleset: Ruleset): GameFit {
-	const named = file.games.find((g) => g.id === ruleset.id);
+	const named = file.games.find((g) => currentGameId(g.id) === ruleset.id);
 	if (!named) return 'other-game';
 	if (named.version > ruleset.version) return 'newer';
 	return named.version < (ruleset.fitsFrom ?? ruleset.version) ? 'older' : 'fits';
@@ -48,10 +49,16 @@ export function gameFit(file: { games: readonly GameVersion[] }, ruleset: Rulese
  */
 export type GameNames = (id: string) => { name: string; parts?: Partial<GameParts> } | undefined;
 
-/** The games the app plays, which any file may name. */
+const GAME_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The games any file may name: the app's, the Library's, and any other by a well-formed id, as
+ * games are Workshop items (Trevor, 2026-12-23) and a device needn't have the one a file is for.
+ */
 export const appGames: GameNames = (id) => {
-	const ruleset = rulesetById(id);
-	return ruleset && { name: ruleset.name, parts: partsOfGame(ruleset) };
+	const ruleset = rulesetById(id) ?? libraryGame(id);
+	if (ruleset) return { name: ruleset.name, parts: partsOfGame(ruleset) };
+	return movedGame(id) ?? (GAME_ID.test(id) ? { name: id } : undefined);
 };
 
 /**
@@ -75,10 +82,7 @@ export function checkGames(
 		const at = `games[${i}]`;
 		if (!isObject(game)) return add(at, 'must be { "id": …, "version": … }');
 		if (typeof game.id !== 'string' || !named(game.id))
-			add(
-				`${at}.id`,
-				`must be a game this app plays (${ALL_RULESETS.map((r) => r.id).join(', ')})`
-			);
+			add(`${at}.id`, 'must be a game’s id: lower-case letters, digits and dashes');
 		else if (seen.has(game.id)) add(`${at}.id`, `names ${game.id} twice`);
 		else seen.add(game.id);
 		if (typeof game.version !== 'number' || !Number.isInteger(game.version) || game.version < 1)

@@ -1,0 +1,44 @@
+/**
+ * Werewolf and Mafia, as the Workshop has them, for tests that need a game other than Blood on
+ * the Clocktower. The app brings neither (Trevor, 2026-12-23), so no app code imports this.
+ */
+import { setAddedGames } from '#lib/core/data/ruleset/moved-games.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+import { gameFileRuleset, gameScriptJson, gameScripts } from '#lib/core/modes/index.ts';
+import type { GameFile } from '#lib/core/modes/index.ts';
+import { readGameFile } from '#lib/core/modes/kept-files.ts';
+import mafiaFile from './mafia.game.json' with { type: 'json' };
+import werewolfFile from './werewolf.game.json' with { type: 'json' };
+
+function read(raw: unknown): GameFile {
+	const parsed = readGameFile(raw);
+	if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+	return parsed.game as GameFile;
+}
+
+export const WEREWOLF_FILE = read(werewolfFile);
+export const MAFIA_FILE = read(mafiaFile);
+export const WEREWOLF: Ruleset = gameFileRuleset(WEREWOLF_FILE);
+export const MAFIA: Ruleset = gameFileRuleset(MAFIA_FILE);
+
+/** The game as a bundled game's own file is written: its header, then its parts. */
+const asBundled = <G extends object>(file: GameFile, game: G) => ({
+	id: file.id,
+	name: file.name,
+	version: file.version,
+	about: file.about!,
+	source: file.sources[0].url,
+	categories: [...(file.categories ?? [])],
+	...game
+});
+export const werewolfJson = asBundled(WEREWOLF_FILE, werewolfFile.game);
+export const mafiaJson = asBundled(MAFIA_FILE, mafiaFile.game);
+
+/** The game's first script (Classic Werewolf, Classic Mafia) in TPI's format, carrying the game. */
+export const classicScript = (file: GameFile): unknown[] =>
+	gameScriptJson(file, gameScripts(file)[0]);
+
+/** Puts both games in the Library, so the ids they had in the app play them. */
+export function addTestGames(): void {
+	setAddedGames((id) => [WEREWOLF, MAFIA].find((game) => game.id === id));
+}

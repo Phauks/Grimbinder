@@ -49,20 +49,22 @@ describe("a character's game", () => {
 			'fabled',
 			'loric'
 		]);
-		expect(gameTypes('werewolf')).toEqual(['villager', 'werewolf']);
+		expect(gameTypes('ultimate-werewolf')).toContain('vampire');
 	});
 
 	it("keeps the type when the game has it, else takes the game's first", () => {
 		const fields = emptyCharacterDraft().fields;
-		expect(withGameType({ ...fields, team: 'werewolf' }, 'werewolf').team).toBe('werewolf');
-		expect(withGameType({ ...fields, team: 'minion' }, 'werewolf').team).toBe('villager');
+		expect(withGameType({ ...fields, team: 'werewolf' }, 'ultimate-werewolf').team).toBe(
+			'werewolf'
+		);
+		expect(withGameType({ ...fields, team: 'minion' }, 'ultimate-werewolf').team).toBe('villager');
 	});
 
 	it('starts a new character for the game, and reads it back', () => {
-		const draft = emptyCharacterDraft([], 'mafia');
-		expect(draft.game).toBe('mafia');
+		const draft = emptyCharacterDraft([], 'ultimate-werewolf');
+		expect(draft.game).toBe('ultimate-werewolf');
 		expect(emptyCharacterDraft([], 'botc')).not.toHaveProperty('game');
-		expect(parseCharacterDraft({ ...draft }).game).toBe('mafia');
+		expect(parseCharacterDraft({ ...draft }).game).toBe('ultimate-werewolf');
 		expect(parseCharacterDraft({ ...draft, game: 'chess' })).not.toHaveProperty('game');
 	});
 });
@@ -87,10 +89,10 @@ describe('parseSavedCharacters', () => {
 		const parsed = parseSavedCharacters({
 			version: 1,
 			characters: [
-				{ savedId: 'a', entry, game: 'werewolf', updatedAt: 1 },
+				{ savedId: 'a', entry, game: 'ultimate-werewolf', updatedAt: 1 },
 				{ savedId: 'b', entry, game: 'chess', updatedAt: 1 }
 			]
 		});
-		expect(parsed.characters.map((c) => c.game)).toEqual(['werewolf', undefined]);
+		expect(parsed.characters.map((c) => c.game)).toEqual(['ultimate-werewolf', undefined]);
 	});
 });

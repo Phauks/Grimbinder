@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { bundledContext } from '#lib/core/testing/item-tests/bundled.ts';
 import { equal, matches, meets } from './compare.ts';
-import { playingGame, testsContext } from './context.ts';
+import { playingGame, scriptContext, testsContext } from './context.ts';
 import { flowPartOf } from './flow-parts.ts';
 import { parseItemTests, type ItemTest } from './format.ts';
 import { runTestsFile } from './run.ts';
+import { classicScript, WEREWOLF, WEREWOLF_FILE } from '#lib/core/testing/games/index.ts';
 
 const town = ['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager'];
 
@@ -98,7 +97,7 @@ describe('comparing answers', () => {
 });
 
 describe('running a test', () => {
-	const context = bundledContext('classic-werewolf');
+	const context = scriptContext(classicScript(WEREWOLF_FILE), committedGameData());
 	function run(raw: unknown) {
 		const { file, problems } = oneTest(raw);
 		expect(problems).toEqual([]);
@@ -138,7 +137,10 @@ describe('running a test', () => {
 describe('running a whole tests file', () => {
 	const data = committedGameData();
 	const empty = { meta: { name: 'Empty' }, entries: [] };
-	const contextOf = (script: unknown) => testsContext(script as string | undefined, data, empty);
+	const contextOf = (script: unknown) =>
+		script === 'classic-werewolf'
+			? scriptContext(classicScript(WEREWOLF_FILE), data)
+			: testsContext(script as string | undefined, data, empty);
 
 	it('says how each test went, where it failed and what a check got', () => {
 		const { file } = parseItemTests({
@@ -182,8 +184,7 @@ describe('running a whole tests file', () => {
 	});
 
 	it('plays the script with the game being tested as its game', () => {
-		const werewolf = rulesetById('werewolf')!;
-		const own = { ...werewolf, id: 'village-wolves', name: 'Village Wolves' };
+		const own = { ...WEREWOLF, id: 'village-wolves', name: 'Village Wolves' };
 		const context = playingGame(contextOf('classic-werewolf'), own);
 		const { file } = parseItemTests({
 			tests: [{ name: 'own game', steps: [{ probe: 'script.game', is: 'village-wolves' }] }]

@@ -20,7 +20,7 @@ describe('publicTravellerTest', () => {
 			...game,
 			script: {
 				...game.script,
-				meta: { ...game.script.meta, id: '_meta' as const, name: 'W', ruleset: 'werewolf' }
+				meta: { ...game.script.meta, id: '_meta' as const, name: 'W', ruleset: 'ultimate-werewolf' }
 			}
 		};
 		expect(publicTravellerTest(werewolf, characters)('gunslinger')).toBe(false);

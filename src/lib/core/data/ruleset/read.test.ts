@@ -6,10 +6,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import botc from './botc.json' with { type: 'json' };
-import mafia from './mafia.json' with { type: 'json' };
-import werewolf from './werewolf.json' with { type: 'json' };
 import { GAME_PARTS } from './parts/index.ts';
 import { partsAsPlayed, readGame } from './read.ts';
+import { mafiaJson as mafia, werewolfJson as werewolf } from '#lib/core/testing/games/index.ts';
 
 /** The file with these parts left out. */
 const without = (file: Record<string, unknown>, ...keys: string[]) =>
