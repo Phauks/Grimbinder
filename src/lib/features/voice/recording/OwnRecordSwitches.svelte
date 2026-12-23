@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
+	import { keptKeys } from '../recordings.ts';
 	import { filmType } from './camera-recorder.ts';
 	import { chooseOwnRecording, type OwnRecordingChange } from './own-recording.ts';
 
@@ -12,8 +15,11 @@
 	 */
 	interface Props {
 		call: VoiceCall | undefined;
+		/** Call's own copy also opens the Recordings page; the Record you dialog's doesn't. */
+		withRecordings?: boolean;
 	}
-	let { call }: Props = $props();
+	let { call, withRecordings = false }: Props = $props();
+	const kept = keptKeys().length > 0;
 	const on = $derived(!!call?.recording.on);
 	const canFilm = filmType() !== undefined;
 	/** Bumped when a switch was refused, so it shows off again (the room was told nothing). */
@@ -41,6 +47,16 @@
 			onChange={(camera) => void choose({ camera })}
 		/>
 	{/key}
+	{#if withRecordings}
+		<!-- In place, off, until this device has a recording to play. -->
+		{#if kept}
+			<Button variant="quiet" icon="recording" href={resolve('/recordings')}
+				>{t('voice.recordings.open')}</Button
+			>
+		{:else}
+			<Button variant="quiet" icon="recording" disabled>{t('voice.recordings.open')}</Button>
+		{/if}
+	{/if}
 </span>
 
 <style>
