@@ -33,6 +33,12 @@ const TABLE_GAME_ROLES: readonly string[] = NIGHT_GAMES.flatMap((game) =>
 	game.types.map((role) => `${game.id}/${role.id}`)
 );
 
+/**
+ * Table games of ours that are Workshop files, not in the app (Trevor, 2026-12-23: "All games are
+ * workshop items"): their files name these pictures, so the app keeps them.
+ */
+const WORKSHOP_GAMES: readonly string[] = ['before-sunup', 'pie-thief'];
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'static', 'data');
 export const ICONS_DIR = path.join(DATA, 'icons');
@@ -91,7 +97,10 @@ export function generatedIcons(): Map<string, string> {
 		if (file) files.set(file, emojiSvg(set, name));
 	}
 	// Roles of games played without a script (One Night, Cheese Thief), keyed `game/role` too.
-	for (const role of TABLE_GAME_ROLES) {
+	const workshopRoles = Object.keys(emoji).filter((id) =>
+		WORKSHOP_GAMES.includes(id.split('/')[0])
+	);
+	for (const role of [...TABLE_GAME_ROLES, ...workshopRoles]) {
 		const name = emoji[role];
 		if (!name) throw new Error(`No emoji for ${role} in character-emoji.json`);
 		files.set(`${role}.svg`, emojiSvg(set, name));
