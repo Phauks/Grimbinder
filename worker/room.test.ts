@@ -229,6 +229,21 @@ describe("the board's nomination clock", () => {
 });
 
 describe('keeping and ending a room', () => {
+	it('leaves a phone that is gone out of the game after the Room (Trevor, 2026-12-23)', async () => {
+		const { host, phones } = await seatedRoom();
+		const [here, gone] = phones;
+		const goneId = await memberId(gone.key);
+		gone.close();
+		await host.until(() => hostView(host).away?.includes(goneId), 'the phone to go');
+		host.send({ type: 'lobby', place: 'online', clear: true });
+		await host.until(() => hostView(host).lobby?.open, 'the Room');
+		host.send({ type: 'publish', gameId: 'game-2', state: table() });
+		await here.until(() => view(here)?.gameId === 'game-2', 'the next game');
+		await host.until(() => !hostView(host).lobby?.open, 'the next game');
+		expect(hostView(host).present).toEqual([await memberId(here.key)]);
+		expect(hostView(host).away).toEqual([]);
+	});
+
 	it('keeps the game when its object is evicted, as on every deploy', async () => {
 		const { code, phones } = await seatedRoom();
 		await evictDurableObject(roomObject(code));

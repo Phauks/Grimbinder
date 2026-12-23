@@ -11,6 +11,7 @@
  *
  * - day and night sound recordings (about 2.7 MB, plan U3), which only a device with day and
  *   night sound turned on plays.
+ * - Strong noise removal's speech model (0.2 MB), which only a call it is picked in uses.
  * - the fonts only some people or games choose (about 0.5 MB, `FONTS_ON_USE`).
  * - the photo text reader (`/ocr/`, about 6 MB, plan M54), which only reading a script from a
  *   photo needs.
@@ -48,6 +49,8 @@ export const FONTS_ON_USE = [
 const CHOSEN_FONTS = new RegExp(`/(${FONTS_ON_USE.join('|')})-[^/]*\\.woff2$`);
 /** Sound recordings, stored once a device turns on what plays them. */
 const SOUNDS = '/sounds/';
+/** Strong noise removal in calls (voice/voice-filter.ts, about 200 KB), stored once picked. */
+const NOISE_MODEL = /\/(gtcrn|workletProcessor)[^/]*\.(wasm|js)$/;
 /** The photo text reader (about 6 MB), stored the first time a photo is read (plan M54). */
 const OCR = '/ocr/';
 
@@ -60,6 +63,7 @@ export function precached(path: string): boolean {
 	if (CHOSEN_FONTS.test(path)) return false;
 	if (path.startsWith(SOUNDS)) return false;
 	if (path.startsWith(OCR)) return false;
+	if (NOISE_MODEL.test(path)) return false;
 	return !OTHER_SUBSETS.test(path);
 }
 

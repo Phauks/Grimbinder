@@ -4,7 +4,6 @@ export const characters = {
 	'characters.tokenMarks': '{name} token: {marks}',
 	'characters.marks.firstNight': 'wakes on the first night',
 	'characters.marks.otherNight': 'wakes on other nights',
-	'characters.marks.reminders': { one: '{count} reminder token', other: '{count} reminder tokens' },
 	'characters.marks.firstNumber': 'number {number} on the first night',
 	'characters.marks.otherNumber': 'number {number} on other nights',
 	'characters.reminder': 'reminder',
@@ -53,11 +52,8 @@ export const characters = {
 	'characters.nightBadges': 'Night order numbers',
 	'characters.nightBadgesHelp':
 		'A number on the left for a character who acts on the first night, on the right for other nights, giving the night order: on the grimoire, among the characters in this game; on Reference, among every character.',
-	'characters.reminderCount': 'Reminder count',
-	'characters.reminderCountHelp':
-		'A number at the top of a token: how many reminder tokens the character has.',
 	'characters.badgeSize': 'Number badge size',
-	'characters.badgeSizeHelp': 'The night order numbers and reminder count on tokens.',
+	'characters.badgeSizeHelp': 'The night order numbers on tokens.',
 	'characters.reminderLabelWidth': 'Reminder words width',
 	'characters.reminderLabelWidthHelp':
 		'How wide the words on a reminder token may run, compared with the token.',

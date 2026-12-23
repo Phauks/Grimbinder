@@ -404,20 +404,6 @@ export const nightStarts = {
 		} catch {
 			// Storage blocked: History shows that night within its day.
 		}
-	},
-	/** Forgets the nights after night `last`, gone back past: they begin again. */
-	forgetAfter(gameId: GameId, last: number): void {
-		const kept = Object.entries(nightStarts.read(gameId)).filter(
-			([night]) => Number(night) <= last
-		);
-		try {
-			globalThis.localStorage?.setItem(
-				NIGHT_STARTS_KEY(gameId),
-				JSON.stringify(Object.fromEntries(kept))
-			);
-		} catch {
-			// Storage blocked: nothing was kept either.
-		}
 	}
 };
 

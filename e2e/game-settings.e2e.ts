@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toDayOne } from './execution.ts';
 import { pickScript } from './new-game.ts';
 import { paneButton } from './players.ts';
 
@@ -45,6 +46,9 @@ test('Game settings opens on Character selection, and a choice there is kept for
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(look).toHaveText(/Town/);
 	await onToBoard(page);
+	// The marks are the day's (Trevor, 2026-12-23: no nominating before it).
+	await expect(marks(page)).toHaveCount(0);
+	await toDayOne(page);
 	await expect(marks(page)).toBeVisible();
 
 	// The board's ⋯ › Game opens the same settings, for this game.

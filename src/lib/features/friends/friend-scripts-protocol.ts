@@ -5,7 +5,7 @@
  * their profile".
  *
  * A script travels as its name and a lasting share hash: `#e=` for an edition, `#bs=` for a
- * BotC Scripts script, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
+ * BotC Scripts script, `#k=` for one the app has, or `#s=` with the whole script in it. Never `#c=`, whose stored copy
  * is deleted once nobody opens it for 30 days. Opening one is opening that share link.
  */
 import type { ProfileLook } from '#lib/core/profile/look.ts';
@@ -104,7 +104,7 @@ export function parseProfilePath(pathname: string): string | undefined {
 	}
 }
 
-const LASTING_HASH = /^#(?:e=[a-z]{1,16}|bs=\d{1,9}(?:\/[\w.-]{1,32})?|s=[\w.-]+)$/;
+const LASTING_HASH = /^#(?:e=[a-z]{1,16}|k=[\w-]{1,64}|bs=\d{1,9}(?:\/[\w.-]{1,32})?|s=[\w.-]+)$/;
 
 /** Whether `hash` is a lasting share hash this API keeps. */
 export function isLastingHash(hash: unknown): hash is string {

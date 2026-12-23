@@ -63,6 +63,7 @@ import {
 	INVITE_PUSH_PATH,
 	inviteNotification
 } from '#lib/core/sync/invite-push.ts';
+import { chatPath, isChatPath, messageNotification } from '#lib/core/sync/message-push.ts';
 import {
 	isSchedulePagePath,
 	schedulePagePath,
@@ -71,6 +72,7 @@ import {
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
+import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { room } from '#lib/i18n/messages/en/room.ts';
 import { errors } from '#lib/i18n/messages/en/errors.ts';
 
@@ -452,8 +454,9 @@ async function tellNotified(): Promise<void> {
  * U12): the room pushes it only to phones not showing the app. A friend's game invite (plan F8):
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
- * scheduled game its host opened (plan M117): to everyone going, on their invite devices. The service
- * worker can't read the app's language, so the words are the English messages' own.
+ * scheduled game its host opened (plan M117): to everyone going, on their invite devices. A new
+ * message in a chat: to those in it who turned that on and have no app open. The service worker
+ * can't read the app's language, so the words are the English messages' own.
  */
 sw.addEventListener('push', (event) => {
 	let message: PushMessage | undefined;
@@ -515,6 +518,25 @@ sw.addEventListener('push', (event) => {
 		event.waitUntil(tellNotified());
 		return;
 	}
+	if (message?.type === 'account-message') {
+		const { title, body } = messageNotification(message, {
+			title: messages['messages.push.title'],
+			body: messages['messages.push.body'],
+			channel: messages['messages.channel.inGroup'],
+			someone: messages['messages.push.someone']
+		});
+		event.waitUntil(
+			sw.registration.showNotification(title, {
+				body,
+				// One per chat or channel: the next message there replaces it.
+				tag: `account-message:${message.chat}`,
+				icon: BRAND.icons.small,
+				data: { open: chatPath(message.chat) }
+			})
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
 	const options: NotificationOptions & { renotify: boolean } = {
 		tag: 'call-town',
 		// A second call rings again rather than only replacing the first.
@@ -528,25 +550,28 @@ sw.addEventListener('push', (event) => {
 /**
  * Tapping a notification brings the app forward: Back to town at the player screen, an invite
  * at Friends (its invite has Join), a group's new game at Groups, a scheduled game at its page
- * (its Join). An open tab is moved there; otherwise the app opens there.
+ * (its Join), a new message at its chat. An open tab is moved there; otherwise the app opens there.
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const opens = (event.notification.data as { open?: unknown } | null)?.open;
+	const chat = isChatPath(opens);
 	const invite =
-		opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
-	const path = invite ? opens : '/play';
+		chat || opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
+	const target = invite ? opens : '/play';
+	const path = target.split('#')[0];
 	event.waitUntil(
 		(async () => {
 			const open = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
 			const tab = open.find((client) => new URL(client.url).pathname.startsWith(path)) ?? open[0];
 			if (!tab) {
-				await sw.clients.openWindow(path);
+				await sw.clients.openWindow(target);
 				return;
 			}
 			const focused = await tab.focus();
-			if (invite && !new URL(focused.url).pathname.startsWith(path)) {
-				await focused.navigate(path).catch(() => undefined);
+			// A chat's page moves to the chat in the hash by itself (MessagesPage.svelte).
+			if (invite && (chat || !new URL(focused.url).pathname.startsWith(path))) {
+				await focused.navigate(target).catch(() => undefined);
 			}
 		})()
 	);

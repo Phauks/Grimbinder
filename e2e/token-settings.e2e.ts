@@ -149,31 +149,22 @@ test('border, reminder text and reminder text band are colours of their own', as
 	expect(await rootStyle(page, '--reminder-face')).not.toBe('#336622');
 });
 
-test('the reminder count can be shown or hidden, with no leaves or setup flower', async ({
+test('a token has only its night order numbers: no reminder count, leaves or setup flower', async ({
 	page
 }) => {
-	// Trevor (2026-10-18): "add option to show or hide Reminder Leaves". Trevor (2026-12-17):
-	// "remove leaves, just turn to numbers. remove setup flower"; "Replace reminder count
-	// leaves at top as well".
+	// Trevor (2026-12-23): "Number of reminder token count isn't as important anymore, so we
+	// should remove. Can tap character to see all tokens." Trevor (2026-12-17): "remove leaves,
+	// just turn to numbers. remove setup flower".
 	await boardWith(page, ['Poisoner', 'Baron']);
 	const theme = await openBoardTheme(page, 'Character tokens');
 	// The Poisoner has one reminder token (Poisoned) and wakes on both kinds of night.
-	const count = seat(page, 1).getByTestId('reminder-count');
-	await expect(count).toHaveText('1');
 	await expect(seat(page, 1).getByTestId('night-badge')).toHaveCount(2);
+	await expect(seat(page, 1).locator('g.badge')).toHaveCount(2);
 	await expect(seat(page, 1).locator('.leaf')).toHaveCount(0);
-	const toggle = theme.getByRole('checkbox', { name: 'Reminder count', includeHidden: true });
-	await expect(toggle).toBeChecked();
-	await theme.getByText('Reminder count', { exact: true }).tap();
-	await expect(toggle).not.toBeChecked();
-	await expect(count).toHaveCount(0);
+	await expect(theme.getByText('Reminder count', { exact: true })).toHaveCount(0);
 	// The Baron changes setup, and nothing on its token says so for now.
-	await expect(seat(page, 2).locator('[data-kind="setup"]')).toHaveCount(0);
+	await expect(seat(page, 2).locator('g.badge, [data-kind="setup"]')).toHaveCount(0);
 	await expect(theme.getByText('Setup notation', { exact: false })).toHaveCount(0);
-	const saved = await page.evaluate(
-		() => JSON.parse(localStorage.getItem('grim-games:preferences:v1') ?? '{}').tokenAppearance
-	);
-	expect(saved).toMatchObject({ reminderCount: false });
 });
 
 test('names and reminders in text each have their own text, icon and badge sizes', async ({
@@ -440,8 +431,5 @@ test('night order numbers replace the night leaves and can be switched off', asy
 	await theme.getByText(label, { exact: true }).tap();
 	await expect(toggle).not.toBeChecked();
 	await expect(badges).toHaveCount(0);
-	// The reminder count still uses the size, until it is off too.
-	await expect(badgeSize).toBeEnabled();
-	await theme.getByText('Reminder count', { exact: true }).tap();
 	await expect(badgeSize).toBeDisabled();
 });

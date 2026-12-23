@@ -6,6 +6,9 @@
  */
 import { PRIVATE, type ChatMessage, type Reaction } from './room-chat.ts';
 
+/** What a line in an account's chat may be instead of words: its name is the line's text. */
+export type ChatCard = 'script' | 'invite' | 'workshop';
+
 /** A line with what happened to it since it was sent. */
 export interface ChatLine extends ChatMessage {
 	/** Earlier versions, oldest first, each with when it was replaced. Empty or absent: unedited. */
@@ -17,6 +20,8 @@ export interface ChatLine extends ChatMessage {
 	 * their chat), by its hash, how many times, until the Storyteller judges it.
 	 */
 	report?: { picture: string; count: number };
+	/** A script, game invite or Workshop item, in an account's chat (features/messages). */
+	card?: ChatCard;
 }
 
 /** `lines` with `message` added at the end, keeping at most `max`. */
