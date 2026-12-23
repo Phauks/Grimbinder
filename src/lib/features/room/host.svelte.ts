@@ -45,12 +45,8 @@ import {
 } from '#lib/core/sync/room.ts';
 import { isNewerBuild, ROOM_PROTOCOL } from '#lib/core/sync/room-version.ts';
 import { lookForNewerBuild } from './newer-build.ts';
-import type {
-	ScriptVoteKind,
-	ScriptVoteOption,
-	ScriptVoteTally,
-	VoteSubject
-} from '#lib/core/sync/script-vote.ts';
+import type { ScriptVoteTally } from '#lib/core/sync/script-vote.ts';
+import { HostScriptVote } from './host-script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
@@ -127,6 +123,7 @@ export class RoomHost {
 	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
+	readonly scriptVotes = new HostScriptVote((m) => this.#socket?.send(m) ?? false);
 	/** Whether spectators may join (room-spectators.ts). */
 	readonly spectators = new HostSpectators((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
@@ -503,44 +500,6 @@ export class RoomHost {
 		if (on && !between) return;
 		this.#choosing = on;
 		this.#socket?.send({ type: 'choosing', on });
-	}
-
-	/**
-	 * Opens a vote on the next script, replacing any open one, with a time limit in minutes
-	 * if given, and the count shown to players when `showTally`. False when offline.
-	 */
-	openScriptVote(
-		kind: ScriptVoteKind,
-		options: ScriptVoteOption[],
-		minutes?: number,
-		subject: VoteSubject = 'script',
-		showTally = false
-	): boolean {
-		return (
-			this.#socket?.send({
-				type: 'open-script-vote',
-				voteId: crypto.randomUUID(),
-				kind,
-				options,
-				...(minutes !== undefined ? { minutes } : {}),
-				...(subject !== 'script' ? { subject } : {}),
-				...(showTally ? { showTally } : {})
-			}) ?? false
-		);
-	}
-
-	/** Shows players the open script vote's count, or hides it (Trevor, 2026-10-26). */
-	showScriptVoteTally(show: boolean): void {
-		this.#socket?.send({ type: 'script-vote-tally', show });
-	}
-
-	/** Ends the script vote at once (Trevor, 2026-10-30). */
-	endScriptVote(): void {
-		this.#socket?.send({ type: 'end-script-vote' });
-	}
-
-	closeScriptVote(): void {
-		this.#socket?.send({ type: 'close-script-vote' });
 	}
 
 	/**

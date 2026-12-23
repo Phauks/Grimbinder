@@ -61,7 +61,7 @@ import {
 	type RoomState,
 	type ScriptView
 } from '../src/lib/core/sync/room.ts';
-import { refusesSpectator, setSpectators } from '../src/lib/core/sync/room-spectators.ts';
+import { setSpectators } from '../src/lib/core/sync/room-spectators.ts';
 import { liveGame, type LiveGame } from '../src/lib/core/sync/live-games.ts';
 import { deskMessage } from '../src/lib/core/sync/storyteller-chat.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
@@ -365,11 +365,6 @@ export class Room extends DurableObject<RoomEnv> {
 			// Removed by the Storyteller for this game (plan J37): turned away until let back in.
 			if (isRemoved(room, memberId)) return refuseRemoved(ws);
 			if (await listing.refusesNewcomer(this.parts, ws, room, memberId, message.rules)) return;
-			if (refusesSpectator(room, memberId)) {
-				send(ws, { type: 'refused', reason: 'spectators' });
-				closeSocket(ws, 4403, 'No spectators');
-				return;
-			}
 			const joined = join(room, memberId, presentMembers(this.ctx));
 			if (!joined) {
 				send(ws, { type: 'refused', reason: 'room-full' });

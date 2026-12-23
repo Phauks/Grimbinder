@@ -151,7 +151,7 @@
 			const options = await Promise.all(picked.map(optionOf));
 			const limit = minutes === NO_LIMIT ? undefined : Number(minutes);
 			const subject = subjectOf(picked) ?? 'script';
-			if (host.openScriptVote(kind, options, limit, subject, showTally)) picked = [];
+			if (host.scriptVotes.open(kind, options, limit, subject, showTally)) picked = [];
 		} finally {
 			opening = false;
 		}
@@ -194,7 +194,7 @@
 	}
 
 	function setShowTally(show: boolean) {
-		if (tally) host.showScriptVoteTally(show);
+		if (tally) host.scriptVotes.showTally(show);
 		else showTally = show;
 	}
 
@@ -203,7 +203,7 @@
 	 * open vote is closed first, so it leaves the phones too.
 	 */
 	function back() {
-		if (tally) host.closeScriptVote();
+		if (tally) host.scriptVotes.close();
 		onBack();
 	}
 
@@ -221,7 +221,7 @@
 
 	function pick(id: string) {
 		const choice = choiceOf(id);
-		host.closeScriptVote();
+		host.scriptVotes.close();
 		onPlay({ subject: 'choice', ...choice });
 	}
 
@@ -251,7 +251,7 @@
 	function playRules() {
 		const ids = [...new Set(keeping.flatMap((id) => choiceOf(id).rules))];
 		const game = tally?.options.map((o) => choiceOf(o.id).game).find(Boolean);
-		host.closeScriptVote();
+		host.scriptVotes.close();
 		onPlay({ subject: 'rules', ids, ...(game ? { game } : {}) });
 	}
 </script>
@@ -377,9 +377,9 @@
 				{#if tally && !ended}
 					<!-- One button (Trevor, 2026-10-26: "duplicative end vote and close vote"): End
 					     vote closes it at once (2026-10-30), then it is New vote. -->
-					<Button onclick={() => host.endScriptVote()}>{t('room.scriptVote.end')}</Button>
+					<Button onclick={() => host.scriptVotes.end()}>{t('room.scriptVote.end')}</Button>
 				{:else if tally}
-					<Button onclick={() => host.closeScriptVote()}>{t('room.scriptVote.new')}</Button>
+					<Button onclick={() => host.scriptVotes.close()}>{t('room.scriptVote.new')}</Button>
 					{#if onRules}
 						<Button variant="accent" onclick={playRules}>{t('room.scriptVote.playRules')}</Button>
 					{/if}
