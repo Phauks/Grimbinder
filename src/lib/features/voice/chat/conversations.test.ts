@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNICATION, STORYTELLER, type VoiceView } from '#lib/core/sync/room-voice.ts';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-import { conversationsOf, unreadCount, type ChatSource } from './conversations.ts';
+import { conversationsOf, latestFirst, unreadCount, type ChatSource } from './conversations.ts';
 
 const line = (id: string, from: string, at: number): ChatLine => ({
 	id,
@@ -40,6 +40,17 @@ describe('the chats a phone lists (Trevor, 2026-12-17: "chats are separate")', (
 			['ben', 'Ben', true],
 			// Messages from Cal stay, though the rules no longer let you write back.
 			['cal', 'Cal', false]
+		]);
+	});
+
+	it('shows the chats many read first, then whoever wrote last, then the rest in that order', () => {
+		const chats = conversationsOf({ ...source, canSpectatorChat: true });
+		expect(latestFirst(chats).map((c) => c.id)).toEqual([
+			'room',
+			'spectators',
+			'cal',
+			STORYTELLER,
+			'ben'
 		]);
 	});
 

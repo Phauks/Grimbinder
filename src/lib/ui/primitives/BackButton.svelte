@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import CountBadge from './CountBadge.svelte';
 
 	/**
 	 * The back arrow of a list-and-detail view on a phone, where a detail slides in over its
@@ -12,9 +13,11 @@
 		label: string;
 		/** Only the arrow shows; the label stays its accessible name and tooltip. */
 		hideLabel?: boolean;
+		/** What waits there, beside the arrow; `label` says it too (a chat's unread messages). */
+		count?: number;
 	}
 
-	let { label, hideLabel = false, class: className, ...rest }: Props = $props();
+	let { label, hideLabel = false, count = 0, class: className, ...rest }: Props = $props();
 </script>
 
 <button
@@ -23,7 +26,10 @@
 	aria-label={hideLabel ? label : undefined}
 	title={hideLabel ? label : undefined}
 	{...rest}
-	><Icon name="back" />{#if !hideLabel}<span>{label}</span>{/if}</button
+	><Icon name="back" />{#if !hideLabel}<span>{label}</span>{/if}{#if count}<CountBadge
+			{count}
+			warn
+		/>{/if}</button
 >
 
 <style>

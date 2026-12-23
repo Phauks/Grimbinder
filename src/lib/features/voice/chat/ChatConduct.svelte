@@ -2,7 +2,7 @@
 	import type { JoinRules } from '#lib/core/join-rules/join-rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
-	import ChatHead from './ChatHead.svelte';
+	import ChatHead, { type ChatBack } from './ChatHead.svelte';
 
 	/**
 	 * The room's rules of conduct where a chat opens (Trevor, 2026-12-22: "Below all chat, in a
@@ -11,12 +11,14 @@
 	interface Props {
 		rules: JoinRules;
 		subtitle: string;
+		/** The way back to the list, where it isn't beside this. */
+		back?: ChatBack;
 	}
-	let { rules, subtitle }: Props = $props();
+	let { rules, subtitle, back }: Props = $props();
 </script>
 
 <section class="conduct" aria-label={t('voice.chat.conduct')} data-testid="chat-conduct">
-	<ChatHead title={t('voice.chat.conduct')} {subtitle} icon="conduct" />
+	<ChatHead title={t('voice.chat.conduct')} {subtitle} icon="conduct" {back} />
 	<div class="text"><JoinRulesView {rules} /></div>
 </section>
 

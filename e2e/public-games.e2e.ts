@@ -98,12 +98,12 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expectInRoom(coder.page);
 	await openTab(coder.page, 'Chat');
 	const chats = coder.page.getByTestId('chat-panel');
-	const conduct = await openConduct(coder.page, chats);
+	const conduct = await openConduct(chats);
 	await expect(conduct).toContainText('Accepted');
 	await expect(conduct.getByTestId('join-rules')).toContainText('No phones at the table');
 	// The Storyteller has them in the same place, as they set them.
 	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
-	await expect(await openConduct(host.page, hostChats)).toContainText('Be kind.');
+	await expect(await openConduct(hostChats)).toContainText('Be kind.');
 	// Opening the listing used to run its own effect for ever (2026-12-22).
 	expect(errors).toEqual([]);
 
