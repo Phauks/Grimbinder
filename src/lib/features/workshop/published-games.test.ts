@@ -40,9 +40,14 @@ describe.each(tableGames)('%s', (path, file) => {
 		expect(sent.total).toBeGreaterThan(0);
 		expect(sent.passing).toBe(sent.total);
 	});
+});
 
-	const own = bundled[`/src/lib/core/data/ruleset/${file.id.replace('wildheart-', '')}.json`];
-	it.runIf(own)('plays by the same rules as the app’s own copy, while there is one', () => {
-		expect(own).toMatchObject(file.game);
+const ownCopy = (file: { id: string }) =>
+	bundled[`/src/lib/core/data/ruleset/${file.id.replace('wildheart-', '')}.json`];
+
+// A game we gave our own name has no copy under it in the app.
+describe.each(tableGames.filter(([, file]) => ownCopy(file)))('%s', (_, file) => {
+	it('plays by the same rules as the app’s own copy, while there is one', () => {
+		expect(ownCopy(file)).toMatchObject(file.game);
 	});
 });

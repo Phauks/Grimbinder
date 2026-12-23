@@ -14,8 +14,11 @@ export const roleName = (rules: NightRules, role: string): string => roleOf(rule
 const iconGame = ({ id, one }: { id: string; one: string }): string | undefined =>
 	NIGHT_GAMES.find((game) => game.types.some((type) => type.id === id && type.one === one))?.id;
 
+/** The game of a role in a file still being made, which may have no id yet. */
+const OWN = 'own';
+
 export function roleCharacter(
-	rules: Pick<NightParts, 'types' | 'alignments'>,
+	rules: Pick<NightParts, 'types' | 'alignments'> & { id?: string },
 	role: string
 ): Character {
 	const { id, one, alignment, ability, image } = roleOf(rules, role);
@@ -26,7 +29,9 @@ export function roleCharacter(
 		// The app's token takes its colour from the type: red for the evil side, blue for the rest.
 		type: teamTone(alignment, rules) === 'evil' ? 'demon' : 'townsfolk',
 		// Its file's picture first; a role of someone's own with none shows the generic icon.
-		...(image ? { image } : game ? { game } : {}),
+		// It is its game's own either way, never a custom character.
+		...(image && { image }),
+		game: (image ? undefined : game) ?? rules.id ?? OWN,
 		ability,
 		setup: false,
 		reminders: [],

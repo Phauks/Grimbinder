@@ -1,0 +1,99 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-moonword",
+	"name": "Moonword",
+	"sources": [],
+	"about": "The Mayor knows a secret word, and answers yes or no questions until someone finds it or time runs out. The Seer knows it too and helps without being noticed, because the Werewolves can still win by naming the Seer.",
+	"version": 1,
+	"categories": ["Word games"],
+	"game": {
+		"alignments": [
+			{
+				"id": "village",
+				"name": "Village",
+				"colour": "blue",
+				"winLine": "The Village wins."
+			},
+			{
+				"id": "werewolves",
+				"name": "Werewolves",
+				"colour": "red",
+				"winLine": "The Werewolves win.",
+				"informed": true
+			}
+		],
+		"types": [
+			{
+				"id": "villager",
+				"one": "Villager",
+				"many": "Villagers",
+				"alignment": "village",
+				"called": "a Villager",
+				"card": "none",
+				"rest": true
+			},
+			{
+				"id": "seer",
+				"one": "Seer",
+				"many": "Seers",
+				"alignment": "village",
+				"called": "the Seer",
+				"card": "word",
+				"neverAnswers": true
+			},
+			{
+				"id": "werewolf",
+				"one": "Werewolf",
+				"many": "Werewolves",
+				"alignment": "werewolves",
+				"called": "a Werewolf",
+				"card": "word"
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 10,
+			"counts": {
+				"villager": {
+					"kind": "rest"
+				},
+				"seer": {
+					"kind": "same",
+					"count": 1
+				},
+				"werewolf": {
+					"kind": "steps",
+					"start": 1,
+					"from": 7
+				}
+			}
+		},
+		"word": {
+			"list": "food"
+		},
+		"questions": {
+			"answerer": {
+				"one": "Mayor",
+				"hasRole": true
+			},
+			"seconds": 240,
+			"answers": {
+				"yesNo": 36,
+				"maybe": 10,
+				"soClose": 1
+			}
+		},
+		"ending": {
+			"found": {
+				"seek": "seer",
+				"by": "werewolf",
+				"seconds": 15
+			},
+			"missed": {
+				"seek": "werewolf"
+			}
+		}
+	}
+}
