@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 13
+			"version": 14
 		}
 	],
 	"about": "One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.",

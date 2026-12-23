@@ -130,10 +130,9 @@ function setUpSteps(parts: Partial<GameParts>, players: number, held: PlayedWith
 			rows: [
 				{
 					label: t('game-flow.howMany'),
-					value:
-						setup?.kind === 'table'
-							? t('game-flow.byType', { count: players })
-							: t('game-flow.hostDecides', { host })
+					value: setup?.counts
+						? t('game-flow.byType', { count: players })
+						: t('game-flow.hostDecides', { host })
 				},
 				...(beside.length ? [{ label: t('game-flow.beside'), value: names(beside) }] : [])
 			],

@@ -63,8 +63,8 @@ function checkRoles({ types, setup }: BluffParts, add: Add): void {
 
 /** Someone to guess, someone with the truth, and a made-up answer to find; numbers in reach. */
 function checkTable({ setup, turns, points }: BluffParts, add: Add): void {
-	if (setup.kind !== 'free')
-		add('setup.kind', 'must be free: one player has the true answer at every table');
+	if (setup.counts)
+		add('setup.counts', 'must be left out: one player has the true answer at every table');
 	if (setup.min < 3) add('setup.min', 'must be at least 3');
 	if (setup.max > MOST.players) add('setup.max', `no more than ${MOST.players}`);
 	if (turns.most > MOST.turns) add('turns.most', `no more than ${MOST.turns}`);

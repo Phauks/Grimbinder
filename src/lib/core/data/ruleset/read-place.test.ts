@@ -45,8 +45,14 @@ describe('the file of a secret word game of places', () => {
 		],
 		[
 			'a setup sheet',
-			{ setup: { kind: 'table', min: 3, max: 3, counts: { 3: { player: 2, spy: 1 } } } },
-			'setup.kind: must be free: one player doesn’t know the place at every table'
+			{
+				setup: {
+					min: 3,
+					max: 3,
+					counts: { player: { kind: 'rest' }, spy: { kind: 'same', count: 1 } }
+				}
+			},
+			'setup.counts: must be left out: one player doesn’t know the place at every table'
 		],
 		['one place alone', { places: [{ name: 'Lighthouse' }] }, 'places: must have at least 2'],
 		[

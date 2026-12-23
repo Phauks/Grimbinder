@@ -30,7 +30,7 @@ import type {
 import type { Bag, Game, Reminder, SeatId, TileId } from '#lib/core/model/types.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { analyseSetup, type SetupAnalysis, type SetupWarning } from './setup.ts';
-import { gameDealtTypes } from './distribution.ts';
+import { fillType, gameDealtTypes } from './distribution.ts';
 import { jinxSetupWarnings, type ScriptJinx } from '#lib/core/rules/jinxes/jinxes.ts';
 import { abilityJinxSetup } from '#lib/core/rules/jinxes/jinx-setup.ts';
 import {
@@ -415,9 +415,11 @@ export function randomSelection(input: RandomSelectionInput): Record<CharacterId
 		const n = Math.floor(input.random() * (input.travellersInBag + 1));
 		take(joins, n - travellersSelected());
 	}
-	// The game's last dealt type first (the Demon), its first (Townsfolk) filling what is left.
-	const [fill, ...others] = gameDealtTypes(rulesetOf(input.script));
-	const order: SeatedType[] = [...others.toReversed(), ...(fill ? [fill] : [])];
+	// The game's last dealt type first (the Demon), the one everyone else is (Townsfolk) filling
+	// what is left.
+	const fill = fillType(ruleset);
+	const others = gameDealtTypes(ruleset).filter((type) => type !== fill);
+	const order: SeatedType[] = [...others.toReversed(), fill];
 	for (const type of order) {
 		const analysis = analyseSelection({ ...input, selection, usualCountsOnly: true });
 		const have = analysis.chosen[type];

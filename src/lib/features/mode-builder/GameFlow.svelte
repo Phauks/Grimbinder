@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { teamWins } from '#lib/features/modes/win-words.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from './FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep } from './FlowChart.svelte';
+	import { ruleWords } from './dealing/rule-words.ts';
+	import type { CountChange, FlowTeam } from './dealing/TeamCounts.svelte';
 	import type { FlowNote } from './flow-notes.ts';
 	import FlowOpened from './FlowOpened.svelte';
 	import { flowPages, type PlayedWith } from './flow-pages.ts';
@@ -21,6 +24,11 @@
 	interface Props {
 		/** The parts as the game plays them (`partsAsPlayed`). */
 		parts: Partial<GameParts>;
+		/** The number of players it is shown at, a usual table's until one is picked. */
+		chosen?: number;
+		onPlayers: (players: number) => void;
+		/** The game's characters that change how many of each type are dealt. */
+		changes?: readonly CountChange[];
 		/** The game's characters, shown on their team's card, and what else it plays with. */
 		held: PlayedWith;
 		/** The step whose page is open; none, the chart. */
@@ -46,6 +54,9 @@
 	}
 	let {
 		parts,
+		chosen,
+		onPlayers,
+		changes,
 		held,
 		open = $bindable(),
 		changed,
@@ -65,11 +76,8 @@
 	const setup = $derived(parts.setup);
 	const min = $derived(setup?.min ?? 1);
 	const max = $derived(Math.max(min, setup?.max ?? min));
-	let chosen = $state<number>();
 	const players = $derived(Math.min(max, Math.max(min, chosen ?? min + 3)));
-	const counts = $derived(
-		setup?.kind === 'table' ? (setup.counts[String(players)] ?? {}) : undefined
-	);
+	const spans = $derived(setup && spansAt(setup, players));
 	const teamTypes = (team: string) =>
 		(parts.types ?? []).filter((type) => type.alignment === team && type.role !== 'rule');
 
@@ -82,8 +90,18 @@
 				tone: teamTone(team.id, { alignments: parts.alignments ?? [] }),
 				informed: !!team.informed,
 				roles: types.map((type) => {
-					const count = counts?.[type.id];
-					return { id: type.id, name: count === 1 ? type.one : type.many, count };
+					const { id } = type;
+					// One that joins beyond the table is never dealt.
+					if ((type.role ?? 'dealt') !== 'dealt') return { id, name: type.many, count: undefined };
+					const count = spans && (spans[id] ?? { least: 0, most: 0 });
+					return {
+						id,
+						name: count?.least === 1 && count.most === 1 ? type.one : type.many,
+						count,
+						why: setup?.counts
+							? ruleWords(setup.counts[id], host)
+							: t('deal-designer.rule.pickAny', { host })
+					};
 				}),
 				...(cast.length
 					? { cast: cast.filter((c) => types.some((type) => type.id === c.type)) }
@@ -142,7 +160,7 @@
 		icon: 'deal',
 		title: t('modes.designer.deal'),
 		line:
-			setup?.kind === 'free'
+			setup && !setup.counts
 				? t('modes.designer.dealFree', { host, role })
 				: t('modes.designer.dealTable', { role }),
 		note: notes.deal
@@ -157,9 +175,7 @@
 		line: pages[0].steps.map((s, i) => (i ? s.title.toLocaleLowerCase() : s.title)).join(', '),
 		note: notes.setup
 	});
-	const picker = $derived(
-		setup && { min, max, shown: players, onchange: (n: number) => (chosen = n) }
-	);
+	const picker = $derived(setup && { min, max, shown: players, onchange: onPlayers });
 	const wins = $derived(
 		(parts.alignments ?? []).map((team) => ({
 			id: team.id,
@@ -208,6 +224,8 @@
 			players={picker}
 			{lines}
 			{teams}
+			dealt={spans && players}
+			{changes}
 			{before}
 			{deal}
 			{round}

@@ -97,7 +97,7 @@ describe('checking a shared file', () => {
 			// Without its word or its vote, its clues still say which kind of game it is.
 			expect(issues({ word: undefined })).toContain('game.word');
 			expect(issues({ vote: undefined })).toContain('game.vote');
-			expect(issues({ setup: { kind: 'free', min: 3, max: 500 } })).toContain('game.setup.max');
+			expect(issues({ setup: { min: 3, max: 500 } })).toContain('game.setup.max');
 			expect(issues({ day: {} })).toContain('Refresh the app');
 		}
 	);

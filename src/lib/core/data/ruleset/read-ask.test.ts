@@ -62,8 +62,8 @@ describe('the file of a secret word game of questions', () => {
 		[
 			'a table with no one left for the rest',
 			werewords,
-			{ 'setup.counts.4': { villager: 0, seer: 2, werewolf: 2 } },
-			'setup.counts.4: leaves no one for the rest'
+			{ 'setup.counts.werewolf': { kind: 'same', count: 3 } },
+			'setup.counts: leaves no one for the rest at 4 players'
 		],
 		[
 			'a search for a role it doesn’t have',
@@ -74,7 +74,7 @@ describe('the file of a secret word game of questions', () => {
 		[
 			'a search for a role some tables aren’t dealt',
 			werewords,
-			{ 'setup.counts.4': { villager: 3, seer: 1, werewolf: 0 } },
+			{ 'setup.counts.werewolf': { kind: 'steps', start: 0, from: 5 } },
 			'ending.missed.seek: must be dealt at every table'
 		],
 		[

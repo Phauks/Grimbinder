@@ -44,6 +44,7 @@ import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
 import { wordDesigner } from '#lib/i18n/messages/en/word-designer.ts';
+import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
@@ -116,6 +117,7 @@ export const en = {
 	...gameFlow,
 	...nightDesigner,
 	...wordDesigner,
+	...dealDesigner,
 	...tableDesigner,
 	...elections,
 	...nominationVote,

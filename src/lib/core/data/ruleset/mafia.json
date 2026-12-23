@@ -1,7 +1,7 @@
 {
 	"id": "mafia",
 	"name": "Mafia",
-	"version": 5,
+	"version": 6,
 	"source": "https://en.wikipedia.org/wiki/Mafia_(party_game)",
 	"about": "A hidden Mafia kills each night, and by day the town argues and votes to find them. The town wins when the Mafia is gone, and the Mafia wins once it matches the town.",
 	"categories": ["Execution games"],
@@ -51,50 +51,11 @@
 		}
 	],
 	"setup": {
-		"kind": "table",
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": {
-				"villager": 4,
-				"mafioso": 2
-			},
-			"7": {
-				"villager": 5,
-				"mafioso": 2
-			},
-			"8": {
-				"villager": 5,
-				"mafioso": 3
-			},
-			"9": {
-				"villager": 6,
-				"mafioso": 3
-			},
-			"10": {
-				"villager": 7,
-				"mafioso": 3
-			},
-			"11": {
-				"villager": 7,
-				"mafioso": 4
-			},
-			"12": {
-				"villager": 8,
-				"mafioso": 4
-			},
-			"13": {
-				"villager": 9,
-				"mafioso": 4
-			},
-			"14": {
-				"villager": 9,
-				"mafioso": 5
-			},
-			"15": {
-				"villager": 10,
-				"mafioso": 5
-			}
+			"villager": { "kind": "rest" },
+			"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
 		}
 	},
 	"day": {

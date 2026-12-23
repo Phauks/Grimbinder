@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 13
+			"version": 14
 		}
 	],
 	"about": "There can be multiple copies of characters in the bag.",
