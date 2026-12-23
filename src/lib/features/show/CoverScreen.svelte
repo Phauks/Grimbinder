@@ -14,6 +14,8 @@
 		storyteller?: string;
 		/** The night or day in play, such as "Day 2". */
 		phase?: string;
+		/** It is night: the app's logo has full moons. */
+		night?: boolean;
 	}
 </script>
 
@@ -46,6 +48,7 @@
 		author,
 		storyteller,
 		phase,
+		night = false,
 		timer,
 		actions
 	}: Props = $props();
@@ -59,7 +62,7 @@
 
 <div class="cover" data-testid="cover-details">
 	<!-- The app's logo, between the lock and ✕ (Trevor, 2026-12-23: "Top left and grim cover"). -->
-	<div class="app-logo" data-testid="cover-app-logo"><AppName /></div>
+	<div class="app-logo" data-testid="cover-app-logo"><AppName {night} /></div>
 	<!-- Without a logo, or if its link fails, the name takes the logo's place, styled like one
 	     (Trevor, 2026-10-28), and is not written out again under it. A script that hides its
 	     title still shows it here when it has no logo (Trevor, 2026-11-12: "When no script

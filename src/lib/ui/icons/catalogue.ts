@@ -76,6 +76,8 @@ export const ICON_SLOTS = {
 	/** Call moderation (online play, Trevor 2026-12-17): the Storyteller's switches and a camera report. */
 	micOff: { label: 'Muted', choices: ['ph:microphone-slash'] },
 	cameraOff: { label: 'Camera off', choices: ['ph:video-camera-slash'] },
+	/** Broadcasting a game: Settings' Streaming (plan M175). */
+	stream: { label: 'Stream', choices: ['ph:broadcast'] },
 	/** What was said in the call, as text (Trevor, 2026-12-23). */
 	transcript: { label: 'Transcript', choices: ['ph:closed-captioning', 'ph:subtitles'] },
 	/** Opens the room's call where it is held elsewhere, on Discord (Trevor, 2026-12-22). */
@@ -109,6 +111,7 @@ export const ICON_SLOTS = {
 	recordingPause: { label: 'Pause recording', choices: ['ph:pause', 'ph:pause-circle'] },
 	/** A scheduled game into the person's own calendar (plan M171). */
 	calendarAdd: { label: 'Add to calendar', choices: ['ph:calendar-plus'], later: true },
+	follow: { label: 'Follow', choices: ['ph:user-plus'] },
 	home: { label: 'Home', choices: ['ph:house', 'ph:house-simple'] },
 	settings: { label: 'Settings', choices: ['ph:gear', 'ph:gear-six', 'ph:sliders'] },
 	account: { label: 'Account', choices: ['ph:user-circle', 'ph:user'] },

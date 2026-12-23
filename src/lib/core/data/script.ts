@@ -30,7 +30,7 @@ import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
 import { readScriptGame, rulesetOf } from './ruleset/index.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
-import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
+import { markOwnCharacters } from './own-characters.ts';
 import { suggest } from './script-suggest.ts';
 import { checkScriptJinxRules, withReadableRules, type PendingJinx } from './script-jinx-rules.ts';
 
@@ -367,17 +367,10 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	);
 
 	const meta = loadMeta(metaRaw, seen, problems);
-	// A game's own characters (Classic Werewolf's Seer) come with it: they are not custom.
-	const game = meta.ruleset;
-	if (game) {
-		const written = writtenShapes(game, data);
-		for (const [character, raw] of raws)
-			if (
-				isBundledGameCharacter(game, raw) ||
-				written.get(character.id) === canonical(homebrewJson(character))
-			)
-				character.game = game;
-	}
+	markOwnCharacters(raws, meta, {
+		written: homebrewJson,
+		load: (bundled) => loadScript(bundled, data).script?.characters ?? []
+	});
 
 	if (characters.length === 0) {
 		problems.push(error('Script', 'No characters could be loaded from this script.'));
@@ -675,19 +668,6 @@ function loadMeta(
 		meta[key] = order;
 	}
 	return meta;
-}
-
-/** A game's own characters as `homebrewJson` writes them, so a saved copy stays the game's own. */
-const WRITTEN = new Map<string, Map<CharacterId, string>>();
-function writtenShapes(game: string, data: GameData): Map<CharacterId, string> {
-	const known = WRITTEN.get(game);
-	if (known) return known;
-	const shapes = new Map<CharacterId, string>();
-	WRITTEN.set(game, shapes); // first, so loading a bundled script below can't loop
-	for (const json of bundledScriptsOf(game))
-		for (const character of loadScript(json, data).script?.characters ?? [])
-			shapes.set(character.id, canonical(homebrewJson(character)));
-	return shapes;
 }
 
 /** A script's own character in TPI's format: its character object, without jinxes. */

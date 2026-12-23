@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { defaultAlignment } from '#lib/core/data/index.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
@@ -174,6 +175,7 @@
 <!-- One card as the player sees it: the card's text, then one big token or a list. -->
 <div
 	class="content"
+	{@attach moreGlow}
 	bind:this={content}
 	style={fontStyle}
 	data-has-title={title ? '' : undefined}
@@ -196,7 +198,7 @@
 		<!-- Rows, as the script sheet lists them: always for several characters (Trevor,
 		     2026-11-14: "Rows only", the standard way, with the ability readable from afar),
 		     and for one when the Storyteller's setting turns tokens off. -->
-		<div class="area rows-area">
+		<div class="area rows-area" {@attach moreGlow}>
 			<ul class="rows" data-testid="shown-rows">
 				{#each characters as shown (shown.character.id)}
 					<li>

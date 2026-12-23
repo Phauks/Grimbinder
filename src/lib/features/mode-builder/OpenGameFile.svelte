@@ -9,6 +9,7 @@
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { gameTalk } from '#lib/features/helper/helper-talk.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -47,6 +48,7 @@
 		}
 	}
 	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
+		gameTalk.clear();
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
 		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
 		if (isOwn(m))

@@ -64,7 +64,7 @@ async function suspend({ env, url, now, act }: Acting): Done {
 	const { rule, reason = '' } = act;
 	await user.moderate({ suspend: { until: endOf(act, now), rule, reason, at: now } });
 	// Where it is now: out of the call, and its own game off Public games.
-	for (const code of await friendBook(env, id).allRooms(now)) {
+	for (const code of await friendBook(env, id).rooms(now, true)) {
 		await roomOf(env, code)
 			.byAdmin({ suspended: id })
 			.catch((error: unknown) => console.error('Suspended: a room not told', String(error)));

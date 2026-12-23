@@ -50,6 +50,7 @@ import type { PaymentEnv } from './payments/providers.ts';
 import type { ShareEnv } from './share.ts';
 import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
+import { handleFollows } from './workshop-follow-routes.ts';
 import type { Reader } from './workshop-share.ts';
 import {
 	BETA_CODE_HEADER,
@@ -264,6 +265,9 @@ export async function handleWorkshop(
 	const auth = await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
 	const accountId = auth.userId;
+
+	const follows = await handleFollows(request, env, path, store, accountId);
+	if (follows) return follows;
 
 	if (path === WORKSHOP_TEAM_API && method === 'GET') return json(await store.team(accountId));
 

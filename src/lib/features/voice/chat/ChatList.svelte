@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -51,7 +52,7 @@
 {/snippet}
 
 <nav class="chats" aria-label={t('voice.chat.list')}>
-	<ul>
+	<ul {@attach moreGlow}>
 		{#each chats as chat (chat.id)}
 			{@const last = chat.lines.at(-1)}
 			<li>

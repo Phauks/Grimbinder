@@ -19,3 +19,6 @@ export const PRO_MONTH = { amount: 500, currency: 'USD' } as const;
  * its items in the Workshop, in "one shared space for both" (worker/storage-room.ts).
  */
 export const FILE_ROOM = { free: 300_000_000, pro: 5_000_000_000 } as const;
+
+/** How often a Pro member may ask the Helper a month (core/helper/): at most about $0.50. */
+export const HELPER_ASKS = 100;

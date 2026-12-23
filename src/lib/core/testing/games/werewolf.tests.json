@@ -1,0 +1,219 @@
+{
+	"script": "classic-werewolf",
+	"tests": [
+		{
+			"name": "loads as a Werewolf script, its own characters not Blood on the Clocktower homebrew",
+			"steps": [
+				{
+					"probe": "script.game",
+					"is": "wildheart-werewolf"
+				},
+				{
+					"probe": "script.problems",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "deals two Werewolves and Villagers for the rest",
+			"source": "Plotkin: two Werewolf cards, one Seer, all the rest Villagers.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "setup.check",
+					"matches": {
+						"expected": {
+							"villager": [5],
+							"werewolf": [2]
+						},
+						"warnings": []
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves wake together each night, and the Seer asks about one player",
+			"source": "Plotkin: the werewolves open their eyes and pick someone to kill; then the seer picks someone to ask about. The Werewolves meet in their own step: no Minion info or Demon info.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "night.steps",
+					"night": "first",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				},
+				{
+					"probe": "night.steps",
+					"night": "other",
+					"is": ["dusk", "werewolf", "seer", "dawn"]
+				}
+			]
+		},
+		{
+			"name": "a lynch needs more than half of the living",
+			"source": "Plotkin: as soon as a majority of players vote for a player to die, they die.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "day.votesNeeded",
+					"is": 3
+				}
+			]
+		},
+		{
+			"name": "the Villagers win once both Werewolves are dead",
+			"source": "Plotkin: the humans win if they kill both werewolves.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 0
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 1
+				},
+				{
+					"probe": "game.ends",
+					"includes": {
+						"winner": "good"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Werewolves win once they are as many as the Villagers",
+			"source": "Plotkin: the werewolves win if they kill enough villagers that the numbers are even.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"dies": 3
+				},
+				{
+					"probe": "game.ends",
+					"is": []
+				},
+				{
+					"dies": 4
+				},
+				{
+					"probe": "game.ends",
+					"matches": [
+						{
+							"rule": "matches-others"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "its characters are the game's own, not custom",
+			"source": "Trevor, 2026-12-17: custom characters are simply those who are not bundled with the base game.",
+			"steps": [
+				{
+					"probe": "script.custom",
+					"is": []
+				}
+			]
+		},
+		{
+			"name": "the dead have no vote",
+			"source": "Trevor, 2026-12-17: ghost votes are specific to Clocktower; the game's death part says the dead don't vote.",
+			"cast": ["werewolf", "werewolf", "seer", "villager", "villager", "villager", "villager"],
+			"steps": [
+				{
+					"dies": 2
+				},
+				{
+					"probe": "day.deadVotes",
+					"is": [null, null, 0, null, null, null, null]
+				}
+			]
+		},
+		{
+			"name": "players' phones count the votes needed as the Storyteller does",
+			"source": "Plotkin: as soon as a majority of players vote for a player to die, they die. Phones show the same count as the Storyteller (Trevor, 2026-10-27).",
+			"cast": [
+				"werewolf",
+				"werewolf",
+				"seer",
+				"villager",
+				"villager",
+				"villager",
+				"villager",
+				"villager"
+			],
+			"steps": [
+				{
+					"probe": "day.townVotesNeeded",
+					"is": 5
+				},
+				{
+					"dies": 7
+				},
+				{
+					"probe": "day.townVotesNeeded",
+					"is": 4
+				},
+				{
+					"dies": 6
+				},
+				{
+					"probe": "day.townVotesNeeded",
+					"is": 4
+				}
+			]
+		},
+		{
+			"name": "has no Travellers, even past its largest table",
+			"source": "Trevor, 2026-12-17: Werewolf has no Travellers.",
+			"steps": [
+				{
+					"probe": "setup.travellers",
+					"players": 15,
+					"is": 0
+				},
+				{
+					"probe": "setup.travellers",
+					"players": 17,
+					"is": 0
+				}
+			]
+		},
+		{
+			"name": "Random repeats the Werewolf and the Villager to fill the table",
+			"source": "Trevor, 2026-12-18: Random adds copies of the Werewolf and Villager.",
+			"steps": [
+				{
+					"probe": "randomSelection",
+					"players": 12,
+					"selection": {},
+					"random": 0,
+					"is": {
+						"werewolf": 2,
+						"villager": 9,
+						"seer": 1
+					}
+				}
+			]
+		}
+	]
+}

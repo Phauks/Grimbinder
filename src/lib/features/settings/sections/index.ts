@@ -7,6 +7,7 @@ import { resets } from './resets.ts';
 import IconsSection from './IconsSection.svelte';
 import DataSection from './DataSection.svelte';
 import LanguageSection from './LanguageSection.svelte';
+import StreamingSection from './StreamingSection.svelte';
 // Feature-owned sections, registered by their own modules.
 import '#lib/features/player/settings-section.ts';
 import '#lib/features/sound/settings-section.ts';
@@ -59,6 +60,15 @@ registerSettingsSection({
 	icon: 'language',
 	component: LanguageSection,
 	order: 80
+});
+registerSettingsSection({
+	// For a screen that is being broadcast (plan M175, Trevor 2026-12-23), per device.
+	id: 'streaming',
+	label: { key: 'settings.sectionStreaming' },
+	icon: 'stream',
+	component: StreamingSection,
+	reset: resets.streaming,
+	order: 85
 });
 registerSettingsSection({
 	id: 'data',

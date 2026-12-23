@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { navDrawer } from './nav-drawer.svelte.ts';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
@@ -11,6 +11,11 @@
 	// Set before the page renders, so its title row knows at once whether to carry the
 	// hamburger (no jump on the first frame).
 	navDrawer.sidebarMounted = true;
+	/** The hamburger brought it back, rather than the app opening with it. */
+	let opened = $state(untrack(() => navDrawer.hidden));
+	$effect(() => {
+		if (navDrawer.hidden) opened = true;
+	});
 	onDestroy(() => (navDrawer.sidebarMounted = false));
 </script>
 
@@ -21,7 +26,9 @@
 		<div class="column">
 			<div class="brand-row">
 				<NavMenuButton />
-				<a class="brand" href={resolve('/')}><AppName /></a>
+				<a class="brand" href={resolve('/')}
+					><AppName moment={opened ? 'menuOpens' : 'appOpens'} /></a
+				>
 			</div>
 			<NavList />
 		</div>

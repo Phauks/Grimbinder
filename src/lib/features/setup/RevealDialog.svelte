@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { alignmentLabel, winningTeamIds } from '#lib/features/reference/game-words.svelte.ts';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -197,7 +198,7 @@
 	with confirmOnClose, closing it after confirms it (Trevor, 2026-10-22).
 -->
 <Dialog bind:open title={t('setup.draw.tile', { number })} size="full">
-	<div class="reveal" data-testid="reveal">
+	<div class="reveal" {@attach moreGlow} data-testid="reveal">
 		<!-- The seat and the name share the top row; the token gets the middle (Trevor, 2026-11-02).
 		     Confirm stays a separate tap from Enter in the name. -->
 		<!-- No name yet is marked loud (Trevor, 2026-12-03: "more heavily emphasize"); a picked

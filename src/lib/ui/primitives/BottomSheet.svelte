@@ -206,6 +206,8 @@
 		/* Pinned section headers stop at the sheet's own top, in its colour. */
 		--pin-top: 0rem;
 		--pin-background: var(--sheet-background);
+		/* The room under the content, for what sticks to the sheet's foot to fill. */
+		--pin-below: calc(var(--space-5) + env(safe-area-inset-bottom));
 		box-shadow: var(--shadow);
 		outline: none;
 		transition: transform var(--duration-normal) var(--ease-out);

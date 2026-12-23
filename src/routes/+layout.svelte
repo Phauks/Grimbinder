@@ -28,6 +28,7 @@
 		loadAfresh,
 		staleBuild
 	} from '#lib/features/offline/stale-build.svelte.ts';
+	import { markStreamerMode } from '#lib/features/offline/streamer-mark.ts';
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -101,6 +102,9 @@
 
 	// Whether a mouse or a finger is in use, for what only a mouse needs (using-mouse.svelte.ts).
 	$effect(() => trackPointer());
+
+	// Streamer mode, where the offline worker's notifications can read it (streamer-mark.ts).
+	$effect(() => void markStreamerMode(globalThis.caches, preferences.current.streamerMode));
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import {
 		compareCopy,
@@ -215,7 +216,7 @@
 	disabled={busy}
 	onConfirm={() => void putBack()}
 >
-	<ul class="names">
+	<ul class="names" {@attach moreGlow}>
 		{#each picked as row (row.key)}<li>{nameOf(row)}</li>{/each}
 	</ul>
 	<Toggle
@@ -228,7 +229,7 @@
 </ConfirmDialog>
 
 <Dialog bind:open={resultOpen} title={t('server.copies.notBack')}>
-	<ul class="names">
+	<ul class="names" {@attach moreGlow}>
 		{#each result?.problems ?? [] as { id, problem } (id)}
 			<li>{nameFor(id)}: {t(PROBLEMS[problem])}</li>
 		{/each}

@@ -24,6 +24,7 @@ import ph_book_open_text from '~icons/ph/book-open-text';
 import ph_bookmark_simple from '~icons/ph/bookmark-simple';
 import ph_bookmarks_simple from '~icons/ph/bookmarks-simple';
 import ph_books from '~icons/ph/books';
+import ph_broadcast from '~icons/ph/broadcast';
 import ph_bug from '~icons/ph/bug';
 import ph_camera from '~icons/ph/camera';
 import ph_camera_plus from '~icons/ph/camera-plus';
@@ -205,6 +206,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple': ph_bookmark_simple,
 	'ph:bookmarks-simple': ph_bookmarks_simple,
 	'ph:books': ph_books,
+	'ph:broadcast': ph_broadcast,
 	'ph:bug': ph_bug,
 	'ph:camera': ph_camera,
 	'ph:camera-plus': ph_camera_plus,

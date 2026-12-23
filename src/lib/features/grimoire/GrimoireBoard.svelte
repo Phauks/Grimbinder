@@ -712,7 +712,8 @@
 		hideTitle: !showTitle,
 		author: showTitle ? game.script.meta?.author : undefined,
 		storyteller: game.storytellerName?.trim() || undefined,
-		phase
+		phase,
+		night: atNight
 	});
 	// A script that hides its name has no line under the bank (BoardInfoLine): Game info is then
 	// in Session, so a mode's actions stay in reach; otherwise only the line has it (Trevor,
@@ -777,6 +778,7 @@
 		<GameBackdrop {game} logo={boardLogo || undefined} {watched} onlook={lookNow.share} />
 		{#if toolbar}<BoardToolbar
 				{grimoire}
+				night={atNight}
 				{watching}
 				{seatArr}
 				placing={placing.active}
