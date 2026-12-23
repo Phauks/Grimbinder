@@ -15,14 +15,18 @@ import {
 } from '#lib/core/one-night/dice.ts';
 import { rulesOf as nightRulesOf, type NightResult } from '#lib/core/one-night/night.ts';
 import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
-import type { TableResult, TableSeat } from '#lib/core/stats/index.ts';
-import type { FakeArtistGame } from '#lib/core/word-games/fake-artist.ts';
+import type { TableResult } from '#lib/core/stats/index.ts';
+import {
+	roleAt,
+	roundWinners,
+	rulesOf as wordRulesOf,
+	type ClueGame
+} from '#lib/core/word-games/clues.ts';
 import { leaders, type HeadsUpGame } from '#lib/core/word-games/heads-up.ts';
 import { isOver, winners, type SoundsFishyGame } from '#lib/core/word-games/sounds-fishy.ts';
-import type { ImposterGame } from '#lib/core/word-games/imposter.ts';
 import { roleOf as insiderRole, type InsiderGame } from '#lib/core/word-games/insider.ts';
 import type { SpyfallGame } from '#lib/core/word-games/spyfall.ts';
-import type { UndercoverGame } from '#lib/core/word-games/undercover.ts';
+import { oddRoles, restOf } from '#lib/core/word-games/rules.ts';
 import { roleOf as werewordsRole, type WerewordsGame } from '#lib/core/word-games/werewords.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -55,18 +59,36 @@ function oneAgainstAll(
 
 const PLAYER = { role: 'player', team: 'players', name: 'history.role.player' } as const;
 
-export function imposterResult(game: ImposterGame): TableResult | undefined {
+/** A secret word game's round, by its file: which side won it, and what everyone was. */
+export function clueResult(game: ClueGame): TableResult | undefined {
 	const { round } = game;
-	if (round.phase !== 'done') return undefined;
-	const imposter = { role: 'imposter', team: 'imposter', name: 'history.team.imposter' } as const;
-	return oneAgainstAll(
-		'imposter',
-		game.players,
-		round.imposter,
-		imposter,
-		PLAYER,
-		round.outcome !== 'caught'
-	);
+	if (round.phase !== 'done' || !round.outcome) return undefined;
+	const rules = wordRulesOf(game);
+	const [odd] = oddRoles(rules);
+	const goesOn = rules.vote.until === 'won';
+	const wonBy = {
+		caught: restOf(rules),
+		escaped: odd,
+		guessed: (typeof round.voted === 'number' ? roleAt(game, round.voted) : undefined) ?? odd
+	};
+	const won = roundWinners(game);
+	return {
+		game: game.game,
+		winner: wonBy[round.outcome].alignment,
+		rounds: goesOn ? round.turn : 0,
+		seats: game.players.map((name, seat) => {
+			const role = roleAt(game, seat);
+			return {
+				name,
+				// Whoever writes the word sides with those who don't know it.
+				role: role?.id ?? 'master',
+				roleName: role?.one ?? rules.word.master?.one ?? '',
+				team: (role ?? odd).alignment,
+				won: won.includes(seat),
+				...(goesOn ? { dead: round.out.includes(seat) } : {})
+			};
+		})
+	};
 }
 
 export function spyfallResult(game: SpyfallGame): TableResult | undefined {
@@ -119,73 +141,6 @@ export function werewordsResult(game: WerewordsGame): TableResult | undefined {
 				roleName: t(`word-games.role.${role}`),
 				team: side,
 				won: side === winner
-			};
-		})
-	};
-}
-
-const UNDERCOVER_ROLE = {
-	civilian: 'history.role.civilian',
-	undercover: 'history.role.undercover',
-	'mr-white': 'word-games.mrWhite'
-} as const;
-
-export function undercoverResult(game: UndercoverGame): TableResult | undefined {
-	const { round } = game;
-	if (round.phase !== 'done' || !round.winner) return undefined;
-	const { winner } = round;
-	return {
-		game: 'undercover',
-		winner,
-		rounds: round.clueRound,
-		seats: game.players.map((name, seat) => {
-			const role = round.roles[seat];
-			const side = role === 'civilian' ? 'civilians' : role;
-			// Mr. White wins with the Undercover side, or alone by guessing the word.
-			const won =
-				winner === 'civilians'
-					? side === 'civilians'
-					: winner === 'undercover'
-						? side !== 'civilians'
-						: side === 'mr-white';
-			return {
-				name,
-				role,
-				roleName: t(UNDERCOVER_ROLE[role]),
-				team: side,
-				won,
-				dead: round.out.includes(seat)
-			};
-		})
-	};
-}
-
-export function fakeArtistResult(game: FakeArtistGame): TableResult | undefined {
-	const { round } = game;
-	if (round.phase !== 'done') return undefined;
-	const fakeWon = round.outcome !== 'caught';
-	return {
-		game: 'fake-artist',
-		winner: fakeWon ? 'fake' : 'artists',
-		rounds: 0,
-		seats: game.players.map((name, seat): TableSeat => {
-			// The Question Master scores with the Fake Artist (rulebook).
-			if (seat === round.fake || seat === round.master) {
-				const fake = seat === round.fake;
-				return {
-					name,
-					role: fake ? 'fake' : 'master',
-					roleName: t(fake ? 'word-games.fakeArtist' : 'word-games.questionMaster'),
-					team: 'fake',
-					won: fakeWon
-				};
-			}
-			return {
-				name,
-				role: 'artist',
-				roleName: t('history.role.artist'),
-				team: 'artists',
-				won: !fakeWon
 			};
 		})
 	};

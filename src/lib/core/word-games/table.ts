@@ -58,10 +58,11 @@ export function cleanWords(words: readonly string[]): string[] {
 /** What keeps a table from starting: the player count, or a blank or repeated name. */
 export function playersProblem(
 	players: readonly string[],
-	least = MIN_PLAYERS
+	least = MIN_PLAYERS,
+	most = MAX_PLAYERS
 ): 'players' | 'names' | undefined {
 	const names = players.map((n) => n.trim());
-	if (names.length < least || names.length > MAX_PLAYERS) return 'players';
+	if (names.length < least || names.length > most) return 'players';
 	if (names.some((n) => !n) || new Set(names.map((n) => n.toLowerCase())).size !== names.length)
 		return 'names';
 	return undefined;
