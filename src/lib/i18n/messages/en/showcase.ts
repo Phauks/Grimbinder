@@ -240,6 +240,9 @@ export const showcase = {
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
 		'Make a game of your own, or change one with a mode or rule, and open each step to see how it plays.',
+	'showcase.narratorPauses': "The narrator's pauses",
+	'showcase.narratorPausesLine':
+		'Set how long the app pauses as it reads your game’s night, line by line, and hear it.',
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',

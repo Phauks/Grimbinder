@@ -15,17 +15,20 @@
 		path?: string;
 		/** A part the file leaves out: shown dimmed, every control still usable. */
 		off?: boolean;
+		/** Settings that are all short (a few seconds each): more of them to a row. */
+		tight?: boolean;
 		testid?: string;
 		/** `data-part`, for a part's card. */
 		part?: string;
 	}
 
-	let { head, children, path, off = false, testid, part }: Props = $props();
+	let { head, children, path, off = false, tight = false, testid, part }: Props = $props();
 </script>
 
 <section
 	class="builder-card"
 	class:off
+	class:tight
 	data-path={path}
 	data-part={part}
 	data-testid={testid}
@@ -63,6 +66,9 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
 		gap: var(--space-3);
 		padding: var(--space-2) var(--space-3) var(--space-3);
+	}
+	.tight .rows {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
 	}
 	.rows:empty {
 		display: none;
