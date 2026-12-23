@@ -18,6 +18,7 @@ import {
 	parsePublicTimer,
 	dayLeft,
 	pause,
+	relength,
 	remaining,
 	reset,
 	shown,
@@ -177,5 +178,25 @@ describe('seconds per living player', () => {
 		expect(DAY_SECONDS_PER_ALIVE_MIN).toBe(15);
 		expect(DAY_SECONDS_PER_ALIVE_MAX).toBe(60);
 		expect(DAY_SECONDS_PER_ALIVE_CHOICES).toContain(DAY_SECONDS_PER_ALIVE);
+	});
+
+	it('takes another length at once, never ending the day', () => {
+		const used = pause(start(dayTimer(8), 0), 200_000);
+		// 3 minutes is less than what was used: the clock reads 3:00 all the same.
+		expect(remaining(relength(used, 180_000, 200_000), 200_000)).toBe(180_000);
+		const running = relength(start(dayTimer(8), 0), 300_000, 60_000);
+		expect(isRunning(running)).toBe(true);
+		expect(remaining(running, 70_000)).toBe(290_000);
+		// A stopwatch keeps the time used; only its target moves.
+		const up = relength(start(dayTimer(8), 0, 'up'), 300_000, 60_000, 'up');
+		expect(shown(up, 60_000, 'up')).toBe('1:00');
+		expect(up.durationMs).toBe(300_000);
+	});
+
+	it('tells players to show the time only when the Storyteller does', () => {
+		const sent = { durationMs: 60_000, elapsedMs: 0, mode: 'down' };
+		expect(parsePublicTimer({ ...sent, showTime: true })?.showTime).toBe(true);
+		expect(parsePublicTimer({ ...sent, showTime: 'yes' })).not.toHaveProperty('showTime');
+		expect(parsePublicTimer(sent)).not.toHaveProperty('showTime');
 	});
 });

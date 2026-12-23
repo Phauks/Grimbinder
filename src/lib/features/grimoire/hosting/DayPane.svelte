@@ -18,12 +18,11 @@
 		grimoire: Grimoire;
 		/** What a day row's reminder tokens do on the board. */
 		tokens: PaneTokens;
-		town: { can: boolean; called: boolean };
 		onExecute?: (seatId: SeatId, cause: CharacterId) => void;
 		onSavant?: (seatId: SeatId) => void;
 	}
 
-	let { grimoire, tokens, town, onExecute, onSavant }: Props = $props();
+	let { grimoire, tokens, onExecute, onSavant }: Props = $props();
 	const day = $derived(new LiveDay(grimoire.open));
 	provideDayTokens(rows);
 	const total = $derived(
@@ -40,14 +39,7 @@
 	/>{/snippet}
 
 <div class="day-pane">
-	<DayPanel
-		game={day}
-		assistance={preferences.current.assistance}
-		timer={false}
-		{town}
-		{onExecute}
-		{onSavant}
-	/>
+	<DayPanel game={day} assistance={preferences.current.assistance} {onExecute} {onSavant} />
 </div>
 
 <style>
@@ -58,6 +50,7 @@
 		min-height: 0;
 		/* The pane's inset inside the scroll box (StorytellerPane). */
 		padding-inline: var(--pane-gutter, 0rem);
+		padding-block-end: var(--space-3);
 		overflow-y: auto;
 		/* Room kept for the scrollbar, so nothing moves as it comes and goes (Trevor, 2026-11-17). */
 		scrollbar-gutter: stable;

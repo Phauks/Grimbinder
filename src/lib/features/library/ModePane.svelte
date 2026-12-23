@@ -126,9 +126,14 @@
 <style>
 	.mode {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 	}
 	dl {
 		margin: 0;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--space-2) var(--space-3);
+		align-items: center;
 	}
 </style>

@@ -26,7 +26,8 @@
 						"to": "self",
 						"types": ["outsider"],
 						"onScript": true,
-						"standIns": ["1", "2", "3"]
+						"standIns": ["1", "2", "3"],
+						"known": true
 					}
 				},
 				{

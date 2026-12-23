@@ -55,7 +55,10 @@
 		laurel: 'laurel',
 		'info-tokens': 'info',
 		theme: 'appearance',
-		clock: 'timer'
+		clock: 'timer',
+		sound: 'sound',
+		background: 'boardSettings',
+		connector: 'connector'
 	};
 </script>
 
@@ -99,7 +102,7 @@
 {:else if column === 'kind'}
 	<span class="text">{kindName}</span>
 {:else if column === 'folder'}
-	<span class="text">{where || t('library.heading')}</span>
+	<span class="text">{where || t('library.home')}</span>
 {:else}
 	<span class="chips">
 		{#each tags as name (name)}<span class="chip">{name}</span>{:else}<NoneState inline />{/each}

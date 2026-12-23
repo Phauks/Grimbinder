@@ -81,6 +81,8 @@ export const apiKeys = {
 	'api-keys.part.library.games': 'Games',
 	'api-keys.part.library.collections': 'Collections',
 	'api-keys.part.library.labels': 'Labels',
+	'api-keys.part.library.items': 'Other items',
+	'api-keys.part.library.pictures': 'Pictures',
 	'api-keys.part.profile.icon': 'Icon',
 	'api-keys.part.profile.laurel': 'Laurel',
 	'api-keys.part.profile.achievements': 'Achievements shown',

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import type { ResolvedPathname } from '$app/types';
+	import { isGuarded } from '#lib/features/shell/shell.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 
@@ -15,17 +17,45 @@
 		/** Back shown but off (a step that can no longer go back without losing what was done). */
 		backDisabled?: boolean;
 		backLabel: string;
+		/** The page has the call's microphone and camera on it already (a party game's lobby). */
+		callOnPage?: boolean;
 		/** The step's main action, on the right. */
 		next: Snippet;
 	}
 
+	let {
+		backHref,
+		onBack,
+		backDisabled = false,
+		backLabel,
+		callOnPage = false,
+		next
+	}: Props = $props();
+
 	/** The room's call, still on from the Room while its Storyteller sets the game up. */
 	const gameCall = gameCallOf();
-	const call = $derived(gameCall?.call?.reachable ? gameCall.call : undefined);
+	const call = $derived(!callOnPage && gameCall?.call?.reachable ? gameCall.call : undefined);
 	/** Captions stay readable through the set-up, for a Storyteller who reads them. */
 	const captioned = $derived(!!call && !!gameCall?.captioned);
 
-	let { backHref, onBack, backDisabled = false, backLabel, next }: Props = $props();
+	/**
+	 * The phone's or browser's own Back does what the bar's does (Trevor, 2026-12-23). A screen
+	 * that asks before it is left keeps its question (shell.ts), and one whose Back is off keeps
+	 * the browser's.
+	 */
+	beforeNavigate((navigation) => {
+		if (navigation.type !== 'popstate' || navigation.delta !== -1) return;
+		if (backDisabled || isGuarded()) return;
+		// Already on its way there.
+		if (!onBack && navigation.to?.url.pathname === backHref) return;
+		navigation.cancel();
+		// Cancelling puts this screen's history entry back, which is done at the next popstate.
+		addEventListener('popstate', back, { once: true });
+	});
+	function back() {
+		if (onBack) onBack();
+		else if (backHref) void goto(backHref, { replaceState: true });
+	}
 </script>
 
 <!--
@@ -48,7 +78,12 @@
 				onclick={onBack}
 				data-way-back>{backLabel}</Button
 			>
-		{:else}<Button variant="quiet" icon="back" href={backHref} data-way-back>{backLabel}</Button
+		{:else}<Button
+				variant="quiet"
+				icon="back"
+				href={backHref}
+				data-sveltekit-replacestate
+				data-way-back>{backLabel}</Button
 			>{/if}
 		{@render next()}
 	</div>
