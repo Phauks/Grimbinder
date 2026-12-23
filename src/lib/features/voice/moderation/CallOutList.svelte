@@ -30,7 +30,7 @@
 			>
 		</li>
 	{:else}
-		<NoneState as="li" />
+		<NoneState as="li" icon="callRemove" text={t('none.players')} />
 	{/each}
 </ul>
 

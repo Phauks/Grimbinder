@@ -85,7 +85,7 @@
 			{#if reading}
 				<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} />
 			{:else}
-				<NoneState as="div" />
+				<NoneState as="div" icon="messages" text={t('none.chats')} fill />
 			{/if}
 		</div>
 	{/if}

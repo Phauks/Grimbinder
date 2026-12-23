@@ -84,3 +84,9 @@ export async function expectWayBack(page: Page) {
 export const BOTC_VERSION: number = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
 ).version;
+
+const GAME_HEADER = ['id', 'name', 'version', 'fitsFrom', 'source', 'about', 'categories'];
+
+/** The parts of a bundled game's file, without its header, to make a game of one's own from. */
+export const partsOf = (game: Record<string, unknown>): Record<string, unknown> =>
+	Object.fromEntries(Object.entries(game).filter(([key]) => !GAME_HEADER.includes(key)));
