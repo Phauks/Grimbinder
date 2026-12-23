@@ -37,6 +37,12 @@ import {
 	type ShareResult,
 	type WorkshopAccess
 } from '#lib/core/workshop/workshop-share.ts';
+import {
+	type FollowedItems,
+	type Following,
+	followPath,
+	WORKSHOP_FOLLOWS_API
+} from '#lib/core/workshop/workshop-follows.ts';
 import type { ConnectorList } from '#lib/core/connectors/connector-file.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { betaCodes } from './workshop-downloads.svelte.ts';
@@ -92,6 +98,21 @@ export function setFavourite(
 	on: boolean
 ): Promise<{ favourite: boolean; favourites: number }> {
 	return callItem(id, itemPath(id, 'favourite'), 'POST', { on });
+}
+
+/** New items by the creators the account follows, newest first. */
+export async function fetchFollowed(): Promise<WorkshopItem[]> {
+	return (await call<FollowedItems>(WORKSHOP_FOLLOWS_API)).items;
+}
+
+/** Whether the account follows this creator. */
+export async function fetchFollowing(username: string): Promise<boolean> {
+	return (await call<Following>(followPath(username))).following;
+}
+
+/** Follows a creator, or stops; whether the account does now. */
+export async function setFollowing(username: string, on: boolean): Promise<boolean> {
+	return (await call<Following>(followPath(username), 'POST', { on })).following;
 }
 
 /** Posts the account's review of an item, or changes the one it has; the item's reviews after it. */
