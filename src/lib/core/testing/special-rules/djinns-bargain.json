@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 13
+			"version": 14
 		}
 	],
 	"about": "A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.",

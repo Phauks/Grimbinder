@@ -217,6 +217,22 @@ export async function paneButton(page: Page, view: PaneTab, name: string | RegEx
 }
 
 /**
+ * Opens one of Session's sections (Trevor, 2026-12-23: "A: Sections you open in place"), unless
+ * it is the open one, and gives back Session.
+ */
+export async function sessionSection(
+	page: Page,
+	name: 'Room map' | 'Day' | 'Players’ devices' | 'Bag draw' | 'Online room'
+): Promise<Locator> {
+	const session = (await openPane(page, 'Session')).getByTestId('pane-session');
+	const head = session.getByRole('button', { name, exact: true });
+	await expect(head).toBeVisible();
+	if ((await head.getAttribute('aria-expanded')) !== 'true') await press(head);
+	await expect(head).toHaveAttribute('aria-expanded', 'true');
+	return session;
+}
+
+/**
  * A phone's board as tall as it was before the bar along the bottom took its room (Trevor,
  * 2026-12-17, "B Bottom tabs"), for tests that measure how the board lays out a crowded seat's
  * reminders or the corner's lines: on the shorter board they run out of room sooner.

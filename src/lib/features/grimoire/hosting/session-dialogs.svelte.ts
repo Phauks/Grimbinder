@@ -3,10 +3,11 @@
  * view, so they stay open when a phone's sheet closes under them or the view changes.
  */
 class SessionDialogs {
-	gameSettings = $state(false);
 	transfer = $state(false);
 	closeRoom = $state(false);
 	listing = $state(false);
+	/** The game whose Session has been opened, so its room map opens by itself only once. */
+	mapShownFor: string | undefined;
 }
 
 export const sessionDialogs = new SessionDialogs();

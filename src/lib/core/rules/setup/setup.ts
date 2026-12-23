@@ -13,7 +13,15 @@ import {
 	type AnyDuplicates
 } from './bag-characters.ts';
 import type { Character, CharacterId, CharacterName } from '#lib/core/data/types.ts';
-import { gameDealtTypes, noCounts, splitPlayers, type TypeCounts } from './distribution.ts';
+import {
+	fillType,
+	gameDealtTypes,
+	noCounts,
+	splitPlayers,
+	usualSpan,
+	type TypeCounts
+} from './distribution.ts';
+import { spanValues } from '#lib/core/data/ruleset/deal-counts.ts';
 import type { SeatedType } from '#lib/core/data/types.ts';
 import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 import { freeSetup, typeWord } from '#lib/core/data/ruleset/ports.ts';
@@ -89,6 +97,8 @@ export interface SetupAnalysis {
 	tokens: number;
 	/** The setup sheet's counts for `dealt` players. */
 	base: TypeCounts;
+	/** Every count of each type the game's rules allow, before any setup change, ascending. */
+	usual: Record<SeatedType, number[]>;
 	/** Every count the modifiers allow, per type, ascending. One value when fixed. */
 	expected: Record<SeatedType, number[]>;
 	/** Counts of the chosen dealt characters, by type. */
@@ -134,11 +144,13 @@ function addAll(a: ReadonlySet<number>, b: readonly number[]): Set<number> {
 export function analyseSetup(input: SetupInput): SetupAnalysis {
 	const ruleset = input.ruleset ?? MAIN_GAME;
 	const split = splitPlayers(input.players, input.travellers, ruleset);
-	// The game's dealt types; the first fills the seats the others leave (Townsfolk).
+	// The game's dealt types; one fills the seats the others leave (Townsfolk).
 	const types = gameDealtTypes(ruleset);
-	const [fill = 'townsfolk', ...others] = types;
+	const fill = fillType(ruleset);
+	const others = types.filter((type) => type !== fill);
 	const isDealt = (type: Character['type']): type is SeatedType => types.includes(type);
 	const { dealt } = split;
+	const usual = (type: SeatedType) => spanValues(usualSpan(dealt, type, ruleset));
 	const warnings: SetupWarning[] = split.warnings.map((message) => ({
 		code: 'player-count',
 		message
@@ -183,7 +195,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	// nothing.
 	const deltas: Record<SeatedType, number[][]> = Object.fromEntries(types.map((t) => [t, []]));
 	const sets: Partial<Record<SeatedType, Set<number>>> = {};
-	// A game with no setup sheet: the host picks every count.
+	// A game with no rules for its counts: the host picks every one.
 	const free = new Set<SeatedType>(freeSetup(ruleset) ? types : []);
 	const also: Partial<Record<SeatedType, number[]>> = {};
 	const applyOp = (op: CountOp) => {
@@ -281,7 +293,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		let values: Set<number>;
 		if (free.has(type)) values = new Set(Array.from({ length: dealt + 1 }, (_, i) => i));
 		else {
-			values = new Set([...(sets[type] ?? [split.counts[type]]), ...(maybeSets[type] ?? [])]);
+			values = new Set([...(sets[type] ?? usual(type)), ...(maybeSets[type] ?? [])]);
 			for (const d of deltas[type]) values = addAll(values, d);
 			for (const v of also[type] ?? []) values.add(v);
 		}
@@ -291,7 +303,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		expected[type].sort((a, b) => a - b);
 		if (expected[type].length === 0) expected[type] = [0];
 	}
-	// The first type (Townsfolk) fills the remaining seats.
+	// The fill type (Townsfolk) takes the remaining seats.
 	let othersTotal = new Set([0]);
 	for (const type of others) othersTotal = addAll(othersTotal, expected[type]);
 	expected[fill] = [...othersTotal]
@@ -338,7 +350,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 	// type's change (the Baron's Outsiders take Townsfolk places): every modifier explains it.
 	const reasons = Object.fromEntries(
 		types.map((type) => {
-			const changed = expected[type].length !== 1 || expected[type][0] !== split.counts[type];
+			const changed = expected[type].join() !== usual(type).join();
 			const own = because[type];
 			return [type, own.length > 0 || !changed ? own : modifiers.map((m) => m.explanation)];
 		})
@@ -390,6 +402,7 @@ export function analyseSetup(input: SetupInput): SetupAnalysis {
 		tokens,
 		travellers: split.travellers,
 		base: split.counts,
+		usual: Object.fromEntries(types.map((type) => [type, usual(type)])),
 		expected,
 		chosen,
 		notDealt,

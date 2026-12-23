@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
+	import { ruleWords } from '../dealing/rule-words.ts';
+	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
 	import FlowOpened from '../FlowOpened.svelte';
 	import { roleName, winLine } from './night-lines.ts';
 	import { nightPages } from './night-pages.ts';
@@ -17,6 +20,9 @@
 	interface Props {
 		game: NightParts;
 		current?: string;
+		/** The number of players it is shown at, a usual table's until one is picked. */
+		chosen?: number;
+		onPlayers: (players: number) => void;
 		/** Goes to an editor section (`game.night`). */
 		onPick: (path: string) => void;
 		/** The editor's sections. */
@@ -32,6 +38,8 @@
 	let {
 		game,
 		current,
+		chosen,
+		onPlayers,
 		onPick,
 		places,
 		open = $bindable(),
@@ -42,9 +50,9 @@
 
 	const { setup } = $derived(game);
 	const { cards, dice } = $derived(game.night);
-	let chosen = $state<number>();
 	const players = $derived(tableShown(game, chosen));
-	const row = $derived(setup.kind === 'table' ? (setup.counts[players] ?? {}) : undefined);
+	/** How many of each a table is dealt; a game of cards says how many are in the box. */
+	const spans = $derived(spansAt(setup, players));
 
 	const teams = $derived(
 		game.alignments.map((team): FlowTeam => {
@@ -58,8 +66,14 @@
 					(wake) => ids.has(wake.role) && wake.sees?.some((id) => ids.has(id))
 				),
 				roles: roles.map((role) => {
-					const count = row ? (row[role.id] ?? 0) : (role.most ?? 1);
-					return { id: role.id, name: count === 1 ? role.one : role.many, count };
+					const most = role.most ?? 1;
+					const count = spans ? (spans[role.id] ?? { least: 0, most: 0 }) : { least: most, most };
+					return {
+						id: role.id,
+						name: count.most === 1 ? role.one : role.many,
+						count,
+						...(spans ? { why: ruleWords(setup.counts?.[role.id], '') } : {})
+					};
 				})
 			};
 		})
@@ -128,7 +142,7 @@
 		min: setup.min,
 		max: setup.max,
 		shown: players,
-		onchange: (n: number) => (chosen = n)
+		onchange: onPlayers
 	});
 	const before = $derived<FlowStep>({
 		part: 'setup',
@@ -146,6 +160,7 @@
 		<FlowChart
 			players={picker}
 			{teams}
+			dealt={spans && players}
 			{before}
 			deal={{
 				part: 'setup',

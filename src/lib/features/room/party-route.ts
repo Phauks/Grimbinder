@@ -17,13 +17,14 @@ export async function partyHref(
 	party: Pick<PartyPlayerView, 'kind' | 'file'>,
 	code: string
 ): Promise<string | undefined> {
-	const { electionPage, nightPage, tableGame } = await import('#lib/features/modes/table-games.ts');
+	const { ownGamePage, tableGame } = await import('#lib/features/modes/table-games.ts');
 	const { kind, file } = party;
 	if (!file) {
 		const page = tableGame(kind)?.screen();
 		return page && `${page}#${code}`;
 	}
-	return `${'election' in file ? electionPage(kind) : nightPage(kind)}#${code}`;
+	const page = ownGamePage(kind, file);
+	return page && `${page}#${code}`;
 }
 
 /** The Room, for a phone in room `code`. */

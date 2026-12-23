@@ -437,6 +437,21 @@ export function inRoom(map: RoomMap): SeatLayout {
 }
 
 /**
+ * The layout moved into another room: its map, with each seat that has a spot there on it. A
+ * seat placed by hand with no spot there stays where it is.
+ */
+export function movedInto(
+	layout: SeatLayout,
+	map: RoomMap,
+	seating: readonly string[]
+): SeatLayout {
+	const placed = Object.fromEntries(
+		Object.entries(layout.placed).filter(([id]) => !spotFor(map, seating.indexOf(id) + 1))
+	);
+	return { ...layout, map, placed };
+}
+
+/**
  * Whether `after` is `before` turned round the table (everyone moved the same number of
  * places), and not the same order.
  */
