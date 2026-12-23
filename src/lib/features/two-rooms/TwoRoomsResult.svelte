@@ -82,6 +82,7 @@
 	}
 	.dot[data-team^='team-'] {
 		background: var(--team);
+		forced-color-adjust: none;
 	}
 	.dot[data-team='neutral'] {
 		background: var(--on-surface-muted);
