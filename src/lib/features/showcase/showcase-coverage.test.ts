@@ -133,9 +133,9 @@ describe('the Features page keeps up with the app', () => {
 
 	it('rings only what the app still has', () => {
 		// A renamed test id would leave a feature with no ring, and no error.
-		const source = readdirSync('src/lib', { recursive: true, encoding: 'utf8' })
+		const source = readdirSync('src', { recursive: true, encoding: 'utf8' })
 			.filter((file) => file.endsWith('.svelte') && !file.includes('test-support'))
-			.map((file) => readFileSync(join('src/lib', file), 'utf8'))
+			.map((file) => readFileSync(join('src', file), 'utf8'))
 			.join('\n');
 		const ids = items.flatMap((i) =>
 			[...(spotOf(i) ?? '').matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1])
