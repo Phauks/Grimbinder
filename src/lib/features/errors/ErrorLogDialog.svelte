@@ -101,6 +101,7 @@
 
 <Dialog bind:open={shown} title={t('errors.dialogTitle')} size="full">
 	<DataTable
+		none={{ icon: 'warning', text: t('none.problems') }}
 		label={t('errors.dialogTitle')}
 		{columns}
 		rows={errorLog.entries}

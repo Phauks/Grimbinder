@@ -30,6 +30,6 @@
 	{#if cards}
 		<SetCards {cards} />
 	{:else}
-		<NoneState />
+		<NoneState icon="info" text={t('none.infoTokens')} />
 	{/if}
 </PageSection>
