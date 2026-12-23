@@ -4,7 +4,7 @@ import regular from './generated/ph-regular.ts';
 import type { IconMap } from './types.ts';
 
 // Each slot's default icon in the default weight ships in the main bundle so icons draw on
-// first paint. The rest of that weight (alternatives, bag tile symbols) and the other weights
+// first paint. The rest of that weight (alternatives, `later` slots, bag tile symbols) and the other weights
 // are separate chunks fetched the first time one is drawn (or Settings opens).
 const loaders: Record<IconSetId, () => Promise<{ default: IconMap }>> = {
 	'ph-regular': async () => ({ default: regular }),
