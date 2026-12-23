@@ -257,7 +257,7 @@ function bluffRound({ answers, points }: BluffParts): Round {
 		screens: [
 			{
 				id: 'answers',
-				icon: 'pen',
+				icon: 'asksText',
 				title: t('round-designer.bluff.answers'),
 				small: t('round-designer.bluff.answersSmall'),
 				line: t('round-designer.bluff.answersLine'),

@@ -69,9 +69,21 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await openTab(phone, 'Call');
 	const own = phone.getByTestId('call-view');
 	await expect(phone.getByRole('tab', { name: 'Call 1' })).toBeVisible();
-	// Only the Storyteller's has what is on for everyone.
-	await expect(own.getByRole('heading')).toHaveText(['Only for you']);
-	await expect(own.getByTestId('call-switch')).toHaveCount(0);
+	// A player sees what the Storyteller set for the room, and can't change it (Trevor,
+	// 2026-12-23: "Players should be allowed to see this, but not edit").
+	await expect(own.getByRole('heading')).toHaveText(['Room Settings', 'Only for you']);
+	const set = own.getByTestId('call-switch');
+	for (const [name, checked] of Object.entries({ Voice: true, Video: true, Chat: false })) {
+		await expect(set.getByRole('checkbox', { name, exact: true })).toBeChecked({ checked });
+	}
+	await expect(set.getByRole('checkbox', { name: 'Mute others in nominations' })).not.toBeChecked();
+	await expect(set.locator('input:enabled, button:enabled')).toHaveCount(0);
+	// Each part closes and opens on its own.
+	await own.getByRole('button', { name: 'Room Settings' }).tap();
+	await expect(set).toBeHidden();
+	await expect(own.getByTestId('call-setup-open')).toBeVisible();
+	await own.getByRole('button', { name: 'Room Settings' }).tap();
+	await expect(set).toBeVisible();
 	// Each person's own yes to being recorded, kept in place and off while nothing is recorded.
 	await expect(own.getByRole('checkbox', { name: 'Record my voice' })).toBeDisabled();
 	await expect(own.getByRole('checkbox', { name: 'Record my camera' })).toBeDisabled();

@@ -9,6 +9,7 @@
 	} from '#lib/core/word-games/place-edit.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import TextListField from '#lib/ui/primitives/TextListField.svelte';
 	import BuilderRow from '../BuilderRow.svelte';
@@ -68,13 +69,20 @@
 		</SlotTrack>
 		{#if place}
 			<SpacePanel title={place.name}>
-				<TextField
-					label={t('round-designer.place.name')}
-					value={place.name}
-					maxlength={NAME_MOST}
-					oninput={(v) => change((g) => withPlaceName(g, at, v))}
-					testid="place-name"
-				/>
+				<div class="name">
+					<TextField
+						label={t('round-designer.place.name')}
+						value={place.name}
+						maxlength={NAME_MOST}
+						oninput={(v) => change((g) => withPlaceName(g, at, v))}
+						testid="place-name"
+					/>
+					<DeleteButton
+						label={t('round-designer.place.remove')}
+						disabled={!canRemovePlace(placeDraft({ places }))}
+						onclick={() => change((g) => withoutPlace(g, at))}
+					/>
+				</div>
 				<TextListField
 					label={t('round-designer.place.rolesThere')}
 					values={place.roles ?? []}
@@ -85,16 +93,6 @@
 					addLabel={t('round-designer.place.addRole')}
 					testid="place-roles"
 				/>
-				<div>
-					<Button
-						variant="field"
-						icon="remove"
-						disabled={!canRemovePlace(placeDraft({ places }))}
-						onclick={() => change((g) => withoutPlace(g, at))}
-					>
-						{t('round-designer.place.remove')}
-					</Button>
-				</div>
 			</SpacePanel>
 		{/if}
 		<div class="add">
@@ -121,6 +119,12 @@
 	.places {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.name {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: end;
+		gap: var(--space-2);
 	}
 	.add {
 		display: grid;
