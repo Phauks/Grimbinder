@@ -1,12 +1,13 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 import { escapeFrom } from './overlays.ts';
 
-// Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"; he picked
-// "A: list of chats, then one chat" on a phone, both side by side where there is room). Replies,
+// Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"): the list
+// beside the open chat where there is room, faces along its top where there isn't (Trevor,
+// 2026-12-23). Replies,
 // reactions, edits with their history and @mentions ("allow @ mentioning people in chat";
 // "clicking a replied to message to go to the original"). The room passes chat on with no SFU,
 // which CI has none of.
@@ -39,14 +40,7 @@ async function joinSeated(
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
 	await openTab(phone, 'Grim');
-	await phone
-		.getByTestId('grim-seat')
-		.nth(seat - 1)
-		.tap();
-	await phone
-		.getByRole('alertdialog', { name: `Sit in Seat ${seat}?` })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await sitInSeat(phone, seat);
 	await expect(phone.getByTestId('grim-seat').nth(seat - 1)).toHaveAttribute(
 		'aria-label',
 		new RegExp(`^Seat ${seat}: ${name}`)
@@ -54,15 +48,13 @@ async function joinSeated(
 	return phone;
 }
 
-/** Opens one chat from the list (a phone goes back to the list first). */
+/** Every chat this device has: the list, or a phone's faces along the top. */
+const chatsOf = (page: Page) =>
+	page.locator('[data-testid="chat-list-item"], [data-testid="chat-strip-item"]');
+
+/** Opens one chat, from the list or a phone's faces. */
 async function openChat(page: Page, which: { id: string } | { name: string | RegExp }) {
-	// A phone's chat name is a drop-down of the other chats and All chats (no Back buttons).
-	const switcher = page.getByTestId('chat-switch');
-	if (await switcher.isVisible()) {
-		await switcher.tap();
-		await page.getByRole('menuitem', { name: 'All chats' }).tap();
-	}
-	const items = page.getByTestId('chat-list-item');
+	const items = chatsOf(page);
 	const item =
 		'id' in which
 			? items.and(page.locator(`[data-chat="${which.id}"]`))
@@ -106,12 +98,11 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	const wide = (await ann.getByTestId('chat-panel').getAttribute('class'))!.includes('wide');
 
 	// Town and each neighbour are separate chats (the Storyteller's: storyteller-chat.e2e.ts).
-	await expect(ann.locator('[data-testid="chat-list-item"][data-chat="room"]')).toContainText(
-		'Town'
-	);
-	await expect(ann.getByTestId('chat-list-item').filter({ hasText: 'Ben' })).toBeVisible();
+	await expect(chatsOf(ann).and(ann.locator('[data-chat="room"]'))).toContainText('Town');
+	await expect(chatsOf(ann).filter({ hasText: 'Ben' })).toBeVisible();
 	// Ben is in the chat too before Ann writes: a line goes to who is there then.
-	await expect(ben.getByTestId('chat-list-item').filter({ hasText: 'Ann' })).toBeVisible();
+	const annOnBens = chatsOf(ben).filter({ hasText: 'Ann' });
+	await expect(annOnBens).toBeVisible();
 
 	// An @ offers the people in that chat; picking one puts their name in.
 	const town = await openChat(ann, { id: 'room' });
@@ -123,12 +114,7 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await town.getByRole('button', { name: 'Send', exact: true }).tap();
 	await expect(lineOf(ann, 'what did you get?')).toBeVisible();
 
-	// Ben sees it waiting in the list, and that it mentions him.
-	if (!wide) {
-		await expect(
-			ben.locator('[data-testid="chat-list-item"][data-chat="room"]').getByTestId('chat-unread')
-		).toHaveText('1');
-	}
+	// Ben sees that it mentions him.
 	await openChat(ben, { id: 'room' });
 	const asked = lineOf(ben, 'what did you get?');
 	await expect(asked).toContainText('Mentions you');
@@ -207,7 +193,16 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	const toBen = await openChat(ann, { name: /^Ben/ });
 	await toBen.getByRole('textbox').fill('Psst, a question');
 	await toBen.getByRole('button', { name: 'Send', exact: true }).tap();
-	await openChat(ben, { name: /^Ann/ });
+	// It waits on her face or row, and a phone's arrow counts it and opens the whole list.
+	await expect(annOnBens.getByTestId('chat-unread')).toHaveText('1');
+	if (!wide) {
+		await ben.getByRole('button', { name: 'All chats, 1 unread' }).tap();
+		const list = ben.getByRole('dialog', { name: 'Chats' });
+		await list.getByTestId('chat-list-item').filter({ hasText: 'Ann' }).tap();
+		await expect(list).toBeHidden();
+	} else await openChat(ben, { name: /^Ann/ });
+	await expect(annOnBens).toHaveAttribute('aria-current', 'true');
+	await expect(annOnBens.getByTestId('chat-unread')).toHaveCount(0);
 	await expect(lineOf(ben, 'Psst, a question')).toBeVisible();
 	await openPane(page, 'Chat');
 	await expect(page.getByTestId('chat-panel')).toBeVisible();

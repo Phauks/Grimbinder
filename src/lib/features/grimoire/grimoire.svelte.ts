@@ -48,6 +48,8 @@ import {
 	nightViews,
 	reminderCopyIds,
 	reminderSpots,
+	stageStarts,
+	type StageStarts,
 	rooms,
 	seatLayouts,
 	type NightView
@@ -79,6 +81,8 @@ export class Grimoire {
 	aspect = $state.raw<number>();
 	/** Someone else's board: its seated players' own pictures by seat, from `room`. */
 	pictures = $state.raw<Partial<Record<SeatId, string>>>();
+	/** Someone else's board: when its device saw the game and each night begin. */
+	sentStarts = $state.raw<StageStarts>();
 	/** Someone else's board: the table and its end as that room's phones have them. */
 	watched = $state.raw<WatchedTable>();
 
@@ -298,6 +302,11 @@ export class Grimoire {
 		}
 		if (this.nightDay !== this.game.pastDays.length) return false;
 		return this.beginDay();
+	}
+
+	/** When the game and each night began, for History's stages: as sent, or as kept here. */
+	get starts(): StageStarts {
+		return this.sentStarts ?? stageStarts.read(this.game.gameId);
 	}
 
 	/** Where reminders were dropped, for reminders that stay where they are dropped. */

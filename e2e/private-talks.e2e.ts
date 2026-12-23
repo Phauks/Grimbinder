@@ -9,7 +9,7 @@ import {
 import { firstNight } from './first-night.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { nightChecklist } from './night-step.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane, openPlayers } from './players.ts';
 import { openTab } from './tabs.ts';
 
@@ -49,11 +49,7 @@ async function sit(
 	await phone.keyboard.press('Escape');
 	await openTab(phone, 'Grim');
 	if (seat !== undefined) {
-		await seatOf(phone, seat).tap();
-		await phone
-			.getByRole('alertdialog', { name: `Sit in Seat ${seat}?` })
-			.getByRole('button', { name: 'Confirm' })
-			.tap();
+		await sitInSeat(phone, seat);
 		await expect(phone.getByRole('alertdialog')).toHaveCount(0);
 		// Until the phone hears it sits here, tapping any other open seat asks to sit there.
 		await expect(seatOf(phone, seat)).toHaveAttribute(
