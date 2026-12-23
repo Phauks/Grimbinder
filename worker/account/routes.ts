@@ -65,8 +65,8 @@ import {
 	type EmailEnv
 } from './email.ts';
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
-import { isAdmin, type AdminsEnv } from '../admins.ts';
-import { paysNow } from '../payments/providers.ts';
+import type { AdminsEnv } from '../admins.ts';
+import { accountType } from './account-type.ts';
 import { passwordHash } from './crypto.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
@@ -141,20 +141,6 @@ function privacyRequired(creating: boolean): Response {
 		} satisfies PrivacyRequired,
 		403
 	);
-}
-
-/** What the account is, beside its details: an admin or not, with Pro or not. */
-async function accountType(
-	env: Env,
-	url: URL,
-	userId: string,
-	email: string
-): Promise<Pick<SessionInfo, 'admin' | 'pro'>> {
-	const [admin, pro] = await Promise.all([
-		isAdmin(env, url, email),
-		paysNow(env, url, userStub(env, userId))
-	]);
-	return { admin, pro };
 }
 
 /** Starts a session for `userId` and answers with the signed-in user and its cookie. */
