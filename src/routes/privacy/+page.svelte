@@ -62,6 +62,10 @@
 				Sound packs you add or make, with their recordings (IndexedDB). They also go to your account
 				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
+			<li>
+				Nomination clocks you add or make, with their pictures (IndexedDB). They also go to your
+				account if you sign in, and the one your board shows goes to a live room you share, below.
+			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
 				While you are signed in, a copy of your account's scripts, Library folders, tags and names,
@@ -193,6 +197,12 @@
 			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
 			so phones and table displays there can play them. The room keeps at most four, which anyone
 			with the room code and a pack's long name can load, and deletes them with the room.
+		</p>
+		<p>
+			When the Storyteller's board shows a nomination clock of theirs, their device uploads a copy
+			of it to the room, so every phone and table display shows the same one. The room keeps one,
+			which anyone with the room code and the clock's long name can load, and deletes it with the
+			room.
 		</p>
 		<p>
 			A player's phone, and the Storyteller's, also sends the room what they wrote about themselves

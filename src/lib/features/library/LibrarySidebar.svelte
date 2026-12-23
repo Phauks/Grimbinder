@@ -102,6 +102,7 @@
 		{ value: 'laurel', label: t('library.kind.laurels') },
 		{ value: 'info-tokens', label: t('library.kind.info-tokens') },
 		{ value: 'theme', label: t('library.kind.themes') },
+		{ value: 'clock', label: t('library.kind.clocks') },
 		// Each version of a living script (Trevor, 2026-10-18).
 		{ value: 'campaigns', label: t('library.campaigns') }
 	]);

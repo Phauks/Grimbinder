@@ -147,6 +147,8 @@ export interface PublicLook {
 	moving?: MovingChoice;
 	/** A still background and its settings, with its id as `background` (M72). */
 	still?: StillChoice;
+	/** The nomination clock the room holds (room-clock.ts), by its hash; the app's own without. */
+	clock?: string;
 	/** How dark the vignette is, 0 to 1, while it is on. */
 	vignette?: number;
 	/** How visible the script's logo is, 0 to 1, while it is shown. */
@@ -165,7 +167,10 @@ const share = (value: unknown) =>
  */
 export function parsePublicLook(raw: unknown): PublicLook | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-	const { background, image, moving, still, vignette, logo } = raw as Record<string, unknown>;
+	const { background, image, moving, still, clock, vignette, logo } = raw as Record<
+		string,
+		unknown
+	>;
 	const look: PublicLook = {};
 	if (
 		typeof background === 'string' &&
@@ -178,6 +183,7 @@ export function parsePublicLook(raw: unknown): PublicLook | undefined {
 	if (scene) look.moving = scene;
 	const surface = parseStill(still);
 	if (surface) look.still = surface;
+	if (isImageHash(clock)) look.clock = clock;
 	const dark = share(vignette);
 	if (dark !== undefined) look.vignette = dark;
 	const faint = share(logo);

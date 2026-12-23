@@ -314,7 +314,8 @@ export class RoomHost {
 			this.#resendNeeds = followOffers(
 				() => game.game,
 				() => (this.status === 'open' ? this.code : undefined),
-				(message) => this.#socket?.send(message) ?? false
+				(message) => this.#socket?.send(message) ?? false,
+				(clock) => (this.#board.clock = clock)
 			);
 		});
 	}
