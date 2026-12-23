@@ -136,7 +136,7 @@ test('the night strip shows its character, seat and Valid Information names whol
 		expect(await band.evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth))).toEqual([
 			0, 0
 		]);
-		await expect(strip.locator('.count')).toHaveText(/^\d of \d$/);
+		await expect(strip.locator('.count')).toHaveText(/^\d\/\d$/);
 		const info = strip.getByTestId('night-suggested');
 		await info.evaluate((e) => e.scrollIntoView({ block: 'end' }));
 		await page.screenshot({

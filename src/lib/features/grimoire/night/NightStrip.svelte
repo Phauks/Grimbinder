@@ -115,9 +115,8 @@
 		<!-- The character as every list draws it, with its ability turned off (Trevor,
 		     2026-11-02), and Dusk, Dawn and the info steps as the same row with their picture
 		     (Trevor, 2026-11-03): the ring opens its details, the band names it and its player,
-		     and the band opens the step. The count is the night's, so it sits under the band's end
-		     as plain text, as the Night tab's does: beside it, it cut the names short (Trevor,
-		     2026-12-23). -->
+		     and the band opens the step. The count is the night's, so it sits beside the band,
+		     not on it, short and plain so both names keep their room (Trevor, 2026-12-23). -->
 		{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}
 		<span class="row" class:ticked>
 			<StepPiece
@@ -129,10 +128,10 @@
 				onclick={() => onOpen(step)}
 			>
 				{#snippet tags()}{#if step.again}<span class="again">again</span>{/if}{/snippet}
+				{#snippet aside()}{#if number !== undefined}<span class="count"
+							><CountBadge count={number} total={numbers.size} plain short /></span
+						>{/if}{/snippet}
 			</StepPiece>
-			{#if number !== undefined}<span class="count"
-					><CountBadge count={number} total={numbers.size} plain /></span
-				>{/if}
 		</span>
 		<button type="button" class="step" class:ticked onclick={() => onOpen(step)}>
 			<span class="body">
@@ -263,27 +262,23 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.who {
 		font-family: var(--font-player);
+	}
+	.who,
+	.count {
 		color: var(--on-surface-muted);
 	}
-	/*
-	 * In the gap between the band and the text, at the band's end, right-aligned before ⋯ and X
-	 * (Trevor, 2026-10-20). The row pads its band by --space-1. A tap there is the band's.
-	 */
+	/* As "Seat 7" on a character's band (Trevor, 2026-11-02). */
 	.count {
-		position: absolute;
-		top: calc(var(--space-1) + 1.7em);
-		right: var(--space-3);
 		display: grid;
 		align-items: center;
-		height: calc(var(--tap-target) + var(--space-1) - 1.7em);
+		font-size: 0.85rem;
 		white-space: nowrap;
-		pointer-events: none;
 	}
 	.count :global(.count-badge) {
-		height: auto;
 		padding: 0;
-		font-size: 0.8rem;
 	}
 	.asleep {
 		color: var(--evil-text);

@@ -7705,14 +7705,13 @@ test("a dragged seat's reminders go along with it, and fit around it again once 
 	await expect(chip).toHaveCount(1);
 });
 
-test('the walk-through shows the character as its row, its player on the band, with the count under its end', async ({
+test('the walk-through shows the character as its row, its player on the band, with the count at the top right', async ({
 	page
 }) => {
 	phoneStrip();
 	// Trevor (2026-11-02): the strip's character is the shared character row with its ability
-	// turned off, the player on its band; the count is the night's, so it is never on the
-	// band but right-aligned before ⋯ and X (Trevor, 2026-10-20), under the band's end so the
-	// names keep the whole line (Trevor, 2026-12-23: "Cut off for investigator").
+	// turned off, the player on its band; the count is the night's, so it sits beside the band,
+	// right-aligned before ⋯ and X (Trevor, 2026-10-20), never on it.
 	await startGame(page);
 	const sheet = await openSeat(page, 1);
 	await nameSeat(sheet, 'Samantha Longname-Example');
@@ -7730,7 +7729,7 @@ test('the walk-through shows the character as its row, its player on the band, w
 	await expect(row.locator('.band .count')).toHaveCount(0);
 	// The count is the token's leaf number, among the characters that wake (Trevor,
 	// 2026-11-04): Dusk, Minion info, Demon info and Dawn are tonight's steps too, but uncounted.
-	await expect(strip.locator('.count')).toHaveText('1 of 1');
+	await expect(strip.locator('.count')).toHaveText('1/1');
 	expect(Number(await strip.getAttribute('data-steps'))).toBeGreaterThan(1);
 	// What to do comes before any information, such as suggestions (Trevor, 2026-10-20).
 	const order = await strip.locator('.body').evaluate((body) => {
@@ -7740,15 +7739,14 @@ test('the walk-through shows the character as its row, its player on the band, w
 	});
 	expect(order.text).toBeGreaterThan(-1);
 	if (order.info > -1) expect(order.text).toBeLessThan(order.info);
-	// The text starts under the row, and the count sits between them.
+	// The text starts under the row, and the count sits level with the band.
 	const band = (await row.locator('.band').boundingBox())!;
 	const ring = (await row.locator('.ring').boundingBox())!;
 	const text = (await strip.locator('.text').boundingBox())!;
 	expect(text.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
 	const count = (await strip.locator('.count').boundingBox())!;
-	expect(count.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
-	expect(count.y + count.height).toBeLessThanOrEqual(text.y + 1);
-	expect(count.x).toBeGreaterThan(band.x + band.width / 2);
+	expect(Math.abs(count.y + count.height / 2 - (band.y + band.height / 2))).toBeLessThan(6);
+	expect(count.x).toBeGreaterThanOrEqual(band.x + band.width - 1);
 	expect(ring.x).toBeLessThan(band.x);
 	const more = (await strip.getByRole('button', { name: 'Character reminders' }).boundingBox())!;
 	expect(count.x + count.width).toBeLessThanOrEqual(more.x + 1);
