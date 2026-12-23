@@ -24,7 +24,9 @@ import type {
 	AppCounts,
 	CountPeriod
 } from '../src/lib/features/errors/counts-protocol.ts';
+import type { CallDay } from '../src/lib/features/admin/call-days-protocol.ts';
 import { addCount, createCounts, dropOldCounts, readCounts } from './app-counts.ts';
+import { createDayTotals, readCallDays, saveCallDays } from './day-totals.ts';
 import { readFile, writeFile } from './copies/files.ts';
 import { addRows, rowsOf, type Row } from './copies/rows.ts';
 import { remote, type DataBinding } from './shared-data.ts';
@@ -48,6 +50,8 @@ export interface GameLedgerApi {
 	scriptRating(scriptId: string): Promise<ScriptRating>;
 	count(count: AppCount, now: number): Promise<void>;
 	counts(days: CountPeriod, now: number): Promise<AppCounts>;
+	keepCallDays(days: CallDay[]): Promise<void>;
+	callDays(): Promise<CallDay[]>;
 }
 
 /** The longest a script name kept here may be. */
@@ -68,7 +72,7 @@ interface GameRow extends Record<string, SqlStorageValue> {
 	reason: string | null;
 }
 
-type LedgerCopy = Record<'game' | 'room' | 'script_rating', Row[]>;
+type LedgerCopy = Record<'game' | 'room' | 'script_rating' | 'day_total', Row[]>;
 
 export class GameLedger extends DurableObject implements GameLedgerApi {
 	private readonly sql: SqlStorage;
@@ -109,6 +113,7 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 			CREATE INDEX IF NOT EXISTS script_rating_script ON script_rating (script);
 		`);
 		createCounts(this.sql);
+		createDayTotals(this.sql);
 	}
 
 	async opened(room: LedgerRoom): Promise<void> {
@@ -204,6 +209,15 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 		return readCounts(this.sql, days, now);
 	}
 
+	/** The call data of each day, as Cloudflare measured it (call-days.ts). */
+	async keepCallDays(days: CallDay[]): Promise<void> {
+		saveCallDays(this.sql, days);
+	}
+
+	async callDays(): Promise<CallDay[]> {
+		return readCallDays(this.sql);
+	}
+
 	async gameIds(): Promise<string[]> {
 		return this.sql
 			.exec<{ id: string }>('SELECT id FROM game')
@@ -216,7 +230,8 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 		const copy: LedgerCopy = {
 			game: rowsOf(this.sql, 'game'),
 			room: rowsOf(this.sql, 'room'),
-			script_rating: rowsOf(this.sql, 'script_rating')
+			script_rating: rowsOf(this.sql, 'script_rating'),
+			day_total: rowsOf(this.sql, 'day_total')
 		};
 		await writeFile(this.copies, path, copy);
 		return copy.game.map((row) => String(row.id));
@@ -235,6 +250,8 @@ export class GameLedger extends DurableObject implements GameLedgerApi {
 			copy.room.filter((row) => !here.has(said(row)))
 		);
 		addRows(this.sql, 'script_rating', copy.script_rating);
+		// A copy made before 2026-12-23 has none.
+		addRows(this.sql, 'day_total', copy.day_total ?? []);
 		return addRows(this.sql, 'game', copy.game);
 	}
 }

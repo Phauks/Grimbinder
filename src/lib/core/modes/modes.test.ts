@@ -8,7 +8,7 @@ import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { withRules } from './combine.ts';
 import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
-import { SPECIAL_RULES, specialRuleById } from './rules/index.ts';
+import { SPECIAL_RULES, specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import {
 	bannedIn,
 	choosableCharacters,
