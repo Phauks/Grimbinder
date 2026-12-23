@@ -510,7 +510,12 @@
 		hand,
 		bank
 	}));
-	const nominations = new BoardNominations(() => ({ grimoire, characters, gameRules }));
+	const nominations = new BoardNominations(() => ({
+		grimoire,
+		characters,
+		gameRules,
+		day: status.now.kind === 'day'
+	}));
 	const { votes } = nominations; // From players' phones.
 
 	// ── From one phase to the next: the bank's button and what it asks (phase-flow.svelte.ts) ──
@@ -1028,6 +1033,7 @@
 	bind:open={sheetOpen}
 	{grimoire}
 	seatId={selected}
+	byDay={phaseNow.kind === 'day'}
 	onDraw={(id) => {
 		sheetOpen = false;
 		onDraw(id);

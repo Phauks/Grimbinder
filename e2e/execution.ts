@@ -51,27 +51,17 @@ export const bankExecution = (page: Page) =>
 		.locator('..')
 		.getByRole('button', { name: /^(Execution|Lynch)$/ });
 
-/**
- * Asks the day's Execution from the bank, the only Execution since the Day moved into the pane
- * (Trevor, 2026-11-16); a phone's pane closes first, as it covers the bank.
- */
-export async function startExecution(page: Page): Promise<void> {
-	const sheet = page.getByRole('region', { name: 'Game', exact: true });
-	await closePane(page);
-	// Before Day 1 the bank ends the first night instead: ended here, as the Day's Execution
-	// used to skip it. Dawn opens the Day, over the board on a phone.
-	const endNight = page
+const bankButton = (page: Page, name: string) =>
+	page
 		.getByRole('list', { name: 'Reminder bank' })
 		.locator('..')
-		.getByRole('button', { name: 'End night', exact: true });
-	const start = page
-		.getByRole('list', { name: 'Reminder bank' })
-		.locator('..')
-		.getByRole('button', { name: 'Start game', exact: true });
-	const setUp = page
-		.getByRole('list', { name: 'Reminder bank' })
-		.locator('..')
-		.getByRole('button', { name: 'Set up', exact: true });
+		.getByRole('button', { name, exact: true });
+
+/** From Setup, starts the game (an Imp in the last empty seat when it needs one): the first night. */
+export async function toFirstNight(page: Page): Promise<void> {
+	const endNight = bankButton(page, 'End night');
+	const start = bankButton(page, 'Start game');
+	const setUp = bankButton(page, 'Set up');
 	await expect(bankExecution(page).or(endNight).or(start).or(setUp)).toBeVisible();
 	if (await setUp.isVisible()) {
 		// No Demon yet: the last seat with no character is the Imp, so the game can start.
@@ -90,6 +80,19 @@ export async function startExecution(page: Page): Promise<void> {
 		await tapStartGame(page, start);
 		await expect(endNight).toBeVisible();
 	}
+}
+
+/**
+ * Asks the day's Execution from the bank, the only Execution since the Day moved into the pane
+ * (Trevor, 2026-11-16); a phone's pane closes first, as it covers the bank.
+ */
+export async function startExecution(page: Page): Promise<void> {
+	const sheet = page.getByRole('region', { name: 'Game', exact: true });
+	await closePane(page);
+	// Before Day 1 the bank ends the first night instead: ended here, as the Day's Execution
+	// used to skip it. Dawn opens the Day, over the board on a phone.
+	const endNight = bankButton(page, 'End night');
+	await toFirstNight(page);
 	if (await endNight.isVisible()) {
 		await endNight.tap();
 		const ask = page.getByRole('alertdialog', { name: 'End the night?' });
