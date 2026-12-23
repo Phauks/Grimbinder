@@ -16,7 +16,7 @@
 </script>
 
 {#if needs.length === 0}
-	<NoneState />
+	<NoneState icon="library" text={t('none.items')} />
 {:else}
 	<ul class="rows" data-testid="room-needs">
 		{#each needs as need (need.id)}

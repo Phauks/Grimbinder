@@ -265,7 +265,7 @@
 						</li>
 					{/each}
 				</ol>
-			{:else}<NoneState />{/if}
+			{:else}<NoneState icon="forum" text={t('none.replies')} />{/if}
 			<div class="write">
 				{#if thread.post.closed}
 					<p class="muted">{t('forum.closed')}</p>

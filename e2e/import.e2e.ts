@@ -70,7 +70,7 @@ test('Collections or Custom: nothing moves, and each side comes back as it was',
 	const before = await top();
 
 	await chooseCustom(page);
-	await expect(list(page)).toContainText('None');
+	await expect(list(page)).toContainText('No scripts');
 	expect(await top()).toBeCloseTo(before, 0);
 	for (const name of ['Upload File', 'Take a Photo', 'Find scripts online']) {
 		const size = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
@@ -151,7 +151,7 @@ test('a rule pasted in Custom is turned on, and the script stays', async ({ page
 	await chooseCustom(page);
 	await paste(page, JSON.stringify(rule));
 	await expect(page.getByTestId('modes-and-rules')).toContainText('High Noon');
-	await expect(list(page)).toContainText('None');
+	await expect(list(page)).toContainText('No scripts');
 });
 
 test('a game imported in the Library opens there', async ({ page }) => {
