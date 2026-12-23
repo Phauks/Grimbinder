@@ -61,7 +61,10 @@
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
-	import type { Room } from '#lib/ui/seating/rooms.ts';
+	import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
+	import { NEW_ROOM_SEATS, roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
+	import { inRoom } from '#lib/ui/seating/seat-layout.ts';
+	import RoomPreview from '#lib/features/room-map/RoomPreview.svelte';
 	import { roomName, spotsText } from '#lib/features/room-map/room-labels.ts';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
@@ -376,6 +379,7 @@
 	let roomId = $state(NO_ROOM);
 	const canRoom = $derived([!table, roomOptions.length > 0, host !== 'local'].every(Boolean));
 	const room = $derived<string | false>(canRoom && roomId !== NO_ROOM ? roomId : false);
+	const picked = $derived(roomOptions.find((r) => r.id === room));
 	function pickRoom(id: string) {
 		roomId = id;
 		rooms.choose(id === NO_ROOM ? null : id);
@@ -643,6 +647,15 @@
 			disabled={!canRoom}
 			onChange={pickRoom}
 		/>
+		<!-- The room picked, or an even ring for None, so picking moves nothing. -->
+		{#if roomOptions.length}
+			<div class="room-picture" class:off={!canRoom}>
+				<RoomPreview
+					layout={inRoom(picked?.map ?? EMPTY_ROOM_MAP)}
+					seating={roomSeating(picked?.seats ?? NEW_ROOM_SEATS)}
+				/>
+			</div>
+		{/if}
 	</PageSection>
 	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
@@ -754,6 +767,9 @@
 		min-height: 2lh;
 		color: var(--on-surface-muted);
 		font-size: 0.9em;
+	}
+	.room-picture.off {
+		opacity: 0.5;
 	}
 	section {
 		display: grid;

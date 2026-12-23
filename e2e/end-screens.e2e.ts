@@ -50,7 +50,7 @@ async function markDead(page: Page, number: number) {
 }
 
 async function menu(page: Page, action: string) {
-	await paneButton(page, action === 'End game' ? 'Session' : 'Seats', action);
+	await paneButton(page, 'Session', action);
 }
 
 test('the fiddle contest runs in its own dialog and opens End game with its result', async ({

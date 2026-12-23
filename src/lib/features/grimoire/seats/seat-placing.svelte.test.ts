@@ -15,7 +15,7 @@ function setup() {
 describe('SeatPlacing', () => {
 	it("ends Seating's Add seat when Seating's Done is pressed", () => {
 		const { seating, placing, stop } = setup();
-		placing.startInSeating(() => {});
+		placing.start(() => {}, [], true);
 		flushSync();
 		expect(placing.active).toBe(true);
 		seating.on = false;
@@ -36,7 +36,7 @@ describe('SeatPlacing', () => {
 	it('adds the seat at the spot tapped, once', () => {
 		const { placing, stop } = setup();
 		const added: number[] = [];
-		placing.startInSeating((p) => added.push(p));
+		placing.start((p) => added.push(p), [], true);
 		placing.place(3);
 		placing.place(4);
 		expect(added).toEqual([3]);

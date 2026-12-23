@@ -26,6 +26,13 @@
 		writeStoredText(PREFIX + key, '0');
 	}
 
+	/** Opens the section `key` of `group` before it is shown, or closes it if it was the open one. */
+	export function showSection(group: string, key: string, open: boolean): void {
+		const now = groupOpen[group] ?? readStoredText(GROUP_PREFIX + group);
+		groupOpen[group] = open ? key : now === key ? undefined : now;
+		writeStoredText(GROUP_PREFIX + group, groupOpen[group]);
+	}
+
 	/*
 	 * A pinned header is only filled while it is stuck, with rows passing under it. At rest it
 	 * shows whatever box it sits in, so a section in a card, panel or banner never shows the

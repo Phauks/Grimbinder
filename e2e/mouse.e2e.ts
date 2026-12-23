@@ -95,7 +95,7 @@ test('hovered buttons keep their labels readable', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create game' }).click();
 	await toBoard(page);
 	const pane = await openPane(page, 'Session');
-	const settings = pane.getByRole('button', { name: 'Game settings' });
+	const settings = pane.getByRole('button', { name: 'Add rule' });
 	await settings.hover();
 	await page.waitForTimeout(300);
 	expect(await textContrast(settings)).toBeGreaterThanOrEqual(4.5);

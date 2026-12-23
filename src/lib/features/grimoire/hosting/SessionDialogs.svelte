@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
-	import GameSettingsDialog from '#lib/features/game-settings/GameSettingsDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import RoomTransferDialog from './RoomTransferDialog.svelte';
@@ -9,10 +7,7 @@
 	import { sessionDialogs } from './session-dialogs.svelte.ts';
 
 	/** The dialogs More's Session opens, kept with the board (session-dialogs.svelte.ts). */
-	const gameId = $derived(gameSettings.gameId);
 </script>
-
-{#if gameId}<GameSettingsDialog bind:open={sessionDialogs.gameSettings} {gameId} />{/if}
 
 <RoomTransferDialog bind:open={sessionDialogs.transfer} />
 <ListingDialog bind:open={sessionDialogs.listing} inGame />

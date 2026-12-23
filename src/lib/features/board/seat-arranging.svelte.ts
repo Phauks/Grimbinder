@@ -52,6 +52,11 @@ export interface ArrangeContext {
 	 * board (a player's ring above their reminder tray, tray-ring.ts). Left out, the same.
 	 */
 	toLayout?: (point: SeatPoint) => SeatPoint;
+	/**
+	 * A press that moves drags its seat at once, with no hold first, while a tap still opens it:
+	 * the pane's Seats beside the board (Trevor, 2026-12-23: "always show the functionality").
+	 */
+	loose?: boolean;
 }
 
 interface Drag {
@@ -141,8 +146,10 @@ export class SeatArranging {
 		return best;
 	});
 
-	start() {
+	/** `hint`: says how to drag a seat, which the room map's own tools don't need. */
+	start(hint = true) {
 		this.arranging = true;
+		if (!hint) return;
 		toast(
 			'Seating',
 			'Drag a seat anywhere to space the table, onto another seat to swap the two players, or onto an empty spot on the room map.'
@@ -187,6 +194,7 @@ export class SeatArranging {
 		this.front = seatId;
 		const { element } = this.#context();
 		this.#pressed = undefined;
+		this.#stopSwallowing?.();
 		if (this.drag || !element) return;
 		const p = this.#boardPoint(event, element);
 		this.#pressedAt = { x: event.clientX, y: event.clientY };
@@ -211,6 +219,19 @@ export class SeatArranging {
 		this.drag = drag;
 	}
 
+	/** Takes the click that ends a loose drag, so letting go of a seat doesn't also open it. */
+	#stopSwallowing: (() => void) | undefined;
+
+	#swallowClick(from: HTMLElement) {
+		this.#stopSwallowing?.();
+		const click = (event: MouseEvent) => {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		};
+		from.addEventListener('click', click, { capture: true, once: true });
+		this.#stopSwallowing = () => from.removeEventListener('click', click, true);
+	}
+
 	/** The seat pressed is now held (SeatToken's onHold): dragging moves it. */
 	held(seatId: SeatId) {
 		const pressed = this.#pressed;
@@ -226,13 +247,22 @@ export class SeatArranging {
 		this.drag = drag;
 	}
 
+	/** The pointer has gone far enough from where it went down to be a drag. */
+	#wandered(event: PointerEvent): boolean {
+		const { x, y } = this.#pressedAt;
+		return Math.hypot(event.clientX - x, event.clientY - y) >= DRAG_SLOP;
+	}
+
 	dragMove(event: PointerEvent) {
+		const { element, loose } = this.#context();
+		const pressed = this.#pressed;
+		if (loose && pressed && event.pointerId === pressed.pointerId && this.#wandered(event)) {
+			this.held(pressed.seatId);
+			if (this.drag) this.#swallowClick(pressed.target);
+		}
 		const drag = this.drag;
-		const { element } = this.#context();
 		if (!drag || event.pointerId !== drag.pointerId || !element) return;
-		const moved =
-			drag.moved ||
-			Math.hypot(event.clientX - this.#pressedAt.x, event.clientY - this.#pressedAt.y) >= DRAG_SLOP;
+		const moved = drag.moved || this.#wandered(event);
 		const p = this.#boardPoint(event, element);
 		this.drag = { ...drag, moved, at: { x: p.x + drag.offset.x, y: p.y + drag.offset.y } };
 	}
@@ -266,7 +296,7 @@ export class SeatArranging {
 
 	/** Arrow keys move a seat while arranging, for keyboards and switch access. */
 	nudge(event: KeyboardEvent, seatId: SeatId, at: SeatPoint) {
-		if (!this.arranging) return;
+		if (!this.arranging && !this.#context().loose) return;
 		const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[
 			event.key
 		];

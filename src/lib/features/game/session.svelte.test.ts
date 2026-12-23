@@ -9,6 +9,7 @@ import type { GameId } from '#lib/core/model/index.ts';
 import { endedGames, rooms, seatLayouts } from '#lib/features/board/device-notes.ts';
 import { addBlocker, addSpot, EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
 import { carryFrom, setNextGame } from './next-game.ts';
+import { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import { OpenGame } from './session.svelte.ts';
 
 const chef: Character = {
@@ -183,6 +184,31 @@ describe('the room a new game starts in', () => {
 			rooms.choose(null);
 			const none = await OpenGame.create(data, script, 5, store, named('room-none'));
 			expect(seatLayouts.read(none.game.gameId).map).toEqual(EMPTY_ROOM_MAP);
+		} finally {
+			rooms.remove(living.id);
+			rooms.remove(back.id);
+		}
+	});
+
+	it('moves a game into another room, or out of any, without changing either room', async () => {
+		const store = new MemoryGameStore();
+		const living = rooms.add('Living room', map);
+		const back = rooms.add('Pub back room', pub);
+		try {
+			const open = await OpenGame.create(data, script, 5, store, named('room-moved'), undefined, {
+				room: living.id
+			});
+			const { gameId } = open.game;
+			const grimoire = new Grimoire(open);
+			grimoire.useRoom(rooms.get(back.id));
+			expect(grimoire.layout.map).toEqual(pub);
+			expect(seatLayouts.read(gameId).map).toEqual(pub);
+			expect(rooms.ofGame(gameId)?.id).toBe(back.id);
+			grimoire.useRoom(undefined);
+			expect(grimoire.layout.map).toEqual(EMPTY_ROOM_MAP);
+			expect(rooms.ofGame(gameId)).toBeUndefined();
+			expect(rooms.get(living.id)?.map).toEqual(map);
+			expect(rooms.get(back.id)?.map).toEqual(pub);
 		} finally {
 			rooms.remove(living.id);
 			rooms.remove(back.id);

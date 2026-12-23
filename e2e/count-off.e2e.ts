@@ -1,8 +1,7 @@
-import { seatingTools } from './seating.ts';
+import { enterSeating, leaveSeating, seatingTools } from './seating.ts';
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { paneButton } from './players.ts';
 
 // Count off (plan J40; Trevor, 2026-10-30: "a count off, ppl select, and call it a day if it
 // seems accurate"; names show with the numbers, and players without a phone count too).
@@ -51,7 +50,7 @@ async function lockFirst(page: Page, name: string) {
 }
 
 async function startCountOff(page: Page) {
-	await paneButton(page, 'Seats', 'Seating');
+	await enterSeating(page);
 	await seatingTools(page).getByRole('button', { name: 'Count off' }).tap();
 	return page.getByTestId('count-off-host');
 }
@@ -67,7 +66,7 @@ test('the table counts off round the clock, and Done seats everyone in that orde
 	const ana = await joinAs(browser, testInfo, code, 'Ana');
 	const bo = await joinAs(browser, testInfo, code, 'Bo');
 
-	// Count off, in Seating's top bar (Trevor, 2026-11-01). The Storyteller locks who is 1 first
+	// Count off, in Seating's tools (Trevor, 2026-11-01). The Storyteller locks who is 1 first
 	// (Trevor, 2026-11-16: "lock 1, only allow selecting once a 1 is locked").
 	const host = await startCountOff(page);
 	const sheet = ana.getByTestId('count-off');
@@ -105,10 +104,8 @@ test('the table counts off round the clock, and Done seats everyone in that orde
 	await expect(page.getByRole('button', { name: /^Seat 4: Dan/ })).toBeVisible();
 	await expect(sheet).toBeHidden();
 	await expect(ana.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
-	// Seating's own Done leaves the mode, and its controls with it.
-	const toolbar = seatingTools(page);
-	await toolbar.getByRole('button', { name: 'Done' }).tap();
-	await expect(toolbar.getByRole('button', { name: 'Count off' })).toHaveCount(0);
+	// A phone's Seating has its own Done; beside the board Seats keeps its tools.
+	await leaveSeating(page);
 
 	await ana.context().close();
 	await bo.context().close();

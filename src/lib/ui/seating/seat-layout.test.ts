@@ -13,6 +13,7 @@ import {
 	swapPlaces,
 	withPlaced,
 	followSeating,
+	movedInto,
 	isRotation,
 	spreadEvenly,
 	boardAspect,
@@ -241,6 +242,15 @@ describe('rotating with a custom layout', () => {
 		expect(turned.gaps).toEqual({ b: 2 });
 		const board = { width: 400, height: 400 };
 		expect(seatPoints(after, turned, board)).toEqual(seatPoints(seats, layout, board));
+	});
+
+	it('moves into another room: seats with a spot there go to it, others stay where placed', () => {
+		let layout = withPlaced(DEFAULT_SEAT_LAYOUT, 'a', { x: 20, y: 30 });
+		layout = withPlaced(layout, 'c', { x: 70, y: 80 });
+		const map = { spots: [{ id: 's1', seat: 1, at: { x: 10, y: 10 } }], blockers: [] };
+		const moved = movedInto(layout, map, seats);
+		expect(moved.map).toEqual(map);
+		expect(moved.placed).toEqual({ c: { x: 70, y: 80 } });
 	});
 
 	it('spreads everyone evenly, keeping the shape', () => {

@@ -9,7 +9,7 @@ import { paneButton } from './players.ts';
  */
 
 async function openAddRule(page: Page) {
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await expect(adding).toBeVisible();
 	return adding;

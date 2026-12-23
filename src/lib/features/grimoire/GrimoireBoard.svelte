@@ -64,8 +64,9 @@
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
 	import { SeatPlacing } from '#lib/features/grimoire/seats/seat-placing.svelte.ts';
 	import {
-		enterSeating,
-		seatingRequested
+		enterFromSetup,
+		seatingRequested,
+		seatsBeside
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 	import { BoardSizing, type BoardSizingContext } from './board-sizing.svelte.ts';
 	import { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
@@ -196,6 +197,8 @@
 	const characters = $derived(grimoire.open.characters);
 
 	let board = $state<HTMLElement>();
+	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
+	const loose = $derived(!watching && seatsBeside());
 	const seatArr: SeatArranging = new SeatArranging(() => ({
 		table: grimoire,
 		seating: game.seating,
@@ -203,7 +206,8 @@
 		points,
 		size,
 		board: boardSize,
-		element: board
+		element: board,
+		loose
 	}));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
@@ -339,13 +343,13 @@
 	// ── Arranging seats (seat-arranging.svelte.ts) ──
 	const shown = $derived(seatArr.shown);
 	onMount(() => {
-		if (seatingRequested(game.gameId)) enterSeating(seatArr); // From Character selection.
+		if (seatingRequested(game.gameId)) enterFromSetup(seatArr); // From Character selection.
 	});
 	/**
 	 * The seat picked up by a hold (Trevor, 2026-10-26): it lifts and the rest of the board
 	 * darkens, so it is plain the seat can now be dragged.
 	 */
-	const heldSeat = $derived(seatArr.arranging ? undefined : seatArr.drag?.seatId);
+	const heldSeat = $derived(seatArr.arranging || loose ? undefined : seatArr.drag?.seatId);
 
 	// Rotating moves the players, not the places: a hand-placed spot or a gap stays where it
 	// is and whoever now sits there takes it. Also after History restores a rotation.
@@ -446,7 +450,7 @@
 	/** The seat just appears (Trevor, 2026-10-16); with a room open, Travellers choose follows. */
 	// The seat just appears; a mid-game one is not in play, and its empty token asks whether it
 	// is a Traveller once someone sits there (Trevor, 2026-11-02).
-	const onAddSeat = () => placing.startInSeating((p) => void grimoire.addSeat(p));
+	const onAddSeat = () => placing.start((p) => void grimoire.addSeat(p), [], seatArr.arranging);
 
 	// ── The reminder bank under the board (Trevor, 2026-10-16): setup suggestions until they
 	// are all placed (or the first day starts), then every reminder left; the seats it marks. ──
@@ -810,6 +814,7 @@
 		<div
 			class="board"
 			class:arranging={seatArr.arranging}
+			class:loose
 			class:holding={heldSeat !== undefined}
 			class:walking={stripShown}
 			class:ended={!!ended}
@@ -945,7 +950,7 @@
 {/if}
 
 {#snippet seatsView()}
-	<PaneSeats {grimoire} {seatArr} {onAddSeat} onAddRule={() => rules?.add()} />
+	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
 {/snippet}
 {#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
 {#snippet sessionView()}
@@ -954,6 +959,9 @@
 		gameInfo={cornerHidden}
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
+		{grimoire}
+		{seatArr}
+		onAddRule={() => rules?.add()}
 		onCharacterSelection={startedAt === undefined && !setUp && !ended
 			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
 			: undefined}
@@ -1225,6 +1233,9 @@
 		outline: 1px dashed var(--border);
 		outline-offset: var(--space-1);
 		border-radius: var(--radius-md);
+	}
+	.loose {
+		touch-action: none;
 	}
 	/* Everything but a held seat and its reminders darkens (Trevor, 2026-10-26; BoardSeats). */
 	.holding :global(.chip-slot:not(.on-held-seat)) {

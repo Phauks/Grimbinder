@@ -1,8 +1,7 @@
-import { seatingTools } from './seating.ts';
+import { enterSeating, leaveSeating } from './seating.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { putReminder } from './reminder-bank.ts';
-import { paneButton } from './players.ts';
 
 // Players who swap or move seats (the Matron) take their own reminders with them, but the
 // Tea Lady's Cannot Die marks whoever sits next to her now, so it moves to her new
@@ -38,7 +37,7 @@ test("the Tea Lady's Cannot Die moves to her new neighbour when players move", a
 	await expect(page.getByRole('button', { name: 'Dismiss' })).toHaveCount(0, { timeout: 15000 });
 
 	// Seat 4's player takes seat 2's place, beside the Tea Lady.
-	await paneButton(page, 'Seats', 'Seating');
+	await enterSeating(page);
 	const centre = async (n: number) => {
 		const box = (await page
 			.getByRole('button', { name: new RegExp(`^Seat ${n}:`) })
@@ -56,7 +55,7 @@ test("the Tea Lady's Cannot Die moves to her new neighbour when players move", a
 		await page.mouse.up();
 		await expect(seatLabelled(page, 'Seat 2: Seat 4')).toBeAttached({ timeout: 1000 });
 	}).toPass();
-	await seatingTools(page).getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 
 	await expect(
 		page.getByText('Tea Lady’s Cannot Die moved from Seat 2 to Seat 4, the new neighbour.')
