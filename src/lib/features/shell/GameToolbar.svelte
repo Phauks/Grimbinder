@@ -14,16 +14,19 @@
 		label: string;
 		/** Seating's own tools fill the row (BoardToolbar). */
 		seating?: boolean;
+		/** Stays at the top while a table taller than its room scrolls under it, out of sight. */
+		held?: boolean;
 		children: Snippet;
 	}
 
-	let { label, seating = false, children }: Props = $props();
+	let { label, seating = false, held = false, children }: Props = $props();
 </script>
 
 <!-- Left out of the board's picture (screenshot.ts): it is the app's, not the game's. -->
 <div
 	class="toolbar game-toolbar"
 	class:seating
+	class:held
 	role="toolbar"
 	aria-label={label}
 	data-screenshot="skip"
@@ -45,6 +48,15 @@
 		   outline shows the board's edge while arranging. */
 		gap: var(--menu-gap);
 		padding: var(--menu-inset) var(--menu-inset) 0;
+	}
+	/* Filled as a pinned heading is (Collapsible): with the backdrop itself, held still, so the
+	   bar shows no edge and nothing shows through it; in a dialog, with the dialog's colour. */
+	.held {
+		position: sticky;
+		top: 0;
+		z-index: var(--z-raised);
+		background: var(--pin-background);
+		background-attachment: fixed;
 	}
 	/* Over a background, the toolbar's buttons get the reminder bank's backing, so they read
 	   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>
