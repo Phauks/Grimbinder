@@ -134,7 +134,9 @@
 			);
 		}
 		[data-beside='side'] > .head + :global(.rail-tabs > * > [data-part='list']) {
-			margin-top: calc(-1 * (var(--tap-target) + var(--space-2)));
+			margin-top: calc(
+				-1 * (var(--tap-target) + var(--space-2))
+			); /* overlap-ok: the head leaves the rail's column free */
 		}
 	}
 	.subject > :global([data-scope='tabs'][data-part='root']) {
