@@ -5,6 +5,7 @@
  * deployed site.
  */
 import { coverFees } from '../../../src/lib/core/payments/covered-fees.ts';
+import { PAID_HASH } from '../../../src/lib/core/payments/payments-api.ts';
 import type {
 	CheckoutOrder,
 	FoundSubscription,
@@ -51,7 +52,7 @@ export class PracticePayments implements PaymentProvider {
 			coversFees,
 			customerId: undefined
 		});
-		return `${returnTo}#${id}`;
+		return `${returnTo}${PAID_HASH}/${id}`;
 	}
 
 	/** `{ id, state? }`, "signed" with a header; a state is what happened to it, such as `late`. */

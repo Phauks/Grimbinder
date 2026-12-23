@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { befriend, signedIn } from './friends.ts';
+import { befriend, liveRoom, signedIn } from './friends.ts';
 import { theMenu } from './shell.ts';
 
 // Messages between accounts, outside a game (Trevor, 2026-12-22: "Improve messaging functionality
@@ -68,6 +68,16 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await write(bob.page, ann.username, 'Same time Friday?');
 	// Ann's open page gets it without a reload.
 	await expect(lines(ann.page)).toContainText('Same time Friday?');
+
+	// A pinned message is at hand for both, until either unpins it (Trevor picked it, 2026-12-22).
+	await lineAction(ann.page, 'Same time Friday?', 'Pin');
+	const pinned = (page: Page) => page.getByRole('dialog', { name: 'Pinned messages' });
+	await bob.page.getByTestId('chat-pins').tap();
+	await expect(pinned(bob.page)).toContainText('Same time Friday?');
+	await pinned(bob.page).getByRole('button', { name: 'Unpin' }).tap();
+	await expect(pinned(bob.page)).not.toContainText('Same time Friday?');
+	await bob.page.keyboard.press('Escape');
+	await expect(ann.page.getByTestId('chat-pins')).toBeDisabled();
 
 	// A message deleted by who wrote it goes for both.
 	await lineAction(bob.page, 'Same time Friday?', 'Delete');
@@ -248,6 +258,59 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	await expect(details(ann.page)).toBeHidden();
 	await expect(lines(ann.page)).not.toContainText('Who is in for Sunday?');
 	await expect(bob.page.getByTestId('chat-list-channel')).toHaveCount(0);
+});
+
+test('a script, a Workshop item and a game invite go as cards that open', async ({ browser }) => {
+	test.slow();
+	const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+	await befriend(ann, bob);
+	const item = { id: 'abcdefghi1', kind: 'game', name: 'Fishbowl', author: 'someone', needs: [] };
+	await ann.page.route('**/api/workshop/items', (route) =>
+		route.fulfill({ json: { items: [item] } })
+	);
+	/** Picks from the + beside the field. */
+	const attach = async (what: string) => {
+		await ann.page.getByRole('button', { name: 'Send something else' }).tap();
+		await ann.page.getByRole('menuitem', { name: what }).tap();
+	};
+	const card = (page: Page, name: string) =>
+		page.getByTestId('chat-card').filter({ hasText: name });
+
+	// Without a game there is nothing to invite to, and it says what to do.
+	await newChat(ann.page, [bob.username]);
+	await attach('Invite to your game');
+	await expect(ann.page.getByText('Open Share in your game first')).toBeVisible();
+
+	const { code } = await liveRoom(ann.page);
+	await ann.page.goto('/play#k=classic-mafia');
+	await expect(ann.page.getByText('Classic Mafia').first()).toBeVisible();
+	await ann.page.goto('/messages');
+	await chatRow(ann.page, new RegExp(bob.username)).first().tap();
+	await attach('A script');
+	await ann.page.getByTestId('script-sheet').getByRole('button', { name: 'Classic Mafia' }).tap();
+	await expect(card(ann.page, 'Classic Mafia')).toBeVisible();
+	await attach('A Workshop item');
+	await ann.page.getByTestId('pick-workshop').getByRole('button', { name: 'Fishbowl' }).tap();
+	await expect(card(ann.page, 'Fishbowl')).toBeVisible();
+	await attach('Invite to your game');
+	// Your own invite is there, with nowhere to take you.
+	const invite = card(ann.page, 'Trouble Brewing');
+	await expect(invite.getByRole('button', { name: 'Join' })).toBeDisabled();
+
+	const openChat = async () => {
+		await bob.page.goto('/messages');
+		await chatRow(bob.page, new RegExp(ann.username)).first().tap();
+	};
+	await openChat();
+	await card(bob.page, 'Classic Mafia').getByRole('button', { name: 'Open' }).tap();
+	await expect(bob.page).toHaveURL(/\/scripts/);
+	await expect(bob.page.getByText('Classic Mafia').first()).toBeVisible();
+	await openChat();
+	await card(bob.page, 'Fishbowl').getByRole('button', { name: 'Open' }).tap();
+	await expect(bob.page).toHaveURL(new RegExp(`/workshop/${item.id}$`));
+	await openChat();
+	await card(bob.page, 'Trouble Brewing').getByRole('button', { name: 'Join' }).tap();
+	await expect(bob.page).toHaveURL(new RegExp(`/join#${code}$`));
 });
 
 test('an admin deletes a reported message without opening the chat', async ({ browser }, info) => {

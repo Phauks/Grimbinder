@@ -1,8 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
-	import { handStyle, type ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
+	import {
+		BEHIND_SCALE,
+		handStyle,
+		type ClockLook
+	} from '#lib/features/nomination-clock/clock-look.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
@@ -70,7 +75,15 @@
 	);
 	/** No clock hand when everyone is counted at once. */
 	const hand = $derived(
-		vote.counting === 'sequence' ? clockHand({ vote, places, board, size }) : undefined
+		vote.counting === 'sequence' && !clock?.scene
+			? clockHand({ vote, places, board, size })
+			: undefined
+	);
+	/** With a scene, a glow on the seat the count has reached does the clock hand's work. */
+	const reachedAt = $derived(
+		clock?.scene && vote.counting === 'sequence' && vote.counted < vote.order.length
+			? places.get(vote.order[vote.counted - 1])
+			: undefined
 	);
 	const counted = $derived(new Set(vote.order.slice(0, vote.counted)));
 
@@ -88,6 +101,25 @@
 	$effect(() => () => (box = undefined));
 </script>
 
+<!-- One mark on a seat's rim: the clock's own picture, or else the app's icon. -->
+{#snippet mark(picture: string | undefined, icon: IconSlot, on: boolean)}
+	{#if picture}<span class="slot own" style:background-image="url({picture})"></span>
+	{:else}<span class="slot" data-on={on || undefined}
+			><Icon name={icon} weight={icon === 'vote' && on ? 'fill' : undefined} /></span
+		>{/if}
+{/snippet}
+
+{#if clock?.behind && dial}
+	<span
+		class="behind"
+		data-testid="vote-clock-behind"
+		aria-hidden="true"
+		style:left="{centre.x}%"
+		style:top="{centre.y}%"
+		style:width="{dial * BEHIND_SCALE}px"
+		style:background-image="url({clock.behind})"
+	></span>
+{/if}
 {#if hand}
 	<span
 		class="clock-hand"
@@ -102,9 +134,20 @@
 		style:rotate="{hand.angle}deg"
 	></span>
 {/if}
+{#if reachedAt}
+	<span
+		class="reached"
+		data-testid="vote-reached"
+		aria-hidden="true"
+		style:left="{reachedAt.x}%"
+		style:top="{reachedAt.y}%"
+		style:width="{size}px"
+	></span>
+{/if}
 {#each seats as seat, i (seat.seatId)}
 	{@const point = points[i]}
 	{@const up = vote.hands.includes(seat.seatId)}
+	{@const done = counted.has(seat.seatId)}
 	{@const role = !pair
 		? undefined
 		: seat.seatId === vote.nominee
@@ -121,12 +164,10 @@
 			aria-hidden="true"
 		>
 			{#if role}<RimPill side="left" testid="vote-{role}"
-					><span class="slot" data-on><Icon name={role} /></span></RimPill
+					>{@render mark(clock?.marks?.[role], role, true)}</RimPill
 				>{/if}
 			{#if up}<RimPill side="right" testid="vote-hand"
-					><span class="slot" data-on={counted.has(seat.seatId) || undefined}
-						><Icon name="vote" weight={counted.has(seat.seatId) ? 'fill' : undefined} /></span
-					></RimPill
+					>{@render mark(clock?.marks?.[done ? 'counted' : 'raised'], 'vote', done)}</RimPill
 				>{/if}
 		</span>
 	{/if}
@@ -154,6 +195,14 @@
 </div>
 
 <style>
+	/* On the board's floor, under its seats and reminders. */
+	.behind {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		background: center / contain no-repeat;
+		pointer-events: none;
+	}
 	/* Over the board's floor and under its seats' marks; it turns about the ring's middle. */
 	.clock-hand {
 		position: absolute;
@@ -192,6 +241,17 @@
 		translate: -50% -50%;
 		pointer-events: none;
 	}
+	/* Under the seat, so its name and marks stay clear of the glow. */
+	.reached {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		pointer-events: none;
+		box-shadow:
+			0 0 0 calc(0.2 * var(--u)) var(--heading),
+			0 0 calc(1.2 * var(--u)) calc(0.4 * var(--u)) var(--heading);
+	}
 	.slot {
 		display: grid;
 		place-items: center;
@@ -205,6 +265,10 @@
 	.slot[data-on] {
 		background: var(--on-surface);
 		color: var(--surface);
+	}
+	.slot.own {
+		border-radius: 0;
+		background: center / contain no-repeat;
 	}
 	.middle {
 		position: absolute;

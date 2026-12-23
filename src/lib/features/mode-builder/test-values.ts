@@ -5,8 +5,6 @@ import {
 	type EntryValues
 } from '#lib/core/item-tests/entry-forms.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
-import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-import { cardsOf } from '#lib/core/elections/rules.ts';
 import type { TestTable } from './test-table.ts';
 
 /** A form's fields as its answers stand: `Any question` asks for its probe's arguments too. */
@@ -18,12 +16,11 @@ export function fieldsOf(
 	return id === 'probe' ? probeFields(values.probe, forms) : entryForm(id, forms).fields;
 }
 
-const firstCard = (game: ElectionParts | undefined) => game && cardsOf(game)[0]?.id;
-
 /** What a field starts with: the first choice where there is one, else nothing. */
 function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTable): unknown {
 	if (field.optional) return undefined;
 	const seats = test.cast?.length ?? 0;
+	const card = table.cards?.[0]?.value;
 	switch (field.kind) {
 		case 'seat':
 			// A second player asked for is another one.
@@ -32,9 +29,26 @@ function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTab
 		case 'characters':
 			return [];
 		case 'card':
-			return firstCard(table.election);
-		case 'cards':
-			return [firstCard(table.election)].filter((card) => card !== undefined);
+			return card;
+		case 'cards': {
+			const centre = table.night?.night.cards?.centre;
+			// A game of elections' deck: one card to start from.
+			if (!table.night || !centre) return card === undefined ? [] : [card];
+			// A one night game's centre holds the same number every time: the cards the players
+			// were not dealt, as many as the game has of each.
+			const left = table.night.types.flatMap(({ id, most = 1 }) =>
+				Array.from({ length: most }, () => id)
+			);
+			for (const id of test.cast ?? []) if (left.includes(id)) left.splice(left.indexOf(id), 1);
+			return left.slice(0, centre);
+		}
+		case 'rolls':
+			return Array.from({ length: seats }, () =>
+				table.night?.night.dice?.two?.includes(seats) ? [1, 1] : 1
+			);
+		case 'pointsAt':
+			// Everyone at the next player round.
+			return Array.from({ length: seats }, (_, seat) => (seat + 1) % seats);
 		case 'cardCounts':
 			return {};
 		case 'choice':

@@ -3,7 +3,7 @@ import { rulesOf } from '#lib/core/data/rules-of.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom } from '#lib/core/data/ruleset/ports.ts';
 import { believerBluffsFor, bluffsFor, type BluffsFor } from '#lib/core/rules/setup/bluffs-for.ts';
-import { BLUFFS_PER_SET, type Command } from '#lib/core/engine/index.ts';
+import type { Command } from '#lib/core/engine/index.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { trueCharacter, type CharacterLookup, type Game } from '#lib/core/model/index.ts';
@@ -20,7 +20,7 @@ export const LUNATIC_SET = 1;
 export function toggleBluff(
 	current: readonly CharacterId[],
 	id: CharacterId,
-	max = BLUFFS_PER_SET
+	max: number
 ): CharacterId[] | undefined {
 	if (current.includes(id)) return current.filter((x) => x !== id);
 	return current.length < max ? [...current, id] : undefined;
@@ -154,7 +154,7 @@ export function showableBluffSets(game: Game, characters: CharacterLookup): Show
 }
 
 /**
- * Up to three bluffs picked at random from the choices shown (Trevor, 2026-10-18), never one
+ * Up to `count` bluffs picked at random from the choices shown (Trevor, 2026-10-18), never one
  * in play. Fewer when fewer are left; the Storyteller can still swap any of them.
  */
 export function randomBluffs(
@@ -171,14 +171,11 @@ export function randomBluffs(
 }
 
 /**
- * Whether the game has Demon bluffs at all: only in a game whose file gives them (its night's
- * `bluffs`), and then only when a Demon on its script has evil info, which
- * is where the Demon learns them. Classic Werewolf's Werewolves have none, so a Werewolf game shows
- * no bluffs (Trevor, 2026-12-17). A script with no Demon keeps them, as Blood on the Clocktower does.
+ * Whether a Demon on the game's script has evil info, which is where the Demon learns their
+ * bluffs. Classic Werewolf's Werewolves have none, so a Werewolf game shows no bluffs (Trevor,
+ * 2026-12-17). A script with no Demon keeps them, as Blood on the Clocktower does.
  */
-export function bluffsInGame(game: Game, characters: CharacterLookup): boolean {
-	// Only a game whose file gives them (Trevor, 2026-12-18: "Not all games give demon bluffs").
-	if (!rulesetOf(game.script).night.bluffs) return false;
+export function demonsLearnBluffs(game: Game, characters: CharacterLookup): boolean {
 	const demons = game.script.entries.flatMap((e) => {
 		const c = e.kind === 'custom' ? e.character : characters.get(e.id);
 		return c?.type === 'demon' ? [c.id] : [];

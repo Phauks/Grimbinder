@@ -19,6 +19,8 @@
 	import { validInformation } from '#lib/core/rules/night/info/valid-info.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import { useNightSend } from '#lib/features/show/night-send.svelte.ts';
+	import SendToPlayer from '#lib/features/show/SendToPlayer.svelte';
 	import ShowToPlayerButton from '#lib/features/show/ShowToPlayerButton.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -28,7 +30,7 @@
 	import NightWhy from './NightWhy.svelte';
 	import CharacterSet from '#lib/features/grimoire/seats/CharacterSet.svelte';
 	import DayMarkAnswer from './DayMarkAnswer.svelte';
-	import { answerValueText, flags, type Flag } from './night-steps.ts';
+	import { answerValueText, flags, fold, type Flag } from './night-steps.ts';
 
 	/**
 	 * What the game says for a night step (Trevor, 2026-10-16), from core's `withNightInfo`: the
@@ -77,6 +79,17 @@
 		onRecord
 	}: Props = $props();
 	const headingId = $props.id();
+	const send = useNightSend();
+	/** Tells one value's Send from another's. */
+	const valueKey = (v: AnswerValue) => ('value' in v ? String(v.value) : v.kind);
+	/** What an answer's eye does, by its kind; none for a kind this step can't show. */
+	function showOf(v: AnswerValue): (() => void) | undefined {
+		if (v.kind === 'number') return onShowNumber && (() => onShowNumber(v.value));
+		if (v.kind === 'yes-no') return onShowAnswer && (() => onShowAnswer(answerValueText(v)));
+		if (v.kind === 'character') return onShow && (() => onShow(v.value));
+		if (v.kind === 'characters') return onShowCharacters && (() => onShowCharacters(v));
+		return undefined;
+	}
 
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
@@ -137,17 +150,6 @@
 				})
 			: []
 	);
-	/**
-	 * Once the board's reminders mark a row, the other valid rows fold under a caret, one tap away
-	 * (Trevor, 2026-10-27: "When other valid info exists, but one has been marked, allow carrot
-	 * menu collapsing the other valid info"). `others` counts them, with "None" and "Any other";
-	 * nothing marked leaves every row in the list.
-	 */
-	function fold<R extends { marked?: true }>(rows: readonly R[], extras: number) {
-		const marked = rows.filter((r) => r.marked);
-		const rest = marked.length > 0 ? rows.filter((r) => !r.marked) : [...rows];
-		return { marked, rest, others: marked.length > 0 ? rest.length + extras : 0 };
-	}
 	/** A marked choice that isn't valid keeps the valid ones open beneath it. */
 	const markedValid = (rows: readonly { reason: string }[]) =>
 		rows.some((r) => r.reason !== 'invalid');
@@ -380,20 +382,14 @@
 		{#if o.anyOther}
 			{#if onShowBlank}
 				{@const count = blankCount(o.value)}
-				<ShowToPlayerButton onclick={() => onShowBlank(count)} />
+				<ShowToPlayerButton
+					what="answer:{a.seatId}:other"
+					to={[a.seatId]}
+					onclick={() => onShowBlank(count)}
+				/>
 			{/if}
-		{:else if o.value.kind === 'number' && onShowNumber}
-			{@const n = o.value.value}
-			<ShowToPlayerButton onclick={() => onShowNumber(n)} />
-		{:else if o.value.kind === 'yes-no' && onShowAnswer}
-			{@const text = answerValueText(o.value)}
-			<ShowToPlayerButton onclick={() => onShowAnswer(text)} />
-		{:else if o.value.kind === 'character' && onShow}
-			{@const id = o.value.value}
-			<ShowToPlayerButton onclick={() => onShow(id)} />
-		{:else if o.value.kind === 'characters' && onShowCharacters}
-			{@const v = o.value}
-			<ShowToPlayerButton onclick={() => onShowCharacters(v)} />
+		{:else}
+			{@render answerEye(a.seatId, o.value)}
 		{/if}
 	</li>
 {/snippet}
@@ -414,20 +410,21 @@
 	</span>
 	{@render flagLines(flags(a))}
 	{#if hasWhy(a.why)}<NightWhy {grimoire} why={a.why} />{/if}
-	{#if a.kind === 'character' && onShow}
-		{@const id = a.value}
-		<ShowToPlayerButton onclick={() => onShow(id)} />
-	{:else if a.kind === 'characters' && onShowCharacters}
-		<ShowToPlayerButton onclick={() => onShowCharacters(a)} />
-	{:else if a.kind === 'number' && onShowNumber}
-		{@const n = a.value}
-		<ShowToPlayerButton onclick={() => onShowNumber(n)} />
-	{:else if a.kind === 'yes-no' && onShowAnswer}
-		{@const text = answerValueText(a)}
-		<ShowToPlayerButton onclick={() => onShowAnswer(text)} />
-	{:else if a.kind === 'none'}
+	{#if a.kind === 'none'}
 		<DayMarkAnswer {grimoire} {step} />
+	{:else}
+		{@render answerEye(a.seatId, a)}
 	{/if}
+{/snippet}
+
+<!-- An answer's Show to player, as the card its kind is shown on. -->
+{#snippet answerEye(seatId: SeatId, v: AnswerValue)}
+	{@const show = showOf(v)}
+	{#if show}<ShowToPlayerButton
+			what="answer:{seatId}:{valueKey(v)}"
+			to={[seatId]}
+			onclick={show}
+		/>{/if}
 {/snippet}
 
 {#if compact}
@@ -495,6 +492,8 @@
 									{#if v.number !== undefined && onShowNumber}
 										{@const n = v.number}
 										<ShowToPlayerButton
+											what="number:{p.seatId}:{n}"
+											to={[p.seatId]}
 											onclick={() => {
 												onShowNumber(n);
 												onRecord?.(p, { seats: [], number: n });
@@ -516,7 +515,7 @@
 								{#each marked.length > 0 ? marked : rest as row (learnedRoleKey(p, row))}
 									{@render roleRow(p, row)}
 								{/each}
-								{#if marked.length === 0}{@render roleExtras(roles)}{/if}
+								{#if marked.length === 0}{@render roleExtras(p, roles)}{/if}
 							</ul>
 							{#if marked.length > 0 && others > 0}
 								<Collapsible
@@ -527,7 +526,7 @@
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
 										{#each rest as row (learnedRoleKey(p, row))}{@render roleRow(p, row)}{/each}
-										{@render roleExtras(roles)}
+										{@render roleExtras(p, roles)}
 									</ul>
 								</Collapsible>
 							{/if}
@@ -543,7 +542,7 @@
 						<div class="options" data-testid="chosen-players">
 							<ul class="valid" data-eye-rows aria-label="Valid information">
 								{#each marked.length > 0 ? marked : rest as row (chosenPlayersKey(p, row))}
-									{@render playerRow(row)}
+									{@render playerRow(p, row)}
 								{/each}
 								{#if marked.length === 0}{@render playerExtras(choices)}{/if}
 							</ul>
@@ -555,7 +554,7 @@
 									count={others}
 								>
 									<ul class="valid" data-eye-rows aria-label="Other valid information">
-										{#each rest as row (chosenPlayersKey(p, row))}{@render playerRow(row)}{/each}
+										{#each rest as row (chosenPlayersKey(p, row))}{@render playerRow(p, row)}{/each}
 										{@render playerExtras(choices)}
 									</ul>
 								</Collapsible>
@@ -583,13 +582,17 @@
 {/if}
 
 <!-- The rows after the roles: "None" (no Outsiders) and "Any other", never marked. -->
-{#snippet roleExtras(roles: LearnedRoles)}
+{#snippet roleExtras(p: InfoPicker, roles: LearnedRoles)}
 	{#if roles.none}
 		<li data-reason={roles.none}>
 			<span class="main option"><strong>None</strong></span>
 			<NightReasonTag {grimoire} reason={roles.none} />
 			{#if onShowNumber}
-				<ShowToPlayerButton onclick={() => onShowNumber(0)} />
+				<ShowToPlayerButton
+					what="none:{p.seatId}"
+					to={[p.seatId]}
+					onclick={() => onShowNumber(0)}
+				/>
 			{/if}
 		</li>
 	{/if}
@@ -600,13 +603,13 @@
 			<!-- A blank card, every character free to pick (Trevor, 2026-12-17: "a blank version of
 			     whatever token would be used"). -->
 			{#if onShowBlank}
-				<ShowToPlayerButton onclick={() => onShowBlank()} />
+				<ShowToPlayerButton what="other:{p.seatId}" to={[p.seatId]} onclick={() => onShowBlank()} />
 			{/if}
 		</li>
 	{/if}
 {/snippet}
 
-{#snippet playerRow(row: ChosenPlayersRow)}
+{#snippet playerRow(p: InfoPicker, row: ChosenPlayersRow)}
 	<li
 		data-reason={row.reason}
 		data-marked={row.marked ? '' : undefined}
@@ -620,6 +623,16 @@
 		</span>
 		{#if row.marked}<span class="visually-hidden">Marked</span>{/if}
 		<NightReasonTag {grimoire} reason={row.reason} registered={row.registered} />
+		<!-- Pointed at round a table, so with no eye; online they are a card of their names. -->
+		{#if (row.exact || row.seats.length === 0) && send?.on}
+			<span class="send"
+				><SendToPlayer
+					what="players:{chosenPlayersKey(p, row)}"
+					to={[p.seatId]}
+					onsend={(target) => send.cards(target, [{ seats: [row.target, ...row.seats] }])}
+				/></span
+			>
+		{/if}
 	</li>
 {/snippet}
 
@@ -665,7 +678,12 @@
 		{#if row.marked}<span class="visually-hidden">Marked</span>{/if}
 		<NightReasonTag {grimoire} reason={row.reason} registered={row.registered} source={p} />
 		{#if onShow}
-			<ShowToPlayerButton onclick={() => showRole(p, row, key, id)} />
+			<ShowToPlayerButton
+				what="role:{key}"
+				to={[p.seatId]}
+				points={row.other ? [row.target, row.other] : [row.target]}
+				onclick={() => showRole(p, row, key, id)}
+			/>
 		{/if}
 	</li>
 {/snippet}
@@ -715,6 +733,9 @@
 		color: var(--on-surface-muted);
 		--icon-size: 1em;
 	}
+	.send {
+		margin-inline-start: auto;
+	}
 	.flag.warn {
 		color: var(--evil-text);
 	}
@@ -730,6 +751,10 @@
 	/* Every row's eye at its end, in one column (base.css [data-eye-rows]). */
 	.valid > li {
 		flex-wrap: nowrap;
+	}
+	/* With Send beside the eye, in an online game, the two may take a line of their own. */
+	.valid > li:has(:global([data-testid='send-to-player'])) {
+		flex-wrap: wrap;
 	}
 	.valid > li > .main {
 		flex: 0 1 auto;

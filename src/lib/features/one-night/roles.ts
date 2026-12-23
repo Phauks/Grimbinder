@@ -5,19 +5,28 @@
  */
 import { teamTone } from '#lib/core/data/character-type.ts';
 import type { Character } from '#lib/core/data/types.ts';
-import { isNightGame, roleOf, type NightRules } from '#lib/core/one-night/rules.ts';
+import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
+import { NIGHT_GAMES, roleOf, type NightRules } from '#lib/core/one-night/rules.ts';
 
 export const roleName = (rules: NightRules, role: string): string => roleOf(rules, role).one;
 
-export function roleCharacter(rules: NightRules, role: string): Character {
+/** The game whose icon a role has: the app's own one, for a game made from it too. */
+const iconGame = ({ id, one }: { id: string; one: string }): string | undefined =>
+	NIGHT_GAMES.find((game) => game.types.some((type) => type.id === id && type.one === one))?.id;
+
+export function roleCharacter(
+	rules: Pick<NightParts, 'types' | 'alignments'>,
+	role: string
+): Character {
 	const { id, one, alignment, ability } = roleOf(rules, role);
+	const game = iconGame({ id, one });
 	return {
 		id,
 		name: one,
 		// The app's token takes its colour from the type: red for the evil side, blue for the rest.
 		type: teamTone(alignment, rules) === 'evil' ? 'demon' : 'townsfolk',
-		// Only a game the app brings has icons; any other's roles show the generic one.
-		...(isNightGame(rules.id) ? { game: rules.id } : {}),
+		// A role of someone's own shows the generic icon.
+		...(game ? { game } : {}),
 		ability,
 		setup: false,
 		reminders: [],

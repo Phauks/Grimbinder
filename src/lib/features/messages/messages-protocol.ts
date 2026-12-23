@@ -21,14 +21,18 @@ export const MESSAGE_ACTIONS = [
 	'start',
 	/** `{ chat, before? }`: its newest lines, or those before a line. -> OpenedChat */
 	'open',
-	/** `{ chat, text, replyTo? }` -> SentLine */
+	/** `{ chat, text, replyTo? }`, or `{ chat, card }` with a NewCard (cards-protocol.ts). -> SentLine */
 	'send',
-	/** `{ chat, line, text }`: your own line. */
+	/** `{ chat, line }`: where a card leads. -> OpenedCard */
+	'open-card',
+	/** `{ chat, line, text }`: your own words; a card stays as it was sent. */
 	'edit',
 	/** `{ chat, line }`: your own line, for everyone; a group's owner, any line in its chat. */
 	'delete',
 	/** `{ chat, line, emoji, on }` */
 	'react',
+	/** `{ chat, line, on }`: pins a line for everyone in the chat, or unpins it. */
+	'pin',
 	/** `{ chat, at }`: read up to then. Nobody else is told. */
 	'read',
 	/** `{ chat, join }`: whether you join a chat a friend asked you into. */
@@ -49,6 +53,8 @@ export const MESSAGE_ACTIONS = [
 	'delete-channel',
 	/** `{ chat, on }`: whether a channel is left out of what you haven't read. Nobody else is told. */
 	'mute',
+	/** `{ chat, on }`: whether you are notified of new lines in it with the app closed. */
+	'notify',
 	/** `{ chat }`: you know that your yes to a group's chat covers its channels (`tellOfChannels`). */
 	'know-channels'
 ] as const;
@@ -70,6 +76,8 @@ export const MAX_CHAT_NAME = 60;
 /** Channels in one group's chat, the first included. */
 export const MAX_CHANNELS = 20;
 export const MAX_CHANNEL_NAME = 40;
+/** Lines pinned at once in one chat, or one channel of a group's. */
+export const MAX_PINS = 50;
 /** Lines sent at a time, the newest first asked for. */
 export const LINES_PER_PAGE = 60;
 /** A message is deleted this long after it was sent; the page and the privacy page say so. */
@@ -136,6 +144,8 @@ export interface AccountChat {
 	channels?: ChatChannel[];
 	/** You said yes before the chat had channels, and haven't been told that it covers them. */
 	tellOfChannels?: true;
+	/** You are notified of its new lines with the app closed. */
+	notify?: true;
 	closed?: ChatClosed;
 	/** You started the group, so you may delete any line and turn the chat off. */
 	owner?: true;
@@ -157,6 +167,8 @@ export interface OpenedChat {
 	people: ChatPerson[];
 	/** There are earlier lines. */
 	more: boolean;
+	/** Every pinned line of the chat, oldest first; none with an earlier page. */
+	pins: ChatLine[];
 }
 
 export interface SentLine {
@@ -165,7 +177,7 @@ export interface SentLine {
 
 /** What an open app is told as it happens. */
 export type LiveEvent =
-	/** A line that is new, edited or reacted to, as it is now, and who wrote it or reacted. */
+	/** A line that is new, edited, pinned or reacted to, as it is now, and who wrote it or reacted. */
 	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson }
 	| { type: 'deleted'; chat: string; line: string }
 	/** The chats or the people in them changed: ask for the list again. */

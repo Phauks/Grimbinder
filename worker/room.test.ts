@@ -229,6 +229,21 @@ describe("the board's nomination clock", () => {
 });
 
 describe('keeping and ending a room', () => {
+	it('leaves a phone that is gone out of the game after the Room (Trevor, 2026-12-23)', async () => {
+		const { host, phones } = await seatedRoom();
+		const [here, gone] = phones;
+		const goneId = await memberId(gone.key);
+		gone.close();
+		await host.until(() => hostView(host).away?.includes(goneId), 'the phone to go');
+		host.send({ type: 'lobby', place: 'online', clear: true });
+		await host.until(() => hostView(host).lobby?.open, 'the Room');
+		host.send({ type: 'publish', gameId: 'game-2', state: table() });
+		await here.until(() => view(here)?.gameId === 'game-2', 'the next game');
+		await host.until(() => !hostView(host).lobby?.open, 'the next game');
+		expect(hostView(host).present).toEqual([await memberId(here.key)]);
+		expect(hostView(host).away).toEqual([]);
+	});
+
 	it('keeps the game when its object is evicted, as on every deploy', async () => {
 		const { code, phones } = await seatedRoom();
 		await evictDurableObject(roomObject(code));
@@ -252,5 +267,68 @@ describe('keeping and ending a room', () => {
 		expect(await runDurableObjectAlarm(roomObject(code))).toBe(true);
 		await phones[0].until(() => phones[0].closed, 'the room to expire');
 		expect(await roomObject(code).liveGame(code)).toBeUndefined();
+	});
+});
+
+describe('what the Storyteller gives one player at night', () => {
+	const grimoire = { saved: { secret: 'the whole grimoire' } };
+	const give = (host: RoomPhone, id: string, more: object) =>
+		host.send({
+			type: 'night-info',
+			id,
+			seatId: SEATS[0],
+			info: { kind: 'cards', cards: [{ title: 'Your number is', detail: '2' }] },
+			...more
+		} as Parameters<RoomPhone['send']>[0]);
+
+	it('reaches that player’s phone alone, and the answer the Storyteller', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const [ana, bo] = phones;
+		const watcher = await RoomPhone.connect(code, 'player');
+		give(host, 'n1', {});
+		await ana.until(() => view(ana)?.nightInfo, 'the card');
+		ana.send({ type: 'night-seen', id: 'n1' });
+		await host.until(() => hostView(host).nightInfo?.[0]?.seen, 'hearing it was seen');
+		give(host, 'n2', { info: { kind: 'ask', count: 2 } });
+		await ana.until(() => view(ana)?.nightInfo?.kind === 'ask', 'the question');
+		ana.send({ type: 'night-answer', id: 'n2', seats: [SEATS[1], SEATS[0]] });
+		await host.until(() => hostView(host).nightInfo?.[0]?.answer, 'the answer');
+		expect(hostView(host).nightInfo?.[0].answer).toEqual([SEATS[1], SEATS[0]]);
+		for (const other of [bo, watcher]) {
+			expect(heard(other)).not.toContain('nightInfo');
+			expect(heard(other)).not.toContain('Your number is');
+		}
+	});
+
+	it('sends a Grimoire to its player, again when they come back, until it is closed', async () => {
+		const { code, host, phones } = await seatedRoom();
+		const [ana, bo] = phones;
+		give(host, 'g1', { info: { kind: 'grimoire' }, grimoire });
+		await ana.until(() => ana.last('night-grimoire'), 'the Grimoire');
+		const back = await RoomPhone.connect(code, 'player', ana.key);
+		await back.until(() => back.last('night-grimoire'), 'the Grimoire again');
+		back.send({ type: 'night-close', id: 'g1' });
+		await host.until(() => hostView(host).nightInfo?.[0]?.closed, 'hearing it was closed');
+		const later = await RoomPhone.connect(code, 'player', ana.key);
+		await later.until(() => view(later), 'joining again');
+		expect(heard(later)).not.toContain('the whole grimoire');
+		expect(heard(bo)).not.toContain('the whole grimoire');
+	});
+
+	it('is gone once the Storyteller takes it back, or it is day', async () => {
+		const { host, phones } = await seatedRoom();
+		const [ana] = phones;
+		give(host, 'n1', {});
+		await ana.until(() => view(ana)?.nightInfo, 'the card');
+		host.send({ type: 'take-night-info', id: 'n1' });
+		await ana.until(() => !view(ana)?.nightInfo, 'it being taken back');
+		give(host, 'n2', {});
+		await ana.until(() => view(ana)?.nightInfo, 'the card');
+		host.send({
+			type: 'publish',
+			gameId: GAME,
+			state: { ...table(), now: { kind: 'day', number: 1 } } as PublicGameState
+		});
+		await ana.until(() => !view(ana)?.nightInfo, 'dawn');
 	});
 });

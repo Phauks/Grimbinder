@@ -31,6 +31,8 @@ class SoundPacks {
 	 * while it is there. The Storyteller's version of a pack comes before this device's own.
 	 */
 	room = $state.raw<readonly SoundPack[]>([]);
+	/** The sounds of the nomination clock on the board here (nomination-clock/clock-sounds.ts). */
+	clock = $state.raw<SoundPack>();
 	#loading: Promise<void> | undefined;
 
 	/** Reads the packs on this device, once; later calls wait for the same read. */
@@ -81,6 +83,7 @@ class SoundPacks {
 	}
 
 	pack(id: string): SoundPack | undefined {
+		if (this.clock?.id === id) return this.clock;
 		return this.room.find((p) => p.id === id) ?? this.packs.find((p) => p.id === id);
 	}
 

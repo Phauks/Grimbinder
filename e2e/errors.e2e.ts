@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME, BRAND, REPOSITORY_URL } from '../src/lib/core/brand.ts';
+import { notAutomated } from './not-automated.ts';
 import { theMenu } from './shell.ts';
 
 const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
@@ -206,6 +207,7 @@ test('if the app cannot start, a plain screen shows the error with Reload and Re
 		sessionStorage['grim-games:boot-tries'] ??= tries;
 	});
 	await page.route('**/_app/immutable/entry/**', (route) => route.abort());
+	await notAutomated(page);
 	const counted = page.waitForRequest('**/api/counts');
 	await page.goto('/');
 	const screen = page.locator('#boot-failure');

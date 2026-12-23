@@ -53,6 +53,7 @@ import type {
 } from '#lib/core/sync/script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
+import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
@@ -73,8 +74,9 @@ import { seatPresence, type SeatPresence } from '#lib/core/sync/seat-presence.ts
 import { applyTravellerPicks } from './host-traveller-pick.ts';
 import { inAppFrame, STORAGE_KEY, type StoredRoom } from './host-storage.ts';
 import { HostLinked } from './host-linked.ts';
+import { HostNightInfo } from './host-night-info.svelte.ts';
 import { followOffers } from './host-offers.svelte.ts';
-import { RolesShown, type SentRoles } from './roles-shown.svelte.ts';
+import { RolesShown, rolesMessage, type SentRoles } from './roles-shown.svelte.ts';
 import { SeatLooks } from './seat-looks.svelte.ts';
 import { boardPlaces, grantSit, SeatedPhones } from './host-seating.ts';
 
@@ -121,6 +123,7 @@ export class RoomHost {
 	onMessage: ((message: ServerMessage) => void) | undefined; // Hears the room first (transfer).
 	/** Players' messages and reported pictures, for the Storyteller's Messages. */
 	readonly inbox = new RoomInbox((m) => this.#socket?.send(m) ?? false);
+	readonly nightInfo = new HostNightInfo((m) => this.#socket?.send(m) ?? false);
 	/** The room's place in Public games. */
 	readonly listing = new HostListing((m) => this.#socket?.send(m) ?? false);
 	#roles: SentRoles | undefined;
@@ -136,7 +139,7 @@ export class RoomHost {
 	#choosing = false;
 	/** Where the open board's game is up to (showPhase): players see it, and the day's timer. */
 	#phase = $state.raw<{ gameId: string; phase: GamePhase }>();
-	#town = $state.raw<{ gameId: string; number: number }>(); // Back to town's day, Town till over.
+	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#board = new BoardLook(); // The open board's look and shape, for every shared grim.
 	#ended:
@@ -296,7 +299,9 @@ export class RoomHost {
 				// Phones sit where their name is on the board (no seat picking, Trevor 2026-10-26).
 				if (this.status !== 'open') return;
 				const seats = game.game.seating.map((id) => game.game.seats[id]);
-				for (const change of seatChanges(this.members, seats, (id) => this.isHere(id))) {
+				const here = (id: string) => this.isHere(id);
+				const atGame = (id: string) => here(id) || this.away.includes(id);
+				for (const change of seatChanges(this.members, seats, here, atGame)) {
 					this.#socket?.send(
 						change.seatId
 							? { type: 'seat', memberId: change.memberId, seatId: change.seatId }
@@ -350,6 +355,12 @@ export class RoomHost {
 		this.#board.showAspect(gameId, aspect);
 	}
 
+	/** How many votes the room was told a seat's hand is worth, as every phone counts it. */
+	votesOf(gameId: string, seatId: SeatId): number {
+		const state = this.#table?.gameId === gameId ? this.#table.state : undefined;
+		return state?.seats.find((seat) => seat.seatId === seatId)?.votes ?? 1;
+	}
+
 	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */
 	#drawn(gameId: string, saved: SavedGame, notes: BoardNotes): SharedGrimoire {
 		const table = this.#table?.gameId === gameId ? this.#table.state : undefined;
@@ -372,14 +383,7 @@ export class RoomHost {
 		const roles = this.#roles;
 		// Sent after the game's public state, which the room checks the seats against.
 		if (!roles || roles.gameId !== this.#published?.gameId) return;
-		this.#socket?.send({
-			type: 'roles',
-			gameId: roles.gameId,
-			show: roles.show,
-			...(roles.show || roles.open.length ? { roles: roles.roles } : {}),
-			...(roles.open.length ? { open: roles.open } : {}),
-			...(roles.until !== undefined ? { until: roles.until } : {})
-		});
+		this.#socket?.send(rolesMessage(roles));
 	}
 
 	/**
@@ -428,7 +432,7 @@ export class RoomHost {
 		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
 		const day = this.#phase?.phase;
 		if (sent && day?.kind === 'day')
-			this.#town = { gameId: this.#phase!.gameId, number: day.number };
+			this.#town = keepTown({ gameId: this.#phase!.gameId, number: day.number });
 		return sent;
 	}
 
@@ -452,16 +456,21 @@ export class RoomHost {
 	 */
 	reveal(game: OpenGame, choices: ShareChoices, notes?: BoardNotes): boolean {
 		const gameId = game.game.gameId;
-		const saved = sharedSave(toSavedGame(game.session, Date.now()), choices);
 		const message = {
 			type: 'reveal',
 			gameId,
-			grimoire: this.#drawn(gameId, saved, notes ?? storedNotes(gameId))
+			grimoire: this.sharedGrimoire(game, choices, notes)
 		} as const;
 		if (JSON.stringify(message).length > MAX_GRIMOIRE_BYTES) return false;
 		if (!this.#socket?.send(message)) return false;
 		this.revealed = { gameId, grimoire: message.grimoire, choices };
 		return true;
+	}
+
+	/** The Grimoire for another device to draw, with only what `choices` lets through. */
+	sharedGrimoire({ session, game }: OpenGame, choices: ShareChoices, notes?: BoardNotes) {
+		const saved = sharedSave(toSavedGame(session, Date.now()), choices);
+		return this.#drawn(game.gameId, saved, notes ?? storedNotes(game.gameId));
 	}
 
 	/**
@@ -659,6 +668,7 @@ export class RoomHost {
 			this.seatingOpen = !!message.seatingOpen;
 			this.countOff = message.countOff;
 			this.nominationVote = message.nominationVote;
+			this.nightInfo.receive(message.nightInfo);
 			this.party = message.party;
 			this.lobby = message.lobby;
 			applyTravellerPicks(this.#game, this.travellerPick, message.travellerPick);
@@ -761,6 +771,7 @@ export class RoomHost {
 		this.rolesSeen = [];
 		this.sendingGame = false;
 		this.inbox.clear();
+		this.nightInfo.clear();
 		this.listing.clear();
 		this.#roles = undefined;
 		this.seatLooks.clear();

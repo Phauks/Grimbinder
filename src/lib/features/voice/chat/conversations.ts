@@ -37,6 +37,8 @@ export interface Conversation {
 	/** Who reads it, in a few words. */
 	subtitle: string;
 	lines: readonly ChatLine[];
+	/** Its pinned lines, where `lines` holds only the newest (account chats); else those in `lines`. */
+	pins?: readonly ChatLine[];
 	/** This device may write in it now. */
 	canSend: boolean;
 	/** Lines from others since this device last read it. */
@@ -81,6 +83,7 @@ export type ChatHost = Pick<
 	| 'markRead'
 	| 'react'
 	| 'edit'
+	| 'pinLine'
 	| 'sayToSpectators'
 > & {
 	say(text: string, replyTo?: string): void | Promise<boolean>;
@@ -228,4 +231,11 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 /** Lines from others this device hasn't read, in every chat: the Chat button's count. */
 export function unreadCount(source: ChatSource, read: ReadMarks = {}): number {
 	return conversationsOf(source, read).reduce((sum, chat) => sum + chat.unread, 0);
+}
+
+/** A line in a few words, for the list, a quote or a report: a card says what it is. */
+export function lineWords(line: ChatLine): string {
+	return line.card
+		? t('voice.chat.card.words', { kind: t(`voice.chat.card.${line.card}`), name: line.text })
+		: line.text;
 }

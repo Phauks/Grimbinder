@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-	import { tableShown } from '#lib/core/elections/edit.ts';
+	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { cardsOf, roleOf, tracksOf } from '#lib/core/elections/rules.ts';
 	import { cardName, roleName, teamName } from '#lib/features/elections/election-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
