@@ -1,15 +1,33 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** What Show characters says first, when some players won't see theirs on a phone. */
+export const notEveryone = (page: Page) =>
+	page.getByRole('alertdialog', {
+		name: /^(Players with no phone|Not every player will see a character)$/
+	});
+
+/** Its switch: whether players with no phone see theirs on this device, on the draw. */
+export const onThisDevice = (warning: Locator) =>
+	warning.getByRole('checkbox', { name: 'Show theirs on this device' });
 
 /**
  * Deal to everyone, from the draw: the board opens with the deal to check, which nobody sees
- * until Show characters (Trevor, 2026-12-22). `show` shows them; otherwise the check is left with
- * Done, with nobody shown anything. Players with no phone then see theirs on the draw.
+ * until Show characters (Trevor, 2026-12-22). `show` shows them, past the warning that not every
+ * player has a phone: players with none then see theirs on the draw, or with `phones` nobody does
+ * and the board stays open. Without `show` the check is left with Done, nobody shown anything.
  */
-export async function dealToEveryone(page: Page, { show = false } = {}): Promise<void> {
+export async function dealToEveryone(
+	page: Page,
+	{ show = false }: { show?: boolean | 'phones' } = {}
+): Promise<void> {
 	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
 	const check = page.getByTestId('deal-check');
 	await expect(check).toBeVisible();
-	if (show) await page.getByRole('button', { name: 'Show characters', exact: true }).tap();
-	else await check.getByRole('button', { name: 'Done' }).tap();
+	if (show) {
+		await page.getByRole('button', { name: 'Show characters', exact: true }).tap();
+		const warning = notEveryone(page);
+		if (show === 'phones') await onThisDevice(warning).uncheck({ force: true });
+		await warning.getByRole('button', { name: 'Confirm' }).tap();
+	} else await check.getByRole('button', { name: 'Done' }).tap();
 	await expect(check).toBeHidden();
 }
