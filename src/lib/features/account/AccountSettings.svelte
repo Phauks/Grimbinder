@@ -38,7 +38,6 @@
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
 	import SignInPanel from './SignInPanel.svelte';
-	import PrivacyConsent from './PrivacyConsent.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -442,8 +441,6 @@
 		{/if}
 	</ErrorBoundary>
 </div>
-
-<PrivacyConsent />
 
 <ConfirmDialog
 	bind:open={confirmImport}
