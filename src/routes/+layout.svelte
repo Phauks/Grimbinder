@@ -34,7 +34,6 @@
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
 	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
-	import InstallDialog from '#lib/features/settings/InstallDialog.svelte';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
 	import {
@@ -294,7 +293,10 @@
 		fill={badge ?? characterBadge}
 	/>{/snippet}
 <Toaster describe={toastText} />
-<InstallDialog />
+<LazyDialog
+	load={() => import('#lib/features/settings/InstallDialog.svelte')}
+	bind:open={installApp.dialog}
+/>
 <AdultDialog />
 <!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
 <LazyDialog

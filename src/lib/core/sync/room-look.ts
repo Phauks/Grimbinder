@@ -13,22 +13,28 @@ import {
 	sameDetails,
 	type ProfileWords
 } from '#lib/core/profile/index.ts';
+import { parseShownFlags, sameFlags } from '#lib/core/profile/flags.ts';
 import { isImageHash } from './room-images.ts';
 import { mayShowPicture } from './room-pictures.ts';
 import type { RoomMember, RoomState } from './room.ts';
 
-type Look = 'avatar' | 'frame' | 'picture' | 'pronouns' | 'tagline' | 'details' | 'achievements';
+type Look =
+	'avatar' | 'frame' | 'picture' | 'flags' | 'pronouns' | 'tagline' | 'details' | 'achievements';
 
 export function lookOf(m: Pick<RoomMember, Look>): Pick<RoomMember, Look> {
 	return {
 		...(m.avatar === undefined ? {} : { avatar: m.avatar }),
 		...(m.frame === undefined ? {} : { frame: m.frame }),
 		...(m.picture === undefined ? {} : { picture: m.picture }),
+		...(m.flags === undefined ? {} : { flags: m.flags }),
 		...wordsOf(m)
 	};
 }
 
-/** The words on a member's profile, each left out when they wrote none. */
+/**
+ * The words on a member's profile, each left out when they wrote none. Never their flags, which
+ * fewer people are sent (room-flags.ts).
+ */
 export function wordsOf(m: ProfileWords): ProfileWords {
 	return {
 		...(m.pronouns === undefined ? {} : { pronouns: m.pronouns }),
@@ -49,7 +55,7 @@ export function seatWords(members: readonly RoomMember[]): Partial<Record<SeatId
 }
 
 /**
- * A player's avatar, frame, picture and profile words; unknown ones are dropped, as if none were
+ * A player's avatar, frame, picture, flags and profile words; unknown ones are dropped, as if none were
  * picked. The
  * picture must be the one this member uploaded (`uploaded`), and not taken away this game.
  */
@@ -60,6 +66,7 @@ export function setLook(
 		avatar?: unknown;
 		frame?: unknown;
 		picture?: unknown;
+		flags?: unknown;
 		pronouns?: unknown;
 		tagline?: unknown;
 		details?: unknown;
@@ -73,10 +80,12 @@ export function setLook(
 	const frame = parseFrameId(raw.frame);
 	const ok = isImageHash(raw.picture) && raw.picture === uploaded;
 	const picture = ok && mayShowPicture(room, memberId) ? uploaded : undefined;
+	const flags = parseShownFlags(raw.flags);
 	const words = parseProfileWords(raw);
 	const same =
 		avatar === member.avatar &&
 		frame === member.frame &&
+		sameFlags(flags, member.flags) &&
 		words.pronouns === member.pronouns &&
 		words.tagline === member.tagline &&
 		sameDetails(words.details, member.details) &&
@@ -86,13 +95,14 @@ export function setLook(
 		avatar: _a,
 		frame: _f,
 		picture: _p,
+		flags: _g,
 		pronouns: _n,
 		tagline: _t,
 		details: _d,
 		achievements: _h,
 		...rest
 	} = member;
-	void [_a, _f, _p, _n, _t, _d, _h];
-	const updated: RoomMember = { ...rest, ...lookOf({ avatar, frame, picture, ...words }) };
+	void [_a, _f, _p, _g, _n, _t, _d, _h];
+	const updated: RoomMember = { ...rest, ...lookOf({ avatar, frame, picture, flags, ...words }) };
 	return { ...room, members: room.members.map((m) => (m.memberId === memberId ? updated : m)) };
 }

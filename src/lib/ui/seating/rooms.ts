@@ -39,6 +39,10 @@ export function seatsFor(map: RoomMap, seats = NEW_ROOM_SEATS): number {
 	return clampSeats(Math.max(seats, ...map.spots.map((s) => s.seat)));
 }
 
+/** Seats 1 to `seats` of a room with no game in it, in seating order. */
+export const roomSeating = (seats: number): string[] =>
+	Array.from({ length: seats }, (_, i) => `seat-${i + 1}`);
+
 function parseRoom(value: unknown): Room | undefined {
 	if (typeof value !== 'object' || value === null) return undefined;
 	const raw = value as Record<string, unknown>;

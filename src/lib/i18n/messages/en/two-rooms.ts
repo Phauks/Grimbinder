@@ -1,16 +1,17 @@
 /**
  * Two Rooms and a Boom (src/lib/features/two-rooms), played on each player's own phone
- * (Trevor, 2026-12-18: picked "Each player's phone"). The card and goal lines are the app's own
- * words, never the published cards'.
+ * (Trevor, 2026-12-18: picked "Each player's phone"). Its cards, goals and
+ * teams are named in the game's own file (core/data/ruleset/two-rooms.json).
  */
 export const twoRooms = {
 	'two-rooms.name': 'Two Rooms and a Boom',
 	'two-rooms.rounds': 'Rounds',
 	'two-rooms.roundCount': '{count} rounds',
+	'two-rooms.oneRound': '1 round',
 	'two-rooms.roundLength': 'Round {number}',
 	'two-rooms.characters': 'Characters',
 	'two-rooms.problem.players': '{game} needs {least} to {most} players.',
-	'two-rooms.problem.rounds': 'Five rounds need more than {count} players.',
+	'two-rooms.problem.rounds': '{rounds} rounds need at least {count} players.',
 	'two-rooms.problem.clock': 'Each round needs between {least} seconds and {most} minutes.',
 	'two-rooms.problem.extras': 'Too many characters for this many players.',
 	'two-rooms.round': 'Round {number} of {count}',
@@ -44,34 +45,8 @@ export const twoRooms = {
 	'two-rooms.lockIn': 'Lock in',
 	'two-rooms.predicting': 'Waiting for the last answers.',
 	'two-rooms.neither': 'Neither',
-	'two-rooms.wins.blue': 'Blue team wins',
-	'two-rooms.wins.red': 'Red team wins',
 	'two-rooms.won': 'Won',
 	'two-rooms.lost': 'Lost',
 	'two-rooms.said': '{name} said {team}.',
-	'two-rooms.newGame': 'New game',
-	'two-rooms.team.blue': 'Blue team',
-	'two-rooms.team.red': 'Red team',
-	'two-rooms.team.grey': 'Grey',
-	'two-rooms.colour.blue': 'Blue',
-	'two-rooms.colour.red': 'Red',
-	'two-rooms.colour.grey': 'Grey',
-	'two-rooms.card.president': 'President',
-	'two-rooms.card.bomber': 'Bomber',
-	'two-rooms.card.blue': 'Blue team',
-	'two-rooms.card.red': 'Red team',
-	'two-rooms.card.gambler': 'Gambler',
-	'two-rooms.card.intern': 'Intern',
-	'two-rooms.card.rival': 'Rival',
-	'two-rooms.card.survivor': 'Survivor',
-	'two-rooms.card.victim': 'Victim',
-	'two-rooms.goal.president': 'Stay away from the Bomber',
-	'two-rooms.goal.bomber': 'End in the President’s room',
-	'two-rooms.goal.blue': 'Keep the President away from the Bomber',
-	'two-rooms.goal.red': 'Get the Bomber into the President’s room',
-	'two-rooms.goal.gambler': 'Say which team wins before the cards are shown',
-	'two-rooms.goal.intern': 'End in the President’s room',
-	'two-rooms.goal.rival': 'End away from the President',
-	'two-rooms.goal.survivor': 'End away from the Bomber',
-	'two-rooms.goal.victim': 'End in the Bomber’s room'
+	'two-rooms.newGame': 'New game'
 } as const;

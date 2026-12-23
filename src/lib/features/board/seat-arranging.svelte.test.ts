@@ -12,9 +12,11 @@ const points = [
 /** A board 200px square, its element at the page's top left. */
 function setup({
 	arranging = true,
+	loose = false,
 	toLayout
 }: {
 	arranging?: boolean;
+	loose?: boolean;
 	toLayout?: (p: { x: number; y: number }) => { x: number; y: number };
 } = {}) {
 	const runs: unknown[] = [];
@@ -35,6 +37,7 @@ function setup({
 		size: 40,
 		board: { width: 200, height: 200 },
 		element,
+		loose,
 		toLayout
 	}));
 	arrange.arranging = arranging;
@@ -51,6 +54,39 @@ function pointer(x: number, y: number): PointerEvent {
 }
 
 describe('SeatArranging', () => {
+	it("with the pane's Seats open, a press that moves drags at once and its click opens nothing", () => {
+		const { arrange, layouts } = setup({ arranging: false, loose: true });
+		const token = new EventTarget() as HTMLElement;
+		token.setPointerCapture = () => {};
+		const at = (x: number, y: number) => ({ ...pointer(x, y), currentTarget: token });
+		let taps = 0;
+		// The seat opens on a click nothing has taken.
+		const click = () => {
+			if (token.dispatchEvent(new Event('click', { cancelable: true }))) taps++;
+		};
+
+		// A tap still opens the seat.
+		arrange.dragStart(at(40, 100), seating[0], points[0]);
+		arrange.dragMove(at(42, 101));
+		arrange.dragEnd(at(42, 101));
+		click();
+		expect(taps).toBe(1);
+		expect(layouts).toEqual([]);
+
+		arrange.dragStart(at(40, 100), seating[0], points[0]);
+		arrange.dragMove(at(60, 140));
+		expect(arrange.drag?.seatId).toBe('a');
+		arrange.dragEnd(at(60, 140));
+		click();
+		expect(taps).toBe(1);
+		expect(layouts.at(-1)?.placed.a).toEqual({ x: 30, y: 70 });
+		// The next tap is a tap again.
+		arrange.dragStart(at(40, 100), seating[0], points[0]);
+		arrange.dragEnd(at(40, 100));
+		click();
+		expect(taps).toBe(2);
+	});
+
 	it('outside Arrange seats, drags a seat only once it is held (Trevor, 2026-10-25)', () => {
 		const { arrange, layouts } = setup({ arranging: false });
 		arrange.dragStart(pointer(40, 100), seating[0], points[0]);

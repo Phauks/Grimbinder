@@ -279,6 +279,15 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="designer-nav"] [data-section="setup.pool"]'
 			},
 			{
+				// How many of each character type are dealt, a rule for each, in the Game designer.
+				id: 'deal-designer',
+				icon: 'deal',
+				title: 'showcase.dealDesigner',
+				line: 'showcase.dealDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="game.setup"]'
+			},
+			{
 				// A game of elections, changed on its own board in the Game designer.
 				id: 'election-designer',
 				icon: 'nominator',
@@ -295,6 +304,25 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.nightDesignerLine',
 				target: { page: '/build-mode' },
 				spot: '[data-testid="designer-nav"] [data-section="game.night"]'
+			},
+			{
+				// A secret word game, made from the cards its players are dealt in the Game designer.
+				id: 'word-designer',
+				icon: 'glossary',
+				title: 'showcase.wordDesigner',
+				line: 'showcase.wordDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="details"]'
+			},
+			{
+				// Games of questions, places, quick guesses, made-up answers and two rooms, changed on
+				// the screens of a round in the Game designer.
+				id: 'round-designer',
+				icon: 'timer',
+				title: 'showcase.roundDesigner',
+				line: 'showcase.roundDesignerLine',
+				target: { page: '/build-mode' },
+				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
 				// A game's own tests, run in the Game designer (M100).

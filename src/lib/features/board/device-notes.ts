@@ -203,8 +203,12 @@ export const rooms = {
 		const room = this.get(id);
 		if (!room) return;
 		seatLayouts.write(gameId, inRoom(room.map));
+		this.setGame(gameId, room.id);
+	},
+	/** The game `gameId` is played in the room `id` from now on. */
+	setGame(gameId: GameId, id: string): void {
 		try {
-			globalThis.localStorage?.setItem(inPlace(GAME_ROOM_KEY(gameId)), room.id);
+			globalThis.localStorage?.setItem(inPlace(GAME_ROOM_KEY(gameId)), id);
 		} catch {
 			// Storage blocked: changes made in the game stay with the game.
 		}
@@ -222,11 +226,7 @@ export const rooms = {
 		if (isEmptyMap(map)) return;
 		const made = this.add(name(), map, seats);
 		this.choose(made.id);
-		try {
-			globalThis.localStorage?.setItem(inPlace(GAME_ROOM_KEY(gameId)), made.id);
-		} catch {
-			// Storage blocked: the next change makes another room.
-		}
+		this.setGame(gameId, made.id);
 	},
 	forgetGame(gameId: GameId): void {
 		try {
