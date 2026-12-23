@@ -85,7 +85,7 @@
 		<ul>
 			{#each items as { text, how }, i (i)}<li>
 					{text}{#if how}<span class="how muted">{how}</span>{/if}
-				</li>{:else}<NoneState as="li" />{/each}
+				</li>{:else}<NoneState as="li" icon="specialRule" text={t('none.rules')} />{/each}
 		</ul>
 	</section>
 {/snippet}
@@ -213,6 +213,7 @@
 	ul {
 		margin: 0;
 		padding-inline-start: 1.2em;
+		--none-inset: 0rem;
 		font-size: 0.9rem;
 	}
 	li {
