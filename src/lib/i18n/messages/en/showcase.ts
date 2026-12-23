@@ -265,10 +265,7 @@ export const showcase = {
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
-		'Your laurel, picture, pronouns and words at every table, and links to your channel for friends.',
-	'showcase.storytellerRating': 'Storyteller rating',
-	'showcase.storytellerRatingLine':
-		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
+		'Your laurel, picture, pronouns, flags and words at every table, and links for friends.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':
@@ -281,6 +278,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.storytellerRating': 'Storyteller rating',
+	'showcase.storytellerRatingLine':
+		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Your saved games, history, scripts and settings, in step on every device.',

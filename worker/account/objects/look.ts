@@ -11,7 +11,7 @@ import type { AccountFiles } from './files.ts';
 /** Its look, and its picture's revision, which its link carries so a new picture has a new link. */
 export interface AccountLook extends SharedLook {
 	picture?: number;
-	/** It said it is 18 or over, which showing its links to everyone needs (core/ages.ts). */
+	/** It said it is 18 or over, which showing its links or flags to everyone needs (core/ages.ts). */
 	adult: boolean;
 }
 
@@ -60,7 +60,7 @@ export function readLook(sql: SqlStorage, adult: boolean): AccountLook {
 }
 
 /** What a person wrote in their Profile (features/player/player-settings.svelte.ts). */
-const WRITTEN = ['pronouns', 'flavour', 'details', 'links'] as const;
+const WRITTEN = ['pronouns', 'flavour', 'details', 'links', 'flags'] as const;
 
 /** A document to save again without what someone put in it; deleted when `body` is absent. */
 export interface ClearedDoc {

@@ -6,6 +6,7 @@ import {
 	parseTagline,
 	type ProfileDetail
 } from '#lib/core/profile/index.ts';
+import { parseFlagChoice, type FlagChoice } from '#lib/core/profile/flags.ts';
 import { parseLinks, type ProfileLink } from '#lib/core/profile/links.ts';
 import { SHEET_BACKGROUNDS, type SheetBackground } from '#lib/ui/themes/sheet-backgrounds.ts';
 import {
@@ -65,6 +66,11 @@ export interface PlayerSettings {
 	 * never sent to a room.
 	 */
 	links?: ProfileLink[];
+	/**
+	 * The flags the player shows, beside their name or round their picture (Trevor, 2026-12-23),
+	 * with who sees them past their games and the day they agreed to it. Absent until they choose.
+	 */
+	flags?: FlagChoice;
 	/**
 	 * What this player puts on their seat token (plan R6), sent with their frame: always their
 	 * initials (Trevor, 2026-10-25: "always on", no setting).
@@ -301,6 +307,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		flavour: parseTagline(raw.flavour),
 		details: parseDetails(raw.details),
 		links: parseLinks(raw.links),
+		flags: parseFlagChoice(raw.flags),
 		avatar: parseAvatarId(raw.avatar) ?? DEFAULTS.avatar,
 		hideGuesses: raw.hideGuesses === true,
 		matchShape: raw.matchShape === true,

@@ -37,6 +37,11 @@
 			age: AGES['profile-links'],
 			name: 'Show your links to everyone',
 			text: 'The links on your profile. Your friends see them at any age.'
+		},
+		{
+			age: AGES['profile-flags'],
+			name: 'Show your flags to everyone',
+			text: 'The flags on your profile. Your friends can see them at any age, if you like.'
 		}
 	];
 
