@@ -34,7 +34,7 @@
 			>
 		</li>
 	{:else}
-		<NoneState as="li" />
+		<NoneState as="li" icon="yourCharacter" text={t('none.guesses')} />
 	{/each}
 </ul>
 

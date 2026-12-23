@@ -76,7 +76,8 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	for (const [name, checked] of Object.entries({ Voice: true, Video: true, Chat: false })) {
 		await expect(set.getByRole('checkbox', { name, exact: true })).toBeChecked({ checked });
 	}
-	await expect(set.getByRole('checkbox', { name: 'Mute others in nominations' })).not.toBeChecked();
+	for (const part of ['Accusation', 'Defence', 'Vote'])
+		await expect(set.getByRole('combobox', { name: part, exact: true })).toHaveText('Everyone');
 	await expect(set.locator('input:enabled, button:enabled')).toHaveCount(0);
 	// Each part closes and opens on its own.
 	await own.getByRole('button', { name: 'Room Settings' }).tap();

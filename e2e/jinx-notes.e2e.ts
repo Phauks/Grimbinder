@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { paneDay, closeStep } from './players.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
@@ -39,11 +40,11 @@ async function setCharacter(page: Page, seat: number, name: string) {
  */
 async function startGame(page: Page, name: string, ids: string[], seats: string[]) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(JSON.stringify([{ id: '_meta', name }, ...ids]));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 
 	await page.goto('/new');
 	await pickScript(page, name);
