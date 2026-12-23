@@ -1,9 +1,9 @@
 /**
  * This device's one push subscription, shared by everything that alerts with the app closed:
  * Back to town (plan U12, `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
- * groups' new games (plan M119, both `features/friends/invite-push.svelte.ts`). A browser keeps one subscription per app, so each
- * use claims it and lets it go; it is cancelled only once no use wants it, and turning one on
- * never turns the other on.
+ * groups' new games (plan M119) and new messages (all three `features/friends/invite-push.svelte.ts`).
+ * A browser keeps one subscription per app, so each use claims it and lets it go; it is cancelled
+ * only once no use wants it, and turning one on never turns the other on.
  */
 import { parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
 import { needsHomeScreen, thisBrowser } from '#lib/features/settings/data/keep-data.ts';
@@ -14,7 +14,8 @@ import { fetchJson } from '#lib/ui/fetch.ts';
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
 /** What this device's subscription is for. */
-export type PushUse = 'call-town' | 'invites' | 'groups';
+const PUSH_USES = ['call-town', 'invites', 'groups', 'messages'] as const;
+export type PushUse = (typeof PUSH_USES)[number];
 
 const USES_KEY = 'grim-games:push-uses';
 
@@ -24,9 +25,7 @@ const USES_KEY = 'grim-games:push-uses';
  */
 export function parsePushUses(raw: unknown, subscribed: boolean): PushUse[] {
 	if (!Array.isArray(raw)) return subscribed ? ['call-town'] : [];
-	return raw.filter(
-		(use): use is PushUse => use === 'call-town' || use === 'invites' || use === 'groups'
-	);
+	return raw.filter((use): use is PushUse => PUSH_USES.includes(use as PushUse));
 }
 
 function canPush(): boolean {
@@ -53,11 +52,14 @@ class DevicePush {
 	#permission = $state<NotificationPermission>(canPush() ? Notification.permission : 'default');
 	readonly #listeners = new Set<() => void>();
 
+	/** Settled once this device's uses are read. */
+	readonly #ready: Promise<void>;
+
 	constructor() {
-		if (!canPush()) return;
 		// Read once the app is running, and never in its way: a throw here would stop every
 		// screen that imports this from loading.
-		queueMicrotask(async () => {
+		this.#ready = Promise.resolve().then(async () => {
+			if (!canPush()) return;
 			try {
 				const registration = await navigator.serviceWorker.getRegistration();
 				const subscription = (await registration?.pushManager?.getSubscription()) ?? undefined;
@@ -122,8 +124,11 @@ class DevicePush {
 	 * (listen). `forgotten`: everyone given the address for `use` already forgot it (the account,
 	 * for invites), so another use keeps the same address.
 	 */
-	async release(use: PushUse, forgotten = false): Promise<void> {
-		const rest = this.#uses.filter((other) => other !== use);
+	async release(use: PushUse | readonly PushUse[], forgotten = false): Promise<void> {
+		await this.#ready;
+		const gone = [use].flat();
+		const rest = this.#uses.filter((other) => !gone.includes(other));
+		if (rest.length === this.#uses.length) return;
 		this.#setUses(rest);
 		if (rest.length && forgotten) {
 			this.#notify();

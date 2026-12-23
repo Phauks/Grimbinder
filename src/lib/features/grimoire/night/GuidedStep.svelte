@@ -27,6 +27,7 @@
 	import SetupAlignmentStep from './SetupAlignmentStep.svelte';
 	import TravellerJoins from '#lib/features/grimoire/seats/TravellerJoins.svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
+	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 	import { believesDemon } from '#lib/core/rules/night/evil-info.ts';
 	import { falseInfoSource } from '#lib/core/rules/night/info/reliability.ts';
 	import {
@@ -126,8 +127,8 @@
 		onEndNight?: () => void;
 		/** What special rules say about tonight's step, beside the board (no strip there). */
 		walkNotes?: ComponentProps<typeof StepWalkNotes>;
-		/** The head's drop-down to another night, and its way to tonight's checklist (StepHead). */
-		head?: Pick<ComponentProps<typeof StepHead>, 'phase' | 'onList'>;
+		/** Closes the step to tonight's checklist. */
+		onList?: () => void;
 	}
 
 	let {
@@ -146,7 +147,7 @@
 		onNext,
 		onEndNight,
 		walkNotes,
-		head
+		onList
 	}: Props = $props();
 
 	// Previous and Next inside the step, by icon or a sideways swipe (Trevor, 2026-10-17).
@@ -413,8 +414,8 @@
 	<StepHead
 		{night}
 		noShow={!step?.character}
-		tonight={!!onNext}
-		{...head}
+		tonight={onNext && gameNightNumber(game)}
+		{onList}
 		onShow={() => {
 			shownCard = undefined;
 			shownId = undefined;

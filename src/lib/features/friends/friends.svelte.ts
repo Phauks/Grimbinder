@@ -156,7 +156,14 @@ if (typeof document !== 'undefined') {
 	});
 }
 
+let signedIn: string | undefined;
 account.onChange((user) => {
+	if (signedIn && signedIn !== user?.id) {
+		void import('./invite-push.svelte.ts')
+			.then((push) => push.releaseAccountPush())
+			.catch((e: unknown) => reportError(e, { area: 'friends', notify: false }));
+	}
+	signedIn = user?.id;
 	generation++;
 	data = undefined;
 	error = '';

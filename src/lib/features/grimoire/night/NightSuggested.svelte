@@ -782,6 +782,7 @@
 	.item {
 		display: inline-flex;
 		align-items: center;
+		max-width: 100%;
 		gap: var(--space-1);
 		--icon-size: 1em;
 	}
@@ -790,11 +791,10 @@
 		width: 100%;
 		--section-title-size: 0.85rem;
 	}
+	/* Wraps, never cut off at the strip's edge (Trevor, 2026-12-23); the strip scrolls. */
 	.compact {
 		display: block;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
 		font-size: 0.85rem;
+		line-height: calc(1.6 * var(--line-spacing));
 	}
 </style>
