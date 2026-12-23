@@ -791,8 +791,7 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	/* The settings and the preview each scroll on their own in the room the page or the dialog
-	   gives (Columns), which scrolls itself only in a very short window. */
+	/* Side by side, each column scrolls in the room the page or dialog gives (Columns). */
 	.filled:has(> :global([data-side-by-side])) {
 		flex: 1;
 		grid-template-rows: minmax(0, 1fr);
