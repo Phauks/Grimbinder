@@ -6,7 +6,8 @@
 	import { fromScript, type LoadedScript } from '#lib/core/data/index.ts';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import * as dayTimers from '#lib/core/rules/day/day-timer.ts';
-	import { parsePlayersPhase } from '#lib/core/rules/game-phase.ts';
+	import { parsePlayersPhase, parseSetupLook } from '#lib/core/rules/game-phase.ts';
+	import { seatCandles } from '#lib/core/sync/seat-presence.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import PlayersDayStatus from '#lib/features/day/PlayersDayStatus.svelte';
@@ -125,6 +126,10 @@
 	const dayTimer = $derived(showTown ? dayTimers.parsePublicTimer(table?.timer) : undefined);
 	/** Where the game is up to, as players' phones show it (Trevor, 2026-10-26). */
 	const phase = $derived(showTown ? parsePlayersPhase(table?.now) : undefined);
+	const setupLook = $derived(phase ? parseSetupLook(table?.setupLook) : undefined);
+	const candles = $derived(
+		setupLook === 'candles' ? seatCandles(table?.seats ?? [], undefined) : undefined
+	);
 
 	/**
 	 * The finished grimoire the Storyteller shared at game end (Share grim, R5), in place of the
@@ -216,9 +221,10 @@
 		{/snippet}
 
 		<!-- Where the game is up to, with the day's timer, in its own row over the town as on
-		     /play's Grim tab; the row is kept while there is none yet, so nothing moves. -->
+		     /play's Grim tab, its sky wide and its words large, to read across a table (Trevor,
+		     2026-12-23); the row is kept while there is none yet, so nothing moves. -->
 		<div class="status-line">
-			{#if phase}<PlayersDayStatus {phase} timer={dayTimer} />{/if}
+			{#if phase}<PlayersDayStatus {phase} timer={dayTimer} {setupLook} {candles} wide />{/if}
 		</div>
 		<div data-testid="public-town">
 			{#if showTown && script && table && room}
@@ -266,11 +272,12 @@
 <style>
 	.status-line {
 		display: flex;
-		min-height: var(--tap-target);
+		min-height: calc(min(7rem, 17vw) + 2 * var(--space-1));
 		margin-bottom: var(--space-2);
 	}
 	.status-line > :global([data-testid='players-status']) {
 		flex: 1;
+		font-size: clamp(1rem, 3vw, 2rem);
 	}
 	/* The finished board, the town's height, with room under it for History's Previous and
 	   Next, as on the Grim tab. */

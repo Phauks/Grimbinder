@@ -1,12 +1,21 @@
 import { expect, type Page } from '@playwright/test';
 
+/** What a phone sends to join a call: its offer, and what each track in it is. */
+export interface CallJoin {
+	sdp: string;
+	tracks: { mid: string; name: string; kind: string }[];
+}
+
 /**
  * The room as a server with a call service: `page` can join, and is told it has. The waiting
  * room's call (worker/room-waiting.ts) reaches the Storyteller's device wrapped, and is answered
  * the same way. Returns the call messages `page` sends as it sends them, each after which call it
  * was for: `room voice-join`.
  */
-export async function withCallService(page: Page): Promise<string[]> {
+export async function withCallService(
+	page: Page,
+	onJoin?: (join: CallJoin) => void
+): Promise<string[]> {
 	const sent: string[] = [];
 	await page.routeWebSocket(/\/api\/room/, (phone) => {
 		const room = phone.connectToServer();
@@ -15,18 +24,21 @@ export async function withCallService(page: Page): Promise<string[]> {
 		const read = (data: string | Buffer) => {
 			const whole = JSON.parse(String(data)) as { type: string; message?: { type: string } };
 			const waiting = whole.type === 'waiting-voice';
-			return { type: waiting ? whole.message!.type : whole.type, waiting };
+			return { message: waiting ? whole.message! : whole, waiting };
 		};
 		room.onMessage((data) => {
-			const { type, waiting } = read(data);
-			if (type === 'voice-unavailable') say({ type: 'voice-ice', iceServers: [] }, waiting);
-			else if (type !== 'voice-error') phone.send(data);
+			const { message, waiting } = read(data);
+			if (message.type === 'voice-unavailable') say({ type: 'voice-ice', iceServers: [] }, waiting);
+			else if (message.type !== 'voice-error') phone.send(data);
 		});
 		phone.onMessage((data) => {
-			const { type, waiting } = read(data);
-			if (type.startsWith('voice-')) sent.push(`${waiting ? 'waiting' : 'room'} ${type}`);
-			if (type === 'voice-join') say({ type: 'voice-joined' }, waiting);
-			else room.send(data);
+			const { message, waiting } = read(data);
+			if (message.type.startsWith('voice-'))
+				sent.push(`${waiting ? 'waiting' : 'room'} ${message.type}`);
+			if (message.type === 'voice-join') {
+				onJoin?.(message as CallJoin & { type: string });
+				say({ type: 'voice-joined' }, waiting);
+			} else room.send(data);
 		});
 	});
 	// The microphone the app opened, to see when it lets sound through.
