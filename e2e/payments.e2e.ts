@@ -62,8 +62,8 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 	expect((await buy('golden')).status()).toBe(400);
 	const bought = await buy('monthly');
 	const { url } = (await bought.json()) as PaymentsPage;
-	expect(url).toContain(`${baseURL}/account#`);
-	const id = url.split('#')[1];
+	expect(url).toContain(`${baseURL}/account#paid/`);
+	const id = url.split('#paid/')[1];
 
 	// Paying counts once the provider says so, and only the provider can.
 	expect((await status()).subscribed).toBe(false);
@@ -127,7 +127,7 @@ test('an account ends its plan and gets its money back @data-check', async ({
 		headers,
 		data: { plan: 'yearly', coversFees: true }
 	});
-	const id = ((await bought.json()) as PaymentsPage).url.split('#')[1];
+	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
 	await session.post(NOTICES, { headers: { 'Practice-Signature': 'practice' }, data: { id } });
 
 	// Just paid, so all of it comes back, the covered fees too.

@@ -3,7 +3,6 @@
 	import type { Alignment, Character } from '#lib/core/data/index.ts';
 	import { describeMarks, type TokenMarks } from '#lib/ui/token/marks.ts';
 	import TokenFace from '#lib/ui/token/TokenFace.svelte';
-	import { ownReminders } from '#lib/core/rules/reminders/own-reminders.ts';
 	import { FALLBACK_ICON_URL, iconUrl } from './icon-url.ts';
 
 	/**
@@ -32,12 +31,9 @@
 
 	const named = $derived(showName ?? size >= NAME_MIN_SIZE);
 
-	// Its own reminders only: the Hermit's stand-in 1, 2 and 3 are never used (own-reminders.ts).
-	const own = $derived(ownReminders(character));
 	const marks = $derived<TokenMarks>({
 		firstNight: character.firstNightReminder !== undefined || character.firstNight !== undefined,
-		otherNight: character.otherNightReminder !== undefined || character.otherNight !== undefined,
-		reminders: own.reminders.length + own.remindersGlobal.length
+		otherNight: character.otherNightReminder !== undefined || character.otherNight !== undefined
 	});
 	const src = $derived(iconUrl(character, alignment));
 	const fallback = FALLBACK_ICON_URL;
@@ -63,7 +59,7 @@
 	/* eslint-enable grim/names-as-badges */
 </script>
 
-<!-- The character token with its reminder count and night order numbers. -->
+<!-- The character token with its night order numbers. -->
 <!-- eslint-disable grim/names-as-badges -- the name printed on its own token (Theme > Character tokens) -->
 <TokenFace
 	{src}

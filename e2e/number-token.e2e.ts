@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pickScript, toBoard } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
-import { heldAction, inHand, pickLook, tapToSeat } from './reminder-bank.ts';
+import {
+	boardSeat,
+	confirmToken,
+	heldAction,
+	inHand,
+	pickLook,
+	tapToSeat
+} from './reminder-bank.ts';
 
 // The bank's # token (plan M35, Trevor 2026-11-03: "a new generic token that is only used for
 // numbers"): it lands showing 1, and its ⋯ > Edit token picks the number from a drop-down. A
@@ -89,4 +96,49 @@ test("any number is picked in the held token's pill (plan M48)", async ({ page }
 	await pill.getByRole('button', { name: 'Put down' }).tap();
 	await bank.getByRole('button', { name: 'Number token' }).tap();
 	await expect(pill.getByRole('combobox', { name: 'Number', exact: true })).toHaveText(/1/);
+});
+
+test('the ∞ and # in hand get their words before they go on a seat', async ({ page }) => {
+	// Trevor (2026-12-23): "Allow setting contents of reminder token before being placed".
+	await startGame(page);
+	const bank = page.getByRole('list', { name: 'Reminder bank' });
+	const pill = inHand(page);
+	const text = page.getByTestId('reminder-note');
+	const blank = bank.getByRole('button', { name: 'Generic reminder', exact: true });
+	await blank.tap();
+	await heldAction(page, 'Edit token');
+	await text.fill('Chose Sam');
+	await pickLook(page, 'Star');
+	await confirmToken(page);
+	// Still in hand, with its look, for the seat tapped next.
+	await expect(text).toBeHidden();
+	await expect(pill).toContainText('Chose Sam');
+	await expect(pill.locator('[data-symbol="ph:star"]')).toBeAttached();
+	// A tap on the token opens its look too; Cancel keeps what it had.
+	await pill.getByRole('button', { name: 'About this reminder' }).tap();
+	await expect(text).toHaveValue('Chose Sam');
+	await text.fill('Something else');
+	await page.getByRole('button', { name: 'Cancel' }).tap();
+	await expect(pill).toContainText('Chose Sam');
+	await boardSeat(page, 2).tap();
+	await expect(pill).toBeHidden();
+	const placed = onBoard(page, 'Generic reminder: Chose Sam');
+	await expect(placed).toHaveCount(1);
+	await expect(placed.locator('[data-symbol="ph:star"]')).toBeAttached();
+	// Only that copy: the bank's ∞ is blank, and so is the next one picked up.
+	await expect(blank).toHaveCount(1);
+	await blank.tap();
+	await expect(pill.locator('[data-symbol="ph:star"]')).toHaveCount(0);
+	await pill.getByRole('button', { name: 'Put down' }).tap();
+
+	// The # has its number in the editor and the pill alike, and keeps its words.
+	await bank.getByRole('button', { name: 'Number token' }).tap();
+	await heldAction(page, 'Edit token');
+	await text.fill('Votes');
+	await pickNumber(page.getByRole('dialog', { name: /token/ }), 'Number', 5);
+	await confirmToken(page);
+	await expect(pill.locator('[data-symbol="#5"]')).toHaveText('5');
+	await pickNumber(pill, 'Number', 3);
+	await boardSeat(page, 1).tap();
+	await expect(onBoard(page, 'Number 3: Votes')).toHaveCount(1);
 });

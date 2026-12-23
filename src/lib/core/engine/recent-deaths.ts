@@ -15,7 +15,6 @@
 import type { DeathCause, Game, SeatId } from '#lib/core/model/types.ts';
 import type { GameLog } from './log.ts';
 import { appliedEntries } from './applied-entries.ts';
-import { dawnPlaces } from '#lib/core/rules/dawns.ts';
 
 export interface RecentDeath {
 	seatId: SeatId;
@@ -54,7 +53,9 @@ export function recentDeaths(log: GameLog, game: Game): RecentDeath[] {
 /** The log entries of the night just ended, with the boundaries described above. */
 function lastNight(log: GameLog): GameLog['entries'] {
 	const entries = appliedEntries(log);
-	const dayStarts = dawnPlaces(entries.map((e) => e.events));
+	const dayStarts = entries.flatMap((e, i) =>
+		e.events.some((ev) => ev.type === 'DayStarted') ? [i] : []
+	);
 	let from = 0;
 	let to = entries.length;
 	if (dayStarts.length > 0) {
