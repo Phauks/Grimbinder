@@ -1,0 +1,215 @@
+{
+	"id": "spyfall",
+	"name": "Spyfall",
+	"version": 1,
+	"source": "https://gamerules.com/rules/spyfall/",
+	"alignments": [
+		{
+			"id": "players",
+			"name": "Players",
+			"colour": "blue"
+		},
+		{
+			"id": "spy",
+			"name": "Spy",
+			"colour": "red"
+		}
+	],
+	"types": [
+		{
+			"id": "player",
+			"one": "Player",
+			"many": "Players",
+			"alignment": "players",
+			"called": "a Player",
+			"rest": true
+		},
+		{
+			"id": "spy",
+			"one": "Spy",
+			"many": "Spies",
+			"alignment": "spy",
+			"called": "the Spy"
+		}
+	],
+	"setup": {
+		"min": 3,
+		"max": 12
+	},
+	"places": [
+		{
+			"name": "Lighthouse",
+			"roles": [
+				"Keeper",
+				"Fisher",
+				"Tourist",
+				"Painter",
+				"Ship's captain",
+				"Coast guard",
+				"Birdwatcher"
+			]
+		},
+		{
+			"name": "Hospital",
+			"roles": ["Surgeon", "Nurse", "Patient", "Visitor", "Porter", "Receptionist", "Paramedic"]
+		},
+		{
+			"name": "School",
+			"roles": ["Teacher", "Pupil", "Head teacher", "Caretaker", "Cook", "Parent", "Librarian"]
+		},
+		{
+			"name": "Circus",
+			"roles": [
+				"Clown",
+				"Acrobat",
+				"Ringmaster",
+				"Juggler",
+				"Animal trainer",
+				"Audience member",
+				"Tightrope walker"
+			]
+		},
+		{
+			"name": "Airplane",
+			"roles": [
+				"Pilot",
+				"Co-pilot",
+				"Flight attendant",
+				"Passenger",
+				"Air marshal",
+				"Mechanic",
+				"Baby"
+			]
+		},
+		{
+			"name": "Bank",
+			"roles": [
+				"Teller",
+				"Manager",
+				"Customer",
+				"Security guard",
+				"Robber",
+				"Cleaner",
+				"Accountant"
+			]
+		},
+		{
+			"name": "Beach",
+			"roles": [
+				"Lifeguard",
+				"Surfer",
+				"Ice cream seller",
+				"Sunbather",
+				"Child",
+				"Photographer",
+				"Dog walker"
+			]
+		},
+		{
+			"name": "Castle",
+			"roles": ["King", "Queen", "Knight", "Jester", "Guard", "Cook", "Prisoner"]
+		},
+		{
+			"name": "Cinema",
+			"roles": [
+				"Projectionist",
+				"Ticket seller",
+				"Film critic",
+				"Couple on a date",
+				"Usher",
+				"Snack seller",
+				"Cleaner"
+			]
+		},
+		{
+			"name": "Farm",
+			"roles": ["Farmer", "Vet", "Tractor driver", "Farmhand", "Visitor", "Shepherd", "Beekeeper"]
+		},
+		{
+			"name": "Space station",
+			"roles": ["Commander", "Engineer", "Scientist", "Doctor", "Space tourist", "Pilot", "Robot"]
+		},
+		{
+			"name": "Restaurant",
+			"roles": ["Chef", "Waiter", "Customer", "Food critic", "Dishwasher", "Host", "Musician"]
+		},
+		{
+			"name": "Museum",
+			"roles": ["Curator", "Guide", "Guard", "Visitor", "Student", "Restorer", "Thief"]
+		},
+		{
+			"name": "Train",
+			"roles": [
+				"Driver",
+				"Conductor",
+				"Passenger",
+				"Snack trolley seller",
+				"Commuter",
+				"Tourist",
+				"Stowaway"
+			]
+		},
+		{
+			"name": "Supermarket",
+			"roles": [
+				"Cashier",
+				"Shelf stacker",
+				"Shopper",
+				"Manager",
+				"Security guard",
+				"Baker",
+				"Delivery driver"
+			]
+		},
+		{
+			"name": "Zoo",
+			"roles": ["Keeper", "Vet", "Visitor", "Child", "Photographer", "Ticket seller", "Researcher"]
+		},
+		{
+			"name": "Police station",
+			"roles": ["Detective", "Officer", "Suspect", "Lawyer", "Witness", "Desk sergeant", "Reporter"]
+		},
+		{
+			"name": "Theatre",
+			"roles": ["Actor", "Director", "Stagehand", "Usher", "Critic", "Audience member", "Prompter"]
+		},
+		{
+			"name": "Submarine",
+			"roles": ["Captain", "Sonar operator", "Cook", "Engineer", "Sailor", "Navigator", "Diver"]
+		},
+		{
+			"name": "Wedding",
+			"roles": ["Bride", "Groom", "Best man", "Registrar", "Photographer", "Guest", "Caterer"]
+		},
+		{
+			"name": "Gym",
+			"roles": [
+				"Personal trainer",
+				"Weightlifter",
+				"Receptionist",
+				"Yoga teacher",
+				"Member",
+				"Cleaner",
+				"Swimmer"
+			]
+		},
+		{
+			"name": "Hotel",
+			"roles": ["Receptionist", "Porter", "Guest", "Chef", "Housekeeper", "Manager", "Doorman"]
+		}
+	],
+	"questions": {
+		"seconds": 480
+	},
+	"accusations": {
+		"each": 1,
+		"last": true
+	},
+	"points": {
+		"caught": 1,
+		"accuser": 2,
+		"escaped": 2,
+		"named": 4,
+		"framed": 4
+	}
+}

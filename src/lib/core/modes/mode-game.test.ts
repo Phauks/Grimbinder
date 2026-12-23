@@ -91,7 +91,7 @@ describe('a mode that changes parts of its game', () => {
 		expect(read.ok).toBe(false);
 		if (!read.ok) {
 			expect(read.issues).toContain(
-				'game.setup.counts.6.werewolf: not one of the types, with Werewolf'
+				'game.setup.counts.werewolf: not one of the types, with Werewolf'
 			);
 		}
 	});

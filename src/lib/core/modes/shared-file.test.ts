@@ -4,8 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { askFileValue } from './ask-file.test-support.ts';
+import { bluffFileValue } from './bluff-file.test-support.ts';
+import { quickFileValue } from './quick-file.test-support.ts';
+import { roomsFileValue } from './rooms-file.test-support.ts';
+import { placeFileValue } from './place-file.test-support.ts';
 import { electionFileValue } from './election-file.test-support.ts';
 import { nightFileValue } from './night-file.test-support.ts';
+import { wordFileValue } from './word-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { fileKind } from './file-kind.ts';
@@ -74,6 +80,99 @@ describe('checking a shared file', () => {
 		expect(issues({ ...game, game: { ...game.game, night: {} } })).toContain('cards or dice');
 		expect(issues({ ...game, game: { ...game.game, day: {} } })).toContain('Refresh the app');
 	});
+
+	it.each(['imposter', 'undercover', 'fake-artist'] as const)(
+		'reads a secret word game like %s by its own parts',
+		(like) => {
+			const game = wordFileValue(like);
+			expect(checkSharedFile('game', game, data).ok).toBe(true);
+			const issues = (changes: object, rest: object = {}) => {
+				const check = checkSharedFile(
+					'game',
+					{ ...game, ...rest, game: { ...game.game, ...changes } },
+					data
+				);
+				return check.ok ? '' : check.issues.join('\n');
+			};
+			expect(issues({}, { rules: { night: [] } })).toContain('rules: ');
+			// Without its word or its vote, its clues still say which kind of game it is.
+			expect(issues({ word: undefined })).toContain('game.word');
+			expect(issues({ vote: undefined })).toContain('game.vote');
+			expect(issues({ setup: { min: 3, max: 500 } })).toContain('game.setup.max');
+			expect(issues({ day: {} })).toContain('Refresh the app');
+		}
+	);
+
+	it('reads a secret word game of places by its own parts', () => {
+		const game = placeFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		// Without its places or its accusations, the other says which kind of game it is.
+		expect(issues({ places: undefined })).toContain('game.places');
+		expect(issues({ accusations: undefined })).toContain('game.accusations');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it('reads a game of made-up answers by its own parts', () => {
+		const game = bluffFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		expect(issues({ points: undefined })).toContain('game.points');
+		expect(issues({ turns: undefined })).toContain('game.turns');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it('reads a quick guessing game by its own parts', () => {
+		const game = quickFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		// Without its words or its turns, the other says which kind of game it is.
+		expect(issues({ words: undefined })).toContain('game.words');
+		expect(issues({ turns: undefined })).toContain('game.turns');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it('reads a game of two rooms by its own parts', () => {
+		const game = roomsFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		expect(issues({ types: undefined })).toContain('game.types');
+		expect(issues({ setup: { min: 6, max: 500 } })).toContain('game.setup.max');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it.each(['insider', 'werewords'] as const)(
+		'reads a secret word game of questions like %s by its own parts',
+		(like) => {
+			const game = askFileValue(like);
+			expect(checkSharedFile('game', game, data).ok).toBe(true);
+			const issues = (changes: object) => {
+				const file = { ...game, game: { ...game.game, ...changes } };
+				const check = checkSharedFile('game', file, data);
+				return check.ok ? '' : check.issues.join('\n');
+			};
+			// Without its questions or its ending, the other says which kind of game it is.
+			expect(issues({ questions: undefined })).toContain('game.questions');
+			expect(issues({ ending: undefined })).toContain('game.ending');
+			expect(issues({ day: {} })).toContain('Refresh the app');
+		}
+	);
 
 	it('reads scripts, characters and collections as the script loader does', () => {
 		expect(checkSharedFile('script', [{ id: '_meta', name: 'S' }, 'washerwoman'], data).ok).toBe(

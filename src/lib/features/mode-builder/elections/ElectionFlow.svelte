@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { cardsOf, roleOf, tracksOf } from '#lib/core/elections/rules.ts';
 	import { cardName, roleName, teamName } from '#lib/features/elections/election-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
+	import { ruleWords } from '../dealing/rule-words.ts';
+	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
 	import FlowOpened from '../FlowOpened.svelte';
-	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
 	import { electionPages } from './election-pages.ts';
 
 	/**
@@ -18,6 +21,9 @@
 	interface Props {
 		game: ElectionParts;
 		current?: string;
+		/** The number of players it is shown at, a usual table's until one is picked. */
+		chosen?: number;
+		onPlayers: (players: number) => void;
 		/** Goes to an editor section (`game.election`). */
 		onPick: (path: string) => void;
 		/** The editor's sections. */
@@ -33,6 +39,8 @@
 	let {
 		game,
 		current,
+		chosen,
+		onPlayers,
 		onPick,
 		places,
 		open = $bindable(),
@@ -42,9 +50,8 @@
 	}: Props = $props();
 
 	const { min, max } = $derived(game.setup);
-	let chosen = $state<number>();
 	const players = $derived(tableShown(game, chosen));
-	const counts = $derived(game.setup.counts[players] ?? {});
+	const spans = $derived(spansAt(game.setup, players) ?? {});
 	const election = $derived(game.election);
 	const { leader, partner } = $derived(election.words);
 	const { policies, quests } = $derived(election);
@@ -59,11 +66,15 @@
 				informed: roles.some((role) =>
 					role.sees?.some((id) => roleOf(game, id)?.alignment === team.id)
 				),
-				roles: roles.map((role) => ({
-					id: role.id,
-					name: counts[role.id] === 1 ? role.one : role.many,
-					count: counts[role.id] ?? 0
-				}))
+				roles: roles.map((role) => {
+					const count = spans[role.id] ?? { least: 0, most: 0 };
+					return {
+						id: role.id,
+						name: count.most === 1 ? role.one : role.many,
+						count,
+						why: ruleWords(game.setup.counts?.[role.id], '')
+					};
+				})
 			};
 		})
 	);
@@ -168,7 +179,7 @@
 
 	const wins = $derived(game.alignments.map(({ id, name }) => ({ id, name, line: winLine(id) })));
 	const pages = $derived(electionPages(game, players, wins));
-	const picker = $derived({ min, max, shown: players, onchange: (n: number) => (chosen = n) });
+	const picker = $derived({ min, max, shown: players, onchange: onPlayers });
 	const before = $derived<FlowStep>({
 		part: 'setup',
 		id: 'setup',
@@ -183,6 +194,7 @@
 		<FlowChart
 			players={picker}
 			{teams}
+			dealt={players}
 			{before}
 			deal={{
 				part: 'types',

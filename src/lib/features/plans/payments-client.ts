@@ -12,6 +12,7 @@ import {
 } from '#lib/core/payments/payments-api.ts';
 import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
 import { AccountApiError, call } from '#lib/features/account/account-api.ts';
+import { withIdentity } from '#lib/features/account/identity.svelte.ts';
 import { intl } from '#lib/i18n/locale.svelte.ts';
 
 /** Undefined for the answer that `status` stands for; any other failure is thrown. */
@@ -34,7 +35,8 @@ export const payments = {
 	refund: () => call<PaymentsRefund>(REFUND_API),
 	/** Undefined when `back` is no longer what comes back, with nothing done. */
 	refundAndEnd: (back: number) => unless(409, call<PaymentsStatus>(REFUND_API, 'POST', { back })),
-	manage: () => call<PaymentsPage>(MANAGE_API, 'POST')
+	/** Asks first who is there, since the page shows cards and receipts. */
+	manage: () => withIdentity(() => call<PaymentsPage>(MANAGE_API, 'POST'))
 };
 
 /** What `offer` costs each time, before any tax. */

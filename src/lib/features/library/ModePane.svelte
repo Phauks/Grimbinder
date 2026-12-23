@@ -22,9 +22,9 @@
 	 * A game, game mode or special rule added on this device, in the Library's pane (Trevor,
 	 * 2026-11-01: mode files in the Library like scripts and characters): its About, and the
 	 * same Inspect, Share and Delete as New game and Special rules (a whole game has no Inspect
-	 * or share link yet). Play opens New game with it chosen. Edit opens it in the Game designer, which is also
-	 * where its name changes, so the file and the Library agree; the designer has no parts for a
-	 * one night game yet, so Edit is off for one. Publish sends its own tests too.
+	 * or share link yet). Play opens New game with it chosen. Edit opens it in the Game
+	 * designer, which is also where its name changes, so the file and the Library agree. Publish
+	 * sends its own tests too.
 	 */
 	interface Props {
 		open?: boolean;

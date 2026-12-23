@@ -28,6 +28,8 @@ function files(dir: string): string[] {
 		const rel = `${dir}/${name}`;
 		if (statSync(fileURLToPath(new URL(rel, root))).isDirectory()) return files(rel);
 		if (rel.startsWith('src/lib/core/data/parts/') || name.includes('.test.')) return [];
+		// A word game's `rules` are its own file, with no characters or rules blocks in it.
+		if (dir.endsWith('/word-games')) return [];
 		return name.endsWith('.ts') || name.endsWith('.svelte') ? [rel] : [];
 	});
 }

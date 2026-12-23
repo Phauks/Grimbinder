@@ -23,6 +23,7 @@
 		countOff,
 		leaveSeating,
 		letPhonesMove,
+		roomMapSheet,
 		seatingInPane
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 
@@ -74,8 +75,6 @@
 	}: Props = $props();
 	const gameCall = gameCallOf();
 	let viewerShareOpen = $state(false);
-	/** The room map's tools, in a sheet from Seating's bar (beside the board they are in the pane). */
-	let mapOpen = $state(false);
 	const host = roomHost();
 	const count = $derived(host.countOff);
 	const seatingAction = $derived(t(host.seatingOpen ? 'room.seating.lock' : 'room.seating.unlock'));
@@ -116,7 +115,8 @@
 			variant="quiet"
 			icon="roomMap"
 			aria-label={t('room.map.title')}
-			onclick={() => (mapOpen = true)}><span class="tool-label">{t('room.map.title')}</span></Button
+			onclick={() => (roomMapSheet.open = true)}
+			><span class="tool-label">{t('room.map.title')}</span></Button
 		>
 		<!-- The two rotations as one box split down the middle, beside Done, so the tools with
 		     words sit together (Trevor, 2026-11-01), with the same edge as the buttons beside it. -->
@@ -182,17 +182,17 @@
 	{/if}
 </GameToolbar>
 
-<BottomSheet bind:open={mapOpen} title={t('room.map.title')}>
+<BottomSheet bind:open={roomMapSheet.open} title={t('room.map.title')}>
 	<Button
 		variant="quiet"
 		icon="spread"
 		disabled={!canSpread(grimoire.layout)}
 		onclick={() => {
 			seatArr.spread();
-			mapOpen = false;
+			roomMapSheet.open = false;
 		}}>Distribute</Button
 	>
-	<RoomMapTools room={seatArr.room} onAdded={() => (mapOpen = false)} />
+	<RoomMapTools room={seatArr.room} onAdded={() => (roomMapSheet.open = false)} />
 </BottomSheet>
 
 <style>
