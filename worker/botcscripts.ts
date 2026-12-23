@@ -26,6 +26,7 @@ import {
 	type BotcScriptsVersion,
 	type CharacterEditions
 } from '../src/lib/features/scripts/botcscripts-api.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 /** Scripts are a few KB; anything far bigger is not a script. */
 const MAX_BYTES = 1_000_000;
@@ -49,9 +50,8 @@ async function getJson(
 	maxBytes = MAX_BYTES,
 	cacheTtl = CACHE_SECONDS
 ): Promise<unknown> {
-	const response = await fetch(`${BOTC_SCRIPTS_ORIGIN}${path}`, {
+	const response = await fetchOutside(`${BOTC_SCRIPTS_ORIGIN}${path}`, {
 		headers: { Accept: 'application/json' },
-		redirect: 'follow',
 		cf: { cacheTtl, cacheEverything: true }
 	});
 	if (response.status === 404) throw new LookupError(404, 'BotC Scripts has no such script.');
@@ -112,9 +112,8 @@ async function pageDetails(
 	version: string
 ): Promise<{ pdf?: true; description?: string }> {
 	try {
-		const response = await fetch(scriptPageUrl(scriptId, version), {
+		const response = await fetchOutside(scriptPageUrl(scriptId, version), {
 			headers: { Accept: 'text/html' },
-			redirect: 'follow',
 			cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 		});
 		if (!response.ok) return {};

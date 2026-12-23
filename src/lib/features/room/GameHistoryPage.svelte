@@ -13,12 +13,11 @@
 	} from '#lib/core/sync/game-ledger.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { endReasonLabel } from '#lib/features/game/end-reason-label.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import AdminsOnly from '#lib/features/account/AdminsOnly.svelte';
 	import { intl, locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import StatCards from '#lib/ui/layout/StatCards.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -310,10 +309,7 @@
 	{#if access === 'checking'}
 		<p class="none" aria-busy="true">{t('reports.checking')}</p>
 	{:else if access === 'none'}
-		<div class="none">
-			<p>{t('room.gameHistory.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
+		<AdminsOnly text={t('room.gameHistory.adminsOnly')} onPassed={() => void load()} />
 	{:else}
 		<PageSection title={t('room.gameHistory.summary')}>
 			<StatCards stats={summaryCards} testid="game-history-summary" />
@@ -412,8 +408,5 @@
 		gap: var(--space-2);
 		padding: var(--space-2);
 		color: var(--on-surface-muted);
-	}
-	.none p {
-		margin: 0;
 	}
 </style>

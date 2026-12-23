@@ -396,7 +396,9 @@
 					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
-			{#if !typing.length}<NoneState as="li" />{/if}
+			{#if !typing.length}
+				<NoneState as="li" icon="messages" text={t('none.messages')} fill />
+			{/if}
 		{/each}
 		{#if typing.length}
 			<TypingBubble

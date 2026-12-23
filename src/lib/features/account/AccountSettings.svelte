@@ -24,6 +24,8 @@
 	} from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
 	import AdultRow from './AdultRow.svelte';
+	import SecondStepRow from './SecondStepRow.svelte';
+	import { withIdentity } from './identity.svelte.ts';
 	import { account } from './account.svelte.ts';
 	import { readSignInHash, type DeviceSession } from './account-protocol.ts';
 	import ChangeEmailDialog from './ChangeEmailDialog.svelte';
@@ -220,12 +222,14 @@
 
 	const deleteAccount = () =>
 		act(async () => {
+			// Before anything is handed over, which stays done if the delete is then refused.
+			await withIdentity(accountApi.checkConfirmed);
 			// First, so an item that can't be handed over stops the delete rather than going with it.
 			for (const [id, name] of Object.entries(handOvers)) {
 				await changePeople(id, { action: 'hand-over', name });
 				handOvers = Object.fromEntries(Object.entries(handOvers).filter(([other]) => other !== id));
 			}
-			await accountApi.deleteAccount();
+			await withIdentity(accountApi.deleteAccount);
 			confirmDelete = false;
 			account.forget();
 			toast(t('account.data.deleted'));
@@ -307,11 +311,14 @@
 									/>{/snippet}
 							</SettingRow>
 							<AdultRow user={account.user} />
+							{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
 							<!-- Set by admins in the reports inbox, not here. Every account reads reports from
 							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 							<SettingRow
 								label={t('account.you.type')}
-								description={account.admin ? t('account.you.typeAdmin') : t('account.you.typeUser')}
+								description={account.admin || account.secondStep
+									? t('account.you.typeAdmin')
+									: t('account.you.typeUser')}
 								descriptionTestid="account-type"
 							>
 								{#snippet control()}<IconButton

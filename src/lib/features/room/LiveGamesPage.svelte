@@ -7,10 +7,9 @@
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import type { LiveGame } from '#lib/core/sync/live-games.ts';
 	import { phaseText } from '#lib/features/game/phase-text.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import AdminsOnly from '#lib/features/account/AdminsOnly.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
@@ -178,10 +177,7 @@
 	{#if access === 'checking'}
 		<p class="none" aria-busy="true">{t('reports.checking')}</p>
 	{:else if access === 'none'}
-		<div class="none">
-			<p>{t('room.liveGames.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
+		<AdminsOnly text={t('room.liveGames.adminsOnly')} onPassed={() => void load()} />
 	{:else}
 		<DataTable
 			label={t('room.liveGames.title')}
@@ -257,8 +253,5 @@
 		gap: var(--space-2);
 		padding: var(--space-2);
 		color: var(--on-surface-muted);
-	}
-	.none p {
-		margin: 0;
 	}
 </style>

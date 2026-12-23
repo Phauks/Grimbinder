@@ -75,6 +75,12 @@ export const REPORT_LIMITS = {
 	game: 1024 * 1024
 } as const;
 
+/**
+ * The most a report's request may hold: the script's and the game's text, up to four times as
+ * long once their quotes and letters are written as JSON in UTF-8.
+ */
+export const MAX_REPORT_BYTES = 4 * (REPORT_LIMITS.script + REPORT_LIMITS.game);
+
 /** In place of a line's id in a `MessageRef`: the channel's own name. */
 export const CHANNEL_NAME_LINE = 'name';
 /** What a group's poll has for its chat in a `MessageRef`: this, then the group's code. */

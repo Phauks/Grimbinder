@@ -76,7 +76,7 @@ export async function handleLiveGames(
 	const notFound = new Response('Not found', { status: 404, headers: noStore });
 	if (request.method !== 'GET') return notFound;
 	const auth = await getUser(request, env);
-	if (!auth || !(await isAdmin(env, url, auth.user.email))) return notFound;
+	if (!auth || !(await isAdmin(env, url, auth))) return notFound;
 
 	if (history) {
 		const ledger = gameLedger(env);

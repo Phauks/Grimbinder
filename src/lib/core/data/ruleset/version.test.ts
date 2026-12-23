@@ -4,7 +4,7 @@
  * written for one version of a game can tell when the game has changed since. The file of each
  * version is pinned here by its hash. A game's categories (Trevor, 2026-12-17: "allow games to be
  * categorized") say where it is listed, not how it plays, so they are left out of the hash and
- * changing them needs no new version.
+ * changing them needs no new version. So is `fitsFrom`, which says what older files still fit.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -76,7 +76,7 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 
 function fileHash(id: string): string {
 	const text = readFileSync(new URL(`./${id}.json`, import.meta.url), 'utf8').replace(
-		/^\t"(about|source|categories)": .*,\n/gm,
+		/^\t"(about|source|categories|fitsFrom)": .*,\n/gm,
 		''
 	);
 	return createHash('sha256').update(text).digest('hex').slice(0, 16);

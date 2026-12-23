@@ -220,7 +220,12 @@
 				{#if middle && bottom && at === Math.ceil(onRow.length / 2)}
 					<span class="middle-room" aria-hidden="true" {@attach followRoom}></span>
 				{/if}
-				<Tabs.Trigger value={tab.value} data-icon-only={(!bottom && tab.iconOnly) || undefined}>
+				<!-- Without a panel of ours there is nothing for the tab to point at. -->
+				<Tabs.Trigger
+					value={tab.value}
+					data-icon-only={(!bottom && tab.iconOnly) || undefined}
+					{...panel ? {} : { 'aria-controls': null }}
+				>
 					{#if bottom && tab.icon}
 						<span class="tab-icon">
 							<Icon name={tab.icon} weight={tab.value === selected ? 'fill' : undefined} />

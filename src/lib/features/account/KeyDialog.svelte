@@ -9,6 +9,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { loadMine, myPublished } from '#lib/features/workshop/workshop-publish.svelte.ts';
 	import { accountApi } from './account-api.ts';
+	import { withIdentity } from './identity.svelte.ts';
 	import {
 		DEFAULT_KEY_DAYS,
 		KEY_NAME_MAX,
@@ -100,9 +101,10 @@
 			startsAt: startsAt ?? null,
 			expiresAt: expiresAt ?? null
 		};
+		const id = editing?.id;
 		try {
-			if (editing) onSaved(await accountApi.updateKey(editing.id, request));
-			else onMade(await accountApi.createKey(request));
+			if (id) onSaved(await withIdentity(() => accountApi.updateKey(id, request)));
+			else onMade(await withIdentity(() => accountApi.createKey(request)));
 			open = false;
 		} catch (e) {
 			toast((e as Error).message);
