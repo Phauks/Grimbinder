@@ -21,8 +21,15 @@
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { characterTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Tabs from '#lib/ui/primitives/Tabs.svelte';
+	import CharacterHelper from './CharacterHelper.svelte';
 	import CharacterForm from './CharacterForm.svelte';
 	import CharacterPreview from './CharacterPreview.svelte';
 	import CollectionField from './CollectionField.svelte';
@@ -42,6 +49,10 @@
 	 */
 
 	let data = $state.raw<GameData>();
+	/** The window has the side column (Page): the Helper is a tab in it, else a sheet. */
+	const sided = new MediaQuery('min-width: 75rem', false);
+	let sideTab = $state<'preview' | 'helper'>('preview');
+	let helperOpen = $state(false);
 	let clearOpen = $state(false);
 	let openOpen = $state(false);
 	let deleteOpen = $state(false);
@@ -99,6 +110,7 @@
 	}
 
 	function openSaved(saved: SavedCharacter) {
+		characterTalk.clear();
 		draft.replace({
 			version: 1,
 			...(saved.game ? { game: saved.game } : {}),
@@ -145,19 +157,39 @@
 			clearLabel={savedRecord ? t('character-builder.delete') : t('character-builder.clear')}
 			clearDisabled={!savedRecord && isEmptyCharacterDraft(d)}
 			onClear={() => (savedRecord ? (deleteOpen = true) : (clearOpen = true))}
-		/>
+		>
+			{#if helperOn() && !sided.current}<IconButton
+					icon="assistance"
+					label={t('helper.title')}
+					onclick={() => (helperOpen = true)}
+				/>{/if}
+		</BuilderTools>
 	{/snippet}
 
 	{#snippet side()}
 		<ErrorBoundary area="character-builder">
-			<CharacterPreview fields={f} {problems}>
-				<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
-					>{onScriptBuilder
-						? t('character-builder.onScript')
-						: t('character-builder.addToScript')}</Button
-				>
-				<CollectionField savedId={savedRecord?.savedId} />
-			</CharacterPreview>
+			{#if helperOn() && sided.current}
+				<Tabs
+					bind:value={sideTab}
+					label={t('character-builder.preview')}
+					tabs={[
+						{ value: 'preview', label: t('character-builder.preview') },
+						{ value: 'helper', label: t('helper.title') }
+					]}
+				/>
+			{/if}
+			{#if helperOn() && sided.current && sideTab === 'helper'}
+				<div class="helper" {@attach moreGlow}><CharacterHelper {draft} /></div>
+			{:else}
+				<CharacterPreview fields={f} {problems}>
+					<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
+						>{onScriptBuilder
+							? t('character-builder.onScript')
+							: t('character-builder.addToScript')}</Button
+					>
+					<CollectionField savedId={savedRecord?.savedId} />
+				</CharacterPreview>
+			{/if}
 		</ErrorBoundary>
 	{/snippet}
 
@@ -165,6 +197,12 @@
 		<CharacterForm {draft} {data} />
 	</ErrorBoundary>
 </Page>
+
+{#if helperOn() && !sided.current}
+	<BottomSheet bind:open={helperOpen} title={t('helper.title')}>
+		<CharacterHelper {draft} onUsed={() => (helperOpen = false)} />
+	</BottomSheet>
+{/if}
 
 <OpenSavedDialog
 	bind:open={openOpen}
@@ -195,7 +233,10 @@
 	bind:open={clearOpen}
 	title={t('character-builder.clearTitle')}
 	danger
-	onConfirm={() => draft.clear(savedCharacterNames())}
+	onConfirm={() => {
+		characterTalk.clear();
+		draft.clear(savedCharacterNames());
+	}}
 >
 	<p>{t('character-builder.clearBody')}</p>
 </ConfirmDialog>
@@ -210,3 +251,18 @@
 >
 	<p>{t('character-builder.deleteBody')}</p>
 </ConfirmDialog>
+
+<style>
+	/* A panel of its own, as the Game designer's, so the field at its foot has one colour behind.
+	   It scrolls inside itself, in what the title and the tabs leave, so both stay in view. */
+	.helper {
+		--helper-backdrop: var(--surface);
+		--pin-below: var(--space-3);
+		max-height: calc(var(--screen-height) - var(--app-top) - 9 * var(--u));
+		overflow-y: auto;
+		padding: var(--space-3);
+		border: 1px solid var(--border); /* px-ok: hairline */
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+</style>

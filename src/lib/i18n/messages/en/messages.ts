@@ -46,6 +46,7 @@ export const messages = {
 	// The service worker words the notification with these.
 	'messages.push.title': 'New message',
 	'messages.push.body': '{name} sent a message',
+	'messages.push.streaming': 'Something new. Open the app to see it.',
 	'messages.push.someone': 'Someone',
 	'messages.groupOn': 'Members can chat here',
 	'messages.openGroup': 'Open group',

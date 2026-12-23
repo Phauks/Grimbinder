@@ -36,7 +36,10 @@
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { gameTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -44,6 +47,7 @@
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
 	import GameFlow from './GameFlow.svelte';
+	import GameHelper from './GameHelper.svelte';
 	import OpenGameFile from './OpenGameFile.svelte';
 	import { roundOf } from './rounds/round-screens.ts';
 	import { ROUND, showScreen } from './rounds/round-sections.ts';
@@ -247,13 +251,22 @@
 	 * plays or the output beside it.
 	 */
 	let tab = $state<'settings' | 'plays' | 'output'>('settings');
-	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
-	let settingsEl = $state<HTMLElement>();
 	/** By the designer's own width: two columns from 40rem, all three past 64rem. */
 	let width = $state(0);
 	const rem = watchRootFont();
 	const two = $derived(width > 40 * rem.current);
 	const three = $derived(width > 64 * rem.current);
+	/** The Helper is a tab of the side column where there is one, else a sheet. */
+	let helperTab = $state(false);
+	let helperOpen = $state(false);
+	const sideTab = $derived(
+		helperTab && three && helperOn() ? 'helper' : tab === 'output' ? 'output' : 'plays'
+	);
+	function showSide(next: 'plays' | 'helper' | 'output' = 'plays') {
+		helperTab = next === 'helper';
+		if (next !== 'helper') tab = next;
+	}
+	let settingsEl = $state<HTMLElement>();
 	/** Whether the editor is hidden behind a tab (a narrow window). */
 	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
 	const scrollBehavior = (): ScrollBehavior => (animationsOn() ? 'smooth' : 'instant');
@@ -374,7 +387,7 @@
 			// They are the game's, so they are shown on it.
 			designer.open(undefined);
 			designer.saveIssues = result.issues;
-			tab = 'output';
+			showSide('output');
 			return;
 		}
 		designer.saveIssues = [];
@@ -449,7 +462,13 @@
 					onSelect: () => (shareOpen = true)
 				}
 			]}
-		/>
+		>
+			{#if helperOn() && !three}<IconButton
+					icon="assistance"
+					label={t('helper.title')}
+					onclick={() => (helperOpen = true)}
+				/>{/if}
+		</BuilderTools>
 	{/snippet}
 
 	<ErrorBoundary area="modes">
@@ -507,6 +526,12 @@
 	</ErrorBoundary>
 </Page>
 
+{#if helperOn() && !three}
+	<BottomSheet bind:open={helperOpen} title={t('helper.title')}>
+		<GameHelper onUsed={() => (helperOpen = false)} />
+	</BottomSheet>
+{/if}
+
 {#snippet nav()}
 	<div class="nav-col">
 		{#if designer.holder}
@@ -529,7 +554,7 @@
 			{current}
 			onGo={go}
 			problems={shownIssues.length}
-			onProblems={() => (tab = 'output')}
+			onProblems={() => showSide('output')}
 		/>
 	</div>
 {/snippet}
@@ -538,17 +563,21 @@
 	<div class="side">
 		<div class="side-tabs">
 			<Tabs
-				bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
+				dense
+				bind:value={() => sideTab, showSide}
 				label={t('modes.designer.plays')}
 				tabs={[
 					{ value: 'plays', label: t('modes.designer.plays') },
+					...(helperOn() ? [{ value: 'helper' as const, label: t('helper.title') }] : []),
 					{ value: 'output', label: outputLabel }
 				]}
 			>
 				{#snippet panel()}{/snippet}
 			</Tabs>
 		</div>
-		{#if sideTab === 'plays' && designer.tableKind}
+		{#if sideTab === 'helper'}
+			<GameHelper />
+		{:else if sideTab === 'plays' && designer.tableKind}
 			<TableFlow
 				{designer}
 				current={currentPart}
@@ -624,7 +653,10 @@
 	bind:open={clearOpen}
 	title={t('modes.builder.clearTitle')}
 	danger
-	onConfirm={() => modeDraft.clear()}
+	onConfirm={() => {
+		gameTalk.clear();
+		modeDraft.clear();
+	}}
 />
 
 <ConfirmDialog
@@ -664,6 +696,8 @@
 		gap: var(--space-2);
 		min-width: 0;
 		padding: var(--space-3);
+		/* Room under the Helper's field, which is pinned to its foot. */
+		--pin-below: var(--space-3);
 	}
 	.settings {
 		display: grid;

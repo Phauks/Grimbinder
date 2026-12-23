@@ -291,6 +291,9 @@ export const showcase = {
 	'showcase.achievementsLine':
 		'Sets from the Workshop, earned in the games you play and shown on your profile if you like.',
 	'showcase.sharedThemes': 'Themes to share',
+	'showcase.streamerMode': 'Streamer mode',
+	'showcase.streamerModeLine':
+		'Join codes, share links, your email address and notifications covered while your screen is on a stream. Settings > Streaming turns it on.',
 	'showcase.sharedThemesLine':
 		'Save your colors and styles as a theme, or use one from the Workshop.',
 	'showcase.nominationClocks': 'Nomination clocks',

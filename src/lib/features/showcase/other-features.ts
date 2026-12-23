@@ -559,6 +559,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/account' }
 			},
 			{
+				// Settings > Streaming (plan M175); Join game's code is one of the things it covers.
+				id: 'streamer-mode',
+				icon: 'stream',
+				title: 'showcase.streamerMode',
+				line: 'showcase.streamerModeLine',
+				target: { page: '/join' }
+			},
+			{
 				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
 				id: 'app-updates',
 				icon: 'refresh',

@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { tick, type Snippet } from 'svelte';
@@ -232,7 +233,7 @@
 	{#if showSearch}<CharacterSearchBox bind:query />{/if}
 	<!-- Only watches the clicks of its headers' own buttons, so it needs no keys of its own. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<div class="list" data-testid="character-picker" onclick={keepPinnedHeader}>
+	<div class="list" {@attach moreGlow} data-testid="character-picker" onclick={keepPinnedHeader}>
 		{#if onNone}
 			<button
 				type="button"

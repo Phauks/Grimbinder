@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { untrack } from 'svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import { buildInfo } from '#lib/build-info.ts';
@@ -239,7 +240,11 @@
 				{#if details}
 					<!-- It scrolls, so the arrow keys need a way in. -->
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<pre class="details" class:excluded={!includeDetails} tabindex="0">{details}</pre>
+					<pre
+						class="details"
+						{@attach moreGlow}
+						class:excluded={!includeDetails}
+						tabindex="0">{details}</pre>
 				{/if}
 			</Collapsible>
 			<ReportOutboxList />

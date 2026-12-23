@@ -41,6 +41,7 @@ import ph_book_open_text_bold from '~icons/ph/book-open-text-bold';
 import ph_bookmark_simple_bold from '~icons/ph/bookmark-simple-bold';
 import ph_bookmarks_simple_bold from '~icons/ph/bookmarks-simple-bold';
 import ph_books_bold from '~icons/ph/books-bold';
+import ph_broadcast_bold from '~icons/ph/broadcast-bold';
 import ph_bug_bold from '~icons/ph/bug-bold';
 import ph_butterfly_bold from '~icons/ph/butterfly-bold';
 import ph_calculator_bold from '~icons/ph/calculator-bold';
@@ -354,6 +355,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-bold': ph_bookmark_simple_bold,
 	'ph:bookmarks-simple-bold': ph_bookmarks_simple_bold,
 	'ph:books-bold': ph_books_bold,
+	'ph:broadcast-bold': ph_broadcast_bold,
 	'ph:bug-bold': ph_bug_bold,
 	'ph:butterfly-bold': ph_butterfly_bold,
 	'ph:calculator-bold': ph_calculator_bold,

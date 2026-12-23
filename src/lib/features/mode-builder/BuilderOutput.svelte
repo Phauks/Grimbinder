@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import { jsonChunks, splitIssue, type BuildKind } from '#lib/core/modes/builder.ts';
@@ -169,6 +170,7 @@
 		<h2 id="builder-json">{t('modes.builder.jsonOut')}</h2>
 		<pre
 			class="json"
+			{@attach moreGlow}
 			data-testid="mode-builder-json">{#each chunks as c, i (i)}{#if c.part}{@const at =
 						c.part}<button
 						type="button"

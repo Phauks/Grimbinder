@@ -347,6 +347,7 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Player',
 		'Print',
 		'Language',
+		'Streaming',
 		'Data'
 	]);
 	await expect(nav.getByRole('list', { name: 'Games' }).getByRole('button')).toHaveText([

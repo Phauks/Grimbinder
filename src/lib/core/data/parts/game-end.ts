@@ -605,7 +605,8 @@ export const gameEnd = partWords(
 			about: '{traveller_many} count.'
 		},
 		'ends.*.onDay': {
-			label: 'On day'
+			label: 'On day',
+			about: 'On that one day only, never on a later one.'
 		},
 		'ends.*.executions': {
 			label: 'Executed so far'

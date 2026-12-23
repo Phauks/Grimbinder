@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -356,7 +357,7 @@
 <ModeInspectDialog bind:open={inspecting} {mode} />
 
 <Dialog bind:open={planning} title={t('modes.campaign.next')} size="full">
-	<div class="plan" data-testid="campaign-plan">
+	<div class="plan" {@attach moreGlow} data-testid="campaign-plan">
 		<h3>{t('modes.campaign.executed')}</h3>
 		<ul class="rows">
 			{#each listed as id (id)}
