@@ -44,7 +44,7 @@ export const groupScheduled = async (code: string) =>
 /** A change that a public game turned down for age goes again once the person says they are 18. */
 async function askingAge(change: () => Promise<ScheduleChange>): Promise<ScheduleChange> {
 	const answer = await change();
-	if (answer.ok || answer.reason !== 'age' || !(await ensureAdult())) return answer;
+	if (answer.ok || answer.reason !== 'age' || !(await ensureAdult('public-games'))) return answer;
 	return change();
 }
 

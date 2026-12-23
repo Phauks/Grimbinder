@@ -68,6 +68,7 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'Roadmap',
 		'Privacy',
 		'Terms',
+		'Age requirements',
 		'Security and rules'
 	]);
 	const build = menu.getByTestId('build-info');
