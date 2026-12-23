@@ -102,7 +102,7 @@ test('a game posted with its host needed: someone going takes it', async ({ brow
 	await page.goto(path);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 	await page.getByTestId('scheduled-going').getByText("I'm going").tap();
-	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Sign in or sign up' })).toBeVisible();
 
 	const taker = await signedIn(browser, 'taker');
 	await taker.page.goto(path);
