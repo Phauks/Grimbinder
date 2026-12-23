@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 /** Boxes that never glow. */
 export const NO_GLOW: Readonly<Record<string, string>> = {
 	'src/lib/ui/primitives/RichTextField.svelte': 'A field being typed in, which follows the caret.',
+	'src/lib/features/about/LaunchScreen.svelte':
+		'A logo and a progress bar over the app for a few seconds, with nothing to read down.',
 	'src/lib/features/room-map/RoomMapEditor.svelte': 'A map that is moved about, not read down.',
 	'src/lib/features/test-room/TestRoomPage.svelte': 'A wall of phones that also scrolls sideways.'
 };

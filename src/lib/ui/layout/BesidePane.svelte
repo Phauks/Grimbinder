@@ -155,9 +155,10 @@
 		padding-inline-end: min(var(--beside-edge, 0rem), var(--space-3));
 	}
 	/* Under, the pane keeps its two fifths and the content above gives up what the keyboard
-	   covers, so the pane sits just above the keyboard. */
+	   covers, so the pane sits just above the keyboard. Only that: what the browser scrolled up
+	   (--keyboard-top) goes off the content's top, and the pane still ends at the keyboard. */
 	.beside[data-beside='under'] {
-		--kept: calc(var(--keyboard-inset, 0rem) + var(--keyboard-top, 0rem));
+		--kept: var(--keyboard-inset, 0rem);
 		gap: 0;
 		height: calc(var(--room) - var(--kept));
 		grid-template-rows: minmax(0, 1fr) calc(0.4 * var(--room));

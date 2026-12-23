@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	GRACE_MS,
 	MAX_REJOIN_DELAY_MS,
+	opensAgain,
+	quickStops,
 	recover,
 	rejoinDelay,
 	type CallCondition
@@ -68,5 +70,17 @@ describe('rejoinDelay', () => {
 			MAX_REJOIN_DELAY_MS,
 			MAX_REJOIN_DELAY_MS
 		]);
+	});
+});
+
+describe('a microphone or camera the system stops', () => {
+	it('is opened again, unless it stops at once each time', () => {
+		let stops = 0;
+		const opened = [100, 100, 100, 100].map((ms) => opensAgain((stops = quickStops(stops, ms))));
+		expect(opened).toEqual([true, true, true, false]);
+	});
+
+	it('starts afresh once one has lasted', () => {
+		expect(quickStops(3, 60_000)).toBe(0);
 	});
 });
