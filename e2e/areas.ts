@@ -285,7 +285,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
-		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports', 'spikes']
+		features: ['settings', 'game-settings', 'shell', 'about', 'plans', 'reports']
 	},
 	// The app as deployed: every route opens, offline, updates, errors, installing.
 	{
