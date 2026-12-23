@@ -34,7 +34,7 @@
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name))
 	);
-	const NO_MARKS = { firstNight: false, otherNight: false, reminders: 0 };
+	const NO_MARKS = { firstNight: false, otherNight: false };
 </script>
 
 <!-- Its pictures are named by Blood on the Clocktower's character ids, as Settings uses them. -->

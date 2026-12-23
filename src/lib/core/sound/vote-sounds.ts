@@ -16,20 +16,32 @@ export interface VotesHeard {
 	raised: SeatId[];
 	/** The count just reached a raised hand. */
 	counted: boolean;
+	/** That hand made enough votes. */
+	enough: boolean;
 }
 
-/** What is heard from one state of the vote to the next. */
+const SILENT: VotesHeard = { raised: [], counted: false, enough: false };
+
+/**
+ * What is heard from one state of the vote to the next. `votesOf` is how many votes the town
+ * knows a seat's hand to be worth, one when left out.
+ */
 export function votesHeard(
 	before: NominationVote | undefined,
-	after: NominationVote | undefined
+	after: NominationVote | undefined,
+	votesOf: (seatId: SeatId) => number = () => 1
 ): VotesHeard {
-	if (!after || after.secret || before?.voteId !== after.voteId)
-		return { raised: [], counted: false };
+	if (!after || after.secret || before?.voteId !== after.voteId) return SILENT;
+	const reached = (vote: NominationVote) =>
+		vote.needed !== undefined &&
+		countedHands(vote).reduce((sum, seatId) => sum + votesOf(seatId), 0) >= vote.needed;
 	const open = after.counting === 'sequence' || voteCounted(after);
+	const counted = open && after.counted > before.counted && gainedCounted(before, after);
 	return {
 		raised:
 			after.counting === 'sequence' ? after.hands.filter((s) => !before.hands.includes(s)) : [],
-		counted: open && after.counted > before.counted && gainedCounted(before, after)
+		counted,
+		enough: counted && reached(after) && !reached(before)
 	};
 }
 
