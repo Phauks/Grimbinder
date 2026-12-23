@@ -17,7 +17,7 @@ export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').sli
  * After signing in, until the device has joined the account or asks what to add to it. A test
  * leaves the page faster than a person can, and what it makes before then is asked about.
  */
-async function deviceJoined(page: Page): Promise<void> {
+export async function deviceJoined(page: Page): Promise<void> {
 	const asks = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
 	await expect(async () => {
 		const joined = await page.evaluate(() => localStorage.getItem('grim-games:first-sign-in'));
@@ -60,15 +60,24 @@ export async function signInWithCode(
 }
 
 /**
- * An account made without the sign-in screen and left signed out: one start, where the screen
- * takes two of the 20 a minute each address has (AUTH_STARTS). With no username it is an account
- * from before sign-up asked for one.
+ * Signs `page` in without the sign-in screen, making the account if there is none: one start,
+ * where the screen takes two of the 20 a minute each address has (AUTH_STARTS). The app learns
+ * of it when it next loads.
  */
-export async function accountMade(page: Page, email: string, username?: string): Promise<void> {
+export async function signInQuietly(page: Page, email: string, username?: string): Promise<void> {
 	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
 	const start = await page.request.post('/api/auth/start', { headers, data: { email, username } });
 	const { preview } = (await start.json()) as { preview: { code: string } };
 	const data = { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION };
 	expect((await page.request.post('/api/auth/verify', { headers, data })).ok()).toBe(true);
+}
+
+/**
+ * An account made without the sign-in screen and left signed out. With no username it is an
+ * account from before sign-up asked for one.
+ */
+export async function accountMade(page: Page, email: string, username?: string): Promise<void> {
+	await signInQuietly(page, email, username);
+	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
 	await page.request.post('/api/auth/sign-out', { headers });
 }
