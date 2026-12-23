@@ -44,6 +44,7 @@
 		"questions:generate": "node scripts/questions.ts",
 		"bots": "node scripts/room-bots.ts",
 		"brand:sync": "node scripts/brand-sync.ts",
+		"moons:sync": "node scripts/moons-sync.ts",
 		"scaffold:rules-tests": "node scripts/scaffold-rules-tests.ts",
 		"export:setup-prep": "node scripts/export-setup-prep.ts",
 		"export:reminder-placeholders": "node scripts/export-reminder-placeholders.ts"
