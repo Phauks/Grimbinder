@@ -5,6 +5,7 @@
 	import {
 		CHOICE_PHRASES,
 		RESULT_PHRASES,
+		offeredChoice,
 		readAbility,
 		readAction,
 		setupPartText,
@@ -93,7 +94,7 @@
 	<div class="action">
 		<Select
 			label={t('character-builder.choice')}
-			value={action.choice || NONE}
+			value={offeredChoice(action.choice) || NONE}
 			options={choiceOptions}
 			onChange={(choice: string) => onchange(withChoice(ability, picked(choice), name))}
 		/>

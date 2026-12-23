@@ -157,6 +157,21 @@ test('chats are separate; replies go to their line; reactions, edits and @mentio
 	await expect(lineOf(ben, 'A 1').getByTestId('chat-reaction')).toHaveText('👍1');
 	await expect(answer.getByTestId('chat-reaction')).toHaveAttribute('aria-pressed', 'true');
 
+	// Either pins a line for everyone in the chat; Pinned messages goes to it (Trevor, 2026-12-22).
+	await lineActions(ben, 'what did you get?');
+	if (wide) {
+		await asked.getByRole('button', { name: 'More' }).tap();
+		await ben.getByRole('menuitem', { name: 'Pin', exact: true }).tap();
+	} else {
+		await ben.getByRole('button', { name: 'Pin', exact: true }).tap();
+	}
+	await expect(lineOf(ann, 'what did you get?').getByTestId('chat-pinned')).toBeVisible();
+	await ann.getByTestId('chat-pins').tap();
+	const pins = ann.getByRole('dialog', { name: 'Pinned messages' });
+	await pins.getByText('what did you get?').tap();
+	await expect(pins).toBeHidden();
+	await expect(lineOf(ann, 'what did you get?')).toHaveClass(/marked/);
+
 	// Ben changes his line; everyone sees Edited and every version.
 	await lineActions(ben, 'A 1');
 	if (wide) {

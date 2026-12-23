@@ -1,16 +1,40 @@
 /** How a nomination clock's pictures are drawn on the board (nomination-vote/VoteOnBoard). */
 import { dataPictureSize } from '#lib/core/art/picture-size.ts';
-import type {
-	ClockExtras,
-	ClockFile,
-	ClockHandPicture,
-	ClockPlate
+import {
+	SCENE_STAGES,
+	type ClockExtras,
+	type ClockFile,
+	type ClockHandPicture,
+	type ClockPlate,
+	type ClockScene
 } from '#lib/core/nomination-clock/clock-file.ts';
 
 /** What a board needs of a clock; one being made may still miss a picture. */
-export type ClockLook = Pick<ClockFile, 'colors' | 'ticks'> &
-	Partial<Pick<ClockFile, 'face' | 'hand'>> &
-	ClockExtras;
+export type ClockLook = Pick<ClockFile, 'face' | 'hand' | 'colors' | 'ticks'> &
+	ClockExtras & { scene?: Partial<ClockScene> };
+
+/**
+ * A scene's picture for the votes so far: enough, or how many thirds of the way there. A stage
+ * without one shows the stage before it.
+ */
+export function scenePicture(
+	scene: Partial<ClockScene>,
+	{ votes, needed }: { votes: number; needed: number | undefined }
+): string | undefined {
+	const last = SCENE_STAGES.length - 1;
+	// A vote that is only counted never has enough: it stops a stage short.
+	const reached =
+		needed === undefined
+			? Math.min(votes, last - 1)
+			: votes >= needed
+				? last
+				: Math.floor((votes / needed) * last);
+	for (let stage = reached; stage >= 0; stage--) {
+		const picture = scene[SCENE_STAGES[stage]];
+		if (picture) return picture;
+	}
+	return undefined;
+}
 
 /** How wide what is behind the clock is drawn, beside the clock itself. */
 export const BEHIND_SCALE = 2.5;

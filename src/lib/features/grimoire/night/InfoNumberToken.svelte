@@ -21,7 +21,7 @@
 <div class="number" data-testid="step-number">
 	<span class="card-text" aria-hidden="true">{card}</span>
 	<NumberSelect bind:value={number} label={card} hideLabel min={0} {max} />
-	<ShowToPlayerButton onclick={() => onShow(number)} />
+	<ShowToPlayerButton what="number" onclick={() => onShow(number)} />
 </div>
 
 <style>

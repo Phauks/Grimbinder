@@ -1,4 +1,4 @@
-import type { FieldSpec, SpecValue } from './field-spec.ts';
+import { variantOf, type FieldSpec, type SpecValue } from './field-spec.ts';
 import { isObject } from './validate.ts';
 
 /**
@@ -48,6 +48,10 @@ function fill(spec: FieldSpec, value: unknown): unknown {
 			return Object.fromEntries(
 				Object.entries(isObject(value) ? value : {}).map(([key, v]) => [key, fill(spec.of, v)])
 			);
+		case 'variants': {
+			const { spec: shape } = spec.variants[Math.max(0, variantOf(spec, value))]!;
+			return fill(shape, value);
+		}
 		default:
 			return value;
 	}

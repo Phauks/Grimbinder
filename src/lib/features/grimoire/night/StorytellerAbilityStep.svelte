@@ -241,7 +241,11 @@
 					playerName={seatName(game, change.seatId)}
 				/>
 				{#if onShow && !neighbourOnly}
-					<ShowToPlayerButton onclick={() => onShow?.(change.characterId)} />
+					<ShowToPlayerButton
+						what="instead:{change.seatId}"
+						to={[change.seatId]}
+						onclick={() => onShow?.(change.characterId)}
+					/>
 				{/if}
 			{:else}
 				<NoneState inline />

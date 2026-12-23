@@ -159,6 +159,20 @@ describe('keepInside', () => {
 		expect(left).toEqual({ x: 10, y: 95 });
 		expect(middle).toEqual({ x: 50, y: 50 });
 	});
+	it('keeps more room at the sides when asked', () => {
+		const board = { width: 200, height: 400 };
+		const [left, right] = keepInside(
+			[
+				{ x: 2, y: 1 },
+				{ x: 98, y: 50 }
+			],
+			board,
+			20,
+			30
+		);
+		expect(left).toEqual({ x: 15, y: 5 });
+		expect(right).toEqual({ x: 85, y: 50 });
+	});
 	it('centres when the board is smaller than the token', () => {
 		expect(keepInside([{ x: 0, y: 0 }], { width: 10, height: 10 }, 20)).toEqual([{ x: 50, y: 50 }]);
 	});
