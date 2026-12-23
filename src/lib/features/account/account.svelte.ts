@@ -3,6 +3,7 @@
  * signed out and offline, so a failed check only leaves the state `offline`.
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
+import { readStored, writeStoredText } from '#lib/ui/stored.ts';
 import { AccountApiError, accountApi } from './account-api.ts';
 import type { AccountUser, EmailDelivery, SecondStep, SessionInfo } from './account-protocol.ts';
 
@@ -15,11 +16,20 @@ let admin = $state(false);
 let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
 let checking: Promise<void> | undefined;
+/** Set while the last answer here was an admin's. It only decides what shows while asking again. */
+const ADMIN_HERE = 'grim-games:admin-here';
+let adminHere = $state(readStored(ADMIN_HERE) === true);
 /** Bumped by every sign-in or sign-out, so an older session check can't undo it. */
 let generation = 0;
 // Not reactive state: a plain registry of callbacks.
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const listeners = new Set<(user: AccountUser | undefined) => void>();
+
+function rememberAdmin(): void {
+	if (admin === adminHere) return;
+	adminHere = admin;
+	writeStoredText(ADMIN_HERE, admin ? 'true' : undefined);
+}
 
 function apply(info: SessionInfo): void {
 	const before = user?.id;
@@ -28,6 +38,7 @@ function apply(info: SessionInfo): void {
 	admin = user !== undefined && info.admin === true;
 	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
+	rememberAdmin();
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
 }
@@ -42,6 +53,10 @@ export const account = {
 	/** Whether the signed-in account is an admin (it can open the reports inbox). */
 	get admin(): boolean {
 		return admin;
+	},
+	/** Whether the last answer on this device was an admin's, before this visit's arrives. */
+	get adminHere(): boolean {
+		return adminHere;
 	},
 	/** Whether the signed-in account has Pro. */
 	get pro(): boolean {

@@ -37,12 +37,13 @@ import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
+import * as reported from './messages/reported.ts';
 import * as messagesPush from './messages/push.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
 import * as rulings from './rulings/rulings.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
-import type { RulingAction } from '../src/lib/features/rulings/rulings-protocol.ts';
+import { reportedRuling, type RulingAction } from '../src/lib/features/rulings/rulings-protocol.ts';
 
 export {
 	AccountChatRoom,
@@ -183,18 +184,32 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.forgetMessages(this.env, account);
 	}
 
-	/** The words of a message, or of a group's poll, for a report of it. */
+	/** The words of a message, a group's poll, or a question about a ruling, for a report of it. */
 	async messageSeenBy(account: string, chat: string, line: string) {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.rulingSeenBy(this.env, account, ruling, line);
 		const poll = reportedPoll(chat, line);
 		return poll
 			? friendGroup(this.env, poll.code).pollWords(account, poll.poll)
-			: messages.messageSeenBy(this.env, account, chat, line);
+			: reported.messageSeenBy(this.env, account, chat, line);
+	}
+
+	/** Who wrote a message or a ruling, or posted a group's poll. */
+	async messageAuthor(chat: string, line: string) {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.rulingAuthor(this.env, ruling, line);
+		const poll = reportedPoll(chat, line);
+		return poll
+			? friendGroup(this.env, poll.code).pollAuthor(poll.poll)
+			: reported.messageAuthor(this.env, chat, line);
 	}
 
 	/** Nobody is told of a poll that goes: its group's page reads them when it opens. */
 	async takeDownMessage(chat: string, line: string): Promise<messages.Tell> {
+		const ruling = reportedRuling(chat);
+		if (ruling) return rulings.takeDownRuling(this.env, ruling, line);
 		const poll = reportedPoll(chat, line);
-		if (!poll) return messages.takeDownMessage(this.env, chat, line);
+		if (!poll) return reported.takeDownMessage(this.env, chat, line);
 		await friendGroup(this.env, poll.code).takeDownPoll(poll.poll);
 		return { to: [], event: { type: 'list' } };
 	}
@@ -230,14 +245,6 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 
 	exportRulings(account: string) {
 		return rulings.exportRulings(this.env, account);
-	}
-
-	rulingSeenBy(account: string, id: string, line: string) {
-		return rulings.rulingSeenBy(this.env, account, id, line);
-	}
-
-	takeDownRuling(id: string, line: string) {
-		return rulings.takeDownRuling(this.env, id, line);
 	}
 
 	/** Every night (`triggers` in wrangler.data.jsonc). */

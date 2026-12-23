@@ -458,24 +458,36 @@ export async function exportRulings(env: RulingsEnv, me: string): Promise<object
 	};
 }
 
+const answerOn = (kept: KeptQuestion, line: string) =>
+	kept.answers.find((answer) => String(answer.line) === line);
+
 /**
  * What a report of a question or an answer keeps (worker/reports.ts): its words, with the question
- * an answer is to, and who wrote it. Undefined when `me` can't see it.
+ * an answer is to. Undefined when `me` can't see it.
  */
 export async function rulingSeenBy(
 	env: RulingsEnv,
 	me: string,
 	id: string,
 	line: string
-): Promise<{ text: string; by: string } | undefined> {
+): Promise<string | undefined> {
 	const kept = await boxOf(env, id).read();
 	if (!kept || (kept.by !== me && !kept.asked.includes(me))) return undefined;
 	const question = [kept.text, ...kept.picks].join('\n');
-	if (line === String(QUESTION_LINE)) return { text: question, by: kept.by };
-	const answer = kept.answers.find((each) => String(each.line) === line);
+	if (line === String(QUESTION_LINE)) return question;
+	const answer = answerOn(kept, line);
 	if (!answer || (kept.by !== me && answer.by !== me)) return undefined;
-	const said = [answer.pick, answer.why].filter(Boolean).join('\n');
-	return { text: `${question}\n\n${said}`, by: answer.by };
+	return `${question}\n\n${[answer.pick, answer.why].filter(Boolean).join('\n')}`;
+}
+
+/** Who asked a reported question, or wrote the answer. */
+export async function rulingAuthor(
+	env: RulingsEnv,
+	id: string,
+	line: string
+): Promise<string | undefined> {
+	const kept = await boxOf(env, id).read();
+	return line === String(QUESTION_LINE) ? kept?.by : kept && answerOn(kept, line)?.by;
 }
 
 /** An admin takes down a reported question, with its answers, or one answer. Who to tell. */
@@ -488,6 +500,6 @@ export async function takeDownRuling(env: RulingsEnv, id: string, line: string):
 		return tellThem(kept.by, ...kept.asked);
 	}
 	await box.deleteAnswer(Number(line));
-	const writer = kept.answers.find((each) => String(each.line) === line)?.by;
+	const writer = answerOn(kept, line)?.by;
 	return tellThem(kept.by, ...(writer ? [writer] : []));
 }

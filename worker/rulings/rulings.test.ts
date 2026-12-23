@@ -1,5 +1,6 @@
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
+import type { Report } from '../../src/lib/features/reports/reports-protocol.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	groupChatId,
@@ -344,16 +345,16 @@ describe('a report', () => {
 		const { id } = (await ask(ann, [ben, cat])).asked[0];
 		await done(ben, 'answer', { id, pick: 'No', why: 'Rude words' });
 		// Someone else asked can't see the answer, so can't report it.
-		expect(await testEnv.DATA!.rulingSeenBy(cat.id, id, '1')).toBeUndefined();
+		expect(await testEnv.DATA!.messageSeenBy(cat.id, rulingReportId(id), '1')).toBeUndefined();
 		const sent = await report(ann, id, '1');
 		expect(sent.status).toBe(201);
 		const { id: number } = (await sent.json()) as { id: number };
 		const admin = await signedIn(ADMIN_EMAIL);
 		const { reports } = (await (await admin.get('/api/reports')).json()) as {
-			reports: { id: number; message?: { text: string; by?: string } }[];
+			reports: Report[];
 		};
-		const { message } = reports.find((each) => each.id === number)!;
-		expect(message).toMatchObject({ by: ben.name });
+		const { message, about } = reports.find((each) => each.id === number)!;
+		expect(about).toMatchObject({ kind: 'account', name: ben.name, account: { id: ben.id } });
 		expect(message!.text).toContain(QUESTION.text);
 		expect(message!.text).toContain('Rude words');
 		const gone = await admin.delete(`/api/reports/${number}/message`);
@@ -364,8 +365,8 @@ describe('a report', () => {
 	it('of a question takes the whole of it down', async () => {
 		const [ann, ben] = await table(2);
 		const { id } = (await ask(ann, [ben])).asked[0];
-		expect(await testEnv.DATA!.rulingSeenBy(ben.id, id, '0')).toMatchObject({ by: ann.id });
-		await testEnv.DATA!.takeDownRuling(id, '0');
+		expect(await testEnv.DATA!.messageAuthor(rulingReportId(id), '0')).toBe(ann.id);
+		await testEnv.DATA!.takeDownMessage(rulingReportId(id), '0');
 		expect((await list(ben)).received).toEqual([]);
 		expect((await list(ann)).asked).toEqual([]);
 	});

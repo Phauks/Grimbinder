@@ -79,6 +79,8 @@ export interface DataBinding {
 	forgetMessages(account: string): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
+	/** Who wrote it; missing from an older data Worker. */
+	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
 	takeDownMessage(chat: string, line: string): Promise<Tell>;
 	leaveGroupChat(code: string, account: string): Promise<void>;
@@ -94,14 +96,6 @@ export interface DataBinding {
 	): Promise<RulingsAnswer>;
 	forgetRulings(account: string): Promise<void>;
 	exportRulings(account: string): Promise<object>;
-	/** A question or answer `account` can read, and who wrote it, for a report of it. */
-	rulingSeenBy(
-		account: string,
-		id: string,
-		line: string
-	): Promise<{ text: string; by: string } | undefined>;
-	/** Deletes a reported question or answer; who to tell. */
-	takeDownRuling(id: string, line: string): Promise<Tell>;
 }
 
 interface Waiting {

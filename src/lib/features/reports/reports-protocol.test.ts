@@ -44,6 +44,35 @@ describe('parseReportDraft', () => {
 	});
 });
 
+describe('what a report is about (the Dec 22 admin review)', () => {
+	const base = { kind: 'removal', title: 'x', body: 'y' };
+
+	it('keeps the kind and id alone, and the person in a game', () => {
+		const about = { kind: 'game', id: '123456', person: 'seat-1', name: 'Mine' };
+		expect(parseReportDraft({ ...base, about })).toEqual({
+			...base,
+			about: { kind: 'game', id: '123456', person: 'seat-1' }
+		});
+	});
+
+	it('refuses another kind, no id and too long an id', () => {
+		for (const about of [
+			{ kind: 'server', id: 'x' },
+			{ kind: 'account' },
+			{ kind: 'account', id: 'x'.repeat(81) },
+			'account'
+		]) {
+			expect(parseReportDraft({ ...base, about })).toHaveProperty('error');
+		}
+	});
+
+	it('keeps the rule broken only for the kinds that ask for it', () => {
+		expect(parseReportDraft({ ...base, rule: 'spam' })).toHaveProperty('rule', 'spam');
+		expect(parseReportDraft({ ...base, kind: 'bug', rule: 'spam' })).not.toHaveProperty('rule');
+		expect(parseReportDraft({ ...base, rule: 'rudeness' })).toHaveProperty('error');
+	});
+});
+
 describe('a report sent from a script (Trevor, 2026-10-22)', () => {
 	const base = { kind: 'data', title: 'x', body: 'y' };
 	const script = JSON.stringify([{ id: '_meta', name: 'Trouble Brewing' }, 'washerwoman']);

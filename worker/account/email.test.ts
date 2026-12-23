@@ -5,6 +5,7 @@ import {
 	confirmCode,
 	emailChangedNotice,
 	emailSender,
+	reportEmail,
 	signInEmail,
 	unusedAccountEmail,
 	type EmailBinding
@@ -16,6 +17,7 @@ const ALL = [
 	changeEmailCode('a@example.com', '730284'),
 	confirmCode('a@example.com', '615027'),
 	emailChangedNotice('a@example.com', 'new@example.com'),
+	reportEmail('a@example.com', 7),
 	unusedAccountEmail('a@example.com')
 ];
 

@@ -10,6 +10,7 @@ import type { RoomState } from '../src/lib/core/sync/room.ts';
 import { feedbackView } from '../src/lib/core/sync/room-feedback.ts';
 import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
+import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
 import { rateStorytellers } from './storyteller-ratings.ts';
 import { gamePlayers, type GamePlayer } from '../src/lib/features/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
@@ -206,6 +207,24 @@ export async function seatAccount(
 	const accountId = 'storyteller' in target ? accounts[HOST] : member && accounts[member.memberId];
 	if (!accountId) return undefined;
 	return accountId === requester ? 'self' : accountId;
+}
+
+/**
+ * The account a report about this room is about (report-about.ts): its Storyteller's, or that
+ * of `person` in it (a seat, a member id or `STORYTELLER`), whom only someone in the room may name.
+ */
+export async function reportedAccount(
+	ctx: DurableObjectState,
+	room: RoomState,
+	requester: string | undefined,
+	person: string | undefined
+): Promise<string | undefined> {
+	const accounts = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
+	if (person === undefined) return accounts[HOST];
+	if (!requester || !Object.values(accounts).includes(requester)) return undefined;
+	if (person === STORYTELLER) return accounts[HOST];
+	const member = room.members.find((m) => m.memberId === person || m.seatId === person);
+	return member && accounts[member.memberId];
 }
 
 /** Carries the account from the app Worker to the room; never trusted from the browser. */
