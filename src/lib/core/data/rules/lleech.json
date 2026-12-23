@@ -105,5 +105,9 @@
 			"stage": "demon-kills",
 			"after": "alhadikhia"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Poisoned"],
+		"other": ["Dead"]
 	}
 }

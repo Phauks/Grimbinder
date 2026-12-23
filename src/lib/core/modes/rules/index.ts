@@ -1,38 +1,44 @@
-/** The special rules the app ships, A–Z by name. */
+/**
+ * The special rules the app ships, A to Z by name: each one is its file beside this, the very
+ * file the Workshop holds (Trevor, 2026-12-23: special rules as Workshop items), with its
+ * credits in `sources` and `authors` and its own switches in `switches`. Nothing else in the app
+ * knows a rule by its id. Every wording in them is one Trevor approved (approved-about.ts).
+ */
 import type { SpecialRule } from '../types.ts';
-import { BINARY_SUPERNOVAE } from './binary-supernovae.ts';
-import { COUNCIL_OF_THE_DEAD } from './council-of-the-dead.ts';
-import { DJINNS_BARGAIN } from './djinns-bargain.ts';
-import { DUPLICATE_CHARACTERS } from './duplicate-characters.ts';
-import { ONE_DAY_MORE } from './one-day-more.ts';
-import { PHANTOM_DETECTIVES } from './phantom-detectives.ts';
-import { TRAINED_KILLER } from './trained-killer.ts';
-import { INFINITE_POSSIBILITIES } from './infinite-possibilities.ts';
-import { I_SEE_DEAD_PEOPLE } from './i-see-dead-people.ts';
-import { PLUS_ONE } from './plus-one.ts';
-import { SEAT_7 } from './seat-7.ts';
-import { SPECTERS } from './specters.ts';
-import { STOWED_AWAY } from './stowed-away.ts';
-import { WARRENS } from './warrens.ts';
+import binarySupernovae from './binary-supernovae.json' with { type: 'json' };
+import councilOfTheDead from './council-of-the-dead.json' with { type: 'json' };
+import djinnsBargain from './djinns-bargain.json' with { type: 'json' };
+import duplicateCharacters from './duplicate-characters.json' with { type: 'json' };
+import iSeeDeadPeople from './i-see-dead-people.json' with { type: 'json' };
+import infinitePossibilities from './infinite-possibilities.json' with { type: 'json' };
+import oneDayMore from './one-day-more.json' with { type: 'json' };
+import phantomDetectives from './phantom-detectives.json' with { type: 'json' };
+import plusOne from './plus-one.json' with { type: 'json' };
+import seat7 from './seat-7.json' with { type: 'json' };
+import specters from './specters.json' with { type: 'json' };
+import stowedAway from './stowed-away.json' with { type: 'json' };
+import trainedKiller from './trained-killer.json' with { type: 'json' };
+import warrens from './warrens.json' with { type: 'json' };
 
-export { INFINITE_POSSIBILITIES, SPECTERS };
+/** Checked as any rule file is by the unit tests (modes.test.ts), so not read again here. */
+const shipped = (file: unknown) => file as SpecialRule;
 
 export const SPECIAL_RULES: readonly SpecialRule[] = [
-	PLUS_ONE,
-	BINARY_SUPERNOVAE,
-	COUNCIL_OF_THE_DEAD,
-	DUPLICATE_CHARACTERS,
-	INFINITE_POSSIBILITIES,
-	I_SEE_DEAD_PEOPLE,
-	SPECTERS,
-	STOWED_AWAY,
-	SEAT_7,
-	DJINNS_BARGAIN,
-	ONE_DAY_MORE,
-	PHANTOM_DETECTIVES,
-	WARRENS,
-	TRAINED_KILLER
-];
+	plusOne,
+	binarySupernovae,
+	councilOfTheDead,
+	duplicateCharacters,
+	infinitePossibilities,
+	iSeeDeadPeople,
+	specters,
+	stowedAway,
+	seat7,
+	djinnsBargain,
+	oneDayMore,
+	phantomDetectives,
+	warrens,
+	trainedKiller
+].map(shipped);
 
 export function specialRuleById(id: string): SpecialRule | undefined {
 	return SPECIAL_RULES.find((r) => r.id === id);

@@ -87,5 +87,9 @@
 			"stage": "impairs",
 			"after": "organgrinder"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Survives Execution"],
+		"other": ["Survives Execution"]
 	}
 }

@@ -97,5 +97,8 @@
 			"stage": "impairs",
 			"after": "poisoner"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Poisoned"]
 	}
 }
