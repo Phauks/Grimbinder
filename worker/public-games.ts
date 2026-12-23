@@ -11,6 +11,8 @@ import {
 	type PublicGame,
 	type PublicGameList
 } from '../src/lib/core/sync/public-games.ts';
+import { publicLinks } from './friends/looks.ts';
+import type { FriendsEnv } from './friends/routes.ts';
 import { liveGameIndex } from './live-games.ts';
 import type { LiveGamesEnv } from './live-games.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
@@ -18,7 +20,7 @@ import { allowed, type LimitsEnv } from './rate-limits.ts';
 /** Undefined for any other path. */
 export async function handlePublicGames(
 	request: Request,
-	env: LiveGamesEnv & LimitsEnv,
+	env: LiveGamesEnv & LimitsEnv & FriendsEnv,
 	url: URL
 ): Promise<Response | undefined> {
 	const one = parsePublicGamePath(url.pathname);
@@ -31,7 +33,10 @@ export async function handlePublicGames(
 		const game = await env.ROOMS.get(env.ROOMS.idFromName(one.code)).publicGame(one.code);
 		if (!game) return new Response('Not found', { status: 404, headers: noStore });
 		if (one.ping) return new Response(null, { status: 204, headers: noStore });
-		return Response.json(game, { headers: noStore });
+		const hostLinks = game.host ? await publicLinks(env, game.host) : undefined;
+		return Response.json({ ...game, ...(hostLinks ? { hostLinks } : {}) } satisfies PublicGame, {
+			headers: noStore
+		});
 	}
 	const index = liveGameIndex(env);
 	const games: PublicGame[] = [];

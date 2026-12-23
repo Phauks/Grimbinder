@@ -145,6 +145,7 @@
 						picture={look.picture}
 						frame={look.frame}
 						words={look}
+						links={look.links}
 					/>
 				</div>
 			{/if}
