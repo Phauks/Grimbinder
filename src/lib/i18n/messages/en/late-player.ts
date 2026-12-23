@@ -28,5 +28,5 @@ export const latePlayer = {
 	'late-player.changeTitle': 'Change character',
 	'late-player.invoked': 'Invoked',
 	'late-player.takenOut': 'Taken out',
-	'late-player.pickPhone': 'Pick a phone in the room'
+	'late-player.pickPhone': 'Pick a device in the room'
 } as const;

@@ -171,8 +171,7 @@ export const scripts = {
 	'scripts.checks.notOnScript': 'not on the script',
 
 	'scripts.paste.fromClipboard': 'Paste',
-	'scripts.paste.clipboardFailed':
-		'The clipboard could not be read. Long-press in the box and choose Paste.',
+	'scripts.paste.clipboardFailed': 'The clipboard could not be read. Paste into the box yourself.',
 	'scripts.link.open': 'Open link',
 
 	// Script check
@@ -226,7 +225,7 @@ export const scripts = {
 	'scripts.share.making': 'Making the link…',
 	'scripts.share.offline': 'Offline code',
 	'scripts.share.offlineDescription':
-		'For phones with no internet: they scan it with Scan a code on Join game. Only the script goes across.',
+		'For devices with no internet: they scan it with Scan a code on Join game. Only the script goes across.',
 	'scripts.share.offlineCaption': 'Offline: script only',
 	'scripts.share.offlineQr': 'Offline code for {title}',
 

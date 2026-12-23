@@ -250,7 +250,7 @@ const DAY_STEPS = about(
 			),
 			kind(
 				'spectator-vote',
-				'Spectators (phones in the room without a seat) vote on how their shared ability is used.',
+				'Spectators (devices in the room without a seat) vote on how their shared ability is used.',
 				{
 					ability: opt(about('The ability’s name, e.g. Apparition.', STR)),
 					when: opt(about('When they vote.', oneOf(['each-dawn']))),

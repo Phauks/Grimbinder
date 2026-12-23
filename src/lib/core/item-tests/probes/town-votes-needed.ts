@@ -10,7 +10,7 @@ import { gameOf, type Probe } from './probe.ts';
  */
 export const probe: Probe = {
 	id: 'day.townVotesNeeded',
-	about: "How many votes the day's elimination needs, as players' phones count it.",
+	about: "How many votes the day's elimination needs, as players' devices count it.",
 	game: true,
 	args: {},
 	run: (input) => {

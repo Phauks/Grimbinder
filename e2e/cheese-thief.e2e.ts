@@ -11,7 +11,7 @@ const GAME_KEY = 'grim-games:cheese-thief-game:v1';
 
 async function turn(page: Page, name: string) {
 	await expect(page.getByTestId('cheese-thief')).toContainText(
-		new RegExp(`Pass the phone to\\s*${name}`)
+		new RegExp(`Pass the device to\\s*${name}`)
 	);
 	await page.getByTestId('show-turn').tap();
 }

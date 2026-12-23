@@ -69,7 +69,7 @@ export const elections = {
 	'elections.wonBy.rejected': '{track}: {count} in a row.',
 	'elections.wonBy.named': '{by} named {role}.',
 	'elections.wonBy.missed': '{by} did not find {role}.',
-	'elections.passTo': 'Pass the phone to',
+	'elections.passTo': 'Pass the device to',
 	'elections.holdTurn': '{name}, hold to see your turn',
 	'elections.ready': "I'm {name}",
 	'elections.passOn': 'Done, pass it on',

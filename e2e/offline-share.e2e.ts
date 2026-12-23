@@ -66,7 +66,7 @@ test('a Storyteller with no internet shares an offline code, and a phone with no
 	});
 	await phone.getByTestId('offline-game').tap();
 	const about = phone.getByRole('dialog', { name: 'Offline game' });
-	await expect(about).toContainText('Not coming to this phone');
+	await expect(about).toContainText('Not coming to this device');
 	await phoneContext.close();
 });
 

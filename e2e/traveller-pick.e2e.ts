@@ -82,7 +82,7 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	await nameSeat(page, 3, 'Cy');
 
 	// A Traveller arrives mid-game: Add seat only places the seat, not in play (Trevor,
-	// 2026-11-02). Its token asks "Add as a Traveller?"; with no phone there, Send to their phone
+	// 2026-11-02). Its token asks "Add as a Traveller?"; with no phone there, Send to their device
 	// starts off. The Storyteller turns it on, ticks the other three and sends the recommended.
 	const seats = await openPane(page, 'Seats');
 	await expect(seats.getByRole('button', { name: 'Travellers choose' })).toHaveCount(0);
@@ -92,9 +92,9 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 	await expect(page.getByRole('dialog', { name: 'Add as a Traveller?' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /^Seat 4:/ })).toHaveAccessibleName(/not in play/);
 	const ask = await askTraveller(page, 4);
-	const phones = ask.getByRole('checkbox', { name: 'Send to their phone' });
+	const phones = ask.getByRole('checkbox', { name: 'Send to their device' });
 	await expect(phones).not.toBeChecked();
-	await ask.getByText('Send to their phone').tap();
+	await ask.getByText('Send to their device').tap();
 	await expect(phones).toBeChecked();
 	const send = page.getByTestId('traveller-pick-send');
 	await expect(send.getByRole('checkbox', { name: 'Seat 4' })).toBeChecked();
@@ -168,7 +168,7 @@ test('Travellers choose on their phones: a tap holds one, Confirm puts it on the
 
 	// The next arrival: seats with a character token, Travellers too, are shown but greyed.
 	await addSeat(page, /^Place between Bo and /);
-	await (await askTraveller(page, 3)).getByText('Send to their phone').tap();
+	await (await askTraveller(page, 3)).getByText('Send to their device').tap();
 	await expect(send.getByRole('checkbox', { name: 'Ana' })).toBeDisabled();
 	await expect(send.getByRole('checkbox', { name: 'Cy' })).toBeDisabled();
 	await expect(send.getByRole('checkbox', { name: 'Bo' })).toBeEnabled();
@@ -187,7 +187,7 @@ test('a Traveller arriving with no room open is picked here', async ({ page }) =
 	await startNight(page);
 	await addSeat(page, /^Place between Seat 2 and /);
 	const ask = await askTraveller(page, 3);
-	const phones = ask.getByRole('checkbox', { name: 'Send to their phone' });
+	const phones = ask.getByRole('checkbox', { name: 'Send to their device' });
 	await expect(phones).not.toBeChecked();
 	await expect(phones).toBeDisabled();
 	await ask

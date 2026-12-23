@@ -53,7 +53,7 @@ test('one phone passed round: a fake from each Red Herring, then the Guesser pic
 	const names = ['Bea', 'Cal', 'Dee'];
 	let kipper = '';
 	for (const [at, name] of names.entries()) {
-		await expect(page.getByTestId('sounds-fishy-pass')).toHaveText(`Pass the phone to ${name}`);
+		await expect(page.getByTestId('sounds-fishy-pass')).toHaveText(`Pass the device to ${name}`);
 		await expect(page.getByTestId('sounds-fishy-progress')).toHaveText(`${at} of 3 have answered.`);
 		if (await answer(page, `Fake from ${name}`, 'Done, pass it on')) kipper = name;
 	}
@@ -84,7 +84,7 @@ test('one phone passed round: a fake from each Red Herring, then the Guesser pic
 	);
 
 	await page.getByRole('button', { name: 'Next, Bea' }).tap();
-	await expect(page.getByTestId('sounds-fishy-pass')).toHaveText('Pass the phone to Alex');
+	await expect(page.getByTestId('sounds-fishy-pass')).toHaveText('Pass the device to Alex');
 	await page.reload();
 	await expect(page.getByTestId('sounds-fishy-status')).toHaveText(
 		'Bea is the Guesser · Turn 2 of 8'

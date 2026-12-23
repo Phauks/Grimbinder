@@ -37,7 +37,7 @@ async function soundOnPhones(page: Page): Promise<void> {
 		.tap();
 	await settings.getByText('Play during the game', { exact: true }).tap();
 	await settings.getByRole('combobox', { name: 'Play on' }).tap();
-	await page.getByRole('option', { name: 'Players’ phones', exact: true }).tap();
+	await page.getByRole('option', { name: 'Players’ devices', exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
 }

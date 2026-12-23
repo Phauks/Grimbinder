@@ -73,7 +73,7 @@ export async function playGame(
 			.join(', ')}`;
 
 	await step(
-		'Every phone joins and gets its name',
+		'Every device joins and gets its name',
 		() => {},
 		() => named().length >= bots.length,
 		() => `${named().length} of ${bots.length}`
@@ -83,13 +83,13 @@ export async function playGame(
 		entries: TROUBLE_BREWING.map((id) => ({ kind: 'official', id }))
 	} as unknown as Script;
 	await step(
-		'The script reaches every phone',
+		'The script reaches every device',
 		() => st.send({ type: 'script', script }),
 		() => true
 	);
 
 	await step(
-		`Phones claim the ${seatCount} empty seats`,
+		`Devices claim the ${seatCount} empty seats`,
 		() => st.setUp(seatCount),
 		() => seated().length >= botSeats,
 		() => `${seated().length} seated`
@@ -115,7 +115,7 @@ export async function playGame(
 
 	const wishesBefore = st.wishes;
 	await step(
-		'Phones move their own seat while seating is open',
+		'Devices move their own seat while seating is open',
 		() => st.send({ type: 'seating', open: true }),
 		() => st.wishes - wishesBefore >= botSeats,
 		() => `${st.wishes - wishesBefore} moves asked`
@@ -125,7 +125,7 @@ export async function playGame(
 	// The Storyteller locks who is 1 (Trevor, 2026-11-16), a phone, which then holds 1.
 	const top = st.host?.members.find((m) => m.name)?.memberId;
 	await step(
-		'Every phone taps its number in the count off',
+		'Every device picks its number in the count off',
 		() => st.send({ type: 'count-off', ...(top ? { first: { memberId: top } } : {}) }),
 		() => (st.host?.countOff?.tokens.length ?? 0) >= bots.length,
 		() => `${st.host?.countOff?.tokens.length ?? 0} numbers held`
@@ -157,7 +157,7 @@ export async function playGame(
 	for (let n = 1; !winner && n <= seatCount; n++) {
 		const at = (phase: string) => (b: PhoneBot) => b.phases.at(-1) === phase;
 		await step(
-			`Night ${n} reaches every phone`,
+			`Night ${n} reaches every device`,
 			() => {
 				if (n > 1) {
 					const victim = pick(st.seats().filter((s) => !s.dead && s.seatId !== imp));
@@ -169,7 +169,7 @@ export async function playGame(
 			missing(at(`night ${n}`))
 		);
 		await step(
-			`Day ${n} reaches every phone, with a nomination and an execution`,
+			`Day ${n} reaches every device, with a nomination and an execution`,
 			() => {
 				st.phase('day', n);
 				const alive = st.seats().filter((s) => !s.dead);
@@ -185,7 +185,7 @@ export async function playGame(
 	}
 
 	await step(
-		`Game over (${winner ?? 'no'} win) reaches every phone`,
+		`Game over (${winner ?? 'no'} win) reaches every device`,
 		() =>
 			st.send({
 				type: 'game-over',
@@ -197,14 +197,14 @@ export async function playGame(
 		missing((b) => !!b.view?.ended)
 	);
 	await step(
-		'Every phone rates the game',
+		'Every device rates the game',
 		() => {},
 		() => (st.host?.feedback?.length ?? 0) >= bots.length,
 		() => `${st.host?.feedback?.length ?? 0} ratings`
 	);
 
 	await step(
-		'Every phone votes on the next script',
+		'Every device votes on the next script',
 		() => {
 			st.send({ type: 'choosing', on: true });
 			st.send({

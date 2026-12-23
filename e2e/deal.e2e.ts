@@ -124,7 +124,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	// to showcase the tokens to non-phone players"): the draw holds a tile with each name of a
 	// player with no phone, by name, and Alex's phone sees theirs on the phone.
 	await expect(page).toHaveURL(`${board}/draw`);
-	await expect(page.getByRole('heading', { name: 'No phone', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No device', exact: true })).toBeVisible();
 	const named = namedTiles(page);
 	await expect(named).toHaveCount(4);
 	const dealtNames = await named.evaluateAll((tiles) => tiles.map((t) => t.ariaLabel));
@@ -212,7 +212,7 @@ test('Deal gives every seat a character, and a seated phone holds to see its own
 	const gaps = warning.getByTestId('roles-gap');
 	await expect(gaps).toHaveCount(4);
 	await expect(gaps.first()).toContainText('Seat 1');
-	await expect(gaps.first()).toContainText('No phone');
+	await expect(gaps.first()).toContainText('No device');
 	await expect(warning).not.toContainText('Alex');
 	await warning.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(toggle).toHaveAccessibleName('Show characters');

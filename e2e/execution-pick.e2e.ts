@@ -56,7 +56,7 @@ async function startedGame(page: Page, script = 'Trouble Brewing', demon = 'Imp'
 async function askExecution(page: Page) {
 	await startExecution(page);
 	const bar = page.getByTestId('execution-pick');
-	await expect(bar.getByTestId('execution-pick-question')).toHaveText('Tap the executed player');
+	await expect(bar.getByTestId('execution-pick-question')).toHaveText('Choose the executed player');
 	return bar;
 }
 

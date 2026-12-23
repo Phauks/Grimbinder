@@ -84,7 +84,7 @@ test('the host sets up on the game’s own screen and the phones play three roun
 	const leaders = byRoom.map((seats) => seats[1]);
 	for (const [r, seats] of byRoom.entries()) {
 		const phone = phones[seats[0]];
-		await expect(phone.getByTestId('two-rooms-line')).toHaveText('Tap who leads this room.');
+		await expect(phone.getByTestId('two-rooms-line')).toHaveText('Choose who leads this room.');
 		await expect(seatOf(phone, names[seats[0]])).toBeDisabled();
 		await seatOf(phone, names[leaders[r]]).tap();
 		await expect(seatOf(phone, names[leaders[r]])).toContainText('Leader');
