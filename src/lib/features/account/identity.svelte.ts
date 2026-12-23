@@ -1,7 +1,8 @@
 /**
  * Confirming it's you before a big change to the account (Trevor, 2026-12-22: a fresh code or the
- * password before changing the email or password, deleting the account or making an API key), so
- * someone holding a signed-in device can't take the account over. The server answers such a
+ * password before changing the email or password, deleting the account or making an API key), and
+ * before the page with its cards and receipts, so someone holding a signed-in device can't take
+ * the account over. The server answers such a
  * request with `ConfirmRequired` unless this device signed in or confirmed in the last minutes
  * (CONFIRMED_MS), and an admin's with `SecondStepRequired` until the second step is entered;
  * `withIdentity` then asks in `IdentityDialog.svelte` or `SecondStepDialog.svelte`, both mounted

@@ -2,7 +2,6 @@
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
-	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,7 +23,6 @@
 	import { REMINDERS_HASH } from '#lib/features/setup/setup-steps.ts';
 	import LateSeatOnBoard from '#lib/features/late-player/LateSeatOnBoard.svelte';
 	import { resolve } from '$app/paths';
-	import type { CharacterId } from '#lib/core/data/index.ts';
 	import {
 		boardRuleCount,
 		charactersInPlay,
@@ -35,12 +33,11 @@
 	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
 	import type InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
 	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
-	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
+	import { dayNumber, type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import { playedRules } from '#lib/features/modes/game-mode.ts';
-	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
+	import { allowedOffScriptIn, playedRules } from '#lib/features/modes/game-mode.ts';
 	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
@@ -73,7 +70,7 @@
 	import { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
 	import { markBoardShown } from '#lib/ui/board-cover.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
-	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
+	import { fromScript, scriptLogo, type CharacterId } from '#lib/core/data/index.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -83,6 +80,7 @@
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
+	import { provideSeatFlags } from './seats/seat-flags.svelte.ts';
 	import { provideSeatPictures } from './seats/seat-picture.ts';
 	import { ShownLook } from './shown-look.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
@@ -580,7 +578,7 @@
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
-		return screenshotPart(grimoireEl, board, type);
+		return seatFlags.without(() => screenshotPart(grimoireEl!, board!, type));
 	};
 	const exportGame = async () => {
 		const session = grimoire.open.session;
@@ -646,6 +644,7 @@
 	offerScriptToReports(() => loadedScript);
 	const boardLogo = $derived(loadedScript && scriptLogo(loadedScript));
 	provideSeatPictures(() => (watching ? grimoire : undefined));
+	const seatFlags = provideSeatFlags(() => !!watching);
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
