@@ -37,6 +37,7 @@ describe('the Workshop items a room names', () => {
 			name: 'Thursdays',
 			description: '',
 			tags: [],
+			players: 'everyone',
 			language: 'en',
 			talk: 'voice'
 		};

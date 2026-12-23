@@ -48,6 +48,7 @@ describe("a scheduled game's preview", () => {
 			host: 'me',
 			about: '',
 			tags: [],
+			players: 'everyone',
 			at: Date.now() + 60 * 60 * 1000,
 			repeats: 'never',
 			seats: 9,

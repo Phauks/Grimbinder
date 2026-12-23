@@ -7,6 +7,7 @@ const listing: PublicListing = {
 	name: 'Town',
 	description: '',
 	tags: [],
+	players: 'everyone',
 	language: 'en',
 	talk: 'voice'
 };

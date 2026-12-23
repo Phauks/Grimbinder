@@ -30,7 +30,10 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await dialog.getByText('Listed in Public games', { exact: true }).tap();
 	const name = `Town ${code}`;
 	await dialog.getByLabel('Name').fill(name);
-	await dialog.getByRole('button', { name: 'Beginners welcome' }).tap();
+	// Who it is for is one choice, then the tags (Trevor, 2026-12-23: the tags review).
+	await dialog.getByRole('combobox', { name: 'Players' }).tap();
+	await host.page.getByRole('option', { name: 'New players welcome' }).tap();
+	await dialog.getByRole('button', { name: 'Recorded or streamed' }).tap();
 	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
@@ -53,6 +56,11 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// Every language at first, each row saying which (a column, or a phone row's second line).
 	await expect(row).toContainText('Deutsch');
 	expect(await crampedTables(page)).toEqual([]);
+	// Search finds a game by its tags' words too.
+	const search = page.getByRole('searchbox', { name: 'Search games' });
+	await search.fill('streamed');
+	await expect(row).toBeVisible();
+	await search.fill('');
 	await row
 		.getByRole('link', { name: new RegExp(name) })
 		.first()
@@ -62,7 +70,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByTestId('public-game-code')).toHaveText(
 		`${code.slice(0, 3)} ${code.slice(3)}`
 	);
-	await expect(page.getByText('Beginners welcome')).toBeVisible();
+	await expect(page.getByText('New players welcome')).toBeVisible();
+	await expect(page.getByText('Recorded or streamed')).toBeVisible();
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();

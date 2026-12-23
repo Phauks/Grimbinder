@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ResolvedPathname } from '$app/types';
-	import { seatedCount, type PublicGame } from '#lib/core/sync/public-games.ts';
+	import { seatedCount, shownTags, type PublicGame } from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
@@ -83,6 +83,7 @@
 	/** The game's rules, accepted before joining (core/join-rules; Trevor picked A, 2026-12-19). */
 	let accepting = $state(false);
 	const rules = $derived(game?.listing.rules);
+	const tags = $derived(game ? shownTags(game) : []);
 
 	async function join() {
 		if (account.status !== 'signed-in') signIn = true;
@@ -147,8 +148,8 @@
 	{:else if game}
 		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
-			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
-			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
+			{#if tags.length}<ListingTags {tags} />{/if}
+			{#if !game.listing.description && !tags.length}<NoneState />{/if}
 		</PageSection>
 		<PageSection title={t('join-rules.title')}>
 			{#if game.listing.rules}<JoinRulesView rules={game.listing.rules} />{:else}<NoneState

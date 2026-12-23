@@ -32,7 +32,14 @@ function deviceLanguage(): PublicLanguage {
 }
 
 export const emptyDraft = (): ListingDraft => ({
-	listing: { name: '', description: '', tags: [], language: deviceLanguage(), talk: 'voice' },
+	listing: {
+		name: '',
+		description: '',
+		tags: [],
+		players: 'everyone',
+		language: deviceLanguage(),
+		talk: 'voice'
+	},
 	startsIn: 'now',
 	spectators: true
 });
@@ -49,9 +56,17 @@ export function readListingDraft(): ListingDraft {
 		const listing = parseListing(r.listing, Date.now());
 		const startsIn = STARTS_IN.find((s) => s === r.startsIn);
 		if (!listing || startsIn === undefined) return emptyDraft();
-		const { name, description, tags, language, talk, rules } = listing;
+		const { name, description, tags, players, language, talk, rules } = listing;
 		return {
-			listing: { name, description, tags, language, talk, ...(rules ? { rules } : {}) },
+			listing: {
+				name,
+				description,
+				tags,
+				players,
+				language,
+				talk,
+				...(rules ? { rules } : {})
+			},
 			startsIn,
 			spectators: r.spectators !== false
 		};

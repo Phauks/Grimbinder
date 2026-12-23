@@ -1,9 +1,12 @@
 <script lang="ts">
-	import type { PublicTag } from '#lib/core/sync/public-games.ts';
+	import type { ShownTag } from '#lib/core/sync/public-games.ts';
 	import { tagText } from './public-game-text.ts';
 
-	/** A listing's tags as quiet outlines; `one` shows the first and how many more, for a row. */
-	let { tags, one = false }: { tags: readonly PublicTag[]; one?: boolean } = $props();
+	/**
+	 * A game's tags as quiet outlines (`shownTags`: who it is for first); `one` shows the first and
+	 * how many more, for a row.
+	 */
+	let { tags, one = false }: { tags: readonly ShownTag[]; one?: boolean } = $props();
 	const shown = $derived(one ? tags.slice(0, 1) : tags);
 </script>
 

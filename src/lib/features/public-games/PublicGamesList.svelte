@@ -6,12 +6,13 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import {
-		PUBLIC_TAGS,
+		SHOWN_TAGS,
 		filterPublicGames,
 		seatedCount,
 		type PublicGame,
 		type PublicLanguage,
-		type PublicTag
+		shownTags,
+		type ShownTag
 	} from '#lib/core/sync/public-games.ts';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import { phaseText } from '#lib/features/game/phase-text.ts';
@@ -61,18 +62,22 @@
 	/** The phone's Filters sheet; "" for any. */
 	let language = $state<PublicLanguage | ''>('');
 	let freeSeat = $state(false);
-	let tags = $state<PublicTag[]>([]);
+	let tags = $state<ShownTag[]>([]);
 	let filters = $state(false);
 
 	const shown = $derived(
-		filterPublicGames(games ?? [], {
-			search,
-			// The header filters stand in for these on a laptop.
-			game: (!wide.current && game) || undefined,
-			language: (!wide.current && language) || undefined,
-			freeSeat,
-			tags: wide.current ? undefined : tags
-		})
+		filterPublicGames(
+			games ?? [],
+			{
+				search,
+				// The header filters stand in for these on a laptop.
+				game: (!wide.current && game) || undefined,
+				language: (!wide.current && language) || undefined,
+				freeSeat,
+				tags: wide.current ? undefined : tags
+			},
+			tagText
+		)
 	);
 
 	async function load() {
@@ -186,7 +191,7 @@
 			wider: true,
 			width: 'minmax(4rem, 1.5fr)',
 			// Each tag once in the Filters popover, not each combination of them.
-			value: (g) => g.listing.tags.map(tagText)
+			value: (g) => shownTags(g).map(tagText)
 		},
 		{
 			id: 'ping',
@@ -199,7 +204,7 @@
 		}
 	]);
 
-	function toggleTag(tag: PublicTag) {
+	function toggleTag(tag: ShownTag) {
 		tags = tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag];
 	}
 </script>
@@ -292,7 +297,7 @@
 											>{phaseText(g.playing)}</span
 										></span
 									>{:else}{startText(g.listing.startsAt, now)}{/if}
-							{:else if column.id === 'tags'}<ListingTags tags={g.listing.tags} one />
+							{:else if column.id === 'tags'}<ListingTags tags={shownTags(g)} one />
 							{:else}<span class="stack"
 									><PingBars ms={pings.get(g.code)} />{#if g.country}<span class="sub"
 											>{regionName(g.country)}</span
@@ -322,7 +327,7 @@
 		/>
 		<fieldset class="tag-pick">
 			<legend>{t('public-games.tags')}</legend>
-			{#each PUBLIC_TAGS as tag (tag)}<Chip
+			{#each SHOWN_TAGS as tag (tag)}<Chip
 					pressed={tags.includes(tag)}
 					onclick={() => toggleTag(tag)}>{tagText(tag)}</Chip
 				>{/each}
