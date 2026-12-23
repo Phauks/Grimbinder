@@ -48,6 +48,12 @@ test('each row shows its place: a view of the game, the ended game, or a page', 
 	await pick(page, 'scripts');
 	await expect(frame.getByRole('heading', { name: 'Search', level: 1 })).toBeVisible();
 
+	// The menu's You group, which the frame once refused, leaving the page before on show.
+	await pick(page, 'games-history');
+	await expect(frame.getByRole('heading', { name: 'History', level: 1 })).toBeVisible();
+	await pick(page, 'friends');
+	await expect(frame.getByRole('heading', { name: 'Friends', level: 1 })).toBeVisible();
+
 	await pick(page, 'day');
 	await expect(frame.getByTestId('seat')).toHaveCount(8);
 	await expect(frame.getByTestId('game-over')).toHaveCount(0);

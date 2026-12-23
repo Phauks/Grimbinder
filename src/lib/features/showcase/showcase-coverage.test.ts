@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { opensInFrame } from '#lib/features/shell/app-frame.ts';
 import { PANE_VIEWS } from '#lib/features/room/side-pane.svelte.ts';
 import { SHOWCASE_GROUPS } from './showcase-items.ts';
 
@@ -119,6 +120,11 @@ describe('the Features page keeps up with the app', () => {
 				(key.startsWith('pane:') && shownViews.has(key.slice(5) as never))
 		);
 		expect(stale, 'take these off the lists in this file').toEqual([]);
+	});
+
+	it('shows only pages its frame will open', () => {
+		// A page the frame doesn't take leaves the last one showing, with no error.
+		expect([...shownPages].filter((p) => !opensInFrame(p))).toEqual([]);
 	});
 
 	it('shows only pages that exist', () => {
