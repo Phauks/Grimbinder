@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { FLAG_ART } from '#lib/core/profile/flag-art.ts';
+	import { countryFlagPath, isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import type { FlagId } from '#lib/core/profile/flags.ts';
 	import FlagShapes from './FlagShapes.svelte';
 	import { flagLabel } from './flag-label.ts';
@@ -30,13 +31,18 @@
 		/></clipPath
 	>
 	<g clip-path="url(#{clip})"
-		><svg
-			viewBox="0 0 30 20"
-			width="100"
-			height="100"
-			preserveAspectRatio={FLAG_ART[id].side === 'left' ? 'xMinYMid slice' : 'xMidYMid slice'}
-			><FlagShapes {id} ring /></svg
-		></g
+		>{#if isCountryFlag(id)}<image
+				href={countryFlagPath(id)}
+				width="100"
+				height="100"
+				preserveAspectRatio="xMidYMid slice"
+			/>{:else}<svg
+				viewBox="0 0 30 20"
+				width="100"
+				height="100"
+				preserveAspectRatio={FLAG_ART[id].side === 'left' ? 'xMinYMid slice' : 'xMidYMid slice'}
+				><FlagShapes {id} ring /></svg
+			>{/if}</g
 	>
 	<circle cx="50" cy="50" r={INNER} />
 </svg>
