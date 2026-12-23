@@ -49,6 +49,25 @@
 	// since 2026-10-22). Any other signed-in account reads the reports sent from an account and
 	// filters them by who sent them (Trevor, 2026-10-19). The Worker decides what each may see.
 
+	/** How the one thing a report is about is named, and asked about before it is deleted. */
+	const MESSAGE_WORDS = {
+		message: {
+			name: 'reports.message',
+			delete: 'reports.messageDelete',
+			ask: 'reports.messageDeleteTitle'
+		},
+		channel: {
+			name: 'reports.channel',
+			delete: 'reports.channelDelete',
+			ask: 'reports.channelDeleteTitle'
+		},
+		poll: {
+			name: 'reports.poll',
+			delete: 'reports.pollDelete',
+			ask: 'reports.pollDeleteTitle'
+		}
+	} as const satisfies Record<string, Record<string, MessageKey>>;
+
 	/**
 	 * How this device reads reports: still checking, signed out, a signed-in account that only
 	 * reads, or an admin account.
@@ -422,16 +441,16 @@
 				<dt>{t('reports.device')}</dt>
 				<dd>{hidden ? t('reports.hidden') : (current.device ?? t('common.none'))}</dd>
 				<!-- The one message it is about: admins open no chat, and can delete what was reported. -->
-				<dt>{t(current.message?.channelName ? 'reports.channel' : 'reports.message')}</dt>
+				<dt>{t(MESSAGE_WORDS[current.message?.about ?? 'message'].name)}</dt>
 				<dd>
 					{#if !allowed}
 						{t('reports.hidden')}
 					{:else if current.message}
-						{@const { text, deleted, channelName } = current.message}
+						{@const { text, deleted, about = 'message' } = current.message}
 						<div class="message" data-testid="report-message">
 							<span class="words">{deleted ? t('reports.messageDeleted', { text }) : text}</span>
 							<DeleteButton
-								label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
+								label={t(MESSAGE_WORDS[about].delete)}
 								disabled={deleted}
 								onclick={() => (confirmMessage = true)}
 							/>
@@ -508,9 +527,7 @@
 
 <ConfirmDialog
 	bind:open={confirmMessage}
-	title={t(
-		current?.message?.channelName ? 'reports.channelDeleteTitle' : 'reports.messageDeleteTitle'
-	)}
+	title={t(MESSAGE_WORDS[current?.message?.about ?? 'message'].ask)}
 	danger
 	onConfirm={() => current && removeMessage(current)}
 />
