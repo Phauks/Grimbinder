@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
+import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
 import type { PublicGameState } from './public-projection.ts';
 import type { ClientMessage } from './room-protocol.ts';
 import {
@@ -23,8 +24,12 @@ import { STORYTELLER } from './room-voice.ts';
 const s = (id: string) => id as SeatId;
 const SEATS = ['s1', 's2', 's3', 's4'].map(s);
 
-function table(seats: readonly SeatId[] = SEATS): PublicGameState {
+function table(
+	seats: readonly SeatId[] = SEATS,
+	now: PlayersPhase = { kind: 'day', number: 1 }
+): PublicGameState {
 	return {
+		now,
 		seats: seats.map((seatId, i) => ({ seatId, seatNumber: i + 1, dead: false })),
 		today: { nominations: [], executions: [] }
 	};
@@ -141,6 +146,19 @@ describe('a vote on a nomination', () => {
 		expect(less.nominationVote?.hands).toEqual(['s1']);
 	});
 
+	// Trevor, 2026-12-23: "Game allows nomination when not in day phase".
+	it('opens by day only, and ends as night falls', () => {
+		const vote = open().nominationVote!;
+		for (const now of [{ kind: 'setup' }, { kind: 'night', number: 1 }] as const) {
+			const r = publish(room(), 'g1', table(SEATS, now));
+			const again = send(r, STORYTELLER, { ...vote, type: 'open-nomination-vote', secret: false });
+			expect(again).toBe(r);
+			expect(publish(open(), 'g1', table(SEATS, now)).nominationVote).toBeUndefined();
+		}
+		const town = publish(open(), 'g1', table(SEATS, { kind: 'town', number: 1 }));
+		expect(town.nominationVote).toEqual(vote);
+	});
+
 	it('ignores a vote on seats that are not at the table, and values that make no sense', () => {
 		expect(open({ nominee: s('gone') }).nominationVote).toBeUndefined();
 		expect(open({ order: [] }).nominationVote).toBeUndefined();
@@ -205,6 +223,16 @@ describe('a nomination a player makes from their own device', () => {
 		const open = nominate(r, 'ana', SEATS[1]);
 		expect(playerView(open, 'cy').nominate).toEqual([]);
 		expect(nominate(open, 'cy', SEATS[1])).toBe(open);
+	});
+
+	it('is refused out of the day, whatever the Storyteller’s device offers', () => {
+		for (const now of [{ kind: 'setup' }, { kind: 'night', number: 2 }] as const) {
+			const state = table(SEATS, now);
+			const message = { type: 'publish', gameId: 'g1', state, nominating: offer } as const;
+			const r = publishTable(room(), message, new Set());
+			expect(playerView(r, 'ana').nominate).toEqual([]);
+			expect(nominate(r, 'ana', SEATS[1])).toBe(r);
+		}
 	});
 
 	it('is not offered where the Storyteller records nominations, or once they no longer say so', () => {

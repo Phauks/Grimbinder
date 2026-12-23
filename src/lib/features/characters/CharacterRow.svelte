@@ -341,6 +341,8 @@
 		color: inherit;
 		font: inherit;
 		touch-action: manipulation;
+		/* The icon's corners run under the team colour, never over it (Trevor, 2026-12-23). */
+		overflow: hidden;
 	}
 	button.ring {
 		cursor: pointer;
@@ -430,6 +432,9 @@
 		flex: none;
 		margin-left: auto;
 	}
+	/* After a note both follow it: a second auto margin would leave the note midway along the
+	   band (Trevor, 2026-12-23: "In play placed weird"). */
+	.band .note ~ .band-room,
 	.band .band-room + .marks {
 		margin-left: 0;
 	}
