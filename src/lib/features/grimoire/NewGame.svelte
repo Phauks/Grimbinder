@@ -708,7 +708,8 @@
 							variant="quiet"
 							icon="vote"
 							href={onRoomVote ? undefined : resolve('/vote')}
-							onclick={onRoomVote}>{t('room.scriptVote.button')}</Button
+							onclick={onRoomVote}
+							data-testid="new-game-vote">{t('room.scriptVote.button')}</Button
 						>
 					{/snippet}
 					<ScriptPicker
