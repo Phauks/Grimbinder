@@ -34,5 +34,6 @@
 	description={`${t('player.shareRating.who', { age: AGES['storyteller-rating'], ...RATING_NEEDS })} ${t('player.shareRating.soFar', { count })}`}
 	checked={playerSettings.current.shareRating && account.user?.adult === true}
 	disabled={!signedIn}
+	testid="share-rating"
 	onChange={(on) => void change(on)}
 />

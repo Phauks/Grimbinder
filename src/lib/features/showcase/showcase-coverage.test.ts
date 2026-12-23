@@ -1,13 +1,15 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { opensInFrame } from '#lib/features/shell/app-frame.ts';
+import { showcase as en } from '#lib/i18n/messages/en/showcase.ts';
 import { PANE_VIEWS } from '#lib/features/room/side-pane.svelte.ts';
-import { SHOWCASE_GROUPS } from './showcase-items.ts';
+import { searchShowcase, SHOWCASE_GROUPS, spotOf } from './showcase-items.ts';
 
 /**
  * The Features page keeps up with the app (Trevor, 2026-12-16: "when a feature is added, we
  * remember and will add functionality here"). Every page of the app and every view of the
- * game's pane is either a row on the Features page (showcase-items.ts) or listed below with
+ * game's pane is either a row on the Features page (game-features.ts, other-features.ts) or listed below with
  * why not, so a new page or view fails here until someone decides.
  */
 
@@ -62,6 +64,14 @@ const NOT_FEATURES: Record<string, string> = {
 	'/workshop/categories/[game]': 'one game in Categories, which is shown',
 	'/workshop/categories/[game]/[kind]': 'one kind in Categories, which is shown',
 	'/room-map/[id]': "one room's page, opened from its card; Rooms is shown",
+	'/play': "a player's own screen, in a room; Your own screen shows how to get there",
+	'/vote': "a room's vote; Room vote shows where it starts",
+	'/town/[code]': "a room's town; Public Town shows where it opens",
+	'/towns/[groupId]': 'needs two games side by side; Several towns shows where they start',
+	'/towns/[groupId]/draw': 'needs two games side by side; Several towns is shown',
+	'/towns/[groupId]/review': 'needs two games side by side; Several towns is shown',
+	'/campaigns/[campaignId]': 'needs a campaign under way; Campaigns shows where one starts',
+	'/recap/[id]': 'a shared link; Game recap shows the finished game it is made from',
 	'/recordings': 'recording games, on test builds only until it goes public',
 	'/recordings/[id]': 'recording games, on test builds only until it goes public'
 };
@@ -71,14 +81,6 @@ const NOT_FEATURES: Record<string, string> = {
  * row on the Features page, never a line here.
  */
 const NOT_SHOWN_TODO: Record<string, string> = {
-	'/play': 'the player view',
-	'/vote': 'voting on the next script',
-	'/town/[code]': 'a game with no Storyteller',
-	'/towns/[groupId]': 'game modes with several towns',
-	'/towns/[groupId]/draw': 'game modes with several towns',
-	'/towns/[groupId]/review': 'game modes with several towns',
-	'/campaigns/[campaignId]': 'campaigns',
-	'/recap/[id]': "a game's recap",
 	'/game/[gameId]/setup': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/players': 'the start flow (the demo game is past it)',
 	'/game/[gameId]/deal': 'the start flow (the demo game is past it)',
@@ -104,12 +106,17 @@ describe('the Features page keeps up with the app', () => {
 
 	it('shows every page, or says why not', () => {
 		const missing = all.filter((r) => !shownRoutes.has(r) && !listed(r));
-		expect(missing, 'add a row to showcase-items.ts for each new page').toEqual([]);
+		expect(missing, 'add a row to game-features.ts or other-features.ts for each new page').toEqual(
+			[]
+		);
 	});
 
 	it("shows every view of the game's pane, or says why not", () => {
 		const missing = views.filter((v) => !shownViews.has(v) && !listed(`pane:${v}`));
-		expect(missing, 'add a row to showcase-items.ts for each new pane view').toEqual([]);
+		expect(
+			missing,
+			'add a row to game-features.ts or other-features.ts for each new pane view'
+		).toEqual([]);
 	});
 
 	it('lists nothing that is gone or already shown', () => {
@@ -123,7 +130,42 @@ describe('the Features page keeps up with the app', () => {
 		expect(stale, 'take these off the lists in this file').toEqual([]);
 	});
 
+	it('shows only pages its frame will open', () => {
+		// A page the frame doesn't take leaves the last one showing, with no error.
+		expect([...shownPages].filter((p) => !opensInFrame(p))).toEqual([]);
+	});
+
 	it('shows only pages that exist', () => {
 		expect([...shownPages].filter((p) => !all.includes(p))).toEqual([]);
+	});
+
+	it('rings only what the app still has', () => {
+		// A renamed test id would leave a feature with no ring, and no error.
+		const source = readdirSync('src', { recursive: true, encoding: 'utf8' })
+			.filter((file) => file.endsWith('.svelte') && !file.includes('test-support'))
+			.map((file) => readFileSync(join('src', file), 'utf8'))
+			.join('\n');
+		const ids = items.flatMap((i) =>
+			[...(spotOf(i) ?? '').matchAll(/data-testid="([^"]+)"/g)].map((m) => m[1])
+		);
+		expect(ids.length).toBeGreaterThan(0);
+		expect(ids.filter((id) => !source.includes(`testid="${id}"`))).toEqual([]);
+	});
+});
+
+describe('the Features page', () => {
+	it('lists each feature once', () => {
+		const ids = items.map((i) => i.id);
+		expect(ids.filter((id, at) => ids.indexOf(id) !== at)).toEqual([]);
+	});
+
+	it('finds features by name first, then by their words', () => {
+		const say = (key: string) => (en as Record<string, string>)[key];
+		const found = searchShowcase('  VOTE ', say).map((i) => i.id);
+		expect(found.slice(0, 3)).toEqual(['votes', 'phone-votes', 'room-vote']);
+		expect(found).toContain('day');
+		expect(searchShowcase('timer day', say).map((i) => i.id)).toContain('day-timer');
+		expect(searchShowcase('zzzz', say)).toEqual([]);
+		expect(searchShowcase('  ', say)).toEqual([]);
 	});
 });
