@@ -231,7 +231,7 @@
 	}
 	.night :global(button) {
 		position: relative;
-		z-index: 1;
+		z-index: var(--z-above);
 	}
 	.rows {
 		display: grid;
