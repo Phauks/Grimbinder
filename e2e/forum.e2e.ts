@@ -13,7 +13,9 @@ const replies = (page: Page) => page.getByTestId('forum-replies').getByRole('lis
 test('nobody but an admin sees the forum before it opens', async ({ page }) => {
 	await page.goto('/forum');
 	await expect(page.getByText('The forum isn’t open yet.')).toBeVisible();
-	await expect((await menuAt(page, 'Play')).getByRole('link', { name: 'Forum' })).toHaveCount(0);
+	const menu = await menuAt(page, 'Play');
+	await expect(menu.getByRole('link', { name: 'Forum' })).toHaveCount(0);
+	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);
 });
 
 test('someone starts a post, answers in it and marks what settled it', async ({
