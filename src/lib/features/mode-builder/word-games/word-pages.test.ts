@@ -12,6 +12,11 @@ describe('the pages of How it plays for a secret word game', () => {
 			expect(pagesOf(id).ids).toEqual(['setup', 'deal', 'clues', 'vote', 'over']);
 	});
 
+	it('start each title and line with a capital, whoever they are about', () => {
+		for (const id of ['imposter', 'undercover', 'fake-artist'])
+			expect(pagesOf(id).texts.filter((text) => /^\p{Ll}/u.test(text))).toEqual([]);
+	});
+
 	it('one vote a round shows the cards and ends it', () => {
 		const game = pagesOf('imposter');
 		expect(game.cards('vote')).toContain('shown');

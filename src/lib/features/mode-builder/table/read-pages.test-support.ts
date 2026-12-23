@@ -6,6 +6,8 @@ export function readPages(pages: readonly FlowPage[]) {
 	const step = (page: string, id: string) => steps(page).find((s) => s.id === id);
 	return {
 		ids: pages.map((p) => p.id),
+		/** Every title and line, on every page. */
+		texts: pages.flatMap((p) => p.steps.flatMap((s) => [s.title, ...(s.line ? [s.line] : [])])),
 		steps,
 		step,
 		cards: (page: string) => steps(page).map((s) => s.id),

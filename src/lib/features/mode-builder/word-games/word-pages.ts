@@ -15,6 +15,8 @@ const CLUES = 'game.clues';
 const VOTE = 'game.vote';
 
 const names = (roles: readonly WordRole[]) => intl.list(roles.map(called));
+/** A role is called "the Imposter" mid-sentence, so one that starts a title needs its capital. */
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function setUpSteps(game: WordParts): SubStep[] {
 	const { setup, word, clues } = game;
@@ -164,7 +166,7 @@ function voteSteps(game: WordParts): SubStep[] {
 						id: 'guess',
 						path: CARDS,
 						icon: 'asksText' as const,
-						title: t('round-pages.guess', { roles: names(guessers) }),
+						title: capital(t('round-pages.guess', { roles: names(guessers) })),
 						line: t('round-pages.guessLine')
 					}
 				]

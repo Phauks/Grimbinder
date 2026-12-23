@@ -30,6 +30,7 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 			'over'
 		]);
 		for (const page of game.ids) expect(game.steps(page), page).not.toHaveLength(0);
+		expect(game.texts.filter((text) => /^\p{Ll}/u.test(text))).toEqual([]);
 	});
 
 	it('a question goes back to a card on its own page', () => {
