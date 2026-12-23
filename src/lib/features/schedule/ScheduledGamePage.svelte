@@ -30,7 +30,8 @@
 	import ScheduleDialog from './ScheduleDialog.svelte';
 	import { loadScheduled, scheduleApi } from './schedule-api.ts';
 	import { scheduledNewGameHref } from './scheduled-open.ts';
-	import { gameNames, nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
+	import { gameNames } from './game-names.ts';
+	import { nameOf, refusedText, visibilityText, whenText } from './schedule-text.ts';
 
 	/**
 	 * A scheduled game's own page (plan M117), shaped like a public game's: I'm going, the facts
@@ -255,15 +256,16 @@
 					items={game.people}
 					key={(p) => p.id}
 					testid="scheduled-people"
+					none={{ icon: 'players', text: t('none.players') }}
 					person={(p) => p}
 					label={person}
 				/>
-			{:else}<NoneState />{/if}
+			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
 		<PageSection title={t('schedule.about')} level={3}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
 			{#if game.tags.length}<ListingTags tags={game.tags} />{/if}
-			{#if !game.about && !game.tags.length}<NoneState />{/if}
+			{#if !game.about && !game.tags.length}<NoneState icon="info" text={t('none.about')} />{/if}
 		</PageSection>
 	{/if}
 </Page>

@@ -206,6 +206,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-list"
+							none={{ icon: 'friends', text: t('none.friends'), fill: true }}
 							person={(other) => other}
 							label={friendLabel}
 							actions={friendActions}
@@ -219,6 +220,7 @@
 							problem={friends.error}
 							key={(other) => other.id}
 							testid="friend-recent"
+							none={{ icon: 'players', text: t('none.recent') }}
 							person={(other) => other}
 							label={recentLabel}
 							actions={recentActions}

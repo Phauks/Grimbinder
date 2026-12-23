@@ -120,6 +120,7 @@
 						items={groups.data}
 						key={(group) => group.code}
 						testid="groups"
+						none={{ icon: 'groups', text: t('none.groups'), fill: true }}
 						label={groupLabel}
 						actions={groupActions}
 					/>

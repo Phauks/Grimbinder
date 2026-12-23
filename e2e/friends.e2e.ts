@@ -49,7 +49,7 @@ test('asking by username, accepting, and removing a friend', async ({ browser })
 		ann.username
 	);
 	await closeFriendSettings(ann.page);
-	await expect(ann.page.getByTestId('friend-list-none')).toHaveText('None');
+	await expect(ann.page.getByTestId('friend-list-none')).toHaveText('No friends');
 
 	// A name nobody holds, and Ann's own, are refused in the dialog.
 	let dialog = await sendRequest(ann.page, unique('nobody'));
@@ -802,7 +802,7 @@ test('the Storyteller hands the room to a friend in it, who takes over with no c
 	await paneButton(ann.page, 'Session', 'Room transfer');
 	const dialog = ann.page.getByRole('dialog', { name: 'Room transfer' });
 	const friendsHere = dialog.getByRole('region', { name: 'Friends in the room' });
-	await expect(friendsHere.getByTestId('transfer-friends-none')).toHaveText('None');
+	await expect(friendsHere.getByTestId('transfer-friends-none')).toHaveText('No friends');
 
 	// Bob joins as a player: the list shows him, with Hand over.
 	await bob.page.goto(`/join/${code}`);

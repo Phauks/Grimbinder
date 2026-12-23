@@ -51,7 +51,7 @@ test('fake players join a room, each on its own device, and can be shown', async
 	// Bot 2 on a Pixel 8, shown as that phone's real screen.
 	await page.getByRole('combobox', { name: 'Bot 2’s device' }).tap();
 	await page.getByRole('option', { name: 'Pixel 8 · 412×915' }).tap();
-	await page.getByRole('button', { name: 'Show Bot 2’s phone' }).tap();
+	await page.getByRole('button', { name: 'Show Bot 2’s device' }).tap();
 	const phone = page.getByTestId('phone-frame');
 	await expect(phone).toHaveCount(1);
 	await expect(phone).toContainText('Bot 2 · Pixel 8 · 412×915');

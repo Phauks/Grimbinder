@@ -194,7 +194,7 @@
 			fit="container"
 			hideKey="live-games"
 			pageSize={50}
-			empty={t('common.none')}
+			none={{ icon: 'grimoire', text: t('none.games') }}
 			testid="live-games"
 		>
 			{#snippet cell(game, column)}

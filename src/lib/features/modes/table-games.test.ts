@@ -82,10 +82,10 @@ describe('a game of elections someone made', () => {
 		expect(customGames.all).toEqual([]);
 	});
 
-	it('takes a phone to its screen by the file the room sent, with no copy in its Library', () => {
-		expect(partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
+	it('takes a phone to its screen by the file the room sent, with no copy in its Library', async () => {
+		expect(await partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
 		const file = electionGame('dry-county');
-		expect(partyHref({ kind: 'round-table', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
 		);
 	});
@@ -107,9 +107,9 @@ describe('a one night game someone made', () => {
 		expect(customGames.list.map((g) => g.id)).not.toContain('long-night');
 	});
 
-	it('takes a phone to its screen by the file the room sent', () => {
+	it('takes a phone to its screen by the file the room sent', async () => {
 		const file = { ...nightGame('one-night')!, id: 'long-night' };
-		expect(partyHref({ kind: 'long-night', file }, '123456')).toMatch(
+		expect(await partyHref({ kind: 'long-night', file }, '123456')).toMatch(
 			/\/one-night\/long-night#\d{6}$/
 		);
 	});
