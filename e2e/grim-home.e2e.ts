@@ -138,7 +138,7 @@ test('on a laptop one rail down the side of the pane opens any view with one tap
 	}
 	// Every view is on it, a whole tap target each, none scrolled out of reach.
 	const tabs = await rail.getByRole('tab').all();
-	expect(tabs).toHaveLength(13);
+	expect(tabs).toHaveLength(14);
 	for (const tab of tabs) {
 		await expect(tab).toBeInViewport({ ratio: 1 });
 		expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);

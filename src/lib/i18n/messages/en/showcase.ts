@@ -36,6 +36,9 @@ export const showcase = {
 	'showcase.playersLine': 'Every player in one list, with the phones in the room.',
 	'showcase.chat': 'Chat',
 	'showcase.chatLine': 'Chats with the town, a room or one player, in an online game.',
+	'showcase.call': 'Call',
+	'showcase.callLine':
+		'Turns voice, video and chat on for everyone, and sets where faces show on your own screen.',
 	'showcase.privateTalks': 'Private talks',
 	'showcase.privateTalksLine':
 		"Players talk apart in an online game's call: tap a seat, then Private talk.",
@@ -148,6 +151,8 @@ export const showcase = {
 		'Workshop items kept together. Subscribe to one to get everything in it.',
 	'showcase.myItems': 'My items',
 	'showcase.myItemsLine': 'What you published to the Workshop, with its downloads.',
+	'showcase.fileGuide': 'File guide',
+	'showcase.fileGuideLine': 'Every field of every file the Workshop takes, each with an example.',
 	'showcase.library': 'Library',
 	'showcase.libraryLine': 'The scripts you saved or made.',
 	'showcase.soundPacks': 'Sound packs',

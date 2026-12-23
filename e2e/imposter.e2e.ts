@@ -41,7 +41,10 @@ async function openTurn(page: Page): Promise<void> {
 async function saved(
 	page: Page
 ): Promise<{ round: { imposter: number; word: string; first: number } }> {
-	return page.evaluate(() => JSON.parse(localStorage.getItem('grim-games:imposter-game:v1')!));
+	const { round } = await page.evaluate(() =>
+		JSON.parse(localStorage.getItem('grim-games:imposter-game:v1')!)
+	);
+	return { round: { ...round, imposter: round.roles.indexOf('imposter') } };
 }
 
 /** Each player sees their card in turn, then every clue round goes by. */
@@ -124,9 +127,9 @@ test('a caught Imposter guesses aloud, then the word shows; a wrong guess scores
 	await page.getByRole('button', { name: 'Reveal the Imposter' }).tap();
 	await expect(page.getByText(`${imposter} was the Imposter.`)).toBeVisible();
 	// The word stays hidden until the guess is said; its line is kept, so nothing moves.
-	await expect(page.getByTestId('imposter-word')).toHaveText('');
+	await expect(page.getByTestId('imposter-word-shown')).toHaveText('');
 	await page.getByRole('button', { name: 'Show the word' }).tap();
-	await expect(page.getByTestId('imposter-word')).toHaveText(`The word was ${round.word}.`);
+	await expect(page.getByTestId('imposter-word-shown')).toHaveText(`The word was ${round.word}.`);
 	await page.getByRole('button', { name: 'Wrong guess' }).tap();
 	await expect(page.getByTestId('imposter-outcome')).toHaveText(`${imposter} was caught.`);
 	await openPoints(page);
@@ -248,7 +251,8 @@ test('each player plays on their own device: cards, clues, votes, and the caught
 	for (const phone of phones) await phone.getByTestId('vote').tap();
 	const other = phones[(imposter + 1) % 3];
 	await expect(other.getByText('is guessing the word')).toBeVisible();
-	const word = cards[(imposter + 1) % 3].replace('Your secret word', '').trim();
+	// Its category is on the card too, under the word.
+	const [word] = cards[(imposter + 1) % 3].replace('Your secret word', '').trim().split('\n');
 	const cells = phones[imposter].getByTestId('imposter-grid').getByRole('button');
 	await expect(cells).toHaveCount(16);
 	await cells.filter({ hasText: new RegExp(`\\d${word}$`) }).tap();
@@ -293,21 +297,26 @@ test('20 players fit round the table, no seat over another', async ({ page }) =>
 	await page.addInitScript(
 		(game) => localStorage.setItem('grim-games:imposter-game:v1', game),
 		JSON.stringify({
-			format: 1,
+			format: 2,
+			game: 'imposter',
 			players,
 			rounds: 1,
+			counts: {},
 			list: 'places',
 			ownWords: [],
+			grid: false,
 			used: [],
 			points: players.map(() => 0),
 			round: {
-				list: 'places',
 				category: 'Places',
 				word: 'Beach',
-				imposter: 4,
+				roles: players.map((_, seat) => (seat === 4 ? 'imposter' : 'player')),
 				first: 0,
 				dealt: 20,
 				clues: 7,
+				turn: 1,
+				strokes: [],
+				out: [],
 				phase: 'clues'
 			}
 		})

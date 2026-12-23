@@ -20,7 +20,7 @@
 	 * `narrow` on a phone, one across, scrolling.
 	 *
 	 * Shown only while the room's call is on: the Storyteller starts and ends it with the Voice
-	 * and Video switches in More's Session (CallSwitch).
+	 * and Video switches in the pane's Call view (CallSwitch).
 	 */
 	interface Props {
 		call: VoiceCall;
@@ -34,12 +34,12 @@
 	function watched(speaker: string) {
 		return (node: HTMLElement) => {
 			const observer = new IntersectionObserver(([entry]) =>
-				call.seen(speaker, entry.isIntersecting)
+				call.unseen.seen(speaker, entry.isIntersecting)
 			);
 			observer.observe(node);
 			return () => {
 				observer.disconnect();
-				call.seen(speaker, true);
+				call.unseen.seen(speaker, true);
 			};
 		};
 	}

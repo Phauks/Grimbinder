@@ -108,6 +108,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'chat' }
 			},
 			{
+				id: 'call',
+				icon: 'callOpen',
+				title: 'showcase.call',
+				line: 'showcase.callLine',
+				target: { demo: 'day', view: 'call' }
+			},
+			{
 				id: 'private-talks',
 				icon: 'lock',
 				title: 'showcase.privateTalks',
@@ -385,6 +392,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.myItems',
 				line: 'showcase.myItemsLine',
 				target: { page: '/workshop/mine' }
+			},
+			{
+				id: 'file-guide',
+				icon: 'fileGuide',
+				title: 'showcase.fileGuide',
+				line: 'showcase.fileGuideLine',
+				target: { page: '/workshop/guide' }
 			},
 			{
 				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).

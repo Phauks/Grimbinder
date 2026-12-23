@@ -6,12 +6,12 @@
 
 	/**
 	 * Opens this device's voice and video set-up (CallSetup), beside its microphone and camera
-	 * on a screen with no Faces menu, which has it otherwise (TableCall). It turns into a warning
+	 * on a screen with no pane, whose Call view has it otherwise (TableCall). It turns into a warning
 	 * while something stops this device from being heard or seen.
 	 */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call);
-	const trouble = $derived(!!call && callTrouble(call));
+	const trouble = $derived(callTrouble(call));
 </script>
 
 {#if gameCall && call}<IconButton

@@ -225,6 +225,12 @@ export interface PullChanges {
 
 const keyOf = (pull: { speaker: string; track: string }) => `${pull.speaker}\u0000${pull.track}`;
 
+/** Whose large picture is being sent to someone, of every device's `pulls`. */
+export function shownBig(pulls: readonly (readonly Pull[])[]): Set<string> {
+	const big = pulls.flat().filter((pull) => pull.track === CAMERA.large);
+	return new Set(big.map((pull) => pull.speaker));
+}
+
 /** The changes that take `have` to `want`. */
 export function pullChanges(have: readonly Pull[], want: readonly WantedTrack[]): PullChanges {
 	const wanted = new Set(want.map(keyOf));
