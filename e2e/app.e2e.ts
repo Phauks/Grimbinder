@@ -177,6 +177,10 @@ test('the menu links the Terms, whose button opens a report to ask for a removal
 	await form.getByRole('textbox', { name: 'Description' }).fill('In the public game Moon.');
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
 	await form.getByRole('textbox', { name: 'Contact' }).fill('me on Discord');
+	// What is wrong decides how soon it has to be gone, so it is asked too.
+	await expect(form.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await page.getByRole('option', { name: 'Intimate pictures without consent' }).tap();
 	await expect(form.getByRole('button', { name: 'Confirm' })).toBeEnabled();
 });
 

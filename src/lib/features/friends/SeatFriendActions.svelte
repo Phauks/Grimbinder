@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
@@ -47,7 +48,12 @@
 					title: t('reports.about.profile', { name }),
 					details: [t('reports.about.room', { code: target.code }), ...flagsReported(flags)].join(
 						'\n'
-					)
+					),
+					about: {
+						kind: 'game',
+						id: target.code,
+						person: 'seatId' in target ? target.seatId : STORYTELLER
+					}
 				})
 		}
 	]}

@@ -112,6 +112,7 @@
 				reportDialog.show({
 					kind: 'removal',
 					title: t('reports.about.profile', { name: profile?.username ?? username }),
+					about: { kind: 'account', id: profile?.username ?? username },
 					// An admin can't see links and flags that only friends do, so the ones on screen go along.
 					...(look?.links?.length || look?.flags
 						? {

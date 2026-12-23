@@ -22,6 +22,7 @@
 		menuGroups,
 		MESSAGES_ITEM,
 		navHref,
+		REPORTS_ITEM,
 		sectionOf,
 		SERVER_ITEM,
 		type NavSection
@@ -61,6 +62,7 @@
 	const waiting = $derived<Record<string, Waiting | undefined>>({
 		[FRIENDS_ITEM.id]: { count: friends.waiting, testid: 'friend-requests-count' },
 		[MESSAGES_ITEM.id]: { count: messagesWaiting.count, warn: true, testid: 'messages-count' },
+		[REPORTS_ITEM.id]: { count: adminStatus.reportCount, warn: true, testid: 'reports-count' },
 		[SERVER_ITEM.id]: { count: adminStatus.serverCount, warn: true, testid: 'server-count' },
 		[GROUPS_ITEM.id]: { count: friends.groupRequests, testid: 'group-requests-count' }
 	});
