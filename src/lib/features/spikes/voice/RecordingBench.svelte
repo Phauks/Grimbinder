@@ -71,11 +71,13 @@
 			onChange={(on) => call.control({ type: 'voice-record', on })}
 		/>
 	{/if}
+	<!-- The test bench says yes to 18 or over with the switch; the game's own dialog asks it. -->
 	<Toggle
 		label="Record my voice"
 		checked={rec.me}
 		disabled={!rec.on}
-		onChange={(on) => call.control({ type: 'voice-record-me', on })}
+		onChange={(on) =>
+			call.control({ type: 'voice-record-me', voice: on, camera: rec.camera, adult: true })}
 	/>
 	<p class="hint" data-testid="voice-recording">
 		{rec.speakers.length ? `Recording ${rec.speakers.map(nameOf).join(', ')}` : 'Recording None'}
