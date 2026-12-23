@@ -1,42 +1,18 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { chooseGame, pickOption } from './new-game.ts';
+import { openDesigner, readJson } from './table-designer.ts';
 
 /**
  * A game of elections in the Game designer, changed on the game's own board (Trevor picked
  * "Edit on the game's own tracks", 2026-12-22): start from one of the app's, tap a space on a
  * track or a quest, and change what happens there.
  */
-async function openElections(page: Page, startFrom: string): Promise<void> {
-	await page.goto('/build-mode');
-	const builder = page.getByTestId('mode-builder');
-	await builder.getByRole('combobox', { name: 'Game', exact: true }).tap();
-	await page.getByRole('option', { name: /^None, a new game/ }).tap();
-	await builder.getByRole('textbox', { name: /^Id/ }).fill('my-game');
-	await builder.getByRole('textbox', { name: /^Name/ }).first().fill('My Game');
-	const start = page.getByTestId('election-start');
-	await expect(start).toBeDisabled();
-	await page.getByTestId('designer-played').getByText('Elections', { exact: true }).tap();
-	await expect(start).toBeEnabled();
-	if ((await start.textContent())?.trim() !== startFrom) await pickOption(page, start, startFrom);
-}
-
-/** The Output tab's problems and JSON, back on the editor after. */
-async function readJson(page: Page): Promise<string> {
-	const output = page.getByRole('tab', { name: /^Output/ });
-	await output.tap();
-	const text = (await page.getByTestId('mode-builder-json').textContent()) ?? '';
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
-	const edit = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await edit.isVisible()) await edit.tap();
-	return text;
-}
-
 test('a track is changed on the board players see, and the game is saved and picked', async ({
 	page
 }) => {
-	await openElections(page, 'Crooked Council');
+	await openDesigner(page, 'Elections', 'Crooked Council');
 	const crooked = page.getByTestId('election-track-crooked');
-	const panel = page.getByTestId('election-space');
+	const panel = page.getByTestId('designer-space');
 
 	// A bigger table has powers of its own.
 	await page.getByTestId('election-sizes').getByText('7 to 8 players').tap();
@@ -69,7 +45,7 @@ test('a track is changed on the board players see, and the game is saved and pic
 test('a quest is changed on the board, and days and nights come back as they were', async ({
 	page
 }) => {
-	await openElections(page, 'Avalon');
+	await openDesigner(page, 'Elections', 'Avalon');
 	const board = page.getByTestId('election-quest-board');
 	const quests = board.getByRole('button');
 	await expect(quests).toHaveCount(5);
@@ -91,7 +67,7 @@ test('a quest is changed on the board, and days and nights come back as they wer
 // Its tests, written the way a board game's are (M100): players by role, then what happens and
 // what must be so in the game's own offices, cards and teams.
 test('writes a test of the game from its own roles, elections and cards', async ({ page }) => {
-	await openElections(page, 'Crooked Council');
+	await openDesigner(page, 'Elections', 'Crooked Council');
 	const tests = page.getByTestId('designer-tests');
 	const status = tests.getByTestId('tests-status');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();

@@ -97,7 +97,7 @@
 				interactive={false}
 			/>
 		</p>
-		<ShowToPlayerButton onclick={showInPlay} />
+		<ShowToPlayerButton what="in-play" to={seats} onclick={showInPlay} />
 	</section>
 {/if}
 
@@ -150,7 +150,13 @@
 				</Select>
 			{/if}
 		</p>
-		<ShowToPlayerButton disabled={!shownId} onclick={showLearned} />
+		<ShowToPlayerButton
+			what="learned"
+			to={learns.evil}
+			points={learns.marked && [learns.marked.seatId]}
+			disabled={!shownId}
+			onclick={showLearned}
+		/>
 	</section>
 {/if}
 

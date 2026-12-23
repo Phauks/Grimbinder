@@ -1,20 +1,16 @@
 <script lang="ts">
-	import {
-		tableShown,
-		withMoreFails,
-		withQuestSize,
-		type Quests
-	} from '#lib/core/elections/edit.ts';
+	import { withMoreFails, withQuestSize, type Quests } from '#lib/core/elections/edit.ts';
+	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { questsAt } from '#lib/core/elections/rules.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import BuilderRow from '../BuilderRow.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import { teamChoices } from './election-sections.ts';
-	import EntryList from './EntryList.svelte';
-	import SlotTrack from './SlotTrack.svelte';
-	import SpacePanel from './SpacePanel.svelte';
+	import { teamChoices } from '../table/table-fields.ts';
+	import EntryList from '../table/EntryList.svelte';
+	import SlotTrack from '../table/SlotTrack.svelte';
+	import SpacePanel from '../table/SpacePanel.svelte';
 
 	/**
 	 * The quests a team goes on, changed on the board as players see it: pick a number of
@@ -44,7 +40,7 @@
 	name="sizes"
 	path="{PATH}.sizes"
 	wide
-	onGuide={() => designer.guide({ section: 'election', field: `${PATH}.sizes` })}
+	onGuide={() => designer.guideTo(`${PATH}.sizes`)}
 >
 	<div class="board">
 		<SlotTrack
@@ -52,7 +48,7 @@
 			count={board.length}
 			picked={at}
 			onPick={(i) => (picked = i)}
-			round
+			shape="round"
 			testid="election-quest-board"
 		>
 			{#snippet head()}
@@ -62,7 +58,7 @@
 					{min}
 					{max}
 					value={players}
-					format={(count) => t('election-designer.players', { count })}
+					format={(count) => t('table-designer.players', { count })}
 					onchange={(n) => (chosen = n)}
 				/>
 			{/snippet}
@@ -110,7 +106,7 @@
 						{max}
 						value={moreHere && more ? more.from : players}
 						disabled={!moreHere}
-						format={(count) => t('election-designer.players', { count })}
+						format={(count) => t('table-designer.players', { count })}
 						onchange={(from) =>
 							more && designer.changeElection((g) => withMoreFails(g, { ...more, from }))}
 					/>

@@ -6,6 +6,7 @@ import {
 	KEY_AREAS,
 	READ_ONLY_AREAS,
 	SERVED_AREAS,
+	UNSERVED_SCOPES,
 	areaScope,
 	partScope,
 	type KeyAccess,
@@ -29,8 +30,12 @@ function partsOf(area: KeyArea): readonly KeyPart[] {
 }
 
 /** Whether `access` can be granted on `area` today. */
-export function grantable(area: KeyArea, access: KeyAccess): boolean {
-	return SERVED_AREAS.includes(area) && !(access === 'write' && READ_ONLY_AREAS.includes(area));
+export function grantable(area: KeyArea, access: KeyAccess, part?: KeyPart): boolean {
+	return (
+		SERVED_AREAS.includes(area) &&
+		!(access === 'write' && READ_ONLY_AREAS.includes(area)) &&
+		!(part !== undefined && UNSERVED_SCOPES.includes(partScope(area, part, access)))
+	);
 }
 
 /** The switches a key's scopes turn on. */
@@ -61,6 +66,8 @@ export function switchOn(
 	part: KeyPart | undefined,
 	access: KeyAccess
 ): boolean {
+	// A part the server doesn't serve to keys shows off, even under its category's switch.
+	if (part !== undefined && !grantable(area, access, part)) return false;
 	const own = (a: KeyAccess) =>
 		grants[area].all[a] || (part !== undefined && grants[area].parts[part][a]);
 	return own(access) || (access === 'read' && own('write'));
@@ -92,7 +99,11 @@ export function scopesOf(grants: Grants): KeyScope[] {
 				continue;
 			}
 			for (const part of partsOf(area)) {
-				if (grants[area].parts[part][access] && !switchHeld(grants, area, part, access)) {
+				if (
+					grants[area].parts[part][access] &&
+					grantable(area, access, part) &&
+					!switchHeld(grants, area, part, access)
+				) {
 					scopes.push(partScope(area, part, access));
 				}
 			}

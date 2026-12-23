@@ -63,7 +63,10 @@
 		typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 	const wholeOptions = $derived([
 		...(field.required ? [] : [{ value: NONE, label: t('common.none') }]),
-		...Array.from({ length: WHOLE_MAX + 1 }, (_, n) => ({ value: String(n), label: String(n) }))
+		...(ctl.kind === 'whole' && ctl.values
+			? ctl.values
+			: Array.from({ length: WHOLE_MAX + 1 }, (_, n) => String(n))
+		).map((n) => ({ value: n, label: n }))
 	]);
 	/** Typed numbers, kept as typed until they read as a list. */
 	let numbersText = $state('');

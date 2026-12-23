@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import { DEMON_SET } from '#lib/features/bluffs/bluffs.ts';
-	import { gameHasDemonBluffs } from '#lib/features/modes/bluffs.ts';
+	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import ReminderTray from './reminders/ReminderTray.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
 
@@ -28,7 +28,7 @@
 
 {#snippet token(character: Character)}<CharacterToken {character} {size} showName />{/snippet}
 
-{#if gameHasDemonBluffs(grimoire.game, characters)}
+{#if gameBluffs(grimoire.game, characters) > 0}
 	<div data-testid="shown-bluffs">
 		<ReminderTray
 			label={t('bluffs.title')}

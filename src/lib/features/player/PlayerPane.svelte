@@ -222,8 +222,8 @@
 		{placement}
 		label={t('room.players.pane')}
 		room={inDialog
-			? 'var(--fill-room, 100dvh)'
-			: 'calc(var(--fill-room, 100dvh) - env(safe-area-inset-bottom))'}
+			? 'var(--fill-room, var(--screen-height))'
+			: 'calc(var(--fill-room, var(--screen-height)) - env(safe-area-inset-bottom))'}
 		edge={!inDialog}
 		tabs={bar}
 		value={choice.tab}

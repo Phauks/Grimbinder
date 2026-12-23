@@ -26,6 +26,7 @@ import {
 	cornerObstacles,
 	keepClear,
 	nameBoxes,
+	nominationPill,
 	toPercent,
 	toPx
 } from '#lib/features/board/board-geometry.ts';
@@ -48,6 +49,11 @@ export interface BoardSizingContext {
 	layout: SeatLayout;
 	/** A watched board spaces its seats for the Storyteller's board shape. */
 	spacedFor: number | undefined;
+	/**
+	 * Nominations are tracked: the seats' marks stay on the board and the corner's name clear of
+	 * them, day or night, so neither moves as the day starts.
+	 */
+	nominations: boolean;
 	/** The night's walk-through is open, so its strip takes part of the board's height. */
 	walking: boolean;
 	/**
@@ -117,10 +123,15 @@ export class BoardSizing {
 	 * buttons beside it (Trevor, 2026-10-27: Soundboard beside the timer), tappable on a phone.
 	 */
 	readonly points = $derived.by(() => {
-		const { game, layout, spacedFor } = this.#context();
+		const { game, layout, spacedFor, nominations } = this.#context();
 		const board = this.board;
+		const edge = this.size / 2 + UNIT;
+		// The nomination marks reach out past a token's left: on a phone they ran off the screen
+		// (Trevor, 2026-12-23). The same room on the right keeps the ring in the middle.
+		const pill = nominationPill({ x: 0, y: 0 }, this.size, UNIT);
+		const across = nominations ? Math.max(edge, pill.w / 2 - pill.x) : edge;
 		const onBoard = (l: SeatLayout) =>
-			keepInside(seatPoints(game.seating, l, board, spacedFor), board, this.size / 2 + UNIT);
+			keepInside(seatPoints(game.seating, l, board, spacedFor), board, edge, across);
 		return clearOfCorner(
 			onBoard(layout),
 			game.seating.map((id, i) => onRing(layout, id, i)),
@@ -158,7 +169,8 @@ export class BoardSizing {
 				this.nameBoxes,
 				this.size,
 				boardLooks.current.nameOffset,
-				this.board
+				this.board,
+				this.#context().nominations ? UNIT : undefined
 			),
 			this.board
 		)

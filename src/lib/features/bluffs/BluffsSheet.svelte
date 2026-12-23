@@ -7,7 +7,6 @@
 	import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 	import { STANDARD_INFO_TOKENS, type Character, type CharacterId } from '#lib/core/data/index.ts';
 	import {
-		BLUFFS_PER_SET,
 		MAX_BLUFF_SET_NAME,
 		type Command,
 		type EngineError,
@@ -56,6 +55,8 @@
 		open?: boolean;
 		game: Game;
 		characters: CharacterLookup;
+		/** How many bluffs a set holds in this game (`gameBluffs`). */
+		max: number;
 		/** Runs a command on the game session (the grimoire board's store). */
 		dispatch: BluffDispatch;
 		/**
@@ -74,6 +75,7 @@
 		open = $bindable(false),
 		game,
 		characters,
+		max,
 		dispatch,
 		readOnly = false,
 		inline = false
@@ -143,7 +145,7 @@
 					? t('bluffs.title')
 					: bluffSetLabel(set, lunatic, pickedName || game.bluffNames[set]),
 			count: picked.length,
-			max: BLUFFS_PER_SET
+			max
 		});
 
 	/** The Demon's bluffs must not be in play; other sets (the Lunatic's) may be. */
@@ -251,7 +253,7 @@
 						</div>
 						<!-- Each bluff as the script lists it: its name, its ability under it (Trevor, 2026-10-20). -->
 						<ol class="rows">
-							{#each Array.from({ length: BLUFFS_PER_SET }, (_, i) => ids[i]) as id, i (i)}
+							{#each Array.from({ length: Math.max(max, ids.length) }, (_, i) => ids[i]) as id, i (i)}
 								{@const character = id ? characters.get(id) : undefined}
 								{@const playing =
 									character !== undefined && blocks(index) && inPlay.has(character.id)}
@@ -289,7 +291,7 @@
 			<CharacterPicker
 				characters={scriptList}
 				bind:selected={picked}
-				max={BLUFFS_PER_SET}
+				{max}
 				label={t('bluffs.characters')}
 				{inPlay}
 				warnInPlay={blocks(editing)}
@@ -429,6 +431,7 @@
 		flex: 1;
 		min-height: 0;
 		padding-inline: var(--pane-gutter, 0rem);
+		padding-block-end: var(--space-3);
 		overflow-y: auto;
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;

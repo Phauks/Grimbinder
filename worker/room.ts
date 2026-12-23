@@ -25,6 +25,7 @@ import {
 	setSeatingOpen,
 	setSpectatorMessages,
 	nominationVoteMessage,
+	nightInfoMessage,
 	takeCount,
 	countOffMessage,
 	travellerPickMessage,
@@ -126,6 +127,7 @@ import {
 } from './room-transfer.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
+import { dropNightGrimoires, giveNightInfo, sendNightGrimoire } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
 import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
@@ -397,6 +399,8 @@ export class Room extends DurableObject<RoomEnv> {
 				const grimoire = await this.ctx.storage.get<GrimoireView>('grimoire');
 				if (grimoire) send(ws, grimoire);
 			}
+			// And one looking at the Grimoire for its night step, what it was given.
+			await sendNightGrimoire(this.ctx, room, memberId, ws);
 			return;
 		}
 		if (who?.role === 'claim') {
@@ -415,6 +419,12 @@ export class Room extends DurableObject<RoomEnv> {
 		// Votes on nominations, and the Storyteller chat (storyteller-chat.ts).
 		const by = who.role === 'host' ? STORYTELLER : who.role === 'player' ? who.memberId : '';
 		const voted = by && nominationVoteMessage(room, by, message);
+		const given = !voted && by && nightInfoMessage(room, by, message);
+		if (given) {
+			if (given === room) return;
+			await this.save(given);
+			return giveNightInfo(this.ctx, given, message);
+		}
 		const desk = voted || (by && deskMessage(room, by, message, Date.now(), crypto.randomUUID()));
 		if (desk) return desk === room ? undefined : this.save(desk);
 
@@ -503,6 +513,7 @@ export class Room extends DurableObject<RoomEnv> {
 				if (room.gameId !== message.gameId) await restartStorytellers(this.ctx);
 				room = publishTable(room, message, presentMembers(this.ctx));
 				await dropReveal(this.ctx, room);
+				await dropNightGrimoires(this.ctx, room);
 				this.sendToHistory(
 					await notePublished(
 						this.ctx.storage,
@@ -625,6 +636,7 @@ export class Room extends DurableObject<RoomEnv> {
 			case 'game-over': {
 				const wasOver = room.ended?.gameId === message.gameId;
 				room = gameOver(room, message.gameId, message.winner, message.reason, message.result);
+				await dropNightGrimoires(this.ctx, room);
 				const code = await this.ctx.storage.get<string>('code');
 				this.sendToHistory(await noteGameOver(this.ctx.storage, this.env, code, room, Date.now()));
 				// Its signed-in players remember each other (plan F3), once per game.
