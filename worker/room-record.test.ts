@@ -9,7 +9,8 @@ vi.mock('./account/objects.ts', () => ({
 	}
 }));
 vi.mock('./room-pro.ts', () => ({ proPayer: async () => 'acct-pro' }));
-const { checkedChoice, recordMessage } = await import('./room-record.ts');
+const { checkedChoice, followRecordGame, loadRecord, recordGone, recordMessage, tellRecording } =
+	await import('./room-record.ts');
 
 /** A room whose one socket is signed in as `account`, or not signed in. */
 function socketOf(account?: string) {
@@ -39,28 +40,120 @@ describe("a person's yes to 18 or over, as the room takes it", () => {
 	});
 });
 
+/** A room's storage and a slow bucket, in memory. */
+function roomWithBucket() {
+	const stored = new Map<string, unknown>();
+	const ctx = {
+		storage: {
+			get: async (key: string) => stored.get(key),
+			put: async (key: string, value: unknown) => void stored.set(key, value)
+		}
+	} as unknown as DurableObjectState;
+	const files = new Map<string, string>();
+	const bucket = {
+		// Slow, so a second change would read the state before the first has saved it.
+		put: async (key: string, body: string) => {
+			await new Promise((r) => setTimeout(r, 5));
+			files.set(key, body);
+		},
+		delete: async (key: string) => void files.delete(key)
+	} as unknown as R2Bucket;
+	const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
+	return { ctx, env, files };
+}
+
 describe('changes to the recording that arrive together', () => {
 	it('are taken one after the other, so the bucket ends with both', async () => {
-		const stored = new Map<string, unknown>();
-		const ctx = {
-			storage: {
-				get: async (key: string) => stored.get(key),
-				put: async (key: string, value: unknown) => void stored.set(key, value)
-			}
-		} as unknown as DurableObjectState;
-		const files = new Map<string, string>();
-		const bucket = {
-			// Slow, so a second change would read the state before the first has saved it.
-			put: async (key: string, body: string) => {
-				await new Promise((r) => setTimeout(r, 5));
-				files.set(key, body);
-			}
-		} as unknown as R2Bucket;
-		const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
+		const { ctx, env, files } = roomWithBucket();
 		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
 		const yes = { type: 'voice-record-me' as const, voice: true, camera: true, adult: true };
 		await Promise.all([recordMessage(ctx, env, 'ann', yes), recordMessage(ctx, env, 'bob', yes)]);
 		const filmed = [...files].find(([key]) => key.endsWith('/cameras.json'))?.[1];
 		expect(JSON.parse(filmed ?? '[]').sort()).toEqual(['ann', 'bob']);
+	});
+});
+
+const ended = (files: Map<string, string>) =>
+	[...files.keys()].some((key) => key.endsWith('/ended.json'));
+
+describe('the end of a recorded game', () => {
+	it("tells the bucket when it ended, which opens the owner's download", async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		expect([...files.keys()].some((key) => key.endsWith('/ended.json'))).toBe(false);
+		await followRecordGame(ctx, env, { gameId: 'g', ended: { gameId: 'g' } });
+		const ended = [...files].find(([key]) => key.endsWith('/ended.json'))?.[1];
+		expect(JSON.parse(ended ?? '{}').endedAt).toEqual(expect.any(Number));
+	});
+});
+
+describe('when a recorded game ends', () => {
+	async function recording() {
+		const room = roomWithBucket();
+		await followRecordGame(room.ctx, room.env, { gameId: 'g' });
+		await recordMessage(room.ctx, room.env, 'storyteller', { type: 'voice-record', on: true });
+		return room;
+	}
+
+	it('closes the download again when Game over is taken back', async () => {
+		const { ctx, env, files } = await recording();
+		await followRecordGame(ctx, env, { gameId: 'g', ended: { gameId: 'g' } });
+		expect(ended(files)).toBe(true);
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		expect(ended(files)).toBe(false);
+		expect((await loadRecord(ctx)).endedAt).toBeUndefined();
+	});
+
+	it('ends with another game taking its place, or with the room closing', async () => {
+		const next = await recording();
+		await followRecordGame(next.ctx, next.env, { gameId: 'h' });
+		expect(ended(next.files)).toBe(true);
+		const closing = await recording();
+		await recordGone(closing.ctx, closing.env);
+		expect(ended(closing.files)).toBe(true);
+	});
+});
+
+describe('a new Storyteller device taking over', () => {
+	/** The listen key the room sends the Storyteller's socket now. */
+	async function storytellerKey(room: ReturnType<typeof roomWithBucket>) {
+		const sent: string[] = [];
+		const ws = { readyState: WebSocket.OPEN, send: (text: string) => sent.push(text) };
+		const sockets = [{ ws: ws as unknown as WebSocket, speaker: 'storyteller' }];
+		await tellRecording(room.ctx, room.env, sockets, [], undefined);
+		return (JSON.parse(sent[0]) as { recording?: { key: string } }).recording?.key;
+	}
+	const people = (files: Map<string, string>) => {
+		const file = [...files].find(([key]) => key.endsWith('/people.json'))?.[1];
+		return JSON.parse(file ?? '{}') as {
+			keys: Record<string, string>;
+			spans?: Record<string, { from?: number; until?: number }>;
+		};
+	};
+
+	it("doesn't carry the yes over, and gives the new one a key for what comes after", async () => {
+		const room = roomWithBucket();
+		const { ctx, env, files } = room;
+		const yes = { type: 'voice-record-me' as const, voice: true, camera: true, adult: true };
+		await followRecordGame(ctx, env, { gameId: 'g', hostKeyHash: 'device-a' });
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'storyteller', yes);
+		const first = await storytellerKey(room);
+		expect(first).toBeDefined();
+
+		expect(await followRecordGame(ctx, env, { gameId: 'g', hostKeyHash: 'device-b' })).toBe(true);
+		const state = await loadRecord(ctx);
+		expect(state.optedIn).toEqual([]);
+		expect(state.cameras).toEqual([]);
+		const oldHash = Object.keys(people(files).keys)[0];
+		expect(people(files).spans?.[oldHash]?.until).toEqual(expect.any(Number));
+
+		const second = await storytellerKey(room);
+		expect(second).toBeDefined();
+		expect(second).not.toBe(first);
+		const spans = people(files).spans ?? {};
+		const newHash = Object.keys(people(files).keys).find((hash) => hash !== oldHash) ?? '';
+		expect(spans[newHash]?.from).toBe(spans[oldHash]?.until);
 	});
 });

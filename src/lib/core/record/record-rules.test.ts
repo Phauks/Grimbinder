@@ -5,6 +5,7 @@ import {
 	CONSENTS_KEPT,
 	forGame,
 	endGame,
+	handOver,
 	newRecordState,
 	nextGame,
 	recordedCameras,
@@ -158,6 +159,29 @@ describe("following the room's game", () => {
 		expect(over.endedAt).toBe(7);
 		expect(forGame(over, 'g1', true, 9)).toBe(over);
 		expect(switchRecording(over, true, 'r2', 10)).toBe(over);
+	});
+
+	it('closes the end again when Game over is taken back, so the game goes on', () => {
+		const over = forGame(forGame(on, 'g1', false, 3), 'g1', true, 7);
+		const reopened = forGame(over, 'g1', false, 8);
+		expect(reopened.endedAt).toBeUndefined();
+		expect(reopened.recording).toEqual(over.recording);
+		expect(switchRecording(reopened, true, 'r2', 9).on).toBe(true);
+	});
+});
+
+describe('a new Storyteller taking over', () => {
+	const yes = { voice: true, camera: true, adult: true };
+	const both = chooseOwn(chooseOwn(newRecordState(), STORYTELLER, yes, 1), 'ann', yes, 2);
+
+	it("notes the first Storyteller device, and doesn't pass their yes to the next", () => {
+		const first = handOver(both, 'host-a');
+		expect(first.optedIn).toEqual([STORYTELLER, 'ann']);
+		expect(handOver(first, 'host-a')).toBe(first);
+		const next = handOver(first, 'host-b');
+		expect(next.optedIn).toEqual(['ann']);
+		expect(next.cameras).toEqual(['ann']);
+		expect(next.host).toBe('host-b');
 	});
 });
 
