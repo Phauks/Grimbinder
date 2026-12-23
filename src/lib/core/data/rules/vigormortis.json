@@ -101,5 +101,8 @@
 			"stage": "demon-kills",
 			"after": "lordoftyphon"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }
