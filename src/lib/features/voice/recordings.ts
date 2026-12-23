@@ -32,8 +32,9 @@ export function rememberRecording(recording: { id: string; key: string }): void 
 }
 
 /**
- * Asks about one recording with one key, in its header (never in the address); the key `SIGNED_IN` sends none, for someone the server
- * knows by their sign-in: the owner, or someone recorded in it (recorded.ts).
+ * Asks about one recording with one key, in its header (never in the address); the key
+ * `SIGNED_IN` sends none, for someone the server knows by their sign-in: the owner, or someone
+ * recorded in it (recorded.ts).
  */
 export function ask(
 	kept: { id: string; key: string },
