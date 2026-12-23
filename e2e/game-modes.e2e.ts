@@ -1302,17 +1302,17 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
-	// A whole game of elections: every object of the file, and Dry County's to start from.
+	// A whole game of elections: every object of the file, and one to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A game of elections', exact: true }).tap();
 	await expect(guide.locator('section[data-part="game.election.quests"]')).toBeVisible();
-	await expect(guide.getByText('"id": "my-dry-county"')).toBeVisible();
-	// A whole one night game, with One Night to start from.
+	await expect(guide.getByText('"id": "my-game"')).toBeVisible();
+	// A whole one night game, with one to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A one night game', exact: true }).tap();
-	await expect(guide.getByText('"id": "my-one-night"')).toBeVisible();
+	await expect(guide.getByText('"id": "my-game"')).toBeVisible();
 	await noSidewaysScroll(page);
 	// The whole guide downloads as Markdown or plain text.
 	await guide.getByRole('button', { name: 'Download the guide' }).tap();

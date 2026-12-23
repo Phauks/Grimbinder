@@ -44,7 +44,7 @@ export function guideText(format: GuideFormat): string {
 			fields(o.fields);
 			kinds(o.kinds);
 		}
-		heading(3, t(guide.exampleTitle));
+		heading(3, t('modes.guide.wholeExample'));
 		block(guide.example);
 	}
 	return text();
