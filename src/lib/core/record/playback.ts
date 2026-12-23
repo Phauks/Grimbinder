@@ -12,6 +12,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 export const PRO_RECORDING_BYTES = 15_000_000_000;
 
+/** A Pro member's recordings fill their space: a new recording waits until they delete one. */
+export const spaceFull = (used: number) => used >= PRO_RECORDING_BYTES;
+
 /** Whole days until a recording started at `startedAt` is deleted, rounded up; 0 when due. */
 export function daysLeft(startedAt: number, now: number): number {
 	return Math.max(0, Math.ceil((startedAt + RECORDING_DAYS * DAY_MS - now) / DAY_MS));

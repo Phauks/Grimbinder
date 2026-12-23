@@ -165,3 +165,46 @@ test('the owner saves everything recorded as one zip, once the game is over', as
 	expect(zip.includes('Bo.webm')).toBe(false);
 	await expect(page.getByText('Recording saved')).toBeVisible();
 });
+
+test('the Pro member sees their recording on a device with no key, and deletes it for everyone', async ({
+	page
+}) => {
+	let deleted = false;
+	const asked: (string | null)[] = [];
+	await page.route('**/api/recordings/owned', (route) =>
+		route.fulfill({ json: { recordings: deleted ? [] : [{ id: ID, startedAt: STARTED }] } })
+	);
+	await page.route(`**/api/recordings/${ID}`, async (route) => {
+		const request = route.request();
+		asked.push(await request.headerValue('x-listen-key'));
+		if (request.method() === 'DELETE') {
+			deleted = true;
+			return route.fulfill({ json: { deleted: 4 } });
+		}
+		if (deleted) return route.fulfill({ status: 404, json: { error: 'not found' } });
+		return route.fulfill({
+			json: {
+				id: ID,
+				startedAt: STARTED,
+				names: { s1: 'Ada' },
+				lines: [line('line-1', 's1', 5_000)],
+				clips: [],
+				owner: true,
+				all: true,
+				bytes: 3_000_000,
+				endedAt: STARTED + 50 * 60 * 1000
+			}
+		});
+	});
+	await page.goto('/recordings');
+	const row = page.getByTestId('recordings').getByRole('listitem');
+	await expect(row).toContainText('1 line');
+	await expect(page.getByTestId('recordings-storage')).toBeVisible();
+	await row.getByRole('button', { name: 'Delete this recording' }).tap();
+	const ask = page.getByRole('alertdialog', { name: 'Delete this recording for everyone?' });
+	await ask.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByText('4 files deleted')).toBeVisible();
+	await expect(row).toContainText('No longer here');
+	// The owner is known by their sign-in: no listen key is sent.
+	expect(asked.every((key) => key === null)).toBe(true);
+});

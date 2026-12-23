@@ -12,6 +12,7 @@ import {
 	lineKey,
 	lineMetadata,
 	LISTEN_KEY_HEADER,
+	ownedKey,
 	peopleKey,
 	timelineKey,
 	type RecordingListing,
@@ -29,6 +30,7 @@ vi.mock('../account/routes.ts', () => ({
 	}
 }));
 const { handleRecordings } = await import('./routes.ts');
+const { forgetOwned } = await import('./space.ts');
 
 /** A bucket in memory, enough of R2 for the routes. */
 function bucket() {
@@ -313,5 +315,47 @@ describe('a Storyteller who handed the game over', () => {
 		const timeline = buildTimeline([{ at: 1, command: 'Dusk', events: [] }]);
 		expect((await put(timeline))?.status).toBe(200);
 		expect(files.has(timelineKey(ID))).toBe(true);
+	});
+});
+
+describe("a Pro member's own recordings, on any device", () => {
+	const owner = { ownerAccount: 'pro-account' };
+	const ask = (env: RecordEnv & AccountEnv, path: string, account?: string, method = 'GET') => {
+		const url = new URL(`https://x/api/recordings/${path}`);
+		const headers: Record<string, string> = account ? { Cookie: `account=${account}` } : {};
+		return handleRecordings(new Request(url, { method, headers }), env, url);
+	};
+
+	it('lists them only for a request signed in as the owner, naming no account', async () => {
+		const { files, env } = await recordingWith([], owner);
+		files.set(ownedKey('pro-account', ID), { body: '' });
+		const mine = await ask(env, 'owned', 'pro-account');
+		const body = (await mine?.json()) as { recordings: { id: string; startedAt: number }[] };
+		expect(body.recordings.map((recording) => recording.id)).toEqual([ID]);
+		expect(JSON.stringify(body)).not.toContain('pro-account');
+		expect((await ask(env, 'owned', 'someone-else'))?.status).toBe(200);
+		expect(await (await ask(env, 'owned', 'someone-else'))?.json()).toEqual({ recordings: [] });
+		expect((await ask(env, 'owned'))?.status).toBe(404);
+	});
+
+	it('deletes the whole recording for its owner once the game has ended, and nobody else', async () => {
+		const { files, env } = await recordingWith([], owner);
+		addLines(files);
+		files.set(ownedKey('pro-account', ID), { body: '' });
+		files.set(timelineKey(ID), { body: '{}' });
+		expect((await ask(env, ID, 'pro-account', 'DELETE'))?.status).toBe(409);
+		files.set(endedKey(ID), { body: JSON.stringify({ endedAt: Date.now() }) });
+		expect((await ask(env, ID, 'someone-else', 'DELETE'))?.status).toBe(404);
+		expect((await ask(env, ID, 'pro-account', 'DELETE'))?.status).toBe(200);
+		expect([...files.keys()]).toEqual([]);
+	});
+
+	it('goes, every one of them, when the account is deleted', async () => {
+		const { files, env } = await recordingWith([], owner);
+		addLines(files);
+		files.set(ownedKey('pro-account', ID), { body: '' });
+		files.set('rec/other/lines/x.webm', { body: 'someone else’s' });
+		await forgetOwned((env as unknown as { RECORDINGS: R2Bucket }).RECORDINGS, 'pro-account');
+		expect([...files.keys()]).toEqual(['rec/other/lines/x.webm']);
 	});
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -12,7 +13,6 @@
 	import type { PublicLanguage } from '#lib/core/sync/public-games.ts';
 	import { draftListing, readListingDraft, writeListingDraft } from './listing-draft.ts';
 	import { languageOptions } from './public-game-text.ts';
-	import SignInDialog from './SignInDialog.svelte';
 	import NewGameGroups from '#lib/features/groups/NewGameGroups.svelte';
 
 	/**
@@ -131,4 +131,8 @@
 		turningOn = false;
 	}}
 />
-<SignInDialog bind:open={signIn} />
+<SignInSheet
+	bind:open={signIn}
+	reason={t('public-games.signInBody')}
+	onSignedIn={() => void (on || turn(true))}
+/>

@@ -27,6 +27,7 @@ import {
 	timelineKey,
 	type KeySpan,
 	type RecordedClip,
+	type OwnedRecording,
 	type RecordedLine,
 	type RecordingListing,
 	type RecordingPeople
@@ -49,9 +50,12 @@ import {
 import { readCappedBytes } from '../../src/lib/core/sync/request-body.ts';
 import type { AccountEnv } from '../account/objects.ts';
 import { getUser } from '../account/routes.ts';
+import { forgetRecording, ownedRecordings } from './space.ts';
 import { noStore, text } from '../http.ts';
 import type { RecordEnv } from '../room-record.ts';
 
+/** The signed-in Pro member's own recordings (`owned`). */
+const OWNED_PATH = '/api/recordings/owned';
 const PATH =
 	/^\/api\/recordings\/([0-9a-f]{64})(?:\/(timeline|voice|lines\/([0-9a-f-]{36})|cameras\/(\d{1,16})|clips\/([^/]{1,200})\/(\d{1,16})))?$/;
 
@@ -65,6 +69,7 @@ export async function handleRecordings(
 	env: RecordEnv & AccountEnv,
 	url: URL
 ): Promise<Response | undefined> {
+	if (url.pathname === OWNED_PATH) return owned(request, env);
 	const match = PATH.exec(url.pathname);
 	if (!match) return undefined;
 	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
@@ -77,6 +82,7 @@ export async function handleRecordings(
 	if (lineId && reading) return playLine(bucket, id, lineId, who);
 	if (clipOf && reading) return showClip(bucket, id, clipOf, Number(clipAt));
 	if (part === 'timeline') return timeline(request, bucket, id, who);
+	if (!part && request.method === 'DELETE') return deleteWhole(bucket, id, who);
 	// What follows needs a key of one's own: the owner's account alone isn't anyone in the call.
 	const { people, speaker, span } = who;
 	if (!speaker) return text('Not found', 404);
@@ -85,6 +91,38 @@ export async function handleRecordings(
 	if (clipStart && request.method === 'PUT')
 		return takeClip(request, bucket, id, people, speaker, span, Number(clipStart));
 	return text('Method not allowed', 405);
+}
+
+/**
+ * The recordings a Pro member owns, for their Recordings page on any device: only to a request
+ * signed in as them, and by recording, never naming the account.
+ */
+async function owned(request: Request, env: RecordEnv & AccountEnv): Promise<Response> {
+	const bucket = env.ENVIRONMENT === 'preview' ? env.RECORDINGS : undefined;
+	if (request.method !== 'GET') return text('Method not allowed', 405);
+	const account = bucket && request.headers.has('Cookie') ? await getUser(request, env) : null;
+	if (!bucket || !account) return text('Not found', 404);
+	const recordings: OwnedRecording[] = [];
+	for (const id of await ownedRecordings(bucket, account.userId)) {
+		const file = await bucket.get(peopleKey(id));
+		const people = file ? ((await file.json()) as RecordingPeople) : undefined;
+		if (!people || !isOwner(people, account.userId) || expired(people.startedAt, Date.now()))
+			continue;
+		recordings.push({ id, startedAt: people.startedAt });
+	}
+	recordings.sort((a, b) => b.startedAt - a.startedAt);
+	return Response.json({ recordings }, { headers: noStore });
+}
+
+/**
+ * The owner deletes the whole recording, everyone's part of it, once the game has ended: while
+ * it goes on, the room would carry on writing to it.
+ */
+async function deleteWhole(bucket: R2Bucket, id: string, who: Who): Promise<Response> {
+	if (!who.owner) return text('Not found', 404);
+	if (who.endedAt === undefined) return text('Still recording', 409);
+	const deleted = await forgetRecording(bucket, id, who.people.ownerAccount);
+	return Response.json({ deleted }, { headers: noStore });
 }
 
 /**

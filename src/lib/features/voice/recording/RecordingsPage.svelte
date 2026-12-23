@@ -11,21 +11,38 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { deleteMine, keptKeys, listRecording } from '../recordings.ts';
+	import {
+		deleteMine,
+		deleteRecording,
+		keptKeys,
+		listRecording,
+		recordingsHere,
+		SIGNED_IN
+	} from '../recordings.ts';
 	import { downloadRecording } from './recording-download.ts';
 
 	/**
 	 * The recordings this device can play back (Pro, test builds only; mockup storage-*.png in
 	 * online-play/recording/pro-mockups): each game's row opens its player, and its bin takes
-	 * this person's own voice and camera out of it. The owner's share of their 15 GB is above.
+	 * this person's own voice and camera out of it. The owner's share of their 15 GB is above;
+	 * the owner sees their recordings on any device they are signed in on, and once the game has
+	 * ended their bin deletes the whole recording, for everyone.
 	 */
-	const kept = keptKeys();
+	let kept = $state(keptKeys());
+	// Then the ones a signed-in Pro member owns on another device's keys, or none.
+	void recordingsHere().then((all) => (kept = all));
 	/** Each recording's listing once read: 'gone' when the server says so, `null` when unread. */
 	let listings = $state<Record<string, RecordingListing | 'gone' | null>>({});
 	const read = async (recording: KeptKeys) =>
 		(listings[recording.id] = (await listRecording(recording)) ?? null);
+	/** Asked about already (not reactive: a listing coming back must not ask again). */
+	const asked: Record<string, true> = {};
 	$effect(() => {
-		for (const recording of kept) void read(recording);
+		for (const recording of kept) {
+			if (asked[recording.id]) continue;
+			asked[recording.id] = true;
+			void read(recording);
+		}
 	});
 	const listingOf = (id: string) => {
 		const listing = listings[id];
@@ -79,9 +96,21 @@
 	/** Said while a download is made: a big recording takes a while. */
 	let progress = $state('');
 
+	/** The owner deletes the whole recording once the game has ended; anyone else, their part. */
+	const whole = (id: string) => {
+		const listing = listingOf(id);
+		return !!listing?.owner && listing.endedAt !== undefined;
+	};
+	const mayDelete = (recording: KeptKeys) =>
+		!!listingOf(recording.id) &&
+		(whole(recording.id) || recording.keys.some((key) => key !== SIGNED_IN));
+
 	let deleting = $state<KeptKeys | undefined>();
+	const deletingWhole = $derived(!!deleting && whole(deleting.id));
 	async function deleteFrom(recording: KeptKeys): Promise<void> {
-		const count = await deleteMine(recording);
+		const count = whole(recording.id)
+			? await deleteRecording(recording.id)
+			: await deleteMine(recording);
 		if (count === undefined) return toast(t('voice.recordings.deleteFailed'));
 		toast(t('voice.recordings.deleted', { count }));
 		await read(recording);
@@ -122,8 +151,10 @@
 						/>
 					</span>
 					<DeleteButton
-						label={t('voice.recordings.deleteMine')}
-						disabled={!listingOf(recording.id)}
+						label={t(
+							whole(recording.id) ? 'voice.recordings.deleteWhole' : 'voice.recordings.deleteMine'
+						)}
+						disabled={!mayDelete(recording)}
 						onclick={() => (deleting = recording)}
 					/>
 				{/snippet}
@@ -137,8 +168,10 @@
 
 <ConfirmDialog
 	open={!!deleting}
-	title={t('voice.recordings.deleteTitle')}
-	description={t('voice.recordings.deleteBody')}
+	title={t(deletingWhole ? 'voice.recordings.deleteWholeTitle' : 'voice.recordings.deleteTitle')}
+	description={t(
+		deletingWhole ? 'voice.recordings.deleteWholeBody' : 'voice.recordings.deleteBody'
+	)}
 	danger
 	onConfirm={() => {
 		if (deleting) void deleteFrom(deleting);

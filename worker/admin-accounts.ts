@@ -13,6 +13,7 @@ import { directoryStub, nameStub, userStub } from './account/objects.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
 import { getUser, type Env } from './account/routes.ts';
 import { isAdmin, isAdminAccount } from './admins.ts';
+import { paysNow } from './payments/providers.ts';
 
 /**
  * Every account in the directory (objects/directory.ts), each as it is now. An id whose
@@ -36,7 +37,12 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 	const user = userStub(env, id);
 	const profile = await user.profile();
 	if (!profile) return null;
-	const [sessions, hasLook] = await Promise.all([user.sessions(''), user.hasLook()]);
+	const [sessions, hasLook, admin, pro] = await Promise.all([
+		user.sessions(''),
+		user.hasLook(),
+		isAdminAccount(env, url, profile.email),
+		paysNow(env, url, user)
+	]);
 	return {
 		id,
 		email: profile.email,
@@ -46,7 +52,8 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 		createdAt: profile.createdAt,
 		devices: sessions.length,
 		...(sessions.length ? { lastSeenAt: Math.max(...sessions.map((s) => s.lastSeenAt)) } : {}),
-		admin: await isAdminAccount(env, url, profile.email)
+		admin,
+		pro
 	};
 }
 
