@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -108,7 +109,7 @@
 							>
 						</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="search" text={t('none.matches')} />
 					{/each}
 				</ul>
 			</nav>

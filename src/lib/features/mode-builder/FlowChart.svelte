@@ -177,7 +177,7 @@
 			onPick={() => onPick('setup')}
 		/>
 	{:else}
-		<NoneState />
+		<NoneState icon="players" text={t('none.players')} />
 	{/if}
 
 	<div class="flow">

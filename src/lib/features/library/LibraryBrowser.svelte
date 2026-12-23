@@ -517,7 +517,9 @@
 						narrow="hide"
 						pageSize={100}
 						hideKey="library"
-						empty={t('common.none')}
+						none={term.trim()
+							? { icon: 'search', text: t('none.matches') }
+							: { icon: 'library', text: t('none.items') }}
 						framed={sided.current}
 						fill={framed}
 					/>

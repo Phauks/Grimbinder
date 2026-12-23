@@ -245,7 +245,7 @@
 				{#each tagsOf(kind) as tag (tag)}
 					<Chip pressed={tags.includes(tag)} onclick={() => toggle(tag)}>{tag}</Chip>
 				{:else}
-					<NoneState />
+					<NoneState icon="tag" text={t('none.tags')} />
 				{/each}
 			</div>
 		</fieldset>

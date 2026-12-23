@@ -56,7 +56,7 @@
 				/>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="tag" text={t('none.tags')} />
 		{/each}
 	</ul>
 	<NewLabel kind="tags" label={t('library.newTag')} />
