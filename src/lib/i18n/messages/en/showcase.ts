@@ -179,6 +179,9 @@ export const showcase = {
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Secret Hitler or Avalon, then change the roles, cards, tracks and quests on the board itself.',
+	'showcase.nightDesigner': 'Make a one night game',
+	'showcase.nightDesignerLine':
+		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

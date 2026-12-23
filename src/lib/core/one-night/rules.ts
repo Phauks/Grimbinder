@@ -35,7 +35,7 @@ export function nightRules(id: string): NightRules {
 
 export const isNightGame = (id: unknown): boolean => NIGHT_GAMES.some((game) => game.id === id);
 
-export function roleOf(rules: NightParts, id: string): RoleRule {
+export function roleOf(rules: Pick<NightParts, 'types'>, id: string): RoleRule {
 	const role = rules.types.find((t) => t.id === id);
 	if (!role) throw new Error(`no role ${id}`);
 	return role;

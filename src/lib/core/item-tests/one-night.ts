@@ -314,7 +314,7 @@ const NIGHT_PROBES = {
 	}
 } satisfies Record<string, NightProbe>;
 
-type NightStepId = keyof typeof NIGHT_STEPS;
+export type NightStepId = keyof typeof NIGHT_STEPS;
 type NightProbeId = keyof typeof NIGHT_PROBES;
 
 /** What `parseItemTests` reads a one night game's tests with. */

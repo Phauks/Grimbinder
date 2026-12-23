@@ -8,10 +8,12 @@ import { DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
 import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import { BOARD_FORMS, type FormKit } from '#lib/core/item-tests/entry-forms.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
+import type { TeamsAndRoles } from './table/table-fields.ts';
 
-/** A game of elections has roles, not characters. */
+/** A game the app runs has roles, not characters. */
 export const NO_CHARACTERS: CharacterLookup = new Map();
 
 type Named = { readonly id: string; readonly name: string };
@@ -28,10 +30,15 @@ export interface TestGame extends Named {
 export interface TestTable {
 	/** The steps and checks its kind of game has. */
 	forms: FormKit;
-	/** The game's name, teams and types; a game of elections' types are its roles. */
+	/** The game's name, teams and types; the types of a game the app runs are its roles. */
 	ruleset: TestGame;
-	/** A game of elections' parts, whose players have roles rather than characters. */
+	/** A game of elections' parts, or a one night game's. */
 	election?: ElectionParts;
+	night?: NightParts;
+	/** A game the app runs, whose players have roles rather than characters. */
+	roles?: TeamsAndRoles;
+	/** The cards of one, by the id its tests name them with. */
+	cards?: readonly { value: string; label: string }[];
 	/** Every character the test may name, by id. */
 	characters: CharacterLookup;
 	/** The ones to choose from: the script's own, or all of the game's when it names none. */
