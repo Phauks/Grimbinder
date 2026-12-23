@@ -51,7 +51,7 @@ test('builds a special rule without JSON, saves it on this device, and shares it
 	await page.keyboard.press('Escape');
 	await expect(instructions).toHaveAttribute('data-set', '');
 	if (await output.isVisible()) await output.tap();
-	await expect(problems).toHaveText('None');
+	await expect(problems).toHaveText('No problems');
 	// The output's JSON holds the part, and its lines go to its settings.
 	await expect(page.getByTestId('mode-builder-json')).toContainText('"instructions": "Announce');
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
@@ -81,7 +81,7 @@ test('a rule gives the Demon 0 to 3 bluffs, chosen from a list', async ({ page }
 	await page.getByRole('option', { name: '1', exact: true }).tap();
 	const output = page.getByRole('tab', { name: /^Output/ });
 	if (await output.isVisible()) await output.tap();
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	await expect(page.getByTestId('mode-builder-json')).toContainText('"count": 1');
 	await expect(page.getByTestId('mode-builder-kind')).toHaveText('Special rule');
 });
@@ -108,7 +108,7 @@ test('a file that deals the game is labelled a game mode and saved as one', asyn
 	await text.getByRole('textbox', { name: 'Line 1' }).fill('The dead wake.');
 	if (await output.isVisible()) await output.tap();
 	await expect(kind).toHaveText(/^Game mode, because it sets /);
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
 	await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeDisabled();
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-modes:v1'))).toContain(

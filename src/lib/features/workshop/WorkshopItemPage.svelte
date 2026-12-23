@@ -362,7 +362,7 @@
 		<dt>{t('workshop.fact.tags')}</dt>
 		<dd>
 			{#if i.tags.length === 0}
-				<NoneState />
+				<NoneState inline />
 			{:else}
 				<span class="tags">
 					{#each i.tags as tag (tag)}<span class="tag">{tag}</span>{/each}
@@ -420,7 +420,7 @@
 				{#if shown.item.about}
 					<p class="about">{shown.item.about}</p>
 				{:else}
-					<NoneState />
+					<NoneState icon="info" text={t('none.about')} />
 				{/if}
 			</PageSection>
 
