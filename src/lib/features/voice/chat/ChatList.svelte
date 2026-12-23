@@ -114,7 +114,7 @@
 				{/if}
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="messages" text={t('none.chats')} fill />
 		{/each}
 	</ul>
 	{#if conduct}

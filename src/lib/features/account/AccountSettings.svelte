@@ -9,6 +9,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
@@ -241,98 +242,96 @@
 <div class="account-settings" data-testid="account-settings">
 	<ErrorBoundary area="account">
 		{#if account.status === 'signed-in' && account.user}
-			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then cards of
+			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then a panel of
 			     rows like Settings, a pencil to change each, and Delete account on its own. -->
-			<div class="identity">
-				<div class="who">
-					<p class="name">{account.user.username ?? account.user.email}</p>
-					{#if account.user.username}<p class="muted">{account.user.email}</p>{/if}
-					<p class="muted small">
-						{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
-					</p>
+			<Panel first bare={inSheet}>
+				<div class="identity">
+					<div class="who">
+						<p class="name">{account.user.username ?? account.user.email}</p>
+						{#if account.user.username}<p class="muted">{account.user.email}</p>{/if}
+						<p class="muted small">
+							{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
+						</p>
+					</div>
+					<Button variant="quiet" icon="signOut" onclick={signOutHere} disabled={busy}
+						>{t('account.signOut')}</Button
+					>
 				</div>
-				<Button variant="quiet" icon="signOut" onclick={signOutHere} disabled={busy}
-					>{t('account.signOut')}</Button
-				>
-			</div>
-			<div class="columns">
-				<div class="column">
-					{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
-					<PageSection title={t('account.you.signingIn')} card>
-						<div class="rows">
-							<SettingRow
-								label={t('account.you.username')}
-								description={account.user.username ?? t('common.none')}
-								descriptionTestid="account-username"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.username.title')}
-										onclick={() => (editUsername = true)}
-										disabled={busy}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.email')}
-								description={account.user.email}
-								descriptionTestid="account-email"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.changeEmail.title')}
-										onclick={() => (editEmail = true)}
-										disabled={busy || account.delivery === 'unavailable'}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.password')}
-								description={account.user.hasPassword
-									? t('account.you.passwordSet')
-									: t('common.none')}
-								descriptionTestid="account-password"
-							>
-								{#snippet control()}<IconButton
-										icon="edit"
-										label={t('account.password.title')}
-										onclick={() => (editPassword = true)}
-										disabled={busy}
-									/>{/snippet}
-							</SettingRow>
-							<SettingRow
-								label={t('account.you.id')}
-								description={account.user.id}
-								descriptionTestid="account-id"
-							>
-								{#snippet control()}<IconButton
-										icon="copy"
-										label={t('account.you.copyId')}
-										onclick={() =>
-											account.user &&
-											copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
-									/>{/snippet}
-							</SettingRow>
-							<AdultRow user={account.user} />
-							{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
-							<!-- Set by admins in the reports inbox, not here. Every account reads reports from
-							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
-							<SettingRow
-								label={t('account.you.type')}
-								description={accountType({
-									admin: account.admin || account.secondStep !== undefined,
-									pro: account.pro
-								})}
-								descriptionTestid="account-type"
-							>
-								{#snippet control()}<IconButton
-										icon="report"
-										label={t('shell.navReports')}
-										onclick={() => goto(resolve('/reports'))}
-									/>{/snippet}
-							</SettingRow>
-						</div>
-					</PageSection>
-				</div>
-				<div class="column">
+				{#if PLANS_OPEN || account.admin}<SubscriptionCard />{/if}
+				<PageSection title={t('account.you.signingIn')} card>
+					<div class="rows">
+						<SettingRow
+							label={t('account.you.username')}
+							description={account.user.username ?? t('common.none')}
+							descriptionTestid="account-username"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.username.title')}
+									onclick={() => (editUsername = true)}
+									disabled={busy}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.email')}
+							description={account.user.email}
+							descriptionTestid="account-email"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.changeEmail.title')}
+									onclick={() => (editEmail = true)}
+									disabled={busy || account.delivery === 'unavailable'}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.password')}
+							description={account.user.hasPassword
+								? t('account.you.passwordSet')
+								: t('common.none')}
+							descriptionTestid="account-password"
+						>
+							{#snippet control()}<IconButton
+									icon="edit"
+									label={t('account.password.title')}
+									onclick={() => (editPassword = true)}
+									disabled={busy}
+								/>{/snippet}
+						</SettingRow>
+						<SettingRow
+							label={t('account.you.id')}
+							description={account.user.id}
+							descriptionTestid="account-id"
+						>
+							{#snippet control()}<IconButton
+									icon="copy"
+									label={t('account.you.copyId')}
+									onclick={() =>
+										account.user &&
+										copyText(account.user.id, { failed: [t('account.you.copyIdFailed')] })}
+								/>{/snippet}
+						</SettingRow>
+						<AdultRow user={account.user} />
+						{#if account.secondStep}<SecondStepRow step={account.secondStep} />{/if}
+						<!-- Set by admins in the reports inbox, not here. Every account reads reports from
+						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
+						<SettingRow
+							label={t('account.you.type')}
+							description={accountType({
+								admin: account.admin || account.secondStep !== undefined,
+								pro: account.pro
+							})}
+							descriptionTestid="account-type"
+						>
+							{#snippet control()}<IconButton
+									icon="report"
+									label={t('shell.navReports')}
+									onclick={() => goto(resolve('/reports'))}
+								/>{/snippet}
+						</SettingRow>
+					</div>
+				</PageSection>
+				{#snippet second()}
 					<PageSection title={t('account.devices.title')} card>
 						{#snippet aside()}
 							<Button
@@ -437,8 +436,8 @@
 							>
 						</div>
 					</PageSection>
-				</div>
-			</div>
+				{/snippet}
+			</Panel>
 		{:else}
 			<!-- In the sheet the sheet's frame is the card; on the page the form brings its own. -->
 			<SignInPanel notice={linkError} bare={inSheet} />
@@ -503,10 +502,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-3);
-		padding: var(--space-3) var(--space-4);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		background: var(--card-background);
+		padding: var(--space-3) var(--panel-inset);
 	}
 	.identity :global(.button) {
 		flex-shrink: 0;
@@ -525,20 +521,6 @@
 	}
 	.small {
 		font-size: 0.9em;
-	}
-	/* Side by side once there is room for two cards (the /account page on a computer); one
-	   column in the Profile's sheet. */
-	.columns,
-	.column {
-		display: grid;
-		gap: var(--space-4);
-		align-items: start;
-		min-inline-size: 0;
-	}
-	@container (min-width: 60rem) {
-		.columns {
-			grid-template-columns: 1fr 1fr;
-		}
 	}
 	.rows {
 		display: grid;

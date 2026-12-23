@@ -35,25 +35,25 @@
 			{#each room.joined as name, i (i)}<li><PlayerBadge {name} /></li>{/each}
 		</ul>
 	{:else}
-		<NoneState />
+		<NoneState icon="players" text={t('none.players')} />
 	{/if}
 	<TableCall />
+	{#if room.code && !room.named}
+		<div class="name">
+			<TextField
+				label={t('room.party.yourName')}
+				value={typedName}
+				maxlength={24}
+				oninput={(v) => (typedName = v)}
+				oncommit={() => room.join(typedName)}
+				testid="{testid}-name"
+			/>
+			<Button disabled={!typedName.trim()} onclick={() => room.join(typedName)}
+				>{t('room.party.join')}</Button
+			>
+		</div>
+	{/if}
 </PageSection>
-{#if room.code && !room.named}
-	<div class="name">
-		<TextField
-			label={t('room.party.yourName')}
-			value={typedName}
-			maxlength={24}
-			oninput={(v) => (typedName = v)}
-			oncommit={() => room.join(typedName)}
-			testid="{testid}-name"
-		/>
-		<Button disabled={!typedName.trim()} onclick={() => room.join(typedName)}
-			>{t('room.party.join')}</Button
-		>
-	</div>
-{/if}
 
 <style>
 	.code {

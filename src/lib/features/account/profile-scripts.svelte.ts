@@ -204,7 +204,7 @@ export async function saveScriptToProfile(saved: SavedScript): Promise<void> {
 	try {
 		if (saved.scriptId === 'unsaved') return;
 		// The session may not have been checked yet on this page load.
-		if (account.status === 'checking') await account.refresh();
+		await account.checked();
 		const user = account.user;
 		if (!user) return;
 		const script = fromSavedScript($state.snapshot(saved) as SavedScript, Date.now());
