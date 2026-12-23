@@ -74,6 +74,7 @@ import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
 import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
 import { openFilter } from './tables.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -4185,27 +4186,33 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await leaveNote(page);
 	await expect(newNoteRow(notes)).toHaveCount(0);
 	await expect(cards).toHaveCount(1);
-	// The title is written in the same well as the text (Trevor, 2026-11-19).
-	const well = await noteText(cards.first()).evaluate((el) => getComputedStyle(el).backgroundColor);
-	await expect(cards.first().locator('.title-field')).toHaveCSS('background-color', well);
+	// The title and the text are written in one box (Trevor, 2026-12-23), neither its own.
+	const clear = 'rgba(0, 0, 0, 0)';
+	await expect(cards.first()).not.toHaveCSS('background-color', clear);
+	await expect(noteText(cards.first())).toHaveCSS('background-color', clear);
+	await expect(noteTitle(cards.first())).toHaveCSS('background-color', clear);
 
 	// Each note is the game's or a player's, from its ⋯, where each player is their character
 	// and name (Trevor, 2026-11-19: "assign a note to a player or generally to the game"; "E").
 	// No player has a note until one is given them.
 	await addNote(page, notes, { title: 'Word', text: 'Secret word: lantern' });
-	await assignNote(page, cards.nth(1), 'Ana');
-	await expect(cards.nth(1)).toContainText('Ana');
-	await expectNotes(notes, ['Fang Gu: Ana asked about the Fang Gu', 'Word: Secret word: lantern']);
-	await addNote(page, notes, { title: 'Bluffs' });
-	// The game's notes come first, then each player's.
+	await assignNote(page, cards.first(), 'Ana');
+	await expect(cards.first()).toContainText('Ana');
+	await expectNotes(notes, ['Word: Secret word: lantern', 'Fang Gu: Ana asked about the Fang Gu']);
+	// The newest is first, whoever's it is (Trevor, 2026-12-23), and stays where it was written.
+	await add.tap();
+	await noteTitle(newNoteRow(notes)).fill('Bluffs');
+	const at = (await newNoteRow(notes).boundingBox())!.y;
+	await leaveNote(page);
 	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
 		'Bluffs',
-		'Word: Secret word: lantern'
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
 	]);
+	expect((await cards.first().boundingBox())!.y).toBeCloseTo(at, 0);
 	// The ⋯ deletes a note after asking.
-	await deleteNoteFromMenu(page, cards.nth(1));
-	await expectNotes(notes, ['Fang Gu: Ana asked about the Fang Gu', 'Word: Secret word: lantern']);
+	await deleteNoteFromMenu(page, cards.first());
+	await expectNotes(notes, ['Word: Secret word: lantern', 'Fang Gu: Ana asked about the Fang Gu']);
 	// No eye on the Storyteller's own notes (Trevor, 2026-11-17: "i dont see a world where a
 	// storyteller would hide notes"); a player's notes keep theirs (play.e2e.ts).
 	await expect(cards.first().getByRole('button', { name: 'Hide contents' })).toHaveCount(0);
@@ -4231,36 +4238,39 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await expect(seatLabelled(page, 'Seat 1: Ana, no character, has a note')).toBeAttached();
 	const mark = page.getByTestId('note-mark');
 	await expect(mark).toHaveCount(1);
-	// Tapping the pen mark opens Notes, where a new note is that player's.
+	// Tapping the pen mark opens Notes on that player's alone, where a new note is theirs.
 	await mark.tap();
 	await expect(notes).toBeVisible();
+	await expectNotes(notes, ['Word: Secret word: lantern']);
+	await expect(notes.getByTestId('new-note')).toContainText('Ana');
 	await notes.getByTestId('new-note').tap();
 	await expect(newNoteRow(notes)).toContainText('Ana');
 	await noteTitle(newNoteRow(notes)).fill('Claim');
 	await leaveNote(page);
-	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
-		'Word: Secret word: lantern',
-		'Claim'
-	]);
+	await expectNotes(notes, ['Claim', 'Word: Secret word: lantern']);
 	// Whose it is reads whole where the row has room for it.
-	const badge = cards.nth(1).locator('.owner').getByText('Ana', { exact: true });
+	const badge = cards.first().locator('.owner').getByText('Ana', { exact: true });
 	expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-	// Notes left and opened again from the pane, a new note is the game's, not that player's.
+	// Notes left and opened again from the pane, every note is back and a new one is the game's.
 	await closePane(page);
 	await mark.tap();
 	await openPane(page, 'Players');
 	await openPane(page, 'Notes');
+	await expectNotes(notes, [
+		'Claim',
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
+	]);
 	await notes.getByTestId('new-note').tap();
 	await expect(newNoteRow(notes)).toContainText('Game');
 	await noteTitle(newNoteRow(notes)).tap();
 	await leaveNote(page);
 	// Back to the game's, and the next new note is the game's again.
-	await assignNote(page, cards.nth(2), 'Game');
+	await assignNote(page, cards.first(), 'Game');
 	await expectNotes(notes, [
-		'Fang Gu: Ana asked about the Fang Gu',
 		'Claim',
-		'Word: Secret word: lantern'
+		'Word: Secret word: lantern',
+		'Fang Gu: Ana asked about the Fang Gu'
 	]);
 	await add.tap();
 	await expect(newNoteRow(notes)).toContainText('Game');
@@ -4277,7 +4287,7 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 	await page.getByRole('dialog', { name: 'Ana' }).getByRole('button', { name: 'Notes' }).tap();
 	await expect(notes).toBeVisible();
 	// A player's note shows their character with their name.
-	await expect(cards.nth(2).locator('[data-character-id="poisoner"]')).toBeVisible();
+	await expect(cards.first().locator('[data-character-id="poisoner"]')).toBeVisible();
 	await page.screenshot({ path: `test-results/seat-note-${test.info().project.name}.png` });
 	await closePane(page);
 	await closeSheet(page);
@@ -7114,6 +7124,7 @@ test(
 	'with I See Dead People, the walk-through says a poisoned player doesn’t wake',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7150,6 +7161,7 @@ test(
 	'with The Ballad of Seat 7, the walk-through says seat 7 has no player',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7186,6 +7198,7 @@ test(
 	'with The Ballad of Seat 7, any seat can be the one no one plays, spoken for once',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -7240,6 +7253,7 @@ test(
 	'Seat 7’s optional rules: speaking twice, voting once a day, never shown its character',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -8123,6 +8137,7 @@ async function startWithRule(
 	rule: string,
 	cast: readonly (readonly [number, string])[]
 ) {
+	await addSpecialRules(page);
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();

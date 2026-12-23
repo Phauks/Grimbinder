@@ -5,7 +5,6 @@ import type {
 	ScheduleSummary,
 	ScheduleView
 } from '#lib/core/schedule/schedule.ts';
-import { gameOptions } from '#lib/features/modes/game-choice.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 
 /** A start as people read it: "Thu 24 Dec, 7:30 PM", in the app's language. */
@@ -35,12 +34,6 @@ export function timeText(minutes: number): string {
 	return new Intl.DateTimeFormat(locale.current, { hour: 'numeric', minute: '2-digit' }).format(
 		new Date(2026, 0, 1, Math.floor(minutes / 60), minutes % 60)
 	);
-}
-
-/** The games one may offer, by id; an id this build doesn't know is shown as itself. */
-export function gameNames(ids: readonly string[]): string {
-	const options = gameOptions();
-	return ids.map((id) => options.find((o) => o.value === id)?.label ?? id).join(', ');
 }
 
 export const nameOf = (person: ScheduleAccount | null | undefined) =>

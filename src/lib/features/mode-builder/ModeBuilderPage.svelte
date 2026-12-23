@@ -21,7 +21,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -213,8 +213,8 @@
 				pick,
 				designer.held.flatMap((h) => h.pick ?? [])
 			);
-		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...builtInRules()].filter(
-			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
+		const others = GAME_MODES.filter(
+			(o) => o.id !== STANDARD.id && o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
 		return clashes(STANDARD, pick, others);
 	});
@@ -406,8 +406,7 @@
 		...customGames.all,
 		...customModes.list,
 		...customRules.list,
-		...GAME_MODES,
-		...builtInRules()
+		...GAME_MODES
 	]);
 	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
 		customModes.list.includes(m as GameMode) ||

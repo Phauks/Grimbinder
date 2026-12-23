@@ -3,7 +3,15 @@ import { oliveFrame } from './laurels.ts';
 import { openNotes, openTab, expectOnGrim, frameNames } from './tabs.ts';
 import { expectNothingCovered } from './occlusion.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { addNote, expectNotes, noteRows, rewriteNote } from './notes.ts';
+import {
+	addNote,
+	assignNote,
+	deleteNoteFromMenu,
+	expectNotes,
+	noteRows,
+	rewriteNote,
+	storedNotes
+} from './notes.ts';
 import { openProfile, setPlayerName, expectSettingsNamed } from './player-name.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { renderSVG } from 'uqr';
@@ -32,6 +40,7 @@ import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 /** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
 const OLIVE_DEMON = oliveFrame('demon');
@@ -1017,12 +1026,10 @@ test(
 		await expect(phone.getByRole('heading', { name: 'Trouble Brewing', level: 1 })).toBeVisible();
 
 		await openNotes(phone);
-		// The player's own notes, not a seat's (each seat has its own "+ New note" too).
-		const myNotes = phone
-			.locator('section.collapsible')
-			.filter({ has: phone.getByRole('heading', { name: 'My notes' }) });
-		await addNote(phone, myNotes, { title: 'Game one' });
-		await expectNotes(myNotes, ['Game one']);
+		// The player's own, as no player is chosen: one "+ New note" for the whole list.
+		await addNote(phone, phone, { title: 'Game one' });
+		await expect(noteRows(phone)).toContainText('Game');
+		await expectNotes(phone, ['Game one']);
 		await openTab(phone, 'Grim');
 		await phone.getByTestId('grim-seat').nth(1).tap();
 		await phone
@@ -1044,7 +1051,7 @@ test(
 		await expect(phone.getByTestId('grim-seat').nth(1)).not.toHaveAttribute('data-guess', 'true');
 		await openNotes(phone);
 		// The new game's notebook starts with no notes at all, not a blank one (Trevor, 2026-10-29).
-		await expect(myNotes.getByRole('button', { name: 'New note' })).toBeVisible();
+		await expect(phone.getByTestId('new-note')).toBeVisible();
 		await expect(phone.locator('[data-note]')).toHaveCount(0);
 		await phoneContext.close();
 	}
@@ -1058,6 +1065,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	test.setTimeout(150_000);
 	// Trevor, 2026-10-23: "allow storytellers to create rooms without having selected a
 	// script", so the table can gather and vote first.
+	await addSpecialRules(page);
 	await page.goto('/new');
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
@@ -2620,13 +2628,13 @@ test('a player writes notes on a seat from the Grim tab, and the Notes tab lists
 	await addNote(phone, notes, { title: 'Claim', text: 'Claims Chef: 1' });
 	await expectNotes(notes, ['Claim: Claims Chef: 1']);
 	await addNote(phone, notes, { text: 'Quiet all day' });
-	await expectNotes(notes, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	// A hidden note keeps its title and hides its text, as everywhere else.
-	await cards.first().getByRole('button', { name: 'Hide contents' }).tap();
-	await expectNotes(notes, ['Claim: Hidden', 'Untitled: Quiet all day']);
-	await cards.first().getByRole('button', { name: 'Hide contents' }).tap();
-	await expectNotes(notes, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
-	// Guessed as two characters, both listed after the name on the Notes tab.
+	await cards.last().getByRole('button', { name: 'Hide contents' }).tap();
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Hidden']);
+	await cards.last().getByRole('button', { name: 'Hide contents' }).tap();
+	await expectNotes(notes, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
+	// Guessed as two characters, both shown after the name on the Notes tab.
 	await sheet.getByRole('button', { name: 'Empath', exact: true }).tap();
 	await sheet.getByRole('button', { name: 'Spy', exact: true }).tap();
 	await phone.keyboard.press('Escape');
@@ -2639,37 +2647,54 @@ test('a player writes notes on a seat from the Grim tab, and the Notes tab lists
 	// 2026-10-25: the same icon and the same behaviour).
 	await seats.nth(2).getByTestId('note-mark').tap();
 	const notesDialog = phone.getByRole('dialog', { name: 'Notes: Seat 3' });
-	await expectNotes(notesDialog, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	await expectNotes(notesDialog, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	await expect(sheet).toHaveCount(0);
 	await notesDialog.getByRole('button', { name: 'Close' }).tap();
 
-	// The Notes tab lists every seat with its notes, written the same way.
+	// The Notes tab has them in one list with the player's own (Trevor, 2026-12-23), each saying
+	// whose it is.
 	await openNotes(phone);
-	await expect(phone.getByRole('heading', { name: 'Players' })).toBeVisible();
-	const row = phone.locator('[data-seat-note]').nth(2);
-	await expectNotes(row, ['Claim: Claims Chef: 1', 'Untitled: Quiet all day']);
+	const rows = noteRows(phone);
+	await expectNotes(phone, ['Untitled: Quiet all day', 'Claim: Claims Chef: 1']);
 	// The player's name leads, as the one thing about a seat that never changes, then every
 	// character the seat is guessed as, all alike (Trevor, 2026-10-27).
-	await expect(row.getByTestId('player-badge')).toHaveText('Seat 3');
-	await expect(row.getByTestId('note-guesses').locator('.badge')).toHaveText(['Spy', 'Empath']);
-	await expect(phone.locator('[data-seat-note]').first().locator('[data-note]')).toHaveCount(0);
-	await rewriteNote(phone, noteRows(row).first(), 'Claims Chef: 0');
-	await expectNotes(row, ['Claim: Claims Chef: 0', 'Untitled: Quiet all day']);
-	await addNote(phone, row, { text: 'Voted for Ana' });
-	await expect(noteRows(row)).toHaveCount(3);
-	// On this phone only, and kept after a reload.
-	await phone.reload();
-	const notesAgain = await openNotes(phone);
-	await expectNotes(phone.locator('[data-seat-note]').nth(2), [
-		'Claim: Claims Chef: 0',
+	await expect(rows.first().getByTestId('player-badge')).toHaveText('Seat 3');
+	const guessed = rows.first().getByTestId('note-guesses').getByRole('img');
+	await expect(guessed).toHaveCount(2);
+	await expect(guessed.first()).toHaveAccessibleName('Spy');
+	await expect(guessed.last()).toHaveAccessibleName('Empath');
+	await rewriteNote(phone, rows.last(), 'Claims Chef: 0');
+	await addNote(phone, phone, { text: 'My own thoughts' });
+	await expectNotes(phone, [
+		'Untitled: My own thoughts',
 		'Untitled: Quiet all day',
-		'Untitled: Voted for Ana'
+		'Claim: Claims Chef: 0'
 	]);
-	// Closed, the header counts the notes written on players, not the seats (Trevor, 2026-10-27).
-	const players = notesAgain.getByRole('button', { name: 'Players' });
-	await players.tap();
-	await expect(players.getByTestId('section-count')).toHaveText('3');
-	await players.tap();
+	await expect(rows.first().getByTestId('player-badge')).toHaveCount(0);
+	// With one player chosen, a new note is theirs.
+	const filter = phone.getByRole('combobox', { name: 'Show notes on' });
+	await filter.tap();
+	await phone.getByRole('option', { name: 'Seat 3' }).tap();
+	await phone.keyboard.press('Escape');
+	await expect(rows).toHaveCount(2);
+	await expect(phone.getByTestId('new-note')).toContainText('Seat 3');
+	await addNote(phone, phone, { text: 'Voted for Ana' });
+	await expect(rows).toHaveCount(3);
+	// The ⋯ takes a note back, or gives it to someone else.
+	await assignNote(phone, rows.first(), 'Game');
+	await expect.poll(async () => (await storedNotes(phone)).length).toBe(2);
+	await expectNotes(phone, ['Untitled: Quiet all day', 'Claim: Claims Chef: 0']);
+	// On this phone only, and kept after a reload, in the order they were written.
+	await phone.reload();
+	await openNotes(phone);
+	await expectNotes(phone, [
+		'Untitled: Voted for Ana',
+		'Untitled: My own thoughts',
+		'Untitled: Quiet all day',
+		'Claim: Claims Chef: 0'
+	]);
+	await deleteNoteFromMenu(phone, rows.first());
+	await expect(rows).toHaveCount(3);
 	await phoneContext.close();
 });
 

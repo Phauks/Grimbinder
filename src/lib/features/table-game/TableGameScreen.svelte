@@ -83,8 +83,6 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** The game's own buttons at the top right (Share). */
-		tools?: Snippet;
 		/** More's Session, in place of New game. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
@@ -103,7 +101,6 @@
 		turn,
 		views = [],
 		people,
-		tools,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		testid
@@ -274,7 +271,6 @@
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
-				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>

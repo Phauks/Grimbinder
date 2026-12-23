@@ -12,7 +12,7 @@ import { electionFileValue } from './election-file.test-support.ts';
 import { nightFileValue } from './night-file.test-support.ts';
 import { wordFileValue } from './word-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { fileKind } from './file-kind.ts';
 import { GAME_MODES, STANDARD } from './registry.ts';
 import { checkSharedFile } from './shared-file.ts';
