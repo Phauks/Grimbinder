@@ -95,6 +95,13 @@ test('each person turns captions on for themselves, and reads them under every t
 	}
 	// A signer sees their switch without scrolling, beside the camera's.
 	await expect(setup.getByText('I sign', { exact: true })).toBeInViewport({ ratio: 1 });
+	// Nor is it under the dialog's buttons, which stay over the end of a long list.
+	expect(
+		await setup.getByText('I sign', { exact: true }).evaluate((label) => {
+			const { left, bottom } = label.getBoundingClientRect();
+			return label.contains(document.elementFromPoint(left + 2, bottom - 2));
+		})
+	).toBe(true);
 	await setup.getByText('Show captions', { exact: true }).tap();
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();

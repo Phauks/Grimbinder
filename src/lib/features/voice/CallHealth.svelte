@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The call's own upkeep, shown with the call (online play): which microphone and camera it
+	 * The call's own upkeep, shown with the call (online play): which camera and microphone it
 	 * uses, Mirror my camera, a check that the microphone hears, what is wrong and how to fix it, "Reconnecting"
 	 * while a dropped call joins again, and a tap to start the others' sound when the browser
 	 * waits for one. Every line has its place from the start, so nothing moves when it fills.
@@ -57,6 +57,25 @@
 </script>
 
 <div class="health">
+	<!-- The camera's choices come first, so a signer finds I sign on a phone without scrolling. -->
+	<div class="row">
+		<span class="field"
+			><Select
+				label={t('voice.health.camera')}
+				value={keeper.picked.video ?? DEFAULT}
+				options={choices(keeper.cameras, 'video')}
+				onChange={(id) => keeper.pick('video', id || undefined)}
+				testid="call-camera-device"
+			/></span
+		>
+		{@render onOff?.('video')}
+	</div>
+	<Toggle
+		label={t('voice.health.mirror')}
+		checked={keeper.picked.mirror === true}
+		onChange={(mirrored) => keeper.setMirror(mirrored)}
+	/>
+	{@render camera?.()}
 	<div class="row">
 		<span class="field"
 			><Select
@@ -76,24 +95,6 @@
 	/>
 	<NoiseChoice onChange={() => void keeper.noiseChanged()} />
 	{@render talk?.()}
-	<div class="row">
-		<span class="field"
-			><Select
-				label={t('voice.health.camera')}
-				value={keeper.picked.video ?? DEFAULT}
-				options={choices(keeper.cameras, 'video')}
-				onChange={(id) => keeper.pick('video', id || undefined)}
-				testid="call-camera-device"
-			/></span
-		>
-		{@render onOff?.('video')}
-	</div>
-	<Toggle
-		label={t('voice.health.mirror')}
-		checked={keeper.picked.mirror === true}
-		onChange={(mirrored) => keeper.setMirror(mirrored)}
-	/>
-	{@render camera?.()}
 	<!-- One place for both, kept free: a problem, or that a dropped call is joining again. -->
 	<div class="lines">
 		<p aria-live="polite" data-testid="call-reconnecting">
