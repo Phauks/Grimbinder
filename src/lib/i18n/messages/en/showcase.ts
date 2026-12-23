@@ -265,7 +265,7 @@ export const showcase = {
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
-		'Your laurel, picture, pronouns and words at every table, and links to your channel for friends.',
+		'Your laurel, picture, pronouns, flags and words at every table, and links for friends.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

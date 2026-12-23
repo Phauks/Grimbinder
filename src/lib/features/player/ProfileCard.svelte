@@ -3,6 +3,7 @@
 	import { avatarCharacter, type AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { seatFrame, type FrameId } from '#lib/core/frames/index.ts';
+	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import AchievementMedallion from '#lib/features/achievements/AchievementMedallion.svelte';
 	import { setCharacters } from '#lib/features/achievements/set-characters.ts';
@@ -23,12 +24,13 @@
 		avatar: AvatarId;
 		picture?: string;
 		frame?: FrameId;
+		flags?: ShownFlags;
 		words?: ProfileWords;
 		/** Their pages on other sites: only their profile page gives them, so a game never loads them. */
 		links?: Snippet;
 	}
 
-	let { name, avatar, picture, frame, words, links }: Props = $props();
+	let { name, avatar, picture, frame, flags, words, links }: Props = $props();
 
 	const token = $derived(avatarCharacter(avatar));
 	const character = $derived(token ? officialData.current?.byId.get(token) : undefined);
@@ -54,6 +56,7 @@
 					{avatar}
 					{picture}
 					frame={seatFrame(frame)}
+					{flags}
 					growIn={false}
 				/>{/if}
 		</div>

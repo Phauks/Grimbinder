@@ -74,7 +74,8 @@ describe('admin routes', () => {
 			pronouns: 'they/them',
 			flavour: 'Something cruel',
 			details: [{ label: 'Playing since', text: '2023' }],
-			links: ['https://cruel.example/']
+			links: ['https://cruel.example/'],
+			flags: { ids: ['pirate'], place: 'name', agreed: '2023-01-01T00:00:00.000Z' }
 		};
 		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);
 		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };
@@ -97,7 +98,7 @@ describe('admin routes', () => {
 			{ kind: 'media', rev: 2, deleted: true }
 		]);
 		// The bodies alone: the time a change was made can have 2023 among its digits.
-		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023/);
+		expect(JSON.stringify(changes.map(({ body }) => body))).not.toMatch(/they|cruel|2023|pirate/);
 	});
 
 	it('tell an admin the limits on call data, and nothing it could not read', async () => {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { PlayerName } from '#lib/core/data/index.ts';
+	import { nameFlags } from '#lib/core/profile/flags.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import ProfileIcon from '#lib/features/account/ProfileIcon.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
@@ -9,6 +10,8 @@
 	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
+	import { flagsReported } from '#lib/ui/flags/flag-label.ts';
+	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -109,9 +112,16 @@
 					kind: 'removal',
 					title: t('reports.about.profile', { name: profile?.username ?? username }),
 					about: { kind: 'account', id: profile?.username ?? username },
-					// An admin can't see links that only friends do, so the ones on screen go along.
-					...(look?.links?.length
-						? { details: t('reports.about.links', { links: look.links.join('\n') }) }
+					// An admin can't see links and flags that only friends do, so the ones on screen go along.
+					...(look?.links?.length || look?.flags
+						? {
+								details: [
+									...(look.links?.length
+										? [t('reports.about.links', { links: look.links.join('\n') })]
+										: []),
+									...flagsReported(look.flags)
+								].join('\n')
+							}
 						: {})
 				})
 		}
@@ -119,7 +129,9 @@
 >
 	<!-- Always there, so the page doesn't move when the count arrives (plan F11). -->
 	{#snippet subtitle()}<span data-testid="profile-games"
-			>{[
+			>{#if !loading && nameFlags(look?.flags).length}<span class="flags"
+					><NameFlags flags={look?.flags} /></span
+				>{/if}{[
 				loading ? undefined : look?.pronouns,
 				profile?.games === undefined
 					? undefined
@@ -150,6 +162,7 @@
 						avatar={look.avatar ?? 'initials'}
 						picture={look.picture}
 						frame={look.frame}
+						flags={look.flags}
 						words={look}
 					>
 						{#snippet links()}{#if look.links?.length}<ProfileLinks
@@ -191,6 +204,10 @@
 		width: 1.2em;
 		height: 1.2em;
 		vertical-align: middle;
+	}
+	.flags {
+		margin-inline-end: 0.6em;
+		--flag-size: 1em;
 	}
 	.muted {
 		margin: 0;

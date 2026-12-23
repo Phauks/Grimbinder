@@ -60,6 +60,7 @@ export const reports = {
 	'reports.about.pollText': 'The poll: {text}',
 	'reports.about.profile': 'Profile {name}',
 	'reports.about.links': 'Links on the profile:\n{links}',
+	'reports.about.flags': 'Flags on the profile: {flags}',
 	'reports.about.group': 'Group {name}',
 	'reports.about.publicGame': 'Public game {name}',
 	'reports.content': 'Report',
