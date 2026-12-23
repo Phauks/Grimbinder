@@ -20,13 +20,13 @@
 	}
 </script>
 
-<!-- Asked once per account, before its first public game (adult-check.svelte.ts). -->
+<!-- Asked once per account, before its first public game or recording (adult-check.svelte.ts). -->
 <ConfirmDialog
 	bind:open={isOpen, setOpen}
 	title={t('account.adult.title')}
 	disabled={!adult}
 	onConfirm={() => adultCheck.answer(true)}
 >
-	<p>{t('account.adult.body')}</p>
+	<p>{t(adultCheck.reason === 'record' ? 'account.adult.record' : 'account.adult.body')}</p>
 	<Toggle label={t('account.adult.confirm')} checked={adult} onChange={(on) => (adult = on)} />
 </ConfirmDialog>

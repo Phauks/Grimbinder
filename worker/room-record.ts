@@ -9,6 +9,7 @@
 import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
 import {
 	chooseOwn,
+	forGame,
 	newRecordState,
 	recordedCameras,
 	switchRecording,
@@ -64,6 +65,24 @@ export async function recordMessage(
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
 	return true;
+}
+
+/**
+ * The room's game changed or ended (record-rules.ts forGame): a new game forgets every yes and
+ * starts no recording; Game over ends this one. `true` when the call's streams may change.
+ */
+export async function followRecordGame(
+	ctx: DurableObjectState,
+	env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown },
+	room: { gameId?: string; ended?: { gameId: string } }
+): Promise<boolean> {
+	if (!recordAvailable(env)) return false;
+	const state = await loadRecord(ctx);
+	const over = !!room.gameId && room.ended?.gameId === room.gameId;
+	const next = forGame(state, room.gameId, over, Date.now());
+	if (next === state) return false;
+	await ctx.storage.put(STATE_KEY, next);
+	return next.optedIn !== state.optedIn || next.on !== state.on;
 }
 
 /**

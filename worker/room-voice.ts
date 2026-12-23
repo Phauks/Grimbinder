@@ -65,7 +65,7 @@ import {
 	type ListenSwitch,
 	type TranscribeRoomEnv
 } from './room-transcribe.ts';
-import { recordReaders } from './room-record.ts';
+import { followRecordGame, recordReaders } from './room-record.ts';
 import type { TranscriptLine } from '../src/lib/core/transcribe/transcriber.ts';
 
 const VOICE_KEY = 'voice';
@@ -691,7 +691,8 @@ export function followVoiceRoster(host: VoiceHost, room: RoomState): void {
 /**
  * Someone joined, left, took a seat or was renamed: names follow at once (the Storyteller chat
  * shows them with the call off), and the call follows while it is on. So it does when a
- * nomination opens or closes, which can say who is heard.
+ * nomination opens or closes, which can say who is heard, and when a game starts or ends,
+ * which says what is recorded.
  */
 function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 	return serial(host.ctx, async () => {
@@ -699,8 +700,10 @@ function voiceRosterChanged(host: VoiceHost, room: RoomState): Promise<void> {
 		const voice = saved && (await settledTalks(host.ctx, rosterOf(room), saved));
 		tellViews(host.ctx, voice, room);
 		const sfu = sfuOf(host.env);
+		const regame = await followRecordGame(host.ctx, host.env, room);
 		if (hasMedia(voice)) await tellModeration(host.ctx, room, voiceSockets(host.ctx));
 		if (voice && hasMedia(voice) && sfu) await syncAll(host, sfu, room);
+		if (regame) await tellTranscribing(host.ctx, host.env, voiceSockets(host.ctx), namesOf(room));
 	});
 }
 

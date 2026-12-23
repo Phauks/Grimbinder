@@ -39,6 +39,8 @@ export interface RecordState {
 	 * the paying member's account id at that moment (room-pro.ts proPayer), kept on the server.
 	 */
 	recording?: { id: string; startedAt: number; owner?: string };
+	/** The room's game these choices are for (room.ts `gameId`); a new one clears them. */
+	game?: string;
 	/** When the game ended (Game over or the room closing): the owner's download opens then. */
 	endedAt?: number;
 }
@@ -68,16 +70,24 @@ export function chooseOwn(
 	const voice = yes && choice.voice;
 	const camera = yes && choice.camera;
 	const without = (list: string[]) => list.filter((s) => s !== speaker);
+	const theirs = state.consents.filter((c) => c.speaker === speaker);
+	const dropped = theirs.length >= CONSENTS_KEPT ? theirs[0] : undefined;
 	return {
 		...state,
 		optedIn: voice ? [...without(state.optedIn), speaker] : without(state.optedIn),
 		cameras: camera ? [...without(state.cameras), speaker] : without(state.cameras),
 		consents: [
-			...state.consents,
+			...state.consents.filter((c) => c !== dropped),
 			{ speaker, voice, camera, adult: choice.adult, at: now, wording: CONSENT_WORDING }
 		]
 	};
 }
+
+/**
+ * How many of one person's choices a game keeps, newest last: enough to show what they agreed
+ * to and when, while someone flicking a switch can't fill the room's storage.
+ */
+export const CONSENTS_KEPT = 20;
 
 /**
  * A new game in the room: recording is off and nobody's yes carries over (consent wording,
@@ -91,11 +101,19 @@ export function endGame(state: RecordState, now: number): RecordState {
 }
 
 /**
- * Whether `account` may download the whole recording: they own it and the game has ended, so
- * nobody can use it to learn what was said mid-game (Trevor, 2026-12-22: "access to all").
+ * Follows the room's game: the first one it sees is noted, a different one starts afresh
+ * (`nextGame`), and Game over ends the recording (`endGame`). The same state when nothing changed.
  */
-export function mayDownloadAll(state: RecordState, account: string | undefined): boolean {
-	return !!account && state.recording?.owner === account && state.endedAt !== undefined;
+export function forGame(
+	state: RecordState,
+	game: string | undefined,
+	over: boolean,
+	now: number
+): RecordState {
+	if (!game) return state;
+	if (state.game === undefined) return forGame({ ...state, game }, game, over, now);
+	if (state.game !== game) return { ...nextGame(), game };
+	return over ? endGame(state, now) : state;
 }
 
 /** The people whose own device records their camera now: recording on, and they agreed. */

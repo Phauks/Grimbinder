@@ -86,6 +86,8 @@ export const account = {
 	'account.adult.title': 'Are you 18 or over?',
 	'account.adult.body':
 		'Public games are played with people you don’t know, so they are for adults. Your account keeps your answer.',
+	'account.adult.record':
+		'A recording can be downloaded and shared outside the app, so being recorded is for adults. Your account keeps your answer, if you are signed in.',
 	'account.adult.confirm': 'I am 18 or over',
 	'account.offline': 'You are offline.',
 	'account.firstSync.title': "Add this device's data to your account?",

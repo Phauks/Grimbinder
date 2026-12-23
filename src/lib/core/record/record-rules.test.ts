@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	chooseOwn,
 	CONSENT_WORDING,
+	CONSENTS_KEPT,
+	forGame,
 	endGame,
-	mayDownloadAll,
 	newRecordState,
 	nextGame,
 	recordedCameras,
@@ -112,8 +113,41 @@ describe('own choices', () => {
 		expect(recordedCameras(switchRecording(state, true, 'r1', 2))).toEqual(['bob']);
 	});
 
+	it("keeps each person's newest choices, so flicking a switch can't fill the room", () => {
+		let state = chooseOwn(newRecordState(), 'bob', yes, 0);
+		for (let at = 1; at <= CONSENTS_KEPT + 5; at++) state = chooseOwn(state, 'ann', yes, at);
+		const anns = state.consents.filter((c) => c.speaker === 'ann');
+		expect(anns).toHaveLength(CONSENTS_KEPT);
+		expect(anns.at(-1)?.at).toBe(CONSENTS_KEPT + 5);
+		expect(state.consents.filter((c) => c.speaker === 'bob')).toHaveLength(1);
+	});
+
 	it('forgets every yes in the next game', () => {
 		expect(nextGame()).toEqual(newRecordState());
+	});
+});
+
+describe("following the room's game", () => {
+	const yes = { voice: true, camera: false, adult: true };
+	const on = chooseOwn(switchRecording(newRecordState(), true, 'r1', 1), 'ann', yes, 2);
+
+	it('notes the first game without clearing what was chosen', () => {
+		const state = forGame(on, 'g1', false, 3);
+		expect(state.game).toBe('g1');
+		expect(state.optedIn).toEqual(['ann']);
+		expect(forGame(state, 'g1', false, 4)).toBe(state);
+		expect(forGame(state, undefined, false, 4)).toBe(state);
+	});
+
+	it('forgets every yes and the recording when a new game starts', () => {
+		const state = forGame(forGame(on, 'g1', false, 3), 'g2', false, 4);
+		expect(state).toEqual({ ...newRecordState(), game: 'g2' });
+	});
+
+	it('ends the recording at Game over, once', () => {
+		const over = forGame(forGame(on, 'g1', false, 3), 'g1', true, 7);
+		expect(over.endedAt).toBe(7);
+		expect(forGame(over, 'g1', true, 9)).toBe(over);
 	});
 });
 
@@ -122,14 +156,6 @@ describe("the owner's download", () => {
 
 	it('keeps the payer from when recording started', () => {
 		expect(started.recording?.owner).toBe('acct-pro');
-	});
-
-	it('opens only for the owner, and only once the game has ended', () => {
-		expect(mayDownloadAll(started, 'acct-pro')).toBe(false);
-		const ended = endGame(started, 50);
-		expect(mayDownloadAll(ended, 'acct-pro')).toBe(true);
-		expect(mayDownloadAll(ended, 'acct-other')).toBe(false);
-		expect(mayDownloadAll(ended, undefined)).toBe(false);
 	});
 
 	it('counts the first end only', () => {

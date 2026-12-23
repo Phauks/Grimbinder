@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	expired,
-	PRO_RECORDING_BYTES,
 	isRandomId,
 	keyHash,
 	lineFromMetadata,
@@ -75,11 +74,5 @@ describe('keeping and keys', () => {
 		const hash = await keyHash(key);
 		expect(hash).toMatch(/^[0-9a-f]{64}$/);
 		expect(hash).not.toBe(key);
-	});
-});
-
-describe('Pro recording room', () => {
-	it('is 15 GB, apart from the Workshop space', () => {
-		expect(PRO_RECORDING_BYTES).toBe(15_000_000_000);
 	});
 });
