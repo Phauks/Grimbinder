@@ -141,3 +141,26 @@ test('writes a test of the game from its own roles, elections and cards', async 
 	await expect(status).toHaveText('1 of 1 pass on this version');
 	expect(await readJson(page)).toContain('"id": "my-game"');
 });
+
+// Trevor picked "each step opens its own page" for How it plays, 2026-12-23.
+test('a step of How it plays opens its own page, whose details go to their settings', async ({
+	page
+}) => {
+	await openElections(page, 'Avalon');
+	await page.getByRole('tab', { name: 'How it plays' }).tap();
+	await page.getByTestId('flow-quest').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByRole('heading', { name: 'Quest' })).toBeVisible();
+	await expect(opened.getByTestId('flow-step-play')).toContainText('Success');
+	// What to play on is chosen when the game starts, so it has no setting here.
+	await opened.getByRole('tab', { name: 'Set up' }).tap();
+	await expect(opened.getByTestId('flow-step-device').getByRole('button')).toHaveCount(0);
+
+	await opened.getByRole('tab', { name: 'Nominate' }).tap();
+	await opened.getByRole('button', { name: 'Pick a team' }).tap();
+	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(page.getByTestId('election-quest-board')).toBeInViewport();
+});

@@ -5,24 +5,41 @@
 	import { cardsOf, roleOf, tracksOf } from '#lib/core/elections/rules.ts';
 	import { cardName, roleName, teamName } from '#lib/features/elections/election-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import FlowOpened from '../FlowOpened.svelte';
 	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
+	import { electionPages } from './election-pages.ts';
 
 	/**
 	 * How a game of elections plays, on the Game designer's flowchart: its teams and roles at a
 	 * number of players, then a round, nominated, voted on and played with cards or on a quest,
-	 * until a team has won. Every step comes from the file, and tapping one goes to its settings.
+	 * until a team has won. Every step comes from the file, and tapping one opens its own page
+	 * (`election-pages.ts`), whose details go to their settings.
 	 */
 	interface Props {
 		game: ElectionParts;
 		current?: string;
-		onPick: (part: string) => void;
+		/** Goes to an editor section (`game.election`). */
+		onPick: (path: string) => void;
+		/** The editor's sections. */
+		places: ReadonlySet<string>;
+		/** The step whose page is open; none, the chart. */
+		open?: string;
 		/** The parts the test in view plays through, and those where a test fails (M100). */
 		tested?: ReadonlySet<string>;
 		failed?: ReadonlySet<string>;
 		/** How the game's tests went, over the chart. */
 		lines?: readonly FlowLine[];
 	}
-	let { game, current, onPick, tested, failed, lines }: Props = $props();
+	let {
+		game,
+		current,
+		onPick,
+		places,
+		open = $bindable(),
+		tested,
+		failed,
+		lines
+	}: Props = $props();
 
 	const { min, max } = $derived(game.setup);
 	let chosen = $state<number>();
@@ -148,26 +165,43 @@
 			? t('election-designer.win', { ways: intl.list(ways, { type: 'disjunction' }) })
 			: '';
 	}
+
+	const wins = $derived(game.alignments.map(({ id, name }) => ({ id, name, line: winLine(id) })));
+	const pages = $derived(electionPages(game, players, wins));
+	const picker = $derived({ min, max, shown: players, onchange: (n: number) => (chosen = n) });
+	const before = $derived<FlowStep>({
+		part: 'setup',
+		id: 'setup',
+		icon: 'bag',
+		title: t('game-flow.setUp'),
+		line: pages[0].steps.map((s, i) => (i ? s.title.toLocaleLowerCase() : s.title)).join(', ')
+	});
 </script>
 
-<FlowChart
-	players={{ min, max, shown: players, onchange: (n) => (chosen = n) }}
-	{teams}
-	deal={{
-		part: 'setup',
-		id: 'deal',
-		icon: 'deal',
-		title: t('modes.designer.deal'),
-		line: t('election-designer.flow.deal')
-	}}
-	{round}
-	winPart="wins"
-	won={t('modes.designer.won')}
-	next={leader}
-	wins={game.alignments.map(({ id, name }) => ({ id, name, line: winLine(id) }))}
-	{current}
-	{onPick}
-	{tested}
-	{failed}
-	{lines}
-/>
+<FlowOpened {pages} bind:open players={picker} {onPick} {places} {failed}>
+	{#snippet chart(onOpen)}
+		<FlowChart
+			players={picker}
+			{teams}
+			{before}
+			deal={{
+				part: 'types',
+				id: 'deal',
+				icon: 'deal',
+				title: t('modes.designer.deal'),
+				line: t('election-designer.flow.deal')
+			}}
+			{round}
+			winPart="wins"
+			won={t('modes.designer.won')}
+			next={leader}
+			{wins}
+			{current}
+			onPick={(part) => onPick(`game.${part}`)}
+			{onOpen}
+			{tested}
+			{failed}
+			{lines}
+		/>
+	{/snippet}
+</FlowOpened>

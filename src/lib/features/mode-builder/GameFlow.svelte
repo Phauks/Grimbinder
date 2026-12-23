@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 	import type { GameParts } from '#lib/core/data/ruleset/types.ts';
@@ -8,7 +7,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from './FlowChart.svelte';
 	import type { FlowNote } from './flow-notes.ts';
-	import FlowPages from './FlowPages.svelte';
+	import FlowOpened from './FlowOpened.svelte';
 	import { flowPages, type PlayedWith } from './flow-pages.ts';
 
 	/**
@@ -149,7 +148,6 @@
 		note: notes.deal
 	});
 	const pages = $derived(flowPages(parts, players, held, officialData.current));
-	const page = $derived(pages.find((p) => p.id === open));
 	const before = $derived<FlowStep>({
 		part: 'setup',
 		also: ['types'],
@@ -162,17 +160,6 @@
 	const picker = $derived(
 		setup && { min, max, shown: players, onchange: (n: number) => (chosen = n) }
 	);
-	let chart = $state<HTMLElement>();
-	/** Opens a step's page, or goes back to that step on the chart. */
-	async function show(id: string | undefined) {
-		const from = open;
-		open = id;
-		if (id || !from) return;
-		await tick();
-		const step = chart?.querySelector<HTMLElement>(`[data-step="${CSS.escape(from)}"]`);
-		step?.focus({ preventScroll: true });
-		step?.scrollIntoView({ block: 'nearest' });
-	}
 	const wins = $derived(
 		(parts.alignments ?? []).map((team) => ({
 			id: team.id,
@@ -206,20 +193,17 @@
 	]);
 </script>
 
-{#if page}
-	<FlowPages
-		{pages}
-		{page}
-		onOpen={show}
-		players={picker}
-		{onPick}
-		{places}
-		note={notes[page.id === 'over' ? 'alignments' : page.id]}
-		{changed}
-		{failed}
-	/>
-{:else}
-	<div bind:this={chart}>
+<FlowOpened
+	{pages}
+	bind:open
+	players={picker}
+	{onPick}
+	{places}
+	notes={notes.alignments ? { ...notes, over: notes.alignments } : notes}
+	{changed}
+	{failed}
+>
+	{#snippet chart(onOpen)}
 		<FlowChart
 			players={picker}
 			{lines}
@@ -234,9 +218,9 @@
 			{changed}
 			{current}
 			onPick={(part) => onPick(`game.${part}`)}
-			onOpen={show}
+			{onOpen}
 			{tested}
 			{failed}
 		/>
-	</div>
-{/if}
+	{/snippet}
+</FlowOpened>

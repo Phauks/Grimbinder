@@ -544,7 +544,9 @@
 						<ElectionFlow
 							game={designer.electionParts}
 							current={currentPart}
-							onPick={(part) => go(`game.${part}`)}
+							bind:open={openStep}
+							onPick={go}
+							{places}
 							tested={testedParts}
 							failed={failedParts}
 							lines={testsLine && [
@@ -665,10 +667,11 @@
 		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
-	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. */
+	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. How it plays has
+	   room for a row of seven steps. */
 	.cols {
 		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr) minmax(19rem, 27%);
+		grid-template-columns: 12rem minmax(0, 1fr) minmax(21rem, 27%);
 		gap: var(--space-3);
 		align-items: start;
 	}
