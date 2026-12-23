@@ -67,6 +67,7 @@ export async function signInWithCode(
 export async function signInQuietly(page: Page, email: string, username?: string): Promise<void> {
 	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
 	const start = await page.request.post('/api/auth/start', { headers, data: { email, username } });
+	expect(start.ok(), await start.text()).toBe(true);
 	const { preview } = (await start.json()) as { preview: { code: string } };
 	const data = { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION };
 	expect((await page.request.post('/api/auth/verify', { headers, data })).ok()).toBe(true);
