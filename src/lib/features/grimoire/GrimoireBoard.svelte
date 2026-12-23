@@ -766,6 +766,7 @@
 		{bluffs}
 		{playerView}
 		seats={watching ? undefined : seatsView}
+		{ended}
 		session={sessionView}>{@render boardBody()}</BoardPane
 	>{/if}
 {#snippet boardBody()}

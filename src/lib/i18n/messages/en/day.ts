@@ -273,7 +273,15 @@ export const day = {
 	'day.announce.other': 'something else',
 	'day.announce.killedBy': 'killed by {killer}',
 	'day.logNomination': '{nominator} nominated {nominee}',
-	'day.logNominationVoted': '{nominator} nominated {nominee}, {count} voted',
+	'day.logNominationVoted': '{nominator} nominated {nominee}: {votes}',
+	'day.logVotes': { one: '{count} vote', other: '{count} votes' },
+	'day.logVotesNeeded': '{votes}, {needed} needed',
+	'day.logVotesResult': '{votes}, {result}',
+	'day.logVotesResult.on-the-block': 'on the block',
+	'day.logVotesResult.tied': 'tied',
+	'day.logVotesResult.short': 'not enough',
+	'day.logVotesResult.passed': 'passed over',
+	'day.logVotesResult.executed': '{eliminated}',
 	'day.logExecuted': '{name} {eliminated}',
 	'day.logExecutedDead': '{name} {eliminated} (already dead)',
 	// Trevor's wording (2026-10-23), named by the ability that saved them when there is one.
@@ -343,6 +351,14 @@ export const day = {
 	'day.wishAgain': 'A wish of theirs was already granted.',
 	// Tonight's checklist, the pane's Night tab.
 	'day.nightChecklist': 'All steps',
+	// The icon that steps the Night tab through its lists: which one shows.
+	'day.nightList.tonight': 'Showing who wakes',
+	'day.nightList.script': 'Showing the whole script',
+	'day.nightList.text': 'Showing the whole script with night text',
+	// Why a character on the script has no part in the night.
+	'day.nightOut.dead': 'Dead',
+	'day.nightOut.asleep': 'Not tonight',
+	'day.nightOut.notInPlay': 'Not in play',
 	'day.nightStepDone': '{step} done',
 	'day.endNight': 'End night',
 	// A Dead reminder just marked a player dead (ReminderAsk).

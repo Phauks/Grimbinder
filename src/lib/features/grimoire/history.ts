@@ -7,12 +7,14 @@ import { typeText } from '#lib/features/reference/game-words.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import type { Alignment, CharacterId, PlayerName, ReminderLabel } from '#lib/core/data/index.ts';
 import { applyEvents, type GameEvent, type LogEntry } from '#lib/core/engine/index.ts';
+import type { StageStarts } from '#lib/features/board/device-notes.ts';
 import type { DayMark } from '#lib/core/data/parts/day-mark.ts';
 import type { CharacterLookup, DeathCause, Game, SeatId } from '#lib/core/model/index.ts';
 import { describeEntry as describeDayEntry } from '#lib/features/day/day-port.ts';
 import { slot, splitSlots } from '#lib/features/characters/slots.ts';
 import { causeCharacter, causeLabel } from './board.ts';
 import { appliedEntries } from '#lib/core/engine/applied-entries.ts';
+import { reminderPrompt } from '#lib/core/rules/reminders/reminder-prompts.ts';
 import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { joinsGame } from '#lib/core/data/ruleset/ports.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
@@ -33,6 +35,8 @@ export type HistoryPart =
 	| { kind: 'reminder'; label: ReminderLabel; characterId: CharacterId };
 
 export interface HistoryItem {
+	/** How many log entries were applied before it: going back to it undoes the whole line. */
+	from: number;
 	/** How many log entries are applied once this one is (the cursor just after it). */
 	cursor: number;
 	/**
@@ -46,12 +50,6 @@ export interface HistoryItem {
 	undone: boolean;
 	/** The days begun once it was made (`pastDays`), for its stage (historyStage). */
 	days: number;
-}
-
-/** When this device saw the game start (Night 1) and each later night begin, by number. */
-export interface StageStarts {
-	game?: number;
-	nights: Record<number, number>;
 }
 
 /**
@@ -558,6 +556,14 @@ function describeEntry(
 	// Votes read as the nomination they were cast on, not as the ghost vote one of them spent.
 	if (entry.command === 'RecordVotes') {
 		const voted = entry.events.find((e) => e.type === 'DayEntryReplaced');
+		// The line says the votes themselves; only taking them away reads as a change.
+		if (voted?.type === 'DayEntryReplaced' && votesOf(voted))
+			return describeEvent(
+				{ type: 'DayEntryAdded', entry: voted.entry },
+				before,
+				after,
+				characters
+			);
 		if (voted) return describeEvent(voted, before, after, characters);
 	}
 	if (entry.events.length > 1 && entry.events.every((e) => e.type === 'ReminderAdded')) {
@@ -566,35 +572,126 @@ function describeEntry(
 	return describeEvent(first, before, after, characters);
 }
 
-/** The whole log as History lines, newest first; undone entries are marked. */
+/** The votes a nomination's new entry carries. */
+const votesOf = (event: GameEvent | undefined) =>
+	event?.type === 'DayEntryReplaced' && event.entry.kind === 'nomination'
+		? event.entry.votes
+		: undefined;
+
+/** One log entry with the game just before and just after it. */
+interface Step {
+	entry: LogEntry;
+	before: Game | undefined;
+	after: Game;
+}
+
+/** The entry's only event, when it has one of this type. */
+function onlyEvent<T extends GameEvent['type']>({ entry }: Step, type: T) {
+	const [event, ...more] = entry.events;
+	return more.length === 0 && event?.type === type
+		? (event as Extract<GameEvent, { type: T }>)
+		: undefined;
+}
+
+/** The seat this step marks dead, and the one it puts a reminder that marks a death on. */
+const diedIn = (step: Step) =>
+	step.entry.events.flatMap((e) => (e.type === 'DeathSet' && e.dead ? [e.seatId] : []))[0];
+function deathReminderIn(step: Step, characters: CharacterLookup): SeatId | undefined {
+	const added = onlyEvent(step, 'ReminderAdded');
+	if (!added) return undefined;
+	const { label, characterId } = added.reminder;
+	return reminderPrompt(step.after, label, characterId, characters) === 'markDead'
+		? added.seatId
+		: undefined;
+}
+
+/**
+ * The one line two steps in a row make when they are one thing that happened (Trevor,
+ * 2026-12-23), or undefined when they are two: a nomination and its votes, a death and the
+ * reminder that marks it, a reminder taken off one player and put on another, a player's name
+ * and first character, a drawn token and its confirmation.
+ */
+function joinedLine(a: Step, b: Step, characters: CharacterLookup): HistoryPart[] | undefined {
+	const line = (step: Step) => describeEntry(step.entry, step.before, step.after, characters);
+	// Told by the confirmation's line (Trevor, 2026-10-18).
+	const drawn = a.entry.events[0];
+	const confirmed = b.entry.events[0];
+	if (drawn?.type === 'TileDrawn' && confirmed?.type === 'DrawConfirmed')
+		return drawn.tileId === confirmed.tileId ? line(b) : undefined;
+
+	const voted = b.entry.events.find((e) => votesOf(e));
+	if (b.entry.command === 'RecordVotes' && voted?.type === 'DayEntryReplaced') {
+		const { entryId } = voted.entry;
+		const same = a.entry.events.some(
+			(e) =>
+				(e.type === 'DayEntryAdded' || e.type === 'DayEntryReplaced') && e.entry.entryId === entryId
+		);
+		return same ? line(b) : undefined;
+	}
+
+	const died = diedIn(a);
+	if (died !== undefined && died === deathReminderIn(b, characters)) return line(a);
+	const marked = deathReminderIn(a, characters);
+	if (marked !== undefined && marked === diedIn(b)) return line(b);
+
+	const removed = onlyEvent(a, 'ReminderRemoved');
+	const added = onlyEvent(b, 'ReminderAdded');
+	const was = removed && reminderOn(a.before, removed.reminderId);
+	if (was && added) {
+		const { label, characterId } = added.reminder;
+		if (was.label !== label || was.characterId !== characterId) return undefined;
+		return [
+			{ kind: 'reminder', label, characterId },
+			text(' moved from '),
+			seatPart(a.before, was.seatId),
+			text(' to '),
+			seatPart(b.before, added.seatId)
+		];
+	}
+
+	const named = onlyEvent(a, 'SeatRenamed');
+	const assigned = b.entry.events[0];
+	if (named?.playerName && assigned?.type === 'CharacterAssigned') {
+		const { seatId } = assigned;
+		if (seatId !== named.seatId || b.before?.seats[seatId]?.characterId) return undefined;
+		const number = b.after.seating.indexOf(seatId) + 1;
+		return [text(`${t('common.seat', { number })}: `), seatPart(b.after, seatId)];
+	}
+	return undefined;
+}
+
+/**
+ * The whole log as History lines, newest first; undone entries are marked. Steps in a row that
+ * are one thing that happened are one line (`joinedLine`), but never across the cursor or
+ * `kept`, an ended game's last change, so each line is wholly done or wholly undone.
+ */
 export function historyItems(
 	entries: readonly LogEntry[],
 	cursor: number,
-	characters: CharacterLookup
+	characters: CharacterLookup,
+	kept = cursor
 ): HistoryItem[] {
 	const items: HistoryItem[] = [];
 	let game: Game | undefined;
+	let last: Step | undefined;
 	entries.forEach((entry, i) => {
 		const before = game;
 		game = applyEvents(game, entry.events);
 		if (!game) return;
-		// A draw that was then confirmed is told by the confirmation's line.
-		const [first] = entry.events;
-		const [next] = entries[i + 1]?.events ?? [];
-		if (
-			first?.type === 'TileDrawn' &&
-			next?.type === 'DrawConfirmed' &&
-			next.tileId === first.tileId
-		)
-			return;
+		const step: Step = { entry, before, after: game };
+		const joined =
+			last && i !== cursor && i !== kept ? joinedLine(last, step, characters) : undefined;
+		const from = joined ? items.pop()!.from : i;
 		items.push({
+			from,
 			cursor: i + 1,
 			number: items.length + 1,
 			at: entry.at,
-			parts: describeEntry(entry, before, game, characters),
+			parts: joined ?? describeEntry(entry, before, game, characters),
 			undone: i + 1 > cursor,
 			days: game.pastDays.length
 		});
+		last = step;
 	});
 	return items.reverse();
 }

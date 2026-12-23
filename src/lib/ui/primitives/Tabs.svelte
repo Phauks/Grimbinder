@@ -94,6 +94,8 @@
 	/** The bar's height, so `aside` ends above it. */
 	let barHeight = $state(0);
 	const bottom = $derived(placement === 'bottom');
+	/** A top row of icons alone. */
+	const icons = $derived(!bottom && tabs.every((tab) => tab.iconOnly));
 	const look = useLook();
 	/** What `middle` covers: the room left for it between two tabs. */
 	let middleAt = $state<{ left: number; width: number }>();
@@ -192,7 +194,12 @@
 {/snippet}
 
 <Tabs.Root
-	class={[bottom && 'bottom', dense && 'dense', segmented && !bottom && 'segmented']}
+	class={[
+		bottom && 'bottom',
+		dense && 'dense',
+		icons && 'icons',
+		segmented && !bottom && 'segmented'
+	]}
 	data-style={bottom ? undefined : look.current.tabs}
 	value={selected}
 	onValueChange={(details) => (value = details.value as T)}
@@ -213,7 +220,12 @@
 				{#if middle && bottom && at === Math.ceil(onRow.length / 2)}
 					<span class="middle-room" aria-hidden="true" {@attach followRoom}></span>
 				{/if}
-				<Tabs.Trigger value={tab.value} data-icon-only={(!bottom && tab.iconOnly) || undefined}>
+				<!-- Without a panel of ours there is nothing for the tab to point at. -->
+				<Tabs.Trigger
+					value={tab.value}
+					data-icon-only={(!bottom && tab.iconOnly) || undefined}
+					{...panel ? {} : { 'aria-controls': null }}
+				>
 					{#if bottom && tab.icon}
 						<span class="tab-icon">
 							<Icon name={tab.icon} weight={tab.value === selected ? 'fill' : undefined} />
@@ -259,6 +271,7 @@
 			class="sizes"
 			aria-hidden="true"
 			data-dense={dense || undefined}
+			data-icons={icons || undefined}
 			data-segmented={(segmented && !bottom) || undefined}
 		>
 			<div class="faces" bind:this={measure}>
@@ -363,6 +376,11 @@
 	:global(.dense) :global([data-scope='tabs'][data-part='trigger']),
 	.sizes[data-dense] .face {
 		padding-inline: var(--space-1);
+	}
+	/* Icons side by side need no gap: each is a whole tap target. */
+	:global(.icons) :global([data-scope='tabs'][data-part='list']),
+	.sizes[data-icons] .faces {
+		gap: 0;
 	}
 	/* An icon alone is still a whole tap target wide. */
 	:global([data-scope='tabs'][data-part='trigger'][data-icon-only]),

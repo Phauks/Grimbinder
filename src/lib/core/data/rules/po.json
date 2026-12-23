@@ -90,5 +90,9 @@
 			"stage": "demon-kills",
 			"after": "shabaloth"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"],
+		"orNoOne": true
 	}
 }

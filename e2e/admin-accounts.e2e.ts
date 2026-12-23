@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { theMenu } from './shell.ts';
+import { totpCode, totpStep } from '../worker/account/totp.ts';
 import { crampedTables, openFilter } from './tables.ts';
 
 // Accounts (plan S27, Trevor 2026-10-30: "accounts should allow seeing all accounts as a base,
@@ -125,4 +126,51 @@ test('an account that is not an admin gets no Accounts', async ({ page }, testIn
 	await expect((await theMenu(page)).getByRole('link', { name: 'Accounts' })).toHaveCount(0);
 	await page.goto('/accounts');
 	await expect(page.getByText('Only admin accounts see accounts.')).toBeVisible();
+});
+
+// Trevor, 2026-12-22: "a second step for admins". What each code does is tested in
+// worker/account/second-step.test.ts; here, the screens, on an admin account of its own that is
+// deleted at the end, so a retry takes another.
+test('an admin sets up a second step, and a new sign-in enters it before the admin pages', async ({
+	page
+}, testInfo) => {
+	const email = listedAdmin(testInfo, 10 + testInfo.retry);
+	await signIn(page, email);
+	const status = page.getByTestId('account-second-step');
+	await expect(status).toHaveText('Not set up. Admin pages need it.');
+	await page.getByRole('button', { name: 'Set up', exact: true }).tap();
+	const dialog = page.getByRole('dialog', { name: 'Second step' });
+	await expect(
+		dialog.getByRole('img', { name: 'QR code for your authenticator app' })
+	).toBeVisible();
+	const key = (await dialog.getByTestId('second-step-key').textContent())!;
+	await dialog.getByLabel('Code from the app').fill(await totpCode(key, totpStep(Date.now())));
+	const saved = page.getByRole('dialog', { name: 'Your backup codes' });
+	const listed = saved.getByTestId('backup-codes').getByRole('listitem');
+	await expect(listed).toHaveCount(10);
+	const codes = await listed.allTextContents();
+	await saved.getByRole('button', { name: 'I saved them' }).tap();
+	await expect(status).toHaveText('On, with an authenticator app');
+
+	// Signed in again: the menu still has the admin pages, which ask for the step.
+	await page.getByRole('button', { name: 'Sign out', exact: true }).first().tap();
+	await signIn(page, email);
+	await expect(status).toHaveText('Not entered on this device yet');
+	await (await theMenu(page)).getByRole('link', { name: 'Accounts' }).tap();
+	await page.getByRole('button', { name: 'Enter code' }).tap();
+	await dialog.getByLabel('Code from the app').fill('000000');
+	await expect(dialog.getByTestId('second-step-error')).toContainText('That code is not right');
+	await dialog.getByRole('button', { name: 'Use a backup code' }).tap();
+	await dialog.getByLabel('Backup code', { exact: true }).fill(codes[0]);
+	await dialog.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByTestId('admin-accounts')).toBeVisible();
+
+	await page.goto('/account');
+	await page.getByRole('button', { name: 'Delete account' }).tap();
+	const deleting = page.getByRole('alertdialog', { name: 'Delete your account?' });
+	const id = (await page.getByTestId('account-id').textContent()) ?? '';
+	await deleting.getByLabel(`Type ${id} to confirm`).fill(id);
+	await deleting.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByTestId('sign-in')).toBeVisible();
 });

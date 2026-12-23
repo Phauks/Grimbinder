@@ -30,6 +30,7 @@ import type { Grimoire } from '#lib/features/grimoire/grimoire.svelte.ts';
 import type { ReminderHand } from '#lib/features/board/reminder-hand.svelte.ts';
 import { isBookend, seatName } from './night-steps.ts';
 import { boardNightSteps, stepHolders, tonight } from '#lib/core/rules/night/board-steps.ts';
+import { scriptNight, type ScriptNightRow } from '#lib/core/rules/night/script-night.ts';
 import { stepReminders, stepTokenCharacter } from '#lib/features/board/reminders.ts';
 
 /** What the walk-through reads from the board, fresh on each call. */
@@ -255,6 +256,19 @@ export class NightWalk {
 	upcoming(night: Night): NightStep[] {
 		const { wakes } = this.#context();
 		return this.#steps(night).filter(wakes);
+	}
+
+	/**
+	 * A night for the whole script, to read: its waking steps among every other character's
+	 * (`scriptNight`). A step ticked tonight stays one of the night's own, as on the checklist.
+	 */
+	script(night: Night): ScriptNightRow[] {
+		const { game, characters, data, wakes, grimoire } = this.#context();
+		const ticked = (s: NightStep) =>
+			this.walk?.night === night && grimoire.isNightStepDone(night, s);
+		return data
+			? scriptNight(game, characters, night, data, this.#steps(night), (s) => wakes(s) || ticked(s))
+			: [];
 	}
 
 	/**

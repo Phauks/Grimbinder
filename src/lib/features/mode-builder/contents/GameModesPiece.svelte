@@ -2,14 +2,13 @@
 	import {
 		clashes,
 		GAME_MODES,
-		SPECIAL_RULES,
 		STANDARD,
 		type Clash,
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -82,7 +81,7 @@
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES.filter((m) => m.id !== STANDARD.id),
-		...SPECIAL_RULES
+		...builtInRules()
 	]);
 	function take(file: GameMode | SpecialRule) {
 		libraryOpen = false;
