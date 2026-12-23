@@ -149,12 +149,13 @@ export function relayTyping(
 	sender: string,
 	message: Extract<VoiceClientMessage, { type: 'voice-chat-typing' }>
 ): void {
-	const pace = typing.get(ctx) ?? new TypingPace();
-	typing.set(ctx, pace);
-	if (!pace.allows(sender, Date.now(), message.stop)) return;
 	const everyone = [...new Set(sockets.map((s) => s.speaker))];
 	if (!everyone.includes(sender)) return;
 	const { chat, to } = typingReaches(voice, room, roster, everyone, sender, message);
+	if (!to.length) return;
+	const pace = typing.get(ctx) ?? new TypingPace();
+	typing.set(ctx, pace);
+	if (!pace.allows(sender, Date.now(), message.stop)) return;
 	tell(sockets, to, {
 		type: 'voice-chat-typing',
 		from: sender,

@@ -15,7 +15,7 @@ export const TYPING_EVERY_MS = 4_000;
 /** Someone shows as typing for this long after their app last said so. */
 export const TYPING_SHOWN_MS = 6_500;
 /** A server passes on at most one of these from one person in this long; the rest are dropped. */
-export const TYPING_GAP_MS = 1_500;
+export const TYPING_GAP_MS = 1_000;
 
 /** Lets one through per person each TYPING_GAP_MS, and one stop after it. In memory only. */
 export class TypingPace {

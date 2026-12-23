@@ -3,14 +3,18 @@ import { render } from 'vitest-browser-svelte';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import ChatThreadTest from './ChatThread.test-support.svelte';
+import { Typists } from './typists.svelte.ts';
 import type { Conversation } from './conversations.ts';
 
+const told: string[] = [];
+const typists = new Typists((chat, stop) => told.push(stop ? `${chat} stop` : chat));
 const call = {
 	you: 'ann',
 	pinLine: () => {},
 	names: { ann: 'Ann', ben: 'Ben' },
 	pictures: {},
-	markRead: () => {}
+	markRead: () => {},
+	typists
 } as unknown as VoiceCall;
 const said = (id: string, text: string): ChatLine => ({ id, from: 'ben', text, at: 1 }) as ChatLine;
 const chatWith = (id: string, lines: ChatLine[] = []): Conversation => ({
@@ -32,6 +36,27 @@ describe('one chat', () => {
 		await screen.rerender({ call, chat: chatWith('room', [said('1', 'Hi all')]) });
 		await expect.element(screen.getByText('Hi all')).toBeVisible();
 		await expect.element(field).toHaveValue('Hello Ben, what');
+	});
+
+	it('shows who types where their message then comes, and tells them when you do', async () => {
+		const chat = chatWith('room', [said('1', 'Hi all')]);
+		const screen = await render(ChatThreadTest, { call, chat });
+		await expect.element(screen.getByTestId('chat-typing')).not.toBeInTheDocument();
+		typists.add('room', 'ben');
+		await expect.element(screen.getByTestId('chat-typing')).toHaveTextContent('Ben is typing');
+		typists.add('room', 'cat');
+		await expect.element(screen.getByText(/^Ben and .+ are typing$/)).toBeVisible();
+		typists.clear();
+		await expect.element(screen.getByTestId('chat-typing')).not.toBeInTheDocument();
+
+		told.length = 0;
+		await screen.getByRole('textbox').fill('Hello');
+		await expect.poll(() => told).toEqual(['room']);
+		await screen.getByRole('textbox').fill('');
+		await expect.poll(() => told).toEqual(['room', 'room stop']);
+		await screen.getByRole('textbox').fill('Hello again');
+		await screen.rerender({ call, chat: chatWith('spectators') });
+		await expect.poll(() => told).toEqual(['room', 'room stop', 'room', 'room stop']);
 	});
 
 	it('goes to a pinned line, fetching the earlier ones when it is an old one', async () => {

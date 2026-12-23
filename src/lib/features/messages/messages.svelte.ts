@@ -11,7 +11,16 @@ import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
 import type { NewCard, OpenedCard } from './cards-protocol.ts';
-import { dropLine, chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
+import {
+	caughtUp,
+	type Came,
+	dropLine,
+	chatOf,
+	listLine,
+	listRead,
+	putEarlier,
+	putLine
+} from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,
@@ -34,6 +43,8 @@ let shown = $state<string>();
 let error = $state('');
 /** The newest line the Worker was told is read, by chat. */
 let readTo: Record<string, number> = {};
+/** What came for each chat being opened now, for when its page is here. */
+const opening = new Set<{ chat: string; came: Came[] }>();
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
 let generation = 0;
 
@@ -78,7 +89,11 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
 	const open = opened[event.chat];
+	const came = (one: Came) => {
+		for (const page of opening) if (page.chat === event.chat) page.came.push(one);
+	};
 	if (event.type === 'deleted') {
+		came({ deleted: event.line });
 		if (open) {
 			opened = { ...opened, [event.chat]: dropLine(open, event.line) };
 		}
@@ -95,9 +110,13 @@ function onEvent(event: LiveEvent): void {
 		typing = { ...typing, [by.id]: by };
 		return typists.add(event.chat, by.id);
 	}
-	typists.remove(event.chat, event.line.from);
+	// A line new here is what they typed; an edit, a reaction or a pin of an older one isn't.
+	if (!open?.lines.some((line) => line.id === event.line.id)) {
+		typists.remove(event.chat, event.line.from);
+	}
 	const [line] = withoutBlocked([event.line], blocked);
 	if (!line) return;
+	came({ line, by: event.by });
 	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
 	if (!chats || !chatOf(chats, event.chat)) return void messages.load();
 	chats = listLine(chats, event.chat, line, event.by, {
@@ -154,11 +173,17 @@ export const messages = {
 	},
 	/** Its newest lines, which reads it. */
 	async open(chat: string): Promise<void> {
-		await forNow(act<OpenedChat>('open', { chat }), (page) => {
-			opened = { ...opened, [chat]: page };
-			readTo[chat] = page.lines.at(-1)?.at ?? 0;
-			chats = chats && listRead(chats, chat);
-		});
+		const here = { chat, came: [] };
+		opening.add(here);
+		try {
+			await forNow(act<OpenedChat>('open', { chat }), (page) => {
+				opened = { ...opened, [chat]: caughtUp(page, here.came) };
+				readTo[chat] = page.lines.at(-1)?.at ?? 0;
+				chats = chats && listRead(chats, chat);
+			});
+		} finally {
+			opening.delete(here);
+		}
 	},
 	async earlier(chat: string): Promise<void> {
 		const before = opened[chat]?.lines[0]?.id;
