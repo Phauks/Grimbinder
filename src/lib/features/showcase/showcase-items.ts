@@ -513,6 +513,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// How many of each character type are dealt, a rule for each, in the Game designer.
+				id: 'deal-designer',
+				icon: 'deal',
+				title: 'showcase.dealDesigner',
+				line: 'showcase.dealDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game of elections, changed on its own board in the Game designer.
 				id: 'election-designer',
 				icon: 'nominator',

@@ -182,6 +182,9 @@ export const showcase = {
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
+	'showcase.dealDesigner': 'Say how many of each are dealt',
+	'showcase.dealDesignerLine':
+		'Give each character type a rule, such as everyone else, always 1 or 1 for every 4 players, and see every table it deals.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Avalon, then change the roles, cards, tracks and quests on the board itself.',

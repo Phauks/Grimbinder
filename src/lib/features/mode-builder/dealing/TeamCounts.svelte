@@ -280,7 +280,7 @@
 		justify-self: end;
 		color: var(--on-surface-muted);
 		font-size: 0.85rem;
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--line-spacing));
 		text-align: end;
 		text-wrap: balance;
 	}

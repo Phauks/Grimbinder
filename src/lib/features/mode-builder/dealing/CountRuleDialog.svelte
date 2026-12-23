@@ -189,7 +189,7 @@
 		text-align: start;
 	}
 	.way small {
-		line-height: 1.25;
+		line-height: calc(1.25 * var(--line-spacing));
 	}
 	/* As tall for every way of up to 15 player counts, so picking one never moves the strip. */
 	.numbers {
