@@ -88,6 +88,29 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 	expect(docs.docs.map((doc) => doc.id)).toContain('agent-1');
 	expect((await agent.get('/api/account/docs/script')).ok()).toBe(true);
 
+	// Every other Library kind is one part, and pictures another.
+	const itemsKey = await playwright.request.newContext({
+		baseURL,
+		extraHTTPHeaders: {
+			...ip,
+			Authorization: `Bearer ${
+				(
+					(await (
+						await session.post('/api/account/keys', {
+							headers: json,
+							data: { name: 'Items', scopes: ['library.items:write'] }
+						})
+					).json()) as { key: string }
+				).key
+			}`,
+			'Content-Type': 'application/json'
+		}
+	});
+	expect((await itemsKey.get('/api/account/docs/library-item')).ok()).toBe(true);
+	expect((await itemsKey.get('/api/account/docs/media')).status()).toBe(401);
+	expect((await itemsKey.get('/api/account/docs/script')).status()).toBe(401);
+	await itemsKey.dispose();
+
 	// Outside the Library, and anything that manages the account, a key can't do.
 	expect((await agent.get('/api/account/docs/settings')).status()).toBe(403);
 	expect((await agent.get('/api/account/keys')).status()).toBe(403);
@@ -221,6 +244,7 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 		keys: { name: string }[];
 	};
 	expect(left.keys.map((each) => each.name)).toEqual([
+		'Items',
 		'Writer',
 		'Collections reader',
 		'Elsewhere',
