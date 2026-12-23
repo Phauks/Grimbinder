@@ -70,7 +70,8 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	const phones = [page];
 	for (const name of names.slice(1)) phones.push(await phoneJoins(browser, testInfo, code, name));
 	await expect(page.getByTestId('two-rooms-lobby')).toContainText('Dee');
-	await expect(page.getByRole('switch', { name: /Harbour Gambler/ })).toBeVisible();
+	await expect(page.getByText('Harbour Survivor')).toBeVisible();
+	await expect(page.getByTestId('two-rooms-rounds')).toContainText('1 round');
 	await expect(page.getByRole('textbox', { name: 'Round 1' })).toHaveValue('0:10');
 	await page.getByRole('button', { name: 'Create game' }).tap();
 

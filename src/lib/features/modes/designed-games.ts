@@ -5,10 +5,11 @@
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import type { AnyGameFile, GameMode, SpecialRule } from '#lib/core/modes/index.ts';
 
-const NOT_YET: readonly TableKindId[] = ['rooms'];
+const NOT_YET = ['rooms'] as const satisfies readonly TableKindId[];
+export type NotYetDesigned = (typeof NOT_YET)[number];
 
 /** Whether the Game designer can open this game, mode or special rule. */
 export function inDesigner(file: AnyGameFile | GameMode | SpecialRule): boolean {
 	const kind = file.kind === 'game' ? tableKindOf(file.game) : undefined;
-	return !kind || !NOT_YET.includes(kind);
+	return !kind || !NOT_YET.some((one) => one === kind);
 }

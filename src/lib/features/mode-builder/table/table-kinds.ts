@@ -62,10 +62,14 @@ import { quickDraft, quickStart } from '#lib/core/word-games/quick-edit.ts';
 import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import * as words from '#lib/core/word-games/edit.ts';
 import { oddRoles, WORD_GAMES } from '#lib/core/word-games/rules.ts';
+import type { NotYetDesigned } from '#lib/features/modes/designed-games.ts';
+
+/** The kinds the Game designer has parts for: every one but those `designed-games.ts` lists. */
+export type DesignedKindId = Exclude<TableKindId, NotYetDesigned>;
 
 export interface TableKind {
 	/** The format guide's section on it too (`table-guides.ts`). */
-	id: TableKindId;
+	id: DesignedKindId;
 	/** The app's own games of it. */
 	games: readonly { readonly id: string; readonly name: string }[];
 	is(file: object): boolean;

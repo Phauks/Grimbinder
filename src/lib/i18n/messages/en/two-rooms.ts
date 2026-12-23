@@ -7,6 +7,7 @@ export const twoRooms = {
 	'two-rooms.name': 'Two Rooms and a Boom',
 	'two-rooms.rounds': 'Rounds',
 	'two-rooms.roundCount': '{count} rounds',
+	'two-rooms.oneRound': '1 round',
 	'two-rooms.roundLength': 'Round {number}',
 	'two-rooms.characters': 'Characters',
 	'two-rooms.problem.players': '{game} needs {least} to {most} players.',
