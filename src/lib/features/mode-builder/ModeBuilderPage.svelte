@@ -7,10 +7,7 @@
 		clashes,
 		STANDARD,
 		wholeGamePartsOf,
-		type AnyGameFile,
-		type GameMode,
-		type ModeSetup,
-		type SpecialRule
+		type ModeSetup
 	} from '#lib/core/modes/index.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
@@ -31,7 +28,6 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
-	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import { gameTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
@@ -49,6 +45,8 @@
 	import GameFlow from './GameFlow.svelte';
 	import GameHelper from './GameHelper.svelte';
 	import NightFlow from './one-night/NightFlow.svelte';
+	import OpenFileDialog from './OpenFileDialog.svelte';
+	import { isOwn, ownFiles, removeSaved, type DesignerFile } from './saved-files.ts';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -205,15 +203,11 @@
 	});
 
 	/** What it was opened from, if it is one of this device's own. */
-	const savedOne = $derived<GameMode | SpecialRule | AnyGameFile | undefined>(
-		draft.editing
-			? (customModes.list.find((m) => m.id === draft.editing) ??
-					customRules.list.find((r) => r.id === draft.editing) ??
-					customGames.all.find((g) => g.id === draft.editing))
-			: undefined
+	const savedOne = $derived<DesignerFile | undefined>(
+		draft.editing ? ownFiles().find((m) => m.id === draft.editing) : undefined
 	);
 	/** A file's text without its revision stamp, which this device's saved copies leave off. */
-	const unstampedText = (m: GameMode | SpecialRule | AnyGameFile) =>
+	const unstampedText = (m: DesignerFile) =>
 		JSON.stringify(m, (key, value: unknown) => (key === 'revision' ? undefined : value));
 	const isSaved = $derived(
 		!!savedOne &&
@@ -227,7 +221,7 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule | AnyGameFile>();
+	let replacing = $state.raw<DesignerFile>();
 	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
@@ -358,11 +352,9 @@
 
 	function save(asNew = false) {
 		if (!wholeBuilt) return;
-		let value: GameMode | SpecialRule | AnyGameFile = wholeBuilt;
+		let value: DesignerFile = wholeBuilt;
 		if (asNew) {
-			const ids = new Set(
-				[...customModes.list, ...customRules.list, ...customGames.all].map((m) => m.id)
-			);
+			const ids = new Set(ownFiles().map((m) => m.id));
 			let n = 2;
 			while (ids.has(`${wholeBuilt.id}-${n}`)) n++;
 			value = { ...wholeBuilt, id: `${wholeBuilt.id}-${n}` };
@@ -399,26 +391,7 @@
 		});
 	}
 
-	function removeSaved(id: string) {
-		customModes.remove(id);
-		customRules.remove(id);
-		customGames.remove(id);
-	}
-
-	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
-		...customModes.list,
-		...customRules.list,
-		...GAME_MODES,
-		...builtInRules()
-	]);
-	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
-		customModes.list.includes(m as GameMode) ||
-		customRules.list.includes(m as SpecialRule) ||
-		customGames.all.includes(m as AnyGameFile);
-
-	function choose(m: GameMode | SpecialRule | AnyGameFile) {
+	function choose(m: DesignerFile) {
 		openOpen = false;
 		if (isEmptyDraft(draft)) openOne(m);
 		else {
@@ -426,7 +399,7 @@
 			replaceOpen = true;
 		}
 	}
-	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
+	function openOne(m: DesignerFile) {
 		gameTalk.clear();
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
 		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
@@ -455,9 +428,7 @@
 		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
 		if (!id) return;
 		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list, ...customGames.all].find(
-			(m) => m.id === id
-		);
+		const own = ownFiles().find((m) => m.id === id);
 		if (own && own.id !== draft.editing) choose(own);
 	}
 </script>
@@ -661,29 +632,7 @@
 	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
 />
 
-<OpenSavedDialog
-	bind:open={openOpen}
-	title={t('modes.builder.openTitle')}
-	items={openable}
-	key={(m) => `${m.kind ?? 'game-mode'}:${m.id}:${isOwn(m) ? 'own' : 'built-in'}`}
-	onChoose={choose}
-	search={{
-		label: t('modes.builder.search'),
-		matches: (m, words) => words.every((w) => m.name.toLocaleLowerCase().includes(w))
-	}}
-	testid="saved-modes"
->
-	{#snippet row(m)}
-		<span class="open-row">
-			<span>{m.name}</span>
-			<span class="muted"
-				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
-					? ''
-					: ` · ${t('modes.builder.builtIn')}`}</span
-			>
-		</span>
-	{/snippet}
-</OpenSavedDialog>
+<OpenFileDialog bind:open={openOpen} onChoose={choose} />
 
 <ConfirmDialog
 	bind:open={replaceOpen}
@@ -808,11 +757,5 @@
 	.group {
 		margin: var(--space-2) 0 0;
 		font-size: 1rem;
-	}
-	.open-row {
-		display: grid;
-	}
-	.muted {
-		color: var(--on-surface-muted);
 	}
 </style>
