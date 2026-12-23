@@ -53,6 +53,8 @@ type Shape =
 	| { kind: 'number'; most?: number }
 	/** A whole number, which may be below 0. */
 	| { kind: 'integer' }
+	/** A length of time in seconds, 0 to `most`, parts of a second too; `offers` in a drop-down. */
+	| { kind: 'seconds'; most: number; offers: readonly number[] }
 	| { kind: 'string' }
 	/** One of the character's own reminders. */
 	| { kind: 'token' }
@@ -118,6 +120,12 @@ export const NUM: Spec<number> = { kind: 'number' };
 /** A whole number from 0 to `most`, picked from a few. */
 export const upTo = (most: number): Spec<number> => ({ kind: 'number', most });
 export const INT: Spec<number> = { kind: 'integer' };
+/** Seconds from 0 to `most`, picked from `offers`. */
+export const secondsOf = (most: number, offers: readonly number[]): Spec<number> => ({
+	kind: 'seconds',
+	most,
+	offers
+});
 export const STR: Spec<string> = { kind: 'string' };
 export const TOKEN: Spec<ReminderLabel> = { kind: 'token' };
 export const TOKENS: Spec<readonly ReminderLabel[]> = { kind: 'tokens' };
@@ -394,6 +402,7 @@ export function startFor(spec: FieldSpec): unknown {
 			return 1;
 		case 'number':
 		case 'integer':
+		case 'seconds':
 			return 0;
 		case 'variants':
 			return spec.variants[0] ? startVariant(spec.variants[0]) : undefined;
@@ -423,7 +432,7 @@ export function variantOf(spec: Extract<FieldSpec, { kind: 'variants' }>, value:
 	});
 }
 
-/** Whether a whole number is one a `number` takes: 0 or more, and no more than its `most`. */
+/** Whether a number is one a `number` or `seconds` takes: 0 or more, up to its `most`. */
 export const inRange = (spec: { most?: number }, value: number): boolean =>
 	value >= 0 && value <= (spec.most ?? Infinity);
 
@@ -449,6 +458,8 @@ export function uncovered(spec: FieldSpec, value: unknown, path = ''): string[] 
 			return isWhole(value) && inRange(spec, value as number) ? [] : bad;
 		case 'integer':
 			return isWhole(value) ? [] : bad;
+		case 'seconds':
+			return typeof value === 'number' && inRange(spec, value) ? [] : bad;
 		case 'string':
 		case 'token':
 		case 'character':

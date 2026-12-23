@@ -11,7 +11,6 @@ import {
 	canRemoveRound,
 	deciderChoices,
 	roomsDraft,
-	roomsStart,
 	roomsTeamUsed,
 	rowFor,
 	rowRange,
@@ -35,8 +34,9 @@ import {
 	withRowFrom,
 	withWins
 } from './edit.ts';
+import { roomsRules } from './rules.ts';
 
-const game = roomsStart('two-rooms');
+const game = roomsDraft(roomsRules('two-rooms'));
 function problems(parts: RoomsParts): readonly string[] {
 	const issues = new Issues();
 	readRoomsParts(parts, '', issues);
@@ -46,10 +46,9 @@ const card = (parts: RoomsParts, id: string) => parts.types.find((type) => type.
 const sends = (parts: RoomsParts, at = 0) => parts.rooms.plans[at]!.hostages;
 
 describe('a game of two rooms being written', () => {
-	it('starts from a bundled game, whole', () => {
+	it('reads a game whole', () => {
 		expect(problems(game)).toEqual([]);
 		expect(roomsDraft(game)).toEqual(game);
-		expect(roomsStart('botc')).toEqual(game);
 		expect(roomsDraft(undefined).rooms.plans).toEqual([]);
 	});
 

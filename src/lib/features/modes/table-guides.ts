@@ -25,7 +25,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.election',
 		intro: ELECTION_GUIDE_INTRO,
 		objects: ELECTION_GUIDE,
-		exampleTitle: 'modes.guide.electionExample',
 		example: ELECTION_EXAMPLE
 	},
 	{
@@ -33,7 +32,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.oneNight',
 		intro: NIGHT_GUIDE_INTRO,
 		objects: NIGHT_GUIDE,
-		exampleTitle: 'modes.guide.oneNightExample',
 		example: NIGHT_EXAMPLE
 	},
 	{
@@ -41,7 +39,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.word',
 		intro: WORD_GUIDE_INTRO,
 		objects: WORD_GUIDE,
-		exampleTitle: 'modes.guide.wordExample',
 		example: WORD_EXAMPLE
 	},
 	{
@@ -49,7 +46,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.ask',
 		intro: ASK_GUIDE_INTRO,
 		objects: ASK_GUIDE,
-		exampleTitle: 'modes.guide.askExample',
 		example: ASK_EXAMPLE
 	},
 	{
@@ -57,7 +53,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.place',
 		intro: PLACE_GUIDE_INTRO,
 		objects: PLACE_GUIDE,
-		exampleTitle: 'modes.guide.placeExample',
 		example: PLACE_EXAMPLE
 	},
 	{
@@ -65,7 +60,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.bluff',
 		intro: BLUFF_GUIDE_INTRO,
 		objects: BLUFF_GUIDE,
-		exampleTitle: 'modes.guide.bluffExample',
 		example: BLUFF_EXAMPLE
 	},
 	{
@@ -73,7 +67,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.quick',
 		intro: QUICK_GUIDE_INTRO,
 		objects: QUICK_GUIDE,
-		exampleTitle: 'modes.guide.quickExample',
 		example: QUICK_EXAMPLE
 	},
 	{
@@ -81,7 +74,6 @@ export const TABLE_GUIDES = [
 		title: 'modes.guide.rooms',
 		intro: ROOMS_GUIDE_INTRO,
 		objects: ROOMS_GUIDE,
-		exampleTitle: 'modes.guide.roomsExample',
 		example: ROOMS_EXAMPLE
 	}
 ] as const;

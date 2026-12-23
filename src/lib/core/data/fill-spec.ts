@@ -19,6 +19,7 @@ function fill(spec: FieldSpec, value: unknown): unknown {
 		case 'count':
 		case 'number':
 		case 'integer':
+		case 'seconds':
 			return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 		case 'string':
 		case 'token':

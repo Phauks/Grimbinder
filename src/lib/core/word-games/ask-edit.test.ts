@@ -4,7 +4,6 @@ import { Issues } from '#lib/core/data/validate.ts';
 import {
 	askDraft,
 	askLeast,
-	askStart,
 	askTeamUsed,
 	canBeInformed,
 	canChangeCard,
@@ -27,10 +26,12 @@ import {
 	withoutAskRole,
 	withSearch
 } from './ask-edit.ts';
-import { ASK_GAMES } from './ask-rules.ts';
+import { ASK_GAMES, askRules } from './ask-rules.ts';
 
-const insider = askStart('insider');
-const werewords = askStart('werewords');
+const partsOf = (id: string) => askDraft(askRules(id));
+
+const insider = partsOf('insider');
+const werewords = partsOf('werewords');
 
 function problems(game: AskParts): readonly string[] {
 	const issues = new Issues();
@@ -41,8 +42,8 @@ const roleOf = (game: AskParts, id: string) => game.types.find((role) => role.id
 const ids = (roles: readonly { id: string }[]) => roles.map(({ id }) => id);
 
 describe('a draft', () => {
-	it.each(ASK_GAMES.map(({ id }) => id))('starts from %s, whole', (id) => {
-		const game = askStart(id);
+	it.each(ASK_GAMES.map(({ id }) => id))('reads %s whole', (id) => {
+		const game = partsOf(id);
 		expect(problems(game)).toEqual([]);
 		expect(askDraft(game)).toEqual(game);
 	});

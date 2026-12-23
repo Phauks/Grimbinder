@@ -1,0 +1,64 @@
+/**
+ * What people going to a scheduled game are told with the app closed: its host opened it (plan
+ * M117), the reminder they asked for, that it is cancelled, or that a seat came free (plan
+ * M171). Each account's devices for scheduled games hear all of it; its game invite devices hear
+ * only the opening, as before.
+ */
+import {
+	SCHEDULE_OPEN_PUSH_TTL_SECONDS,
+	scheduleNoticeMessage,
+	scheduleNoticeTtl,
+	scheduleOpenMessage,
+	type ScheduleNotice
+} from '../src/lib/core/schedule/schedule-push.ts';
+import type { PushMessage } from '../src/lib/core/sync/room-push.ts';
+import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
+import type { PushKind } from '../src/lib/features/friends/friends-protocol.ts';
+import { friendBook, type FriendsEnv } from './friends/routes.ts';
+import { pushToPhones } from './push.ts';
+
+/** Pushes `message` once to each device of `people` that takes any of `kinds`. */
+async function tell(
+	env: FriendsEnv,
+	people: string[],
+	kinds: PushKind[],
+	message: PushMessage,
+	ttl: number
+): Promise<void> {
+	await Promise.allSettled(
+		people.map(async (person) => {
+			const book = friendBook(env, person);
+			const to = new Map<string, PushAddress>();
+			for (const kind of kinds) {
+				// A kind the shared data Worker is too old for has no devices.
+				const found = await book.invitePushTargets(Date.now(), kind).catch(() => []);
+				for (const address of found) to.set(address.endpoint, address);
+			}
+			const gone = await pushToPhones(env, [...to], message, ttl);
+			if (gone.length) for (const kind of kinds) await book.dropPushDevices(gone, kind);
+		})
+	);
+}
+
+/** Tells everyone going that the game is open. */
+export const pushOpen = (env: FriendsEnv, id: string, name: string, people: string[]) =>
+	tell(
+		env,
+		people,
+		['invites', 'scheduled'],
+		scheduleOpenMessage(id, name),
+		SCHEDULE_OPEN_PUSH_TTL_SECONDS
+	);
+
+export const pushNotice = (
+	env: FriendsEnv,
+	notice: ScheduleNotice,
+	game: { id: string; name: string; at: number; people: string[] }
+) =>
+	tell(
+		env,
+		game.people,
+		['scheduled'],
+		scheduleNoticeMessage(notice, game.id, game.name, game.at),
+		scheduleNoticeTtl(notice, game.at, Date.now())
+	);
