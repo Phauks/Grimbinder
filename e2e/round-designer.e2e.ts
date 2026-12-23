@@ -18,7 +18,7 @@ const gameOf = async (page: Page) =>
 test('a game of questions is changed on the screens of its round, saved and picked', async ({
 	page
 }) => {
-	await openDesigner(page, 'Questions', 'Werewords');
+	await openDesigner(page, 'Questions', 'A set number of answers');
 	await expect(screens(page)).toHaveCount(4);
 	await expect(screens(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
 	expect(await fits(page)).toBe(true);
@@ -47,7 +47,7 @@ test('a game of questions is changed on the screens of its round, saved and pick
 });
 
 test('a game of places has its places, accusations and points', async ({ page }) => {
-	await openDesigner(page, 'Places', 'Spyfall');
+	await openDesigner(page, 'Places', 'Secret place');
 	const places = page.getByTestId('round-places').getByRole('button');
 	const count = await places.count();
 	await page.getByTestId('new-place').fill('Windmill');
@@ -74,7 +74,7 @@ test('a game of places has its places, accusations and points', async ({ page })
 test('a quick guessing game and one of made-up answers are changed the same way', async ({
 	page
 }) => {
-	await openDesigner(page, 'Quick guesses', 'Heads Up!');
+	await openDesigner(page, 'Quick guesses', 'Guess the word');
 	await expect(screens(page)).toHaveCount(2);
 	await pickOption(page, page.getByTestId('round-list'), 'Animals');
 	expect((await gameOf(page)).words).toMatchObject({ list: 'animals' });
@@ -90,7 +90,7 @@ test('a quick guessing game and one of made-up answers are changed the same way'
 test('a step of How it plays opens its own page, whose details open their screen', async ({
 	page
 }) => {
-	await openDesigner(page, 'Questions', 'Insider');
+	await openDesigner(page, 'Questions', 'Find who knew the word');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
 	await page.getByTestId('flow-questions').tap();
@@ -106,7 +106,7 @@ test('a step of How it plays opens its own page, whose details open their screen
 
 // Its tests, written the way a board game's are (M100): the players, then what they do.
 test('writes a test of a game of questions', async ({ page }) => {
-	await openDesigner(page, 'Questions', 'Insider');
+	await openDesigner(page, 'Questions', 'Find who knew the word');
 	const tests = page.getByTestId('designer-tests');
 	const status = tests.getByTestId('tests-status');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();
@@ -115,7 +115,7 @@ test('writes a test of a game of questions', async ({ page }) => {
 
 	await tests.getByRole('button', { name: 'Add a player' }).tap();
 	const picker = page.getByRole('dialog', { name: 'Add a player' });
-	for (const role of ['Master', 'Insider', 'Common', 'Common'])
+	for (const role of ['Answerer', 'Knower', 'Player', 'Player'])
 		await picker.getByRole('button', { name: new RegExp(`^${role}`) }).tap();
 	await picker.getByRole('button', { name: 'Close' }).tap();
 

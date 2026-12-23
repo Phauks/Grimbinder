@@ -76,9 +76,9 @@ test('How it plays adds up each team and says where its counts come from', async
 });
 
 test('a game of elections is dealt by the same rules', async ({ page }) => {
-	await openDesigner(page, 'Elections', 'Crooked Council');
+	await openDesigner(page, 'Elections', 'Cards on tracks');
 	await rules(page)
-		.getByRole('button', { name: /^How many Outlaws/ })
+		.getByRole('button', { name: /^How many Red players/ })
 		.tap();
 	// The app deals it, so no one picks a number within a range.
 	await expect(dialog(page).getByText('Goes up', { exact: true })).toBeVisible();

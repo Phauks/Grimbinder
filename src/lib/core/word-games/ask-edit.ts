@@ -16,7 +16,7 @@ import {
 	withPlayerRange,
 	withSetting
 } from '#lib/core/modes/table-edit.ts';
-import { ASK_GAMES, askRules, dealtOf, isAskGame, type AskRole } from './ask-rules.ts';
+import { dealtOf, type AskRole } from './ask-rules.ts';
 
 /** The two ways the questions end. */
 export type AskEnd = 'found' | 'missed';
@@ -36,14 +36,6 @@ export function askDraft(game: unknown): AskParts {
 		questions: filled(ASK_PARTS.questions.spec, own.questions),
 		ending: filled(ASK_PARTS.ending.spec, own.ending)
 	};
-}
-
-/** One of the app's games of questions as a new game's parts, to change from there. */
-export function askStart(id: string): AskParts {
-	const { alignments, types, setup, word, questions, ending } = isAskGame(id)
-		? askRules(id)
-		: ASK_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, word, questions, ending });
 }
 
 const withRole = (game: AskParts, id: string, change: (role: AskRole) => AskRole): AskParts => ({

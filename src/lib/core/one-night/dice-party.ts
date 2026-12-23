@@ -29,7 +29,7 @@ import {
 	type DiceSetup
 } from './dice.ts';
 import type { NightResult } from './night.ts';
-import { nightRules, type NightRules } from './rules.ts';
+import type { NightRules } from './rules.ts';
 import {
 	daySeatView,
 	isDayAction,
@@ -240,6 +240,3 @@ export const diceParty = (rules: NightRules): DiceParty => ({
 	tableView: (game, now) => diceTableView(game, now),
 	waitingOn: (game) => nightWaitingOn(game)
 });
-
-/** Cheese Thief in the room (core/party/registry.ts). */
-export const CHEESE_PARTY: DiceParty = diceParty(nightRules('cheese-thief'));
