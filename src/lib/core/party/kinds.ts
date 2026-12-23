@@ -10,8 +10,6 @@ export const PARTY_KINDS: readonly string[] = [
 	'fake-artist',
 	'heads-up',
 	'insider',
-	'sounds-fishy',
 	'spyfall',
-	'undercover',
 	'werewords'
 ];

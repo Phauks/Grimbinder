@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
 import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
@@ -75,12 +74,10 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 	},
 	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
 	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
-	undercover: { 1: '7028f07776838052', 2: '334d90f92112a912' },
 	'fake-artist': { 1: '440985708ce4e92a', 2: 'f7a9aba81afc049c' },
 	insider: { 1: '5843b8c2c61fe50f' },
 	werewords: { 1: '2c90b6497384886e' },
 	spyfall: { 1: 'd399b23fc72f6c9d' },
-	'sounds-fishy': { 1: '712ce3977dd5ea3f' },
 	'heads-up': { 1: 'd205e24dd6717038' },
 	'two-rooms': { 1: 'c6a3be61c2c362be' }
 };
@@ -101,7 +98,6 @@ describe('ruleset versions', () => {
 			...WORD_GAMES,
 			...ASK_GAMES,
 			...PLACE_GAMES,
-			...BLUFF_GAMES,
 			...QUICK_GAMES,
 			...ROOMS_GAMES
 		].map((r) => [r.id, r] as const)

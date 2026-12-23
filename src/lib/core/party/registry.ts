@@ -11,7 +11,6 @@ import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/rule
 import { askParty } from '#lib/core/word-games/ask-party.ts';
 import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
 import { bluffParty } from '#lib/core/word-games/bluff-party.ts';
-import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
 import { placeParty } from '#lib/core/word-games/place-party.ts';
 import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
@@ -25,7 +24,6 @@ export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
 	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
 	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),
 	...Object.fromEntries(PLACE_GAMES.map((rules) => [rules.id, placeParty(rules)])),
-	...Object.fromEntries(BLUFF_GAMES.map((rules) => [rules.id, bluffParty(rules)])),
 	...Object.fromEntries(QUICK_GAMES.map((rules) => [rules.id, quickParty(rules)])),
 	...Object.fromEntries(ROOMS_GAMES.map((rules) => [rules.id, roomsParty(rules)]))
 };

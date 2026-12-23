@@ -23,8 +23,6 @@ import type { TestResult } from '#lib/core/item-tests/run.ts';
 import {
 	ASK_TESTS,
 	askOf,
-	BLUFF_TESTS,
-	bluffOf,
 	PLACE_TESTS,
 	placeOf,
 	QUICK_TESTS,
@@ -32,6 +30,10 @@ import {
 	ROOMS_TESTS,
 	roomsOf
 } from './bundled.ts';
+import foolsGoldTests from '../games/fools-gold.tests.json' with { type: 'json' };
+import { goldRules } from '../games/game-files.test-support.ts';
+
+const BLUFF_TESTS: Record<string, unknown> = { 'fools-gold': foolsGoldTests };
 
 /** Every bundled tests file of the five kinds, with its forms and what runs it. */
 type Run = (json: unknown) => { problems: readonly string[]; results?: TestResult[] };
@@ -69,7 +71,7 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		BLUFF_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, BLUFF_KIT);
-			return { problems, results: read && runBluffTests(bluffOf(path)!, read) };
+			return { problems, results: read && runBluffTests(goldRules(), read) };
 		}
 	]),
 	...Object.entries(ROOMS_TESTS).map(([path, file]): (typeof FILES)[number] => [

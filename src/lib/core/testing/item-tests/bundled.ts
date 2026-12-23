@@ -5,7 +5,6 @@
  */
 import { NIGHT_GAMES, type NightRules } from '#lib/core/one-night/rules.ts';
 import { ASK_GAMES, type AskRules } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { PLACE_GAMES, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import { QUICK_GAMES, type QuickRules } from '#lib/core/word-games/quick-rules.ts';
 import { WORD_GAMES, type WordRules } from '#lib/core/word-games/rules.ts';
@@ -40,10 +39,6 @@ export const askOf = (path: string): AskRules | undefined =>
 export const placeOf = (path: string): PlaceRules | undefined =>
 	PLACE_GAMES.find((game) => game.id === gameId(path));
 
-/** The rules of the game of made-up answers a tests file is beside; nothing for any other file. */
-export const bluffOf = (path: string): BluffRules | undefined =>
-	BLUFF_GAMES.find((game) => game.id === gameId(path));
-
 /** The rules of the quick guessing game a tests file is beside; nothing for any other file. */
 export const quickOf = (path: string): QuickRules | undefined =>
 	QUICK_GAMES.find((game) => game.id === gameId(path));
@@ -52,12 +47,12 @@ export const quickOf = (path: string): QuickRules | undefined =>
 export const roomsOf = (path: string): RoomsRules | undefined =>
 	ROOMS_GAMES.find((game) => game.id === gameId(path));
 
-const TABLE_RULES = [nightOf, wordOf, askOf, placeOf, bluffOf, quickOf, roomsOf];
+const TABLE_RULES = [nightOf, wordOf, askOf, placeOf, quickOf, roomsOf];
 
 /**
  * The tests files of characters and of games played on the board. The games the
- * app runs itself have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`, `WORD_KIT`,
- * `ASK_KIT`, `PLACE_KIT`, `BLUFF_KIT`, `QUICK_KIT`, `ROOMS_KIT`), so their files are apart.
+ * app runs itself have steps and probes of their own (`NIGHT_KIT`, `WORD_KIT`,
+ * `ASK_KIT`, `PLACE_KIT`, `QUICK_KIT`, `ROOMS_KIT`), so their files are apart.
  */
 export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(([path]) => !TABLE_RULES.some((rulesOf) => rulesOf(path)))
@@ -71,7 +66,6 @@ export const NIGHT_TESTS = testsOf(nightOf);
 export const WORD_TESTS = testsOf(wordOf);
 export const ASK_TESTS = testsOf(askOf);
 export const PLACE_TESTS = testsOf(placeOf);
-export const BLUFF_TESTS = testsOf(bluffOf);
 export const QUICK_TESTS = testsOf(quickOf);
 export const ROOMS_TESTS = testsOf(roomsOf);
 

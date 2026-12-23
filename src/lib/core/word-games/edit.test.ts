@@ -30,7 +30,7 @@ import { WORD_GAMES } from './rules.ts';
 const partsOf = (id: string) => draftParts(wordRules(id));
 
 const imposter = partsOf('imposter');
-const undercover = partsOf('undercover');
+const crossed = partsOf('crossed-wires');
 const artist = partsOf('fake-artist');
 
 function problems(game: WordParts): readonly string[] {
@@ -56,47 +56,47 @@ describe('a draft', () => {
 describe('roles', () => {
 	it('keeps everyone’s role, and the last one without the word', () => {
 		expect(isNeeded(imposter, roleOf(imposter, 'imposter'))).toBe(true);
-		expect(isNeeded(undercover, roleOf(undercover, 'civilian'))).toBe(true);
-		expect(isNeeded(undercover, roleOf(undercover, 'mr-white'))).toBe(false);
+		expect(isNeeded(crossed, roleOf(crossed, 'operator'))).toBe(true);
+		expect(isNeeded(crossed, roleOf(crossed, 'dead-line'))).toBe(false);
 	});
 
 	it('takes a new one only while the table votes until a side has won', () => {
 		expect(canAddRole(imposter)).toBe(false);
-		expect(canAddRole(undercover)).toBe(true);
-		const game = withNewRole(undercover, 'Spy');
-		expect(roleOf(game, 'spy')).toMatchObject({ card: 'none', alignment: 'undercover' });
+		expect(canAddRole(crossed)).toBe(true);
+		const game = withNewRole(crossed, 'Spy');
+		expect(roleOf(game, 'spy')).toMatchObject({ card: 'none', alignment: 'crossed-wires' });
 		expect(problems(game)).toEqual([]);
 	});
 
 	it('always deals one without the word, whoever goes', () => {
-		// Only Mr. White is left, who a host could leave out.
-		const game = withoutRole(undercover, 'undercover');
-		expect(roleOf(game, 'mr-white').count).toBeUndefined();
-		expect(teamUsed(game, 'undercover')).toBe(false);
+		// Only the Dead Line is left, who a host could leave out.
+		const game = withoutRole(crossed, 'crossed-wire');
+		expect(roleOf(game, 'dead-line').count).toBeUndefined();
+		expect(teamUsed(game, 'crossed-wires')).toBe(false);
 		expect(problems(winning(game))).toEqual([]);
 	});
 });
 
 describe('cards', () => {
 	it('give the word to one role, and the last one’s card to the one that had it', () => {
-		const game = withHolds(undercover, 'undercover', 'word');
-		expect(roleOf(game, 'undercover')).toMatchObject({ card: 'word', rest: true });
-		expect(roleOf(game, 'undercover').count).toBeUndefined();
-		expect(roleOf(game, 'civilian')).toMatchObject({
+		const game = withHolds(crossed, 'crossed-wire', 'word');
+		expect(roleOf(game, 'crossed-wire')).toMatchObject({ card: 'word', rest: true });
+		expect(roleOf(game, 'crossed-wire').count).toBeUndefined();
+		expect(roleOf(game, 'operator')).toMatchObject({
 			card: 'near',
-			called: 'a Civilian',
+			called: 'an Operator',
 			count: { least: 1, most: 3, first: 1 }
 		});
-		expect(roleOf(game, 'civilian').rest).toBeUndefined();
+		expect(roleOf(game, 'operator').rest).toBeUndefined();
 		expect(problems(winning(game))).toEqual([]);
 	});
 
 	it('take the guess and the first clue with them, and never move from the role that has it', () => {
-		const game = withRest(undercover, 'mr-white');
-		expect(roleOf(game, 'mr-white').guess).toBeUndefined();
-		expect(roleOf(game, 'civilian')).toMatchObject({ card: 'none', guess: true, notFirst: true });
+		const game = withRest(crossed, 'dead-line');
+		expect(roleOf(game, 'dead-line').guess).toBeUndefined();
+		expect(roleOf(game, 'operator')).toMatchObject({ card: 'none', guess: true, notFirst: true });
 		expect(problems(winning(game))).toEqual([]);
-		expect(withHolds(undercover, 'civilian', 'none')).toBe(undercover);
+		expect(withHolds(crossed, 'operator', 'none')).toBe(crossed);
 	});
 
 	it('with a near word leave no one to write it', () => {
@@ -108,16 +108,16 @@ describe('cards', () => {
 	});
 
 	it('keep how many are dealt between the fewest and the most', () => {
-		const up = withCount(undercover, 'undercover', { least: 4 });
-		expect(roleOf(up, 'undercover').count).toEqual({ least: 4, most: 4, first: 4 });
-		const down = withCount(up, 'undercover', { most: 1 });
-		expect(roleOf(down, 'undercover').count).toBeUndefined();
-		expect(canLeaveOut(undercover, 'mr-white')).toBe(true);
-		expect(canLeaveOut(undercover, 'undercover')).toBe(false);
+		const up = withCount(crossed, 'crossed-wire', { least: 4 });
+		expect(roleOf(up, 'crossed-wire').count).toEqual({ least: 4, most: 4, first: 4 });
+		const down = withCount(up, 'crossed-wire', { most: 1 });
+		expect(roleOf(down, 'crossed-wire').count).toBeUndefined();
+		expect(canLeaveOut(crossed, 'dead-line')).toBe(true);
+		expect(canLeaveOut(crossed, 'crossed-wire')).toBe(false);
 	});
 
 	it('say which roles guess the word, and leave a flag out when it is off', () => {
-		expect(roleOf(withFlag(undercover, 'mr-white', 'guess', false), 'mr-white')).not.toHaveProperty(
+		expect(roleOf(withFlag(crossed, 'dead-line', 'guess', false), 'dead-line')).not.toHaveProperty(
 			'guess'
 		);
 	});
@@ -134,11 +134,11 @@ describe('the word and the clues', () => {
 
 describe('the vote', () => {
 	it('is once a round only with one role to find', () => {
-		expect(canVoteOnce(undercover)).toBe(false);
-		const one = withoutRole(undercover, 'mr-white');
+		expect(canVoteOnce(crossed)).toBe(false);
+		const one = withoutRole(crossed, 'dead-line');
 		expect(canVoteOnce(one)).toBe(true);
 		const game = withUntil(one, 'once');
-		expect(roleOf(game, 'undercover')).not.toHaveProperty('count');
+		expect(roleOf(game, 'crossed-wire')).not.toHaveProperty('count');
 		expect(problems(game)).toEqual([]);
 	});
 

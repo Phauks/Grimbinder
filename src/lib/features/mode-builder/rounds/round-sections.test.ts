@@ -1,3 +1,4 @@
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	ASK_GUIDE,
@@ -7,7 +8,6 @@ import {
 	ROOMS_GUIDE
 } from '#lib/core/modes/format-guide.ts';
 import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
 import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
@@ -19,7 +19,7 @@ const KINDS = [
 	['ask', ASK_GUIDE, ASK_GAMES],
 	['place', PLACE_GUIDE, PLACE_GAMES],
 	['quick', QUICK_GUIDE, QUICK_GAMES],
-	['bluff', BLUFF_GUIDE, BLUFF_GAMES],
+	['bluff', BLUFF_GUIDE, [goldRules()]],
 	['rooms', ROOMS_GUIDE, ROOMS_GAMES]
 ] as const;
 

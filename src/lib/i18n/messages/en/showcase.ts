@@ -93,6 +93,9 @@ export const showcase = {
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call as text. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.transcript': 'Transcript',
+	'showcase.transcriptLine':
+		'Lists what people said in the call, by night and day, with a search. Only people who chose Caption my voice are in it, and it clears when you leave the game.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
@@ -134,7 +137,6 @@ export const showcase = {
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
 	'showcase.undercover': 'Undercover',
 	'showcase.undercoverLine':
-		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
 		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
@@ -159,9 +161,6 @@ export const showcase = {
 	'showcase.headsUp': 'Heads Up!',
 	'showcase.headsUpLine':
 		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
-	'showcase.soundsFishy': 'Sounds Fishy',
-	'showcase.soundsFishyLine':
-		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.polls': 'Polls in groups',
@@ -246,6 +245,7 @@ export const showcase = {
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from a plain word game, then change what each player’s card says, the clues, the vote and the points.',
+		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

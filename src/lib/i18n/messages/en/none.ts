@@ -6,6 +6,7 @@ export const none = {
 	'none.achievements': 'No achievements',
 	'none.actions': 'No actions',
 	'none.announcements': 'No announcements',
+	'none.captions': 'No captions',
 	'none.backgrounds': 'No backgrounds',
 	'none.blocked': 'No blocked players',
 	'none.campaigns': 'No campaigns',

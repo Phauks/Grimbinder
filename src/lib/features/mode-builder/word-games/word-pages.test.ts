@@ -8,12 +8,12 @@ const pagesOf = (id: string) =>
 
 describe('the pages of How it plays for a secret word game', () => {
 	it('come in the order it is played', () => {
-		for (const id of ['imposter', 'undercover', 'fake-artist'])
+		for (const id of ['imposter', 'crossed-wires', 'fake-artist'])
 			expect(pagesOf(id).ids).toEqual(['setup', 'deal', 'clues', 'vote', 'over']);
 	});
 
 	it('start each title and line with a capital, whoever they are about', () => {
-		for (const id of ['imposter', 'undercover', 'fake-artist'])
+		for (const id of ['imposter', 'crossed-wires', 'fake-artist'])
 			expect(pagesOf(id).texts.filter((text) => /^\p{Ll}/u.test(text))).toEqual([]);
 	});
 
@@ -28,10 +28,10 @@ describe('the pages of How it plays for a secret word game', () => {
 	});
 
 	it('votes until a side has won put players out, and may let one guess', () => {
-		const game = pagesOf('undercover');
+		const game = pagesOf('crossed-wires');
 		expect(game.cards('vote')).toEqual(['vote', 'out', 'guess', 'goesOn']);
-		expect(game.step('vote', 'guess')?.title).toBe('Mr. White may guess the word');
-		expect(game.step('clues', 'first')?.line).toBe('At random, but never Mr. White');
+		expect(game.step('vote', 'guess')?.title).toBe('The Dead Line may guess the word');
+		expect(game.step('clues', 'first')?.line).toBe('At random, but never the Dead Line');
 		expect(game.step('deal', 'look')?.line).toContain('near word');
 	});
 

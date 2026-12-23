@@ -41,24 +41,20 @@ export type FramePage = NavItem['path'] | GamePage | SubPage;
 
 /** A game's own screen that is not in the menu: a word, election or party game's, which New game opens. */
 export type GamePage =
-	| '/undercover'
 	| '/spyfall'
 	| '/insider'
 	| '/werewords'
 	| '/fake-artist'
 	| '/heads-up'
-	| '/sounds-fishy'
 	| '/two-rooms'
 	| '/one-night'
 	| '/cheese-thief';
 const GAME_PAGES: readonly GamePage[] = [
-	'/undercover',
 	'/spyfall',
 	'/insider',
 	'/werewords',
 	'/fake-artist',
 	'/heads-up',
-	'/sounds-fishy',
 	'/two-rooms',
 	'/one-night',
 	'/cheese-thief'
@@ -75,8 +71,6 @@ export function pagePath(to: FramePage): string {
 			return resolve('/account/api-keys');
 		case '/new':
 			return resolve('/new');
-		case '/undercover':
-			return resolve('/undercover');
 		case '/spyfall':
 			return resolve('/spyfall');
 		case '/insider':
@@ -87,8 +81,6 @@ export function pagePath(to: FramePage): string {
 			return resolve('/fake-artist');
 		case '/heads-up':
 			return resolve('/heads-up');
-		case '/sounds-fishy':
-			return resolve('/sounds-fishy');
 		case '/two-rooms':
 			return resolve('/two-rooms');
 		case '/one-night':

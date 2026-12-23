@@ -38,13 +38,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/cheese-thief' }
 			},
 			{
-				id: 'undercover',
-				icon: 'players',
-				title: 'showcase.undercover',
-				line: 'showcase.undercoverLine',
-				target: { page: '/undercover' }
-			},
-			{
 				id: 'spyfall',
 				icon: 'players',
 				title: 'showcase.spyfall',
@@ -78,13 +71,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				title: 'showcase.headsUp',
 				line: 'showcase.headsUpLine',
 				target: { page: '/heads-up' }
-			},
-			{
-				id: 'sounds-fishy',
-				icon: 'players',
-				title: 'showcase.soundsFishy',
-				line: 'showcase.soundsFishyLine',
-				target: { page: '/sounds-fishy' }
 			},
 			{
 				id: 'two-rooms',

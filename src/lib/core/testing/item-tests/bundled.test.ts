@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	askOf,
-	bluffOf,
 	BUNDLED_TESTS,
 	bundledContext,
 	nightOf,
@@ -16,7 +15,6 @@ import {
 	wordOf
 } from './bundled.ts';
 import { ASK_KIT, runAskTests } from '#lib/core/item-tests/ask-games.ts';
-import { BLUFF_KIT, runBluffTests } from '#lib/core/item-tests/bluff-games.ts';
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
 import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
@@ -35,14 +33,12 @@ for (const [path, json] of Object.entries(BUNDLED_TESTS)) {
 	const word = wordOf(path);
 	const ask = askOf(path);
 	const place = placeOf(path);
-	const bluff = bluffOf(path);
 	const quick = quickOf(path);
 	const rooms = roomsOf(path);
 	if (night) runs(name, parseItemTests(json, NIGHT_KIT), (file) => runNightTests(night, file));
 	else if (word) runs(name, parseItemTests(json, WORD_KIT), (file) => runWordTests(word, file));
 	else if (ask) runs(name, parseItemTests(json, ASK_KIT), (file) => runAskTests(ask, file));
 	else if (place) runs(name, parseItemTests(json, PLACE_KIT), (file) => runPlaceTests(place, file));
-	else if (bluff) runs(name, parseItemTests(json, BLUFF_KIT), (file) => runBluffTests(bluff, file));
 	else if (quick) runs(name, parseItemTests(json, QUICK_KIT), (file) => runQuickTests(quick, file));
 	else if (rooms) runs(name, parseItemTests(json, ROOMS_KIT), (file) => runRoomsTests(rooms, file));
 	else runs(name, parseItemTests(json), (file) => runTestsFile(file, bundledContext));

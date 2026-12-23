@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import crookedCouncil from '../src/lib/core/testing/games/crooked-council.game.json' with { type: 'json' };
+import crossedWires from '../src/lib/core/testing/games/crossed-wires.game.json' with { type: 'json' };
 import dryCounty from '../src/lib/core/testing/games/dry-county.game.json' with { type: 'json' };
+import foolsGold from '../src/lib/core/testing/games/fools-gold.game.json' with { type: 'json' };
 import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
 import mafia from '../src/lib/core/testing/games/mafia.game.json' with { type: 'json' };
 import werewolf from '../src/lib/core/testing/games/werewolf.game.json' with { type: 'json' };
@@ -10,7 +12,9 @@ const FILES = {
 	mafia,
 	imposter,
 	'crooked-council': crookedCouncil,
-	'dry-county': dryCounty
+	'crossed-wires': crossedWires,
+	'dry-county': dryCounty,
+	'fools-gold': foolsGold
 };
 
 /**

@@ -1,7 +1,9 @@
 /** The guides to writing a game the app runs itself say everything a file of one may hold. */
 import {
 	CROOKED_COUNCIL,
+	CROSSED_WIRES,
 	DRY_COUNTY,
+	FOOLS_GOLD,
 	IMPOSTER
 } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +12,6 @@ import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json'
 import { ELECTION_EXAMPLE, ELECTION_GUIDE } from './election-guide.ts';
 import type { GuideObject } from './guide-objects.ts';
 import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'json' };
-import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { WORD_EXAMPLE, WORD_GUIDE } from './word-guide.ts';
 import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE } from './place-guide.ts';
@@ -19,7 +20,6 @@ import { QUICK_EXAMPLE, QUICK_GUIDE } from './quick-guide.ts';
 import { ROOMS_EXAMPLE, ROOMS_GUIDE } from './rooms-guide.ts';
 import twoRooms from '#lib/core/data/ruleset/two-rooms.json' with { type: 'json' };
 import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
-import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
 import insider from '#lib/core/data/ruleset/insider.json' with { type: 'json' };
 import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
@@ -62,11 +62,11 @@ const GUIDES: Written[] = [
 		of: 'secret words',
 		guide: WORD_GUIDE,
 		example: WORD_EXAMPLE,
-		games: [IMPOSTER, undercover, fakeArtist]
+		games: [IMPOSTER, CROSSED_WIRES, fakeArtist]
 	},
 	{ of: 'questions', guide: ASK_GUIDE, example: ASK_EXAMPLE, games: [insider, werewords] },
 	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] },
-	{ of: 'made-up answers', guide: BLUFF_GUIDE, example: BLUFF_EXAMPLE, games: [soundsFishy] },
+	{ of: 'made-up answers', guide: BLUFF_GUIDE, example: BLUFF_EXAMPLE, games: [FOOLS_GOLD] },
 	{ of: 'quick guessing', guide: QUICK_GUIDE, example: QUICK_EXAMPLE, games: [headsUp] },
 	{ of: 'two rooms', guide: ROOMS_GUIDE, example: ROOMS_EXAMPLE, games: [twoRooms] }
 ];

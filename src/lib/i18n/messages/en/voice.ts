@@ -150,12 +150,20 @@ export const voice = {
 	'voice.setup.captions': 'Show captions',
 	'voice.setup.captionsHint': 'Read what people say',
 	'voice.setup.captionMe': 'Caption my voice',
-	'voice.setup.captionMeHint': 'Cloudflare turns it into text for people who hear you',
+	'voice.setup.captionMeHint':
+		'Cloudflare turns it into text, which people who hear you can read back',
 	'voice.setup.captionMeKept':
 		'Cloudflare turns it into text for people who hear you, and their devices keep it',
 	'voice.captions.title': 'Captions',
 	'voice.captions.from': 'Captions on for {names}',
 	'voice.captions.none': 'Nobody else captions their voice yet',
+	// The Transcript (TranscriptView; Trevor, 2026-12-23: "We need a transcript tab as well").
+	'voice.transcript.title': 'Transcript',
+	'voice.transcript.hint': 'Writes down what you hear',
+	'voice.transcript.noCall': 'Needs voice turned on',
+	'voice.transcript.search': 'Search names and words',
+	'voice.transcript.people': '{agreed} of {people} people are captioned.',
+	'voice.transcript.note': 'Captions can be wrong. They clear when you leave the game.',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
 	'voice.talk.mode': 'Talk',
 	'voice.talk.open': 'Open microphone',

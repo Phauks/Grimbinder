@@ -1,7 +1,8 @@
 /**
- * A game of made-up answers on each player's own device: who may make each move, and that the Guesser is sent
+ * A game of made-up answers on each player's own device: who may make each move, and that the Prospector is sent
  * neither the real answer nor who has it.
  */
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import {
@@ -12,14 +13,13 @@ import {
 	bluffTableView,
 	type BluffAction
 } from './bluff-party.ts';
-import { bluffRules } from './bluff-rules.ts';
 import type { BluffGame } from './bluff.ts';
 
-const FISHY = bluffRules('sounds-fishy');
-const PARTY = bluffParty(FISHY);
+const GOLD = goldRules();
+const PARTY = bluffParty(GOLD);
 
 const none = () => 0;
-/** Alex (seat 0) guesses, Bea (seat 1) is the Kipper. */
+/** Alex (seat 0) guesses, Bea (seat 1) is the Real Gold. */
 const table = () => {
 	const names = ['Alex', 'Bea', 'Cal', 'Dee'];
 	const game = PARTY.start({ turns: 1, kind: 'pets' }, names, none, 0);
@@ -40,7 +40,7 @@ const says = (seat: number, text: string): [Actor, BluffAction] => [
 const guessing = () => play(table(), [says(2, 'biscuit'), says(1, ''), says(3, 'Colonel Paws')]);
 
 describe('a game of made-up answers on each player’s own device', () => {
-	it('sends the real answer to everyone but the Guesser, and never to the table', () => {
+	it('sends the real answer to everyone but the Prospector, and never to the table', () => {
 		const game = play(table(), [says(2, 'Biscuit')]);
 		const { answer, article } = game.turn.question;
 		const sees = (seat: number) => PARTY.seatView(game, seat, 0);
@@ -73,7 +73,7 @@ describe('a game of made-up answers on each player’s own device', () => {
 		expect(shown).not.toHaveProperty('honest');
 	});
 
-	it('lets only the Guesser guess, and only the others answer', () => {
+	it('lets only the Prospector guess, and only the others answer', () => {
 		expect(act(table(), 0, { type: 'answer', at: 1, text: 'Rex' })).toBe('seat');
 		expect(act(table(), 2, { type: 'answer', at: 2, text: 'Rex' })).toBe('phase');
 		expect(act(table(), 2, { type: 'answer', at: 1, text: ' ' })).toBe('blank');
@@ -103,7 +103,7 @@ describe('a game of made-up answers on each player’s own device', () => {
 		expect(act(table(), 2, { type: 'skip' })).toBe('host');
 		expect(act(play(table(), [says(1, '')]), 'host', { type: 'skip' })).toBe('answers');
 		const game = play(table(), [says(2, 'Biscuit'), ['host', { type: 'skip' }]]);
-		// Dee never answered, and scores nothing from it; the Kipper's answer was known anyway.
+		// Dee never answered, and scores nothing from it; the Real Gold's answer was known anyway.
 		expect(
 			bluffTableView(game)
 				.answers.map((a) => a.seat)
@@ -130,9 +130,9 @@ describe('a game of made-up answers on each player’s own device', () => {
 		});
 		for (const bad of [null, 'stop', { type: 'call' }, { type: 'answer', at: 1 }, { type: 'x' }])
 			expect(parseBluffAction(bad)).toBeNull();
-		expect(parseBluffSetup(FISHY, { turns: 2, kind: 'all' }, 4)).toEqual({ turns: 2, kind: 'all' });
-		expect(parseBluffSetup(FISHY, { turns: 2, kind: 'all' }, 3)).toBeNull();
-		expect(parseBluffSetup(FISHY, { turns: 9, kind: 'all' }, 4)).toBeNull();
-		expect(parseBluffSetup(FISHY, { turns: 1, kind: 'nope' }, 4)).toBeNull();
+		expect(parseBluffSetup(GOLD, { turns: 2, kind: 'all' }, 4)).toEqual({ turns: 2, kind: 'all' });
+		expect(parseBluffSetup(GOLD, { turns: 2, kind: 'all' }, 3)).toBeNull();
+		expect(parseBluffSetup(GOLD, { turns: 9, kind: 'all' }, 4)).toBeNull();
+		expect(parseBluffSetup(GOLD, { turns: 1, kind: 'nope' }, 4)).toBeNull();
 	});
 });

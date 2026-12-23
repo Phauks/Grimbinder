@@ -1,6 +1,6 @@
+import { goldRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import { askRules } from '#lib/core/word-games/ask-rules.ts';
-import { bluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { placeRules } from '#lib/core/word-games/place-rules.ts';
 import { quickRules } from '#lib/core/word-games/quick-rules.ts';
 import { roomsRules } from '#lib/core/two-rooms/rules.ts';
@@ -14,7 +14,7 @@ const GAMES: Record<string, RoundGame> = {
 	werewords: { kind: 'ask', game: askRules('werewords') },
 	spyfall: { kind: 'place', game: placeRules('spyfall') },
 	'heads-up': { kind: 'quick', game: quickRules('heads-up') },
-	'sounds-fishy': { kind: 'bluff', game: bluffRules('sounds-fishy') },
+	'fools-gold': { kind: 'bluff', game: goldRules() },
 	'two-rooms': { kind: 'rooms', game: roomsRules('two-rooms'), plan: 0, chosen: 7 }
 };
 const pagesOf = (id: string, players = 7) => readPages(roundPages(GAMES[id]!, players));
@@ -70,7 +70,7 @@ describe('the pages of How it plays for a game played a round at a time', () => 
 
 	it('games of made-up answers: turns start with fewer or more by table size', () => {
 		const first = (players: number) =>
-			Number(pagesOf('sounds-fishy', players).rows('setup', 'turns')['Starts with']);
+			Number(pagesOf('fools-gold', players).rows('setup', 'turns')['Starts with']);
 		expect(first(4)).toBeGreaterThan(first(8));
 	});
 

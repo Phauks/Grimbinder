@@ -3,14 +3,14 @@
  * (`read.ts`), then by those of its own parts: each problem that would leave a table stuck is
  * named by its path.
  */
+import { FOOLS_GOLD } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import soundsFishy from './sounds-fishy.json' with { type: 'json' };
 import { readBluff } from './read-bluff.ts';
 import { readGame } from './read.ts';
 import { changed } from './read.test-support.ts';
 
 function issues(changes: Record<string, unknown> = {}): readonly string[] {
-	const read = readBluff(changed(soundsFishy, changes));
+	const read = readBluff(changed(FOOLS_GOLD, changes));
 	return read.ok ? [] : read.issues;
 }
 
@@ -20,7 +20,7 @@ describe('the file of a game of made-up answers', () => {
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(soundsFishy).ok).toBe(false);
+		expect(readGame(FOOLS_GOLD).ok).toBe(false);
 	});
 
 	it.each<[string, Record<string, unknown>, string]>([
@@ -36,7 +36,7 @@ describe('the file of a game of made-up answers', () => {
 				setup: {
 					min: 4,
 					max: 4,
-					counts: { kipper: { kind: 'same', count: 1 }, 'red-herring': { kind: 'rest' } }
+					counts: { 'real-gold': { kind: 'same', count: 1 }, 'fools-gold': { kind: 'rest' } }
 				}
 			},
 			'setup.counts: must be left out: one player has the true answer at every table'

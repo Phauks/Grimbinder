@@ -31,17 +31,12 @@ import { WORD_FORMS, type WordFormId } from '#lib/core/item-tests/word-forms.ts'
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import {
-	BOARD_TESTS,
-	bundledContext,
-	NIGHT_TESTS,
-	nightOf,
-	WORD_TESTS,
-	wordOf
-} from './bundled.ts';
+import { BOARD_TESTS, bundledContext, NIGHT_TESTS, nightOf, WORD_TESTS } from './bundled.ts';
 import councilTests from '../games/crooked-council.tests.json' with { type: 'json' };
 import countyTests from '../games/dry-county.tests.json' with { type: 'json' };
-import { electionRules } from '../games/game-files.test-support.ts';
+import crossedTests from '../games/crossed-wires.tests.json' with { type: 'json' };
+import imposterTests from '../games/imposter.tests.json' with { type: 'json' };
+import { electionRules, wordRules } from '../games/game-files.test-support.ts';
 
 const FILES = Object.entries(BOARD_TESTS);
 /** The election games' own tests, by their game. */
@@ -50,7 +45,14 @@ const ELECTION_FILES = [
 	['dry-county', countyTests]
 ] as const;
 const NIGHT_FILES = Object.entries(NIGHT_TESTS);
-const WORD_FILES = Object.entries(WORD_TESTS);
+const WORD_FILES: [string, unknown][] = [
+	...Object.entries(WORD_TESTS).map(([path, file]): [string, unknown] => [
+		/([^/]+)\.tests\.json$/.exec(path)![1],
+		file
+	]),
+	['imposter', imposterTests],
+	['crossed-wires', crossedTests]
+];
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -269,8 +271,8 @@ describe("a secret word game's entries as forms", () => {
 		['hasPoints', { seat: 1, count: 2 }, { probe: 'word.table', at: 'points.@1', is: 2 }],
 		[
 			'deals',
-			{ players: 7, type: 'civilian', count: 5 },
-			{ probe: 'word.deal', players: 7, matches: { civilian: 5 } }
+			{ players: 7, type: 'operator', count: 5 },
+			{ probe: 'word.deal', players: 7, matches: { operator: 5 } }
 		]
 	])('%s %o', (id, values, raw) => {
 		expect(entryForm(id, WORD_FORMS).write(values)).toEqual(raw);
@@ -284,7 +286,7 @@ describe("a secret word game's entries as forms", () => {
 			const outcomes = (tests: unknown[]) => {
 				const read = parseItemTests({ ...file, tests }, WORD_KIT);
 				expect(read.problems).toEqual([]);
-				return runWordTests(wordOf(path)!, read.file!).map((r) => [r.name, r.outcome]);
+				return runWordTests(wordRules(path), read.file!).map((r) => [r.name, r.outcome]);
 			};
 			const tests = rawTests(file);
 			expect(outcomes(tests.map((t) => byPlace(t, WORD_FORMS)))).toEqual(outcomes(tests));

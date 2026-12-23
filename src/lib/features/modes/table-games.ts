@@ -14,7 +14,7 @@ import { resolve } from '$app/paths';
 import type { ElectionRules } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
 import { ASK_GAMES, askRules, type AskRules } from '#lib/core/word-games/ask-rules.ts';
-import { BLUFF_GAMES, bluffRules, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
+import type { BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { QUICK_GAMES, quickRules, type QuickRules } from '#lib/core/word-games/quick-rules.ts';
 import { PLACE_GAMES, placeRules, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import { ROOMS_GAMES, roomsRules, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
@@ -110,8 +110,7 @@ export const placeGame = (id: string): PlaceRules | undefined =>
 	PLACE_GAMES.find((game) => game.id === id) ?? ownRules(id, isPlaceFile);
 
 /** The rules of a game of made-up answers this device can start: a bundled one, or its Library's. */
-export const bluffGame = (id: string): BluffRules | undefined =>
-	BLUFF_GAMES.find((game) => game.id === id) ?? ownRules(id, isBluffFile);
+export const bluffGame = (id: string): BluffRules | undefined => ownRules(id, isBluffFile);
 
 /** The rules of a quick guessing game this device can start: a bundled one, or its Library's. */
 export const quickGame = (id: string): QuickRules | undefined =>
@@ -290,13 +289,11 @@ const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => 
 
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
-	secretWord(wordRules('undercover'), () => resolve('/undercover')),
 	places(placeRules('spyfall'), () => resolve('/spyfall')),
 	questions(askRules('insider'), () => resolve('/insider')),
 	questions(askRules('werewords'), () => resolve('/werewords')),
 	secretWord(wordRules('fake-artist'), () => resolve('/fake-artist')),
 	quick(quickRules('heads-up'), () => resolve('/heads-up')),
-	madeUp(bluffRules('sounds-fishy'), () => resolve('/sounds-fishy')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
 	twoRooms(roomsRules('two-rooms'), () => resolve('/two-rooms'))
