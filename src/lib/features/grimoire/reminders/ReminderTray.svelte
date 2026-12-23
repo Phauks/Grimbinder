@@ -134,9 +134,11 @@
 	 */
 	let below = $state(0);
 	function measureBelow() {
-		// Measured where it docks, not where it has risen to.
-		if (!el || el.matches(':focus-within')) return;
-		below = Math.max(0, Math.round(window.innerHeight - el.getBoundingClientRect().bottom));
+		if (!el) return;
+		// Measured where it docks, not where it has risen to (its `translate`, "0px -120px").
+		const risen = -parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0');
+		const docked = el.getBoundingClientRect().bottom + (risen || 0);
+		below = Math.max(0, Math.round(window.innerHeight - docked));
 	}
 	$effect(() => {
 		if (!tall) return;
