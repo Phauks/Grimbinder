@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { POWERS } from '#lib/core/data/ruleset/election-parts.ts';
 	import {
-		tableShown,
 		tableSizes,
 		withCard,
 		withElectedWin,
@@ -14,6 +13,7 @@
 		type SpacePower,
 		type TableSize
 	} from '#lib/core/elections/edit.ts';
+	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { trackPowers } from '#lib/core/elections/rules.ts';
 	import {
 		cardName,
@@ -30,10 +30,10 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import BuilderRow from '../BuilderRow.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import { teamChoices } from './election-sections.ts';
-	import EntryList from './EntryList.svelte';
-	import SlotTrack from './SlotTrack.svelte';
-	import SpacePanel from './SpacePanel.svelte';
+	import { teamChoices } from '../table/table-fields.ts';
+	import EntryList from '../table/EntryList.svelte';
+	import SlotTrack from '../table/SlotTrack.svelte';
+	import SpacePanel from '../table/SpacePanel.svelte';
 
 	/**
 	 * The cards a government enacts and the tracks they fill, changed on the tracks as players
@@ -50,8 +50,7 @@
 	const DRAW_MOST = 8;
 
 	const game = $derived(designer.electionParts);
-	const guide = (name: string) => () =>
-		designer.guide({ section: 'election', field: `${PATH}.${name}` });
+	const guide = (name: string) => () => designer.guideTo(`${PATH}.${name}`);
 
 	const sizes = $derived(tableSizes(game));
 	let sizeTo = $state<number>();
@@ -127,7 +126,7 @@
 	label={modeLabel('field', 'upTo')}
 	name="upTo"
 	labelId="election-sizes"
-	onGuide={() => designer.guide({ section: 'election', field: `${PATH}.tracks.powers.upTo` })}
+	onGuide={() => designer.guideTo(`${PATH}.tracks.powers.upTo`)}
 >
 	<Select
 		label={modeLabel('field', 'upTo')}
@@ -137,7 +136,7 @@
 		values={sizes.slice(0, -1).map((s) => String(s.to))}
 		options={Array.from({ length: Math.max(0, game.setup.max - game.setup.min) }, (_, i) => ({
 			value: String(game.setup.min + i),
-			label: t('election-designer.players', { count: game.setup.min + i })
+			label: t('table-designer.players', { count: game.setup.min + i })
 		}))}
 		onValuesChange={(ends) => designer.changeElection((g) => withTableSizes(g, ends.map(Number)))}
 	/>

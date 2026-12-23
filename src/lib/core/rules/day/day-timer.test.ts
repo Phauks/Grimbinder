@@ -70,6 +70,14 @@ describe('day timer', () => {
 		expect(remaining(adjust(running, -10, 100_000), 100_000)).toBe(0);
 	});
 
+	it('gives all the time added after it ended, however long ago that was', () => {
+		// A phone asleep past 0:00 wakes minutes later: 30 more seconds are 30 seconds.
+		const over = adjust(start(dayTimer(2), 0), 1, 400_000);
+		expect(isRunning(over)).toBe(true);
+		expect(remaining(over, 400_000)).toBe(30_000);
+		expect(remaining(adjust(pause(start(dayTimer(2), 0), 400_000), 2, 0), 0)).toBe(60_000);
+	});
+
 	it('counting up, changes the time used by 30 seconds, never below 0:00', () => {
 		const t = dayTimer(4);
 		expect(elapsed(adjust(t, 1, 0, 'up'), 0)).toBe(30_000);

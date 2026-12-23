@@ -1,0 +1,52 @@
+/**
+ * The space an account's items take in the Workshop, in the Workshop object's own storage. It is
+ * one space with the account's own pictures and sounds (Trevor, 2026-12-22: "One shared space
+ * for both"), whose size its plan sets: `storage-room.ts` adds the two up.
+ */
+import type { WorkshopPublishRequest } from '../src/lib/core/workshop/workshop.ts';
+import { itemPlace, personAt, teamsOf } from './workshop-people.ts';
+
+/** What would take more of someone's space: a publish, or handing an item to a collaborator. */
+export type TakesRoom =
+	| ({ to: 'publish'; account: string } & Pick<WorkshopPublishRequest, 'id' | 'as'>)
+	| { to: 'hand-over'; id: string; name: string };
+
+/** The bytes of kept files an account's items hold. */
+export function bytesHeld(sql: SqlStorage, author: string): number {
+	return sql
+		.exec<{ n: number }>(
+			`SELECT COALESCE(SUM(version.bytes), 0) AS n FROM version
+				JOIN item ON item.id = version.item
+				WHERE item.author = ? AND version.kept = 1`,
+			author
+		)
+		.one().n;
+}
+
+/** The bytes of kept files one item holds. */
+export function itemBytes(sql: SqlStorage, id: string): number {
+	return sql
+		.exec<{ n: number }>(
+			'SELECT COALESCE(SUM(bytes), 0) AS n FROM version WHERE item = ? AND kept = 1',
+			id
+		)
+		.one().n;
+}
+
+/**
+ * Whose space it takes: an item's owner, whoever publishes its new version, or the team a new one
+ * goes up as. Undefined when there is nobody; the change itself then says why it is refused.
+ */
+export function whoseRoom(sql: SqlStorage, change: TakesRoom): string | undefined {
+	if (change.to === 'hand-over') {
+		return personAt(sql, itemPlace(change.id), change.name)?.account;
+	}
+	const { account, id, as } = change;
+	if (id !== undefined) {
+		return sql.exec<{ author: string }>('SELECT author FROM item WHERE id = ?', id).toArray()[0]
+			?.author;
+	}
+	return as === undefined
+		? account
+		: teamsOf(sql, account).find((team) => team.name === as)?.account;
+}

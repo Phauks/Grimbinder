@@ -521,6 +521,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// A one night game, its night a row of role cards in the Game designer.
+				id: 'night-designer',
+				icon: 'night',
+				title: 'showcase.nightDesigner',
+				line: 'showcase.nightDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',
@@ -601,6 +609,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'messages',
 				title: 'showcase.messages',
 				line: 'showcase.messagesLine',
+				target: { page: '/messages' }
+			},
+			{
+				// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
+				id: 'pinned-messages',
+				icon: 'pinFace',
+				title: 'showcase.pins',
+				line: 'showcase.pinsLine',
 				target: { page: '/messages' }
 			},
 			{

@@ -19,14 +19,14 @@
 	{#each value as card, i (i)}
 		<div class="card">
 			<Select
-				label={t('election-designer.cardAt', { number: i + 1 })}
+				label={t('table-designer.cardAt', { number: i + 1 })}
 				hideLabel
 				value={card}
 				options={[...cards]}
 				onChange={(v) => onChange(value.with(i, v))}
 			/>
 			<DeleteButton
-				label={t('election-designer.removeCardAt', { number: i + 1 })}
+				label={t('table-designer.removeCardAt', { number: i + 1 })}
 				disabled={value.length < 2}
 				onclick={() => onChange(value.toSpliced(i, 1))}
 			/>
@@ -39,7 +39,7 @@
 			disabled={!cards.length}
 			onclick={() => onChange([...value, value.at(-1) ?? cards[0]!.value])}
 		>
-			{t('election-designer.addCard')}
+			{t('table-designer.addCard')}
 		</Button>
 	</div>
 </div>
