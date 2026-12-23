@@ -107,3 +107,8 @@ export const USER_TABLES = `
 	DELETE FROM doc_seq WHERE kind = 'settings-profile';
 	DELETE FROM doc WHERE kind = 'settings-profile';
 `;
+
+/** When the person said they are 18 or over; undefined while they haven't. */
+export function adultSince(sql: SqlStorage): number | undefined {
+	return sql.exec<{ at: number }>('SELECT confirmed_at AS at FROM adult').toArray()[0]?.at;
+}

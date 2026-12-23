@@ -10,6 +10,7 @@
 
 	const WHY = {
 		'public-games': 'account.adult.publicGames',
+		'storyteller-rating': 'account.adult.storytellerRating',
 		'profile-links': 'account.adult.profileLinks',
 		'profile-flags': 'account.adult.profileFlags',
 		recording: 'account.adult.recording',
