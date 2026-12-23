@@ -108,9 +108,11 @@
 		<Button href={page(game.id)}>{t('schedule.open')}</Button>
 	{:else}
 		<Toggle
-			label={t('schedule.going')}
-			checked={game.role === 'going'}
-			disabled={checking || busy[game.id] || (game.role !== 'going' && game.going >= game.seats)}
+			label={t(game.role === 'waiting' ? 'schedule.waitingList' : 'schedule.going')}
+			checked={game.role === 'going' || game.role === 'waiting'}
+			disabled={checking ||
+				busy[game.id] ||
+				(game.role !== 'going' && game.role !== 'waiting' && game.going >= game.seats)}
 			onChange={(on) => void going(game, on)}
 		/>
 	{/if}
