@@ -16,7 +16,7 @@ export const CAMERA = { small: 'cam', large: 'cam-large' } as const;
 
 /**
  * A place in every device's offer that never sends. The SFU takes no offer without a track, so
- * someone joining with everything off names this one, and their others once they start.
+ * this is the one it is told of on joining, and the others as they start (`startedTracks`).
  */
 export const SPARE = 'spare';
 
@@ -48,7 +48,7 @@ export interface PublishedTrack {
 	/** Where it is on its device's connection. */
 	mid?: string;
 	/**
-	 * It sends nothing yet, so the SFU isn't told of it: the SFU forgets a track that has sent
+	 * It sends nothing yet, or hasn't been told to the SFU yet. That waits until it sends: the SFU forgets a track that has sent
 	 * nothing for 30 s (developers.cloudflare.com/realtime/sfu/platform/limits/) and then drops
 	 * what it sends later. One told of once it sends reaches everyone, however late that is, and one
 	 * that has sent once is kept while it is off (both measured on Cloudflare, 2026-12-23).

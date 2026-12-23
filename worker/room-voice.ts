@@ -598,20 +598,24 @@ async function voiceStep(
 				await drop(host, sfu, room, speaker);
 				const sessionId = await sfu.newSession();
 				const tracks = message.tracks ?? [];
-				const sending = tracks.filter((t) => !t.idle);
-				const first = sending.length ? sending : tracks.filter((t) => t.name === SPARE);
+				// Only the spare one is named now: the others as they start (syncStarted), so none is
+				// forgotten for being turned off before the connection was up.
+				const spare = tracks.filter((t) => t.name === SPARE);
+				const named = spare.length ? spare : tracks;
 				const answer = message.sdp
 					? await sfu.publish(
 							sessionId,
 							message.sdp,
-							first.map((t) => ({ mid: t.mid, trackName: t.name }))
+							named.map((t) => ({ mid: t.mid, trackName: t.name }))
 						)
 					: undefined;
 				const state = await loadSfu(ctx);
-				const off = (name: string) => !sending.some((t) => t.name === name);
+				const off = (name: string) => !tracks.some((t) => t.name === name && !t.idle);
 				state.pubs[speaker] = {
 					sessionId,
-					tracks: tracks.filter((t) => t.name !== SPARE),
+					tracks: tracks
+						.filter((t) => !spare.includes(t))
+						.map((t) => (named.includes(t) ? t : { ...t, idle: true as const })),
 					...(off('mic') && { micOff: true as const }),
 					...(off(CAMERA.small) && { cameraOff: true as const })
 				};
