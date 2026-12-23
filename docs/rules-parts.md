@@ -424,7 +424,7 @@ Every key a character's rules block may have, 105 in all. Each is one file in
 **Night wakes.** Players it wakes at night, on top of the night order.
 
 - Part: `src/lib/core/data/parts/night-wakes.ts`
-- Read by: `core/rules/rule-sources.ts`, `features/modes/rule-switches.ts`
+- Read by: `core/rules/rule-sources.ts`
 
 ### nominating
 
@@ -473,7 +473,7 @@ Every key a character's rules block may have, 105 in all. Each is one file in
 **On nomination.** When its player, or the player with one of its reminders, is nominated, something happens; on a Fabled, Loric or rule, any nomination.
 
 - Part: `src/lib/core/data/parts/on-nominated.ts`
-- Read by: `core/rules/day/nominations.ts`, `core/rules/rule-sources.ts`, `features/grimoire/night/NominationAsk.svelte`, `features/modes/rule-switches.ts`
+- Read by: `core/rules/day/nominations.ts`, `core/rules/rule-sources.ts`, `features/grimoire/night/NominationAsk.svelte`
 
 ### onNominating
 
