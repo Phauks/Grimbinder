@@ -23,6 +23,6 @@
 
 <div style:--u="1rem" style:inline-size="70rem">
 	{#if gameCall.call && heard(gameCall.call)}
-		<CallBeside><p data-testid="board">Board</p></CallBeside>
+		<CallBeside><p data-testid="board"></p></CallBeside>
 	{/if}
 </div>
