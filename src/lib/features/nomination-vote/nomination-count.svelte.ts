@@ -36,9 +36,17 @@ export class NominationCount {
 	#heard: string | undefined;
 	#timer: ReturnType<typeof setInterval> | undefined;
 
+	/** The Storyteller has the accusation and the defence heard apart, in a call with voice. */
+	readonly #apart: () => boolean;
+
 	/** `onNominated`: a player's own nomination was just recorded, for what it sets off. */
-	constructor(context: () => Context, onNominated: (pair: Pair) => void) {
+	constructor(
+		context: () => Context,
+		onNominated: (pair: Pair) => void,
+		apart: () => boolean = () => false
+	) {
 		this.#context = context;
+		this.#apart = apart;
 		$effect(() => {
 			const { vote } = this;
 			if (!vote) return;
@@ -75,10 +83,15 @@ export class NominationCount {
 		return this.vote ? tableState(roomHost(), grimoire.game, characters).seats : [];
 	});
 	readonly done = $derived(!!this.vote && voteCounted(this.vote));
-	/** What a tap on the clock does: start or pause the count, then save the votes. */
+	/**
+	 * What a tap on the clock does: on to the defence when it is heard apart, start or pause the
+	 * count, then save the votes.
+	 */
 	readonly step = $derived.by((): DialPress => {
 		if (this.done)
 			return { icon: 'check', label: t('nomination-vote.save'), act: () => this.record() };
+		if (this.vote && !this.vote.counted && !this.vote.defending && this.#apart())
+			return { icon: 'forward', label: t('nomination-vote.defend'), act: () => this.defend() };
 		if (this.vote?.counting === 'together')
 			return { icon: 'vote', label: t('nomination-vote.reveal'), act: () => this.run() };
 		return this.running
@@ -100,6 +113,12 @@ export class NominationCount {
 			!!vote &&
 			this.#send({ type: 'open-nomination-vote', voteId: crypto.randomUUID(), ...pair, ...vote })
 		);
+	}
+
+	/** On from the accusation to the defence. */
+	defend(): void {
+		const { vote } = this;
+		if (vote) this.#send({ type: 'nomination-defence', voteId: vote.voteId });
 	}
 
 	/** Starts the count, or goes on with it: round the table, or everyone at once. */

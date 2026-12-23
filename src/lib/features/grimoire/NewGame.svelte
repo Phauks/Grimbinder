@@ -28,6 +28,7 @@
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import ScriptPicker from '#lib/features/modes/ScriptPicker.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import { OWN_GAME } from '#lib/features/modes/custom-games.svelte.ts';
 	import {
 		loadScriptChoice,
@@ -683,7 +684,7 @@
 	{#if table}
 		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
 		     to [play], not the details yet"). -->
-		{@render cards()}
+		<Panel first>{@render cards()}</Panel>
 		<TableGameCreate
 			game={table}
 			keepSeats={seatsKept}
@@ -710,7 +711,7 @@
 			{#snippet top()}
 				{@render cards()}
 			{/snippet}
-			{#snippet standard(rules, begin, use, asPlayed)}
+			{#snippet standard(use)}
 				<!-- The base three, then any other script by search (Trevor, 2026-10-19). -->
 				<PageSection title="Script" card>
 					{#snippet aside()}
@@ -733,6 +734,8 @@
 						list
 					/>
 				</PageSection>
+			{/snippet}
+			{#snippet standardStart(rules, begin, asPlayed)}
 				<Button
 					variant="accent"
 					icon="grimoire"
@@ -786,6 +789,6 @@
 	}
 	section {
 		display: grid;
-		gap: var(--space-3);
+		gap: var(--space-4);
 	}
 </style>

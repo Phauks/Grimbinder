@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { tapStartGame } from './start-game.ts';
 import {
 	paneDay,
@@ -138,7 +139,7 @@ test('the day screen marks an execution, survives a reload and shows votes neede
 	await expect(day).toBeVisible();
 	await expect(page).toHaveURL(board);
 	// Before anything happens there is nothing to announce (Trevor).
-	await expect(page.getByTestId('announcements')).toHaveText('None');
+	await expect(page.getByTestId('announcements')).toHaveText('No announcements');
 	// Only official characters, so no note about custom ones (L28).
 	await expect(page.getByTestId('custom-announcements')).toHaveCount(0);
 	// One pill for the living: good on its blue half, the heart, evil on its red half (Trevor,
@@ -206,7 +207,7 @@ test('the day screen marks an execution, survives a reload and shows votes neede
 	await markDead(page, 2, 'Executed');
 	await openDay(page);
 	// A day death is not an announcement: those are the night's, for dawn (Trevor, 2026-10-18).
-	await expect(page.getByTestId('announcements')).toHaveText('None');
+	await expect(page.getByTestId('announcements')).toHaveText('No announcements');
 	await expect(page.getByTestId('alive-count')).toHaveAccessibleName('7 of 8 players alive');
 	await expect(page.getByTestId('ghost-votes')).toHaveText('1');
 	// The ghost vote used on the board, then given back, is counted here.
@@ -260,7 +261,7 @@ test('the day screen marks an execution, survives a reload and shows votes neede
 		await closeCount();
 		// No characters yet, so the teams list nobody.
 		await page.getByTestId('alive-evil').tap();
-		await expect(table.locator('tbody')).toHaveText('None');
+		await expect(table.locator('tbody')).toHaveText('No players');
 		await closeCount();
 	}
 	// The votes: a short title, each threshold in its badge with a short line (Trevor,
@@ -602,7 +603,7 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 // 2026-10-17: Fall of Rome's Spartacus read as "spartacusfallofrome").
 test('the day view names a homebrew character by its script name', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -620,7 +621,7 @@ test('the day view names a homebrew character by its script name', async ({ page
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Homebrew Day');
+	await expect(libraryItem(page, 'Homebrew Day')).toBeVisible();
 
 	await page.goto('/new');
 	await pickScript(page, 'Homebrew Day');
@@ -1103,7 +1104,7 @@ test('holding the day timer or a new day resets it to the time per living player
 	// Nobody dies on the first night as a rule, so Day 1 doesn't say "Nobody died" (Trevor,
 	// 2026-11-04); that announcement starts on Day 2 (the revival test).
 	const day = await paneDay(page);
-	await expect(day.getByTestId('announcements')).toHaveText('None');
+	await expect(day.getByTestId('announcements')).toHaveText('No announcements');
 });
 
 test('ending the game at an Execution closes the walk-through and moves nothing', async ({
@@ -1477,7 +1478,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')

@@ -106,7 +106,10 @@
 		// Purchases started per account (worker/payments/routes.ts).
 		{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
 		// Asks of the Helper per account (worker/helper/routes.ts).
-		{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } }
+		{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
+		// Phrases of the narrator's voice (worker/voice/routes.ts): a night of Ultimate Werewolf is
+		// about 60, asked for together before it starts.
+		{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
 	],
 	// The site is served on themidnightsaloon.com (Trevor, 2026-12-19), a Custom Domain in the
 	// Cloudflare dashboard. Its former addresses, grimbinder.com and beta.grimbinder.com (Trevor,
@@ -128,7 +131,11 @@
 	// Accounts, share codes and reports live in the shared data Worker (wrangler.data.jsonc,
 	// worker/shared-data.ts), so production and every preview see the same ones. A preview's
 	// binding reaches that Worker's production deployment.
-	"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+	// The narrator's voice is made and kept by a Worker of its own (wrangler.voice.jsonc).
+	"services": [
+		{ "binding": "DATA", "service": "grim-games-data" },
+		{ "binding": "VOICE", "service": "grim-games-voice" }
+	],
 	// The last few builds' app files, so the old version and the new can hand out each other's
 	// while a deploy arrives (worker/kept-build-files.ts). Each build adds its own before it deploys.
 	"r2_buckets": [{ "binding": "BUILD_FILES", "bucket_name": "grim-games-build-files" }],
@@ -141,7 +148,10 @@
 		// Captions, as on the live site, and the voice test page's spoken lines.
 		"ai": { "binding": "AI" },
 		"send_email": [{ "name": "EMAIL" }],
-		"services": [{ "binding": "DATA", "service": "grim-games-data" }],
+		"services": [
+			{ "binding": "DATA", "service": "grim-games-data" },
+			{ "binding": "VOICE", "service": "grim-games-voice" }
+		],
 		// Recordings of online games (worker/room-record.ts), test builds only: production has no
 		// bucket, so recording stays off there. The bucket deletes every object after 30 days.
 		"r2_buckets": [{ "binding": "RECORDINGS", "bucket_name": "grimbinder-recordings-preview" }],
@@ -175,7 +185,8 @@
 			{ "name": "VOICE_LINES", "namespace_id": "1009", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "COUNTS", "namespace_id": "1010", "simple": { "limit": 60, "period": 60 } },
 			{ "name": "PAYMENT_STARTS", "namespace_id": "1011", "simple": { "limit": 10, "period": 60 } },
-			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } }
+			{ "name": "HELPER_STARTS", "namespace_id": "1012", "simple": { "limit": 6, "period": 60 } },
+			{ "name": "NARRATOR_LINES", "namespace_id": "1013", "simple": { "limit": 300, "period": 60 } }
 		]
 	}
 }
