@@ -11,6 +11,7 @@
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
+	import TownPreviewButton from './TownPreviewButton.svelte';
 	import ViewerShare from './ViewerShare.svelte';
 	import RotateSeats from './seats/RotateSeats.svelte';
 	import RoomMapTools from './seats/RoomMapTools.svelte';
@@ -26,9 +27,9 @@
 
 	/**
 	 * The bar over the board: the app's navigation, the grim cover and the pane's button, then
-	 * Info tokens, Script, Share and the day timer. Everything else is in the pane (plan M86;
-	 * Trevor, 2026-11-18). Arranging seats or placing one swaps in their own controls, at the same
-	 * height, so the board never moves.
+	 * See as Town, Script, Info tokens, Share and the day timer. Everything else is in the pane
+	 * (plan M86; Trevor, 2026-11-18). Arranging seats or placing one swaps in their own controls,
+	 * at the same height, so the board never moves.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -140,12 +141,20 @@
 		<!-- A spectator opens Script and Share as players do, and reads the Day in the pane, as
 		     the Storyteller does (Trevor, 2026-11-18); Info tokens, the cards the Storyteller
 		     shows, isn't theirs (Trevor, 2026-11-15). -->
-		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
-		     spectator's. -->
 		<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22). -->
 		{#if !watching && sidePane.beside && gameCall?.call?.reachable}<CallControls
 				call={gameCall.call}
 			/>{/if}
+		<!-- What others see, side by side (Trevor, 2026-12-23): the town, then the players' screen.
+		     The town is first, so it moves no other button when the room opens. -->
+		{#if !watching}<TownPreviewButton />{/if}
+		<!-- The players' copy of the script, exactly as /play shows it (Trevor, 2026-10-16),
+		     before Share (Trevor, 2026-10-23). -->
+		<Button variant="quiet" icon="script" aria-label="Script" onclick={onScript}
+			><span class="tool-label">Script</span></Button
+		>
+		<!-- Info tokens on every phone, in the room More left (Trevor, 2026-11-18). Not a
+		     spectator's. -->
 		{#if !watching}<Button
 				variant="quiet"
 				icon="info"
@@ -153,11 +162,6 @@
 				data-info-tokens=""
 				onclick={onInfo}><span class="tool-label">Info tokens</span></Button
 			>{/if}
-		<!-- The players' copy of the script, exactly as /play shows it (Trevor, 2026-10-16),
-		     before Share (Trevor, 2026-10-23). -->
-		<Button variant="quiet" icon="script" aria-label="Script" onclick={onScript}
-			><span class="tool-label">Script</span></Button
-		>
 		<!-- Sharing is never hidden in the menu (Trevor, 2026-10-16). Pointing at, focusing or
 		     pressing it starts opening the room, so the code and QR are ready. -->
 		<Button

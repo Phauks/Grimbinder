@@ -23,6 +23,7 @@
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
+	import { rateGame } from './rate-game.svelte.ts';
 	import { roomPlace } from './party-route.ts';
 	import { followRoomScript, unfollowRoom } from './room-script.svelte.ts';
 	import { fetchRoomPreview, type GamePreview } from './room-preview.ts';
@@ -202,7 +203,8 @@
 	// Specters: a spectators' vote opens over the page, once for each new vote.
 	const vote = $derived(view?.vote);
 	let voting = $state(false);
-	let rating = $state(false);
+	// Leaving the room takes its Game over sheet with it.
+	$effect(() => () => void (rateGame.open = false));
 	let seenVote: string | undefined;
 	$effect(() => {
 		const id = vote?.voteId;
@@ -564,7 +566,7 @@
 		mySeat={mine}
 		seatNumber={mySeat}
 		{balloting}
-		onRate={() => (rating = true)}
+		onRate={() => (rateGame.open = true)}
 	/>
 {/if}
 
@@ -592,7 +594,7 @@
 {#if player}<LazyDialog
 		load={() => import('./FeedbackSheet.svelte')}
 		{player}
-		bind:open={rating}
+		bind:open={rateGame.open}
 	/>{/if}
 {#if player}<LazyDialog
 		load={transferDialog}

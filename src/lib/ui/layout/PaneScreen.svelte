@@ -63,6 +63,11 @@
 		 * board and the pane give up; hidden, in place, while `locked`.
 		 */
 		foot?: Snippet;
+		/**
+		 * A card floating low over the board, or over a phone's pane, above the bar (how was the
+		 * game?). It covers and never moves what is under it, and brings its own way to close.
+		 */
+		notice?: Snippet;
 		pane: Snippet;
 		children: Snippet;
 	}
@@ -82,6 +87,7 @@
 		barMiddle,
 		testid = 'pane',
 		foot,
+		notice,
 		pane,
 		children
 	}: Props = $props();
@@ -162,6 +168,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if notice && !locked}<div class="notice" data-beside={placement}>{@render notice()}</div>{/if}
 </div>
 
 <style>
@@ -230,6 +237,30 @@
 		pointer-events: auto;
 		translate: 0
 			calc(var(--bar-height, 0rem) - var(--foot-height, 0rem) - var(--keyboard-inset, 0rem));
+	}
+	/* Low over the board, clear of the tray at its foot; on a phone just above the bar. Its own
+	   box lets taps through round the card. */
+	.notice {
+		position: absolute;
+		inset: auto 0 calc(var(--bar-height, 0rem) + var(--space-3));
+		z-index: var(--z-raised);
+		display: flex;
+		justify-content: center;
+		padding-inline: var(--space-3);
+		pointer-events: none;
+	}
+	.notice > :global(*) {
+		pointer-events: auto;
+	}
+	.notice[data-beside] {
+		bottom: calc(var(--bar-height, 0rem) + 8.5 * var(--u));
+	}
+	.notice[data-beside='side'] {
+		right: var(--pane-width);
+	}
+	/* The pane under the board takes two fifths of the room (BesidePane). */
+	.notice[data-beside='under'] {
+		bottom: calc(var(--bar-height, 0rem) + 0.4 * var(--room-above) + 8.5 * var(--u));
 	}
 	/* Showing the board to someone: what was said isn't theirs to read. */
 	.foot[data-locked] {
