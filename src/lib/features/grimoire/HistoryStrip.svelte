@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import type { Grimoire } from './grimoire.svelte.ts';
@@ -37,7 +38,7 @@
 		disabled={previous === undefined}
 		onclick={() => previous !== undefined && open.goTo(previous)}
 	/>
-	<p class="line" aria-live="polite">
+	<p class="line" {@attach moreGlow} aria-live="polite">
 		<span class="count"><CountBadge count={position} total={stops.length} /></span>
 		{#if item}<HistoryLine parts={item.parts} characters={open.characters} />{/if}
 	</p>

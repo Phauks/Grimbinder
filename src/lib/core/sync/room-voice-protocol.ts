@@ -12,6 +12,7 @@ import {
 	type ChatMessage,
 	type Reaction
 } from './room-chat.ts';
+import type { TypingChat } from './chat-typing.ts';
 import { discordLink } from './call-link.ts';
 import type { VoiceMove } from './room-voice-moves.ts';
 import type { TalkClientMessage, TalkRule } from './room-voice-talks.ts';
@@ -76,6 +77,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
 	/** Pins (`on`) or unpins line `id`, for everyone who got it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
+	/** Someone types here now, in the chat a `voice-chat` with this `channel` or `to` goes to. */
+	| { type: 'voice-chat-typing'; channel?: ChatChannel; to?: string; stop?: true }
 	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
 	| { type: 'voice-captions'; on: boolean }
 	/** Caption this device's own voice for the people who hear it and read captions. */
@@ -217,6 +220,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
 	/** Someone who got line `id` pinned (`on`) or unpinned it. */
 	| { type: 'voice-chat-pin'; id: string; on: boolean }
+	/** `from` types now, in the room chat, the spectators' or their private one with this device. */
+	| { type: 'voice-chat-typing'; from: string; chat: TypingChat; stop?: true }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
@@ -250,6 +255,7 @@ const CLIENT_TYPES = new Set([
 	'voice-chat-edit',
 	'voice-chat-react',
 	'voice-chat-pin',
+	'voice-chat-typing',
 	'voice-spotlight',
 	'voice-unseen',
 	'voice-camera',
@@ -425,6 +431,15 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 			return isId(m.id) && typeof m.on === 'boolean'
 				? { type: 'voice-chat-pin', id: m.id, on: m.on }
 				: null;
+		case 'voice-chat-typing':
+			if (m.to !== undefined && !isId(m.to)) return null;
+			return {
+				type: 'voice-chat-typing',
+				...(m.to !== undefined
+					? { to: m.to }
+					: m.channel === SPECTATORS && { channel: SPECTATORS }),
+				...(m.stop === true && { stop: true })
+			};
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
@@ -531,6 +546,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat-edit',
 		'voice-chat-react',
 		'voice-chat-pin',
+		'voice-chat-typing',
 		'voice-spotlight',
 		'voice-unseen',
 		'voice-camera',

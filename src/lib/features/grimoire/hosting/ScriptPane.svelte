@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { charactersInPlay } from '#lib/core/model/index.ts';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import { dealtSeats } from '#lib/features/modes/players-line.ts';
@@ -20,7 +21,7 @@
 	);
 </script>
 
-<div class="script" data-testid="pane-script">
+<div class="script" {@attach moreGlow} data-testid="pane-script">
 	{#if source.script}
 		<PlayerSheet
 			view="script"
@@ -46,5 +47,9 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+		/* The pane's own top is the sheet's: no space over its first heading, which scrolled off
+		   before the heading held still (Trevor, 2026-12-23: "a slight area to scroll above
+		   townsfolk"). */
+		--sheet-top: 0rem;
 	}
 </style>

@@ -42,6 +42,7 @@ import ph_bookmark_simple_light from '~icons/ph/bookmark-simple-light';
 import ph_bookmarks_simple_light from '~icons/ph/bookmarks-simple-light';
 import ph_books_light from '~icons/ph/books-light';
 import ph_bug_light from '~icons/ph/bug-light';
+import ph_butterfly_light from '~icons/ph/butterfly-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
 import ph_camera_light from '~icons/ph/camera-light';
 import ph_camera_plus_light from '~icons/ph/camera-plus-light';
@@ -86,6 +87,7 @@ import ph_device_mobile_light from '~icons/ph/device-mobile-light';
 import ph_device_tablet_light from '~icons/ph/device-tablet-light';
 import ph_diamond_light from '~icons/ph/diamond-light';
 import ph_dice_five_light from '~icons/ph/dice-five-light';
+import ph_discord_logo_light from '~icons/ph/discord-logo-light';
 import ph_door_light from '~icons/ph/door-light';
 import ph_door_open_light from '~icons/ph/door-open-light';
 import ph_dots_three_light from '~icons/ph/dots-three-light';
@@ -99,6 +101,7 @@ import ph_export_light from '~icons/ph/export-light';
 import ph_eye_light from '~icons/ph/eye-light';
 import ph_eye_closed_light from '~icons/ph/eye-closed-light';
 import ph_eye_slash_light from '~icons/ph/eye-slash-light';
+import ph_facebook_logo_light from '~icons/ph/facebook-logo-light';
 import ph_feather_light from '~icons/ph/feather-light';
 import ph_file_arrow_down_light from '~icons/ph/file-arrow-down-light';
 import ph_file_arrow_up_light from '~icons/ph/file-arrow-up-light';
@@ -122,7 +125,9 @@ import ph_gear_light from '~icons/ph/gear-light';
 import ph_gear_six_light from '~icons/ph/gear-six-light';
 import ph_ghost_light from '~icons/ph/ghost-light';
 import ph_git_diff_light from '~icons/ph/git-diff-light';
+import ph_github_logo_light from '~icons/ph/github-logo-light';
 import ph_globe_light from '~icons/ph/globe-light';
+import ph_globe_simple_light from '~icons/ph/globe-simple-light';
 import ph_grid_four_light from '~icons/ph/grid-four-light';
 import ph_hammer_light from '~icons/ph/hammer-light';
 import ph_hand_arrow_up_light from '~icons/ph/hand-arrow-up-light';
@@ -149,6 +154,7 @@ import ph_image_light from '~icons/ph/image-light';
 import ph_image_square_light from '~icons/ph/image-square-light';
 import ph_images_light from '~icons/ph/images-light';
 import ph_info_light from '~icons/ph/info-light';
+import ph_instagram_logo_light from '~icons/ph/instagram-logo-light';
 import ph_key_light from '~icons/ph/key-light';
 import ph_leaf_light from '~icons/ph/leaf-light';
 import ph_lifebuoy_light from '~icons/ph/lifebuoy-light';
@@ -189,6 +195,7 @@ import ph_paint_brush_light from '~icons/ph/paint-brush-light';
 import ph_paint_bucket_light from '~icons/ph/paint-bucket-light';
 import ph_palette_light from '~icons/ph/palette-light';
 import ph_paper_plane_tilt_light from '~icons/ph/paper-plane-tilt-light';
+import ph_patreon_logo_light from '~icons/ph/patreon-logo-light';
 import ph_pause_light from '~icons/ph/pause-light';
 import ph_pause_circle_light from '~icons/ph/pause-circle-light';
 import ph_pen_nib_light from '~icons/ph/pen-nib-light';
@@ -218,6 +225,7 @@ import ph_qr_code_light from '~icons/ph/qr-code-light';
 import ph_question_light from '~icons/ph/question-light';
 import ph_record_light from '~icons/ph/record-light';
 import ph_rectangle_light from '~icons/ph/rectangle-light';
+import ph_reddit_logo_light from '~icons/ph/reddit-logo-light';
 import ph_scales_light from '~icons/ph/scales-light';
 import ph_scan_light from '~icons/ph/scan-light';
 import ph_scroll_light from '~icons/ph/scroll-light';
@@ -267,6 +275,7 @@ import ph_text_t_light from '~icons/ph/text-t-light';
 import ph_textbox_light from '~icons/ph/textbox-light';
 import ph_thumbs_down_light from '~icons/ph/thumbs-down-light';
 import ph_thumbs_up_light from '~icons/ph/thumbs-up-light';
+import ph_tiktok_logo_light from '~icons/ph/tiktok-logo-light';
 import ph_timer_light from '~icons/ph/timer-light';
 import ph_tote_light from '~icons/ph/tote-light';
 import ph_translate_light from '~icons/ph/translate-light';
@@ -275,6 +284,7 @@ import ph_trash_simple_light from '~icons/ph/trash-simple-light';
 import ph_tree_light from '~icons/ph/tree-light';
 import ph_triangle_light from '~icons/ph/triangle-light';
 import ph_trophy_light from '~icons/ph/trophy-light';
+import ph_twitch_logo_light from '~icons/ph/twitch-logo-light';
 import ph_umbrella_light from '~icons/ph/umbrella-light';
 import ph_upload_simple_light from '~icons/ph/upload-simple-light';
 import ph_user_light from '~icons/ph/user-light';
@@ -297,7 +307,9 @@ import ph_wine_light from '~icons/ph/wine-light';
 import ph_wrench_light from '~icons/ph/wrench-light';
 import ph_x_light from '~icons/ph/x-light';
 import ph_x_circle_light from '~icons/ph/x-circle-light';
+import ph_x_logo_light from '~icons/ph/x-logo-light';
 import ph_yin_yang_light from '~icons/ph/yin-yang-light';
+import ph_youtube_logo_light from '~icons/ph/youtube-logo-light';
 
 const icons: IconMap = {
 	'ph:address-book-light': ph_address_book_light,
@@ -342,6 +354,7 @@ const icons: IconMap = {
 	'ph:bookmarks-simple-light': ph_bookmarks_simple_light,
 	'ph:books-light': ph_books_light,
 	'ph:bug-light': ph_bug_light,
+	'ph:butterfly-light': ph_butterfly_light,
 	'ph:calculator-light': ph_calculator_light,
 	'ph:camera-light': ph_camera_light,
 	'ph:camera-plus-light': ph_camera_plus_light,
@@ -386,6 +399,7 @@ const icons: IconMap = {
 	'ph:device-tablet-light': ph_device_tablet_light,
 	'ph:diamond-light': ph_diamond_light,
 	'ph:dice-five-light': ph_dice_five_light,
+	'ph:discord-logo-light': ph_discord_logo_light,
 	'ph:door-light': ph_door_light,
 	'ph:door-open-light': ph_door_open_light,
 	'ph:dots-three-light': ph_dots_three_light,
@@ -399,6 +413,7 @@ const icons: IconMap = {
 	'ph:eye-light': ph_eye_light,
 	'ph:eye-closed-light': ph_eye_closed_light,
 	'ph:eye-slash-light': ph_eye_slash_light,
+	'ph:facebook-logo-light': ph_facebook_logo_light,
 	'ph:feather-light': ph_feather_light,
 	'ph:file-arrow-down-light': ph_file_arrow_down_light,
 	'ph:file-arrow-up-light': ph_file_arrow_up_light,
@@ -422,7 +437,9 @@ const icons: IconMap = {
 	'ph:gear-six-light': ph_gear_six_light,
 	'ph:ghost-light': ph_ghost_light,
 	'ph:git-diff-light': ph_git_diff_light,
+	'ph:github-logo-light': ph_github_logo_light,
 	'ph:globe-light': ph_globe_light,
+	'ph:globe-simple-light': ph_globe_simple_light,
 	'ph:grid-four-light': ph_grid_four_light,
 	'ph:hammer-light': ph_hammer_light,
 	'ph:hand-arrow-up-light': ph_hand_arrow_up_light,
@@ -449,6 +466,7 @@ const icons: IconMap = {
 	'ph:image-square-light': ph_image_square_light,
 	'ph:images-light': ph_images_light,
 	'ph:info-light': ph_info_light,
+	'ph:instagram-logo-light': ph_instagram_logo_light,
 	'ph:key-light': ph_key_light,
 	'ph:leaf-light': ph_leaf_light,
 	'ph:lifebuoy-light': ph_lifebuoy_light,
@@ -489,6 +507,7 @@ const icons: IconMap = {
 	'ph:paint-bucket-light': ph_paint_bucket_light,
 	'ph:palette-light': ph_palette_light,
 	'ph:paper-plane-tilt-light': ph_paper_plane_tilt_light,
+	'ph:patreon-logo-light': ph_patreon_logo_light,
 	'ph:pause-light': ph_pause_light,
 	'ph:pause-circle-light': ph_pause_circle_light,
 	'ph:pen-nib-light': ph_pen_nib_light,
@@ -518,6 +537,7 @@ const icons: IconMap = {
 	'ph:question-light': ph_question_light,
 	'ph:record-light': ph_record_light,
 	'ph:rectangle-light': ph_rectangle_light,
+	'ph:reddit-logo-light': ph_reddit_logo_light,
 	'ph:scales-light': ph_scales_light,
 	'ph:scan-light': ph_scan_light,
 	'ph:scroll-light': ph_scroll_light,
@@ -567,6 +587,7 @@ const icons: IconMap = {
 	'ph:textbox-light': ph_textbox_light,
 	'ph:thumbs-down-light': ph_thumbs_down_light,
 	'ph:thumbs-up-light': ph_thumbs_up_light,
+	'ph:tiktok-logo-light': ph_tiktok_logo_light,
 	'ph:timer-light': ph_timer_light,
 	'ph:tote-light': ph_tote_light,
 	'ph:translate-light': ph_translate_light,
@@ -575,6 +596,7 @@ const icons: IconMap = {
 	'ph:tree-light': ph_tree_light,
 	'ph:triangle-light': ph_triangle_light,
 	'ph:trophy-light': ph_trophy_light,
+	'ph:twitch-logo-light': ph_twitch_logo_light,
 	'ph:umbrella-light': ph_umbrella_light,
 	'ph:upload-simple-light': ph_upload_simple_light,
 	'ph:user-light': ph_user_light,
@@ -597,7 +619,9 @@ const icons: IconMap = {
 	'ph:wrench-light': ph_wrench_light,
 	'ph:x-light': ph_x_light,
 	'ph:x-circle-light': ph_x_circle_light,
-	'ph:yin-yang-light': ph_yin_yang_light
+	'ph:x-logo-light': ph_x_logo_light,
+	'ph:yin-yang-light': ph_yin_yang_light,
+	'ph:youtube-logo-light': ph_youtube_logo_light
 };
 
 export default icons;

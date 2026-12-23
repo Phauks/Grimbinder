@@ -2,7 +2,8 @@
  * How old someone must be for each part of the app, the one place that says so (Trevor,
  * 2026-12-22: "a consolidated space to identify age requirements"). Every screen and message
  * that names an age reads it here, and the Age requirements page (/ages) lists them. His picks,
- * the same day: 13 for an account and for calls, 18 for public games, being recorded and paying.
+ * the same day: 13 for an account and for calls, 18 for public games, being recorded and paying;
+ * 2026-12-23: 18 to show your links to everyone.
  */
 export const AGES = {
 	account: 13,
@@ -10,6 +11,8 @@ export const AGES = {
 	call: 13,
 	/** Listing or joining one: the others may be strangers. */
 	'public-games': 18,
+	/** Showing the links on a profile to everyone: they lead strangers to other accounts. */
+	'profile-links': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
 	/** Writing in it: anyone may read what is there. Reading asks no age beyond the account's. */
@@ -19,7 +22,7 @@ export const AGES = {
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
-export type AdultFeature = 'public-games' | 'recording' | 'forum' | 'pro';
+export type AdultFeature = 'public-games' | 'profile-links' | 'recording' | 'forum' | 'pro';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

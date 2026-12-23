@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
 	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
 	 * room), Players the player's own Notes
@@ -294,6 +295,7 @@
 				<!-- A crash in one view replaces only that view. -->
 				<div
 					class="view"
+					{@attach moreGlow}
 					class:fills={view === 'chat' || view === 'transcript'}
 					data-testid="player-pane-{view}"
 				>
@@ -423,6 +425,10 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+		/* The pane's own top is the sheet's: no space over its first heading, which scrolled off
+		   before the heading held still (Trevor, 2026-12-23: "a slight area to scroll above
+		   townsfolk"). */
+		--sheet-top: 0rem;
 	}
 	/* The chat and the Transcript scroll their own lines, with their own parts above and below
 	   them, from edge to edge, as the Storyteller's do. */

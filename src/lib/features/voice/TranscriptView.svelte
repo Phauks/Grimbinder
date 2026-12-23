@@ -11,6 +11,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -91,6 +92,7 @@
 		aria-live={callSettings.current.captions ? 'off' : 'polite'}
 		tabindex="0"
 		bind:this={box}
+		{@attach moreGlow}
 		onscroll={scrolled}
 	>
 		{#each parts as part, i (i)}

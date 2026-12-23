@@ -12,6 +12,8 @@ export interface IconSlotInfo {
 	label: string;
 	/** Iconify ids offered for this slot; the first is the default. */
 	choices: readonly [string, ...string[]];
+	/** Few screens draw it: its icon loads the first time one does, not with every screen. */
+	later?: true;
 }
 
 export const ICON_SLOTS = {
@@ -308,6 +310,20 @@ export const ICON_SLOTS = {
 	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
+	/** Sites a profile's links lead to (Trevor, 2026-12-23), each by its own mark. */
+	siteYoutube: { label: 'YouTube', choices: ['ph:youtube-logo'], later: true },
+	siteTwitch: { label: 'Twitch', choices: ['ph:twitch-logo'], later: true },
+	siteTiktok: { label: 'TikTok', choices: ['ph:tiktok-logo'], later: true },
+	siteInstagram: { label: 'Instagram', choices: ['ph:instagram-logo'], later: true },
+	siteX: { label: 'X', choices: ['ph:x-logo'], later: true },
+	siteBluesky: { label: 'Bluesky', choices: ['ph:butterfly'], later: true },
+	siteDiscord: { label: 'Discord', choices: ['ph:discord-logo'], later: true },
+	siteFacebook: { label: 'Facebook', choices: ['ph:facebook-logo'], later: true },
+	siteReddit: { label: 'Reddit', choices: ['ph:reddit-logo'], later: true },
+	sitePatreon: { label: 'Patreon', choices: ['ph:patreon-logo'], later: true },
+	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'], later: true },
+	/** A link to any other site. */
+	website: { label: 'Website', choices: ['ph:globe-simple'], later: true },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */
 	markUnread: { label: 'Mark as unread', choices: ['ph:eye', 'ph:eye-closed'] },
 	/** What an info token asks for when shown, on its tile (Trevor, 2026-10-18). */
@@ -388,9 +404,13 @@ export const TILE_SYMBOL_ICONS = [
 	'ph:umbrella'
 ] as const;
 
-/** Each slot's default base Iconify id, deduplicated and sorted: what most screens draw. */
+/**
+ * Each slot's default base Iconify id, deduplicated and sorted: what most screens draw. A slot
+ * marked `later` is left out.
+ */
 export function defaultIconIds(): string[] {
-	return [...new Set(iconSlots.map((slot) => ICON_SLOTS[slot].choices[0]))].sort();
+	const slots = iconSlots.map((slot): IconSlotInfo => ICON_SLOTS[slot]);
+	return [...new Set(slots.filter((slot) => !slot.later).map((slot) => slot.choices[0]))].sort();
 }
 
 /** Every base Iconify id offered by the catalogue, deduplicated and sorted. */
