@@ -93,6 +93,9 @@ export const showcase = {
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call as text. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.transcript': 'Transcript',
+	'showcase.transcriptLine':
+		'Lists what people said in the call, by night and day, with a search. Only people who chose Caption my voice are in it, and it clears when you leave the game.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
