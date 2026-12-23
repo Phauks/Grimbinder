@@ -57,6 +57,7 @@ export {
 	SharedScript
 };
 export { AccountLine } from './messages/line.ts';
+export { ScheduleRinger } from './schedule-ringer.ts';
 export { AccountEmail, AccountName, AccountUser } from './account/objects.ts';
 export { FriendBook } from './friends/book.ts';
 export { FriendGroup } from './friends/group.ts';
@@ -185,7 +186,7 @@ async function route(
 	}
 	const rating = await handleScriptRating(request, env, url);
 	if (rating) return rating;
-	const reports = await handleReports(request, env, url);
+	const reports = await handleReports(request, env, url, (p) => ctx.waitUntil(p));
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;

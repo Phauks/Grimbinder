@@ -362,6 +362,8 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	const form = bob.page.getByRole('dialog', { name: 'Report' });
 	const title = `Vile ${Date.now()}`;
 	await form.getByRole('textbox', { name: 'Title' }).fill(title);
+	await form.getByRole('combobox', { name: 'What is wrong' }).tap();
+	await bob.page.getByRole('option', { name: 'Harassment, threats or hate' }).tap();
 	await form.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(form.getByTestId('report-sent')).toBeVisible();
 
@@ -372,6 +374,9 @@ test('an admin deletes a reported message without opening the chat', async ({ br
 	await page.goto('/reports');
 	await page.getByTestId('reports').getByRole('button', { name: title }).tap();
 	const report = page.getByRole('dialog', { name: new RegExp(title) });
+	// Who wrote it, with their account a tap away.
+	await expect(report.getByTestId('report-about')).toContainText(ann.username);
+	await expect(report.getByTestId('report-about').getByRole('link')).toHaveText('Account');
 	const about = report.getByTestId('report-message');
 	await expect(about).toContainText(vile);
 	await about.getByRole('button', { name: 'Delete message' }).tap();

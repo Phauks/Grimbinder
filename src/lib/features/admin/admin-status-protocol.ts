@@ -53,6 +53,8 @@ export interface CallUsage {
 }
 
 export interface AdminStatus {
+	/** Reports only the admins read (`PRIVATE_REPORT_KINDS`) that are not closed. */
+	safetyReports: number;
 	calls: CallUsage;
 	/** Undefined where this site has no copies (a local run). */
 	copies?: CopyStatus;

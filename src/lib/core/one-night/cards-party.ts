@@ -34,7 +34,7 @@ import {
 	type Move
 } from './cards.ts';
 import { otherSeats, roundFinished, rulesOf, type NightResult } from './night.ts';
-import { cardsOf, nightRules, type NightRules } from './rules.ts';
+import { cardsOf, type NightRules } from './rules.ts';
 import {
 	daySeatView,
 	isDayAction,
@@ -276,6 +276,3 @@ export const cardParty = (rules: NightRules): CardParty => ({
 	tableView: (game, now) => cardTableView(game, now),
 	waitingOn: (game) => nightWaitingOn(game)
 });
-
-/** One Night in the room (core/party/registry.ts). */
-export const ONE_NIGHT_PARTY: CardParty = cardParty(nightRules('one-night'));

@@ -109,7 +109,7 @@ export function followHostCall(
 	// A recording of the call (test builds) gets the game's timeline beside its voices.
 	keepRecordingTimeline(
 		() => gameCall.call,
-		() => open()?.session.log.entries
+		() => open()?.session.log
 	);
 	return gameCall;
 }

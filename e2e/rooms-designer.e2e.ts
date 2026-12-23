@@ -11,7 +11,7 @@ const fits = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 const gameOf = async (page: Page) =>
 	(JSON.parse(await readJson(page)) as { game: Record<string, unknown> }).game;
-const open = (page: Page) => openDesigner(page, 'Two rooms', 'Two Rooms and a Boom');
+const open = (page: Page) => openDesigner(page, 'Two rooms', 'Two rooms');
 
 test('the rounds of a game of two rooms are changed on their rooms', async ({ page }) => {
 	await open(page);

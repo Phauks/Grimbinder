@@ -1,4 +1,4 @@
-import type { MessageRef, ReportKind } from './reports-protocol.ts';
+import type { MessageRef, ReportKind, ReportTarget } from './reports-protocol.ts';
 
 export interface ReportStart {
 	kind?: ReportKind;
@@ -9,6 +9,8 @@ export interface ReportStart {
 	details?: string;
 	/** The message between accounts it is about. */
 	message?: MessageRef;
+	/** The account, game, group or Workshop item it is about. */
+	about?: ReportTarget;
 }
 
 /** Opens the one Report form (ReportDialog, in errors/ErrorNotice) from anywhere. */

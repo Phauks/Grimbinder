@@ -23,6 +23,44 @@ export function scheduleOpenMessage(id: string, name: string): ScheduleOpenPushM
 /** The game starts about now: a phone off for longer than this would only hear it late. */
 export const SCHEDULE_OPEN_PUSH_TTL_SECONDS = 60 * 60;
 
+/** What else a person going, or waiting, is told of a game (plan M171). */
+export const SCHEDULE_NOTICES = ['soon', 'cancelled', 'seat'] as const;
+export type ScheduleNotice = (typeof SCHEDULE_NOTICES)[number];
+
+/**
+ * The reminder they asked for (`soon`), the game's cancelling, or a seat that came free for
+ * someone waiting (`seat`). Sent only to devices turned on for scheduled games, so to app
+ * versions that know it. The device writes the start in its own time zone.
+ */
+export interface ScheduleNoticePushMessage {
+	type: 'scheduled-notice';
+	notice: ScheduleNotice;
+	id: string;
+	name: string;
+	/** When it starts (ms since the epoch). */
+	at: number;
+}
+
+export const scheduleNoticeMessage = (
+	notice: ScheduleNotice,
+	id: string,
+	name: string,
+	at: number
+): ScheduleNoticePushMessage => ({
+	type: 'scheduled-notice',
+	notice,
+	id,
+	name: name.trim().slice(0, MAX_PUSH_NAME),
+	at
+});
+
+/** News of a seat or a cancelling is worth hearing for a day; a reminder only until the start. */
+export const scheduleNoticeTtl = (notice: ScheduleNotice, at: number, now: number) =>
+	Math.max(
+		60,
+		notice === 'soon' ? Math.min(24 * 60 * 60, Math.round((at - now) / 1000)) : 24 * 60 * 60
+	);
+
 /** Where a tap on the notification opens: the game's own page. */
 export const schedulePagePath = (id: string) => `/scheduled/${id}`;
 
@@ -32,10 +70,12 @@ export const isSchedulePagePath = (path: unknown): path is string =>
 
 /** The notification's words, from English templates (the service worker can't read the app's language). */
 export function scheduleOpenNotification(
-	message: ScheduleOpenPushMessage,
-	words: { title: string; body: string }
+	message: ScheduleOpenPushMessage | ScheduleNoticePushMessage,
+	words: { title: string; body: string },
+	when = ''
 ): { title: string; body: string } {
 	// One pass, so a name that holds "{name}" or "$&" is shown as it is.
-	const fill = (text: string) => text.replace(/\{name\}/g, () => message.name);
+	const fill = (text: string) =>
+		text.replace(/\{(name|when)\}/g, (_, part) => (part === 'name' ? message.name : when));
 	return { title: fill(words.title), body: fill(words.body) };
 }

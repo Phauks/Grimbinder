@@ -39,8 +39,9 @@ export function timeText(minutes: number): string {
 export const nameOf = (person: ScheduleAccount | null | undefined) =>
 	person?.username ?? t('schedule.noUsername');
 
-/** A list row's second line: its host, or that one is needed, and how many are going. */
+/** A list row's second line: its host, or that one is needed, and how many are going; or cancelled. */
 export function rowText(game: ScheduleSummary): string {
+	if (game.cancelled) return t('schedule.cancelled');
 	const counts = { going: game.going, seats: game.seats };
 	return game.host
 		? t('schedule.rowHost', { host: nameOf(game.host), ...counts })

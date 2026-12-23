@@ -3,7 +3,7 @@ import { rulesOfCharacter } from '#lib/core/data/rules-of.ts';
 import { votesToBlock } from '#lib/core/data/ruleset/ports.ts';
 import { withoutNumber } from '#lib/core/data/ruleset/round-names.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { nightOrder, teamInfoOf } from '#lib/core/rules/night/night-order.ts';
+import { nightOrder, teamInfoOf, type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { MARKER_ICONS, stepName } from '#lib/features/grimoire/night/night-steps.ts';
 import { teamWins } from '#lib/features/modes/win-words.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -205,17 +205,16 @@ function dealSteps(parts: Partial<GameParts>, held: PlayedWith): SubStep[] {
 	];
 }
 
-/** Who wakes on one night, in order; in a game with no characters yet, that they do. */
-function nightSteps(
+/** One night of the game being written, with all its characters in play; none until it has teams. */
+export function gameNight(
 	parts: Partial<GameParts>,
 	which: 'first' | 'other',
 	players: number,
-	{ cast, bluffs }: PlayedWith,
+	{ cast, bluffs }: Pick<PlayedWith, 'cast' | 'bluffs'>,
 	data: GameData | undefined
-): SubStep[] {
+): NightStep[] {
 	if (!data || !parts.types || !parts.alignments) return [];
-	const { host } = wordsOf(parts);
-	const { steps } = nightOrder({
+	return nightOrder({
 		night: which,
 		sheet: data.nightSheet,
 		official: data.byId,
@@ -223,7 +222,20 @@ function nightSteps(
 		gameCharacters: cast,
 		players,
 		...teamInfoOf({ name: '', ...parts } as Ruleset, bluffs)
-	});
+	}).steps;
+}
+
+/** Who wakes on one night, in order; in a game with no characters yet, that they do. */
+function nightSteps(
+	parts: Partial<GameParts>,
+	which: 'first' | 'other',
+	players: number,
+	held: PlayedWith,
+	data: GameData | undefined
+): SubStep[] {
+	const steps = gameNight(parts, which, players, held, data);
+	if (!steps.length) return [];
+	const { host } = wordsOf(parts);
 	const order = steps.map((step): SubStep => ({
 		id: step.id,
 		path: step.character ? 'characters' : 'game.night',
@@ -233,7 +245,7 @@ function nightSteps(
 		title: stepName(step),
 		...(step.reminder ? { night: { text: step.reminder, which } } : {})
 	}));
-	if (cast.length) return order;
+	if (held.cast.length) return order;
 	const wake: SubStep = {
 		id: 'wake',
 		path: 'game.night',

@@ -5,6 +5,7 @@
  * send them back to sleep. Our own words, built from the step and the character's ability, so a
  * script's characters need nothing more.
  */
+import { CADENCE, type Cadence } from '#lib/core/voice/narrator-voice.ts';
 import type { NightStep } from './night-order.ts';
 
 export interface NarratedStep {
@@ -20,11 +21,14 @@ export interface NarratedStep {
 	sleep: string[];
 }
 
-/** Seconds a character step gives its players to act. */
-export const ACT_SECONDS = 20;
-
-/** The step read aloud, or nothing for a step no one is woken for (a Storyteller's own note). */
-export function narrateStep(step: NightStep): NarratedStep | undefined {
+/**
+ * The step read aloud, or nothing for a step no one is woken for (a Storyteller's own note).
+ * Its players get as long to act as the game says (its `narrator` part).
+ */
+export function narrateStep(
+	step: NightStep,
+	{ act }: Pick<Cadence, 'act'> = CADENCE
+): NarratedStep | undefined {
 	if (step.kind === 'marker') {
 		if (step.id === 'dusk') {
 			return {
@@ -51,12 +55,29 @@ export function narrateStep(step: NightStep): NarratedStep | undefined {
 		id: step.id,
 		name,
 		wake: [`${name}, open your eyes.`, character.ability].filter((line) => line.trim() !== ''),
-		seconds: ACT_SECONDS,
+		seconds: act,
 		sleep: [`${name}, close your eyes.`]
 	};
 }
 
 /** Tonight's steps as the app reads them, in order. */
-export function narrateNight(steps: readonly NightStep[]): NarratedStep[] {
-	return steps.flatMap((step) => narrateStep(step) ?? []);
+export function narrateNight(steps: readonly NightStep[], cadence?: Cadence): NarratedStep[] {
+	return steps.flatMap((step) => narrateStep(step, cadence) ?? []);
+}
+
+/**
+ * Every line a game's nights read, for its designer: the first night's steps, with each step only
+ * later nights have after the one it follows there.
+ */
+export function everyNight(
+	first: readonly NarratedStep[],
+	other: readonly NarratedStep[]
+): NarratedStep[] {
+	const all = [...first];
+	other.forEach((step, at) => {
+		if (all.some((s) => s.id === step.id)) return;
+		const before = other[at - 1];
+		all.splice(before ? all.findIndex((s) => s.id === before.id) + 1 : 0, 0, step);
+	});
+	return all;
 }

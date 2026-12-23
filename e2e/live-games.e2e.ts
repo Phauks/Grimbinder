@@ -207,3 +207,59 @@ test('Live games tells a finished game from one going on, and Game history keeps
 	}
 	await adminContext.close();
 });
+
+// Trevor, 2026-12-23: "Improve checking access... For admin pages." The server's answers are made
+// up here, as only what the page shows while it waits, or is refused, is asked.
+test('an admin who comes back sees the page at once, and a failed load can be tried again', async ({
+	page
+}) => {
+	let admin = true;
+	let list: 'answer' | 'fail' | 'refuse' = 'answer';
+	let release = () => {};
+	let held = Promise.resolve();
+	const hold = () => (held = new Promise<void>((done) => (release = done)));
+	await page.route('**/api/auth/session', async (route) => {
+		await held;
+		const user = { id: 'calm-otter-lamp', email: 'admin@example.com', username: 'Ines' };
+		await route.fulfill({ json: { user, admin, delivery: 'email' } });
+	});
+	await page.route('**/api/admin/games', async (route) => {
+		await held;
+		if (list === 'fail') return route.abort();
+		if (list === 'refuse') return route.fulfill({ status: 404, body: 'Not found' });
+		return route.fulfill({ json: { games: [] } });
+	});
+	const table = page.getByTestId('live-games');
+	const checking = page.getByText('Checking access…');
+
+	// The first time, this device doesn't know yet.
+	hold();
+	await page.goto('/live-games');
+	await expect(checking).toBeVisible();
+	release();
+	await expect(table).toContainText('No games');
+
+	// After that the page is there before either answer.
+	hold();
+	await page.reload();
+	await expect(table).toContainText('Loading…');
+	await expect(checking).toHaveCount(0);
+	release();
+	await expect(table).toContainText('No games');
+
+	// A list that doesn't come isn't a refusal.
+	list = 'fail';
+	await page.reload();
+	await expect(page.getByRole('alert').getByText('This page did not load.')).toBeVisible();
+	await expect(page.getByText('Only admin accounts see live games.')).toHaveCount(0);
+	list = 'answer';
+	await page.getByRole('button', { name: 'Try again' }).tap();
+	await expect(table).toContainText('No games');
+
+	// No longer an admin: the server refuses, and the page says so.
+	admin = false;
+	list = 'refuse';
+	await page.reload();
+	await expect(page.getByText('Only admin accounts see live games.')).toBeVisible();
+	await expect(table).toHaveCount(0);
+});

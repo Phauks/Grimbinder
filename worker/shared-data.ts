@@ -74,6 +74,8 @@ export interface DataBinding {
 	forgetMessages(account: string): Promise<void>;
 	/** The words of a message `account` can read, for a report of it. */
 	messageSeenBy(account: string, chat: string, line: string): Promise<string | undefined>;
+	/** Who wrote it; missing from an older data Worker. */
+	messageAuthor(chat: string, line: string): Promise<string | undefined>;
 	/** Deletes a reported message; who to tell. */
 	takeDownMessage(chat: string, line: string): Promise<Tell>;
 	leaveGroupChat(code: string, account: string): Promise<void>;

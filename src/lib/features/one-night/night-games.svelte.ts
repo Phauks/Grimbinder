@@ -8,7 +8,7 @@ import { readCards, startCards, type CardGame, type CardSetup } from '#lib/core/
 import { readDice, startDice, type DiceGame, type DiceSetup } from '#lib/core/one-night/dice.ts';
 import { rulesOf, type NightGame } from '#lib/core/one-night/night.ts';
 import type { NightRules } from '#lib/core/one-night/rules.ts';
-import { cardNightResult, diceNightResult } from '#lib/features/history/table-games.ts';
+import { cardNightResult, diceNightResult } from '#lib/core/stats/table-results.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
 import { nightGame } from '#lib/features/modes/table-games.ts';
 
