@@ -19,7 +19,10 @@
 		/** Asking to join a group, which its owner answers, or joining a game. */
 		ask?: boolean;
 		busy?: boolean;
-		onAccept: (rules: JoinRules) => void;
+		/** Accept's own words, for what isn't joined (the forum). */
+		acceptLabel?: string;
+		/** Left out to only read them: accepted before. */
+		onAccept?: (rules: JoinRules) => void;
 	}
 
 	let {
@@ -28,6 +31,7 @@
 		rules,
 		ask = false,
 		busy = false,
+		acceptLabel,
 		onAccept
 	}: Props = $props();
 </script>
@@ -35,13 +39,15 @@
 <BottomSheet bind:open title={t('join-rules.title')} description={name}>
 	<div class="body" data-testid="accept-rules">
 		{#if rules}<JoinRulesView {rules} />{/if}
-		<ModalActions
-			onCancel={() => (open = false)}
-			onConfirm={() => rules && onAccept(rules)}
-			disabled={!rules || busy}
-			confirmLabel={t(ask ? 'join-rules.acceptAsk' : 'join-rules.accept')}
-			confirmIcon="check"
-		/>
+		{#if onAccept}
+			<ModalActions
+				onCancel={() => (open = false)}
+				onConfirm={() => rules && onAccept(rules)}
+				disabled={!rules || busy}
+				confirmLabel={acceptLabel ?? t(ask ? 'join-rules.acceptAsk' : 'join-rules.accept')}
+				confirmIcon="check"
+			/>
+		{/if}
 	</div>
 </BottomSheet>
 

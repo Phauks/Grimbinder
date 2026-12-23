@@ -9,6 +9,7 @@
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
@@ -19,6 +20,7 @@
 		PLANS_ITEM,
 		ACCOUNTS_ITEM,
 		APP_ITEMS,
+		FORUM_ITEM,
 		FRIENDS_ITEM,
 		MESSAGES_ITEM,
 		GAME_HISTORY_ITEM,
@@ -144,8 +146,17 @@
 		{#each NAV_SECTIONS as navSection (navSection.id)}
 			{#snippet items()}
 				{#each navSection.items as item (item.id)}{@render link(item)}{/each}
+				{#if FORUM_OPEN && navSection.id === 'games'}{@render link(
+						FORUM_ITEM,
+						resolve(FORUM_ITEM.path)
+					)}{/if}
 			{/snippet}
-			{@render section(navSection.id, label(navSection.label), navSection.items.length, items)}
+			{@render section(
+				navSection.id,
+				label(navSection.label),
+				navSection.items.length + (FORUM_OPEN && navSection.id === 'games' ? 1 : 0),
+				items
+			)}
 		{/each}
 		{#if account.admin}
 			{#snippet adminItems()}
@@ -154,9 +165,17 @@
 				)}{@render link(TEST_ROOM_ITEM)}{@render link(ACCOUNTS_ITEM)}{@render link(
 					SERVER_ITEM,
 					resolve(SERVER_ITEM.path)
-				)}{#if !PLANS_OPEN}{@render link(PLANS_ITEM, resolve(PLANS_ITEM.path))}{/if}
+				)}{#if !PLANS_OPEN}{@render link(
+						PLANS_ITEM,
+						resolve(PLANS_ITEM.path)
+					)}{/if}{#if !FORUM_OPEN}{@render link(FORUM_ITEM, resolve(FORUM_ITEM.path))}{/if}
 			{/snippet}
-			{@render section('admin', t('shell.navSectionAdmin'), PLANS_OPEN ? 6 : 7, adminItems)}
+			{@render section(
+				'admin',
+				t('shell.navSectionAdmin'),
+				6 + (PLANS_OPEN ? 0 : 1) + (FORUM_OPEN ? 0 : 1),
+				adminItems
+			)}
 			<!-- The spike pages, after Admin and for admins only (Trevor, 2026-12-17). -->
 			{#snippet spikeItems()}
 				{#each SPIKE_ITEMS as item (item.id)}{@render link(item, resolve(item.path))}{/each}

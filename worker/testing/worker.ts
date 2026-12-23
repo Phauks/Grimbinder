@@ -20,6 +20,7 @@ export {
 	AccountName,
 	AccountUser,
 	default as DataService,
+	Forum,
 	FriendBook,
 	FriendGroup,
 	GameLedger,

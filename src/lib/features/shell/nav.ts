@@ -249,7 +249,7 @@ export const ACCOUNTS_ITEM: NavItem = {
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface SpikeItem extends Omit<NavItem, 'path'> {
-	path: '/spikes/voice' | '/server' | '/plans';
+	path: '/spikes/voice' | '/server' | '/plans' | '/forum';
 }
 
 /**
@@ -261,6 +261,17 @@ export const PLANS_ITEM: SpikeItem = {
 	path: '/plans',
 	label: 'plans.title',
 	icon: 'support'
+};
+
+/**
+ * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Admin group until it opens
+ * (core/forum/forum.ts `FORUM_OPEN`), then under Play after Groups.
+ */
+export const FORUM_ITEM: SpikeItem = {
+	id: 'forum',
+	path: '/forum',
+	label: 'shell.navForum',
+	icon: 'forum'
 };
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */
