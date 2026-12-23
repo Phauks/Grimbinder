@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { rootFontPx } from '#lib/ui/root-font.svelte.ts';
 	import { onMount } from 'svelte';
-	import { createAttachmentKey } from 'svelte/attachments';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import {
@@ -228,21 +227,6 @@
 	/** Rows drawn at a time: Bloodstar lists thousands (Trevor, 2026-10-18: a paged table). */
 	const PAGE_ROWS = 100;
 
-	/**
-	 * Tapping anywhere in a row selects its script (Trevor, 2026-10-16), as its name button
-	 * does; the button stays the row's one focus stop, so Enter still selects.
-	 */
-	const TAP_ROW = createAttachmentKey();
-	function tapRow(row: Element) {
-		const tap = (event: Event) => {
-			const button = row.querySelector<HTMLButtonElement>('button.pick');
-			if (!button || button.disabled) return;
-			if (event.target instanceof Element && event.target.closest('button, a, input')) return;
-			button.click();
-		};
-		row.addEventListener('click', tap);
-		return () => row.removeEventListener('click', tap);
-	}
 	function loadMore() {
 		if (!busy) search.loadMore();
 	}
@@ -350,7 +334,6 @@
 						rowSelected={isSelected}
 						moreRows={search.botcMore}
 						onend={loadMore}
-						rowAttrs={() => ({ [TAP_ROW]: tapRow })}
 						empty={search.pendingSources.length > 0 ? '' : t('common.none')}
 					/>
 				</div>
@@ -594,7 +577,7 @@
 		height: 100%;
 		min-height: var(--tap-target);
 		align-content: center;
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		display: grid;
 		border: 0;
 		background: none;
@@ -603,26 +586,16 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	/* The whole row selects its script (`tapRow`). */
-	.picker :global(tbody tr:has(.pick:not(:disabled))) {
-		cursor: pointer;
-	}
+	/* The whole row selects its script. */
 	.picker :global(tbody tr:has(.pick:not(:disabled)):hover) {
 		background: var(--surface-selected);
 	}
 	.text {
 		display: flex;
 		align-items: center;
-		min-height: var(--tap-target);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	/* A phone's second line (Author and Type) is text under the name; the row is the tap target. */
-	@container data-table (max-width: 40rem) {
-		.text {
-			min-height: auto;
-		}
 	}
 	.numeric {
 		justify-content: flex-end;

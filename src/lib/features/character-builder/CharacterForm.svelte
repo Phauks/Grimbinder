@@ -26,6 +26,7 @@
 	import AbilityField from './AbilityField.svelte';
 	import NightPlaceField from './NightPlaceField.svelte';
 	import RulesField from './RulesField.svelte';
+	import TypeAbout from './TypeAbout.svelte';
 	import type { SavedCharacter } from './saved-characters.ts';
 	import { savedCharacters, type CharacterBuilderDraft } from './stores.svelte.ts';
 	import type { CharacterFormTab, OwnGame } from './draft.ts';
@@ -133,6 +134,7 @@
 							options={typeOptions}
 							onChange={(team: CharacterType) => draft.update({ team })}
 						/>
+						<TypeAbout {ruleset} type={f.team} />
 						<AbilityField
 							ability={f.ability}
 							name={f.name}
