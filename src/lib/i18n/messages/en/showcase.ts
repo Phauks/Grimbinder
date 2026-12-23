@@ -18,12 +18,12 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
-	'showcase.goToPhase': 'Any day or night',
-	'showcase.goToPhaseLine':
-		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
+	'showcase.scriptNight': "The whole script's night order",
+	'showcase.scriptNightLine':
+		'An icon in the Night view steps from who wakes to every character on the script, by name or with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.dayTimer': 'Day timer',
@@ -190,7 +190,7 @@ export const showcase = {
 	'showcase.cardSetsLine': 'Sets of info token cards for any game, several in play at once.',
 	'showcase.buildMode': 'Game designer',
 	'showcase.buildModeLine':
-		'Make a game of your own, or change one with a mode or rule, and see how it plays as you go.',
+		'Make a game of your own, or change one with a mode or rule, and open each step to see how it plays.',
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
@@ -213,6 +213,9 @@ export const showcase = {
 	'showcase.gamesHistory': 'Your games',
 	'showcase.gamesHistoryLine': 'The games played on this device, with totals.',
 	'showcase.friends': 'Friends',
+	'showcase.appUpdates': 'App updates',
+	'showcase.appUpdatesLine':
+		'The app opens on its newest version, waiting 5 seconds at most. Update from the menu any time.',
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',

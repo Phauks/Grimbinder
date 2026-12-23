@@ -3,7 +3,6 @@
 	import {
 		MAX_LISTING_DESCRIPTION,
 		MAX_LISTING_NAME,
-		PUBLIC_LANGUAGES,
 		PUBLIC_TAGS,
 		type PublicLanguage,
 		type PublicTag
@@ -28,7 +27,7 @@
 		type ListingDraft,
 		type StartsIn
 	} from './listing-draft.ts';
-	import { languageName, startText, tagText } from './public-game-text.ts';
+	import { languageOptions, startText, tagText } from './public-game-text.ts';
 	import SignInDialog from './SignInDialog.svelte';
 	import JoinRulesEditor from '#lib/features/join-rules/JoinRulesEditor.svelte';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
@@ -94,7 +93,6 @@
 			label: startText(s === 'now' ? undefined : 60_000 * s, 0)
 		}))
 	);
-	const languageOptions = PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) }));
 
 	function toggleTag(tag: PublicTag) {
 		const tags = draft.listing.tags.includes(tag)
@@ -168,7 +166,7 @@
 			<Select
 				label={t('public-games.language')}
 				value={draft.listing.language}
-				options={languageOptions}
+				options={languageOptions()}
 				disabled={off}
 				onChange={(v) => (draft.listing.language = v as PublicLanguage)}
 			/>

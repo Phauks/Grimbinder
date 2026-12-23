@@ -115,27 +115,25 @@ export function scopesOf(grants: Grants): KeyScope[] {
 /** One category's access in a key's scopes: its whole category, or the parts named. */
 export interface AreaSummary {
 	area: KeyArea;
-	/** What it may only read; what it may write it may read too. */
+	/** Everything it may read, what it may write included (write includes read). */
 	read: 'all' | KeyPart[];
 	write: 'all' | KeyPart[];
 }
 
-/** What each category a key may reach allows, in dialog order; categories it can't reach are left out. */
+/**
+ * The Read and Write of each category a key reaches, in dialog order, as a key's card shows
+ * them; categories it can't reach are left out.
+ */
 export function summarise(scopes: readonly KeyScope[]): AreaSummary[] {
 	const grants = grantsOf(scopes);
 	const summary: AreaSummary[] = [];
 	for (const area of AREAS) {
-		const { all, parts } = grants[area];
-		const write: 'all' | KeyPart[] = all.write
-			? 'all'
-			: partsOf(area).filter((part) => parts[part].write);
-		const read: 'all' | KeyPart[] =
-			write === 'all'
-				? []
-				: all.read
-					? 'all'
-					: partsOf(area).filter((part) => parts[part].read && !parts[part].write);
-		if (read.length === 0 && write.length === 0) continue;
+		const { all } = grants[area];
+		const on = (access: KeyAccess) =>
+			partsOf(area).filter((part) => switchOn(grants, area, part, access));
+		const read: 'all' | KeyPart[] = all.read || all.write ? 'all' : on('read');
+		const write: 'all' | KeyPart[] = all.write ? 'all' : on('write');
+		if (read.length === 0) continue;
 		summary.push({ area, read, write });
 	}
 	return summary;

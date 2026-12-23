@@ -7,12 +7,15 @@
 	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
 	import { ruleWords } from '../dealing/rule-words.ts';
 	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
+	import FlowOpened from '../FlowOpened.svelte';
 	import { roleName, winLine } from './night-lines.ts';
+	import { nightPages } from './night-pages.ts';
 
 	/**
 	 * How a one night game plays, on the Game designer's flowchart: its teams and roles, then
 	 * the deal, the one night, what everyone learned, and the vote that ends it. Every step
-	 * comes from the file, and tapping one goes to its settings.
+	 * comes from the file, and tapping one opens its own page (`night-pages.ts`), whose details
+	 * go to their settings.
 	 */
 	interface Props {
 		game: NightParts;
@@ -20,14 +23,30 @@
 		/** The number of players it is shown at, a usual table's until one is picked. */
 		chosen?: number;
 		onPlayers: (players: number) => void;
-		onPick: (part: string) => void;
+		/** Goes to an editor section (`game.night`). */
+		onPick: (path: string) => void;
+		/** The editor's sections. */
+		places: ReadonlySet<string>;
+		/** The step whose page is open; none, the chart. */
+		open?: string;
 		/** The parts the test in view plays through, and those where a test fails (M100). */
 		tested?: ReadonlySet<string>;
 		failed?: ReadonlySet<string>;
 		/** How the game's tests went, over the chart. */
 		lines?: readonly FlowLine[];
 	}
-	let { game, current, chosen, onPlayers, onPick, tested, failed, lines }: Props = $props();
+	let {
+		game,
+		current,
+		chosen,
+		onPlayers,
+		onPick,
+		places,
+		open = $bindable(),
+		tested,
+		failed,
+		lines
+	}: Props = $props();
 
 	const { setup } = $derived(game);
 	const { cards, dice } = $derived(game.night);
@@ -118,19 +137,47 @@
 			alsoWins ? [{ id: `role-${id}`, name: many, line: winLine(game, alsoWins) }] : []
 		)
 	]);
+	const pages = $derived(nightPages(game, players, wins));
+	const picker = $derived({
+		min: setup.min,
+		max: setup.max,
+		shown: players,
+		onchange: onPlayers
+	});
+	const before = $derived<FlowStep>({
+		part: 'setup',
+		id: 'setup',
+		icon: 'bag',
+		title: t('game-flow.setUp'),
+		line: pages[0].steps
+			.map((s, i) => (i ? s.title.charAt(0).toLocaleLowerCase() + s.title.slice(1) : s.title))
+			.join(', ')
+	});
 </script>
 
-<FlowChart
-	players={{ min: setup.min, max: setup.max, shown: players, onchange: onPlayers }}
-	{teams}
-	dealt={spans && players}
-	deal={{ part: 'setup', id: 'deal', icon: 'deal', title: t('modes.designer.deal'), line: deal }}
-	{round}
-	winPart="wins"
-	{wins}
-	{current}
-	{onPick}
-	{tested}
-	{failed}
-	{lines}
-/>
+<FlowOpened {pages} bind:open players={picker} {onPick} {places} {failed}>
+	{#snippet chart(onOpen)}
+		<FlowChart
+			players={picker}
+			{teams}
+			dealt={spans && players}
+			{before}
+			deal={{
+				part: 'setup',
+				id: 'deal',
+				icon: 'deal',
+				title: t('modes.designer.deal'),
+				line: deal
+			}}
+			{round}
+			winPart="wins"
+			{wins}
+			{current}
+			onPick={(part) => onPick(`game.${part}`)}
+			{onOpen}
+			{tested}
+			{failed}
+			{lines}
+		/>
+	{/snippet}
+</FlowOpened>

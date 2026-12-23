@@ -6,6 +6,8 @@
 	export interface FlowStep {
 		/** The part whose settings it comes from. */
 		part: string;
+		/** Other parts its page draws, whose changes and failing tests mark it too. */
+		also?: readonly string[];
 		/** Names the step for tests: `flow-<id>`. */
 		id: string;
 		icon: IconSlot;
@@ -39,7 +41,8 @@
 	 * How a game plays, drawn as a flowchart (Trevor, 2026-12-18): its teams at a number of
 	 * players, the deal, each step of a round, the question that ends it, and the way back to the
 	 * next round until a team has won. It only draws: what the steps are comes from whoever knows
-	 * the kind of game (`GameFlow` for a game on the board). Tapping a step goes to its settings.
+	 * the kind of game (`GameFlow` for a game on the board). Tapping a step opens its
+	 * own page where the game has them (`onOpen`), or goes to its settings.
 	 */
 	interface Props {
 		/** The table sizes the game can be dealt for, and the one shown; none, no picker. */
@@ -50,6 +53,8 @@
 		dealt?: number;
 		/** The characters that change those counts; left out for a game that has no characters. */
 		changes?: readonly CountChange[];
+		/** What comes before the deal. */
+		before?: FlowStep;
 		deal: FlowStep;
 		round: readonly FlowStep[];
 		/** The part that says how a team wins: the question's and the end's. */
@@ -68,6 +73,8 @@
 		current?: string;
 		/** Goes to a part's settings. */
 		onPick: (part: string) => void;
+		/** Opens a step's own page (`flow-pages.ts`), by its id; left out, a step goes to its settings. */
+		onOpen?: (id: string) => void;
 		/** Parts the test in view plays through, marked dashed (M100). */
 		tested?: ReadonlySet<string>;
 		/** Parts where a test fails, outlined in the accent. */
@@ -79,6 +86,7 @@
 		teams,
 		dealt,
 		changes,
+		before,
 		deal,
 		round,
 		winPart,
@@ -89,9 +97,14 @@
 		changed = new Set(),
 		current,
 		onPick,
+		onOpen,
 		tested = new Set(),
 		failed = new Set()
 	}: Props = $props();
+
+	const marked = (parts: ReadonlySet<string>, part: string, also: readonly string[] = []) =>
+		[part, ...also].some((p) => parts.has(p)) || undefined;
+	const open = (id: string, part: string) => (onOpen ? onOpen(id) : onPick(part));
 </script>
 
 {#snippet noted(id: string, note: FlowNote | undefined)}
@@ -103,19 +116,22 @@
 	{/if}
 {/snippet}
 
-{#snippet node({ part, id, icon, title, line, note }: FlowStep)}
+{#snippet opens()}{#if onOpen}<Icon name="forward" />{/if}{/snippet}
+
+{#snippet node({ part, also, id, icon, title, line, note }: FlowStep)}
 	<button
 		type="button"
 		class="node"
 		data-testid="flow-{id}"
-		data-changed={changed.has(part) || undefined}
-		data-tested={tested.has(part) || undefined}
-		data-failed={failed.has(part) || undefined}
+		data-step={id}
+		data-changed={marked(changed, part, also)}
+		data-tested={marked(tested, part, also)}
+		data-failed={marked(failed, part, also)}
 		aria-current={current === part || undefined}
-		onclick={() => onPick(part)}
+		onclick={() => open(id, part)}
 	>
 		<Icon name={icon} />
-		<span class="node-title">{title}</span>
+		<span class="node-title">{title}{@render opens()}</span>
 		<span class="node-line">{line}</span>
 		{@render noted(id, note)}
 	</button>
@@ -165,6 +181,10 @@
 	{/if}
 
 	<div class="flow">
+		{#if before}
+			{@render node(before)}
+			<span class="down" aria-hidden="true"></span>
+		{/if}
 		{@render node(deal)}
 		<span class="down" aria-hidden="true"></span>
 		<div class="round">
@@ -178,7 +198,7 @@
 					class="decision"
 					data-testid="flow-won"
 					aria-current={current === winPart || undefined}
-					onclick={() => onPick(winPart)}
+					onclick={() => open('over', winPart)}
 				>
 					{won}
 				</button>
@@ -192,14 +212,15 @@
 			type="button"
 			class="node end"
 			data-testid="flow-over"
+			data-step="over"
 			data-changed={changed.has(winPart) || undefined}
 			data-tested={tested.has(winPart) || undefined}
 			data-failed={failed.has(winPart) || undefined}
 			aria-current={current === winPart || undefined}
-			onclick={() => onPick(winPart)}
+			onclick={() => open('over', winPart)}
 		>
 			<Icon name="alignment" />
-			<span class="node-title">{t('modes.designer.over')}</span>
+			<span class="node-title">{t('modes.designer.over')}{@render opens()}</span>
 			{#each wins as win (win.id)}
 				<span class="node-line"><b>{win.name}</b> {win.line}</span>
 			{/each}
@@ -251,6 +272,10 @@
 		cursor: pointer;
 	}
 	.node-title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
 		font-weight: 700;
 	}
 	.node-line {

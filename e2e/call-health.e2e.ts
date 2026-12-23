@@ -190,8 +190,11 @@ test('a camera goes out as VP9 only, its small and large pictures apart @data-ch
 	expect(tracks.map((t) => `${t.kind} ${t.name}`)).toEqual([
 		'audio mic',
 		'video cam',
-		'video cam-large'
+		'video cam-large',
+		'audio spare'
 	]);
+	// The large one waits until someone shows this face big.
+	expect(tracks.filter((t) => t.idle).map((t) => t.name)).toEqual(['cam-large', 'spare']);
 	const formats = videoFormats(sdp);
 	expect(formats).toHaveLength(2);
 	for (const offered of formats) {
@@ -219,7 +222,7 @@ test('a browser without VP9 joins with its voice, and says why it has no cameras
 	await expect(setup.getByTestId('call-camera')).toBeDisabled();
 	await joinCall(page);
 	await expect.poll(() => joins.length).toBeGreaterThan(0);
-	expect(joins[0].tracks.map((t) => t.name)).toEqual(['mic']);
+	expect(joins[0].tracks.map((t) => t.name)).toEqual(['mic', 'spare']);
 	expect(videoFormats(joins[0].sdp)).toEqual([]);
 	await openSetup(page);
 	await expect(setup.getByTestId('call-problem')).toContainText('can only use voice in calls');
