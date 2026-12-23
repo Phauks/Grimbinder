@@ -24,7 +24,9 @@ test('pages carry the Content Security Policy and nothing on them is blocked', a
 	const policy = await page
 		.locator('meta[http-equiv="content-security-policy"]')
 		.getAttribute('content');
-	expect(policy).toContain("script-src 'self' 'sha256-");
+	// WebAssembly for Strong noise removal, and still no `eval` of script text.
+	expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval' 'sha256-");
+	expect(policy).not.toContain("'unsafe-eval'");
 	expect(policy).toContain("object-src 'none'");
 	for (const path of [
 		'/new',

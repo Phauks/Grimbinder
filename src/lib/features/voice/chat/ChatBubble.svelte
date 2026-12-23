@@ -1,16 +1,19 @@
 <script lang="ts">
-	import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
+	import type { ChatCard, ChatLine } from '#lib/core/sync/chat-lines.ts';
 	import { mentions, textRuns, type Mentionable } from '#lib/core/sync/chat-mentions.ts';
 	import { REACTIONS, type Reaction } from '#lib/core/sync/room-chat.ts';
 	import { STORYTELLER } from '#lib/core/sync/room-voice.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { hold } from '#lib/ui/hold.ts';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+	import Icon from '#lib/ui/icons/Icon.svelte';
+	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
 	import type { RowPerson } from '#lib/features/friends/friends-protocol.ts';
 	import ChatFace from './ChatFace.svelte';
-	import { chatTime } from './conversations.ts';
+	import { chatTime, lineWords } from './conversations.ts';
 
 	/**
 	 * One chat line (Trevor, 2026-12-17: "allow responding and reacting to individual lines, as
@@ -48,6 +51,10 @@
 		/** Deletes the line for everyone, where this device may. */
 		onDelete?: (line: ChatLine) => void;
 		onQuote: (id: string) => void;
+		/** Goes where a card leads. */
+		onCard?: (line: ChatLine) => void;
+		/** The card leads nowhere now. */
+		cardOver?: boolean;
 	}
 	let {
 		line,
@@ -70,8 +77,16 @@
 		onReport,
 		onBlock,
 		onDelete,
-		onQuote
+		onQuote,
+		onCard,
+		cardOver = false
 	}: Props = $props();
+
+	const CARD_ICONS: Record<ChatCard, IconSlot> = {
+		script: 'script',
+		invite: 'join',
+		workshop: 'publish'
+	};
 
 	const own = $derived(line.from === you);
 	const storyteller = $derived(line.from === STORYTELLER);
@@ -91,7 +106,7 @@
 			: t('voice.chat.line', { name: nameOf(line.from), time })
 	);
 	const more = $derived([
-		...(own
+		...(own && !line.card
 			? [
 					{
 						value: 'edit',
@@ -240,16 +255,34 @@
 		>
 			{#if quoted}
 				<span class="quote-who">{nameOf(quoted.from)}</span>
-				<span class="quote-text">{quoted.text}</span>
+				<span class="quote-text">{lineWords(quoted)}</span>
 			{/if}
 		</button>
 	{/if}
-	<span class="text" data-testid="chat-line-text"
-		>{#each runs as run, i (i)}{#if 'mention' in run}<span
-					class="mention"
-					class:you={run.mention === you}>{run.text}</span
-				>{:else}{run.text}{/if}{/each}</span
-	>
+	{#if line.card}{@render card(line.card)}{:else}<span class="text" data-testid="chat-line-text"
+			>{#each runs as run, i (i)}{#if 'mention' in run}<span
+						class="mention"
+						class:you={run.mention === you}>{run.text}</span
+					>{:else}{run.text}{/if}{/each}</span
+		>{/if}
+{/snippet}
+
+{#snippet card(kind: ChatCard)}
+	<span class="card" data-testid="chat-card">
+		<span class="card-icon"><Icon name={CARD_ICONS[kind]} /></span>
+		<span class="card-words">
+			<span class="card-title">{line.text}</span>
+			<span class="muted">{t(`voice.chat.card.${kind}`)}</span>
+		</span>
+		<Button
+			variant={cardOver ? 'quiet' : 'accent'}
+			disabled={cardOver || !onCard}
+			onclick={(event) => {
+				event.stopPropagation();
+				onCard?.(line);
+			}}>{t(kind === 'invite' ? 'voice.chat.card.join' : 'voice.chat.card.open')}</Button
+		>
+	</span>
 {/snippet}
 
 <style>
@@ -314,6 +347,24 @@
 	.own .bubble {
 		border-radius: 1rem 1rem 0.3rem 1rem;
 		background: var(--chat-bubble-own);
+	}
+	.card {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		white-space: normal;
+	}
+	.card-icon {
+		display: grid;
+		color: var(--heading);
+		font-size: 1.6em;
+	}
+	.card-words {
+		display: grid;
+	}
+	.card-title {
+		font-weight: 600;
 	}
 	.mention {
 		font-weight: 600;
