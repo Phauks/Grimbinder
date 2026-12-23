@@ -62,6 +62,7 @@ export class RoomInbox {
 		change:
 			| { type: 'message-edit'; id: string; text: string }
 			| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
+			| { type: 'message-pin'; id: string; on: boolean }
 	): boolean {
 		return this.#send(change);
 	}

@@ -31,7 +31,7 @@ export const SUSHI_BUFFET: GameMode = {
 	],
 	setup: {
 		// Trevor, 2026-10-18, in the project chat.
-		bluffs: { kind: 'none', instructions: 'The Demon receives no bluffs.' },
+		bluffs: { count: 0, instructions: 'The Demon receives no bluffs.' },
 		pool: { kind: 'all-characters' },
 		setupModifiers: {
 			kind: 'as-chosen',

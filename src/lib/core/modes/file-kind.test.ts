@@ -74,7 +74,7 @@ describe('a game mode that sets rule parts', () => {
 
 	it('counts the whole-game parts as one-answer parts', () => {
 		// Only a game mode sets them; a file read past the checker still warns, never mixes.
-		const clash = { ...rule('r', {}), setup: { counts: { kind: 'standard' } } } as SpecialRule;
+		const clash = { ...rule('r', {}), setup: { counts: { kind: 'table' } } } as SpecialRule;
 		const { setup, conflicts } = combineRules(
 			mode({ counts: { kind: 'per-town', maxDifference: 1 } }),
 			[clash]

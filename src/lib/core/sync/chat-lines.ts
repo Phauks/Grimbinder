@@ -15,6 +15,8 @@ export interface ChatLine extends ChatMessage {
 	history?: { text: string; at: number }[];
 	/** Who reacted with each reaction, by speaker id, in the order they did. */
 	reactions?: Partial<Record<Reaction, string[]>>;
+	/** Kept at hand for everyone in the chat, under Pinned messages. Who pinned it isn't kept. */
+	pinned?: true;
 	/**
 	 * Not a message: other phones reported this player's picture (the Storyteller's side of
 	 * their chat), by its hash, how many times, until the Storyteller judges it.
@@ -60,6 +62,21 @@ export function reactLine(
 	const reactions = { ...line.reactions, [emoji]: who };
 	if (!who.length) delete reactions[emoji];
 	return lines.with(i, { ...line, reactions });
+}
+
+/** Line `id` pinned (`on`) or not; `lines` itself when nothing changes. */
+export function pinLine(lines: readonly ChatLine[], id: string, on: boolean): readonly ChatLine[] {
+	const i = lines.findIndex((line) => line.id === id);
+	if (i < 0 || !!lines[i].pinned === on) return lines;
+	return lines.with(i, pinnedLine(lines[i], on));
+}
+
+/** `line` pinned or not. */
+export function pinnedLine<T extends { pinned?: true }>(line: T, on: boolean): T {
+	const next = { ...line };
+	if (on) next.pinned = true;
+	else delete next.pinned;
+	return next;
 }
 
 /** Who a private message is with, from `me`'s side; none for any other message. */

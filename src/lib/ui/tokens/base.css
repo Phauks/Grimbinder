@@ -51,6 +51,8 @@
 	--tap-target: 44px; /* px-ok: the 44px touch minimum is in CSS pixels */
 	/* Where sticky pieces stop: just under the phone's status bar (there is no app header). */
 	--app-top: env(safe-area-inset-top);
+	/* The app's height on the screen, measured once it runs (ui/screen-height.ts). */
+	--screen-height: 100dvh;
 	--icon-size: calc(1.5 * var(--u));
 
 	--duration-fast: 120ms;

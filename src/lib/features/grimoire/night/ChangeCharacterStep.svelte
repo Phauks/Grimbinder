@@ -406,7 +406,7 @@
 			alignment={alignmentOf(game, seatId)}
 			playerName={playerName(seatId)}
 		/>
-		<ShowToPlayerButton onclick={() => onShow(characterId)} />
+		<ShowToPlayerButton what="new:{seatId}" to={[seatId]} onclick={() => onShow(characterId)} />
 	{/if}
 {/snippet}
 
