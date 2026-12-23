@@ -200,6 +200,7 @@
 	let modeId = $state(STANDARD.id);
 	/** The special rules chosen; the room vote's own when it played them (Trevor, 2026-10-26). */
 	let ruleIds = $state<string[]>([]);
+	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
 	let edition = $state<ScriptChoice>(mainScript());
 	/**
@@ -791,7 +792,6 @@
 		display: grid;
 		gap: var(--space-4);
 	}
-	/* Side by side, each column scrolls in the room the page or dialog gives (Columns). */
 	.filled:has(> :global([data-side-by-side])) {
 		flex: 1;
 		grid-template-rows: minmax(0, 1fr);
