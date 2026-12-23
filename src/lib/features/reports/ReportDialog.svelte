@@ -186,6 +186,9 @@
 						{#if thing === 'poll'}
 							<dt>{t('reports.poll')}</dt>
 							<dd>{t('reports.pollSent')}</dd>
+						{:else if thing === 'recording'}
+							<dt>{t('reports.recording')}</dt>
+							<dd>{t('reports.recordingSent')}</dd>
 						{:else if thing === 'channel'}
 							<dt>{t('reports.channel')}</dt>
 							<dd>{t('reports.channelSent')}</dd>

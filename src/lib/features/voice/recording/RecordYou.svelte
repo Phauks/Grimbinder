@@ -44,6 +44,8 @@
 	<div class="ask" data-testid="record-you">
 		<p>{t('voice.record.body', { name })}</p>
 		<OwnRecordSwitches {call} />
+		<!-- Someone near them who said no is still heard through their microphone (condition 10). -->
+		<p class="small">{t('voice.record.near')}</p>
 		<p class="small">{t('voice.record.small', { name })}</p>
 	</div>
 	{#snippet actions()}

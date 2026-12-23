@@ -67,6 +67,11 @@
 			name: 'reports.poll',
 			delete: 'reports.pollDelete',
 			ask: 'reports.pollDeleteTitle'
+		},
+		recording: {
+			name: 'reports.recording',
+			delete: 'reports.recordingDelete',
+			ask: 'reports.recordingDeleteTitle'
 		}
 	} as const satisfies Record<string, Record<string, MessageKey>>;
 

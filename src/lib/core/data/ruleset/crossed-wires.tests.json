@@ -1,0 +1,343 @@
+{
+	"tests": [
+		{
+			"name": "the Operators always outnumber the rest",
+			"source": "Crossed Wires' rules: 3 to 20 players, with more Operators than Crossed Wires and Dead Lines.",
+			"steps": [
+				{
+					"probe": "word.deal",
+					"players": 3,
+					"is": {
+						"operator": 2,
+						"crossed-wire": 1
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 2,
+					"is": null
+				},
+				{
+					"probe": "word.deal",
+					"players": 6,
+					"counts": {
+						"crossed-wire": 1,
+						"dead-line": 1
+					},
+					"is": {
+						"operator": 4,
+						"crossed-wire": 1,
+						"dead-line": 1
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 6,
+					"counts": {
+						"crossed-wire": 3
+					},
+					"is": null
+				},
+				{
+					"probe": "word.deal",
+					"players": 7,
+					"counts": {
+						"crossed-wire": 3
+					},
+					"is": {
+						"operator": 4,
+						"crossed-wire": 3
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 9,
+					"counts": {
+						"crossed-wire": 0
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Operators share a word, the Crossed Wire has a near one, and the Dead Line has none",
+			"source": "Crossed Wires' rules: the Operators get the same secret word, the Crossed Wires a slightly different one and the Dead Line none.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"probe": "word.seat",
+					"seat": 0,
+					"at": "card",
+					"is": {
+						"word": "apple"
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": "crossed-wire",
+					"at": "card",
+					"is": {
+						"word": "pear"
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": "dead-line",
+					"at": "card",
+					"is": {
+						"role": "dead-line"
+					}
+				}
+			]
+		},
+		{
+			"name": "the Dead Line never gives the first clue",
+			"source": "Crossed Wires' rules: the Dead Line does not start.",
+			"cast": ["dead-line", "operator", "operator", "operator", "crossed-wire"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"probe": "word.table",
+					"at": "now.seat",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "a vote puts a player out, and the rest give clues again",
+			"source": "Crossed Wires' rules: the player with the most votes is out, and the next round of clues begins.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votes": [1, 0, 0, 0, 0, 0]
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "out"
+				},
+				{
+					"probe": "word.table",
+					"at": "out",
+					"is": {
+						"seat": 0,
+						"role": "operator"
+					}
+				},
+				{
+					"probe": "word.table",
+					"at": "word",
+					"is": null
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [1, 2, 3, 4, 5]
+				},
+				{
+					"probe": "word.table",
+					"at": "now.seat",
+					"is": 1
+				},
+				{
+					"probe": "word.refused",
+					"seat": 0,
+					"action": {
+						"type": "said"
+					},
+					"is": "turn"
+				}
+			]
+		},
+		{
+			"name": "a tied vote puts no one out",
+			"source": "Crossed Wires' rules: only the player with the most votes is out.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votes": [1, 0, 0, 1, 2, 2]
+				},
+				{
+					"probe": "word.table",
+					"at": "out",
+					"is": null
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [0, 1, 2, 3, 4, 5]
+				}
+			]
+		},
+		{
+			"name": "the Dead Line, voted out, wins alone by guessing the word",
+			"source": "Crossed Wires' rules: voted out, the Dead Line has one chance to guess the secret word, and wins with it.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "dead-line"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "guess"
+				},
+				{
+					"probe": "word.refused",
+					"seat": 0,
+					"action": {
+						"type": "guess",
+						"word": "apple"
+					},
+					"is": "seat"
+				},
+				{
+					"guesses": "apple"
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "guessed"
+				},
+				{
+					"probe": "word.winners",
+					"is": ["@dead-line"]
+				}
+			]
+		},
+		{
+			"name": "the Dead Line who guesses wrong is out, and play goes on",
+			"source": "Crossed Wires' rules: voted out, the Dead Line has one chance to guess the secret word.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "dead-line"
+				},
+				{
+					"guesses": "pear"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "out"
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [0, 1, 2, 3, 4]
+				}
+			]
+		},
+		{
+			"name": "the Operators win once every Crossed Wire and the Dead Line is out",
+			"source": "Crossed Wires' rules: the Operators win when they have found all the others.",
+			"cast": ["operator", "operator", "crossed-wire", "operator", "operator", "dead-line"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "dead-line"
+				},
+				{
+					"guesses": "plum"
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "crossed-wire"
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "caught"
+				},
+				{
+					"probe": "word.winners",
+					"is": [0, 1, 3, 4]
+				},
+				{
+					"probe": "word.table",
+					"at": "end.near",
+					"is": "pear"
+				}
+			]
+		},
+		{
+			"name": "the Crossed Wires win once one Operator is left",
+			"source": "Crossed Wires' rules: the Crossed Wires win when only one Operator is left.",
+			"cast": ["operator", "operator", "crossed-wire", "operator"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": 0
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": 1
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "escaped"
+				},
+				{
+					"probe": "word.winners",
+					"is": ["@crossed-wire"]
+				}
+			]
+		}
+	]
+}
