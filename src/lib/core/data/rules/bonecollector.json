@@ -54,5 +54,9 @@
 			"stage": "travellers",
 			"after": "harlot"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Has Ability"],
+		"orNoOne": true
 	}
 }

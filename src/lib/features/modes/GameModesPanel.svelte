@@ -682,7 +682,7 @@
 	fromScript={picks.brought}
 	ruleIds={picks.ids}
 	onChange={picks.pick}
-	choices={picks.choices}
+	choices={picks.switches}
 	onSwitch={(c) => (picks.switches = c)}
 	onadd={() => importer?.open()}
 />

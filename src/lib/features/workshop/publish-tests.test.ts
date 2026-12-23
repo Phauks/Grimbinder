@@ -1,7 +1,7 @@
 /** Publish runs a game's own tests on the file it is about to send (M100), whichever way it plays. */
 import { describe, expect, it } from 'vitest';
 import oneNightTests from '#lib/core/data/ruleset/one-night.tests.json' with { type: 'json' };
-import tests from '#lib/core/data/ruleset/avalon.tests.json' with { type: 'json' };
+import tests from '#lib/core/data/ruleset/dry-county.tests.json' with { type: 'json' };
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
 import { testsToPublish } from './publish-tests.ts';

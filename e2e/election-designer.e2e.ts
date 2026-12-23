@@ -45,7 +45,7 @@ test('a track is changed on the board players see, and the game is saved and pic
 test('a quest is changed on the board, and days and nights come back as they were', async ({
 	page
 }) => {
-	await openDesigner(page, 'Elections', 'Avalon');
+	await openDesigner(page, 'Elections', 'Dry County');
 	const board = page.getByTestId('election-quest-board');
 	const quests = board.getByRole('button');
 	await expect(quests).toHaveCount(5);
@@ -55,7 +55,7 @@ test('a quest is changed on the board, and days and nights come back as they wer
 	await pickOption(page, size, String(before + 1));
 	await expect(quests.nth(1)).toContainText(String(before + 1));
 	await pickOption(page, page.getByTestId('election-fails-needed'), '2');
-	await expect(quests.nth(1)).toContainText('2 fails');
+	await expect(quests.nth(1)).toContainText('2 to fail');
 
 	const way = page.getByTestId('designer-played');
 	await way.getByText('Days and nights', { exact: true }).tap();

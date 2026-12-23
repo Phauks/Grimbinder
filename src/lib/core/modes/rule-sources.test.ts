@@ -28,10 +28,12 @@ import {
 	ruleSources,
 	scriptOrderSource
 } from '#lib/core/rules/rule-sources.ts';
-import { TRAINED_KILLER } from './rules/trained-killer.ts';
-import { DJINNS_BARGAIN } from './rules/djinns-bargain.ts';
-import { WARRENS } from './rules/warrens.ts';
-import { PHANTOM_DETECTIVES } from './rules/phantom-detectives.ts';
+import { specialRuleById } from './rules/index.ts';
+
+const TRAINED_KILLER = specialRuleById('trained-killer')!;
+const DJINNS_BARGAIN = specialRuleById('djinns-bargain')!;
+const WARRENS = specialRuleById('warrens')!;
+const PHANTOM_DETECTIVES = specialRuleById('phantom-detectives')!;
 
 const rule = PHANTOM_DETECTIVES.rules?.deadKeepAbilities;
 

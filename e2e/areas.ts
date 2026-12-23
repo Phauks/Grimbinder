@@ -108,7 +108,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'one-night.e2e.ts',
 			'cheese-thief.e2e.ts',
 			'crooked-council.e2e.ts',
-			'avalon.e2e.ts',
+			'dry-county.e2e.ts',
 			'own-elections.e2e.ts',
 			'own-one-night.e2e.ts',
 			'fake-artist.e2e.ts',
@@ -286,7 +286,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
-			'support.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],

@@ -3,13 +3,13 @@ import { expect, test } from '@playwright/test';
 // Trevor (2026-10-17): every page reached from the sidebar uses the same page structure
 // (src/lib/ui/layout/Page.svelte). The preview route renders every slot.
 
-// Trevor (2026-10-26): Support and About had narrower text than Roadmap and Changelog. Every
+// Trevor (2026-10-26): About had narrower text than Roadmap and Changelog. Every
 // sidebar page shares Page's one width, so their main areas line up at every window size.
-test('About, Credits and Support are as wide as Roadmap and Changelog', async ({ page }) => {
+test('About and Credits are as wide as Roadmap and Changelog', async ({ page }) => {
 	// A desktop window, where the old narrow text width showed.
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const widths: Record<string, number> = {};
-	for (const path of ['/roadmap', '/changelog', '/about', '/credits', '/support']) {
+	for (const path of ['/roadmap', '/changelog', '/about', '/credits']) {
 		await page.goto(path);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
@@ -18,7 +18,6 @@ test('About, Credits and Support are as wide as Roadmap and Changelog', async ({
 	}
 	expect(widths['/about']).toBe(widths['/roadmap']);
 	expect(widths['/credits']).toBe(widths['/roadmap']);
-	expect(widths['/support']).toBe(widths['/roadmap']);
 	expect(widths['/changelog']).toBe(widths['/roadmap']);
 });
 
