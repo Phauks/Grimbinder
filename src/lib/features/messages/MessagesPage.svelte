@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { replaceState } from '$app/navigation';
-	import { page } from '$app/state';
 	import { onMount, untrack } from 'svelte';
 	import { chatInHash } from '#lib/core/sync/message-push.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -36,7 +34,7 @@
 			messages.show(chat);
 			wanted = undefined;
 			// So that a tap on the next notification from the same chat opens it again.
-			replaceState(location.pathname, page.state);
+			history.replaceState(history.state, '', location.pathname);
 		});
 	});
 
