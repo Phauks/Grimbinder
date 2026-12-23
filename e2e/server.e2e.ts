@@ -36,6 +36,8 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await signIn(admin, listedAdmin(testInfo, 8));
 	await (await theMenu(admin)).getByRole('link', { name: 'Server' }).tap();
 	await expect(admin).toHaveURL(/\/server$/);
+	await expect(admin.getByTestId('call-usage').getByRole('meter')).toBeVisible();
+	await admin.getByRole('tab', { name: 'Errors' }).tap();
 	await expect(admin.getByTestId('count-versions').getByText('abcdef0')).toBeVisible();
 	const errors = admin.getByTestId('count-errors');
 	await expect(errors.getByRole('row').nth(1)).toBeVisible();
@@ -48,6 +50,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await take.tap();
 	const { copy } = (await (await taken).json()) as { copy: ServerCopy };
 	await expect(admin.getByText('Copy taken')).toBeVisible({ timeout: 30_000 });
+	await expect(admin.getByTestId('copy-health')).toContainText('The last copy worked');
 	const origin = { Origin: new URL(page.url()).origin };
 	expect((await page.request.delete('/api/account', { headers: origin, data: {} })).ok()).toBe(
 		true
