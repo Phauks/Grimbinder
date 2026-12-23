@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
+	import type { WorkshopAge, WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 	import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Crumbs from '#lib/ui/layout/Crumbs.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { workshopList } from './workshop-list.svelte.ts';
-	import { chartOptions } from './workshop-options.ts';
+	import { ageOptions, chartOptions } from './workshop-options.ts';
 	import { categoryName } from './workshop-text.ts';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
-	 * One game's items of one kind, ranked by a chart, most downloaded first: a small category
-	 * is often empty of anything new, so it doesn't open on Trending as Charts does.
+	 * One game's items of one kind, ranked by a chart, most downloaded first, and narrowed by how
+	 * long they have been in the Workshop.
 	 */
 	interface Props {
 		game: string;
@@ -22,6 +22,7 @@
 	let { game, kind }: Props = $props();
 
 	let chart = $state<WorkshopChart>('downloads');
+	let age = $state<WorkshopAge>('any');
 	const title = $derived(t(`workshop.kinds.${kind}`));
 </script>
 
@@ -40,13 +41,32 @@
 		/>
 	{/snippet}
 	{#snippet toolbar()}
-		<Select
-			label={t('workshop.charts.chart')}
-			hideLabel
-			value={chart}
-			options={chartOptions()}
-			onChange={(value) => (chart = value)}
-		/>
+		<div class="filters">
+			<Select
+				label={t('workshop.charts.chart')}
+				hideLabel
+				value={chart}
+				options={chartOptions()}
+				onChange={(value) => (chart = value)}
+			/>
+			<Select
+				label={t('workshop.charts.age')}
+				hideLabel
+				value={age}
+				options={ageOptions()}
+				onChange={(value) => (age = value)}
+			/>
+		</div>
 	{/snippet}
-	<WorkshopTable filter={{ term: '', kind, game, tags: [] }} {chart} />
+	<WorkshopTable filter={{ term: '', kind, game, tags: [] }} {chart} {age} />
 </Page>
+
+<style>
+	/* Two drop-downs that keep their width whatever is picked. */
+	.filters {
+		flex: 1 1 100%;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 16rem));
+		gap: var(--space-2);
+	}
+</style>

@@ -179,6 +179,8 @@ export interface WorkshopItem {
 	updated: number;
 	downloads: number;
 	favourites: number;
+	/** What it gained in the last week, for Trending; only in Search's list, when it gained any. */
+	lately?: { downloads: number; favourites: number };
 	access: WorkshopAccess;
 	needs: string[];
 	/** A character's type, as the engine names it (`townsfolk`), for Search's Type filter. */
