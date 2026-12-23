@@ -383,7 +383,7 @@ export const workshop = {
 	'workshop.ai.sounds': 'Sounds',
 	'workshop.ai.rules': 'Rules',
 	'workshop.ai.note':
-		'AI helped create it if an AI tool wrote, drew or voiced any of it, even if you edited it after. AI only added it if people made it and AI turned it into the app’s file, settings and instructions. Spelling and grammar checks don’t count.',
+		'“AI helped create it” counts anything an AI tool wrote, drew or voiced, even if you edited it after. “AI only added it to the app” means people made it, and AI turned it into the app’s file, settings and instructions. Spelling and grammar checks don’t count.',
 	'workshop.ai.byAuthor': 'Stated by the author',
 	'workshop.ai.byAdmin': 'Corrected by an admin',
 	'workshop.ai.change': 'Change AI use',
