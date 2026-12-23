@@ -115,7 +115,6 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
 	import NewGameSheet from '#lib/features/modes/NewGameSheet.svelte';
-	import AlignmentAsk from '#lib/features/grimoire/night/AlignmentAsk.svelte';
 	import type { WatchedTimer } from '#lib/features/day/watched-timer.svelte.ts';
 	import { gameResult } from '#lib/features/room/game-result.ts';
 	import { screenshotPart } from '#lib/ui/screenshot.ts';
@@ -124,13 +123,6 @@
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
 	import GameOverMenu from './GameOverMenu.svelte';
-	import StarPassPrompt from '#lib/features/grimoire/night/StarPassPrompt.svelte';
-	import FirstDeathAsk from '#lib/features/grimoire/night/FirstDeathAsk.svelte';
-	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
-	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
-	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
-	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
-	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
 		type NightWalkContext
@@ -142,6 +134,7 @@
 	import type { BoardPlayerSource } from './board-player-source.ts';
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
+	import RuleAsks from './RuleAsks.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import DealCheckBar from './DealCheckBar.svelte';
 	import { SeatAsks } from './seat-asks.svelte.ts';
@@ -1003,13 +996,7 @@
 	{watching}
 	onRemove={(id) => moveConfirm?.requestReturn(id)}
 />
-<AlignmentAsk {grimoire} />
-<StarPassPrompt {grimoire} active={!ended && !grimoire.open.viewOnly} />
-<FirstDeathAsk {grimoire} />
-<DawnDuskAsks {grimoire} />
-<ExplosionAsk {grimoire} />
-<ReincarnateAsk {grimoire} />
-<LinkedDeathAsk {grimoire} />
+<RuleAsks {grimoire} over={!!ended} />
 <NominationAsk {grimoire} bind:asks={nominations.asks} />
 <EndGameDialogs
 	{grimoire}
@@ -1041,7 +1028,6 @@
 	}}
 />
 
-<ReminderAsk {grimoire} />
 <PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
