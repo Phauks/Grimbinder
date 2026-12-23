@@ -102,7 +102,7 @@ export function takeTargets(game: NightGame): number[] {
 /** A seat as the vote finds it. */
 export interface EndSeat {
 	role: string;
-	/** Its side: its role's, unless the night moved it (The Pie Thief's Followers). */
+	/** Its side: its role's, unless the night moved it (The Pie Thief's Helpers). */
 	team: string;
 	out: boolean;
 }

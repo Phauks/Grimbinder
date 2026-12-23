@@ -35,7 +35,9 @@ import {
 	bluffResult
 } from './table-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
-import { tableGame } from '#lib/features/modes/table-games.ts';
+import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
+import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
+import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const first = () => 0;
@@ -43,15 +45,15 @@ const places = { players, rounds: 1, counts: {}, list: 'places' };
 const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i] : []));
 
 describe('the games played without a board, as History counts them', () => {
-	it('names every game and its teams in its own words', () => {
-		const ids = ['out-of-place', 'tipster', 'moonword', 'sketchy-character'];
-		for (const id of [...ids, 'before-sunup', 'pie-thief']) {
-			expect(gameName(id)).not.toBe(id);
-			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
-		}
-		expect(teamName('out-of-place', 'stranger')).toBe('Stranger');
-		expect(teamSide('sketchy-character', 'phony')).toBe('evil');
-		expect(teamSide('crossed-wires', 'dead-line')).toBeUndefined();
+	it('names a game from the Library and its teams in its own words', () => {
+		customGames.add(placeFileValue());
+		customGames.add(wordFileValue('sketchy-character'));
+		expect(gameName('where-are-we')).toBe('Where Are We');
+		expect(teamName('where-are-we', 'stranger')).toBe('Stranger');
+		expect(teamSide('odd-one', 'phony')).toBe('evil');
+		expect(teamSide('odd-one', 'dead-line')).toBeUndefined();
+		customGames.remove('where-are-we');
+		customGames.remove('odd-one');
 	});
 
 	it('Imposter: a caught Imposter who misses the word loses to the players', () => {
@@ -74,11 +76,11 @@ describe('the games played without a board, as History counts them', () => {
 		expect(end('framed')).toBe('stranger');
 		expect(end('named')).toBe('stranger');
 		expect(end('escaped')).toBe('stranger');
-		expect(end('caught')).toBe('players');
-		expect(end('missed')).toBe('players');
+		expect(end('caught')).toBe('locals');
+		expect(end('missed')).toBe('locals');
 	});
 
-	it('Tipster: a lost word has no winner; a caught Tipster loses to the Master and Regulars', () => {
+	it('Leading Question: a lost word has no winner; a caught Tipster loses to the Host and Regulars', () => {
 		const game = startAsk(
 			askRules('leading-question'),
 			{ players, list: 'places', seconds: 300 },
@@ -94,24 +96,24 @@ describe('the games played without a board, as History counts them', () => {
 		expect(judged(true)?.winner).toBe('regulars');
 		expect(judged(true)?.seats[game.round.answerer]).toMatchObject({
 			role: 'master',
-			roleName: 'Master',
+			roleName: 'Host',
 			won: true
 		});
 		expect(judged(false)?.winner).toBe('tipster');
 	});
 
-	it('Moonword: the werewolves win by naming the Tracker, the town by finding a outlaw', () => {
+	it('Moonword: the werewolves win by naming the Seer, the village by finding a werewolf', () => {
 		const game = allLooked(
 			startAsk(askRules('moonword'), { players, list: 'places', seconds: 240 }, first)
 		);
 		const { roles } = game.round;
-		const found = askResult(nameSeat(foundWord(game, 0), roles.indexOf('tracker')));
+		const found = askResult(nameSeat(foundWord(game, 0), roles.indexOf('seer')));
 		expect(found?.winner).toBe('werewolves');
-		const caught = askResult(nameSeat(askTimeUp(game, 0), roles.indexOf('outlaw')));
-		expect(caught?.winner).toBe('town');
-		expect(caught?.seats[roles.indexOf('tracker')]).toMatchObject({
-			role: 'tracker',
-			team: 'town'
+		const caught = askResult(nameSeat(askTimeUp(game, 0), roles.indexOf('werewolf')));
+		expect(caught?.winner).toBe('village');
+		expect(caught?.seats[roles.indexOf('seer')]).toMatchObject({
+			role: 'seer',
+			team: 'village'
 		});
 	});
 
@@ -205,7 +207,7 @@ describe('the games played without a board, as History counts them', () => {
 		expect(wonBy(ended?.seats ?? [])).toEqual([1, 2]);
 	});
 
-	it('Pie Thief: the Thief wins with their Followers', () => {
+	it('Pie Thief: the Thief wins with their Helpers', () => {
 		const game: DiceGame = {
 			...startDice(nightRules('pie-thief'), { players, optional: [] }, first),
 			roles: ['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],

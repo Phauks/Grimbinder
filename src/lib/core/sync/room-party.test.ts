@@ -83,7 +83,7 @@ describe('party games in the room', () => {
 		// The table names no card until the game is done.
 		const table = JSON.stringify(view?.table);
 		for (const card of ['mayor', 'dynamiter', 'bookmaker']) expect(table).not.toContain(card);
-		expect(JSON.stringify(hostView(r).party)).not.toContain('"mayor"');
+		expect(JSON.stringify({ ...hostView(r).party, file: undefined })).not.toContain('"mayor"');
 	});
 
 	it('goes back to its lobby when the game it holds is in another format', () => {

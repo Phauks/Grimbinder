@@ -23,7 +23,7 @@ describe('a one night role drawn as a character', () => {
 		const [first] = game.types;
 		const own = (type: object) => ({
 			...game,
-			types: [{ ...first, id: 'own', one: 'Own', ...type }]
+			types: [{ ...first, id: 'own', one: 'Own', image: undefined, ...type }]
 		});
 		const picture = '/data/icons/generic/x.svg';
 		expect(iconUrl(roleCharacter(own({ image: picture }), 'own'))).toBe(picture);

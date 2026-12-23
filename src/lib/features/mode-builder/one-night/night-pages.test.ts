@@ -24,11 +24,11 @@ describe('the pages of How it plays for a one night game', () => {
 
 	it('setting up chooses the cards, or offers the roles that may join', () => {
 		expect(pagesOf('before-sunup', 5).step('setup', 'cards')?.title).toBe('Choose 8 cards');
-		const cheese = pagesOf('pie-thief', 5);
-		expect(cheese.step('setup', 'cards')).toBeUndefined();
-		const mouse = cheese.step('setup', 'add-patsy');
-		expect(mouse?.title).toBe('Add the Patsy');
-		expect(mouse?.line).toBe('In place of one Farmhand, from 6 players');
+		const dice = pagesOf('pie-thief', 5);
+		expect(dice.step('setup', 'cards')).toBeUndefined();
+		const patsy = dice.step('setup', 'add-patsy');
+		expect(patsy?.title).toBe('Add the Patsy');
+		expect(patsy?.line).toBe('In place of one Farmhand, from 6 players');
 	});
 
 	it('a night of cards is its roles in the order they wake, and what each finds out', () => {
@@ -60,12 +60,12 @@ describe('the pages of How it plays for a one night game', () => {
 
 		const five = pagesOf('pie-thief', 5);
 		expect(five.rows('deal', 'roles')).toEqual({ 'Pie Thief': '1', Farmhands: '4' });
-		expect(five.step('night', 'followers')?.title).toBe('Pie Thief gains 1 Follower');
+		expect(five.step('night', 'followers')?.title).toBe('Pie Thief gains 1 Helper');
 		expect(five.rows('night', 'followers')).toEqual({ Who: 'Players who saw it taken' });
-		expect(five.rows('learn', 'learns').Follower).toBe('Who is Pie Thief');
+		expect(five.rows('learn', 'learns').Helper).toBe('Who is Pie Thief');
 
-		expect(pagesOf('pie-thief', 7).rows('learn', 'learns').Followers).toBe('Each other');
-		expect(pagesOf('pie-thief', 8).rows('learn', 'learns').Followers).toBe(
+		expect(pagesOf('pie-thief', 7).rows('learn', 'learns').Helpers).toBe('Each other');
+		expect(pagesOf('pie-thief', 8).rows('learn', 'learns').Helpers).toBe(
 			'Who is Pie Thief. Each other'
 		);
 	});
@@ -73,7 +73,7 @@ describe('the pages of How it plays for a one night game', () => {
 	it('the day gives the votes needed, and who takes another with them', () => {
 		const game = pagesOf('before-sunup', 5);
 		expect(game.rows('day', 'out')).toEqual({ 'At least': '2 votes' });
-		expect(game.step('day', 'takes-hunter')?.title).toBe('Quick Draw takes one more');
+		expect(game.step('day', 'takes-quick-draw')?.title).toBe('Quick Draw takes one more');
 		expect(
 			pagesOf('pie-thief', 5)
 				.steps('day')

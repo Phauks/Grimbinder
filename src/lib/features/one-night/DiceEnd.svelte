@@ -8,7 +8,7 @@
 	import { roleCharacter } from './roles.ts';
 
 	/**
-	 * The end of a Pie Thief game, for everyone: every role and die, the Followers marked (who
+	 * The end of a Pie Thief game, for everyone: every role and die, the Helpers marked (who
 	 * wins: DiceResult). On each player's own device, whom each voted for too.
 	 */
 	interface Props {

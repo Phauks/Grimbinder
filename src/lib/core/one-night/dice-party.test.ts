@@ -150,7 +150,7 @@ describe('the day', () => {
 		expect(view.end?.result.sides).toEqual(['farmhands']);
 	});
 
-	it('the Thief and the Follower win when the Thief is not among the most votes', () => {
+	it('the Thief and the Helper win when the Thief is not among the most votes', () => {
 		const end = play(day, [
 			[0, { type: 'vote', seat: 2 }],
 			[1, { type: 'vote', seat: 2 }],

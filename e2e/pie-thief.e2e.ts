@@ -25,7 +25,7 @@ test('New game picks The Pie Thief, and its own screen sets it up and deals', as
 	await page.getByRole('button', { name: 'Create game' }).tap();
 	await expect(page).toHaveURL(/\/one-night\/wildheart-pie-thief$/);
 	await addPlayers(page, ['Alex', 'Bea', 'Cal', 'Dee', 'Eli']);
-	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains 1 Follower.');
+	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains 1 Helper.');
 	// The Patsy needs six players.
 	await expect(page.getByRole('checkbox', { name: /Patsy/, includeHidden: true })).toBeDisabled();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
@@ -65,11 +65,11 @@ test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ pag
 	await page.getByRole('button', { name: 'Done, start the second round' }).tap();
 
 	await turn(page, 'Alex');
-	await expect(page.getByTestId('learned')).toContainText('Your Follower: Bea.');
+	await expect(page.getByTestId('learned')).toContainText('Your Helper: Bea.');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Bea');
 	await expect(page.getByTestId('learned')).toContainText('Alex took the pie.');
-	await expect(page.getByTestId('learned')).toContainText('You are now a Follower.');
+	await expect(page.getByTestId('learned')).toContainText('You are now a Helper.');
 	await page.getByTestId('turn-done').tap();
 	await turn(page, 'Cal');
 	await page.getByTestId('turn-done').tap();
@@ -83,7 +83,7 @@ test('a lone Farmhand peeks at the Pie Thief, who the table finds', async ({ pag
 	await page.getByTestId('vote-done').tap();
 	await expect(page.getByTestId('sides')).toHaveText('The Farmhands win.');
 	const rows = page.getByTestId('every-card').locator('tbody tr');
-	await expect(rows.nth(1)).toContainText('Follower');
+	await expect(rows.nth(1)).toContainText('Helper');
 	await expect(rows.nth(3).getByTestId('winner')).toBeVisible();
 	await expect(rows.nth(1).getByTestId('winner')).toHaveCount(0);
 });
@@ -97,7 +97,7 @@ test('each player plays on their own device: the hours chosen at once, then ever
 	const phones = [page];
 	for (const name of ['Bea', 'Cal', 'Dee'])
 		phones.push(await phoneJoins(browser, testInfo, 'one-night/wildheart-pie-thief', code, name));
-	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains no Followers.');
+	await expect(page.getByTestId('followers')).toHaveText('The The Pie Thief gains no Helpers.');
 	await expect(page.getByText('At 4 players everyone rolls two dice.')).toBeVisible();
 	await page.getByRole('button', { name: 'Deal the cards' }).tap();
 

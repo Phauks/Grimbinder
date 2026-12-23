@@ -235,7 +235,7 @@ describe('in the room', () => {
 		const members = ['m0', 'm1', 'm2'];
 		const room = {
 			members: members.map((memberId, i) => ({ memberId, name: NAMES[i] })),
-			party: { kind: 'before-sunup' }
+			party: { kind: 'before-sunup', file: nightRules('before-sunup') }
 		} as unknown as RoomState;
 		const cards = { outlaw: 2, tracker: 1, pickpocket: 1, 'card-sharp': 1, settler: 1 };
 		let i = 0;
