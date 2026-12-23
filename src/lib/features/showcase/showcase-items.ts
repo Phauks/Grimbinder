@@ -227,6 +227,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/room' }
 			},
 			{
+				id: 'microphone-sensitivity',
+				icon: 'mic',
+				title: 'showcase.sensitivity',
+				line: 'showcase.sensitivityLine',
+				target: { page: '/room' }
+			},
+			{
 				id: 'new',
 				icon: 'add',
 				title: 'showcase.newGame',
