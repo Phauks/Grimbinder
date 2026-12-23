@@ -23,6 +23,9 @@ export const MANAGE_API = `${PAYMENTS_API}/manage`;
 /** `POST` `<this>/<provider id>`: where a provider sends its notices. */
 export const NOTICES_API = `${PAYMENTS_API}/notices/`;
 
+/** Ends the address someone comes back to once they have paid. */
+export const PAID_HASH = '#paid';
+
 export interface PaymentsStatus {
 	/** The account has the paid tier now. */
 	subscribed: boolean;
