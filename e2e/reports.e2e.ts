@@ -35,8 +35,7 @@ test('a report sent from the menu reaches the inbox, where it can be triaged and
 	await expect(page.getByRole('button', { name: 'Refresh' })).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Admins' })).toBeHidden();
 	await expect(page.getByLabel('Admin key')).toHaveCount(0);
-	await page.getByRole('main').getByRole('button', { name: 'Sign in' }).tap();
-	await expect(page).toHaveURL(/\/account$/);
+	await expect(page.getByText('Sign in to read reports.')).toBeVisible();
 	await signIn(page, listedAdmin(testInfo, 1));
 	await page.goto('/reports');
 
@@ -102,7 +101,7 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 }, testInfo) => {
 	// Admin is inherent by user type (Trevor, 2026-10-22): no Admins list, no Only mine.
 	await signIn(page, listedAdmin(testInfo, 2));
-	await expect(page.getByTestId('account-type')).toHaveText('Admin');
+	await expect(page.getByTestId('account-type')).toHaveText('Admin, Free Forever');
 	// Admins have Reports in the menu (Trevor, 2026-10-18).
 	await goTo(page, 'Admin', 'Reports');
 	await expect(page).toHaveURL(/\/reports$/);
@@ -136,7 +135,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const other = await browser.newContext();
 	const reader = await other.newPage();
 	await signIn(reader, `reader-${Date.now()}@example.com`);
-	await expect(reader.getByTestId('account-type')).toHaveText('User');
+	await expect(reader.getByTestId('account-type')).toHaveText('Free Forever');
 	const menu = await openMenu(reader);
 	await expect(menu.getByRole('tab', { name: 'You' })).toBeVisible();
 	await expect(menu.getByRole('tab', { name: 'Admin' })).toHaveCount(0);

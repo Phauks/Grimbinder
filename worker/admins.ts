@@ -2,7 +2,7 @@
  * Who is an admin: a sign-in email in the ADMIN_EMAILS secret (report-box.ts), and nothing else
  * (Trevor, 2026-10-22: no admin key, no admin list in the app). Kept apart
  * from reports.ts so the account routes can ask too (Trevor, 2026-10-18: Account settings
- * shows User or Admin) without importing it.
+ * shows the plan, and Admin) without importing it.
  */
 import { emailSender, type EmailEnv } from './account/email.ts';
 import type { Authenticated } from './account/objects/user.ts';
