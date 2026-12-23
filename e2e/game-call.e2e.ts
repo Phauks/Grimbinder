@@ -188,7 +188,7 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	// No call: no faces on the board, but Town's chat works.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
 	await openTab(phone, 'Chat');
-	await phone.locator('[data-testid="chat-list-item"][data-chat="room"]').tap();
+	// Town is the chat it opens on.
 	const town = phone.getByTestId('chat-thread');
 	await town.getByRole('textbox').fill('Anyone there?');
 	await town.getByRole('button', { name: 'Send', exact: true }).tap();
@@ -197,8 +197,6 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	).toBeVisible();
 
 	const chat = await openPane(page, 'Chat');
-	const room = chat.locator('[data-testid="chat-list-item"][data-chat="room"]');
-	if (await room.isVisible()) await room.tap();
 	await expect(
 		chat.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
 	).toBeVisible();
