@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { buildBag, setPlayers } from './bag-steps.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { join } from './demo-room.ts';
+import { openChat } from './storyteller-chat.ts';
 
 /**
  * A game the app runs, with a room open (Trevor, 2026-12-23: features in the right sidebar must be
@@ -78,12 +79,12 @@ test('phones follow a game the app runs, and its device turns their chat and cal
 
 	// A player's line reaches the table's device, by day.
 	await openView(ann, 'Chat');
-	await ann.getByTestId('chat-list-item').filter({ hasText: 'Town' }).tap();
-	await ann.getByTestId('chat-thread').getByRole('textbox').fill('It was the baker');
-	await ann.getByTestId('chat-thread').getByRole('button', { name: 'Send', exact: true }).tap();
+	const town = await openChat(ann.getByTestId('chat-panel'), 'Town');
+	await town.getByRole('textbox').fill('It was the baker');
+	await town.getByRole('button', { name: 'Send', exact: true }).tap();
 	await openView(page, 'Chat');
-	await page.getByTestId('chat-list-item').filter({ hasText: 'Town' }).tap();
-	await expect(page.getByTestId('chat-thread')).toContainText('It was the baker');
+	const table = await openChat(page.getByTestId('chat-panel'), 'Town');
+	await expect(table).toContainText('It was the baker');
 
 	// Who died shows on the phone.
 	if (phone) await page.getByRole('tab', { name: 'Table', exact: true }).tap();
