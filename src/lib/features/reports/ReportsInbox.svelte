@@ -86,41 +86,52 @@
 
 	type Column = 'id' | 'title' | 'kind' | 'reporter' | 'status' | 'sent';
 	const columns = $derived<DataColumn<Column, Report>[]>([
-		{ id: 'id', flush: true, label: '#', width: 'max(7%, 4.5rem)', wide: true, value: (r) => r.id },
+		{
+			id: 'id',
+			flush: true,
+			label: '#',
+			width: 'minmax(3.5rem, 6fr)',
+			wide: true,
+			value: (r) => r.id
+		},
 		{
 			id: 'title',
 			flush: true,
 			label: t('reports.summary'),
 			rowHeader: true,
+			width: 'minmax(9rem, 37fr)',
 			value: (r) => r.title
 		},
 		{
 			id: 'kind',
 			flush: true,
 			label: t('reports.kind'),
-			width: '15%',
+			wider: true,
+			width: 'minmax(4.5rem, 14fr)',
 			wide: true,
 			value: (r) => t(`reports.kind.${r.kind}`)
 		},
 		{
 			id: 'reporter',
+			secondLine: true,
 			flush: true,
 			label: t('reports.reporter'),
-			width: 'max(17%, 8.5rem)',
+			width: 'minmax(6rem, 17fr)',
 			value: reporter
 		},
 		{
 			id: 'status',
+			secondLine: true,
 			flush: true,
 			label: t('reports.status'),
-			width: 'max(12%, 7rem)',
+			width: 'minmax(5.5rem, 12fr)',
 			value: (r) => t(`reports.status.${r.status}`)
 		},
 		{
 			id: 'sent',
 			flush: true,
 			label: t('reports.sentAt'),
-			width: 'max(12%, 6.5rem)',
+			width: 'minmax(5.5rem, 12fr)',
 			wide: true,
 			value: (r) => r.createdAt
 		}
@@ -518,7 +529,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: var(--tap-target);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;

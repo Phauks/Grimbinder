@@ -74,7 +74,7 @@
 			id: 'code',
 			flush: true,
 			label: t('room.liveGames.code'),
-			width: 'max(10%, 5.5rem)',
+			width: 'minmax(4.25rem, 8fr)',
 			value: (g) => formatRoomCode(g.code)
 		},
 		{
@@ -82,13 +82,14 @@
 			flush: true,
 			label: t('room.liveGames.script'),
 			rowHeader: true,
+			width: 'minmax(6rem, 26fr)',
 			value: scriptName
 		},
 		{
 			id: 'storyteller',
 			flush: true,
 			label: t('room.liveGames.storyteller'),
-			width: '10%',
+			width: 'minmax(4rem, 10fr)',
 			wide: true,
 			value: storyteller
 		},
@@ -96,31 +97,33 @@
 			id: 'state',
 			flush: true,
 			label: t('room.liveGames.state'),
-			width: 'max(12%, 6.5rem)',
+			width: 'minmax(4.25rem, 16fr)',
 			value: gameState
 		},
 		{
 			id: 'connected',
 			flush: true,
 			label: t('room.liveGames.connected'),
-			width: '13%',
+			width: 'minmax(4.75rem, 11fr)',
 			wide: true,
 			value: connected
 		},
 		{
 			id: 'seated',
+			align: 'end',
 			flush: true,
 			label: t('room.liveGames.seated'),
-			width: '8%',
+			width: 'minmax(3rem, 8fr)',
 			wide: true,
 			wider: true,
 			value: seated
 		},
 		{
 			id: 'games',
+			align: 'end',
 			flush: true,
 			label: t('room.liveGames.games'),
-			width: '6%',
+			width: 'minmax(3rem, 6fr)',
 			wide: true,
 			wider: true,
 			value: (g) => g.games
@@ -129,7 +132,7 @@
 			id: 'opened',
 			flush: true,
 			label: t('room.liveGames.opened'),
-			width: 'max(10%, 6rem)',
+			width: 'minmax(5.5rem, 12fr)',
 			wide: true,
 			wider: true,
 			value: (g) => g.opened ?? 0
@@ -138,7 +141,7 @@
 			id: 'active',
 			flush: true,
 			label: t('room.liveGames.active'),
-			width: 'max(10%, 6rem)',
+			width: 'minmax(5.5rem, 12fr)',
 			wide: true,
 			value: (g) => g.active
 		}
@@ -199,6 +202,7 @@
 				<button
 					type="button"
 					class="open"
+					class:end={column.align === 'end'}
 					tabindex={column.id === 'script' ? undefined : -1}
 					onclick={() => watch(game)}
 				>
@@ -232,7 +236,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: var(--tap-target);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;
@@ -240,6 +244,9 @@
 		text-align: start;
 		overflow-wrap: anywhere;
 		cursor: pointer;
+	}
+	.open.end {
+		text-align: end;
 	}
 	:global([data-testid='live-games'] tr:has(.open:hover)) {
 		background: var(--surface-hover);

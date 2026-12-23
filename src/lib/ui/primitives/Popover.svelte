@@ -4,6 +4,7 @@
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 
 	interface Props {
@@ -23,6 +24,8 @@
 		wide?: boolean;
 		/** Extra icon buttons in the header, just before Close, as Dialog's. */
 		headActions?: Snippet;
+		/** A Back button before the title, for a popover with a list and a page for each row. */
+		onback?: () => void;
 		children: Snippet;
 	}
 
@@ -34,6 +37,7 @@
 		placement = 'bottom',
 		wide = false,
 		headActions,
+		onback,
 		children
 	}: Props = $props();
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
@@ -78,6 +82,16 @@
 		<Popover.Positioner>
 			<Popover.Content {@attach moreGlow} aria-label={title} data-wide={wide ? '' : undefined}>
 				<div class="head">
+					{#if onback}
+						<!-- Takes the focus the tapped row had, so it isn't lost with the list. -->
+						<button
+							type="button"
+							class="back"
+							aria-label={t('common.back')}
+							onclick={onback}
+							{@attach (button) => button.focus()}><Icon name="back" /></button
+						>
+					{/if}
 					<Popover.Title>{title}</Popover.Title>
 					{#if headActions}<span class="head-actions">{@render headActions()}</span>{/if}
 					<Popover.CloseTrigger aria-label="Close"><Icon name="close" /></Popover.CloseTrigger>
@@ -134,6 +148,23 @@
 		color: inherit;
 		cursor: pointer;
 		--icon-size: 1.25rem;
+	}
+	.back {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: var(--tap-target);
+		margin-inline: calc(var(--space-2) * -1);
+		padding: 0;
+		border: 0;
+		background-color: transparent;
+		color: inherit;
+		cursor: pointer;
+		--icon-size: 1.25rem;
+	}
+	/* The title follows Back; Close keeps the far end. */
+	.back + :global([data-part='title']) {
+		margin-inline-end: auto;
 	}
 	.head-actions {
 		display: flex;

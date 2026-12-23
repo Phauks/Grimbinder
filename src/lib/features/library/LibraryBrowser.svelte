@@ -314,6 +314,7 @@
 	const allColumns = $derived<DataColumn<ColumnId, Row>[]>([
 		{
 			id: 'name',
+			width: 'minmax(0, 36fr)',
 			label: t('library.column.name'),
 			sortable: true,
 			flush: true,
@@ -324,7 +325,7 @@
 			label: t('library.column.kind'),
 			sortable: true,
 			wide: true,
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			value: (row) => kindName(row.kind)
 		},
 		{
@@ -332,7 +333,7 @@
 			label: t('library.column.folder'),
 			sortable: true,
 			wide: true,
-			width: '24%',
+			width: 'minmax(0, 24fr)',
 			value: folderOf
 		},
 		{
@@ -340,7 +341,7 @@
 			label: t('library.column.tags'),
 			sortable: true,
 			wide: true,
-			width: '24%',
+			width: 'minmax(0, 24fr)',
 			value: (row) => tagNames(libraryLabels.for(row.key).tags)
 		}
 	]);
@@ -582,7 +583,7 @@
 
 		<div class="files" data-own-scroll={framed ? '' : undefined}>
 			{#if place === 'campaigns'}
-				<CampaignScripts {data} {term} frameless={sided.current} />
+				<CampaignScripts {data} {term} framed={sided.current} />
 			{:else}
 				<div class="table" data-testid="library-table">
 					<DataTable
@@ -598,7 +599,7 @@
 						pageSize={100}
 						hideKey="library"
 						empty={t('common.none')}
-						frameless={sided.current}
+						framed={sided.current}
 						fill={framed}
 					/>
 				</div>
@@ -719,7 +720,11 @@
 		border: var(--card-border);
 		border-radius: var(--card-radius);
 		background: var(--card-background);
+		--pin-background: var(--card-background);
 		overflow: clip;
+	}
+	.sided .files :global(tr.selected) {
+		box-shadow: inset 0.25rem 0 0 var(--accent);
 	}
 	.manager.sided.roomy {
 		grid-template-columns: calc(16 * var(--u)) minmax(0, 1fr) minmax(0, 1fr);
