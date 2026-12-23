@@ -138,7 +138,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 		/* Padded either way, so turning the light background on moves nothing. */
-		padding: var(--space-3);
+		padding: var(--sheet-top, var(--space-3)) var(--space-3) var(--space-3);
 		border-radius: var(--radius-md);
 	}
 	.head {

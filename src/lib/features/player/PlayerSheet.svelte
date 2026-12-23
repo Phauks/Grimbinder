@@ -75,7 +75,7 @@
 <style>
 	/* Padded either way, as ScriptCopy is, so the light background moves nothing. */
 	.sheet {
-		padding: var(--space-3);
+		padding: var(--sheet-top, var(--space-3)) var(--space-3) var(--space-3);
 		border-radius: var(--radius-md);
 	}
 	/* The sheets' padding reaches out into the gutter round them (--sheet-bleed), so their words

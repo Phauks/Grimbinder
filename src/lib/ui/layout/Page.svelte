@@ -7,6 +7,7 @@
 	import { oneRow } from '#lib/ui/one-row.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Menu from '#lib/ui/primitives/Menu.svelte';
+	import Columns from './Columns.svelte';
 
 	interface Props {
 		/** The page's one `<h1>`; every page has one, so screen readers can find it. */
@@ -40,8 +41,8 @@
 		/** One row under the title for search, filters and view switches. */
 		toolbar?: Snippet;
 		/**
-		 * A column beside the content on a computer window (counts, players, the check),
-		 * sticky at the top of the screen; above the content on phones and tablets.
+		 * A column beside the content on a computer window (counts, players, the check), each
+		 * scrolling on its own (Columns); above the content on phones and tablets.
 		 */
 		side?: Snippet;
 		/**
@@ -171,10 +172,9 @@
 	</div>
 	{#if toolbar}<div class="toolbar">{@render toolbar()}</div>{/if}
 	{#if side}
-		<div class="split" data-side-flow={sideFlow ? '' : undefined}>
-			<div class="side">{@render side()}</div>
+		<Columns template="calc(28 * var(--u)) minmax(0, 1fr)" start={side} flow={sideFlow}>
 			<div class="content" class:columns>{@render children()}</div>
-		</div>
+		</Columns>
 	{:else}
 		<div class="content" class:columns>{@render children()}</div>
 	{/if}
@@ -197,13 +197,29 @@
 		max-width: none;
 	}
 	/* The window's height under the status bar, the content taking what the title leaves. */
-	.page.fill {
+	.page.fill,
+	.page:has(:global([data-side-by-side])) {
 		display: flex;
 		flex-direction: column;
 		height: calc(var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom));
 		padding-bottom: var(--space-4);
 	}
-	.page.fill > .content {
+	/* Columns side by side (Columns.svelte) keep a readable height: a window shorter than that
+	   scrolls as a page. */
+	.page:has(:global([data-side-by-side])) {
+		min-height: calc(24 * var(--u));
+	}
+	/* Above a bar held at the screen's foot, whose room is kept below the page with a space over
+	   it (base.css), so the page keeps none of its own. */
+	:global(body:has(.pinned-bottom)) .page:has(:global([data-side-by-side])) {
+		height: calc(
+			var(--screen-height) - var(--app-top) - env(safe-area-inset-bottom) - var(--pinned-room) -
+				var(--space-4)
+		);
+		padding-bottom: 0;
+	}
+	.page.fill > .content,
+	.page:has(:global([data-side-by-side])) > .content {
 		flex: 1;
 		min-height: 0;
 		grid-template-rows: minmax(0, 1fr);
@@ -385,38 +401,6 @@
 		.content.columns {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			align-items: start;
-		}
-	}
-	.split {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-4);
-	}
-	.side {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-content: start;
-		gap: var(--space-2);
-	}
-	@media (max-width: 74.99rem) {
-		[data-side-flow] > .side {
-			display: contents;
-		}
-	}
-	/* A computer window: the side column stays in view beside the content. */
-	@media (min-width: 75rem) {
-		.split {
-			grid-template-columns: calc(28 * var(--u)) minmax(0, 1fr);
-			align-items: start;
-			gap: var(--space-5);
-		}
-		.side {
-			position: sticky;
-			/* Just under the phone's status bar. */
-			top: calc(var(--app-top) + var(--space-2));
-			max-height: calc(var(--screen-height) - var(--app-top) - var(--space-4));
-			overflow-y: auto;
-			padding-bottom: var(--space-4);
 		}
 	}
 </style>

@@ -44,6 +44,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'board-pick.e2e.ts',
 			'board-stacks.e2e.ts',
 			'board-timer-look.e2e.ts',
+			'columns.e2e.ts',
 			'corner-seams.e2e.ts',
 			'count-off.e2e.ts',
 			'custom-info-tokens.e2e.ts',

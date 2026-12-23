@@ -32,12 +32,10 @@ export const MORE_GLOW_TODO: readonly string[] = [
 	'src/lib/features/messages/PickFriends.svelte',
 	'src/lib/features/mode-builder/BuilderOutput.svelte',
 	'src/lib/features/mode-builder/DesignerNav.svelte',
-	'src/lib/features/mode-builder/ModeBuilderPage.svelte',
 	'src/lib/features/modes/CampaignPage.svelte',
 	'src/lib/features/modes/CampaignScripts.svelte',
 	'src/lib/features/modes/ModeInspectDialog.svelte',
 	'src/lib/features/reference/CharacterDataDialog.svelte',
-	'src/lib/features/reference/ReferencePage.svelte',
 	'src/lib/features/reports/ReportDialog.svelte',
 	'src/lib/features/reports/ReportsInbox.svelte',
 	'src/lib/features/script-builder/ScriptBuilderPage.svelte',
@@ -54,10 +52,8 @@ export const MORE_GLOW_TODO: readonly string[] = [
 	'src/lib/features/voice/chat/ChatList.svelte',
 	'src/lib/features/voice/chat/ChatThread.svelte',
 	'src/lib/features/voice/talks/TalkStage.svelte',
-	'src/lib/features/workshop/file-guide/KindGuidePage.svelte',
 	'src/lib/ui/builder/JsonDialog.svelte',
 	'src/lib/ui/layout/ContentsLayout.svelte',
-	'src/lib/ui/layout/Page.svelte',
 	'src/lib/ui/layout/PageSection.svelte',
 	'src/lib/ui/table/DataTable.svelte'
 ];

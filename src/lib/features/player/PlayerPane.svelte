@@ -420,6 +420,10 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 		--sheet-bleed: var(--space-3);
+		/* The pane's own top is the sheet's: no space over its first heading, which scrolled off
+		   before the heading held still (Trevor, 2026-12-23: "a slight area to scroll above
+		   townsfolk"). */
+		--sheet-top: 0rem;
 	}
 	/* The chat scrolls its own lines, with its box below them, as the Storyteller's does. */
 	.view.fills {

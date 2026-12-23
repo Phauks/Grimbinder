@@ -38,6 +38,7 @@
 	import PlayerCountSheet from '#lib/features/setup/PlayerCountSheet.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import Columns from '#lib/ui/layout/Columns.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -515,10 +516,16 @@
 </script>
 
 <!-- The settings, and the script preview beside them on a computer window, under them on a
-	phone (Trevor, 2026-10-22). -->
-<div class="new-game">
-	<!-- Game mode, About, Game mode settings and Script each sit under the one PageSection
+	phone (Trevor, 2026-10-22), each scrolling on its own. -->
+<!-- Game mode, About, Game mode settings and Script each sit under the one PageSection
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
+<Columns
+	template="minmax(0, 1fr) minmax(0, 1fr)"
+	end={preview}
+	endLabel={t('modes.preview')}
+	endTestid="script-preview"
+	endCard
+>
 	<div class="modes">
 		{@render top?.()}
 		<ModesAndRulesCard
@@ -658,9 +665,11 @@
 			</Button>
 		{/if}
 	</div>
+</Columns>
 
-	<!-- Always open, never collapsed; it scrolls on its own beside the settings. -->
-	<aside class="preview" aria-label={t('modes.preview')} data-testid="script-preview">
+<!-- Always open, never collapsed; it scrolls on its own beside the settings. -->
+{#snippet preview()}
+	<div class="preview">
 		<PageSection title={t('modes.preview')} card scroll>
 			{#each previews as loaded, i (i)}
 				{#if previews.length > 1}<h3 class="town">
@@ -681,8 +690,8 @@
 				<p class="muted" aria-busy="true">{t('scripts.details.loading')}</p>
 			{/each}
 		</PageSection>
-	</aside>
-</div>
+	</div>
+{/snippet}
 
 <SpecialRulesDialog
 	bind:open={picking}
@@ -740,11 +749,6 @@
 		align-content: start;
 		gap: var(--space-3);
 	}
-	.new-game {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-5);
-	}
 	.town {
 		margin: var(--space-3) 0 0;
 	}
@@ -753,26 +757,9 @@
 		padding-top: var(--space-2);
 		border-top: 1px solid var(--border);
 	}
-	/* A computer window: the preview sits to the right, held at the top of the screen as
-	   Page's side column is, its card's content scrolling on its own under the card's heading.
-	   Its own length never sets the row's height (size containment), so the page scrolls only
-	   when the settings beside it need to (Trevor, 2026-12-16). */
-	@media (min-width: 75rem) {
-		.new-game {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			align-items: start;
-		}
-		.preview {
-			align-self: stretch;
-			contain: size;
-			position: sticky;
-			top: calc(var(--app-top) + var(--space-2));
-			max-height: calc(100dvh - var(--app-top) - var(--space-4));
-			display: flex;
-			flex-direction: column;
-			overflow: hidden;
-			padding-bottom: var(--space-4);
-		}
+	/* Only names the rows above; its card is the column's own (Columns' endCard). */
+	.preview {
+		display: contents;
 	}
 	.fixed {
 		display: grid;
