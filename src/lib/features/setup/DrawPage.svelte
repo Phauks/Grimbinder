@@ -158,8 +158,11 @@
 			(['townsfolk', 'outsider', 'minion', 'demon'] as const).some((type) => type === c.type)
 		)
 	);
+	// After Show characters it says who it is for (Trevor, 2026-12-23: "it goes back to the draw
+	// screen. Not sure why").
 	const title = $derived(
-		(locked && script?.meta.name) || t(inBag > 0 ? 'setup.draw.pick' : 'setup.draw')
+		(locked && script?.meta.name) ||
+			t(noPhone.size ? 'room.roles.noPhone' : inBag > 0 ? 'setup.draw.pick' : 'setup.draw')
 	);
 	let pinOpen = $state(false);
 	let pinMode = $state<'set' | 'unlock'>('set');
@@ -381,7 +384,7 @@
 		}
 		// The app runs this game, so there is no Storyteller to check it: each player sees theirs.
 		if (gameSettings.of(current.gameId).narrated) {
-			if (port.game && lookup) showCharacters(port.game, lookup, phones);
+			if (port.game && lookup) showCharacters(port.game, lookup, { phones });
 			return;
 		}
 		dealCheck.start(
