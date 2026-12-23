@@ -95,6 +95,7 @@
 			items={friends.data.friends}
 			key={(friend) => friend.id}
 			testid="send-script-friends"
+			none={{ icon: 'friends', text: t('none.friends') }}
 			person={(friend) => friend}
 			label={friendLabel}
 			actions={sendAction}

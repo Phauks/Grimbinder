@@ -346,7 +346,7 @@
 					{@const c = nameOf(id)}
 					<li><CharacterPiece template="badge" characterId={id} character={c} /></li>
 				{:else}
-					<NoneState as="li" />
+					<NoneState as="li" icon="dead" text={t('none.players')} />
 				{/each}
 			</ul>
 		</PageSection>
@@ -370,7 +370,7 @@
 					/>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="players" text={t('none.players')} />
 			{/each}
 		</ul>
 
@@ -409,7 +409,7 @@
 				</li>
 			{/if}
 			{#if replacements.length === 0 && !added}
-				<NoneState as="li" />
+				<NoneState as="li" icon="traveller" text={t('none.players')} />
 			{/if}
 		</ul>
 		<p class="muted">{t('modes.campaign.scriptSize', { count: nextCharacters.length })}</p>
