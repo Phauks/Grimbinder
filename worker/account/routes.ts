@@ -99,6 +99,8 @@ export type Env = AccountEnv &
 		AUTH_PASSWORDS?: RateLimit;
 		/** "off" only in tests: leaked passwords aren't asked about (index.ts). */
 		OTHER_SITES?: string;
+		/** Call recordings (room-record.ts): an account's own go when it is deleted. */
+		RECORDINGS?: R2Bucket;
 	};
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
