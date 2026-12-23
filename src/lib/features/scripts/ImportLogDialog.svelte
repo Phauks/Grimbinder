@@ -35,7 +35,7 @@
 			{/each}
 		</ol>
 	{:else}
-		<NoneState />
+		<NoneState icon="importLog" text={t('none.entries')} />
 	{/if}
 </Dialog>
 

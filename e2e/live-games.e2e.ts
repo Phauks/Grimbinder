@@ -237,7 +237,7 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	await page.goto('/live-games');
 	await expect(checking).toBeVisible();
 	release();
-	await expect(table).toContainText('None');
+	await expect(table).toContainText('No games');
 
 	// After that the page is there before either answer.
 	hold();
@@ -245,7 +245,7 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	await expect(table).toContainText('Loading…');
 	await expect(checking).toHaveCount(0);
 	release();
-	await expect(table).toContainText('None');
+	await expect(table).toContainText('No games');
 
 	// A list that doesn't come isn't a refusal.
 	list = 'fail';
@@ -254,7 +254,7 @@ test('an admin who comes back sees the page at once, and a failed load can be tr
 	await expect(page.getByText('Only admin accounts see live games.')).toHaveCount(0);
 	list = 'answer';
 	await page.getByRole('button', { name: 'Try again' }).tap();
-	await expect(table).toContainText('None');
+	await expect(table).toContainText('No games');
 
 	// No longer an admin: the server refuses, and the page says so.
 	admin = false;

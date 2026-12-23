@@ -335,7 +335,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-scripts"
-				empty={t(loaded ? 'common.none' : 'account.loading')}
+				none={loaded ? { icon: 'script', text: t('none.scripts') } : { text: t('account.loading') }}
 				testid="game-history-scripts"
 			>
 				{#snippet cell(s, column)}
@@ -358,7 +358,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-days"
-				empty={t(loaded ? 'common.none' : 'account.loading')}
+				none={loaded ? { icon: 'day', text: t('none.days') } : { text: t('account.loading') }}
 				testid="game-history-days"
 			>
 				{#snippet cell(d, column)}
@@ -380,7 +380,7 @@
 				fit="container"
 				hideKey="game-history-games"
 				pageSize={50}
-				empty={t(loaded ? 'common.none' : 'account.loading')}
+				none={loaded ? { icon: 'history', text: t('none.games') } : { text: t('account.loading') }}
 				testid="game-history-games"
 			>
 				{#snippet cell(g, column)}

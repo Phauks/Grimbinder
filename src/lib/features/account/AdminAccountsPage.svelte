@@ -225,7 +225,9 @@
 			fit="container"
 			hideKey="admin-accounts"
 			pageSize={50}
-			empty={accounts ? none : t('account.loading')}
+			none={accounts
+				? { icon: 'accounts', text: t('none.accounts') }
+				: { text: t('account.loading') }}
 			testid="admin-accounts"
 		>
 			{#snippet cell(account, column)}

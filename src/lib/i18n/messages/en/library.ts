@@ -110,7 +110,6 @@ export const library = {
 	'library.preview': 'Preview',
 	'library.openWindow': 'Open in a window',
 	'library.pick': 'Choose',
-	'library.paneEmpty': 'None',
 	'library.newCollection': 'New collection',
 	'library.chooseCharacters': 'Choose characters',
 	'library.missingCharacters': {

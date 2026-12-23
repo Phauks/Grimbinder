@@ -442,7 +442,9 @@
 						fit="container"
 						hideKey={shownTab === 'safety' ? 'reports-safety' : 'reports'}
 						pageSize={50}
-						empty={t(reports ? 'common.none' : 'account.loading')}
+						none={reports
+							? { icon: 'report', text: t('none.reports') }
+							: { text: t('account.loading') }}
 						testid="reports"
 					>
 						{#snippet cell(report, column)}

@@ -6,6 +6,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import {
 		groupedSections,
 		sectionLabel,
@@ -113,7 +114,11 @@
 									</button>
 								</li>
 							{:else}
-								<li class="none">{found ? t('common.none') : ''}</li>
+								<NoneState
+									as="li"
+									icon={found ? 'search' : undefined}
+									text={found ? t('none.matches') : ''}
+								/>
 							{/each}
 						</ul>
 					{:else}{#each groups as { group, sections: inGroup } (group)}
@@ -275,13 +280,6 @@
 	}
 	nav button:has(.where) {
 		padding-block: var(--space-1);
-	}
-	.none {
-		display: flex;
-		align-items: center;
-		min-height: var(--tap-target);
-		padding: 0 var(--space-3);
-		color: var(--on-surface-muted);
 	}
 	/* The setting a result opened, marked for a moment so the eye lands on it. */
 	.content :global([data-search-hit]) {

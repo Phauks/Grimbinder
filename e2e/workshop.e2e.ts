@@ -1071,7 +1071,7 @@ test('Updates lists newer versions, and Update all leaves the items kept at thei
 	await keepDownloads(page);
 	await page.goto('/workshop/updates');
 	await expect(page.getByRole('heading', { name: 'Updates' })).toBeVisible();
-	await expect(page.getByText('None', { exact: true })).toBeVisible();
+	await expect(page.getByText('No updates', { exact: true })).toBeVisible();
 
 	for (const [index, [id, name]] of [
 		['latest-rule', 'Latest Rule'],
