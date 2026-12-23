@@ -131,6 +131,8 @@ export const account = {
 	'account.adult.title': 'Are you {age} or over?',
 	'account.adult.publicGames':
 		'Public games are played with people you don’t know, so they are for adults.',
+	'account.adult.storytellerRating':
+		'Anyone can see what players think of you, so it is for adults.',
 	'account.adult.profileLinks':
 		'Showing your links to everyone is for adults, because they lead people you don’t know to your other accounts. Your friends see them either way.',
 	'account.adult.profileFlags':

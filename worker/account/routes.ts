@@ -23,6 +23,7 @@ import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
 	PRIVACY_VERSION,
+	STORYTELLER_RATING_API,
 	signInHash,
 	type AccountUser as AccountUserProfile,
 	type ApiError,
@@ -55,6 +56,7 @@ import {
 	type KeySelfResponse,
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
+import type { RatingProgress } from '../../src/lib/core/feedback/index.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
 import { emailSender, signInEmail, type EmailEnv } from './email.ts';
 import { accountType } from './account-type.ts';
@@ -715,6 +717,9 @@ export async function handleAccount(
 		const adult = (await readBody(request))?.adult;
 		if (typeof adult !== 'boolean') return fail(400, 'Bad answer.');
 		return json({ user: (await user.setAdult(adult, Date.now()))! } satisfies UserResponse);
+	}
+	if (path === STORYTELLER_RATING_API && method === 'GET') {
+		return json((await user.ratingProgress(Date.now())) satisfies RatingProgress);
 	}
 	if (path === '/api/account/sessions' && method === 'GET') {
 		return json({ sessions: await user.sessions(auth.sessionId) });

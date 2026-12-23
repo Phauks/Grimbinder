@@ -3,7 +3,6 @@
 	import {
 		ACCOLADES,
 		MAX_COMMENT_LENGTH,
-		MAX_RATING,
 		emptyFeedback,
 		hasFeedback,
 		toggleAccolade,
@@ -16,13 +15,14 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
 	import AccoladeBadge from './AccoladeBadge.svelte';
+	import StarInput from './StarInput.svelte';
 	import { rateGame } from './rate-game.svelte.ts';
 	import GameResult from './GameResult.svelte';
 
 	/**
 	 * The Game over sheet (Trevor, 2026-11-12, plan R4 option A): this phone's result with
 	 * Share result on top (GameResult), then the player's feedback (Trevor, 2026-10-20): a
-	 * rating in half stars, accolades for the Storyteller and a comment, anonymous unless they
+	 * rating of the game and one of the Storyteller (2026-12-23), accolades for the Storyteller and a comment, anonymous unless they
 	 * turn it off. It opens from Game over and starts from what this phone last sent; Send
 	 * replaces it.
 	 */
@@ -53,13 +53,6 @@
 		});
 	});
 
-	/** Tapping a star rates it; tapping the same star again takes off half. */
-	function rate(star: number) {
-		draft.rating = draft.rating === star ? star - 0.5 : star;
-	}
-	/** How much of a star is filled: 1, 0.5 or 0. */
-	const fill = (star: number) => Math.max(0, Math.min(1, (draft.rating ?? 0) - star + 1));
-
 	const offline = $derived(player.status !== 'open' || !player.view?.endedGameId);
 
 	function send(event: SubmitEvent) {
@@ -78,27 +71,19 @@
 <Dialog bind:open title={t('room.feedback.title')}>
 	<form onsubmit={send} data-testid="feedback-sheet">
 		<GameResult {player} {open} />
-		<fieldset>
-			<legend>{t('room.feedback.rating')}</legend>
-			<div class="stars">
-				{#each Array.from({ length: MAX_RATING }, (_, i) => i + 1) as star (star)}
-					<button
-						type="button"
-						class="star"
-						style:--fill="{fill(star) * 100}%"
-						aria-label={t('room.feedback.star', { number: star })}
-						aria-pressed={fill(star) > 0}
-						onclick={() => rate(star)}>★</button
-					>
-				{/each}
-				<!-- Always there, so a first rating moves nothing. -->
-				<span class="value" data-testid="feedback-rating"
-					>{draft.rating === undefined
-						? ''
-						: t('room.feedback.ratingValue', { rating: draft.rating })}</span
-				>
-			</div>
-		</fieldset>
+		<StarInput
+			legend={t('room.feedback.theGame')}
+			bind:rating={draft.rating}
+			star={(number) => t('room.feedback.star', { number })}
+			testid="feedback-rating"
+		/>
+		<StarInput
+			legend={t('room.feedback.theHost')}
+			bind:rating={draft.storyteller}
+			star={(number) => t('room.feedback.starHost', { number })}
+			hint={t('room.feedback.hostHint')}
+			testid="feedback-storyteller"
+		/>
 		<fieldset>
 			<legend>{t('room.feedback.accolades')}</legend>
 			<div class="accolades">
@@ -136,6 +121,9 @@
 	form {
 		display: grid;
 		gap: var(--space-3);
+		/* The pinned buttons reach the dialog's edge, so nothing scrolls into view under them. */
+		--modal-actions-inset: var(--space-4);
+		margin-bottom: calc(-1 * var(--space-4)); /* overlap-ok: over the dialog's own padding */
 	}
 	fieldset {
 		margin: 0;
@@ -144,31 +132,6 @@
 	}
 	legend {
 		margin-bottom: var(--space-1);
-	}
-	.stars {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
-	}
-	.star {
-		min-width: var(--tap-target);
-		min-height: var(--tap-target);
-		padding: 0;
-		border: 0;
-		background: none;
-		font-size: 2rem;
-		line-height: 1;
-		touch-action: manipulation;
-		/* A half star is the star's left half in the accent colour. */
-		background-image: linear-gradient(90deg, var(--accent) var(--fill), var(--border) var(--fill));
-		background-clip: text;
-		color: transparent;
-		cursor: pointer;
-	}
-	.value {
-		min-width: 4em;
-		margin-inline-start: var(--space-2);
-		font-variant-numeric: tabular-nums;
 	}
 	.accolades {
 		display: flex;

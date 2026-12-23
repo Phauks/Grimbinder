@@ -43,6 +43,11 @@
 		endCard?: boolean;
 		/** Stacked, the start's pieces join the page's flow (Page's `sideFlow`). */
 		flow?: boolean;
+		/**
+		 * On a `full` page: the columns reach its edges and each other with a line between them,
+		 * and each part brings its own padding (Trevor, 2026-12-23: "might as well use full space").
+		 */
+		joined?: boolean;
 		children: Snippet;
 	}
 
@@ -56,12 +61,14 @@
 		startCard = false,
 		endCard = false,
 		flow = false,
+		joined = false,
 		children
 	}: Props = $props();
 </script>
 
 <div
 	class="columns"
+	class:joined
 	data-side-by-side={on ? '' : undefined}
 	data-flow={flow ? '' : undefined}
 	style:--columns={template}
@@ -142,6 +149,16 @@
 		flex-direction: column;
 		overflow: hidden;
 		scrollbar-gutter: auto;
+	}
+	.columns.joined {
+		gap: 0;
+	}
+	.columns.joined[data-side-by-side] > .column {
+		margin-inline: 0;
+		padding: 0;
+	}
+	.columns.joined[data-side-by-side] > .column + .column {
+		border-inline-start: var(--column-line, var(--card-border));
 	}
 	/* Each column scrolls itself, so the screen doesn't: the room the page keeps for its own
 	   scroll bar (base.css) would stand empty beside them. Not for columns in a dialog. */

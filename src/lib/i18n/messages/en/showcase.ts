@@ -293,6 +293,9 @@ export const showcase = {
 	'showcase.switchAccounts': 'Several accounts',
 	'showcase.switchAccountsLine':
 		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
+	'showcase.storytellerRating': 'Storyteller rating',
+	'showcase.storytellerRatingLine':
+		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Your saved games, history, scripts and settings, in step on every device.',

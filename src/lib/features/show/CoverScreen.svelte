@@ -20,6 +20,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import AppName from '#lib/features/shell/AppName.svelte';
 	import ScriptLogo from '#lib/features/scripts/ScriptLogo.svelte';
 	import ScriptNameMark from '#lib/features/scripts/ScriptNameMark.svelte';
 
@@ -57,6 +58,8 @@
 </script>
 
 <div class="cover" data-testid="cover-details">
+	<!-- The app's logo, between the lock and ✕ (Trevor, 2026-12-23: "Top left and grim cover"). -->
+	<div class="app-logo" data-testid="cover-app-logo"><AppName /></div>
 	<!-- Without a logo, or if its link fails, the name takes the logo's place, styled like one
 	     (Trevor, 2026-10-28), and is not written out again under it. A script that hides its
 	     title still shows it here when it has no logo (Trevor, 2026-11-12: "When no script
@@ -81,15 +84,31 @@
 
 <style>
 	.cover {
+		--logo-height: calc(3 * var(--u));
+		--logo-top: var(--space-2);
+		--logo-band: calc(var(--tap-target) + var(--space-4));
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: var(--space-2);
 		height: 100%;
-		padding: calc(var(--tap-target) + var(--space-4) + env(safe-area-inset-top)) var(--space-4)
+		padding: calc(var(--logo-band) + env(safe-area-inset-top)) var(--space-4)
 			calc(var(--space-4) + env(safe-area-inset-bottom));
 		text-align: center;
+	}
+	/* Its own band at the top, so it never meets the script's logo, taller where there is height. */
+	.app-logo {
+		position: absolute;
+		top: calc(var(--logo-top) + env(safe-area-inset-top));
+	}
+	@media (min-height: 44rem) {
+		.cover {
+			--logo-height: calc(4 * var(--u));
+			--logo-top: var(--space-4);
+			--logo-band: calc(4 * var(--u) + var(--space-6) + var(--space-4));
+		}
 	}
 	.cover :global(.cover-logo) {
 		display: block;

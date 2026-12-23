@@ -126,15 +126,19 @@ export async function handleProfiles(
 	const user = await userStub(env, holder).profile();
 	if (!user?.username) return notFound;
 	if (pictured) return publicPicture(env, holder, pictured.rev);
-	const [games, look] = await Promise.all([
+	const [games, look, rating] = await Promise.all([
 		book.gamesPlayed().catch(() => undefined),
-		publicLook(env, holder, user.username)
+		publicLook(env, holder, user.username),
+		userStub(env, holder)
+			.storytellerRating(Date.now())
+			.catch(() => undefined)
 	]);
 	return json({
 		username: user.username,
 		icon: user.icon,
 		scripts: await book.published(),
 		...(games === undefined ? {} : { games }),
-		...(look ? { look } : {})
+		...(look ? { look } : {}),
+		...(rating ? { rating } : {})
 	} satisfies ProfileResponse);
 }
