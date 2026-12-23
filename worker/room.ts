@@ -132,6 +132,7 @@ import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
+import { tooMany } from './message-limit.ts';
 import { cryptoRandom } from './random.ts';
 
 export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
@@ -293,6 +294,7 @@ export class Room extends DurableObject<RoomEnv> {
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
 		const who = ws.deserializeAttachment() as Attachment | null;
+		if (tooMany(ws, who?.role)) return;
 		const limit = who?.role === 'host' ? MAX_GRIMOIRE_BYTES : MAX_SCRIPT_BYTES;
 		if (typeof raw !== 'string' || raw.length > limit) return;
 		const message = parseClientMessage(raw);

@@ -15,12 +15,17 @@
 		"logs": {
 			"enabled": true,
 			"head_sampling_rate": 1,
-			"invocation_logs": true,
+			// Only what our code logs, not a line for each request and message: a captioned call
+			// streams 50 packets of sound a second for each speaker, and logging them cost more than
+			// the call's video (Trevor, 2026-12-23). Errors and Issues don't need these.
+			"invocation_logs": false,
 			"persist": true
 		},
 		"traces": {
 			"enabled": true,
-			"head_sampling_rate": 1,
+			// 5%, for the same reason; the rate in Cloudflare's own example
+			// (developers.cloudflare.com/workers/best-practices/).
+			"head_sampling_rate": 0.05,
 			"persist": true
 		},
 		// The dashboard snippet said "issue_detection"; wrangler 4.151 and the Issues docs
@@ -42,6 +47,12 @@
 	// Room (live sync), SharedScript (share codes), and for accounts (07-accounts-and-multi-device.md
 	// §2.1) AccountUser, AccountEmail and AccountName (usernames). SQLite Durable Objects need nothing created by hand.
 	"durable_objects": {
+		// How long an object that never falls quiet keeps its old code after a deploy before it is
+		// cut off: the default 5 minutes stopped a call's captions at every deploy. Two hours covers
+		// a game. To put an urgent fix everywhere at once:
+		// `npx wrangler deploy --durable-objects-code-update-mode immediate`
+		// (developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/).
+		"code_update_strategy": { "mode": "deferred", "max_delay": 7200 },
 		"bindings": [
 			{ "name": "ROOMS", "class_name": "Room" },
 			{ "name": "SHARED_SCRIPTS", "class_name": "SharedScript" },
