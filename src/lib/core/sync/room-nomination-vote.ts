@@ -40,6 +40,8 @@ export interface NominationVote {
 	needed?: number;
 	/** How many seats of `order` the count has reached: 0 before it starts. */
 	counted: number;
+	/** The Storyteller moved on from the accusation to the defence (nomination-talk.ts). */
+	defending?: true;
 	/** The seats whose hand is up. */
 	hands: SeatId[];
 	/** Everyone votes with eyes closed and no tally is told (the ruling of a `secret` rule). */
@@ -244,10 +246,16 @@ export function nominationVoteMessage(
 		case 'close-nomination-vote':
 			return closeNominationVote(room);
 	}
-	if (message.type !== 'move-nomination-vote' && message.type !== 'nomination-hand')
+	if (
+		message.type !== 'move-nomination-vote' &&
+		message.type !== 'nomination-hand' &&
+		message.type !== 'nomination-defence'
+	)
 		return undefined;
 	const vote = current(room);
 	if (!vote || vote.voteId !== message.voteId) return room;
+	if (message.type === 'nomination-defence')
+		return vote.defending ? room : { ...room, nominationVote: { ...vote, defending: true } };
 	return message.type === 'move-nomination-vote'
 		? moveCount(room, vote, message.counted)
 		: setHand(room, vote, message.seatId, message.up);

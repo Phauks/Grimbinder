@@ -215,6 +215,8 @@ export type ClientMessage =
 			needed?: number;
 			secret?: boolean;
 	  }
+	/** On from the accusation to the defence, when they are heard apart (nomination-talk.ts). */
+	| { type: 'nomination-defence'; voteId: string }
 	/** How many seats of that order the count has reached. */
 	| { type: 'move-nomination-vote'; voteId: string; counted: number }
 	/** Raises or lowers a hand for a player, such as one with no phone. */

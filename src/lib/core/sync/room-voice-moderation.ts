@@ -10,8 +10,18 @@
  * them back. Any phone may report a camera; the report waits for the Storyteller, who turns the
  * camera off or lets it stand, as with reported pictures (room-pictures.ts). Reporters are never
  * shown. It all lasts while the call is on: turning voice off clears it, but for the
- * Storyteller's setting for nominations (`quietNominations`), which the room keeps.
+ * Storyteller's choices of who can talk in a nomination (`talk`), which the room keeps.
  */
+import {
+	isTalkChoice,
+	isTalkPart,
+	talkingNow,
+	withTalk,
+	type NominationTalk,
+	type TalkChoice,
+	type TalkingNow,
+	type TalkPart
+} from './nomination-talk.ts';
 import type { NominationVote } from './room-nomination-vote.ts';
 import { STORYTELLER, type MediaKind, type VoiceMember } from './room-voice.ts';
 import type { Publication, WantedTrack } from './room-voice-pulls.ts';
@@ -41,18 +51,16 @@ export interface VoiceModeration {
 	reports: CameraReport[];
 	/** Cameras the Storyteller let stand: reporting them again does nothing. */
 	allowed: string[];
-	/**
-	 * While a nomination is open only its nominator, the nominated player and the Storyteller
-	 * are heard (Trevor, 2026-12-22: "Storyteller should allow setting to mute non nominators or
-	 * nominated").
-	 */
-	quietNominations?: true;
+	/** Who can talk in each part of a nomination (nomination-talk.ts); left out, everyone. */
+	talk?: NominationTalk;
 }
 
-/** The moderation as it holds now (`moderationNow`); the room never keeps `heard`. */
+/** The moderation as it holds now (`moderationNow`); the room never keeps the rest. */
 export interface LiveModeration extends VoiceModeration {
-	/** The only members heard, during a nomination under `quietNominations`. */
+	/** The only members heard now, in a nomination under `talk`. */
 	heard?: string[];
+	/** The same as players, with the part. */
+	talking?: TalkingNow;
 }
 
 /** One of the Storyteller's switches on a person. */
@@ -62,21 +70,22 @@ export function newModeration(): VoiceModeration {
 	return { muted: [], cameraOff: [], removed: [], reports: [], allowed: [] };
 }
 
-/** What is left of the moderation once the call is off: the Storyteller's setting alone. */
+/** What is left of the moderation once the call is off: who can talk in nominations alone. */
 export function afterCall(mod: VoiceModeration | undefined): VoiceModeration | undefined {
-	return mod?.quietNominations && { ...newModeration(), quietNominations: true };
+	return mod?.talk && { ...newModeration(), talk: mod.talk };
 }
 
 /** The moderation while `vote` is open, or not; `seatOf` says where each member sits. */
 export function moderationNow(
 	mod: VoiceModeration | undefined,
-	vote: Pick<NominationVote, 'nominator' | 'nominee'> | undefined,
+	vote: Pick<NominationVote, 'nominator' | 'nominee' | 'counted' | 'defending'> | undefined,
 	seatOf: Readonly<Record<string, string>>
 ): LiveModeration | undefined {
-	if (!mod?.quietNominations || !vote) return mod;
-	const speaking: readonly string[] = [vote.nominator, vote.nominee];
+	const talking = vote && talkingNow(mod?.talk, vote);
+	if (!mod || !talking) return mod;
+	const speaking: readonly string[] = talking.seats;
 	const heard = Object.keys(seatOf).filter((member) => speaking.includes(seatOf[member]));
-	return { ...mod, heard: [STORYTELLER, ...heard] };
+	return { ...mod, talking, heard: [STORYTELLER, ...heard] };
 }
 
 const isMember = (members: readonly VoiceMember[], who: string) =>
@@ -207,10 +216,12 @@ export interface ModerationView {
 	removed?: true;
 	/** During a nomination: the only members heard, which everyone sees on the seats. */
 	heard?: string[];
-	/** Someone else's nomination is open, so this device isn't heard until it is over. */
+	/** The same as players, with the part, which everyone sees over the vote. */
+	talking?: TalkingNow;
+	/** Others are talking in a nomination, so this device isn't heard for now. */
 	quiet?: true;
-	/** The setting is on, whether or not a nomination is open: everyone sees it in Room Settings. */
-	quietNominations?: true;
+	/** The Storyteller's choices for nominations, which players see too (Trevor, 2026-12-23). */
+	talk?: NominationTalk;
 	/** The Storyteller's only. */
 	all?: Pick<VoiceModeration, 'muted' | 'cameraOff' | 'removed'>;
 	/** The Storyteller's only. */
@@ -223,13 +234,14 @@ export function moderationView(
 	viewer: string
 ): ModerationView {
 	const m: LiveModeration = mod ?? newModeration();
-	const shared = {
+	const nomination = {
 		...(m.heard && { heard: m.heard }),
-		...(m.quietNominations && { quietNominations: true as const })
+		...(m.talking && { talking: m.talking }),
+		...(m.talk && { talk: m.talk })
 	};
 	if (viewer === STORYTELLER) {
 		return {
-			...shared,
+			...nomination,
 			all: { muted: m.muted, cameraOff: m.cameraOff, removed: m.removed },
 			reports: m.reports
 				.filter((r) => isMember(members, r.memberId))
@@ -237,7 +249,7 @@ export function moderationView(
 				.map((r) => ({ memberId: r.memberId, count: r.reporters.length, at: r.at }))
 		};
 	}
-	const view: ModerationView = { ...shared };
+	const view: ModerationView = { ...nomination };
 	if (m.heard && !m.heard.includes(viewer)) view.quiet = true;
 	if (m.muted.includes(viewer)) view.muted = true;
 	if (m.cameraOff.includes(viewer)) view.cameraOff = true;
@@ -271,8 +283,8 @@ export function marksOf(view: ModerationView, member: string): Pick<Held, 'muted
 export type ModerationClientMessage =
 	/** The Storyteller's: turn `action` on or off for `member`. */
 	| { type: 'voice-moderate'; member: string; action: ModerationAction; on: boolean }
-	/** The Storyteller's: only the nominator and the nominated player are heard in nominations. */
-	| { type: 'voice-quiet-nominations'; on: boolean }
+	/** The Storyteller's: who can talk in a part of a nomination; no choice is everyone. */
+	| { type: 'voice-nomination-talk'; part: TalkPart; choice?: TalkChoice }
 	/** The Storyteller's: let a reported camera stand. */
 	| { type: 'voice-camera-allow'; member: string }
 	/** Anyone's: report `member`'s camera to the Storyteller. */
@@ -287,8 +299,12 @@ const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export function parseModerationMessage(raw: unknown): ModerationClientMessage | null {
 	if (typeof raw !== 'object' || raw === null) return null;
 	const m = raw as Record<string, unknown>;
-	if (m.type === 'voice-quiet-nominations')
-		return typeof m.on === 'boolean' ? { type: m.type, on: m.on } : null;
+	if (m.type === 'voice-nomination-talk') {
+		const { type, part, choice } = m;
+		if (!isTalkPart(part)) return null;
+		if (choice === undefined) return { type, part };
+		return isTalkChoice(part, choice) ? { type, part, choice } : null;
+	}
 	if (!isId(m.member)) return null;
 	switch (m.type) {
 		case 'voice-moderate':
@@ -323,11 +339,11 @@ export function applyModeration(
 	switch (message.type) {
 		case 'voice-moderate':
 			return st ? moderate(mod, members, message.member, message.action, message.on) : mod;
-		case 'voice-quiet-nominations': {
-			if (!st || !!mod.quietNominations === message.on) return mod;
-			const { quietNominations: _was, ...rest } = mod;
-			void _was;
-			return message.on ? { ...rest, quietNominations: true } : rest;
+		case 'voice-nomination-talk': {
+			if (!st || mod.talk?.[message.part] === message.choice) return mod;
+			const { talk: was, ...rest } = mod;
+			const talk = withTalk(was, message.part, message.choice);
+			return talk ? { ...rest, talk } : rest;
 		}
 		case 'voice-camera-allow':
 			return st ? allowCamera(mod, message.member) : mod;

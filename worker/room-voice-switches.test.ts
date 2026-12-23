@@ -15,16 +15,18 @@ it("shows a player the room's call settings, and refuses their changes", async (
 	}
 	const settings = () => {
 		const { on, noVoice, noVideo, noChat, discord } = player.last('voice-view')!;
-		const quiet = (player.last('voice-moderation')?.view as { quietNominations?: true })
-			?.quietNominations;
-		return { on, noVoice, noVideo, noChat, discord, quiet };
+		const talk = (player.last('voice-moderation')?.view as { talk?: { vote?: string } })?.talk;
+		return { on, noVoice, noVideo, noChat, discord, talk };
 	};
 
 	say(host, { type: 'voice-on', on: true, kind: 'audio' });
-	say(host, { type: 'voice-quiet-nominations', on: true });
-	await player.until(() => settings().on === true && settings().quiet === true, 'the settings');
+	say(host, { type: 'voice-nomination-talk', part: 'vote', choice: 'host' });
+	await player.until(
+		() => settings().on === true && settings().talk?.vote === 'host',
+		'the settings'
+	);
 	const before = settings();
-	expect(before).toMatchObject({ noVideo: true, quiet: true });
+	expect(before).toMatchObject({ noVideo: true, talk: { vote: 'host' } });
 	expect(before.noVoice).toBeUndefined();
 
 	say(player, { type: 'voice-on', on: false, kind: 'audio' });
@@ -32,7 +34,7 @@ it("shows a player the room's call settings, and refuses their changes", async (
 	say(player, { type: 'voice-on', on: true, kind: 'chat' });
 	say(player, { type: 'voice-discord', link: 'https://discord.gg/abcdef' });
 	say(player, { type: 'voice-record', on: true });
-	say(player, { type: 'voice-quiet-nominations', on: false });
+	say(player, { type: 'voice-nomination-talk', part: 'vote' });
 	// Answered after them, so they have been read by then.
 	const told = player.messages.length;
 	say(player, { type: 'voice-ready' });

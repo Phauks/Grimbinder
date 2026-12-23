@@ -18,6 +18,7 @@ import {
 	type VoiceModeration
 } from './room-voice-moderation.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
+import type { TalkChoice, TalkPart } from './nomination-talk.ts';
 import { STORYTELLER, type VoiceMember } from './room-voice.ts';
 import type { Publication, WantedTrack } from './room-voice-pulls.ts';
 
@@ -120,67 +121,89 @@ describe('call moderation: the Storyteller mutes, turns cameras off and takes pe
 });
 
 // Trevor, 2026-12-22: "Storyteller should allow setting to mute non nominators or nominated".
-describe('call moderation: muting others in nominations', () => {
+describe('call moderation: who can talk in a nomination', () => {
 	const seatOf = { ann: 's1', bob: 's2', cat: 's3' };
-	const vote = { nominator: 's1' as SeatId, nominee: 's2' as SeatId };
-	const quiet = (on: boolean, by = STORYTELLER, mod = newModeration()) =>
-		applyModeration(mod, members, by, { type: 'voice-quiet-nominations', on }, 0);
+	const pair = { nominator: 's1' as SeatId, nominee: 's2' as SeatId };
+	const accusation = { ...pair, counted: 0 };
+	const defence = { ...accusation, defending: true as const };
+	const count = { ...defence, counted: 1 };
+	const set = (
+		part: TalkPart,
+		choice?: TalkChoice,
+		{ by = STORYTELLER, mod = newModeration() }: { by?: string; mod?: VoiceModeration } = {}
+	) => applyModeration(mod, members, by, { type: 'voice-nomination-talk', part, choice }, 0);
+	/** Trevor's own case: each has the floor in turn, then everyone. */
+	const turns = set('defence', 'nominee', { mod: set('accusation', 'nominator') });
+	const everybody = [STORYTELLER, 'ann', 'bob', 'cat', 'spec'];
+	const heardIn = (mod: VoiceModeration, vote: typeof accusation) =>
+		everybody.filter((who) =>
+			moderationAllows(moderationNow(mod, vote, seatOf), 'zoe', who, 'audio')
+		);
 
-	it('lets only the nominator, the nominated player and the Storyteller be heard', () => {
-		const mod = moderationNow(quiet(true), vote, seatOf);
-		const heard = (who: string) => moderationAllows(mod, 'spec', who, 'audio');
-		expect([STORYTELLER, 'ann', 'bob', 'cat'].map(heard)).toEqual([true, true, true, false]);
-		expect(moderationAllows(mod, 'ann', 'spec', 'audio')).toBe(false);
-		// Everyone still hears them and is still seen.
+	it('lets each part be heard by its own choice, and the Storyteller always', () => {
+		expect(heardIn(turns, accusation)).toEqual([STORYTELLER, 'ann']);
+		expect(heardIn(turns, defence)).toEqual([STORYTELLER, 'bob']);
+		expect(heardIn(turns, count)).toEqual(everybody);
+		expect(heardIn(set('accusation', 'pair'), accusation)).toEqual([STORYTELLER, 'ann', 'bob']);
+		expect(heardIn(set('vote', 'pair'), count)).toEqual([STORYTELLER, 'ann', 'bob']);
+		expect(heardIn(set('vote', 'host'), count)).toEqual([STORYTELLER]);
+	});
+
+	it('mutes voices only: everyone still hears and is seen', () => {
+		const mod = moderationNow(turns, accusation, seatOf);
 		expect(moderationAllows(mod, 'cat', 'ann', 'audio')).toBe(true);
 		expect(moderationAllows(mod, 'ann', 'cat', 'video')).toBe(true);
 	});
 
-	it('does nothing with no nomination open, or with the setting off', () => {
-		const on = quiet(true);
-		expect(moderationNow(on, undefined, seatOf)).toBe(on);
-		expect(moderationNow(newModeration(), vote, seatOf)?.heard).toBeUndefined();
-		expect(moderationNow(undefined, vote, seatOf)).toBeUndefined();
+	it('does nothing with no nomination open, or in a part that is everyone’s', () => {
+		expect(moderationNow(turns, undefined, seatOf)).toBe(turns);
+		expect(moderationNow(turns, count, seatOf)).toBe(turns);
+		expect(moderationNow(undefined, accusation, seatOf)).toBeUndefined();
 	});
 
-	it('keeps someone the Storyteller muted muted, even when nominated', () => {
-		const mod = moderate(quiet(true), members, 'bob', 'mute', true);
-		expect(moderationAllows(moderationNow(mod, vote, seatOf), 'ann', 'bob', 'audio')).toBe(false);
+	it('keeps someone the Storyteller muted muted, even in their own part', () => {
+		expect(heardIn(moderate(turns, members, 'bob', 'mute', true), defence)).toEqual([STORYTELLER]);
 	});
 
 	it('is the Storyteller’s alone, and outlasts the call', () => {
-		const mod = newModeration();
-		expect(quiet(true, 'ann', mod)).toBe(mod);
-		const on = quiet(true);
-		expect(quiet(true, STORYTELLER, on)).toBe(on);
-		expect(quiet(false, STORYTELLER, on)).toEqual(newModeration());
-		expect(afterCall(moderate(on, members, 'ann', 'mute', true))).toEqual(on);
-		expect(afterCall(moderate(mod, members, 'ann', 'mute', true))).toBeUndefined();
+		expect(set('vote', 'host', { by: 'ann', mod: turns })).toBe(turns);
+		expect(set('defence', 'nominee', { mod: turns })).toBe(turns);
+		expect(set('accusation', undefined, { mod: turns }).talk).toEqual({ defence: 'nominee' });
+		expect(set('accusation', undefined, { mod: set('accusation', 'pair') })).toEqual(
+			newModeration()
+		);
+		expect(afterCall(moderate(turns, members, 'ann', 'mute', true))).toEqual(turns);
+		expect(afterCall(moderate(newModeration(), members, 'ann', 'mute', true))).toBeUndefined();
 	});
 
-	it('tells every device who is heard, and that the setting is on', () => {
-		const mod = moderationNow(quiet(true), vote, seatOf);
+	it('tells every device who can talk, naming the part when it says more', () => {
+		const mod = moderationNow(turns, accusation, seatOf);
 		const cat = moderationView(mod, members, 'cat');
 		expect(cat).toEqual({
-			heard: [STORYTELLER, 'ann', 'bob'],
-			quiet: true,
-			quietNominations: true
+			heard: [STORYTELLER, 'ann'],
+			talking: { part: 'accusation', seats: ['s1'] },
+			talk: { accusation: 'nominator', defence: 'nominee' },
+			quiet: true
 		});
 		expect(moderationView(mod, members, 'ann').quiet).toBeUndefined();
-		expect(moderationView(mod, members, STORYTELLER).quietNominations).toBe(true);
-		// Before any nomination too, and only while it is on.
-		expect(moderationView(quiet(true), members, 'ann')).toEqual({ quietNominations: true });
-		expect(moderationView(newModeration(), members, 'ann')).toEqual({});
 		expect(marksOf(cat, 'cat').muted).toBe(true);
 		expect(marksOf(cat, 'ann').muted).toBe(false);
 		// Muting one person is still its own switch.
 		expect(heldOf(moderationView(mod, members, STORYTELLER), 'cat').muted).toBe(false);
+		// The same two through both parts: there is no part to tell them.
+		const both = set('defence', 'pair', { mod: set('accusation', 'pair') });
+		expect(moderationNow(both, accusation, seatOf)?.talking).toEqual({ seats: ['s1', 's2'] });
 	});
 
-	it('reads the message only with a yes or no', () => {
-		const message = { type: 'voice-quiet-nominations', on: true };
+	it('reads the message only with a choice its part has', () => {
+		const message = { type: 'voice-nomination-talk', part: 'vote', choice: 'host' };
 		expect(parseModerationMessage(message)).toEqual(message);
-		expect(parseModerationMessage({ ...message, on: 'yes' })).toBeNull();
+		expect(parseModerationMessage({ ...message, choice: undefined })).toEqual({
+			type: 'voice-nomination-talk',
+			part: 'vote'
+		});
+		expect(parseModerationMessage({ ...message, choice: 'nominator' })).toBeNull();
+		expect(parseModerationMessage({ ...message, part: 'dusk' })).toBeNull();
 	});
 });
 

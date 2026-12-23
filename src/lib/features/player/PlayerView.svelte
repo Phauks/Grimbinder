@@ -319,7 +319,13 @@
 			return kept && { rules: kept.rules, acceptedAt: kept.acceptedAt };
 		}
 	);
-	watchModeration(() => gameCall.call);
+	watchModeration(
+		() => gameCall.call,
+		(seatId) => {
+			const seat = callRoom?.view?.public?.seats.find((s) => s.seatId === seatId);
+			return seat && (seat.playerName ?? t('common.seat', { number: seat.seatNumber }));
+		}
+	);
 
 	/**
 	 * A players-only game's town (as PlayerGrim reads it, with no room) gives the Script and

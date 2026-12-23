@@ -12,6 +12,7 @@
 	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import TalkingNow from './TalkingNow.svelte';
 	import { votesShown, type DialPress, type ShownVote } from './vote-clock.ts';
 
 	/**
@@ -101,7 +102,7 @@
 					/>{/if}
 			{/each}
 		</svg>{/if}
-	<div class="talk"><TalkLeave /></div>
+	<div class="talk"><span class="leave"><TalkLeave /></span><TalkingNow {seats} /></div>
 	{#if nominee}<span
 			class="nominee"
 			class:plated={!!clock?.plate}
@@ -339,10 +340,16 @@
 		font-size: max(0.8rem, calc(0.115 * var(--dial)));
 		opacity: 1;
 	}
-	/* Above the name on the clock's top: a vote takes the middle from a private talk. */
+	/* Above the name on the clock's top: who can talk, and out of a private talk, whose middle
+	   a vote takes. */
 	.talk {
 		position: absolute;
-		inset-block-end: calc(100% + 0.75 * var(--u));
+		inset-block-end: calc(100% + 0.6 * var(--u));
+		display: grid;
+		justify-items: center;
+		gap: var(--space-2);
+	}
+	.leave {
 		border-radius: var(--radius-full);
 		background: var(--surface-raised);
 		--button-radius: var(--radius-full);
