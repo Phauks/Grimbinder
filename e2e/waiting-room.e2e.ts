@@ -112,6 +112,11 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 	await expect(rows).toHaveCount(2);
 	await page.getByTestId('waiting-enter').tap();
 	await expect(page.getByTestId('waiting-room-status')).toHaveText('2 people waiting');
+	// Nothing of the Room shows through it.
+	await expect(page.getByTestId('waiting-cover')).not.toHaveCSS(
+		'background-color',
+		'rgba(0, 0, 0, 0)'
+	);
 	for (const [i, name] of ['Ann', 'Bob', 'Cat'].entries())
 		await expect(page.getByTestId('waiting-room').getByTestId(`table-seat-${i}`)).toContainText(
 			name
@@ -224,7 +229,11 @@ test(
 		await joinCall(bob);
 		await expect(mic).toBeEnabled();
 		await expect(page.getByTestId('waiting-room').getByTestId('call-mic').first()).toBeEnabled();
-		const moves = () => sent.filter((type) => /voice-(join|leave)$/.test(type));
+		// The stand-in call service never connects, so a call keeps asking to join: once is enough here.
+		const moves = () =>
+			sent
+				.filter((type) => /voice-(join|leave)$/.test(type))
+				.filter((type, i, all) => type !== all[i - 1]);
 		await expect.poll(moves).toEqual(['room voice-leave', 'waiting voice-join']);
 
 		await page.getByTestId('waiting-back').tap();

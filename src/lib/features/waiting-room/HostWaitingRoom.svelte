@@ -72,7 +72,7 @@
 {/snippet}
 {#snippet people()}<PeopleList people={inRoom} hosting={false} testid="waiting-inside" />{/snippet}
 
-<div class="cover" {@attach covers}>
+<div class="cover page-cover" data-testid="waiting-cover" {@attach covers}>
 	<TableGameScreen
 		name={t('room.waiting.title')}
 		status={waitingCount(waiting.people.length)}
@@ -92,7 +92,6 @@
 		inset: 0;
 		z-index: var(--z-banner);
 		overflow-y: auto;
-		background: var(--background);
 	}
 	.who,
 	.lead {
