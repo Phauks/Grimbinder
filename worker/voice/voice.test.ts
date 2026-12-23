@@ -25,6 +25,10 @@ it('makes a phrase once, keeps it, and gives everyone after that the same record
 	const { objects } = await voice.LINES.list();
 	expect(objects).toHaveLength(2);
 	for (const { key } of objects) expect(key).toMatch(/^af_bella\/0\.95\/[0-9a-f]{64}\.mp3$/);
+	// Asked a moment after another game's was kept, it is not made again.
+	const maker = voice.VOICE_MAKER.getByName('maker');
+	await maker.make(objects[0].key, { voice: 'bella', text: 'Seer,' });
+	expect(made).toHaveLength(2);
 });
 
 it('refuses what is not a phrase', async () => {

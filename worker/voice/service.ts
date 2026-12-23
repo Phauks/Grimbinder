@@ -69,6 +69,9 @@ export class VoiceMaker extends DurableObject<VoiceEnv> {
 	}
 
 	async #makeOnce(key: string, ask: PhraseRequest): Promise<Made> {
+		// Made between the caller's look and this turn: two games may ask a moment apart.
+		const kept = await this.env.LINES.get(key);
+		if (kept) return kept.arrayBuffer();
 		const day = new Date().toISOString().slice(0, 10);
 		const spent = this.ctx.storage.kv.get<{ day: string; characters: number }>('spent');
 		const characters = (spent?.day === day ? spent.characters : 0) + ask.text.length;
