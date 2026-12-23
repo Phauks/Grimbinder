@@ -71,7 +71,7 @@
 	}
 	.title {
 		font-weight: 600;
-		line-height: 1.3;
+		line-height: calc(1.3 * var(--line-spacing));
 		overflow-wrap: anywhere;
 		text-wrap: pretty;
 	}
