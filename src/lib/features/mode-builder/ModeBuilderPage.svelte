@@ -19,7 +19,6 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { inDesigner } from '#lib/features/modes/designed-games.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -44,6 +43,9 @@
 	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import NightFlow from './one-night/NightFlow.svelte';
+	import RoundFlow from './rounds/RoundFlow.svelte';
+	import { roundOf } from './rounds/round-screens.ts';
+	import { ROUND, sectionOf as roundSectionOf } from './rounds/round-sections.ts';
 	import WordFlow from './word-games/WordFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
@@ -112,10 +114,14 @@
 	);
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** The screens of a game played a round at a time, each of them a step of How it plays. */
+	const screens = $derived(designer.round && roundOf(designer.round).screens);
 	/** A part by its section's name, for a game the app runs, whose parts have no other. */
 	const partName = (part: string) =>
 		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
-			?.label ?? modeLabel('part', part);
+			?.label ??
+		screens?.find((s) => s.id === part)?.title ??
+		modeLabel('part', part);
 	/** How the tests went, in one line over How it plays, while the file has tests. */
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
@@ -267,6 +273,19 @@
 		el.focus({ preventScroll: true });
 	}
 
+	/** From the flowchart of a game played a round at a time: a screen of it, or its teams. */
+	function pickRound(part: string) {
+		if (screens?.some((s) => s.id === part)) {
+			designer.screen = part;
+			part = 'round';
+		}
+		// Where everyone plays for themselves there are no teams, only roles or the round.
+		const at = [`game.${part}`, 'game.types', ROUND].find((id) =>
+			groups.some((g) => g.sections.some((s) => s.id === id))
+		);
+		if (at) void go(at);
+	}
+
 	const outputLabel = $derived(
 		shownIssues.length
 			? t('modes.builder.outputProblems', { count: shownIssues.length })
@@ -290,6 +309,13 @@
 			designer.open(Number(within[1]));
 			await tick();
 			path = within[2];
+		}
+		// A setting of a round is on the screen it belongs to, picked first.
+		const screen = screens?.find((s) => roundSectionOf(path) === ROUND && s.holds.test(path));
+		if (screen) {
+			designer.screen = screen.id;
+			path = ROUND;
+			await tick();
 		}
 		const root = settingsEl;
 		if (!root) return;
@@ -369,7 +395,7 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all.filter(inDesigner),
+		...customGames.all,
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
@@ -535,6 +561,13 @@
 						<ElectionFlow game={designer.electionParts} {...tableFlow} />
 					{:else if sideTab === 'plays' && designer.tableKind?.id === 'word'}
 						<WordFlow game={designer.wordParts} {...tableFlow} />
+					{:else if sideTab === 'plays' && designer.round}
+						<RoundFlow
+							round={designer.round}
+							screen={designer.screen}
+							{...tableFlow}
+							onPick={pickRound}
+						/>
 					{:else if sideTab === 'plays' && designer.tableKind}
 						<NightFlow game={designer.nightParts} {...tableFlow} />
 					{:else if sideTab === 'plays'}

@@ -66,8 +66,8 @@ interface AskProbe {
 
 const WORD = 'apple';
 /** The cast's word for a player who answers and has no role. */
-const ANSWERER = 'answerer';
-const ANSWERS: readonly unknown[] = ['yes', 'no', 'maybe', 'soClose'] satisfies Answer[];
+export const ANSWERER = 'answerer';
+export const ANSWERS = ['yes', 'no', 'maybe', 'soClose'] as const satisfies Answer[];
 
 const seatOf = ({ table }: Table, ref: SeatRef): number =>
 	castSeat(
@@ -136,7 +136,7 @@ const ASK_STEPS = {
 	answers: {
 		about: 'The counted answers given, in turn: "yes", "no", "maybe" or "soClose".',
 		check: (value) =>
-			Array.isArray(value) && value.length > 0 && value.every((v) => ANSWERS.includes(v))
+			Array.isArray(value) && value.length > 0 && value.every((v: Answer) => ANSWERS.includes(v))
 				? undefined
 				: 'a list of "yes", "no", "maybe" or "soClose"',
 		run: (at, answers: Answer[]) =>
@@ -268,7 +268,7 @@ const ASK_PROBES = {
 	}
 } satisfies Record<string, AskProbe>;
 
-type AskStepId = keyof typeof ASK_STEPS;
+export type AskStepId = keyof typeof ASK_STEPS;
 type AskProbeId = keyof typeof ASK_PROBES;
 
 /** What `parseItemTests` reads the tests of a game of questions with. */

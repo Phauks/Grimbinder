@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AskRules } from '#lib/core/word-games/ask-rules.ts';
+	import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 	import { askRole } from '#lib/core/word-games/ask-rules.ts';
 	import type { AskCard } from '#lib/core/word-games/ask.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -10,7 +10,7 @@
 	 * their side, where those know each other.
 	 */
 	interface Props {
-		rules: AskRules;
+		rules: AskParts;
 		card: AskCard;
 		players: readonly string[];
 	}

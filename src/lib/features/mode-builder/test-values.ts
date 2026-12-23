@@ -55,6 +55,10 @@ function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTab
 				// The player who writes the word has no vote, and gets none.
 				return votes(seat) ? others.find(votes) : null;
 			});
+		case 'yesNoAt':
+			return Array.from({ length: seats }, (_, seat) => (votesAt(seat) ? true : null));
+		case 'choices':
+			return field.of?.slice(0, 1) ?? [];
 		case 'points':
 			return Array.from({ length: seats }, () => 0);
 		case 'texts':

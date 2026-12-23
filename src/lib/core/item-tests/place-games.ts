@@ -200,7 +200,7 @@ const PLACE_PROBES = {
 	}
 } satisfies Record<string, PlaceProbe>;
 
-type PlaceStepId = keyof typeof PLACE_STEPS;
+export type PlaceStepId = keyof typeof PLACE_STEPS;
 type PlaceProbeId = keyof typeof PLACE_PROBES;
 
 /** What `parseItemTests` reads the tests of a game of places with. */

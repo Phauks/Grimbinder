@@ -15,6 +15,7 @@ import type { NightFormId } from '#lib/core/item-tests/night-forms.ts';
 import type { WordFormId } from '#lib/core/item-tests/word-forms.ts';
 import { electionLine } from './elections/election-lines.ts';
 import { nightGot, nightLine } from './one-night/night-lines.ts';
+import { roundGot, roundLine } from './rounds/round-lines.ts';
 import { wordGot, wordLine } from './word-games/word-lines.ts';
 import type { TestTable } from './test-table.ts';
 import { countOf, probeLine, seatName, teamName, valueText } from './test-words.ts';
@@ -77,6 +78,7 @@ function lineOf(id: string, v: EntryValues, test: AnyItemTest, table: TestTable 
 	if (table?.election) return electionLine(id as ElectionFormId, v, test, table, table.election);
 	if (table?.night) return nightLine(id as NightFormId, v, test, table, table.night);
 	if (table?.word) return wordLine(id as WordFormId, v, test, table);
+	if (table?.round) return roundLine(table.round, id, v, test, table);
 	return boardLine(id as BoardFormId, v, test, table);
 }
 
@@ -171,6 +173,8 @@ export function gotText(
 	if (night) return night;
 	const word = form && table?.word && wordGot(form.id, got, test, table);
 	if (word) return word;
+	const round = form && table?.round && roundGot(table.round, form.id, got, test, table);
+	if (round) return round;
 	switch (form?.id) {
 		case 'alive':
 			if (typeof got === 'boolean') return line({ state: got ? 'dead' : 'alive' });

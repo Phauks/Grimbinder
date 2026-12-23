@@ -481,6 +481,7 @@ export const modes = {
 	'modes.tests.newName': 'Test {number}',
 	'modes.tests.run': 'Run all tests',
 	'modes.tests.players': 'Players',
+	'modes.tests.player': 'Player',
 	'modes.tests.happens': 'What happens',
 	'modes.tests.then': 'Then',
 	'modes.tests.file': 'Edit as file',

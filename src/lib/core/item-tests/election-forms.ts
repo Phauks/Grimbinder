@@ -15,6 +15,7 @@ import {
 	type FormKit
 } from './entry-forms.ts';
 import { isCheck, type Check, type Step } from './format.ts';
+import { dealsRole } from './table-check-forms.ts';
 
 const seat = field('seat', 'seat');
 const card = field('card', 'card');
@@ -80,19 +81,7 @@ const CHECKS = {
 			return ref === undefined ? undefined : { seat: /^\d+$/.test(ref) ? Number(ref) : ref };
 		}
 	},
-	deals: {
-		fields: [field('players', 'players'), field('count', 'number'), field('type', 'type')],
-		cast: false,
-		write: (v) => ({
-			probe: 'election.deal',
-			players: v.players,
-			matches: { [String(v.type)]: v.count }
-		}),
-		read: ({ players, matches }) => {
-			const [type, count] = Object.entries(isObject(matches) ? matches : {})[0] ?? [];
-			return { players, type, count };
-		}
-	},
+	deals: dealsRole('election.deal'),
 	probe: PROBE_FORM
 } satisfies Record<string, EntryForm>;
 

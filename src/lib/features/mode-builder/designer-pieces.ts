@@ -14,6 +14,9 @@ import ElectionPiece from './elections/ElectionPiece.svelte';
 import { electionSections, sectionOf as electionSectionOf } from './elections/election-sections.ts';
 import NightPiece from './one-night/NightPiece.svelte';
 import { nightSections, sectionOf as nightSectionOf } from './one-night/night-sections.ts';
+import { isRoundKind } from './rounds/round-games.ts';
+import { roundSections, sectionOf as roundSectionOf } from './rounds/round-sections.ts';
+import RoundPiece from './rounds/RoundPiece.svelte';
 import WordPiece from './word-games/WordPiece.svelte';
 import { sectionOf as wordSectionOf, wordSections } from './word-games/word-sections.ts';
 import type { TableKind } from './table/table-kinds.ts';
@@ -126,7 +129,11 @@ function partSections(
 const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> = {
 	election: electionSectionOf,
 	'one-night': nightSectionOf,
-	word: wordSectionOf
+	word: wordSectionOf,
+	ask: roundSectionOf,
+	place: roundSectionOf,
+	quick: roundSectionOf,
+	bluff: roundSectionOf
 };
 
 /** The problems with a game the app runs that none of its own sections shows. */
@@ -232,6 +239,13 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		heading: (d) => (d.tableKind?.id === 'word' ? t('modes.builder.parts.game') : undefined),
 		sections: (d) => (d.tableKind?.id === 'word' ? wordSections(d) : []),
 		component: WordPiece
+	},
+	{
+		// The games played a round at a time: of questions, places, quick guesses or made-up answers.
+		id: 'round',
+		heading: (d) => (isRoundKind(d.tableKind?.id) ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (isRoundKind(d.tableKind?.id) ? roundSections(d, d.tableKind.id) : []),
+		component: RoundPiece
 	},
 	{
 		id: 'game',

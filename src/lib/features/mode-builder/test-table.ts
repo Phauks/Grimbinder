@@ -12,6 +12,7 @@ import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { BOARD_FORMS, type FormKit } from '#lib/core/item-tests/entry-forms.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
+import type { RoundKind } from './rounds/round-games.ts';
 import type { TeamsAndRoles } from './table/table-fields.ts';
 
 /** A game the app runs has roles, not characters. */
@@ -37,6 +38,8 @@ export interface TestTable {
 	election?: ElectionParts;
 	night?: NightParts;
 	word?: WordParts;
+	/** Which of the games played a round at a time it is, for the words of its steps and checks. */
+	round?: RoundKind;
 	/** A game the app runs, whose players have roles rather than characters. */
 	roles?: TeamsAndRoles;
 	/** The cards of one, by the id its tests name them with. */
