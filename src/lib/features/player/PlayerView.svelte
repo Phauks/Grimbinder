@@ -425,6 +425,11 @@
 	$effect(() => {
 		if (voteId) tab = 'grim';
 	});
+	// So does what the Storyteller gives this player for their night step (plan M161), once.
+	const nightInfoId = $derived(held.player?.view?.nightInfo?.id);
+	$effect(() => {
+		if (nightInfoId) tab = 'grim';
+	});
 	/**
 	 * The day as the town saw it, for the pane's Day: what the room sends every phone, while the
 	 * Storyteller shows it (Game settings).
@@ -722,7 +727,7 @@
 	.game-screen {
 		display: flex;
 		flex-direction: column;
-		min-height: 100dvh;
+		min-height: var(--screen-height);
 	}
 	.session {
 		display: grid;
