@@ -6,12 +6,12 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { PublicLanguage } from '#lib/core/sync/public-games.ts';
 	import { draftListing, readListingDraft, writeListingDraft } from './listing-draft.ts';
 	import { languageOptions } from './public-game-text.ts';
-	import ListingDialog from './ListingDialog.svelte';
 	import SignInDialog from './SignInDialog.svelte';
 	import NewGameGroups from '#lib/features/groups/NewGameGroups.svelte';
 
@@ -122,7 +122,8 @@
 	/>
 	<NewGameGroups bind:this={groupSwitches} {off} />
 </PageSection>
-<ListingDialog
+<LazyDialog
+	load={() => import('./ListingDialog.svelte')}
 	bind:open={editing}
 	onSave={() => {
 		language = readListingDraft().listing.language;

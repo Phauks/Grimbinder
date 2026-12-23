@@ -63,8 +63,12 @@
 		}
 		const view = player.view;
 		if (!view || (view.lobby?.open && !view.party)) return;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		void goto(roomPlace(view, code), { replaceState: true });
+		let moved = false;
+		void roomPlace(view, code).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved) void goto(to, { replaceState: true });
+		});
+		return () => (moved = true);
 	});
 	// Everyone here has a name; a device with none kept is asked for it once.
 	let askedName = false;
