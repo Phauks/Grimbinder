@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import StepFoot from './StepFoot.svelte';
 	import StepHead from './StepHead.svelte';
 	import AbilityText from '#lib/features/characters/AbilityText.svelte';
@@ -448,6 +449,7 @@
 	<!-- The step scrolls on its own under its header. -->
 	<div
 		class="scroll"
+		{@attach moreGlow}
 		role="group"
 		aria-label="Night step"
 		data-step-name={step ? stepName(step) : undefined}

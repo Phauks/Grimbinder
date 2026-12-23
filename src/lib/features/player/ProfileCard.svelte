@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { avatarCharacter, type AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { seatFrame, type FrameId } from '#lib/core/frames/index.ts';
@@ -23,9 +24,11 @@
 		picture?: string;
 		frame?: FrameId;
 		words?: ProfileWords;
+		/** Their pages on other sites: only their profile page gives them, so a game never loads them. */
+		links?: Snippet;
 	}
 
-	let { name, avatar, picture, frame, words }: Props = $props();
+	let { name, avatar, picture, frame, words, links }: Props = $props();
 
 	const token = $derived(avatarCharacter(avatar));
 	const character = $derived(token ? officialData.current?.byId.get(token) : undefined);
@@ -58,6 +61,7 @@
 				{words.tagline}
 			</p>{/if}
 	</div>
+	{@render links?.()}
 	<dl class="rows">
 		{#if token && character}
 			<div class="row" data-testid="player-profile-token">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import type { SeatId } from '#lib/core/model/index.ts';
 	import DayPanel from '#lib/features/day/DayPanel.svelte';
@@ -38,7 +39,7 @@
 		onDrag={tokens.drag}
 	/>{/snippet}
 
-<div class="day-pane">
+<div class="day-pane" {@attach moreGlow}>
 	<DayPanel game={day} assistance={preferences.current.assistance} {onExecute} {onSavant} />
 </div>
 

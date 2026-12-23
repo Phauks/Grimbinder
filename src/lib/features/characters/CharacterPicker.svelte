@@ -148,7 +148,7 @@
 		const before = head.getBoundingClientRect().top;
 		void tick().then(() => {
 			const moved = head.getBoundingClientRect().top - before;
-			if (moved < 0) window.scrollBy({ top: moved });
+			if (moved < 0) (head.closest('[data-column-scroll]') ?? window).scrollBy({ top: moved });
 		});
 	}
 
