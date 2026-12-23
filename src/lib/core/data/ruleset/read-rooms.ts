@@ -21,7 +21,8 @@ export const ROUND_SECONDS = { min: 10, max: 3600 } as const;
 
 /** The most players a game of two rooms may be for, whoever wrote it. */
 export const MOST_PLAYERS = 30;
-const MOST_ROUNDS = 10;
+/** The most rounds one may have. */
+export const MOST_ROUNDS = 10;
 
 /** An answer that names no side (`core/two-rooms/`), so no side may have it as its id. */
 export const NEITHER = 'none';

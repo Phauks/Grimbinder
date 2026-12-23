@@ -78,6 +78,7 @@ export const ASK_TESTS = testsOf(askOf);
 export const PLACE_TESTS = testsOf(placeOf);
 export const BLUFF_TESTS = testsOf(bluffOf);
 export const QUICK_TESTS = testsOf(quickOf);
+export const ROOMS_TESTS = testsOf(roomsOf);
 
 const contexts = new Map<string, ItemTestContext>();
 

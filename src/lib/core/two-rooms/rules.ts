@@ -37,7 +37,8 @@ export const isRoomsGame = (id: string): boolean => ROOMS_GAMES.some((game) => g
 export const cardOf = (rules: RoomsParts, id: string): RoomsCard | undefined =>
 	rules.types.find((card) => card.id === id);
 
-const isDecider = ({ rooms }: RoomsParts, id: string): boolean =>
+/** Whether it is one of the two cards that decide the game. */
+export const isDecider = ({ rooms }: RoomsParts, id: string): boolean =>
 	id === rooms.meet.seek || id === rooms.meet.hide;
 
 /** The cards a host may add, beyond those the game always deals. */
