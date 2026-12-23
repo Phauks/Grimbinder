@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { CharacterLookup } from '#lib/core/model/index.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
@@ -36,7 +37,7 @@
 				>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="warning" text={t('none.issues')} />
 		{/each}
 	</ul>
 </Dialog>

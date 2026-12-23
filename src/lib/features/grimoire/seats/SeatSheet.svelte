@@ -534,7 +534,7 @@
 				<h3>Reminders</h3>
 			</div>
 			{#if seat.reminders.length === 0}
-				<NoneState />
+				<NoneState icon="reminder" text={t('none.reminders')} />
 			{:else}
 				<ReminderTokenRow>
 					{#each seat.reminders as reminder (reminder.reminderId)}

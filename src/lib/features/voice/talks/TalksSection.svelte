@@ -67,7 +67,7 @@
 					onclick={() => send({ do: 'end', talk: talk.id })}
 				/>
 			</li>
-		{:else}<NoneState as="li" />{/each}
+		{:else}<NoneState as="li" icon="messages" text={t('none.talks')} />{/each}
 	</ul>
 </Collapsible>
 

@@ -114,7 +114,7 @@ test('Gain ability gives any player an ability in words, and takes it away', asy
 	await sheet.getByRole('button', { name: 'Seat actions' }).tap();
 	await page.getByRole('dialog').getByRole('button', { name: 'Gain ability…' }).tap();
 	const gain = page.getByRole('dialog', { name: 'Gain ability' });
-	await expect(gain).toContainText('None');
+	await expect(gain).toContainText('No characters');
 	await gain.getByRole('button', { name: 'Custom' }).tap();
 	const words = page.getByRole('dialog', { name: 'Custom ability' });
 	await words.getByRole('textbox', { name: 'Ability' }).fill('Learns a number each night');
@@ -122,7 +122,7 @@ test('Gain ability gives any player an ability in words, and takes it away', asy
 	await expect(words).toBeHidden();
 	await expect(gain).toContainText('Learns a number each night');
 	await gain.getByRole('button', { name: 'Remove Learns a number each night' }).tap();
-	await expect(gain).toContainText('None');
+	await expect(gain).toContainText('No characters');
 	await gain.getByRole('button', { name: 'Custom' }).tap();
 	await words.getByRole('textbox', { name: 'Ability' }).fill('Is immune to the Witch');
 	await words.getByRole('button', { name: 'Confirm' }).tap();
