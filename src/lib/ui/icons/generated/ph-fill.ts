@@ -104,6 +104,7 @@ import ph_file_arrow_down_fill from '~icons/ph/file-arrow-down-fill';
 import ph_file_arrow_up_fill from '~icons/ph/file-arrow-up-fill';
 import ph_file_code_fill from '~icons/ph/file-code-fill';
 import ph_file_text_fill from '~icons/ph/file-text-fill';
+import ph_film_reel_fill from '~icons/ph/film-reel-fill';
 import ph_fire_fill from '~icons/ph/fire-fill';
 import ph_fish_fill from '~icons/ph/fish-fill';
 import ph_flag_fill from '~icons/ph/flag-fill';
@@ -215,6 +216,7 @@ import ph_push_pin_slash_fill from '~icons/ph/push-pin-slash-fill';
 import ph_puzzle_piece_fill from '~icons/ph/puzzle-piece-fill';
 import ph_qr_code_fill from '~icons/ph/qr-code-fill';
 import ph_question_fill from '~icons/ph/question-fill';
+import ph_record_fill from '~icons/ph/record-fill';
 import ph_rectangle_fill from '~icons/ph/rectangle-fill';
 import ph_scales_fill from '~icons/ph/scales-fill';
 import ph_scan_fill from '~icons/ph/scan-fill';
@@ -402,6 +404,7 @@ const icons: IconMap = {
 	'ph:file-arrow-up-fill': ph_file_arrow_up_fill,
 	'ph:file-code-fill': ph_file_code_fill,
 	'ph:file-text-fill': ph_file_text_fill,
+	'ph:film-reel-fill': ph_film_reel_fill,
 	'ph:fire-fill': ph_fire_fill,
 	'ph:fish-fill': ph_fish_fill,
 	'ph:flag-fill': ph_flag_fill,
@@ -513,6 +516,7 @@ const icons: IconMap = {
 	'ph:puzzle-piece-fill': ph_puzzle_piece_fill,
 	'ph:qr-code-fill': ph_qr_code_fill,
 	'ph:question-fill': ph_question_fill,
+	'ph:record-fill': ph_record_fill,
 	'ph:rectangle-fill': ph_rectangle_fill,
 	'ph:scales-fill': ph_scales_fill,
 	'ph:scan-fill': ph_scan_fill,
