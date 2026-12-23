@@ -7,6 +7,8 @@
 import {
 	GRACE_MS,
 	JOIN_TIMEOUT_MS,
+	opensAgain,
+	quickStops,
 	recover,
 	rejoinDelay,
 	type CallAction,
@@ -95,6 +97,8 @@ export class CallKeeper {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	readonly #blocked = new Set<HTMLMediaElement>();
 	readonly #tracks = new WeakSet<MediaStreamTrack>();
+	/** Times in a row the system stopped each at once (call-recovery.ts `quickStops`). */
+	readonly #stops: Record<MediaKind, number> = { audio: 0, video: 0 };
 
 	constructor(call: KeptCall) {
 		this.#call = call;
@@ -272,9 +276,13 @@ export class CallKeeper {
 			if (this.#tracks.has(track)) continue;
 			this.#tracks.add(track);
 			// A Bluetooth headset switched off or a phone call ends the track (Chrome); iOS mutes it.
+			const opened = performance.now();
 			track.addEventListener('ended', () => {
-				if (this.#call.wanted && document.visibilityState === 'visible')
-					void this.reopen(track.kind as MediaKind);
+				if (!this.#call.wanted || document.visibilityState !== 'visible') return;
+				const kind = track.kind as MediaKind;
+				this.#stops[kind] = quickStops(this.#stops[kind], performance.now() - opened);
+				if (opensAgain(this.#stops[kind])) void this.reopen(kind);
+				else this.problem = keepsStopping(kind);
 			});
 		}
 	}
@@ -344,6 +352,12 @@ export class CallKeeper {
 	};
 
 	readonly #onDevices = () => void this.#refreshDevices();
+}
+
+/** Said when the system stops the microphone or camera each time it opens. */
+function keepsStopping(kind: MediaKind): string {
+	const what = kind === 'audio' ? 'microphone' : 'camera';
+	return `The ${what} keeps stopping. Pick another, or leave the room and come back.`;
 }
 
 /** The Network Information API (Chrome on Android): says when the phone moves networks. */
