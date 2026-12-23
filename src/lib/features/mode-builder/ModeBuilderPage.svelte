@@ -12,6 +12,8 @@
 		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
+	import { gameSource } from '#lib/core/modes/game-copy.ts';
+	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -25,13 +27,11 @@
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
-	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
-	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
@@ -43,9 +43,11 @@
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
-	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
-	import NightFlow from './one-night/NightFlow.svelte';
+	import OpenGameFile from './OpenGameFile.svelte';
+	import { roundOf } from './rounds/round-screens.ts';
+	import { ROUND, showScreen } from './rounds/round-sections.ts';
+	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -83,7 +85,6 @@
 				designer.data = data;
 			})
 			.catch((e) => reportError(e, { area: 'modes' }));
-		openFromHash();
 	});
 
 	const draft = $derived(designer.draft);
@@ -114,10 +115,14 @@
 	);
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** The screens of a game played a round at a time, each of them a step of How it plays. */
+	const screens = $derived(designer.round && roundOf(designer.round).screens);
 	/** A part by its section's name, for a game the app runs, whose parts have no other. */
 	const partName = (part: string) =>
 		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
-			?.label ?? modeLabel('part', part);
+			?.label ??
+		screens?.find((s) => s.id === part)?.title ??
+		modeLabel('part', part);
 	/** How the tests went, in one line over How it plays, while the file has tests. */
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
@@ -143,6 +148,19 @@
 				: designer.gameParts,
 			baseGame?.parts
 		)
+	);
+	const showPlayers = (players: number) => (designer.players = players);
+	/** The game's characters, or its game's, that change how many of each type are dealt. */
+	const gameCast = $derived(
+		baseGame && !designer.holder && designer.data
+			? gameSource(baseGame.id, designer.data).map((source) => source.character)
+			: designer.cast
+	);
+	const countChanges = $derived(
+		gameCast.flatMap((character) => {
+			const modifier = setupModifierFor(character);
+			return modifier?.ops.length ? [{ character, summary: modifier.summary }] : [];
+		})
 	);
 	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
 	const triedNotes = $derived(
@@ -224,8 +242,6 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule | AnyGameFile>();
-	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
 	 * plays or the output beside it.
@@ -247,20 +263,6 @@
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
-	/** What the flowchart of a game the app runs needs besides the game. */
-	const tableFlow = $derived({
-		current: currentPart,
-		onPick: (part: string) => void go(`game.${part}`),
-		tested: testedParts,
-		failed: failedParts,
-		lines: testsLine && [
-			{
-				id: 'tests',
-				icon: testsLine.failing ? ('warning' as const) : ('check' as const),
-				...testsLine
-			}
-		]
-	});
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -318,6 +320,11 @@
 			designer.open(Number(within[1]));
 			await tick();
 			path = within[2];
+		}
+		// A setting of a round is on the screen it belongs to, picked first.
+		if (showScreen(designer, path)) {
+			path = ROUND;
+			await tick();
 		}
 		const root = settingsEl;
 		if (!root) return;
@@ -395,34 +402,6 @@
 		customGames.remove(id);
 	}
 
-	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
-		...customModes.list,
-		...customRules.list,
-		...GAME_MODES
-	]);
-	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
-		customModes.list.includes(m as GameMode) ||
-		customRules.list.includes(m as SpecialRule) ||
-		customGames.all.includes(m as AnyGameFile);
-
-	function choose(m: GameMode | SpecialRule | AnyGameFile) {
-		openOpen = false;
-		if (isEmptyDraft(draft)) openOne(m);
-		else {
-			replacing = m;
-			replaceOpen = true;
-		}
-	}
-	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
-		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
-		if (isOwn(m))
-			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
-		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
-	}
-
 	/**
 	 * Ask for something the format can't say yet (Trevor, 2026-11-01: "a button on the mode
 	 * creation screen that allows you to submit a bug report to add certain mode functionality").
@@ -437,20 +416,7 @@
 			details: text && text.length <= REPORT_LIMITS.details ? text : undefined
 		});
 	}
-
-	/** `/build-mode#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
-	function openFromHash() {
-		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
-		if (!id) return;
-		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list, ...customGames.all].find(
-			(m) => m.id === id
-		);
-		if (own && own.id !== draft.editing) choose(own);
-	}
 </script>
-
-<svelte:window onhashchange={openFromHash} />
 
 <Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
@@ -582,25 +548,23 @@
 				{#snippet panel()}{/snippet}
 			</Tabs>
 		</div>
-		{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-			<ElectionFlow
-				game={designer.electionParts}
-				{...tableFlow}
-				bind:open={openStep}
+		{#if sideTab === 'plays' && designer.tableKind}
+			<TableFlow
+				{designer}
+				current={currentPart}
 				onPick={go}
 				{places}
-			/>
-		{:else if sideTab === 'plays' && designer.tableKind}
-			<NightFlow
-				game={designer.nightParts}
-				{...tableFlow}
 				bind:open={openStep}
-				onPick={go}
-				{places}
+				tested={testedParts}
+				failed={failedParts}
+				{testsLine}
 			/>
 		{:else if sideTab === 'plays'}
 			<GameFlow
 				parts={flowParts}
+				chosen={designer.players}
+				onPlayers={showPlayers}
+				changes={countChanges}
 				held={playedWith}
 				bind:open={openStep}
 				changed={changedParts}
@@ -654,38 +618,7 @@
 	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
 />
 
-<OpenSavedDialog
-	bind:open={openOpen}
-	title={t('modes.builder.openTitle')}
-	items={openable}
-	key={(m) => `${m.kind ?? 'game-mode'}:${m.id}:${isOwn(m) ? 'own' : 'built-in'}`}
-	onChoose={choose}
-	search={{
-		label: t('modes.builder.search'),
-		matches: (m, words) => words.every((w) => m.name.toLocaleLowerCase().includes(w))
-	}}
-	testid="saved-modes"
->
-	{#snippet row(m)}
-		<span class="open-row">
-			<span>{m.name}</span>
-			<span class="muted"
-				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
-					? ''
-					: ` · ${t('modes.builder.builtIn')}`}</span
-			>
-		</span>
-	{/snippet}
-</OpenSavedDialog>
-
-<ConfirmDialog
-	bind:open={replaceOpen}
-	title={t('modes.builder.openReplace', { name: replacing?.name ?? '' })}
-	danger
-	onConfirm={() => replacing && openOne(replacing)}
->
-	<p>{t('modes.builder.openReplaceBody')}</p>
-</ConfirmDialog>
+<OpenGameFile bind:open={openOpen} />
 
 <ConfirmDialog
 	bind:open={clearOpen}
@@ -788,11 +721,5 @@
 		margin: 0;
 		padding: var(--space-4) var(--space-3) var(--space-2);
 		font-size: 1rem;
-	}
-	.open-row {
-		display: grid;
-	}
-	.muted {
-		color: var(--on-surface-muted);
 	}
 </style>

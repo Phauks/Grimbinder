@@ -1,7 +1,7 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 13,
+	"version": 14,
 	"fitsFrom": 9,
 	"source": "",
 	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
@@ -43,21 +43,28 @@
 	],
 	"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
 	"setup": {
-		"kind": "table",
 		"min": 5,
 		"max": 15,
 		"counts": {
-			"5": { "townsfolk": 3, "outsider": 0, "minion": 1, "demon": 1 },
-			"6": { "townsfolk": 3, "outsider": 1, "minion": 1, "demon": 1 },
-			"7": { "townsfolk": 5, "outsider": 0, "minion": 1, "demon": 1 },
-			"8": { "townsfolk": 5, "outsider": 1, "minion": 1, "demon": 1 },
-			"9": { "townsfolk": 5, "outsider": 2, "minion": 1, "demon": 1 },
-			"10": { "townsfolk": 7, "outsider": 0, "minion": 2, "demon": 1 },
-			"11": { "townsfolk": 7, "outsider": 1, "minion": 2, "demon": 1 },
-			"12": { "townsfolk": 7, "outsider": 2, "minion": 2, "demon": 1 },
-			"13": { "townsfolk": 9, "outsider": 0, "minion": 3, "demon": 1 },
-			"14": { "townsfolk": 9, "outsider": 1, "minion": 3, "demon": 1 },
-			"15": { "townsfolk": 9, "outsider": 2, "minion": 3, "demon": 1 }
+			"townsfolk": { "kind": "rest" },
+			"outsider": {
+				"kind": "each",
+				"counts": {
+					"5": 0,
+					"6": 1,
+					"7": 0,
+					"8": 1,
+					"9": 2,
+					"10": 0,
+					"11": 1,
+					"12": 2,
+					"13": 0,
+					"14": 1,
+					"15": 2
+				}
+			},
+			"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+			"demon": { "kind": "same", "count": 1 }
 		}
 	},
 	"day": { "kind": "block", "votes": "sequence" },

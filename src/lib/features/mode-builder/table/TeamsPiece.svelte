@@ -9,18 +9,20 @@
 	interface Props {
 		designer: Designer;
 		teams: readonly Team[];
+		/** What each team has, in order. */
+		fields?: readonly string[];
 		/** Whether something in the game is still on the team, so it can't go. */
 		used: (id: string) => boolean;
 		onChange: (change: <T extends Team>(teams: readonly T[]) => (T | Team)[]) => void;
 	}
-	let { designer, teams, used, onChange }: Props = $props();
+	let { designer, teams, fields = ['name', 'colour'], used, onChange }: Props = $props();
 </script>
 
 <EntryList
 	{designer}
 	path="game.alignments"
 	entries={teams.map(({ id, name }) => ({ id, label: name || id, locked: used(id) }))}
-	fields={['name', 'colour']}
+	{fields}
 	onRemove={(id) => onChange((all) => all.filter((team) => team.id !== id))}
 	add={{
 		label: t('table-designer.newTeam'),

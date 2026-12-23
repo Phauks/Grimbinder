@@ -18,8 +18,11 @@
 	 * install, opened by every Install app button (Settings, the menu, Settings > Data) through
 	 * `installApp.start()`. Numbered steps with the icon to look for, picked by browser; an app's
 	 * own web view (the Google app) gets Open in Safari or Chrome and Copy link first, then that
-	 * browser's steps. Drawn once in the layout.
+	 * browser's steps. Drawn once in the layout, which
+	 * downloads it the first time it opens.
 	 */
+	let { open = $bindable(false) }: { open?: boolean } = $props();
+
 	type Step = { icon: IconSlot; text: MessageKey; detail?: MessageKey };
 
 	const SAFARI: Step[] = [
@@ -72,11 +75,11 @@
 	// This page's address, read when the dialog opens.
 	let address = $state('');
 	$effect(() => {
-		if (installApp.dialog) address = location.href;
+		if (open) address = location.href;
 	});
 </script>
 
-<Dialog bind:open={installApp.dialog} title={t('settings.installApp')}>
+<Dialog bind:open title={t('settings.installApp')}>
 	<div class="install" data-testid="install-steps">
 		{#if inApp}
 			<p>{t('settings.install.inApp', { host, browser: browserName })}</p>

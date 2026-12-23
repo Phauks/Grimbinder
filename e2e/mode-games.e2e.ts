@@ -122,7 +122,8 @@ const botcParts = partsOf(botc);
 // A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
 // builder makes games and modes), and the game started in it plays its parts.
 test('a game of one’s own is in the Game drop-down and plays its own counts', async ({ page }) => {
-	const setup = { ...botc.setup, counts: { ...botc.setup.counts, 5: { townsfolk: 4, demon: 1 } } };
+	const minion = { kind: 'steps', start: 0, from: 6 };
+	const setup = { ...botc.setup, counts: { ...botc.setup.counts, minion } };
 	const game = {
 		kind: 'game',
 		format: 2,

@@ -9,6 +9,7 @@ import { typeOrder } from '#lib/core/data/ruleset/ports.ts';
 import { loadScript } from '#lib/core/data/script.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import { analyseSelection, randomSelection } from './bag-plan.ts';
+import { analyseSetup } from './setup.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { baseCounts, dealtTypes, gameDealtTypes, typeCountRange } from './distribution.ts';
 
@@ -31,13 +32,12 @@ const GAME = {
 		{ id: 'pack', name: 'Pack', informed: true, win: [{ matchesOthers: true }] }
 	],
 	setup: {
-		kind: 'table',
 		min: 5,
 		max: 7,
 		counts: {
-			'5': { villager: 3, hermit: 1, wolf: 1 },
-			'6': { villager: 4, hermit: 1, wolf: 1 },
-			'7': { villager: 4, hermit: 1, wolf: 2 }
+			villager: { kind: 'rest' },
+			hermit: { kind: 'same', count: 1 },
+			wolf: { kind: 'steps', start: 1, from: 7 }
 		}
 	}
 };
@@ -136,6 +136,30 @@ describe('a game with its own character types', () => {
 		expect(wrong.warnings.filter((w) => w.code === 'count-mismatch')).toHaveLength(2);
 	});
 
+	it('takes any count the host may pick, and gives everyone else the seats left', () => {
+		const picks = {
+			villager: { kind: 'rest' },
+			hermit: { kind: 'range', min: 0, max: 1 },
+			wolf: { kind: 'range', min: 1, max: 2 }
+		};
+		const read = readGame({ ...GAME, setup: { ...GAME.setup, counts: picks } });
+		if (!read.ok) throw new Error(read.issues.join('\n'));
+		const { script } = wolfHollow();
+		const lookup = (id: string) => script.characters.find((c) => c.id === id);
+		const check = (...ids: string[]) =>
+			analyseSetup({
+				players: 6,
+				inPlay: ids.flatMap((id) => lookup(id) ?? []),
+				ruleset: read.ruleset
+			});
+		const some = check('farmer', 'miller', 'smith', 'baker', 'alpha', 'cub');
+		expect(some.expected).toEqual({ villager: [3, 4, 5], hermit: [0, 1], wolf: [1, 2] });
+		expect(some.usual).toEqual(some.expected);
+		expect(some.warnings.filter((w) => w.code === 'count-mismatch')).toEqual([]);
+		const none = check('farmer', 'miller', 'smith', 'baker', 'hermit');
+		expect(none.warnings.filter((w) => w.code === 'count-mismatch')).not.toEqual([]);
+	});
+
 	it('fills a random bag by the game’s own counts', () => {
 		const { script } = wolfHollow();
 		const characters = script.characters;
@@ -172,7 +196,7 @@ describe('how many of a type a game deals', () => {
 	});
 
 	it('is unknown with no setup sheet, where the host picks', () => {
-		const read = readGame({ ...GAME, setup: { kind: 'free', min: 5, max: 7 } });
+		const read = readGame({ ...GAME, setup: { min: 5, max: 7 } });
 		if (!read.ok) throw new Error(read.issues.join('; '));
 		expect(typeCountRange(read.ruleset, 'villager')).toBeUndefined();
 	});

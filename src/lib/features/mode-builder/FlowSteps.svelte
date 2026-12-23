@@ -76,7 +76,7 @@
 			{/if}
 			{#if step.rows}
 				<dl class="rows">
-					{#each step.rows as row (row.label)}
+					{#each step.rows as row, i (i)}
 						<div class="row">
 							<dt>{row.label}</dt>
 							<dd>{row.value}</dd>
