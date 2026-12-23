@@ -83,11 +83,12 @@ class LiveDayTimer {
 		return { ...this.#timer, mode: this.mode };
 	}
 	/**
-	 * What players' phones get (Trevor, 2026-10-26): the shared timer, always shown (Trevor,
-	 * 2026-10-28) and always as a sun (Trevor, 2026-10-29).
+	 * What players' phones and the Public Town get (Trevor, 2026-10-26): the shared timer, always
+	 * shown (Trevor, 2026-10-28) and always as a sun (Trevor, 2026-10-29), its time beside it only
+	 * while the game's `timerShowTime` is on (Trevor, 2026-12-23).
 	 */
-	get forPlayers(): dayTimers.PublicDayTimer {
-		return { ...this.shared, look: 'sun' };
+	forPlayers(showTime: boolean): dayTimers.PublicDayTimer {
+		return { ...this.shared, look: 'sun', ...(showTime ? { showTime } : {}) };
 	}
 	/** Start is possible: not running, and counting up or with time left. */
 	get startable(): boolean {
@@ -176,6 +177,16 @@ class LiveDayTimer {
 		this.#signalled = false;
 		this.#timer = newTimer(alive);
 		this.now = Date.now();
+		this.#keep();
+	}
+
+	/** Takes up the game's length, chosen on the timer, at once, even while it runs. */
+	relength(alive: number): void {
+		this.now = Date.now();
+		this.#adjusted = false;
+		this.usedSinceTown = true;
+		this.#timer = dayTimers.relength(this.#timer, newTimer(alive).durationMs, this.now, this.mode);
+		this.#signalled = this.done;
 		this.#keep();
 	}
 

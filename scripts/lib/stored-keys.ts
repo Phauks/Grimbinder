@@ -253,6 +253,7 @@ export const STORED_KEYS: Record<string, { home: KeyHome; why: string }> = {
 		home: 'device',
 		why: 'rules accepted for rooms this device joined'
 	},
+	'grim-games:rate-asked': { home: 'device', why: 'the game this device was asked to rate' },
 	'grim-games:recordings:v1': {
 		home: 'device',
 		why: 'listen keys for call recordings heard on this device (test builds)'

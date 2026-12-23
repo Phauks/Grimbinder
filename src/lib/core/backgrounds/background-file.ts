@@ -34,6 +34,11 @@ export function readScene(raw: unknown): BackgroundScene | undefined {
 	return undefined;
 }
 
+/** Whether parsed JSON looks like a background file, so Import can route it. */
+export function isBackgroundFile(raw: unknown): boolean {
+	return isObject(raw) && isObject(raw.scene) && typeof raw.scene.kind === 'string';
+}
+
 /** A shared background file, cleaned up, or what is wrong with it. */
 export function readBackgroundFile(
 	raw: unknown
