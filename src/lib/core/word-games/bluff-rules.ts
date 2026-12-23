@@ -10,13 +10,13 @@
  * names").
  */
 import { bundledBluff, type BluffRules } from '#lib/core/data/ruleset/read-bluff.ts';
-import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
+import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 
 export type { BluffRules };
 
 export type BluffRole = BluffRules['types'][number];
 
-export const BLUFF_GAMES: readonly BluffRules[] = [soundsFishy].map(bundledBluff);
+export const BLUFF_GAMES: readonly BluffRules[] = [foolsGold].map(bundledBluff);
 
 /** A bundled game's rules; an id the app doesn't bring is a bug in the caller. */
 export function bluffRules(id: string): BluffRules {

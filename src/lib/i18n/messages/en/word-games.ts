@@ -30,7 +30,7 @@ export const wordGames = {
 	'word-games.holdToSee': '{name}, hold to see your card',
 	'word-games.yourWord': 'Your secret word',
 	'word-games.youAre': 'You are the',
-	// A role may be a name, as Mr. White is.
+	// A role may be a name, as Fool’s Gold is.
 	'word-games.youAreNamed': 'You are',
 	'word-games.seen': 'Seen, pass it on',
 	'word-games.seenLast': 'Seen, start the clues',
@@ -62,7 +62,7 @@ export const wordGames = {
 	'word-games.nextRound': 'Next round',
 	'word-games.newGame': 'New game',
 	'word-games.out': 'Out',
-	'word-games.undercover': 'Undercover',
+	'word-games.crossed-wires': 'Crossed Wires',
 	'word-games.problem.roles': '{many} must outnumber the rest, two at least.',
 	'word-games.problem.pair': 'Type at least two words.',
 	'word-games.clueRound': 'Clue round {round}',
@@ -223,7 +223,7 @@ export const wordGames = {
 	'word-games.lead': '{names} leads.',
 	'word-games.leadTied': '{names} lead.',
 	'word-games.noWords': 'No words came up.',
-	'word-games.sounds-fishy': 'Sounds Fishy',
+	'word-games.fools-gold': 'Fool’s Gold',
 	'word-games.questions': 'Questions',
 	'word-games.allKinds': 'All kinds',
 	'word-games.guesserTurns': 'Turns each as the {role}',

@@ -1,5 +1,5 @@
 /**
- * The question generator's pure parts (Trevor, 2026-12-22: Sounds Fishy "Build as mocked"):
+ * The question generator's pure parts (Trevor, 2026-12-22: Fool's Gold "Build as mocked"):
  * whether a fact makes a good question, and whether the article it links to says so.
  */
 

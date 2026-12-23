@@ -6,7 +6,7 @@ import { askFileValue } from '#lib/core/modes/ask-file.test-support.ts';
 import tests from '#lib/core/data/ruleset/dry-county.tests.json' with { type: 'json' };
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
-import undercoverTests from '#lib/core/data/ruleset/undercover.tests.json' with { type: 'json' };
+import crossedWiresTests from '#lib/core/data/ruleset/crossed-wires.tests.json' with { type: 'json' };
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { testsToPublish } from './publish-tests.ts';
 
@@ -59,13 +59,13 @@ describe('the tests a one night game is published with', () => {
 
 describe('the tests a secret word game is published with', () => {
 	it('run on the file being published, and count the ones that pass', async () => {
-		const file = wordFileValue('undercover');
-		const total = undercoverTests.tests.length;
-		const sent = { state: 'sent', tests: undercoverTests, passing: total, total };
-		expect(await testsToPublish(file, undercoverTests)).toEqual(sent);
+		const file = wordFileValue('crossed-wires');
+		const total = crossedWiresTests.tests.length;
+		const sent = { state: 'sent', tests: crossedWiresTests, passing: total, total };
+		expect(await testsToPublish(file, crossedWiresTests)).toEqual(sent);
 		const types = file.game.types.map((type) => ({ ...type, notFirst: undefined }));
 		const changed = { ...file, game: { ...file.game, types } };
-		expect(await testsToPublish(changed, undercoverTests)).toMatchObject({
+		expect(await testsToPublish(changed, crossedWiresTests)).toMatchObject({
 			passing: total - 1,
 			total
 		});

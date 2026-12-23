@@ -13,8 +13,8 @@ export const PARTY_KINDS: readonly string[] = [
 	'heads-up',
 	'imposter',
 	'insider',
-	'sounds-fishy',
+	'fools-gold',
 	'spyfall',
-	'undercover',
+	'crossed-wires',
 	'werewords'
 ];

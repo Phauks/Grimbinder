@@ -4,13 +4,13 @@
  * named by its path.
  */
 import { describe, expect, it } from 'vitest';
-import soundsFishy from './sounds-fishy.json' with { type: 'json' };
+import foolsGold from './fools-gold.json' with { type: 'json' };
 import { readBluff } from './read-bluff.ts';
 import { readGame } from './read.ts';
 import { changed } from './read.test-support.ts';
 
 function issues(changes: Record<string, unknown> = {}): readonly string[] {
-	const read = readBluff(changed(soundsFishy, changes));
+	const read = readBluff(changed(foolsGold, changes));
 	return read.ok ? [] : read.issues;
 }
 
@@ -20,7 +20,7 @@ describe('the file of a game of made-up answers', () => {
 	});
 
 	it('is not a game for the board', () => {
-		expect(readGame(soundsFishy).ok).toBe(false);
+		expect(readGame(foolsGold).ok).toBe(false);
 	});
 
 	it.each<[string, Record<string, unknown>, string]>([
@@ -32,7 +32,9 @@ describe('the file of a game of made-up answers', () => {
 		['no rest', { 'types.1.rest': undefined }, 'types: exactly two, one of them the rest'],
 		[
 			'a setup sheet',
-			{ setup: { kind: 'table', min: 4, max: 4, counts: { 4: { kipper: 1, 'red-herring': 3 } } } },
+			{
+				setup: { kind: 'table', min: 4, max: 4, counts: { 4: { 'real-gold': 1, 'fools-gold': 3 } } }
+			},
 			'setup.kind: must be free: one player has the true answer at every table'
 		],
 		['far too many turns', { 'turns.most': 50 }, 'turns.most: no more than 10'],

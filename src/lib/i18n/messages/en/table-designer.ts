@@ -14,7 +14,7 @@ export const tableDesigner = {
 		'The app runs it: one night, then one vote, as One Night and Cheese Thief play',
 	'table-designer.played.word': 'Secret word',
 	'table-designer.played.wordAbout':
-		'The app runs it: someone doesn’t know the word, as Imposter and Undercover play',
+		'The app runs it: someone doesn’t know the word, as Imposter and Crossed Wires play',
 	'table-designer.startFrom': 'Start from',
 	'table-designer.teams': 'Teams',
 	'table-designer.roles': 'Roles',

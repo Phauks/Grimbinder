@@ -6,9 +6,9 @@
 </script>
 
 <svelte:head>
-	<title>{t('word-games.undercover')} · {APP_NAME}</title>
+	<title>{t('word-games.crossed-wires')} · {APP_NAME}</title>
 </svelte:head>
 
 <ErrorBoundary area="grimoire">
-	<ClueGamePage game="undercover" />
+	<ClueGamePage game="crossed-wires" />
 </ErrorBoundary>

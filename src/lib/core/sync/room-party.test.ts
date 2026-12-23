@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import dryCounty from '#lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
-import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import crossedWires from '#lib/core/data/ruleset/crossed-wires.json' with { type: 'json' };
 import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
-import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
+import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
 import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
 import type { AskTable } from '#lib/core/word-games/ask-party.ts';
@@ -164,19 +164,19 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a secret word game, each phone told its own word and never which word it is', () => {
-		const r = open({ ...undercover, id: 'odd-one', name: 'Odd One' });
-		const counts = { undercover: 1, 'mr-white': 0 };
+		const r = open({ ...crossedWires, id: 'odd-one', name: 'Odd One' });
+		const counts = { 'crossed-wire': 1, 'dead-line': 0 };
 		const setup = { rounds: 1, counts, list: 'animals', grid: false };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { word, near, roles } = (started.party?.game?.state as ClueTable).game.round;
 		IDS.forEach((id, seat) => {
 			const view = playerView(started, id).party;
 			expect(view).toMatchObject({ kind: 'odd-one', file: { name: 'Odd One' }, seat });
-			const mine = roles[seat] === 'undercover' ? near : word;
+			const mine = roles[seat] === 'crossed-wire' ? near : word;
 			expect(view?.mine).toMatchObject({ card: { word: mine } });
 			// The file names every role; the rest of what the phone is told names none but its own.
 			const told = { ...view, file: undefined };
-			expect(JSON.stringify(told)).not.toContain('undercover');
+			expect(JSON.stringify(told)).not.toContain('crossed-wire');
 			expect(JSON.stringify(told)).not.toContain(mine === word ? near : word);
 		});
 		const seen = partyAct(started, { memberId: 'm0' }, { type: 'seen' }, random, 0);
@@ -215,7 +215,7 @@ describe('a game played from its own file', () => {
 	});
 
 	it('plays a game of made-up answers, the true one on every phone but the guesser’s', () => {
-		const r = open({ ...soundsFishy, id: 'tall-tales', name: 'Tall Tales' });
+		const r = open({ ...foolsGold, id: 'tall-tales', name: 'Tall Tales' });
 		const setup = { turns: 1, kind: 'all' };
 		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
 		const { question, guesser } = (started.party?.game?.state as BluffGame).turn;
@@ -246,8 +246,8 @@ describe('a game played from its own file', () => {
 			dryCounty,
 			oneNight,
 			{ ...oneNight, id: 'long-night', night: {} },
-			undercover,
-			{ ...undercover, id: 'odd-one', clues: undefined },
+			crossedWires,
+			{ ...crossedWires, id: 'odd-one', clues: undefined },
 			'dry-county',
 			null
 		];

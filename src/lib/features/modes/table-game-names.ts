@@ -5,13 +5,13 @@
  */
 export const TABLE_GAME_NAMES = {
 	imposter: 'word-games.imposter',
-	undercover: 'word-games.undercover',
+	'crossed-wires': 'word-games.crossed-wires',
 	spyfall: 'word-games.spyfall',
 	insider: 'word-games.insider',
 	werewords: 'word-games.werewords',
 	'fake-artist': 'word-games.fake-artist',
 	'heads-up': 'word-games.heads-up',
-	'sounds-fishy': 'word-games.sounds-fishy',
+	'fools-gold': 'word-games.fools-gold',
 	'one-night': 'one-night.oneNight',
 	'cheese-thief': 'one-night.cheeseThief',
 	'two-rooms': 'two-rooms.name'

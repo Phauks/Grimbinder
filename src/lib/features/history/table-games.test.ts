@@ -42,7 +42,7 @@ const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i
 
 describe('the games played without a board, as History counts them', () => {
 	it('names every game and its teams in its own words', () => {
-		const ids = ['imposter', 'undercover', 'spyfall', 'insider', 'werewords', 'fake-artist'];
+		const ids = ['imposter', 'crossed-wires', 'spyfall', 'insider', 'werewords', 'fake-artist'];
 		for (const id of [...ids, 'one-night', 'cheese-thief', 'crooked-council']) {
 			expect(gameName(id)).not.toBe(id);
 			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);
@@ -50,7 +50,7 @@ describe('the games played without a board, as History counts them', () => {
 		expect(teamName('spyfall', 'spy')).toBe('Spy');
 		expect(teamName('crooked-council', 'outlaw')).toBe('Outlaws');
 		expect(teamSide('imposter', 'imposter')).toBe('evil');
-		expect(teamSide('undercover', 'mr-white')).toBeUndefined();
+		expect(teamSide('crossed-wires', 'dead-line')).toBeUndefined();
 	});
 
 	it('Imposter: a caught Imposter who misses the word loses to the players', () => {
@@ -107,23 +107,30 @@ describe('the games played without a board, as History counts them', () => {
 		expect(caught?.seats[roles.indexOf('seer')]).toMatchObject({ role: 'seer', team: 'village' });
 	});
 
-	it('Undercover: Mr. White wins with the Undercover side, or alone', () => {
+	it('Crossed Wires: the Dead Line wins with the Crossed Wires, or alone', () => {
 		const game = startClues(
-			wordRules('undercover'),
-			{ ...places, counts: { undercover: 1, 'mr-white': 1 } },
+			wordRules('crossed-wires'),
+			{ ...places, counts: { 'crossed-wire': 1, 'dead-line': 1 } },
 			first
 		);
-		const white = game.round.roles.indexOf('mr-white');
+		const deadLine = game.round.roles.indexOf('dead-line');
 		const end = (outcome: 'caught' | 'escaped' | 'guessed') =>
 			clueResult({
 				...game,
-				round: { ...game.round, outcome, out: [0, white], voted: white, turn: 2, phase: 'done' }
+				round: {
+					...game.round,
+					outcome,
+					out: [0, deadLine],
+					voted: deadLine,
+					turn: 2,
+					phase: 'done'
+				}
 			});
-		expect(end('escaped')?.winner).toBe('undercover');
-		expect(end('escaped')?.seats[white]).toMatchObject({ team: 'mr-white', won: true });
-		expect(end('guessed')?.winner).toBe('mr-white');
-		expect(wonBy(end('guessed')?.seats ?? [])).toEqual([white]);
-		expect(end('caught')).toMatchObject({ winner: 'civilians', rounds: 2 });
+		expect(end('escaped')?.winner).toBe('crossed-wires');
+		expect(end('escaped')?.seats[deadLine]).toMatchObject({ team: 'dead-line', won: true });
+		expect(end('guessed')?.winner).toBe('dead-line');
+		expect(wonBy(end('guessed')?.seats ?? [])).toEqual([deadLine]);
+		expect(end('caught')).toMatchObject({ winner: 'operators', rounds: 2 });
 		expect(end('caught')?.seats[0].dead).toBe(true);
 	});
 
@@ -153,8 +160,8 @@ describe('the games played without a board, as History counts them', () => {
 		expect(wonBy(ended?.seats ?? [])).toEqual([0]);
 	});
 
-	it('Sounds Fishy: the most points wins once everyone has guessed', () => {
-		const game = startBluff(bluffRules('sounds-fishy'), { players, turns: 1, kind: 'all' }, first);
+	it('Fool’s Gold: the most points wins once everyone has guessed', () => {
+		const game = startBluff(bluffRules('fools-gold'), { players, turns: 1, kind: 'all' }, first);
 		const last = { ...game, points: players.map((_, seat) => (seat === 2 ? 5 : 1)) };
 		const done = { ...last, turn: { ...last.turn, phase: 'done' as const } };
 		expect(bluffResult(done)).toBeUndefined();

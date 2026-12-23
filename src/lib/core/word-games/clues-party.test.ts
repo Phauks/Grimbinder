@@ -1,5 +1,5 @@
 /**
- * Imposter, Undercover and A Fake Artist Goes to New York on each player's own device: every
+ * Imposter, Crossed Wires and A Fake Artist Goes to New York on each player's own device: every
  * move checked, and each device sent only its own card. The rules are each game's own
  * (`source` in its file), tested in clues.test.ts.
  */
@@ -22,7 +22,7 @@ const skip: [Actor, ClueAction] = ['host', { type: 'skip' }];
 const next: [Actor, ClueAction] = ['host', { type: 'next' }];
 
 const imposter = clueParty(wordRules('imposter'));
-const undercover = clueParty(wordRules('undercover'));
+const crossed = clueParty(wordRules('crossed-wires'));
 const fakeArtist = clueParty(wordRules('fake-artist'));
 
 const { act, seatView, tableView, waitingOn, parseAction } = imposter;
@@ -40,15 +40,15 @@ const imposterTable = (rounds = 1) =>
 /** The same with a word grid: Alex (seat 0) is the Imposter and starts. */
 const gridTable = () =>
 	imposter.start({ ...plain, rounds: 1, list: 'animals', grid: true }, NAMES.slice(0, 4), none, 0);
-/** Dog for the Civilians; Cal (seat 2) is the Undercover with Wolf, Fay (seat 5) Mr. White. */
-const undercoverTable = () =>
-	undercover.start(
+/** Dog for the Operators; Cal (seat 2) is the Crossed Wire with Wolf, Fay (seat 5) the Dead Line. */
+const crossedTable = () =>
+	crossed.start(
 		{
 			...plain,
 			rounds: 1,
 			list: OWN_WORDS,
 			ownWords: ['Dog', 'Wolf'],
-			counts: { undercover: 1, 'mr-white': 1 }
+			counts: { 'crossed-wire': 1, 'dead-line': 1 }
 		},
 		NAMES,
 		sequence(0, 0, 0.4, 0.99, 0),
@@ -123,20 +123,20 @@ describe('what each device is sent', () => {
 		}
 	});
 
-	it('Undercover: a card has its own word only, never which word it is', () => {
-		const t = undercoverTable();
+	it('Crossed Wires: a card has its own word only, never which word it is', () => {
+		const t = crossedTable();
 		expect(seatView(t, 0, 0).card).toEqual({ word: 'Dog' });
 		expect(seatView(t, 2, 0).card).toEqual({ word: 'Wolf' });
-		expect(seatView(t, 5, 0).card).toEqual({ role: 'mr-white' });
+		expect(seatView(t, 5, 0).card).toEqual({ role: 'dead-line' });
 		for (const at of [t, looked(t), clued(t)])
 			expect(JSON.stringify(tableView(at, 0))).not.toMatch(
-				/Dog|Wolf|civilian|mr-white|"undercover"/
+				/Dog|Wolf|operator|dead-line|"crossed-wire"/
 			);
 	});
 
-	it('Undercover: a player voted out shows their role, the words only once a side has won', () => {
-		const t = putOut(clued(undercoverTable()), 0, 1);
-		expect(tableView(t, 0)).toMatchObject({ phase: 'out', out: { seat: 0, role: 'civilian' } });
+	it('Crossed Wires: a player voted out shows their role, the words only once a side has won', () => {
+		const t = putOut(clued(crossedTable()), 0, 1);
+		expect(tableView(t, 0)).toMatchObject({ phase: 'out', out: { seat: 0, role: 'operator' } });
 		expect(JSON.stringify(tableView(t, 0))).not.toMatch(/Dog|Wolf/);
 	});
 
@@ -250,7 +250,7 @@ describe('the vote', () => {
 	});
 
 	it('those out neither vote nor are voted for, and the next clues leave them out', () => {
-		const out = putOut(clued(undercoverTable()), 0, 1);
+		const out = putOut(clued(crossedTable()), 0, 1);
 		expect(waitingOn(out, 0)).toEqual([]);
 		expect(tryAct(out, 3, { type: 'on', at: 2 })).toBe('phase');
 		const on = play(out, [[3, { type: 'on', at: 1 }]]);
@@ -264,7 +264,7 @@ describe('the vote', () => {
 	});
 
 	it('a tie puts no one out', () => {
-		const t = play(votes(clued(undercoverTable()), [0, 1], [1, 0]), [skip]);
+		const t = play(votes(clued(crossedTable()), [0, 1], [1, 0]), [skip]);
 		expect(tableView(t, 0)).toMatchObject({ phase: 'out', out: null });
 	});
 });
@@ -273,7 +273,7 @@ describe('the guess of the player voted for', () => {
 	it.each([
 		{ game: 'Imposter', caught: caughtImposter, seat: 2 },
 		{ game: 'A Fake Artist', caught: caughtArtist, seat: 2 },
-		{ game: 'Undercover', caught: () => putOut(clued(undercoverTable()), 5, 0), seat: 5 }
+		{ game: 'Crossed Wires', caught: () => putOut(clued(crossedTable()), 5, 0), seat: 5 }
 	])('$game: the word itself wins at once, whatever its capitals', ({ caught, seat }) => {
 		const t = caught();
 		expect(waitingOn(t, 0)).toEqual([seat]);
@@ -312,9 +312,7 @@ describe('the guess of the player voted for', () => {
 	});
 
 	it('wrong as others play on, it is shown, but not the word', () => {
-		const wrong = play(putOut(clued(undercoverTable()), 5, 0), [
-			[5, { type: 'guess', word: 'Cat' }]
-		]);
+		const wrong = play(putOut(clued(crossedTable()), 5, 0), [[5, { type: 'guess', word: 'Cat' }]]);
 		const view = tableView(wrong, 0);
 		expect(view).toMatchObject({ phase: 'out', guess: 'Cat' });
 		expect(JSON.stringify(view)).not.toMatch(/Dog|Wolf/);
@@ -323,12 +321,10 @@ describe('the guess of the player voted for', () => {
 	});
 
 	it('right while others play on, its player wins alone, and both words are shown', () => {
-		const right = play(putOut(clued(undercoverTable()), 5, 0), [
-			[5, { type: 'guess', word: 'dog' }]
-		]);
+		const right = play(putOut(clued(crossedTable()), 5, 0), [[5, { type: 'guess', word: 'dog' }]]);
 		expect(tableView(right, 0)).toMatchObject({
 			word: 'Dog',
-			out: { seat: 5, role: 'mr-white' },
+			out: { seat: 5, role: 'dead-line' },
 			end: { outcome: 'guessed', near: 'Wolf' }
 		});
 	});
@@ -344,7 +340,7 @@ describe('the host', () => {
 			voted: 0,
 			points: [0, 0, 2, 0]
 		});
-		const won = putOut(clued(undercoverTable()), 5, 0);
+		const won = putOut(clued(crossedTable()), 5, 0);
 		const after = play(won, [[5, { type: 'guess', word: 'Dog' }], next]);
 		expect(tableView(after, 0)).toMatchObject({ phase: 'deal', turn: 1 });
 		expect(tableView(after, 0).left).toHaveLength(6);
@@ -359,7 +355,7 @@ describe('the host', () => {
 		const counted = play(votes(clued(imposterTable()), [0, 2], [1, 2]), [skip]);
 		expect(counted.game.round.phase).toBe('guess');
 		expect(play(counted, [skip]).game.round.outcome).toBe('caught');
-		const out = play(putOut(clued(undercoverTable()), 5, 0), [skip]);
+		const out = play(putOut(clued(crossedTable()), 5, 0), [skip]);
 		expect(tableView(out, 0).phase).toBe('out');
 		expect(tableView(play(out, [skip]), 0).turn).toBe(2);
 	});
@@ -414,13 +410,17 @@ describe('what a device sends', () => {
 		expect(imposter.parseSetup({ ...setup, list: MASTER }, 6)).toBeNull();
 	});
 
-	it('Undercover’s setup counts each role', () => {
-		const counts = { undercover: 1, 'mr-white': 0 };
+	it('Crossed Wires’s setup counts each role', () => {
+		const counts = { 'crossed-wire': 1, 'dead-line': 0 };
 		const setup = { rounds: 1, list: 'animals', counts };
-		expect(undercover.parseSetup(setup, 4)).toEqual({ ...setup, grid: false });
-		for (const bad of [{ undercover: 2 }, { undercover: 'two' }, { 'mr-white': undefined }])
-			expect(undercover.parseSetup({ ...setup, counts: { ...counts, ...bad } }, 4)).toBeNull();
-		expect(undercover.parseSetup({ ...setup, list: 4 }, 4)).toBeNull();
+		expect(crossed.parseSetup(setup, 4)).toEqual({ ...setup, grid: false });
+		for (const bad of [
+			{ 'crossed-wire': 2 },
+			{ 'crossed-wire': 'two' },
+			{ 'dead-line': undefined }
+		])
+			expect(crossed.parseSetup({ ...setup, counts: { ...counts, ...bad } }, 4)).toBeNull();
+		expect(crossed.parseSetup({ ...setup, list: 4 }, 4)).toBeNull();
 	});
 
 	it('A Fake Artist needs a list, and one player more for a Question Master', () => {
