@@ -185,7 +185,6 @@ export const showcase = {
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
-		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',

@@ -4,17 +4,6 @@
  * `table-designer.ts`, and names of the format's own fields in `modes.ts` with every other part's.
  */
 export const electionDesigner = {
-	'election-designer.played': 'How it’s played',
-	'election-designer.played.board': 'Days and nights',
-	'election-designer.played.boardAbout': 'A host runs it on the board, as Werewolf plays',
-	'election-designer.played.election': 'Elections',
-	'election-designer.played.electionAbout':
-		'The app runs it: nominate, vote, play cards, as Crooked Council and Dry County play',
-	'election-designer.startFrom': 'Start from',
-
-	'election-designer.teams': 'Teams',
-	'election-designer.roles': 'Roles',
-	'election-designer.dealing': 'Dealing',
 	'election-designer.rounds': 'Elections',
 	'election-designer.tracks': 'Cards and tracks',
 	'election-designer.quests': 'Quests',
