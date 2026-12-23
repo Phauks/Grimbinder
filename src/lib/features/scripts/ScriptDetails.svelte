@@ -137,7 +137,7 @@
 					</p>
 				</section>
 			{:else}
-				<NoneState />
+				<NoneState icon="yourCharacter" text={t('none.characters')} />
 			{/each}
 		</div>
 	{/if}
