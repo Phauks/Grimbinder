@@ -142,6 +142,8 @@ export const player = {
 	'player.flags.place.ring': 'Around your picture',
 	'player.flags.most.name': 'Up to two',
 	'player.flags.most.ring': 'One flag',
+	'player.flags.search': 'Search countries and territories',
+	'player.flags.countries': 'Countries and territories',
 	'player.flags.friends': 'Also show to friends',
 	'player.flags.everyone': 'Also show to everyone on my profile page',
 	'player.flags.show': { one: 'Show this flag', other: 'Show these flags' },

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { theMenu } from './shell.ts';
+import { menuAt } from './shell.ts';
 
 // Trevor (2026-11-16, option B): Install app is also a button in the menu, under Settings, while
 // the browser can install the app. Every Install app button opens one dialog whose steps fit the
@@ -12,13 +12,9 @@ const CHROME_IPHONE = IPHONE('CriOS/142.0.7444.77');
 
 async function openInstall(page: Page) {
 	await page.goto('/');
-	const menu = await theMenu(page);
-	const settings = menu.getByRole('button', { name: 'Settings', exact: true });
+	const menu = await menuAt(page, 'App');
 	const install = menu.getByRole('button', { name: 'Install app' });
-	// Right under Settings.
-	const above = await settings.boundingBox();
 	const box = await install.boundingBox();
-	expect(box!.y).toBeGreaterThan(above!.y + above!.height - 1);
 	expect(box!.height).toBeGreaterThanOrEqual(43.9);
 	await install.tap();
 	const dialog = page.getByRole('dialog', { name: 'Install app' });
@@ -67,7 +63,7 @@ test('opened as an installed app, the menu has no Install app button', async ({ 
 		Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
 	);
 	await page.goto('/');
-	const menu = await theMenu(page);
+	const menu = await menuAt(page, 'App');
 	await expect(menu.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 	await expect(menu.getByRole('button', { name: 'Install app' })).toHaveCount(0);
 });

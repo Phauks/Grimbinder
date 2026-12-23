@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
 
 	/**
@@ -11,7 +12,7 @@
 </script>
 
 {#if shown.length}<span class="flags" data-testid="name-flags"
-		>{#each shown as id (id)}<span class="room"
+		>{#each shown as id (id)}<span class="room" class:country={isCountryFlag(id)}
 				>{#await import('./Flag.svelte') then { default: Flag }}<Flag {id} />{/await}</span
 			>{/each}</span
 	>{/if}
@@ -29,5 +30,8 @@
 		flex: none;
 		height: var(--flag-size, 0.8em);
 		aspect-ratio: 3 / 2;
+	}
+	.country {
+		aspect-ratio: 4 / 3;
 	}
 </style>

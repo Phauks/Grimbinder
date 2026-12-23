@@ -5,7 +5,7 @@ import {
 	type ServerCopy
 } from '../src/lib/features/account/admin-copies-protocol.ts';
 import { listedAdmin, signIn } from './admin.ts';
-import { theMenu } from './shell.ts';
+import { goTo } from './shell.ts';
 import { openFilter } from './tables.ts';
 
 // The admins' Server page (the Dec 22 app review, points 6 and 8): the anonymous counts of games
@@ -35,7 +35,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await admin.goto('/server');
 	await expect(admin.getByText('Only admin accounts see this page.')).toBeVisible();
 	await signIn(admin, listedAdmin(testInfo, 8));
-	await (await theMenu(admin)).getByRole('link', { name: 'Server' }).tap();
+	await goTo(admin, 'Admin', 'Server');
 	await expect(admin).toHaveURL(/\/server$/);
 	await expect(admin.getByTestId('call-usage').getByRole('meter')).toBeVisible();
 	// Looking back (Trevor, 2026-12-23: "access for historic data"): by month, day and period.

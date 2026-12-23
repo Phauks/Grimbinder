@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { SAVED_GAME_VERSION } from '../src/lib/core/engine/saved-game-version.ts';
 import { LAUNCHED_KEY } from '../src/lib/features/about/launched.ts';
 import { toBoard, chooseScript } from './new-game.ts';
-import { openSettingsDialog, theMenu } from './shell.ts';
+import { openSettingsDialog, goTo } from './shell.ts';
 
 // These tests need the app's service worker, which the config blocks for every other test.
 test.use({ serviceWorkers: 'allow' });
@@ -213,7 +213,7 @@ async function fakeServiceWorker(page: Page, waiting: boolean) {
 
 /** The About page, opened from the menu (its own page since 2026-10-23). */
 async function openAbout(page: Page) {
-	await (await theMenu(page)).getByRole('link', { name: 'About', exact: true }).tap();
+	await goTo(page, 'App', 'About');
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
 	return page.getByRole('main');
 }
@@ -549,7 +549,7 @@ test('outside a game, a waiting build takes over on the way to the next page', a
 	await page.evaluate(() => ((window as unknown as Seen).samePage = true));
 
 	const loaded = page.waitForEvent('load');
-	await (await theMenu(page)).getByRole('link', { name: 'About', exact: true }).tap();
+	await goTo(page, 'App', 'About');
 	await loaded;
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
