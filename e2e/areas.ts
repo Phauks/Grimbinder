@@ -170,6 +170,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'messages.e2e.ts',
 			'forum.e2e.ts',
 			'friends.e2e.ts',
+			'flags.e2e.ts',
 			'call-controls.e2e.ts',
 			'game-call.e2e.ts',
 			'recordings-page.e2e.ts',

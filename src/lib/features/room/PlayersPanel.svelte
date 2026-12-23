@@ -265,6 +265,7 @@
 					avatar={entry.member.avatar ?? 'initials'}
 					picture={pictureOf(entry.member)}
 					frame={entry.member.frame}
+					flags={entry.member.flags}
 					words={wordsOf(entry.member)}
 					friend={host.code && entry.seatId ? { code: host.code, seatId: entry.seatId } : undefined}
 				/>{/if}

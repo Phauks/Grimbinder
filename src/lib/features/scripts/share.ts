@@ -14,7 +14,6 @@
  */
 import { fromBase64Url, toBase64Url } from '#lib/core/codes/base64url.ts';
 import { deflateJson, inflateJson, TooLargeError } from '#lib/core/codes/deflate.ts';
-import { fountainFrames } from '#lib/core/codes/qr-frames.ts';
 import type { BotcScriptsRef } from './botcscripts-api.ts';
 import { normaliseShareCode } from './share-codes-api.ts';
 
@@ -210,6 +209,8 @@ export async function offlineCode(
 	if (new TextEncoder().encode(url).length <= OFFLINE_SINGLE_MAX) return { url };
 	// Each frame is a link to Join game, so a phone's own camera app opens this app, which reads
 	// the rest (Trevor, 2026-10-27: "tell people to open the grimbinder app").
+	// Downloaded when a code needs it: most screens read share links, and few show one this long.
+	const { fountainFrames } = await import('#lib/core/codes/qr-frames.ts');
 	const frames = fountainFrames(bytes)?.map((frame) => `${origin}/join#q=${frame}`);
 	return frames ? { url, frames } : { url, tooLarge: true };
 }

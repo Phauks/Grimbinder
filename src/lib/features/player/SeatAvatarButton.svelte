@@ -2,10 +2,11 @@
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { FrameId } from '#lib/core/frames/index.ts';
+	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
-	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 
 	/**
 	 * A seat's avatar in its sheet's header (2026-10-27); a tap opens that player's profile
@@ -16,13 +17,14 @@
 		avatar: AvatarId;
 		picture?: string;
 		frame?: FrameId;
+		flags?: ShownFlags;
 		/** Their tag-line and details, as their phone shared them. */
 		words?: ProfileWords;
 		/** The live room and seat, for Add friend (plan F2). */
 		friend?: { code: string; seatId: string };
 	}
 
-	let { name, avatar, picture, frame, words, friend }: Props = $props();
+	let { name, avatar, picture, frame, flags, words, friend }: Props = $props();
 	let open = $state(false);
 </script>
 
@@ -32,9 +34,19 @@
 	data-testid="sheet-avatar"
 	aria-label={t('player.seatProfile.open', { name })}
 	onclick={() => (open = true)}
-	><span class="face"><AvatarFace {avatar} {name} {picture} /></span></button
+	><span class="face"><AvatarFace {avatar} {name} {picture} {flags} /></span></button
 >
-<PlayerProfileDialog bind:open {name} {avatar} {picture} {frame} {words} {friend} />
+<LazyDialog
+	load={() => import('./PlayerProfileDialog.svelte')}
+	bind:open
+	{name}
+	{avatar}
+	{picture}
+	{frame}
+	{flags}
+	{words}
+	{friend}
+/>
 
 <style>
 	.seat-avatar {
