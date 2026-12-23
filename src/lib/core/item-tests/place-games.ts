@@ -24,12 +24,15 @@ import { runTests, type TestEngine, type TestResult } from './run.ts';
 import { SEAT_NAMES } from './table.ts';
 import {
 	castSeat,
+	eachSeatProblem,
 	flagProblem,
+	givenBy,
 	plain,
 	seatProblem,
 	seatsProblem,
 	seeded,
 	withPlaces,
+	yesNoProblem,
 	type SeatRef
 } from './table-seats.ts';
 
@@ -94,20 +97,17 @@ const PLACE_STEPS = {
 			does(at, seatOf(at, by), { type: 'accuse', seat: seatOf(at, seat) })
 	},
 	votes: {
-		about: 'Everyone but those two says whether they agree, true or false in seat order.',
-		check: (value) =>
-			Array.isArray(value) && value.every((v) => typeof v === 'boolean')
-				? undefined
-				: 'a list of true or false',
-		run(at, votes: boolean[]) {
+		about:
+			'Everyone but those two says whether they agree: true or false in seat order, null for the two.',
+		check: (value, seats) => eachSeatProblem(value, seats, yesNoProblem),
+		run(at, votes: (boolean | null)[]) {
 			const { accusing, game } = at.table;
 			if (!accusing) throw new Error('refused: no one is accused');
 			const voters = game.players.flatMap((_, seat) =>
 				seat === accusing.by || seat === accusing.seat ? [] : [seat]
 			);
-			if (votes.length !== voters.length) throw new Error(`${voters.length} seats vote`);
-			return voters.reduce(
-				(now, by, i) => does(now, by, { type: 'vote', seat: accusing.seat, yes: votes[i] }),
+			return givenBy(votes, voters).reduce(
+				(now, [by, yes]) => does(now, by, { type: 'vote', seat: accusing.seat, yes }),
 				at
 			);
 		}

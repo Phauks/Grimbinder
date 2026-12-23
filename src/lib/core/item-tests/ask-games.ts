@@ -33,12 +33,14 @@ import { runTests, type TestEngine, type TestResult } from './run.ts';
 import { SEAT_NAMES } from './table.ts';
 import {
 	castSeat,
+	eachSeatProblem,
 	flagProblem,
+	givenBy,
 	plain,
 	seatProblem,
-	seatsProblem,
 	seeded,
 	withPlaces,
+	yesNoProblem,
 	type SeatRef
 } from './table-seats.ts';
 
@@ -92,16 +94,13 @@ const phaseIs = (at: Table, phase: AskRound['phase']) => {
 /** Whether this seat may be the one who answers, where that player has a role too. */
 const mayAnswer = (rules: AskRules, role: string): boolean => !askRole(rules, role).neverAnswers;
 
-/** Each of `seats` in turn makes its own move, one value for each. */
-function each<T>(
+/** Each of `seats` in turn makes its own move, from a list for every seat. */
+const each = <T>(
 	at: Table,
 	seats: readonly number[],
-	values: readonly T[],
+	list: readonly (T | null)[],
 	action: (value: T) => AskAction
-): Table {
-	if (values.length !== seats.length) throw new Error(`${seats.length} seats vote`);
-	return seats.reduce((now, by, i) => does(now, by, action(values[i])), at);
-}
+): Table => givenBy(list, seats).reduce((now, [by, one]) => does(now, by, action(one)), at);
 
 const ASK_STEPS = {
 	answerer: {
@@ -166,12 +165,9 @@ const ASK_STEPS = {
 	},
 	judged: {
 		about:
-			'Everyone but whoever found the word says whether it is them, true or false in seat order.',
-		check: (value) =>
-			Array.isArray(value) && value.every((v) => typeof v === 'boolean')
-				? undefined
-				: 'a list of true or false',
-		run(at, votes: boolean[]) {
+			'Everyone but whoever found the word says whether it is them: true or false in seat order, null for the finder.',
+		check: (value, seats) => eachSeatProblem(value, seats, yesNoProblem),
+		run(at, votes: (boolean | null)[]) {
 			phaseIs(at, 'finder');
 			const { round, players } = at.table.game;
 			const seats = players.flatMap((_, seat) => (seat === round.finder ? [] : [seat]));
@@ -179,9 +175,10 @@ const ASK_STEPS = {
 		}
 	},
 	votes: {
-		about: 'Everyone who names someone does, at once: whom each names, in seat order.',
-		check: seatsProblem,
-		run(at, votes: SeatRef[]) {
+		about:
+			'Everyone who names someone does, at once: whom each names, in seat order, null for a seat that names no one.',
+		check: (value, seats) => eachSeatProblem(value, seats, (v) => seatProblem(v, seats)),
+		run(at, votes: (SeatRef | null)[]) {
 			phaseIs(at, 'name');
 			return each(at, namers(at.table.game), votes, (ref) => ({
 				type: 'vote',

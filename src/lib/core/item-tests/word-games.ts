@@ -37,13 +37,15 @@ import { runTests, type TestEngine, type TestResult } from './run.ts';
 import { SEAT_NAMES } from './table.ts';
 import {
 	castSeat,
+	eachSeatProblem,
 	flagProblem,
+	givenBy,
 	isText,
 	plain,
 	seatProblem,
+	type SeatRef,
 	seeded,
-	withPlaces,
-	type SeatRef
+	withPlaces
 } from './table-seats.ts';
 
 interface Table {
@@ -173,21 +175,12 @@ const WORD_STEPS = {
 	votes: {
 		about:
 			'Everyone votes at once: whom each votes for, in seat order, null for a seat with no vote (out, or writing the word).',
-		check: (value, seats) =>
-			Array.isArray(value) && value.length === seats
-				? value.map((v) => (v === null ? undefined : seatProblem(v, seats))).find(Boolean)
-				: 'a seat or null for each seat',
-		run(at, votes: (SeatRef | null)[]) {
-			const voters = stillIn(at.table.game);
-			const wrong = votes.findIndex((vote, seat) => (vote !== null) !== voters.includes(seat));
-			if (wrong >= 0)
-				throw new Error(`seat ${wrong} ${votes[wrong] === null ? 'has a vote' : 'has no vote'}`);
-			return votes.reduce<Table>(
-				(now, vote, by) =>
-					vote === null ? now : does(now, by, { type: 'vote', seat: seatOf(at, vote) }),
+		check: (value, seats) => eachSeatProblem(value, seats, (v) => seatProblem(v, seats)),
+		run: (at, votes: (SeatRef | null)[]) =>
+			givenBy(votes, stillIn(at.table.game)).reduce<Table>(
+				(now, [by, vote]) => does(now, by, { type: 'vote', seat: seatOf(at, vote) }),
 				at
-			);
-		}
+			)
 	},
 	votedFor: {
 		about: 'The seat the table votes for, or null when it ties.',

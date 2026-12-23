@@ -129,7 +129,7 @@
 					"accuses": [3, "spy"]
 				},
 				{
-					"votes": [true, false]
+					"votes": [true, false, null, null]
 				},
 				{
 					"probe": "place.table",
@@ -164,7 +164,7 @@
 					"accuses": [3, 1]
 				},
 				{
-					"votes": [true, true]
+					"votes": [true, null, true, null]
 				},
 				{
 					"probe": "place.table",
@@ -194,7 +194,7 @@
 					"accuses": [3, "spy"]
 				},
 				{
-					"votes": [false, false]
+					"votes": [false, false, null, null]
 				},
 				{
 					"probe": "place.table",
@@ -229,7 +229,7 @@
 					"accuses": [0, "spy"]
 				},
 				{
-					"votes": [true, false, false]
+					"votes": [null, true, null, false, false]
 				},
 				{
 					"probe": "place.table",
@@ -398,7 +398,7 @@
 					"accuses": [1, "spy"]
 				},
 				{
-					"votes": [false, false]
+					"votes": [false, null, null, false]
 				},
 				{
 					"probe": "place.table",
@@ -442,7 +442,7 @@
 					"accuses": [0, "spy"]
 				},
 				{
-					"votes": [false, false]
+					"votes": [null, false, null, false]
 				},
 				{
 					"timeUp": true
@@ -451,7 +451,7 @@
 					"accuses": [0, "spy"]
 				},
 				{
-					"votes": [true, false]
+					"votes": [null, true, null, false]
 				},
 				{
 					"probe": "place.table",

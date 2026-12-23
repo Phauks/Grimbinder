@@ -283,7 +283,7 @@
 					"is": "vote"
 				},
 				{
-					"votes": ["seer", "seer"]
+					"votes": [null, null, "seer", "seer", null, null, null]
 				},
 				{
 					"probe": "ask.table",
@@ -308,7 +308,7 @@
 					"found": true
 				},
 				{
-					"votes": [4, "seer"]
+					"votes": [null, null, 4, "seer", null, null, null]
 				},
 				{
 					"probe": "ask.table",
@@ -334,7 +334,7 @@
 					"found": true
 				},
 				{
-					"votes": [1]
+					"votes": [null, null, null, 1, null]
 				},
 				{
 					"probe": "ask.table",
