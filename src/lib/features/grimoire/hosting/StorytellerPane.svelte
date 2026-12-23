@@ -4,6 +4,8 @@
 	import { playersWaiting } from './players-waiting.ts';
 	import { phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
+	import { nightTalkOf } from '#lib/features/voice/night-talk.ts';
+	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
@@ -86,6 +88,15 @@
 	const host = roomHost();
 	const gameCall = gameCallOf();
 	const waiting = $derived(playersWaiting(host, gameCall?.call));
+
+	/** What players may do at night, for Room Settings: this game's own choice. */
+	const nightTalk = $derived(
+		nightTalkOf(
+			rulesetOf(game.game.script),
+			gameSettings.of(gameSettings.gameId).atNight,
+			(atNight) => gameSettings.set(gameSettings.gameId, { atNight })
+		)
+	);
 
 	const faces = $derived<Record<PaneView, { label: string; icon: IconSlot }>>({
 		day: { label: phaseTab('day'), icon: 'day' },
@@ -172,6 +183,7 @@
 					runs
 					offline={host.status !== 'open'}
 					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
+					night={nightTalk}
 				/>
 			</div>
 		{:else if view === 'notes'}

@@ -75,6 +75,8 @@
 		 * scrolls shows around the buttons (Trevor, 2026-10-18).
 		 */
 		bottom: calc(-1 * var(--modal-actions-inset, var(--space-1)));
+		/* Over a pinned section heading too, which would take the taps meant for Cancel. */
+		z-index: var(--z-pinned-top);
 		display: flex;
 		flex: 1 1 100%;
 		flex-wrap: wrap;
