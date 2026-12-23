@@ -209,7 +209,7 @@
 		position: relative;
 		top: var(--keyboard-top, 0rem);
 		height: calc(
-			100dvh - var(--app-top) - var(--keyboard-top, 0rem) -
+			var(--screen-height) - var(--app-top) - var(--keyboard-top, 0rem) -
 				max(var(--keyboard-inset, 0rem), env(safe-area-inset-bottom))
 		);
 	}
