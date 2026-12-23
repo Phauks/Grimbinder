@@ -142,6 +142,6 @@ test("a game's own script played for this session only stays out of the Library 
 	await expect(phone.locator('[data-character="lamplighter"]').first()).toBeVisible();
 	await phone.goto('/library');
 	// Nothing in the Library's one folder, Home.
-	await expect(libraryTable(phone)).toContainText('None');
+	await expect(libraryTable(phone)).toContainText('No items');
 	await expect(phone.getByText(name, { exact: true })).toHaveCount(0);
 });

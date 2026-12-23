@@ -55,7 +55,7 @@
 			/>
 		{:else}
 			{#if workshopList.status === 'ready'}
-				<NoneState as="li" />
+				<NoneState as="li" icon="search" text={t('none.matches')} />
 			{:else}
 				<li class="muted">{workshopList.error || t('friends.loading')}</li>
 			{/if}

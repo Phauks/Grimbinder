@@ -196,7 +196,7 @@
 		</ul>
 		<p class="muted">{t('groups.polls.counts')}</p>
 	{:else}
-		<NoneState testid="group-polls-none" />
+		<NoneState testid="group-polls-none" icon="charts" text={t('none.polls')} />
 	{/if}
 </PageSection>
 

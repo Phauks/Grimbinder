@@ -80,7 +80,7 @@
 			<span>{t('modes.tests.title')}</span>
 			<span class="status" data-testid="tests-status">
 				{#if !tests.length}
-					<NoneState />
+					<NoneState inline />
 				{:else if results}
 					{t('modes.tests.passing', { count: passing, total: results.length })}
 				{:else}
@@ -133,7 +133,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<NoneState />
+				<NoneState icon="players" text={t('none.players')} />
 			{/if}
 			<div class="add">
 				<Button variant="field" icon="add" disabled={!table} onclick={() => edit({ of: 'player' })}>
@@ -156,7 +156,7 @@
 					{/each}
 				</ol>
 			{:else}
-				<NoneState />
+				<NoneState icon="check" text={t('none.actions')} />
 			{/if}
 			<div class="add">
 				<Button

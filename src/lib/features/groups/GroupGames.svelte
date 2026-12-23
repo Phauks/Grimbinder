@@ -45,6 +45,7 @@
 			items={games}
 			key={(game) => `${game.group}:${game.room}`}
 			testid="join-group-games"
+			none={{ icon: 'grimoire', text: t('none.games') }}
 			person={(game) => game.storyteller}
 			{label}
 			{actions}

@@ -296,7 +296,7 @@ test('characters can be searched by name or ability', async ({ page }) => {
 	await expect(choice(page, 'Imp')).toBeVisible();
 	await expect(choice(page, 'Chef')).toHaveAttribute('aria-pressed', 'true');
 	await search.fill('zzzz');
-	await expect(page.getByTestId('character-picker')).toHaveText('None');
+	await expect(page.getByTestId('character-picker')).toHaveText('No matches');
 });
 
 // Trevor, 2026-10-19: with Stowed Away, "the 0-2 travelers should show themselves in the
