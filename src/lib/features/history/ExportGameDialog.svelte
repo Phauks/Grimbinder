@@ -21,12 +21,12 @@
 	interface Props {
 		open: boolean;
 		/** The game to save, as it was when it ended. */
-		load: () => Promise<RecapSource>;
+		source: () => Promise<RecapSource>;
 		/** The board's picture as it is on screen. */
 		capture: (type?: 'image/png' | 'image/jpeg') => Promise<Blob>;
 	}
 
-	let { open = $bindable(), load, capture }: Props = $props();
+	let { open = $bindable(), source, capture }: Props = $props();
 
 	let parts = $state<RecapParts>({ log: true, image: true, notes: true });
 	let busy = $state(false);
@@ -40,7 +40,7 @@
 	async function run(what: 'recap' | 'image') {
 		busy = true;
 		try {
-			const recap = buildRecap(await load());
+			const recap = buildRecap(await source());
 			if (what === 'image') {
 				downloadBlob(fileNameFor(recap.title, 'grimoire', 'png'), await capture());
 			} else {
@@ -90,7 +90,7 @@
 	{/snippet}
 </Dialog>
 
-<ShareRecapDialog bind:open={shareOpen} {load} {capture} />
+<ShareRecapDialog bind:open={shareOpen} load={source} {capture} />
 
 <style>
 	.parts {
