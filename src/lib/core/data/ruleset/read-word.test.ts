@@ -9,7 +9,7 @@ import imposter from './imposter.json' with { type: 'json' };
 import { readWord } from './read-word.ts';
 import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
-import undercover from './undercover.json' with { type: 'json' };
+import crossedWires from './crossed-wires.json' with { type: 'json' };
 
 function issues(file: unknown): readonly string[] {
 	const read = readWord(file);
@@ -18,7 +18,7 @@ function issues(file: unknown): readonly string[] {
 
 describe('a secret word game file', () => {
 	it('reads the bundled games', () => {
-		for (const game of [imposter, undercover, fakeArtist]) expect(issues(game)).toEqual([]);
+		for (const game of [imposter, crossedWires, fakeArtist]) expect(issues(game)).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
@@ -60,19 +60,19 @@ describe('a secret word game file', () => {
 		],
 		[
 			'a count that starts outside its own limits',
-			undercover,
+			crossedWires,
 			{ 'types.2.count.first': 2 },
 			'types[2].count.first: must be from least to most'
 		],
 		[
 			'a count below none',
-			undercover,
+			crossedWires,
 			{ 'types.2.count.least': -1 },
 			'types[2].count.least: must be at least 0'
 		],
 		[
 			'every other role the host’s to leave out',
-			undercover,
+			crossedWires,
 			{ 'types.1.count.least': 0 },
 			'types: one beside the rest must always be dealt'
 		],
@@ -90,13 +90,13 @@ describe('a secret word game file', () => {
 		],
 		[
 			'points when votes go on until a side has won',
-			undercover,
+			crossedWires,
 			{ 'vote.points': { escaped: 1, guessed: 1, caught: 1 } },
 			'vote.points: only with one vote'
 		],
 		[
 			'a side that wins with nothing to say',
-			undercover,
+			crossedWires,
 			{ 'alignments.0.winLine': undefined },
 			'alignments[0].winLine: missing'
 		]

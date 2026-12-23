@@ -135,8 +135,8 @@ export const showcase = {
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'Everyone but the Imposter sees the secret word, on one device passed round or each player’s own.',
-	'showcase.undercover': 'Undercover',
-	'showcase.undercoverLine':
+	'showcase.crossedWires': 'Crossed Wires',
+	'showcase.crossedWiresLine':
 		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
@@ -168,8 +168,8 @@ export const showcase = {
 	'showcase.headsUp': 'Heads Up!',
 	'showcase.headsUpLine':
 		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
-	'showcase.soundsFishy': 'Sounds Fishy',
-	'showcase.soundsFishyLine':
+	'showcase.foolsGold': 'Fool’s Gold',
+	'showcase.foolsGoldLine':
 		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
@@ -254,7 +254,7 @@ export const showcase = {
 		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
-		'Start from Imposter, Undercover or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
+		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
