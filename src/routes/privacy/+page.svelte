@@ -8,9 +8,9 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
+	import ReportsSection from './ReportsSection.svelte';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
-	import ReportsSection from './ReportsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
 		day: 'numeric',
