@@ -75,7 +75,8 @@
 		"token": "Drunk",
 		"swapped": true,
 		"wakes": true,
-		"choose": ["townsfolk", "outsider"]
+		"choose": ["townsfolk", "outsider"],
+		"known": true
 	},
 	"reminderEnds": {
 		"Drunk": "owner-dies"

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import type { CharacterId, PlayerName } from '#lib/core/data/index.ts';
-	import { cardsOf } from '#lib/core/elections/rules.ts';
 	import { argName, type EntryField, type EntryValues } from '#lib/core/item-tests/entry-forms.ts';
 	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import { SEAT_NAMES } from '#lib/core/item-tests/table.ts';
@@ -14,9 +13,11 @@
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import CharactersField from './CharactersField.svelte';
-	import CardCountsField from './elections/CardCountsField.svelte';
-	import CardsField from './elections/CardsField.svelte';
+	import CardCountsField from './table/CardCountsField.svelte';
+	import CardsField from './table/CardsField.svelte';
+	import RoleBadge from './table/RoleBadge.svelte';
 	import JsonField from './JsonField.svelte';
 	import { causeName, isClocktower, playersOf } from './test-lines.ts';
 	import type { TestTable } from './test-table.ts';
@@ -39,7 +40,15 @@
 		const key = `modes.tests.${group}.${name}`;
 		return key in english ? t(key as PlainMessageKey) : name;
 	};
-	const label = $derived(wording('field', argName(field.key) ?? field.key));
+	/** A one night game's question of the same key as a board game's may ask another thing. */
+	const nightWording = (key: string) => {
+		const own = `night-designer.field.${key}`;
+		return table.night && own in english ? t(own as PlainMessageKey) : undefined;
+	};
+	const label = $derived.by(() => {
+		const key = argName(field.key) ?? field.key;
+		return nightWording(key) ?? wording('field', key);
+	});
 	const value = $derived(values[field.key]);
 	const text = $derived(value === undefined ? undefined : String(value));
 	const clear = $derived(field.optional ? () => onChange(undefined) : undefined);
@@ -50,9 +59,26 @@
 	const place = (ref: unknown) =>
 		String(typeof ref === 'string' ? (test.cast ?? []).indexOf(ref) : ref);
 
-	const cards = $derived(
-		(table.election ? cardsOf(table.election) : []).map((c) => ({ value: c.id, label: c.name }))
+	const cards = $derived(table.cards ?? []);
+	/** The centre's cards, where a question may name one, by the name its tests give each. */
+	const centreOptions = $derived(
+		Array.from({ length: field.centre ? (table.night?.night.cards?.centre ?? 0) : 0 }, (_, i) => ({
+			value: `centre-${i}`,
+			label: t('one-night.centre', { number: i + 1 })
+		}))
 	);
+	const isCentre = (option: string) => option.startsWith('centre-');
+	/** The seats and centre cards picked, seats first, in order. */
+	const placesOf = (picked: string[]) => [
+		...picked
+			.filter((p) => !isCentre(p))
+			.map(Number)
+			.toSorted((a, b) => a - b),
+		...picked.filter(isCentre).toSorted()
+	];
+	/** The hours on a die, where players roll one. */
+	const hours = $derived(table.night?.night.dice?.sides ?? 1);
+	const listed = $derived(Array.isArray(value) ? (value as unknown[]) : []);
 
 	/** The options of the kinds that are one of a few. */
 	const options = $derived.by(() => {
@@ -106,13 +132,19 @@
 
 {#snippet player(option: { value: string; label: string })}
 	{@const seat = players[Number(option.value)]}
-	<CharacterPiece
-		template="badge"
-		interactive={false}
-		characterId={seat?.id}
-		character={seat?.character}
-		playerName={seat?.name ?? (option.label as PlayerName)}
-	/>
+	{#if isCentre(option.value)}
+		{option.label}
+	{:else if table.roles && seat}
+		<RoleBadge game={table.roles} role={seat.id} player={seat.name} />
+	{:else}
+		<CharacterPiece
+			template="badge"
+			interactive={false}
+			characterId={seat?.id}
+			character={seat?.character}
+			playerName={seat?.name ?? (option.label as PlayerName)}
+		/>
+	{/if}
 {/snippet}
 {#snippet character(option: { value: string; label: string })}
 	{@const found = table.characters.get(option.value as CharacterId)}
@@ -138,11 +170,11 @@
 	<Select
 		{label}
 		multiple
-		values={((value as unknown[] | undefined) ?? []).map(place)}
-		options={playerOptions}
+		values={listed.map((ref) => (isCentre(String(ref)) ? String(ref) : place(ref)))}
+		options={[...playerOptions, ...centreOptions]}
 		item={player}
 		placeholder={t('common.none')}
-		onValuesChange={(v) => onChange(v.map(Number).toSorted((a, b) => a - b))}
+		onValuesChange={(v) => onChange(placesOf(v))}
 	/>
 {:else if field.kind === 'character' || field.kind === 'cause'}
 	<Combobox
@@ -191,6 +223,45 @@
 		value={(value as Record<string, number> | undefined) ?? {}}
 		{onChange}
 	/>
+	<!-- eslint-disable grim/names-as-badges -- accessible names only, under each player's badge -->
+{:else if field.kind === 'rolls'}
+	<!-- One roll for each player, or two where the game gives each two dice. -->
+	<div class="each" role="group" aria-label={label}>
+		{#each playerOptions as { label: who }, i (i)}
+			<div class="seat">
+				<PlayerBadge name={who} />
+				{#each [listed[i] ?? 1].flat() as roll, die (die)}
+					<NumberSelect
+						label={who}
+						hideLabel
+						min={1}
+						max={hours}
+						value={Number(roll)}
+						onchange={(n) =>
+							onChange(
+								listed.with(i, Array.isArray(listed[i]) ? (listed[i] as number[]).with(die, n) : n)
+							)}
+					/>
+				{/each}
+			</div>
+		{/each}
+	</div>
+{:else if field.kind === 'pointsAt'}
+	<div class="each" role="group" aria-label={label}>
+		{#each playerOptions as { label: who }, i (i)}
+			<div class="seat">
+				<PlayerBadge name={who} />
+				<Select
+					label={who}
+					hideLabel
+					value={place(listed[i])}
+					options={[...playerOptions]}
+					onChange={(v) => onChange(listed.with(i, Number(v)))}
+				/>
+			</div>
+		{/each}
+	</div>
+	<!-- eslint-enable grim/names-as-badges -->
 {:else if field.kind === 'json'}
 	<div class="json">
 		<span>{label}</span>
@@ -202,7 +273,7 @@
 	<Select
 		{label}
 		value={text}
-		{options}
+		options={[...options]}
 		disabled={!options.length}
 		placeholder={t('common.none')}
 		onChange={(v) => onChange(field.kind === 'boolean' ? v === 'true' : v)}
@@ -211,6 +282,20 @@
 {/if}
 
 <style>
+	.each {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+		align-items: end;
+		gap: var(--space-3);
+	}
+	.seat {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+	}
+	.seat > :global(:not(:first-child)) {
+		width: 100%;
+	}
 	.json {
 		display: grid;
 		gap: var(--space-1);

@@ -409,8 +409,8 @@
 		max-height: min(
 			calc(var(--tray-h) + var(--reach)),
 			calc(
-				100dvh - max(var(--below, 0rem), var(--keyboard-inset, 0rem)) - var(--keyboard-top, 0rem) -
-					var(--space-2)
+				var(--screen-height) - max(var(--below, 0rem), var(--keyboard-inset, 0rem)) -
+					var(--keyboard-top, 0rem) - var(--space-2)
 			)
 		);
 	}

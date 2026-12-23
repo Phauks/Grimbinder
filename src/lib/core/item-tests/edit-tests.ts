@@ -52,7 +52,23 @@ export function withEntry(
 }
 
 export function withPlayer(test: RawTest, characterId: string, forms = BOARD_FORMS): RawTest {
-	return { ...byPlace(test, forms), cast: [...castOf(test), characterId] };
+	const grown = eachSeat(byPlace(test, forms), forms, (list, added) => [...list, added(list)]);
+	return { ...grown, cast: [...castOf(test), characterId] };
+}
+
+/** The test with its lists of one thing for each seat (`FormKit.perSeat`) changed. */
+function eachSeat(
+	test: RawTest,
+	forms: FormKit,
+	change: (list: unknown[], added: (others: readonly unknown[]) => unknown) => unknown[]
+): RawTest {
+	const steps = stepsOf(test).map((entry) => {
+		const [step] = Object.keys(entry);
+		const added = step === undefined ? undefined : forms.perSeat?.[step];
+		const list = added && entry[step!];
+		return Array.isArray(list) ? { [step!]: change(list, added!) } : entry;
+	});
+	return { ...test, steps };
 }
 
 /** The test with one player's character changed. */
@@ -68,7 +84,8 @@ export function withCharacter(
 /** The test without one player, or nothing while a step or check names them. */
 export function withoutPlayer(test: RawTest, at: number, forms = BOARD_FORMS): RawTest | undefined {
 	let named = false;
-	const next = mapSeats(byPlace(test, forms), forms, (ref) => {
+	const left = eachSeat(byPlace(test, forms), forms, (list) => list.toSpliced(at, 1));
+	const next = mapSeats(left, forms, (ref) => {
 		if (ref === at) named = true;
 		return typeof ref === 'number' && ref > at ? ref - 1 : ref;
 	});
@@ -113,7 +130,7 @@ function entrySeats(entry: RawEntry, forms: FormKit, map: SeatMap): RawEntry {
 		const value = values[key];
 		if (value === undefined) continue;
 		if (kind === 'seat') values[key] = map(value as number);
-		if (kind === 'seats') values[key] = (value as number[]).map(map);
+		if (kind === 'seats' || kind === 'pointsAt') values[key] = (value as number[]).map(map);
 		if (kind === 'json') values[key] = textSeats(value, map);
 	}
 	return form.write(values);

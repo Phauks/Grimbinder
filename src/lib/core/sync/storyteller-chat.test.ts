@@ -84,6 +84,17 @@ describe('two-way', () => {
 		expect(r.messages![0].reactions).toEqual({});
 	});
 
+	it('either side pins a message and unpins it; another player cannot', () => {
+		let r = say(room(true), 'alex', 'Can I swap seats?', 1000, 'm1');
+		const pin = (by: string, on: boolean) =>
+			deskMessage(r, by, { type: 'message-pin', id: 'm1', on }, 0, '')!;
+		expect(pin('sam', true)).toBe(r);
+		r = pin(STORYTELLER, true);
+		expect(r.messages![0].pinned).toBe(true);
+		expect(pin('alex', true)).toBe(r);
+		expect(pin('alex', false).messages![0]).not.toHaveProperty('pinned');
+	});
+
 	it('a player cannot write as the Storyteller', () => {
 		const r = room(true);
 		expect(
