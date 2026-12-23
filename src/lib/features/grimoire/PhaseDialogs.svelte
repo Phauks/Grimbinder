@@ -11,10 +11,6 @@
 	import AidMenu from '#lib/features/settings/AidMenu.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
-	import type { GamePhase, PlayedPhase } from '#lib/core/rules/game-phase.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
-	import ChangeList from '#lib/ui/primitives/ChangeList.svelte';
-	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
@@ -24,25 +20,11 @@
 		flow: PhaseFlow;
 		game: Game;
 		characters: CharacterLookup;
-		/** The night or day in play. */
-		now: GamePhase;
+		/** Start game not yet tapped: the day's Execution warns (Trevor, 2026-11-01). */
+		notStarted?: boolean;
 	}
 
-	let { flow, game, characters, now }: Props = $props();
-
-	/** Start game not yet tapped: the day's Execution warns (Trevor, 2026-11-01). */
-	const notStarted = $derived(now.kind === 'setup');
-
-	/** Put the board back as it was, when going back: on to start with. */
-	let putBack = $state(true);
-	/** Kept while the dialog closes, so its words and what Confirm does don't change. */
-	let to = $state.raw<PlayedPhase>();
-	const canPutBack = $derived(flow.goingEarlier && !!to && flow.phaseCursor(to) !== undefined);
-	$effect(() => {
-		if (!flow.goingTo) return;
-		to = flow.goingTo;
-		putBack = true;
-	});
+	let { flow, game, characters, notStarted = false }: Props = $props();
 </script>
 
 <ConfirmDialog
@@ -90,26 +72,6 @@
 			{/each}
 		</ul>
 	{/if}
-</ConfirmDialog>
-
-<!-- Another night or day, from the pane's drop-down (PhaseSelect). -->
-<ConfirmDialog
-	bind:open={() => flow.goingTo !== undefined, (open) => !open && (flow.goingTo = undefined)}
-	title={t('day.goToPhase', { phase: to ? phaseText(to) : '' })}
-	onConfirm={() => to && flow.goTo(to, canPutBack && putBack)}
->
-	<ChangeList>
-		<dt>{t('day.phaseNow')}</dt>
-		<dd>{phaseText(now)}</dd>
-		<dt>{t('day.phaseBecomes')}</dt>
-		<dd>{to && phaseText(to)}</dd>
-	</ChangeList>
-	<Toggle
-		label={t('day.putBoardBack')}
-		checked={canPutBack && putBack}
-		disabled={!canPutBack}
-		onChange={(on) => (putBack = on)}
-	/>
 </ConfirmDialog>
 
 <ConfirmDialog

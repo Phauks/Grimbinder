@@ -533,13 +533,7 @@ export type Command =
 	 * last until dusk (`reminderEnds`, the Poisoner's Poisoned); ticking the night's Dusk step
 	 * sends it. `keepReminders` leaves them, as for New day.
 	 */
-	| { type: 'Dusk'; keepReminders?: boolean }
-	/**
-	 * To another day or night with every death and reminder left as it is (Trevor, 2026-12-22):
-	 * `days` is how many days have begun then. Forward starts each day between; back opens that
-	 * day's log again. `phase` is only what History says.
-	 */
-	| { type: 'GoToDay'; days: number; phase: 'night' | 'day' };
+	| { type: 'Dusk'; keepReminders?: boolean };
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;

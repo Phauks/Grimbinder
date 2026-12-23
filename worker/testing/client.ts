@@ -128,7 +128,7 @@ export async function signedIn(email: string, username?: string): Promise<Device
 /** Buys a plan from the pretend provider. Returns the subscription's id. */
 export async function goPro(device: Device): Promise<string> {
 	const bought = await device.post(CHECKOUT_API, { plan: 'monthly' });
-	const id = ((await bought.json()) as PaymentsPage).url.split('#')[1];
+	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
 	await device.post(
 		`${NOTICES_API}practice-test`,
 		{ id },
@@ -223,13 +223,13 @@ export async function memberId(key: string): Promise<string> {
 	return (await sha256Hex(key)).slice(0, 24);
 }
 
-/** Opens a room and connects its Storyteller. */
-export async function openRoom(): Promise<{ code: string; host: RoomPhone }> {
+/** Opens a room and connects its Storyteller, signed in when their `device` is. */
+export async function openRoom(device = new Device()): Promise<{ code: string; host: RoomPhone }> {
 	const key = newKey();
-	const answer = await new Device().post('/api/rooms', { hostKeyHash: await sha256Hex(key) });
+	const answer = await device.post('/api/rooms', { hostKeyHash: await sha256Hex(key) });
 	expect(answer.status).toBe(200);
 	const { code } = (await answer.json()) as { code: string };
-	const host = await RoomPhone.connect(code, 'host', key);
+	const host = await RoomPhone.connect(code, 'host', key, device);
 	await host.until(() => host.last('host-view'));
 	return { code, host };
 }

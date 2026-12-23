@@ -8,17 +8,125 @@
 import type { VoiceMember, VoiceState } from '../sync/room-voice.ts';
 import { heardSpeakers, type InCall } from '../transcribe/transcribe-rules.ts';
 
+/**
+ * The consent wording a yes was given to (GDPR thread, /mnt/project-files/online-play/
+ * recording/consent-wording.md): kept with each yes, so we can show what was agreed to.
+ */
+export const CONSENT_WORDING = '2026-12-22';
+
+/** One person's own choice, as given: kept with the recording and deleted with it. */
+export interface Consent {
+	speaker: string;
+	voice: boolean;
+	camera: boolean;
+	/** They said they are 18 or over (asked the first time a switch is turned on). */
+	adult: boolean;
+	at: number;
+	wording: string;
+}
+
 export interface RecordState {
 	/** The Storyteller turned recording on. */
 	on: boolean;
 	/** People who agreed to have their own voice recorded. */
 	optedIn: string[];
-	/** The recording this game writes to, made the first time recording is turned on. */
-	recording?: { id: string; startedAt: number };
+	/** People who agreed to have their own camera recorded (on their own device). */
+	cameras: string[];
+	/** Every choice made this game, oldest first. */
+	consents: Consent[];
+	/**
+	 * The recording this game writes to, made the first time recording is turned on; `owner` is
+	 * the paying member's account id at that moment (room-pro.ts proPayer), kept on the server.
+	 */
+	recording?: { id: string; startedAt: number; owner?: string };
+	/** The room's game these choices are for (room.ts `gameId`); a new one clears them. */
+	game?: string;
+	/** When the game ended (Game over or the room closing): the owner's download opens then. */
+	endedAt?: number;
 }
 
 export function newRecordState(): RecordState {
-	return { on: false, optedIn: [] };
+	return { on: false, optedIn: [], cameras: [], consents: [] };
+}
+
+/** What one person agrees to: their voice, their camera, and that they are 18 or over. */
+export interface OwnChoice {
+	voice: boolean;
+	camera: boolean;
+	adult: boolean;
+}
+
+/**
+ * One person's own switches. Nothing of them is recorded without a yes that says they are 18 or
+ * over; a no always lands. Every choice is kept as given (`consents`).
+ */
+export function chooseOwn(
+	state: RecordState,
+	speaker: string,
+	choice: OwnChoice,
+	now: number
+): RecordState {
+	const yes = choice.adult;
+	const voice = yes && choice.voice;
+	const camera = yes && choice.camera;
+	const without = (list: string[]) => list.filter((s) => s !== speaker);
+	const theirs = state.consents.filter((c) => c.speaker === speaker);
+	// Their first answer stays, so what they first agreed to can always be shown.
+	const dropped = theirs.length >= CONSENTS_KEPT ? theirs[1] : undefined;
+	return {
+		...state,
+		optedIn: voice ? [...without(state.optedIn), speaker] : without(state.optedIn),
+		cameras: camera ? [...without(state.cameras), speaker] : without(state.cameras),
+		consents: [
+			...state.consents.filter((c) => c !== dropped),
+			{ speaker, voice, camera, adult: choice.adult, at: now, wording: CONSENT_WORDING }
+		]
+	};
+}
+
+/**
+ * How many of one person's choices a game keeps: their first and the newest, enough to show
+ * what they agreed to and when, while someone flicking a switch can't fill the room's storage.
+ */
+export const CONSENTS_KEPT = 20;
+
+/**
+ * A new game in the room: recording is off and nobody's yes carries over (consent wording,
+ * section 4.1: "Never remember a yes from an earlier game").
+ */
+export const nextGame = (): RecordState => newRecordState();
+
+/**
+ * The game ended: recording stops, so nothing said after it lands in a file people think is
+ * finished, and the owner's download opens from now. Only the first end counts.
+ */
+export function endGame(state: RecordState, now: number): RecordState {
+	if (!state.recording || state.endedAt !== undefined)
+		return state.on ? { ...state, on: false } : state;
+	return { ...state, on: false, endedAt: now };
+}
+
+/**
+ * Follows the room's game: the first one it sees is noted, a different one starts afresh
+ * (`nextGame`), and Game over or going back to no game ends the recording (`endGame`). The
+ * same state when nothing changed.
+ */
+export function forGame(
+	state: RecordState,
+	game: string | undefined,
+	over: boolean,
+	now: number
+): RecordState {
+	// Back to the lobby with no game: a recording of the last one ends there.
+	if (!game) return state.game === undefined ? state : endGame(state, now);
+	if (state.game === undefined) return forGame({ ...state, game }, game, over, now);
+	if (state.game !== game) return { ...nextGame(), game };
+	return over ? endGame(state, now) : state;
+}
+
+/** The people whose own device records their camera now: recording on, and they agreed. */
+export function recordedCameras(state: RecordState | undefined): string[] {
+	return state?.on ? [...state.cameras] : [];
 }
 
 /**
@@ -29,11 +137,15 @@ export function switchRecording(
 	state: RecordState,
 	on: boolean,
 	id: string,
-	now: number
+	now: number,
+	owner?: string
 ): RecordState {
 	if (state.on === on) return state;
 	if (!on) return { ...state, on: false };
-	return { ...state, on: true, recording: state.recording ?? { id, startedAt: now } };
+	// An ended recording isn't carried on: the next game makes a new one.
+	if (state.endedAt !== undefined) return state;
+	const recording = state.recording ?? { id, startedAt: now, ...(owner && { owner }) };
+	return { ...state, on: true, recording };
 }
 
 /** The people whose microphones are recorded now: on, opted in, sending audio and heard. */

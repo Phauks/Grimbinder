@@ -100,7 +100,8 @@
 	let townOpen = $state(false);
 	/** The clock opens the Timer sheet: always on the board, and in the day with Back to town. */
 	const opens = $derived(!inSheet && (variant === 'compact' || !!town));
-	const clock = $derived(town?.called ? t('day.town') : timer.clock);
+	/** Town once it is called, until the timer is used again that day. */
+	const clock = $derived(town?.called && !live.usedSinceTown ? t('day.town') : timer.clock);
 	/** A stopwatch has no end, so no sound for it. */
 	const soundOff = $derived(preferences.current.timerMode === 'up');
 </script>
@@ -208,7 +209,7 @@
 		<IconButton
 			icon="reset"
 			label={t('day.timerReset')}
-			disabled={timer.fresh}
+			disabled={live.untouched}
 			onclick={() => live.reset(alive)}
 		/>
 		{#if !inSheet && !town}
