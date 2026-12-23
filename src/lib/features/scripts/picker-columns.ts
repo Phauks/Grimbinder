@@ -32,14 +32,14 @@ export function pickerColumns(
 			label: t('scripts.column.name'),
 			sortable: true,
 			flush: true,
+			width: 'minmax(8rem, 3fr)',
 			noFilter: 'The search box above the table searches names.'
 		},
 		{
 			id: 'author',
 			label: t('scripts.column.author'),
 			sortable: true,
-			// Room for the label, its sort arrows and its filter on one line, even on a phone.
-			width: 'max(22%, 9.5rem)',
+			width: 'minmax(5rem, 2fr)',
 			secondLine: true,
 			filterable: true,
 			filtered: botcFilters.author !== ''
@@ -50,15 +50,14 @@ export function pickerColumns(
 			sortable: true,
 			// Gives way on phones like Chars; the details name the source.
 			wide: true,
-			width: '9rem',
+			width: 'minmax(6rem, 1.4fr)',
 			value: (l) => rowSourceLabel(l.row)
 		},
 		{
 			id: 'kind',
 			label: t('scripts.column.type'),
 			sortable: true,
-			// Label, sort arrows and filter side by side.
-			width: '7rem',
+			width: '5.5rem',
 			secondLine: true,
 			filterable: true,
 			filtered: botcFilters.type !== ''
@@ -69,7 +68,7 @@ export function pickerColumns(
 			sortable: true,
 			align: 'end',
 			wide: true,
-			width: '8rem',
+			width: '4.5rem',
 			filterable: true,
 			filtered: characterFilters > 0
 		},
@@ -81,8 +80,7 @@ export function pickerColumns(
 						sortable: true,
 						wider: true,
 						align: 'end',
-						// Label, sort arrows and filter side by side.
-						width: '7.5rem',
+						width: '4.5rem',
 						value: (l) => l.row.likes ?? 0
 					},
 					{
@@ -91,7 +89,7 @@ export function pickerColumns(
 						sortable: true,
 						wider: true,
 						align: 'end',
-						width: '6.5rem',
+						width: '4.5rem',
 						value: (l) => l.row.number
 					}
 				] satisfies DataColumn<SortColumn, ScriptListing>[])

@@ -19,6 +19,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
 	import ComingUp from '#lib/features/schedule/ComingUp.svelte';
+	import GroupPolls from './GroupPolls.svelte';
 	import GroupNotifyToggle from './GroupNotifyToggle.svelte';
 	import EditRulesSheet from '#lib/features/join-rules/EditRulesSheet.svelte';
 	import JoinRulesView from '#lib/features/join-rules/JoinRulesView.svelte';
@@ -256,6 +257,7 @@
 			</PageSection>
 			<!-- Games scheduled ahead in this group (plan M117), under Games now. -->
 			<ComingUp list={{ group: group.code }} level={2} />
+			<GroupPolls {group} />
 			<!-- What members accepted to join, and what the next asker reads (Trevor, 2026-12-18). -->
 			<PageSection title={t('join-rules.title')} collapsible storageKey="groups.rules">
 				{#snippet aside()}

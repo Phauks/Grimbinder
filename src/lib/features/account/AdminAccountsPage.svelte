@@ -45,6 +45,7 @@
 			flush: true,
 			label: t('account.you.email'),
 			rowHeader: true,
+			width: 'minmax(9rem, 3fr)',
 			sortable: true,
 			filterKind: 'text',
 			// Its filter finds an account by its id as well, as support is asked by id.
@@ -54,7 +55,7 @@
 			id: 'username',
 			flush: true,
 			label: t('account.you.username'),
-			width: '18%',
+			width: 'minmax(6rem, 1.5fr)',
 			sortable: true,
 			secondLine: true,
 			filterKind: 'text',
@@ -64,16 +65,18 @@
 			id: 'type',
 			flush: true,
 			label: t('account.admin.typeColumn'),
-			width: 'max(12%, 9rem)',
+			wider: true,
+			width: '8rem',
 			wide: true,
 			sortable: true,
 			value: accountType
 		},
 		{
 			id: 'devices',
+			align: 'end',
 			flush: true,
 			label: t('account.admin.devicesColumn'),
-			width: 'max(9%, 7.5rem)',
+			width: '4.5rem',
 			wide: true,
 			sortable: true,
 			value: (a) => a.devices
@@ -82,7 +85,7 @@
 			id: 'lastUsed',
 			flush: true,
 			label: t('account.admin.lastUsed'),
-			width: 'max(12%, 8rem)',
+			width: '6.5rem',
 			sortable: true,
 			secondLine: true,
 			value: (a) => a.lastSeenAt
@@ -91,7 +94,8 @@
 			id: 'since',
 			flush: true,
 			label: t('account.you.since'),
-			width: 'max(12%, 7rem)',
+			wider: true,
+			width: '6rem',
 			wide: true,
 			sortable: true,
 			value: (a) => a.createdAt
@@ -223,6 +227,7 @@
 				<button
 					type="button"
 					class="open"
+					class:end={column.align === 'end'}
 					tabindex={column.id === 'email' ? undefined : -1}
 					onclick={() => open(account)}
 				>
@@ -311,7 +316,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: var(--tap-target);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;
@@ -319,6 +324,9 @@
 		text-align: start;
 		overflow-wrap: anywhere;
 		cursor: pointer;
+	}
+	.open.end {
+		text-align: end;
 	}
 	:global([data-testid='admin-accounts'] tr:has(.open:hover)) {
 		background: var(--surface-hover);
