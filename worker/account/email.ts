@@ -125,15 +125,15 @@ export function emailChangedNotice(to: string, newEmail: string): Email {
 
 /** To the admins, about a report only they read: its number, and none of what it says. */
 export function reportEmail(to: string, id: number): Email {
-	return {
-		to,
+	return designed(to, {
 		subject: `${APP_NAME} report #${id}`,
-		text: [
-			`Someone sent report #${id}, which only admins can read.`,
-			'',
-			`Open it: ${SITE_URL}/reports#${id}`
-		].join('\n')
-	};
+		preview: 'Only admins can read it.',
+		heading: `Report #${id}`,
+		blocks: [
+			{ text: 'Someone sent a report that only admins can read.' },
+			{ button: 'Open the report', url: `${SITE_URL}/reports#${id}`, lead: 'Open the report:' }
+		]
+	});
 }
 
 /** An account nobody used for two years: it goes unless someone signs in (time-limits.ts). */
