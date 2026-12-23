@@ -2,6 +2,7 @@
  * Transcription routes (spike): where the Realtime SFU streams each microphone, and, on beta
  * Previews only, spoken test lines for the scripted test game.
  */
+import { readCappedJson } from '../../src/lib/core/sync/request-body.ts';
 import type { TranscribeRoomEnv } from '../room-transcribe.ts';
 
 export interface TranscribeRoutesEnv extends TranscribeRoomEnv {
@@ -49,8 +50,9 @@ async function voiceLine(request: Request, env: TranscribeRoutesEnv): Promise<Re
 	const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
 	if (!(await env.VOICE_LINES.limit({ key: ip })).success)
 		return new Response('Too many lines', { status: 429 });
-	const body = (await request.json().catch(() => ({}))) as { text?: unknown; voice?: unknown };
-	if (typeof body.text !== 'string' || !body.text || body.text.length > 300)
+	const body = (await readCappedJson(request, 4000)) as
+		{ text?: unknown; voice?: unknown } | undefined;
+	if (typeof body?.text !== 'string' || !body.text || body.text.length > 300)
 		return new Response('Bad line', { status: 400 });
 	const voice = typeof body.voice === 'string' && VOICES.has(body.voice) ? body.voice : 'luna';
 	const audio = (await env.AI.run(
