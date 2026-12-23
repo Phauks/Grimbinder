@@ -12,8 +12,6 @@ export interface TranscribeState {
 	reading: string[];
 	/** People who opted in for their own voice (member ids, or the Storyteller's). */
 	optedIn: string[];
-	/** Trial: people whose own device sends their caption audio. */
-	own?: string[];
 	/** The game's names a model should spell right, from the Storyteller's app (`Hints`). */
 	vocabulary: string[];
 	/**

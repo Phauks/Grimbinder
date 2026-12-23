@@ -71,7 +71,6 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 
 	async fetch(request: Request): Promise<Response> {
 		const match = PATH.exec(new URL(request.url).pathname);
-		if (match && request.method === 'POST') return this.#own(match[1], match[2], request);
 		if (!match || request.headers.get('Upgrade') !== 'websocket')
 			return new Response('Not found', { status: 404 });
 		const key = match[2];
@@ -80,34 +79,6 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 		const [client, server] = Object.values(new WebSocketPair());
 		this.ctx.acceptWebSocket(server, [key]);
 		return new Response(null, { status: 101, webSocket: client });
-	}
-
-	/** Trial: who heard each line the speaker's own device started, by the line's number. */
-	readonly #started = new Map<string, { readers: Promise<string[]>; at: number }>();
-
-	/**
-	 * Trial: a line from the speaker's own device. `X-Line` numbers it; a first request with no body
-	 * says it started, so who hears it then is this server's word, never the device's.
-	 */
-	async #own(room: string, key: string, request: Request): Promise<Response> {
-		const expected = await this.ctx.storage.get<Expected>(key);
-		const line = Number(request.headers.get('X-Line'));
-		if (!expected || expected.room !== room || !Number.isInteger(line))
-			return new Response('Not found', { status: 404 });
-		const id = `${key}:${line}`;
-		const body = new Uint8Array(await request.arrayBuffer());
-		if (!body.length) {
-			this.#started.set(id, { readers: this.#readers(key, false), at: Date.now() });
-			return new Response(null, { status: 204 });
-		}
-		const started = this.#started.get(id);
-		this.#started.delete(id);
-		if (!started || body.length > 200_000) return new Response(null, { status: 204 });
-		// Its end is heard a pause later; near enough for the trial, which times lines itself.
-		this.ctx.waitUntil(
-			this.#transcribe(key, line, new Int16Array(0), started.at, Date.now(), started.readers, body)
-		);
-		return new Response(null, { status: 204 });
 	}
 
 	async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
@@ -217,13 +188,12 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 		pcm: Int16Array,
 		startedAt: number,
 		endedAt: number,
-		readers: Promise<string[]>,
-		file?: Uint8Array
+		readers: Promise<string[]>
 	): Promise<void> {
 		const expected = await this.ctx.storage.get<Expected>(key);
 		const atStart = await readers.catch(() => []);
 		if (!expected || !atStart.length) return;
-		const clip = { speaker: expected.speaker, start, pcm, file };
+		const clip = { speaker: expected.speaker, start, pcm };
 		await Promise.all(
 			transcribersOf(this.env).map(async (model) => {
 				try {

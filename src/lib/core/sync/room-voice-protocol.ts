@@ -78,8 +78,6 @@ export type VoiceClientMessage =
 	| { type: 'voice-captions'; on: boolean }
 	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
-	/** Trial: this device cuts and sends its own caption audio, rather than the SFU. */
-	| { type: 'voice-caption-own'; on: boolean }
 	/**
 	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
 	 * their camera, and that they said they are 18 or over (Trevor, 2026-12-22).
@@ -237,8 +235,6 @@ export type VoiceServerMessage =
 	| ({ type: 'voice-recording' } & VoiceRecording)
 	/** A transcript line this device heard live. */
 	| { type: 'voice-transcript'; line: TranscriptLine }
-	/** Trial: post this device's spoken lines here; without a path, stop. */
-	| { type: 'voice-caption-send'; path?: string }
 	| { type: 'voice-error'; reason: string };
 
 const CLIENT_TYPES = new Set([
@@ -277,7 +273,6 @@ const CLIENT_TYPES = new Set([
 	'voice-caption-words',
 	'voice-transcribe-keep',
 	'voice-transcribe-me',
-	'voice-caption-own',
 	'voice-record',
 	'voice-record-me'
 ]);
@@ -534,7 +529,6 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-hand',
 		'voice-captions',
 		'voice-transcribe-me',
-		'voice-caption-own',
 		'voice-record-me',
 		'voice-mirror'
 	].includes(message.type);

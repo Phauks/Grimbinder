@@ -13,8 +13,6 @@ export interface Clip {
 	start: number;
 	/** 16 kHz mono, signed 16-bit. */
 	pcm: Int16Array;
-	/** Trial: the line as a finished audio file, sent as it is instead of `pcm`. */
-	file?: Uint8Array;
 }
 
 /** What the room knows that helps a model spell the game's words. */
