@@ -49,9 +49,19 @@
 		rules?: readonly PublicRule[];
 		/** What Share links to, which the sheet's QR code opens too (M56); else the script itself. */
 		share?: Shareable;
+		/** False leaves out the button, for a screen opened from elsewhere (`open`: a Library item's ⋯). */
+		button?: boolean;
 	}
 
-	let { script, version, sourcePrints = [], labelled = false, rules = [], share }: Props = $props();
+	let {
+		script,
+		version,
+		sourcePrints = [],
+		labelled = false,
+		rules = [],
+		share,
+		button = true
+	}: Props = $props();
 	let choosing = $state(false);
 	let printing = $state(false);
 	/** The off-screen sheet is being pictured for a PDF, so it must be visible to the copy. */
@@ -80,7 +90,7 @@
 		if (from === script) qrLink = link ?? null;
 	}
 
-	function choose() {
+	export function open() {
 		if (!script) return;
 		choosing = true;
 		qrMade = makeQrLink(script);
@@ -232,10 +242,10 @@
 	}
 </script>
 
-{#if labelled}
-	<Button icon="print" onclick={choose} disabled={!script}>{t('player.print')}</Button>
+{#if !button}<!-- opened from elsewhere -->{:else if labelled}
+	<Button icon="print" onclick={open} disabled={!script}>{t('player.print')}</Button>
 {:else}
-	<IconButton icon="print" label={t('player.print')} onclick={choose} disabled={!script} />
+	<IconButton icon="print" label={t('player.print')} onclick={open} disabled={!script} />
 {/if}
 
 <Dialog bind:open={choosing} title={t('player.print')}>
