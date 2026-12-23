@@ -109,6 +109,8 @@ export type ClientMessage =
 	| { type: 'message-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id` of the Storyteller chat (two-way). */
 	| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
+	/** Pins (`on`) or unpins a message in it. */
+	| { type: 'message-pin'; id: string; on: boolean }
 	/** A spectator's choice in the open vote; a new choice replaces the last. */
 	| { type: 'vote'; voteId: string; choice: SeatId }
 	/** Feedback on the ended game `gameId`; a new one replaces the member's last. */

@@ -71,7 +71,7 @@ export function picturesOf(room: RoomState): Record<string, string> {
  * What of the room decides who hears whom: its members, their seats and names, and whose
  * nomination is open (the Storyteller may mute the rest for it, room-voice-moderation.ts). A seat
  * taken after joining the call must reach the call too (Trevor, 2026-12-17: the Storyteller saw
- * only their own camera, a player saw both).
+ * only their own camera, a player saw both). So does a new game, or its end.
  */
 export function voiceRosterKey(room: RoomState): string {
 	const vote = nominationVoteHostView(room);
@@ -80,6 +80,9 @@ export function voiceRosterKey(room: RoomState): string {
 		namesOf(room),
 		picturesOf(room),
 		seatsOf(room),
-		vote && [vote.nominator, vote.nominee]
+		vote && [vote.nominator, vote.nominee],
+		// A new game or Game over changes what is recorded (room-record.ts followRecordGame).
+		room.gameId,
+		room.ended?.gameId
 	]);
 }

@@ -7,12 +7,16 @@ import { resolveBuiltStack } from './source-stack.ts';
 
 /**
  * Adds one to the server's anonymous counts (counts-protocol.ts): a game started or joined, or
- * an error. Offline, nothing is counted and nothing is kept to send later. Never throws and
- * never logs, since a count that fails must not become an error to count.
+ * an error. Offline, nothing is counted and nothing is kept to send later. A browser driven by a
+ * program counts nothing: our own checks of the live site were 72 of its first 75 counts
+ * (2026-12-23). Never throws and never logs, since a count that fails must not become an error
+ * to count.
  */
 async function send(count: Omit<AppCount, 'build'>): Promise<void> {
 	// The development server and unit tests have no Worker to count.
-	if (!countsSwitch.on || import.meta.env.DEV || globalThis.navigator?.onLine === false) return;
+	if (!countsSwitch.on || import.meta.env.DEV) return;
+	const { onLine, webdriver } = globalThis.navigator ?? {};
+	if (onLine === false || webdriver) return;
 	try {
 		await fetchWithTimeout(COUNTS_API, {
 			method: 'POST',

@@ -62,9 +62,16 @@ export function typeText(spec: FieldSpec): string {
 const keys = (spec: Extract<FieldSpec, { kind: 'object' }>) =>
 	spec.fields.map((f) => f.key).join(', ');
 
+/** The values a field may take, when it is one of a few: its choices, or 0 to its highest number. */
+function valuesOf(spec: FieldSpec): readonly string[] | undefined {
+	if (spec.kind === 'enum' || spec.kind === 'enums') return spec.values;
+	if (spec.kind === 'number' && spec.most !== undefined)
+		return Array.from({ length: spec.most + 1 }, (_, n) => String(n));
+	return undefined;
+}
+
 function guideField(field: ObjectField): GuideField {
-	const values =
-		field.spec.kind === 'enum' || field.spec.kind === 'enums' ? field.spec.values : undefined;
+	const values = valuesOf(field.spec);
 	return {
 		name: field.key,
 		type: typeText(field.spec),

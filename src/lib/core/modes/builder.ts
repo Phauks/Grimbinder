@@ -24,7 +24,7 @@ export type BuildKind = FileKind;
 export type FieldControl =
 	| { kind: 'text' }
 	| { kind: 'choice'; values: readonly string[] }
-	| { kind: 'whole' }
+	| { kind: 'whole'; values?: readonly string[] }
 	| { kind: 'boolean' }
 	| { kind: 'texts' }
 	| { kind: 'numbers' }
@@ -40,7 +40,7 @@ export type FieldControl =
 const CONTROLS: Record<string, (field: GuideField) => FieldControl> = {
 	text: (f) => (f.values?.length ? { kind: 'choice', values: f.values } : { kind: 'text' }),
 	number: () => ({ kind: 'whole' }),
-	'whole number': () => ({ kind: 'whole' }),
+	'whole number': (f) => ({ kind: 'whole', ...(f.values ? { values: f.values } : {}) }),
 	'true or false': () => ({ kind: 'boolean' }),
 	'list of text': () => ({ kind: 'texts' }),
 	'list of whole numbers': () => ({ kind: 'numbers' }),
