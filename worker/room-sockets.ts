@@ -43,6 +43,18 @@ export function closeSocket(ws: WebSocket, code: number, reason: string): void {
 	}
 }
 
+/** A socket whose room was closed or never opened. */
+export function refuseNoRoom(ws: WebSocket): void {
+	send(ws, { type: 'refused', reason: 'no-room' });
+	closeSocket(ws, 4404, 'No such room');
+}
+
+/** A phone new to a room that holds as many as it can. */
+export function refuseFull(ws: WebSocket): void {
+	send(ws, { type: 'refused', reason: 'room-full' });
+	closeSocket(ws, 4429, 'Room full');
+}
+
 /** A phone the Storyteller removed from the room for this game (plan J37). */
 export function refuseRemoved(ws: WebSocket): void {
 	send(ws, { type: 'refused', reason: 'removed' });
