@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SpecialRule } from '#lib/core/modes/index.ts';
+	import { switchOn, type SpecialRule, type SwitchChoices } from '#lib/core/modes/index.ts';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -7,7 +7,6 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { fitName } from './game-fit.ts';
 	import { shownAbout } from './own-wording.svelte.ts';
-	import { RULE_SWITCHES, switchOn, type SwitchChoices } from './rule-switches.ts';
 
 	/**
 	 * One special rule as a switch, its description under it, Inspect beside it (and Share and
@@ -62,10 +61,10 @@
 </div>
 <!-- Always there, so nothing moves when the rule goes on; usable only while it is. -->
 {#if choices}
-	{#each RULE_SWITCHES[rule.id] ?? [] as sw (sw.id)}
+	{#each rule.switches ?? [] as sw (sw.id)}
 		<div class="own">
 			<Toggle
-				label={t(sw.label(rule.id))}
+				label={sw.name}
 				checked={switchOn(choices, rule.id, sw)}
 				disabled={!checked}
 				onChange={(on) => onSwitch?.({ ...choices, [`${rule.id}:${sw.id}`]: on })}

@@ -1,5 +1,5 @@
 /**
- * Election games (src/lib/features/elections): Crooked Council, and Avalon after it. The game's own
+ * Election games (src/lib/features/elections): Crooked Council, and Dry County after it. The game's own
  * words (Mayor, Sheriff, Aye, the roles and cards) come from its data file
  * (src/lib/core/data/ruleset/<game>.json), never from here; this is the app's text around them.
  */
@@ -57,7 +57,7 @@ export const elections = {
 	'elections.mark.voted': 'Voted',
 	'elections.mark.played': 'Played',
 	'elections.quests': 'Quests',
-	'elections.failsNeeded': '{count} fails',
+	'elections.failsNeeded': '{count} to fail',
 	'elections.pickTeam': 'Pick {count} for the team ({picked} picked).',
 	'elections.playCard': 'Play a card face down. The table sees only how many of each.',
 	'elections.playButton': 'Play',
@@ -66,7 +66,7 @@ export const elections = {
 	'elections.named': 'named',
 	'elections.notRole': 'Not {role}',
 	'elections.cardCount': '{count} {card}',
-	'elections.wonBy.rejected': 'The {track} reached {count}.',
+	'elections.wonBy.rejected': '{track}: {count} in a row.',
 	'elections.wonBy.named': '{by} named {role}.',
 	'elections.wonBy.missed': '{by} did not find {role}.',
 	'elections.passTo': 'Pass the phone to',
