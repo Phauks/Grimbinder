@@ -417,6 +417,8 @@ describe('the shared look', () => {
 			image: 'a'.repeat(64)
 		});
 		expect(parsePublicLook({ image: 'blob:secret' })).toEqual({});
+		expect(parsePublicLook({ clock: 'b'.repeat(64) })).toEqual({ clock: 'b'.repeat(64) });
+		expect(parsePublicLook({ clock: '/api/other' })).toEqual({});
 	});
 });
 

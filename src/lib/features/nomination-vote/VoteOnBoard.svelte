@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { SeatId } from '#lib/core/model/index.ts';
+	import { handStyle, type ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import RimPill from '#lib/ui/seating/RimPill.svelte';
@@ -29,6 +30,8 @@
 		/** The Storyteller's: what a tap on the clock does, and Cancel on its edge. */
 		press?: DialPress;
 		onCancel?: () => void;
+		/** The clock the Storyteller picked for the board, when it isn't the app's own. */
+		clock?: ClockLook;
 		/** Where the middle is on the board, in px, for what keeps clear of it. */
 		box?: { x: number; y: number; w: number; h: number };
 	}
@@ -43,6 +46,7 @@
 		controls,
 		press,
 		onCancel,
+		clock,
 		// eslint-disable-next-line no-useless-assignment -- bindable: the grim's reminders keep clear of it
 		box = $bindable()
 	}: Props = $props();
@@ -87,8 +91,11 @@
 {#if hand}
 	<span
 		class="clock-hand"
+		class:pictured={!!clock?.hand}
+		class:ticks={clock?.ticks}
 		data-testid="vote-clock-hand"
 		aria-hidden="true"
+		style={clock?.hand && handStyle(clock.hand)}
 		style:left="{centre.x}%"
 		style:top="{centre.y}%"
 		style:width="{hand.length}px"
@@ -133,7 +140,17 @@
 	style:top="{centre.y}%"
 	style:--board="{Math.min(board.width, board.height)}px"
 >
-	<VoteDial {vote} {seats} {angles} {controls} {press} {onCancel} bind:width={dial} bind:foot />
+	<VoteDial
+		{vote}
+		{seats}
+		{angles}
+		{controls}
+		{press}
+		{onCancel}
+		{clock}
+		bind:width={dial}
+		bind:foot
+	/>
 </div>
 
 <style>
@@ -151,6 +168,17 @@
 		transition:
 			rotate var(--duration-slow) var(--ease-out),
 			width var(--duration-slow) var(--ease-out);
+	}
+	.clock-hand.pictured {
+		border: 0 solid transparent;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+	}
+	/* Snaps a little past each seat and back, as a clock's second hand does. */
+	.clock-hand.ticks {
+		transition-duration: var(--duration-fast);
+		transition-timing-function: cubic-bezier(0.3, 1.9, 0.5, 1);
 	}
 	:global(:root[data-motion-off]) .clock-hand {
 		transition: none;

@@ -1,0 +1,32 @@
+import { expect, type Browser, type Page } from '@playwright/test';
+import { openProfile, setPlayerName } from './player-name.ts';
+
+/** The demo game on its second day (Features), with a room open: its board, and its code. */
+export async function demoRoom(page: Page): Promise<string> {
+	await page.goto('/features');
+	const demo = () => page.evaluate(() => localStorage.getItem('grim-games:showcase:v1'));
+	await expect.poll(demo).toContain('day');
+	const { day: id } = JSON.parse((await demo())!) as { day: string };
+	await page.goto(`/game/${id}/room`);
+	const share = page.getByTestId('share-code');
+	await expect(share).toHaveText(/^\d{3} \d{3}$/);
+	const code = (await share.textContent())!.replace(/\s/g, '');
+	await page.goto(`/game/${id}`);
+	await expect(page.getByTestId('seat')).toHaveCount(8);
+	return code;
+}
+
+/** A phone of `name`'s in the room `code`. */
+export async function join(
+	browser: Browser,
+	use: object,
+	code: string,
+	name: string
+): Promise<Page> {
+	const phone = await (await browser.newContext(use)).newPage();
+	await phone.goto(`/join/${code}`);
+	await openProfile(phone);
+	await setPlayerName(phone, name);
+	await phone.keyboard.press('Escape');
+	return phone;
+}
