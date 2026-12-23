@@ -28,7 +28,7 @@ import {
 	ruleSources,
 	scriptOrderSource
 } from '#lib/core/rules/rule-sources.ts';
-import { specialRuleById } from './rules/index.ts';
+import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 
 const TRAINED_KILLER = specialRuleById('trained-killer')!;
 const DJINNS_BARGAIN = specialRuleById('djinns-bargain')!;
