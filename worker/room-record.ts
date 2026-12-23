@@ -6,14 +6,19 @@
  * the people who heard it live. Each person gets a listen key for the lines they heard; the
  * bucket keeps only a hash of it (people.json).
  */
-import { lineReaders, optIn } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { lineReaders } from '../src/lib/core/transcribe/transcribe-rules.ts';
+import { proPayer } from './room-pro.ts';
 import {
+	chooseOwn,
+	forGame,
 	newRecordState,
+	recordedCameras,
 	switchRecording,
 	type RecordState
 } from '../src/lib/core/record/record-rules.ts';
 import {
 	keyHash,
+	consentsKey,
 	peopleKey,
 	randomHex,
 	type RecordingPeople
@@ -43,7 +48,7 @@ export function recordAvailable(env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown }
 }
 
 export async function loadRecord(ctx: DurableObjectState): Promise<RecordState> {
-	return (await ctx.storage.get<RecordState>(STATE_KEY)) ?? newRecordState();
+	return { ...newRecordState(), ...(await ctx.storage.get<RecordState>(STATE_KEY)) };
 }
 
 /** The Storyteller's switch, or someone agreeing or taking it back; `true` when it changed. */
@@ -57,11 +62,38 @@ export async function recordMessage(
 	const state = await loadRecord(ctx);
 	const next =
 		message.type === 'voice-record-me'
-			? optIn(state, speaker, message.on)
-			: switchRecording(state, message.on, randomHex(), Date.now());
+			? chooseOwn(state, speaker, message, Date.now())
+			: switchRecording(state, message.on, randomHex(), Date.now(), await proPayer(ctx));
 	if (next === state) return false;
 	await ctx.storage.put(STATE_KEY, next);
+	// Kept beside the recording for its 30 days, as the room forgets them at the next game.
+	if (next.recording && (next.consents !== state.consents || next.recording !== state.recording))
+		await env.RECORDINGS?.put(consentsKey(next.recording.id), JSON.stringify(next.consents), {
+			httpMetadata: { contentType: 'application/json' }
+		});
 	return true;
+}
+
+/**
+ * The room's game changed or ended (record-rules.ts forGame): a new game forgets every yes and
+ * starts no recording; Game over ends this one. A recording made on someone's Pro stops when
+ * the game no longer has Pro (room-pro-changed.ts runs this then). `true` when the call's
+ * streams may change.
+ */
+export async function followRecordGame(
+	ctx: DurableObjectState,
+	env: RecordEnv & { ROOM_TRANSCRIBERS?: unknown },
+	room: { gameId?: string; ended?: { gameId: string } }
+): Promise<boolean> {
+	if (!recordAvailable(env)) return false;
+	const state = await loadRecord(ctx);
+	const over = !!room.gameId && room.ended?.gameId === room.gameId;
+	const game = forGame(state, room.gameId, over, Date.now());
+	const proGone = game.on && !!game.recording?.owner && !(await proPayer(ctx));
+	const next = proGone ? switchRecording(game, false, '', Date.now()) : game;
+	if (next === state) return false;
+	await ctx.storage.put(STATE_KEY, next);
+	return next.optedIn !== state.optedIn || next.on !== state.on;
 }
 
 /**
@@ -88,7 +120,9 @@ export async function tellRecording(
 				available,
 				on: available && state.on,
 				me: state.optedIn.includes(speaker),
+				camera: state.cameras.includes(speaker),
 				speakers: recorded,
+				cameras: available ? recordedCameras(state) : [],
 				...(recording && keys[speaker] && { recording: { id: recording.id, key: keys[speaker] } })
 			})
 		);

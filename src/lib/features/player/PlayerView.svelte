@@ -90,6 +90,7 @@
 	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
 	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import TalkAskCard from '#lib/features/voice/talks/TalkAskCard.svelte';
+	import RecordYou from '#lib/features/voice/recording/RecordYou.svelte';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
 
@@ -651,7 +652,9 @@
 		files={callRoom?.ownFiles}
 		art={callRoom?.view?.art}
 	/>{/if}
-{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} />{/if}
+{#if gameCall.call}<CallAudio call={gameCall.call} /><TalkAskCard call={gameCall.call} /><RecordYou
+		call={gameCall.call}
+	/>{/if}
 <CallSetup {gameCall} />
 
 <!-- Overlays go beside the Page, not inside it. -->

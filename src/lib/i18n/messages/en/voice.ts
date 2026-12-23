@@ -19,6 +19,25 @@ export const voice = {
 	'voice.call.video': 'Video',
 	'voice.call.chat': 'Chat',
 	'voice.call.muteOthers': 'Mute others in nominations',
+	// Recording a game (Trevor, 2026-12-22: "recording and saving videos and audio should be
+	// pro"; words from the privacy review, consent-wording.md).
+	'voice.record.switch': 'Record',
+	'voice.record.mark': 'Recording',
+	'voice.record.title': 'Record you in this game?',
+	'voice.record.body':
+		'{name} can download everything recorded after the game, private and night talks too, and may share it. We delete our copy after 30 days.',
+	'voice.record.voice': 'Record my voice',
+	'voice.record.camera': 'Record my camera',
+	'voice.record.cameraWhen': 'Only while you talk',
+	'voice.record.cameraLater': 'Not recorded yet in this version',
+	'voice.record.small':
+		'For people 18 or over. Say no and you can still play. Turn these off in Call at any time, and delete what was recorded of you until the 30 days end. We can’t delete a copy {name} already downloaded.',
+	'voice.record.open': 'Recording of you',
+	'voice.record.done': 'Done',
+	'voice.record.faceMark': 'Recorded: {what}',
+	'voice.record.what.voice': 'Voice',
+	'voice.record.what.camera': 'Camera',
+	'voice.record.what.both': 'Voice, camera',
 	'voice.call.town': 'Town',
 	'voice.call.storyteller': '{Host}',
 	'voice.call.withStoryteller': 'With the {Host}',
