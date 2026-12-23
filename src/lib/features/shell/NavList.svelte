@@ -211,7 +211,8 @@
 				items
 			)}
 		{/each}
-		{#if account.admin}
+		<!-- Also before an admin's second step is entered: the pages then ask for it. -->
+		{#if account.admin || account.secondStep}
 			{#snippet adminItems()}
 				{@render link(REPORTS_ITEM)}{@render link(LIVE_GAMES_ITEM)}{@render link(
 					GAME_HISTORY_ITEM

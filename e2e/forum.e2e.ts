@@ -20,7 +20,7 @@ test('someone starts a post, answers in it and marks what settled it', async ({
 	page
 }, testInfo) => {
 	test.slow();
-	await signIn(page, listedAdmin(testInfo, 10));
+	await signIn(page, listedAdmin(testInfo, 12));
 	await (await theMenu(page)).getByRole('link', { name: 'Forum' }).tap();
 	await expect(page).toHaveURL(/\/forum$/);
 

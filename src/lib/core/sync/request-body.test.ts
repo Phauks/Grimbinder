@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCappedText } from './request-body.ts';
+import { readCappedJson, readCappedText } from './request-body.ts';
 
 /** A POST whose body arrives in `parts`, with no Content-Length, as a streamed upload does. */
 function streamed(parts: string[]): Request {
@@ -42,5 +42,13 @@ describe('readCappedText', () => {
 
 	it('is empty for a request with no body', async () => {
 		expect(await readCappedText(new Request('https://example.test/api'), 10)).toBe('');
+	});
+});
+
+describe('readCappedJson', () => {
+	it('reads JSON within the limit, and nothing else', async () => {
+		expect(await readCappedJson(streamed(['{"a":', '1}']), 100)).toEqual({ a: 1 });
+		expect(await readCappedJson(streamed(['{"a":']), 100)).toBeUndefined();
+		expect(await readCappedJson(streamed(['"', 'a'.repeat(200), '"']), 100)).toBeUndefined();
 	});
 });

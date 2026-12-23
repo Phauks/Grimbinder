@@ -77,7 +77,7 @@ export async function handleForum(
 	}
 	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
-	const admin = () => isAdmin(env, url, auth.user.email);
+	const admin = () => isAdmin(env, url, auth);
 	if (!FORUM_OPEN && !(await admin())) return fail(404, 'The forum is not open yet.');
 	const store = forum(env);
 	if (!store) return fail(503, 'The forum is not available on this site.');
