@@ -6,6 +6,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import ProfileCard from '#lib/features/player/ProfileCard.svelte';
+	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
@@ -149,8 +150,11 @@
 						picture={look.picture}
 						frame={look.frame}
 						words={look}
-						links={look.links}
-					/>
+					>
+						{#snippet links()}{#if look.links?.length}<ProfileLinks
+									links={look.links}
+								/>{/if}{/snippet}
+					</ProfileCard>
 				</div>
 			{/if}
 			<!-- One column of the two, whatever it shows. -->
