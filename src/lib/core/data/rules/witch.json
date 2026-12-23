@@ -90,5 +90,9 @@
 			"stage": "minions",
 			"after": "devilsadvocate"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Cursed"],
+		"other": ["Cursed"]
 	}
 }

@@ -79,5 +79,9 @@
 			"stage": "travellers",
 			"after": "barista"
 		}
+	},
+	"asksPlayers": {
+		"first": ["3 Votes"],
+		"other": ["3 Votes"]
 	}
 }

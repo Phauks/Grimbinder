@@ -71,6 +71,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'seat-token-size.e2e.ts',
 			'stacked-blocks.e2e.ts',
 			'night-checklist.e2e.ts',
+			'night-list.e2e.ts',
 			'night-info.e2e.ts',
 			'night-talk.e2e.ts',
 			'step-seat-badge.e2e.ts',
@@ -286,7 +287,6 @@ export const E2E_AREAS: E2eArea[] = [
 			'settings-framework.e2e.ts',
 			'settings-search.e2e.ts',
 			'size-extremes.e2e.ts',
-			'support.e2e.ts',
 			'token-settings.e2e.ts',
 			'type-bands.e2e.ts'
 		],
