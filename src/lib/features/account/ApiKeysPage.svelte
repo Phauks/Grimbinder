@@ -1,13 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -16,10 +14,9 @@
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
-	import type { AccountKey, CreateKeyResponse, KeyPart } from './account-keys.ts';
-	import { summarise } from './key-grants.ts';
+	import type { AccountKey, CreateKeyResponse } from './account-keys.ts';
 	import KeyDialog from './KeyDialog.svelte';
-	import { areaName, partName } from './key-words.ts';
+	import KeyCard from './KeyCard.svelte';
 
 	// API keys for apps, scripts and AI agents, on a page of their own (Trevor, 2026-12-19).
 
@@ -61,52 +58,6 @@
 			toast(e instanceof Error ? e.message : String(e));
 		}
 	}
-
-	const shortKey = (key: AccountKey) => `key…${key.id}`;
-
-	/** "Workshop: read items, versions; write all", for each category the key reaches. */
-	function access(key: AccountKey): string {
-		return summarise(key.scopes)
-			.map(({ area, read, write }) => {
-				const said = (parts: 'all' | KeyPart[]) =>
-					parts === 'all'
-						? t('api-keys.summaryAll')
-						: intl.list(parts.map((part) => partName(area, part).toLocaleLowerCase()));
-				const what = [
-					...(read.length > 0 ? [t('api-keys.summaryRead', { parts: said(read) })] : []),
-					...(write.length > 0 ? [t('api-keys.summaryWrite', { parts: said(write) })] : []),
-					...(area === 'workshop' && key.items
-						? [t('api-keys.summaryItems', { count: key.items.length })]
-						: [])
-				];
-				return `${areaName(area)}: ${what.join('; ')}`;
-			})
-			.concat(key.addresses ? [t('api-keys.onlyFromList', { list: intl.list(key.addresses) })] : [])
-			.join(' · ');
-	}
-	/** "Now to Apr 4, 2027": from its first day (or now, once started) through its last. */
-	function active(key: AccountKey): string {
-		const from =
-			key.startsAt !== null && key.startsAt > Date.now()
-				? intl.date(key.startsAt)
-				: t('api-keys.now');
-		return key.expiresAt === null
-			? t('api-keys.activeNever', { from })
-			: t('api-keys.activeRange', { from, to: intl.date(key.expiresAt - 1) });
-	}
-	const lastUsed = (key: AccountKey) =>
-		key.lastUsedAt === null
-			? t('api-keys.never')
-			: intl.date(key.lastUsedAt, { dateStyle: 'medium', timeStyle: 'short' });
-	const rowLine = (key: AccountKey) =>
-		[
-			shortKey(key),
-			access(key),
-			active(key),
-			key.lastUsedAt === null
-				? t('api-keys.neverUsed')
-				: t('api-keys.lastUsed', { date: lastUsed(key) })
-		].join(' · ');
 </script>
 
 <Page title={t('api-keys.title')}>
@@ -126,79 +77,31 @@
 		/>
 	{/snippet}
 	<div class="page">
-		<Panel first>
-			<PageSection title={t('api-keys.keys')} card>
-				{#if account.status === 'signed-out'}
-					<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
-						{#snippet control()}<Button variant="quiet" href={resolve('/account')}
-								>{t('api-keys.signIn')}</Button
-							>{/snippet}
-					</SettingRow>
-				{:else if loadError}
-					<p class="muted">{loadError}</p>
-				{:else if !keys}
-					<p class="muted">{t('api-keys.loading')}</p>
-				{:else if keys.length === 0}
-					<NoneState testid="no-keys" />
-				{:else}
-					<table class="keys wide" data-testid="keys-table">
-						<thead>
-							<tr>
-								<th scope="col">{t('api-keys.colName')}</th>
-								<th scope="col">{t('api-keys.colKey')}</th>
-								<th scope="col">{t('api-keys.colAccess')}</th>
-								<th scope="col">{t('api-keys.colActive')}</th>
-								<th scope="col">{t('api-keys.colLastUsed')}</th>
-								<th scope="col"><span class="sr">{t('api-keys.colActions')}</span></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each keys as key (key.id)}
-								<tr>
-									<th scope="row">{key.name}</th>
-									<td><code class="id">{shortKey(key)}</code></td>
-									<td class="what">{access(key)}</td>
-									<td>{active(key)}</td>
-									<td>{lastUsed(key)}</td>
-									<td>
-										<div class="row-actions">
-											<IconButton
-												icon="edit"
-												label={t('api-keys.edit', { name: key.name })}
-												onclick={() => openEdit(key)}
-											/>
-											<DeleteButton
-												label={t('api-keys.revokeKey', { name: key.name })}
-												onclick={() => (revoking = key)}
-											/>
-										</div>
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-					<div class="rows narrow" data-testid="keys-rows">
-						{#each keys as key (key.id)}
-							<SettingRow label={key.name} description={rowLine(key)}>
-								{#snippet control()}
-									<div class="row-actions">
-										<IconButton
-											icon="edit"
-											label={t('api-keys.edit', { name: key.name })}
-											onclick={() => openEdit(key)}
-										/>
-										<DeleteButton
-											label={t('api-keys.revokeKey', { name: key.name })}
-											onclick={() => (revoking = key)}
-										/>
-									</div>
-								{/snippet}
-							</SettingRow>
-						{/each}
-					</div>
-				{/if}
-			</PageSection>
-		</Panel>
+		<PageSection
+			title={account.user?.username
+				? t('api-keys.keysOn', { name: account.user.username })
+				: t('api-keys.keys')}
+		>
+			{#if account.status === 'signed-out'}
+				<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
+					{#snippet control()}<Button variant="quiet" href={resolve('/account')}
+							>{t('api-keys.signIn')}</Button
+						>{/snippet}
+				</SettingRow>
+			{:else if loadError}
+				<p class="muted">{loadError}</p>
+			{:else if !keys}
+				<p class="muted">{t('api-keys.loading')}</p>
+			{:else if keys.length === 0}
+				<NoneState testid="no-keys" />
+			{:else}
+				<div class="cards">
+					{#each keys as key (key.id)}
+						<KeyCard {key} onEdit={() => openEdit(key)} onRevoke={() => (revoking = key)} />
+					{/each}
+				</div>
+			{/if}
+		</PageSection>
 	</div>
 </Page>
 
@@ -257,57 +160,10 @@
 	.crumbs a {
 		color: inherit;
 	}
-	.keys {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	.keys th,
-	.keys td {
-		padding: var(--space-2);
-		border-top: 1px solid var(--border); /* px-ok: hairline */
-		text-align: left;
-		white-space: nowrap;
-	}
-	.keys td.what {
-		white-space: normal;
-	}
-	.keys thead th {
-		border-top: 0;
-		color: var(--on-surface-muted);
-		font-weight: 600;
-	}
-	.keys tbody th {
-		color: var(--heading);
-	}
-	.keys td:last-child {
-		width: 1%;
-	}
-	.id {
-		padding: 0;
-		background: none;
-	}
-	.narrow {
-		display: none;
-	}
-	@media (max-width: 48rem) {
-		.wide {
-			display: none;
-		}
-		.narrow {
-			display: block;
-		}
-	}
-	.sr {
-		position: absolute;
-		width: 1px; /* px-ok: visually hidden */
-		height: 1px; /* px-ok: visually hidden */
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
-	.row-actions {
-		display: flex;
-		align-items: center;
-		gap: var(--space-1);
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--u) * 38)), 1fr));
+		gap: var(--space-3);
 	}
 	.muted {
 		color: var(--on-surface-muted);
