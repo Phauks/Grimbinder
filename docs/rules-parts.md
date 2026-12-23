@@ -41,6 +41,13 @@ Every key a character's rules block may have, 106 in all. Each is one file in
 - Part: `src/lib/core/data/parts/answers.ts`
 - Read by: `core/rules/night/info/abnormal-uses.ts`, `core/rules/night/info/answers.ts`, `core/rules/night/info/held-info.ts`, `core/rules/night/info/steps.ts`
 
+### asksPlayers
+
+**Chooses players.** Its player chooses players at night, marked with its reminders.
+
+- Part: `src/lib/core/data/parts/asks-players.ts`
+- Read by: `core/rules/night/asked-players.ts`
+
 ### becomes
 
 **Becomes.** Its token says a player changed character or alignment.
@@ -102,7 +109,7 @@ Every key a character's rules block may have, 106 in all. Each is one file in
 **Chooses like the Demon.** Its reminder that marks whom its player chose as if they were the Demon.
 
 - Part: `src/lib/core/data/parts/chooses-like-demon.ts`
-- Read by: `core/rules/night/evil-info.ts`, `core/rules/night/info/abnormal-uses.ts`, `core/rules/savant/savant-log-templates.ts`
+- Read by: `core/rules/night/asked-players.ts`, `core/rules/night/evil-info.ts`, `core/rules/night/info/abnormal-uses.ts`, `core/rules/savant/savant-log-templates.ts`
 
 ### choosesUnmarked
 
@@ -361,7 +368,7 @@ Every key a character's rules block may have, 106 in all. Each is one file in
 **Kills.** The ability kills at night.
 
 - Part: `src/lib/core/data/parts/kills.ts`
-- Read by: `core/rules/day/day-tally.ts`, `core/rules/night/chosen-kills.ts`, `core/rules/night/info/steps.ts`, `core/rules/night/night-kill.ts`, `core/rules/night/night-killers.ts`, `features/day/DayUseDialog.svelte`, `features/grimoire/night/TallyKillStep.svelte`
+- Read by: `core/rules/day/day-tally.ts`, `core/rules/night/asked-players.ts`, `core/rules/night/chosen-kills.ts`, `core/rules/night/info/steps.ts`, `core/rules/night/night-kill.ts`, `core/rules/night/night-killers.ts`, `features/day/DayUseDialog.svelte`, `features/grimoire/night/TallyKillStep.svelte`
 
 ### learns
 

@@ -63,7 +63,6 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 		'FAQ',
 		'About',
 		'Credits',
-		'Support',
 		'Changelog',
 		'Roadmap',
 		'Privacy',
@@ -81,6 +80,13 @@ test('the menu ends with App, the build line and the CCC logo; there is no foote
 
 	await menu.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
+});
+
+// Trevor (2026-12-23): the Support page and its Ko-fi link are gone; an old link opens About.
+test('an old link to the Support page opens About', async ({ page }) => {
+	await page.goto('/support');
+	await expect(page).toHaveURL(/\/about$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'About' })).toBeVisible();
 });
 
 test.describe(() => {

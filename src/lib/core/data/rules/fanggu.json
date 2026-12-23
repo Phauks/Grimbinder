@@ -79,5 +79,8 @@
 			"stage": "demon-kills",
 			"after": "po"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }
