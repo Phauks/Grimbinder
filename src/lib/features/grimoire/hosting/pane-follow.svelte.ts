@@ -1,5 +1,5 @@
 import { untrack } from 'svelte';
-import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
+import { paneRequest, sidePane } from '#lib/features/room/side-pane.svelte.ts';
 import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.ts';
 
 /**
@@ -10,7 +10,7 @@ import type { NightWalk } from '#lib/features/grimoire/night/night-walk.svelte.t
  * Start, Seats, History) give way to the step. Call it while a component starts, as its
  * effects belong to that component.
  */
-export function followGame(walk: NightWalk, isNight: () => boolean): void {
+export function followGame(gameId: string, walk: NightWalk, isNight: () => boolean): void {
 	$effect(() => {
 		if (walk.guideOpen) sidePane.show('night');
 		else if (!sidePane.beside && untrack(() => sidePane.shows('night'))) sidePane.hide();
@@ -21,7 +21,7 @@ export function followGame(walk: NightWalk, isNight: () => boolean): void {
 	// The tab is set before the pane draws, so a reload at night opens on the Night tab: the
 	// tabs drew the Day's panel under a Night tab set once they were up.
 	let shown: 'night' | 'day' = untrack(isNight) ? 'night' : 'day';
-	if (sidePane.subject !== 'players') sidePane.turnTo(shown);
+	if (!paneRequest.turnFirst(gameId) && sidePane.subject !== 'players') sidePane.turnTo(shown);
 	$effect(() => {
 		const now = isNight() ? 'night' : 'day';
 		if (now === shown) return;
@@ -30,4 +30,6 @@ export function followGame(walk: NightWalk, isNight: () => boolean): void {
 			if (sidePane.subject !== 'players') sidePane.turnTo(now);
 		});
 	});
+	// Again last, as the effects above put a phone's board back over a night asked for.
+	$effect(() => untrack(() => paneRequest.started(gameId)));
 }
