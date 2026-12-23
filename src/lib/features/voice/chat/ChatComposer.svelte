@@ -12,6 +12,7 @@
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import Menu, { type MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
@@ -38,6 +39,8 @@
 		consult?: boolean;
 		/** This chat offers `consult`: a player's Storyteller chat. */
 		consultable?: boolean;
+		/** What the + before the field sends; none leaves the + out. */
+		attach?: MenuEntry[];
 		onSend: () => void;
 		onCancel: () => void;
 	}
@@ -52,6 +55,7 @@
 		editing,
 		consult = $bindable(false),
 		consultable = false,
+		attach,
 		onSend,
 		onCancel
 	}: Props = $props();
@@ -102,7 +106,18 @@
 			<IconButton icon="close" label={about.cancel} onclick={onCancel} />
 		</div>
 	{/if}
-	<div class="say" bind:this={say}>
+	<div class="say" class:attaches={!!attach} bind:this={say}>
+		{#if attach}
+			<Menu
+				label={t('voice.chat.attach')}
+				icon="add"
+				placement="top"
+				items={attach.map((item) => ({
+					...item,
+					disabled: item.disabled || !canSend || editing
+				}))}
+			/>
+		{/if}
 		<TextField
 			label={placeholder}
 			hideLabel
@@ -205,6 +220,9 @@
 		grid-template-columns: 1fr auto;
 		gap: var(--space-2);
 		align-items: end;
+	}
+	.say.attaches {
+		grid-template-columns: auto 1fr auto;
 	}
 	.problem {
 		margin: 0;

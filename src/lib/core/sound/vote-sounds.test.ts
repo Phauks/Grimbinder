@@ -15,12 +15,12 @@ const vote: NominationVote = {
 	counted: 0,
 	hands: []
 };
-const quiet = { raised: [], counted: false };
+const quiet = { raised: [], counted: false, enough: false };
 
 describe('votes heard', () => {
 	it('a hand going up is heard by its player, and going down by nobody', () => {
 		const up = { ...vote, hands: [b] };
-		expect(votesHeard(vote, up)).toEqual({ raised: [b], counted: false });
+		expect(votesHeard(vote, up)).toEqual({ raised: [b], counted: false, enough: false });
 		expect(votesHeard(up, vote)).toEqual(quiet);
 	});
 
@@ -28,7 +28,7 @@ describe('votes heard', () => {
 		const up = { ...vote, hands: [b] };
 		const at = (counted: number) => ({ ...up, counted });
 		expect(votesHeard(at(0), at(1))).toEqual(quiet);
-		expect(votesHeard(at(1), at(2))).toEqual({ raised: [], counted: true });
+		expect(votesHeard(at(1), at(2))).toEqual({ raised: [], counted: true, enough: false });
 		expect(votesHeard(at(2), at(1))).toEqual(quiet);
 	});
 
@@ -36,8 +36,25 @@ describe('votes heard', () => {
 		const together: NominationVote = { ...vote, counting: 'together' };
 		const up = { ...together, hands: [a, b] };
 		expect(votesHeard(together, up)).toEqual(quiet);
-		expect(votesHeard(up, { ...up, counted: 3 })).toEqual({ raised: [], counted: true });
+		expect(votesHeard(up, { ...up, counted: 3 })).toEqual({
+			raised: [],
+			counted: true,
+			enough: false
+		});
 		expect(votesHeard(together, { ...together, counted: 3 })).toEqual(quiet);
+	});
+
+	it('the hand that makes enough votes is heard as that, once', () => {
+		const up = { ...vote, hands: [a, b, c], needed: 2 };
+		const at = (counted: number) => ({ ...up, counted });
+		expect(votesHeard(at(0), at(1)).enough).toBe(false);
+		expect(votesHeard(at(1), at(2)).enough).toBe(true);
+		expect(votesHeard(at(2), at(3))).toEqual({ raised: [], counted: true, enough: false });
+		// A hand worth two votes gets there sooner; with no number to reach, none is enough.
+		expect(votesHeard(at(0), at(1), () => 2).enough).toBe(true);
+		expect(
+			votesHeard({ ...at(1), needed: undefined }, { ...at(2), needed: undefined }).enough
+		).toBe(false);
 	});
 
 	it('a secret vote is silent', () => {

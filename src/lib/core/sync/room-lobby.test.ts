@@ -13,6 +13,7 @@ import {
 	gameOver,
 	hostView,
 	join,
+	markHere,
 	newRoom,
 	playerView,
 	publish,
@@ -105,6 +106,23 @@ describe('the room before a game', () => {
 		expect(state.public).toBeUndefined();
 		expect(state.members).toEqual([{ memberId: 'ana', name: 'Ana' }]);
 		expect(state.lobby?.open).toBe(true);
+	});
+
+	it("keeps phones from an earlier game out of the next one's names and seats", () => {
+		// Trevor, 2026-12-23: a game opened from the Room had a seat named Jordan nobody typed.
+		let state = publish(room('Ana', 'Jordan'), 'g1', table('a', 'b'));
+		const here = new Set(['ana']);
+		state = lobbyHostMessage(state, { type: 'lobby', place: 'online', clear: true }, here);
+		// Ben joins the Room, and his phone locks before the game starts: he is still in it.
+		state = setName(join(state, 'ben')!, 'ben', { name: 'Ben' });
+		expect(hostView(state, here).away).toEqual(['ben']);
+		state = publish(state, 'g2', table('c', 'd'), here);
+		expect(hostView(state, here).away).toEqual(['ben']);
+		// Jordan's phone, back in the Room, is in the next game even once it locks.
+		state = lobbyHostMessage(state, { type: 'lobby', place: 'online', clear: true }, here);
+		state = markHere(state, 'jordan');
+		state = publish(state, 'g3', table('e', 'f'), here);
+		expect(hostView(state, here).away).toEqual(['jordan']);
 	});
 });
 

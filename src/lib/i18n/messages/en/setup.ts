@@ -48,7 +48,7 @@ export const setup = {
 	'setup.countInfo.expected': 'Expected',
 	'setup.countInfo.chosen': 'Chosen',
 	'setup.lockFor': 'Lock {name}',
-	'setup.bluffsFull': '{count} bluffs chosen',
+	'setup.bluffsFull': { one: '{count} bluff chosen', other: '{count} bluffs chosen' },
 	'setup.check.bluffInPlay': '{name} is {demon_a} bluff and is also chosen to be in play.',
 	'setup.locked': 'Locked',
 	'setup.lockedHelp': 'Unlock this character to take it out.',

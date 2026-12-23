@@ -4,7 +4,7 @@
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
-	import type { ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
+	import { plateStyle, type ClockLook } from '#lib/features/nomination-clock/clock-look.ts';
 	import TalkLeave from '#lib/features/voice/talks/TalkLeave.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -14,7 +14,8 @@
 	 * The clock face in the middle of a vote: the votes so far in large figures, those needed
 	 * under them, and round its edge a mark for every player where they sit, which fills as the
 	 * count passes them. It turns gold once there are enough votes. A clock from the Workshop puts
-	 * its own face and colours under the same count and marks, with a gold glow for enough.
+	 * its own face and colours under the same count and marks, with a gold glow for enough, or a
+	 * second face of its own; its name plate goes behind the name.
 	 */
 	interface Props {
 		vote: ShownVote;
@@ -50,6 +51,8 @@
 	const nominee = $derived(seats.find((s) => s.seatId === vote.nominee)?.name as PlayerName);
 	const passed = $derived(new Set(vote.order.slice(0, vote.counted)));
 	const enough = $derived(!vote.hidden && vote.needed !== undefined && votes >= vote.needed);
+	const face = $derived((enough && clock?.enough?.face) || clock?.face);
+	const numbers = $derived((enough && clock?.enough?.numbers) || clock?.colors.numbers);
 	const label = $derived(
 		vote.hidden
 			? t('nomination-vote.hidden')
@@ -62,9 +65,10 @@
 <div
 	class="dial"
 	class:pictured={!!clock?.face}
+	class:own-enough={!!clock?.enough}
 	data-enough={enough || undefined}
-	style:--face={clock?.face && `url(${clock.face})`}
-	style:--numbers={clock?.colors.numbers}
+	style:--face={face && `url(${face})`}
+	style:--numbers={numbers}
 	style:--marks={clock?.colors.marks}
 	style:--counted={clock?.colors.counted}
 	bind:clientWidth={width}
@@ -82,7 +86,11 @@
 		{/each}
 	</svg>
 	<div class="talk"><TalkLeave /></div>
-	{#if nominee}<span class="nominee"><PlayerBadge name={nominee} /></span>{/if}
+	{#if nominee}<span
+			class="nominee"
+			class:plated={!!clock?.plate}
+			style={clock?.plate && plateStyle(clock.plate)}><PlayerBadge name={nominee} /></span
+		>{/if}
 	<span
 		class="count"
 		data-press={!!press || undefined}
@@ -171,6 +179,10 @@
 			0 0 0 calc(0.16 * var(--u)) var(--heading),
 			0 0 calc(1.2 * var(--u)) calc(0.3 * var(--u)) var(--heading);
 	}
+	/* Its own face says so. */
+	.dial.pictured.own-enough[data-enough] {
+		box-shadow: var(--shadow);
+	}
 	.dial.pictured svg {
 		color: var(--marks);
 	}
@@ -233,6 +245,24 @@
 		inset-block-start: 0;
 		translate: 0 -50%;
 		font-size: 1rem;
+	}
+	/* The picture is the plate, so the name's own pill goes. */
+	.nominee.plated {
+		display: grid;
+		align-items: center;
+		/* Taller than the pill, so it sits higher, clear of the count. */
+		translate: 0 -75%;
+		/* As wide as the name needs with the plate's ends beside it, wider than the clock if so. */
+		inline-size: max-content;
+		max-inline-size: calc(2 * var(--dial));
+		block-size: var(--plate-height);
+		border: 0 solid transparent;
+	}
+	.nominee.plated > :global(.player-badge) {
+		padding-inline: 0;
+		background: none;
+		box-shadow: none;
+		color: var(--plate-text);
 	}
 	.count {
 		display: grid;

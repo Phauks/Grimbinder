@@ -239,7 +239,9 @@ export default defineConfig({
 				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self'],
+					// WebAssembly may be compiled (Strong noise removal, voice/voice-filter.ts), still only
+					// from files of ours; this allows no `eval` of script text.
+					'script-src': ['self', 'wasm-unsafe-eval'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:', 'blob:', 'https:'],
 					'font-src': ['self'],

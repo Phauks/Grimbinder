@@ -200,12 +200,9 @@
 			: undefined
 	);
 	function pickNumber(n: number) {
-		const symbol = numberSymbol(n);
-		if (held?.kind === 'bank') {
-			hand.number = n;
-			hand.look = { ...hand.look, symbol };
-		} else if (heldPlaced?.reminder.id)
-			reminders.setLook(heldPlaced.seatId, heldPlaced.reminder.id, { symbol });
+		if (held?.kind === 'bank') hand.setNumber(n);
+		else if (heldPlaced?.reminder.id)
+			reminders.setLook(heldPlaced.seatId, heldPlaced.reminder.id, { symbol: numberSymbol(n) });
 	}
 	function pickRun(label: PlayerReminder['label']) {
 		if (held?.kind === 'bank') hand.held = { kind: 'bank', item: { ...held.item, label } };
@@ -216,7 +213,7 @@
 		if (!now) return;
 		if (now.seatId && now.reminder.id) reminders.setLook(now.seatId, now.reminder.id, change);
 		if (shown) shown = { ...shown, reminder: { ...now.reminder, ...change } };
-		else if (held?.kind === 'bank') hand.look = { ...hand.look, ...change };
+		else if (held?.kind === 'bank') hand.setLook(change);
 	}
 	/** Off its seat (or, in hand from the tray, put down). */
 	function remove() {

@@ -4,7 +4,13 @@
  * where the board is tapped next. Shared by the bank (ReminderBank), the board's tokens
  * (GrimoireBoard) and the pill that shows it (ReminderHandPill).
  */
-import type { GenericLook, ReminderId, SeatId } from '#lib/core/model/index.ts';
+import {
+	numberSymbol,
+	symbolNumber,
+	type GenericLook,
+	type ReminderId,
+	type SeatId
+} from '#lib/core/model/index.ts';
 import type { BankItem } from './bank-items.ts';
 
 /** A bank token by what it is, or a placed one by id with the seat it is on, if any. */
@@ -34,6 +40,17 @@ export class ReminderHand {
 	number = $state(1);
 	/** The look a tray's plain ∞ or # token is given in hand, before it goes on a seat. */
 	look = $state<GenericLook>({});
+
+	/** Changes that look (its editor); a # token's number is the pill's too. */
+	setLook(change: GenericLook): void {
+		this.look = { ...this.look, ...change };
+		this.number = symbolNumber(change.symbol) ?? this.number;
+	}
+
+	/** The held # token's number, picked in the pill or its editor. */
+	setNumber(n: number): void {
+		this.setLook({ symbol: numberSymbol(n) });
+	}
 
 	/** The board token in hand, by id: it draws over the tokens beside it (Trevor, 2026-11-19). */
 	get placed(): ReminderId | undefined {

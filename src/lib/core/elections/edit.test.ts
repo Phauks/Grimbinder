@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Issues } from '#lib/core/data/validate.ts';
 import { readElectionParts, type ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
+import { newId, withDealt } from '#lib/core/modes/table-edit.ts';
 import { questsAt, trackPowers } from './rules.ts';
 import { electionRules } from './rules.ts';
 import {
 	draftParts,
-	newId,
 	tableSizes,
 	teamUsed,
 	withCard,
-	withDealt,
 	withElectedWin,
 	withMoreFails,
 	withoutCard,
@@ -98,7 +97,8 @@ describe('the tables it deals for', () => {
 	});
 
 	it('changes one count of one role', () => {
-		const game = withDealt(council, 5, 'kingpin', 0);
+		const counts = withDealt(council.setup.counts, 5, 'kingpin', 0);
+		const game = { ...council, setup: { ...council.setup, counts } };
 		expect(game.setup.counts['5']).toEqual({ settler: 3, outlaw: 1 });
 		expect(problems(game)[0]).toContain('deals 4 characters to 5 players');
 	});

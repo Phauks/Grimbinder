@@ -15,9 +15,6 @@ export const showcase = {
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine':
 		'Each night step can message its player, or start a private talk in an online game.',
-	'showcase.goToPhase': 'Any day or night',
-	'showcase.goToPhaseLine':
-		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
@@ -72,6 +69,9 @@ export const showcase = {
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
+	'showcase.noise': 'Noise removal',
+	'showcase.noiseLine':
+		'In a call, Strong keeps typing, fans and eating out of your voice. It runs on your device, under Voice and video.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',
@@ -185,6 +185,10 @@ export const showcase = {
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
+	'showcase.nightDesigner': 'Make a one night game',
+	'showcase.nightDesignerLine':
+		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
