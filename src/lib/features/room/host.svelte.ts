@@ -53,6 +53,7 @@ import type {
 } from '#lib/core/sync/script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
+import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
@@ -136,7 +137,7 @@ export class RoomHost {
 	#choosing = false;
 	/** Where the open board's game is up to (showPhase): players see it, and the day's timer. */
 	#phase = $state.raw<{ gameId: string; phase: GamePhase }>();
-	#town = $state.raw<{ gameId: string; number: number }>(); // Back to town's day, Town till over.
+	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#board = new BoardLook(); // The open board's look and shape, for every shared grim.
 	#ended:
@@ -427,7 +428,7 @@ export class RoomHost {
 		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
 		const day = this.#phase?.phase;
 		if (sent && day?.kind === 'day')
-			this.#town = { gameId: this.#phase!.gameId, number: day.number };
+			this.#town = keepTown({ gameId: this.#phase!.gameId, number: day.number });
 		return sent;
 	}
 
