@@ -20,7 +20,7 @@ import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
-import { handleTranscribe, type TranscribeRoutesEnv } from './transcribe/routes.ts';
+import { handleTranscribe } from './transcribe/routes.ts';
 import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
@@ -72,7 +72,6 @@ export interface Env
 		ReportsEnv,
 		CountsEnv,
 		MirrorEnv,
-		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
 		RecordEnv,
 		MessagesRoutesEnv,

@@ -9,6 +9,7 @@
 	import CallHealth from './CallHealth.svelte';
 	import TalkChoice from './TalkChoice.svelte';
 	import VolumeList from './VolumeList.svelte';
+	import CaptionsDownload from './captions/CaptionsDownload.svelte';
 	import { callAge } from './call-age.svelte.ts';
 	import { callSettings } from './call-settings.svelte.ts';
 	import type { GameCall } from './game-call.svelte.ts';
@@ -24,8 +25,8 @@
 	 * mounts it, so its code downloads the first time it opens.
 	 *
 	 * Signing and captions are each person's own choice too (Trevor, 2026-12-22: "enabled per
-	 * user"): I sign, reading captions, and letting your own voice be captioned. Captions need a
-	 * server that can make them, which the room says before this opens.
+	 * user"): I sign, reading captions, and letting your own voice be captioned. Reading them takes
+	 * a download, as each device writes its own.
 	 */
 	interface Props {
 		gameCall: GameCall;
@@ -83,6 +84,7 @@
 						checked={callSettings.current.captions}
 						onChange={(captions) => callSettings.update({ captions })}
 					/>
+					<CaptionsDownload turnsOn="captions" />
 					<Toggle
 						label={t('voice.setup.captionMe')}
 						description={t(

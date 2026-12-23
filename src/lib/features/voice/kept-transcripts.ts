@@ -10,7 +10,7 @@ import {
 	parseKeptTranscripts,
 	type KeptGame
 } from '#lib/core/transcribe/kept-transcripts.ts';
-import type { TranscriptLine } from '#lib/core/transcribe/transcriber.ts';
+import type { TranscriptLine } from '#lib/core/transcribe/transcript.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:kept-transcripts:v1';
