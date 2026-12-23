@@ -166,6 +166,26 @@ function wantedBy(state: SfuState, { speaker, voice, roster, mod, level }: SyncF
 }
 
 /**
+ * Adds `tracks` to what `pub`'s device receives. One that only listens has no connection until
+ * its first track, and the SFU ends a session nobody connects to (410, seen on Cloudflare
+ * 2026-12-23 after 33 s of everyone being muted): it gets a new one then, which it can't tell.
+ */
+async function pullFor(
+	sfu: Sfu,
+	pub: Publication,
+	tracks: { sessionId: string; trackName: string }[]
+): ReturnType<Sfu['pull']> {
+	try {
+		return await sfu.pull(pub.sessionId, tracks);
+	} catch (error) {
+		const ended = error instanceof SfuError && error.status === 410;
+		if (!ended || pub.connected || pub.tracks.length) throw error;
+		pub.sessionId = await sfu.newSession();
+		return sfu.pull(pub.sessionId, tracks);
+	}
+}
+
+/**
  * Brings one device's received tracks up to date: closes what it may no longer receive at
  * once, and offers what it now may. Skipped (and marked) while it owes an answer. A track the
  * SFU didn't stop stays on the device's list, so every sync asks again until it has.
@@ -207,8 +227,9 @@ export async function syncOne(
 		}
 	}
 	if (changes.add.length) {
-		const result = await sfu.pull(
-			pub.sessionId,
+		const result = await pullFor(
+			sfu,
+			pub,
 			changes.add.map((t) => ({ sessionId: t.sessionId, trackName: t.track }))
 		);
 		const offered: Pull[] = [];

@@ -1,7 +1,3 @@
-<script lang="ts" module>
-	export type Place = 'files' | 'campaigns';
-</script>
-
 <script lang="ts">
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -10,7 +6,7 @@
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import TagList from './TagList.svelte';
-	import Select from '#lib/ui/primitives/Select.svelte';
+	import KindSelect, { type Place } from './KindSelect.svelte';
 	import { TOP_FOLDER, dragToFolder, type DragSource } from './drag-to-folder.ts';
 	import type { KindFilter } from './library-items.ts';
 	import { folderTree } from './library-labels.ts';
@@ -52,19 +48,6 @@
 		kinds: showKinds = true
 	}: Props = $props();
 
-	/**
-	 * Kinds and Campaigns are one drop-down above the folders (Trevor, 2026-11-14: option A),
-	 * so the sidebar stays short and the list keeps its room.
-	 */
-	const kindValue = $derived(place === 'campaigns' ? 'campaigns' : kind);
-	function setKind(v: KindFilter | 'campaigns') {
-		if (v === 'campaigns') place = 'campaigns';
-		else {
-			kind = v;
-			place = 'files';
-		}
-	}
-
 	/** Folders shown closed, their folders hidden (Trevor, 2026-10-18: collapsible), per device. */
 	const CLOSED_KEY = 'grim-games:library-closed-folders';
 	const stored = readStored<unknown>(CLOSED_KEY);
@@ -88,28 +71,6 @@
 			return true;
 		});
 	});
-	const kinds: { value: KindFilter | 'campaigns'; label: string }[] = $derived([
-		{ value: 'all', label: t('library.kind.all') },
-		{ value: 'script', label: t('library.kind.scripts') },
-		{ value: 'character', label: t('library.kind.characters') },
-		{ value: 'collection', label: t('library.kind.collections') },
-		{ value: 'bundle', label: t('library.kind.bundles') },
-		{ value: 'game', label: t('library.kind.games') },
-		{ value: 'mode', label: t('library.kind.modes') },
-		{ value: 'rule', label: t('library.kind.rules') },
-		{ value: 'art', label: t('library.kind.art') },
-		{ value: 'achievements', label: t('library.kind.achievements') },
-		{ value: 'laurel', label: t('library.kind.laurels') },
-		{ value: 'info-tokens', label: t('library.kind.info-tokens') },
-		{ value: 'theme', label: t('library.kind.themes') },
-		{ value: 'clock', label: t('library.kind.clocks') },
-		{ value: 'sound', label: t('library.kind.sounds') },
-		{ value: 'background', label: t('library.kind.backgrounds') },
-		{ value: 'connector', label: t('library.kind.connectors') },
-		// Each version of a living script (Trevor, 2026-10-18).
-		{ value: 'campaigns', label: t('library.campaigns') }
-	]);
-
 	function openFolder(id: string | undefined) {
 		current = id;
 		place = 'files';
@@ -120,13 +81,7 @@
 <nav class="sidebar" aria-label={t('library.navigation')} data-testid="library-sidebar">
 	{#if showKinds}
 		<div class="kind-select">
-			<Select
-				label={t('library.kinds')}
-				hideLabel
-				value={kindValue}
-				options={kinds}
-				onChange={setKind}
-			/>
+			<KindSelect bind:kind bind:place />
 		</div>
 	{/if}
 	<SectionStack edge>
@@ -146,7 +101,7 @@
 						<!-- Home, with the folder path's icon (Trevor, 2026-10-19: "to match"). -->
 						<Icon name="home" />
 						<span class="name">{t('library.home')}</span>
-						<span class="count"><CountBadge count={count(undefined)} /></span>
+						<span class="count"><CountBadge count={count(undefined)} plain /></span>
 					</button>
 				</li>
 				{#each tree as { folder, depth } (folder.id)}
@@ -186,7 +141,7 @@
 						>
 							<Icon name="folder" />
 							<span class="name">{folder.name}</span>
-							<span class="count"><CountBadge count={count(folder.id)} /></span>
+							<span class="count"><CountBadge count={count(folder.id)} plain /></span>
 						</button>
 					</li>
 				{/each}
@@ -264,8 +219,9 @@
 		transform: rotate(-90deg);
 	}
 	.count {
-		display: flex;
-		font-size: 0.8rem;
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--on-surface-muted);
 	}
 	.entry:hover {
 		background: var(--surface-selected);

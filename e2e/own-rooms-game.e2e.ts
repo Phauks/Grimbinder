@@ -54,9 +54,7 @@ test('phones with no copy of a game of two rooms play it by its file', async ({
 	});
 	const pane = page.getByRole('dialog', { name: FILE.name });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	await expect(
-		pane.getByRole('button', { name: `Edit ${FILE.name} in the Game designer` })
-	).toBeEnabled();
+	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 
 	await page.goto('/new');
 	await chooseGame(page, `${FILE.name} (Custom)`);
