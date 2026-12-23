@@ -1,3 +1,4 @@
+import { isClockId } from '#lib/core/nomination-clock/clock-file.ts';
 import {
 	DEFAULT_REMINDER_LINES,
 	parseReminderLines,
@@ -16,6 +17,7 @@ import {
  * - the frame round seat tokens whose player has not picked their own (L4);
  * - which reminders light up while a seat's token is held;
  * - when a reminder shows its line back to its seat (reminder-lines.ts);
+ * - the clock a vote on a nomination shows (Trevor, 2026-12-22);
  * - how a seat shows an ability it holds without its token (the Boffin's good character).
  */
 export interface BoardLooks {
@@ -38,6 +40,8 @@ export interface BoardLooks {
 	 * ('struck') (Trevor, 2026-10-19: both looks, picked in Settings).
 	 */
 	usedGhostVote: 'hollow' | 'struck';
+	/** The nomination clock from the Library, by its id; empty for the app's own. */
+	clock: string;
 	/** When a reminder shows its line back to its seat (Trevor, 2026-10-29). */
 	reminderLines: ReminderLines;
 	/**
@@ -78,6 +82,7 @@ export const DEFAULT_BOARD_LOOKS: BoardLooks = {
 	nameSize: 1,
 	nameOffset: 0,
 	usedGhostVote: 'hollow',
+	clock: '',
 	reminderLines: DEFAULT_REMINDER_LINES,
 	abilityLook: 'grimbinder',
 	bigToken: 'truth'
@@ -118,6 +123,7 @@ export function parseBoardLooks(raw: unknown): BoardLooks {
 			? Math.min(NAME_OFFSET.max, Math.max(NAME_OFFSET.min, nameOffset))
 			: DEFAULT_BOARD_LOOKS.nameOffset,
 		usedGhostVote: value.usedGhostVote === 'struck' ? 'struck' : 'hollow',
+		clock: isClockId(value.clock) ? value.clock : '',
 		reminderLines: parseReminderLines(value.reminderLines),
 		abilityLook: value.abilityLook === 'vanilla' ? 'vanilla' : 'grimbinder',
 		bigToken: parseBigToken(value)

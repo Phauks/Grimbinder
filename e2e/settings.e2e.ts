@@ -234,7 +234,8 @@ test('the board looks and background are in Theme, saved for the board', async (
 		reminderLines: 'always',
 		usedGhostVote: 'hollow',
 		abilityLook: 'grimbinder',
-		bigToken: 'truth'
+		bigToken: 'truth',
+		clock: ''
 	});
 
 	await page.reload();
