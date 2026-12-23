@@ -124,7 +124,7 @@
 		background: linear-gradient(
 			to right,
 			var(--accent) var(--used),
-			color-mix(in srgb, var(--on-surface-muted) 30%, transparent) var(--used)
+			var(--button-pill) var(--used)
 		);
 	}
 </style>
