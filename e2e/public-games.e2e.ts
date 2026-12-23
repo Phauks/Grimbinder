@@ -299,9 +299,8 @@ test('a room that keeps out spectators says so, and turns away someone new once 
 	const { board, code } = await liveRoom(host.page);
 	await host.page.goto(board);
 	await (
-		await openPane(host.page, 'Session')
+		await sessionSection(host.page, 'Online room')
 	)
-		.getByTestId('pane-session')
 		.getByRole('button', { name: 'Public listing' })
 		.tap();
 	const dialog = host.page.getByRole('dialog', { name: 'Public listing' });
