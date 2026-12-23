@@ -97,7 +97,7 @@ import {
 	memberSockets,
 	presentMembers,
 	tellAdminWatching,
-	refuseFull,
+	refuse,
 	refuseNoRoom,
 	refuseRemoved,
 	send,
@@ -307,11 +307,7 @@ export class Room extends DurableObject<RoomEnv> {
 		if (!room) return refuseNoRoom(ws);
 		if (who?.role === 'admin') {
 			if (message.type !== 'hello') return;
-			if (!supportsProtocol(message.protocol)) {
-				send(ws, { type: 'refused', reason: 'too-old' });
-				closeSocket(ws, 4426, 'Update the app');
-				return;
-			}
+			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
 			// What the room holds now; later changes follow as they come (save, script, grimoire).
 			const script = await this.ctx.storage.get<ScriptView>('script');
 			if (script) send(ws, script);
@@ -324,18 +320,10 @@ export class Room extends DurableObject<RoomEnv> {
 
 		if (message.type === 'hello') {
 			if (typeof message.key !== 'string' || !KEY_PATTERN.test(message.key)) return;
-			if (!supportsProtocol(message.protocol)) {
-				send(ws, { type: 'refused', reason: 'too-old' });
-				closeSocket(ws, 4426, 'Update the app');
-				return;
-			}
+			if (!supportsProtocol(message.protocol)) return refuse(ws, 'too-old', 4426, 'Update the app');
 			const hash = await sha256(message.key);
 			if (message.role === 'host') {
-				if (hash !== room.hostKeyHash) {
-					send(ws, { type: 'refused', reason: 'not-host' });
-					closeSocket(ws, 4403, 'Not the Storyteller');
-					return;
-				}
+				if (hash !== room.hostKeyHash) return refuse(ws, 'not-host', 4403, 'Not the Storyteller');
 				ws.serializeAttachment({ role: 'host' } satisfies Attachment);
 				await linkAccount(this.ctx, ws, { host: true });
 				this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, true).catch(() => {}));
@@ -370,7 +358,7 @@ export class Room extends DurableObject<RoomEnv> {
 			room = await this.load();
 			if (!room) return refuseNoRoom(ws);
 			const joined = join(room, memberId, presentMembers(this.ctx));
-			if (!joined) return refuseFull(ws);
+			if (!joined) return refuse(ws, 'room-full', 4429, 'Room full');
 			ws.serializeAttachment({ role: 'player', memberId } satisfies Attachment);
 			await linkAccount(this.ctx, ws, { memberId });
 			this.ctx.waitUntil(notePresence(this.ctx, this.env, ws, true).catch(() => {}));
