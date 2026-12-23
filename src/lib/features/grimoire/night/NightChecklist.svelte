@@ -5,6 +5,8 @@
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import { stepHolders } from '#lib/core/rules/night/board-steps.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
+	import NightText from '#lib/features/reference/NightText.svelte';
+	import type { ScriptNightRow } from '#lib/core/rules/night/script-night.ts';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import {
 		reminderCopies,
@@ -22,9 +24,11 @@
 	import TickButton from '#lib/ui/primitives/TickButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import NightProgress from './NightProgress.svelte';
+	import { nightList } from './night-list.svelte.ts';
+	import NightListButton from './NightListButton.svelte';
 	import StepHead from './StepHead.svelte';
 	import StepPiece from './StepPiece.svelte';
-	import { seatName, stepName } from './night-steps.ts';
+	import { isBookend, outOfNight, seatName, stepName } from './night-steps.ts';
 	import type { NightWalk } from './night-walk.svelte.ts';
 
 	/**
@@ -34,6 +38,10 @@
 	 * place without opening anything. Beside the pane's rail on a small laptop the player goes
 	 * under the character, so neither name is cut. Every row is there from the start, so nothing
 	 * moves as the night is run.
+	 *
+	 * The head's icon lists the whole script instead (NightListButton): the characters who don't
+	 * wake tonight join in their place, faint, with why and nothing to tick. The night, its count
+	 * and End night stay tonight's own.
 	 */
 	interface Props {
 		grimoire: Grimoire;
@@ -57,6 +65,14 @@
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
 	const steps = $derived(walk.checklist);
+	const list = $derived(nightList.current);
+	const rows = $derived(
+		list === 'tonight'
+			? steps.map((step): ScriptNightRow => ({ step, state: 'wakes' }))
+			: walk.script(night).filter((row) => !isBookend(row.step))
+	);
+	/** The rows' scroll box. */
+	let box = $state<HTMLElement>();
 	const done = $derived(steps.filter((s) => grimoire.isNightStepDone(night, s)).length);
 	/** The rows' width in px: a narrow row has no room for two names side by side. */
 	let width = $state(0);
@@ -85,27 +101,31 @@
 	data-testid="night-checklist"
 	data-walk
 >
-	<StepHead {night} tonight={gameNightNumber(game)} />
-	<ol bind:clientWidth={width}>
-		{#each steps as step (step.id)}
+	<StepHead {night} tonight={gameNightNumber(game)}>
+		{#snippet list()}<NightListButton {box} />{/snippet}
+	</StepHead>
+	<ol bind:this={box} bind:clientWidth={width}>
+		{#each rows as { step, state } (step.id)}
+			{@const out = outOfNight(state)}
 			{@const holders = stepHolders(game, step, characters)}
 			{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}
 			{@const ticked = grimoire.isNightStepDone(night, step)}
-			{@const token = tokenOf(step)}
-			<li data-step-row={stepName(step)}>
-				<TickButton
-					label={t('day.nightStepDone', { step: stepName(step) })}
-					checked={ticked}
-					disabled={grimoire.open.viewOnly}
-					onChange={() => walk.tick(step) || onDone()}
-				/>
+			{@const token = out ? undefined : tokenOf(step)}
+			<li data-step-row={stepName(step)} data-place={step.id} class:out>
+				{#if out}<span></span>{:else}<TickButton
+						label={t('day.nightStepDone', { step: stepName(step) })}
+						checked={ticked}
+						disabled={grimoire.open.viewOnly}
+						onChange={() => walk.tick(step) || onDone()}
+					/>{/if}
 				<span class="piece" class:ticked>
 					<StepPiece
 						{step}
 						template="name"
 						alignment={one && step.character ? alignmentOf(game, one) : undefined}
 						playerName={one && !narrow ? seatName(game, one) : undefined}
-						onclick={() => walk.openStep(step)}
+						info={!!out}
+						onclick={out ? undefined : () => walk.openStep(step)}
 					>
 						{#if step.storytellerAbility}<span class="who">{t('day.storyteller')}</span
 							>{:else if holders.length > (narrow ? 0 : 1)}<span class="who"
@@ -116,7 +136,7 @@
 					</StepPiece>
 				</span>
 				<span class="token" class:off={token && !token.at}
-					>{#if token}{@const reminder = {
+					>{#if out}<span class="why">{out}</span>{:else if token}{@const reminder = {
 							characterId: token.character.id,
 							label: token.label
 						}}<BoardReminder
@@ -130,6 +150,13 @@
 							onCancel={onDrag && (() => onDrag(reminder, token.at, 0, 0, 'cancel'))}
 						/>{/if}</span
 				>
+				{#if list === 'text'}<p class="text">
+						{#if step.reminder && step.character}<NightText
+								text={step.reminder}
+								character={step.character}
+								{night}
+							/>{:else if step.reminder}{step.reminder}{:else}<NoneState inline />{/if}
+					</p>{/if}
 			</li>
 		{:else}
 			<li class="none"><NoneState /></li>
@@ -180,6 +207,8 @@
 		display: block;
 		border: 0;
 	}
+	.out .piece,
+	.out .text,
 	.ticked,
 	.off {
 		opacity: 0.55;
@@ -187,6 +216,19 @@
 	.token {
 		display: grid;
 		justify-items: center;
+	}
+	/* Why a character of the script isn't in tonight's list, where its token would be. */
+	.why {
+		color: var(--on-surface-muted);
+		font-size: 0.8rem;
+		font-style: italic;
+		text-align: center;
+	}
+	/* Under the row, as wide as the character and its token together. */
+	.text {
+		grid-column: 2 / -1;
+		margin: 0;
+		padding-block: var(--space-1);
 	}
 	.who {
 		display: flex;

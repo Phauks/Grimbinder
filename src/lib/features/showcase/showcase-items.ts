@@ -66,6 +66,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'board' }
 			},
 			{
+				id: 'script-night',
+				icon: 'asList',
+				title: 'showcase.scriptNight',
+				line: 'showcase.scriptNightLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
 				id: 'step-talk',
 				icon: 'mic',
 				title: 'showcase.stepTalk',
@@ -632,6 +639,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				title: 'showcase.laurels',
 				line: 'showcase.laurelsLine',
 				target: { page: '/library' }
+			},
+			{
+				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
+				id: 'app-updates',
+				icon: 'refresh',
+				title: 'showcase.appUpdates',
+				line: 'showcase.appUpdatesLine',
+				target: { page: '/about' }
 			},
 			{
 				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).
