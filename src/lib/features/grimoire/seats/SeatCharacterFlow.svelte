@@ -249,7 +249,7 @@
 		</p>
 		<h3>Removed</h3>
 		{#if dropped.length === 0}
-			<NoneState />
+			<NoneState icon="reminder" text={t('none.reminders')} />
 		{:else}
 			<ul class="dropped" data-testid="dropped-reminders">
 				{#each dropped as { seatId: on, reminder } (reminder.reminderId)}

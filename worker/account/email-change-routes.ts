@@ -1,0 +1,90 @@
+/** `/api/account/email/*`: moving an account to another address, once that is proved to be theirs. */
+import {
+	cleanEmail,
+	normaliseCode,
+	normaliseEmail,
+	type StartResponse,
+	type UserResponse
+} from '../../src/lib/features/account/account-protocol.ts';
+import { fail, json } from '../friends/routes.ts';
+import { allowed } from '../rate-limits.ts';
+import { logSecurity } from '../security-log.ts';
+import { codeRefused } from './confirm-routes.ts';
+import { changeEmailCode, emailChangedNotice, emailSender } from './email.ts';
+import { emailStub, userStub, type Authenticated, type ChangeResult } from './objects.ts';
+import { readBody, type Env } from './routes.ts';
+
+/** `POST /api/account/email/start`: sends a code to the new address. */
+export async function startEmailChange(
+	request: Request,
+	env: Env,
+	url: URL,
+	auth: Authenticated & { userId: string }
+): Promise<Response> {
+	const sender = emailSender(env, url);
+	if (sender.delivery === 'unavailable') {
+		return fail(503, 'Email is not available yet on this site.');
+	}
+	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
+		return fail(429, 'Too many codes asked for. Wait a minute and try again.');
+	}
+	const email = cleanEmail((await readBody(request))?.email);
+	if (!email) return fail(400, 'Enter a valid email address.');
+	if (email === auth.user.email) return fail(400, 'That is already your email address.');
+	const result = await emailStub(env, email).startChange(auth.userId, Date.now());
+	if (!result.ok) {
+		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
+	}
+	try {
+		await sender.send(changeEmailCode(email, result.code));
+	} catch (e) {
+		console.error('Change-email code failed', e);
+		return fail(502, 'The email could not be sent. Try again later.');
+	}
+	const response: StartResponse =
+		sender.delivery === 'preview'
+			? { delivery: 'preview', preview: { code: result.code, link: '' } }
+			: { delivery: sender.delivery };
+	return json(response);
+}
+
+/**
+ * `POST /api/account/email/verify`: the new address now points at this account, the
+ * account's email is the new one, the old address is released and told.
+ */
+export async function verifyEmailChange(
+	request: Request,
+	env: Env,
+	url: URL,
+	auth: Authenticated & { userId: string }
+): Promise<Response> {
+	const body = await readBody(request);
+	const email = cleanEmail(body?.email);
+	const code = normaliseCode(body?.code);
+	if (!email || !code) return fail(400, 'Enter the code from the email.');
+	const result = (await emailStub(env, email).confirmChange(
+		auth.userId,
+		code,
+		Date.now()
+	)) as ChangeResult;
+	if (!result.ok) {
+		return result.reason === 'taken'
+			? fail(409, 'That address already has an account. Delete that account first to use it here.')
+			: codeRefused(result.reason, 'Try again tomorrow.');
+	}
+	const user = userStub(env, auth.userId);
+	const changed = await user.setEmail(email);
+	// The same address with different capitals stays this account's; only its spelling changes.
+	if (changed.old && normaliseEmail(changed.old) !== normaliseEmail(email)) {
+		await emailStub(env, changed.old).forget(auth.userId);
+		try {
+			await emailSender(env, url).send(emailChangedNotice(changed.old, email));
+		} catch (e) {
+			// The change is done; a lost notice shouldn't undo or fail it.
+			console.error('Email-changed notice failed', e);
+		}
+	}
+	logSecurity('email-changed', { account: auth.userId });
+	return json({ user: changed.user! } satisfies UserResponse);
+}

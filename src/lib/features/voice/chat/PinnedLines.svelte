@@ -48,7 +48,7 @@
 			/>
 		</li>
 	{:else}
-		<NoneState as="li" />
+		<NoneState as="li" icon="pinFace" text={t('none.pins')} />
 	{/each}
 </ul>
 

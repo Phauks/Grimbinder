@@ -2,7 +2,7 @@
 	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
-	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
+	import { gameNightNumber, gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 	import { narrateNight } from '#lib/core/rules/night/narration.ts';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { seatName } from '#lib/features/game/seat-label.ts';
@@ -10,6 +10,9 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import type { SeatId } from '#lib/core/model/types.ts';
+	import { roomHost } from '#lib/features/room/host.svelte.ts';
+	import TablePeople from '#lib/features/room/TablePeople.svelte';
+	import { callFollowsPhase } from '#lib/features/voice/call-phase.svelte.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { Narrator } from './narrator.svelte.ts';
@@ -72,6 +75,20 @@
 					})}`
 				: nightLabel(nightNumber)
 	);
+	// Players' phones and the room's call follow the night and the day, as from a Storyteller's
+	// board: the night is on from Start until Start the day.
+	$effect(() => {
+		roomHost().showPhase(
+			game.gameId,
+			gamePhase(game.pastDays.length, {
+				begun: !!narrator,
+				nightUnderway: !!narrator,
+				dayFirst: opensWithDay(game)
+			})
+		);
+	});
+	callFollowsPhase(() => !!narrator);
+
 	/** Who is called after this step, as many as fit a line; none before the morning. */
 	const next = $derived(
 		(narrator?.steps ?? [])
@@ -92,12 +109,15 @@
 	{status}
 	{phase}
 	seats={game.seating.map((seatId) => ({
+		seat: seatId,
 		name: seatName(game, seatId),
 		dead: game.seats[seatId].dead,
 		...(daytime ? { picked: game.seats[seatId].dead } : {})
 	}))}
 	onseat={daytime ? (at) => toggleDead(game.seating[at]) : undefined}
 >
+	{#snippet people()}<TablePeople seating={game.seating} />{/snippet}
+
 	{#snippet centre()}
 		<p class="who line" data-testid="narrator-line" aria-live="polite">
 			{#if daytime}{t('narrator.dayLine')}

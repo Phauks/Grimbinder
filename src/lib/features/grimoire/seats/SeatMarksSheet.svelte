@@ -130,7 +130,7 @@
 				{/if}
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="reminder" text={t('none.marks')} />
 		{/each}
 	</ul>
 </Dialog>

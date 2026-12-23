@@ -160,7 +160,7 @@
 					</p>{/if}
 			</li>
 		{:else}
-			<li class="none"><NoneState /></li>
+			<NoneState as="li" icon="night" text={t('none.steps')} fill />
 		{/each}
 	</ol>
 	<footer>
@@ -203,10 +203,6 @@
 		padding-block: var(--space-1);
 		border-bottom: var(--card-border);
 		--character-ring: var(--tap-target);
-	}
-	li.none {
-		display: block;
-		border: 0;
 	}
 	.out .piece,
 	.out .text,
