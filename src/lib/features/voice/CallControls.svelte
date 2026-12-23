@@ -146,6 +146,7 @@
 	class:bar
 	class:hands
 	class:one-button={!!call.discord}
+	data-in-toolbar={!bar || undefined}
 	data-testid="call-controls"
 >
 	{#if call.discord}
