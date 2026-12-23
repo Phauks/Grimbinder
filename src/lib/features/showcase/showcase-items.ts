@@ -394,6 +394,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/workshop/mine' }
 			},
 			{
+				id: 'file-guide',
+				icon: 'fileGuide',
+				title: 'showcase.fileGuide',
+				line: 'showcase.fileGuideLine',
+				target: { page: '/workshop/guide' }
+			},
+			{
 				// On an item's page, and Team on the Account page (Trevor, 2026-12-22).
 				id: 'collaborators',
 				icon: 'accounts',

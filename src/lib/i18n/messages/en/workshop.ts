@@ -43,6 +43,18 @@ export const workshop = {
 	'workshop.kinds.nomination-clock': 'Nomination clocks',
 	'workshop.kinds.background': 'Backgrounds',
 	'workshop.kinds.connector': 'Connectors',
+	// The File guide (Trevor, 2026-12-22): how to write a file of each kind, a page per kind.
+	'workshop.guide.title': 'File guide',
+	'workshop.guide.about': 'How to write each kind of file the Workshop takes',
+	'workshop.guide.play': 'To play',
+	'workshop.guide.looks': 'Looks and sounds',
+	'workshop.guide.extras': 'Extras',
+	'workshop.guide.file': 'The file',
+	'workshop.guide.example': 'Example',
+	'workshop.guide.copyExample': 'Copy the example',
+	'workshop.guide.downloadExample': 'Download the example',
+	'workshop.guide.largest': 'Largest file',
+	'workshop.guide.characters': '{count} characters',
 	'workshop.publish.artLinks':
 		'An art pack in the Workshop holds its own pictures rather than linking to them. Make it from picture files instead.',
 	'workshop.pictureHosts': 'Loads pictures from',

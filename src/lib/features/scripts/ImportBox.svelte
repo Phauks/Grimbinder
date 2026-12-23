@@ -104,6 +104,8 @@
 		 * heading, in place of the photo buttons, which only read scripts.
 		 */
 		guide?: boolean;
+		/** Links to the File guide, on a page with nothing half done to lose (the Library, Search). */
+		fileGuide?: boolean;
 	}
 
 	let {
@@ -113,7 +115,8 @@
 		busy = $bindable(false),
 		button = true,
 		face = 'words',
-		guide = false
+		guide = false,
+		fileGuide = false
 	}: Props = $props();
 
 	let addOpen = $state(false);
@@ -537,6 +540,13 @@
 					addOpen = false;
 					void goto(resolve('/build-mode'));
 				}}
+			/>
+		{:else if fileGuide}
+			<IconButton
+				icon="fileGuide"
+				label={t('workshop.guide.title')}
+				href={resolve('/workshop/guide')}
+				inApp
 			/>
 		{/if}
 	{/snippet}

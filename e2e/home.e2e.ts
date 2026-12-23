@@ -27,6 +27,7 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 		'Charts',
 		'Updates',
 		'My items',
+		'File guide',
 		'Library',
 		'Script builder',
 		'Character builder',

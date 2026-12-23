@@ -35,6 +35,7 @@
 		<!-- Adding scripts lives here, not on Search (Trevor, 2026-10-17). -->
 		<ImportBox
 			face="icon"
+			fileGuide
 			onsaved={() => browser?.openAdded()}
 			onadded={(added) => browser?.openAdded(added.key)}
 		/>
