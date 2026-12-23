@@ -20,7 +20,11 @@ const SEAT_7_PROTECTOR =
 	'Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too.';
 
 /** The rule as its file has it, with no switches left to flip, as a game keeps it. */
-const plain = ({ switches: _switches, ...rule }: SpecialRule) => rule;
+function plain(rule: SpecialRule): SpecialRule {
+	const copy = { ...rule };
+	delete copy.switches;
+	return copy;
+}
 
 describe('rule switches', () => {
 	const plusOne = specialRuleById('plus-one')!;
