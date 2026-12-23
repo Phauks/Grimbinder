@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { enterSeating, leaveSeating, seatingTools } from './seating.ts';
+import { openPane, paneIsSheet, sessionSection } from './players.ts';
 
 // Trevor, 2026-12-17: "mapping a room, so you can designate a space as a couch for example, or
 // a chair ... so that the grim is more reflective of the game space" (plan M105). 2026-12-18:
@@ -15,14 +15,38 @@ async function startGame(page: Page) {
 }
 
 /**
- * The room map tools: in the pane's Seats beside the board, or on a phone the sheet that
- * Seating's bar opens.
+ * The room map's tools, from Session's Room map (Trevor, 2026-12-23: "A: In Session, with a
+ * picture"): in the pane beside the board, or on a phone a sheet, which its top bar opens again.
  */
 async function roomMapTools(page: Page): Promise<Locator> {
-	const inPane = seatingTools(page).getByTestId('room-map-tools');
-	if (await inPane.count()) return inPane;
-	await seatingTools(page).getByRole('button', { name: 'Room map' }).tap();
-	return page.getByRole('dialog', { name: 'Room map' }).getByTestId('room-map-tools');
+	const tools = page.getByTestId('room-map-tools').filter({ visible: true });
+	if (await tools.count()) return tools;
+	const bar = page.locator('[role="toolbar"][aria-label="Grimoire"].seating');
+	if (await bar.count()) await bar.getByRole('button', { name: 'Room map' }).tap();
+	else
+		await (
+			await sessionSection(page, 'Room map')
+		)
+			.getByRole('button', { name: /^(Edit map|Set up your room)$/ })
+			.tap();
+	await expect(tools).toBeVisible();
+	return tools;
+}
+
+/** A phone's Room map sheet closes over the board, so the board can be used. */
+async function closeMapSheet(page: Page) {
+	const sheet = page.getByRole('dialog', { name: 'Room map' });
+	if (await sheet.isVisible()) await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+}
+
+/** Done with the room map: the pane's Session beside the board, a phone's top bar. */
+async function leaveRoomMap(page: Page) {
+	await closeMapSheet(page);
+	const tools = (await paneIsSheet(page))
+		? page.getByRole('toolbar', { name: 'Grimoire' })
+		: page.getByTestId('pane-session');
+	await tools.getByRole('button', { name: 'Done' }).tap();
 }
 
 async function centre(locator: Locator) {
@@ -57,7 +81,6 @@ test('a seat spot and a blocker stay in the room, and seat 1 sits on its spot in
 	page
 }) => {
 	await startGame(page);
-	await enterSeating(page);
 	let tools = await roomMapTools(page);
 	await tools.getByRole('button', { name: 'Add a seat spot' }).tap();
 
@@ -90,12 +113,9 @@ test('a seat spot and a blocker stay in the room, and seat 1 sits on its spot in
 	await tools.getByRole('combobox', { name: 'Angle' }).tap();
 	await page.getByRole('option', { name: '90°' }).tap();
 	await expect(table).toHaveAttribute('style', /rotate: 90deg/);
-	// A phone's Room map sheet closes over the board.
-	if (await page.getByRole('dialog', { name: 'Room map' }).isVisible())
-		await page.keyboard.press('Escape');
 
-	// Out of Seating the room is drawn but not a control.
-	await leaveSeating(page);
+	// Done, the room is drawn but not a control.
+	await leaveRoomMap(page);
 	await expect(blockers(page)).toHaveCount(1);
 	await expect(page.getByTestId('room-map').getByRole('button')).toHaveCount(0);
 
@@ -110,7 +130,8 @@ test('a seat spot and a blocker stay in the room, and seat 1 sits on its spot in
 	expect(Math.abs(again.y - spotAt.y)).toBeLessThan(2);
 
 	// Removed, the next game starts with none.
-	await enterSeating(page);
+	await roomMapTools(page);
+	await closeMapSheet(page);
 	await blockers(page).tap();
 	tools = await roomMapTools(page);
 	await tools.getByRole('button', { name: 'Remove from the room map' }).tap();
@@ -142,11 +163,10 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await expect(room).toContainText('None');
 
 	await startGame(page);
-	await enterSeating(page);
 	const tools = await roomMapTools(page);
 	await tools.getByRole('button', { name: 'Add blocker' }).tap();
 	await expect(blockers(page)).toHaveCount(1);
-	await leaveSeating(page);
+	await leaveRoomMap(page);
 
 	// The game's map became a room, offered first; None starts the next game without it.
 	await page.goto('/new');
@@ -160,6 +180,42 @@ test('a room arranged in a game is offered in New game, which can start with Non
 	await page.goto('/new');
 	await expect(room).toBeEnabled();
 	await expect(room).toContainText('None');
+});
+
+// Trevor, 2026-12-23: "room map needs better showcasing"; he picked "A: In Session, with a
+// picture": the room as it is, open by itself round a table, with the room the game is played in.
+test('Session shows the room’s picture, and moves the game to another room', async ({ page }) => {
+	await page.goto('/room-map');
+	const editor = page.getByTestId('room-map-editor');
+	for (const name of ['Living room', 'Pub back room']) {
+		await page.getByRole('button', { name: 'New room' }).tap();
+		await editor.getByRole('textbox', { name: 'Room name' }).fill(name);
+		await editor.getByRole('button', { name: 'Add blocker' }).tap();
+		if (name === 'Pub back room') await editor.getByRole('button', { name: 'Add blocker' }).tap();
+		await page.getByRole('main').getByRole('link', { name: 'Rooms' }).tap();
+	}
+
+	// New game draws the room it will start in.
+	await page.goto('/new');
+	const drawn = page.getByRole('main').getByTestId('room-preview').locator('.blocker');
+	await expect(drawn).toHaveCount(1);
+	await pickRoom(page, 'Pub back room');
+	await expect(drawn).toHaveCount(2);
+	await pickRoom(page, 'Living room');
+	await createGame(page);
+
+	// Open already, with a disc for each seat.
+	const map = (await openPane(page, 'Session')).getByTestId('pane-room-map');
+	await expect(map.getByTestId('room-preview')).toBeVisible();
+	await expect(map.locator('.blocker')).toHaveCount(1);
+	await expect(map.locator('.seat')).toHaveCount(await page.getByTestId('seat').count());
+	await map.getByRole('combobox', { name: 'Room' }).tap();
+	await page.getByRole('option', { name: 'Pub back room' }).tap();
+	await expect(map.locator('.blocker')).toHaveCount(2);
+	await expect(blockers(page)).toHaveCount(2);
+	await map.getByRole('combobox', { name: 'Room' }).tap();
+	await page.getByRole('option', { name: 'None' }).tap();
+	await expect(blockers(page)).toHaveCount(0);
 });
 
 // Trevor, 2026-12-19: "room map needs to allow building and configuring multiple rooms", with
@@ -227,7 +283,6 @@ test('Rooms holds several rooms, each with its own name, seats and map, and New 
 	await expect(blockers(page)).toHaveCount(1);
 
 	// Changing the map in the game changes that room only.
-	await enterSeating(page);
 	const tools = await roomMapTools(page);
 	await tools.getByRole('button', { name: 'Add blocker' }).tap();
 	await expect(blockers(page)).toHaveCount(2);

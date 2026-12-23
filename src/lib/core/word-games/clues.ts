@@ -11,7 +11,15 @@
  * writes each round's (`word.master`).
  */
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
-import { countChoices, oddRoles, restOf, roleOf, WORD_GAMES, wordRules } from './rules.ts';
+import {
+	countChoices,
+	isWordGame,
+	oddRoles,
+	restOf,
+	roleOf,
+	WORD_GAMES,
+	wordRules
+} from './rules.ts';
 import type { WordRole, WordRules } from './rules.ts';
 import { tidyLine, type Stroke } from './strokes.ts';
 import {
@@ -70,6 +78,11 @@ export interface ClueGame {
 	format: typeof CLUE_FORMAT;
 	/** The game, by its file's id. */
 	game: string;
+	/**
+	 * The file it is played from, when the app doesn't bring the game: a game in play keeps the
+	 * file it started with, so an edit or a download never changes it.
+	 */
+	rules?: WordRules;
 	players: string[];
 	/** Times round the table before a vote. */
 	rounds: number;
@@ -101,7 +114,8 @@ export const CLUE_FORMAT = 2;
 /** The word source where a player writes each round's word. */
 export const MASTER = 'master';
 
-export const rulesOf = (game: Pick<ClueGame, 'game'>): WordRules => wordRules(game.game);
+export const rulesOf = (game: Pick<ClueGame, 'game' | 'rules'>): WordRules =>
+	game.rules ?? wordRules(game.game);
 
 /** How many of a role are dealt: as the host chose, or one. */
 const countOf = (role: WordRole, counts: ClueSetup['counts']): number =>
@@ -219,6 +233,8 @@ export function startClues(
 		{
 			format: CLUE_FORMAT,
 			game: rules.id,
+			// Its file is kept with it only when the app doesn't bring the game.
+			...(WORD_GAMES.includes(rules) ? {} : { rules }),
 			players,
 			rounds: setup.rounds,
 			counts: Object.fromEntries(counted.map((role) => [role.id, countOf(role, setup.counts)])),
@@ -426,7 +442,7 @@ export function readClues(raw: unknown, id: string): ClueGame | undefined {
 	const reads =
 		game.format === CLUE_FORMAT &&
 		game.game === id &&
-		WORD_GAMES.some((rules) => rules.id === id) &&
+		(isWordGame(id) || !!game.rules) &&
 		Array.isArray(game.players) &&
 		!!game.round;
 	return reads ? (game as ClueGame) : undefined;

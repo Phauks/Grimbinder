@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { dealtTypes, distribution, splitPlayers } from '#lib/core/rules/setup/distribution.ts';
-	import { typePlural } from '#lib/features/reference/game-words.svelte.ts';
+	import { typeTone, type TeamedTypes } from '#lib/core/data/character-type.ts';
+	import { playerCounts, spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
-	import { dealtRange, freeSetup } from '#lib/core/data/ruleset/ports.ts';
-	import { typeTone } from '#lib/core/data/character-type.ts';
-	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
+	import { typeWord } from '#lib/core/data/ruleset/ports.ts';
+	import type { Word } from '#lib/core/data/ruleset/types.ts';
+	import { dealtTypes, type DealtGame } from '#lib/core/rules/setup/distribution.ts';
+	import { spanText } from './span-text.ts';
+
+	/** A game with a table: what it deals, its words for the types and its teams' colours. */
+	type TableGame = DealtGame &
+		TeamedTypes & { readonly types: readonly ({ readonly id: string } & Word)[] };
 
 	interface Props {
 		/**
@@ -26,23 +31,41 @@
 		 */
 		printed?: boolean;
 		/** The game whose table this is; Blood on the Clocktower's when not given. */
-		ruleset?: Ruleset;
+		ruleset?: TableGame;
+		/**
+		 * Player counts down and types across, for a game of many player counts in a narrow space
+		 * (the Game designer on a phone).
+		 */
+		down?: boolean;
 	}
 
-	let { players, onPick, maxPlayers, printed = false, ruleset = MAIN_GAME }: Props = $props();
+	let {
+		players,
+		onPick,
+		maxPlayers,
+		printed = false,
+		ruleset = MAIN_GAME,
+		down = false
+	}: Props = $props();
 	const tooMany = (n: number) => maxPlayers !== undefined && n > maxPlayers;
 
-	const rows = $derived(distribution(ruleset));
-	const columns = $derived(Object.keys(rows).map(Number));
-	const top = $derived(dealtRange(ruleset).max);
-	/** A game with no setup sheet has no counts to show, only the player counts to pick. */
-	const types = $derived(freeSetup(ruleset) ? [] : dealtTypes(ruleset));
-	// Beyond the table the extra players are Travellers, so its last column still applies.
-	const current = $derived(
-		players === undefined
-			? undefined
-			: Math.min(splitPlayers(players, undefined, ruleset).dealt, top)
+	const setup = $derived(ruleset.setup);
+	const columns = $derived(playerCounts(setup));
+	const top = $derived(setup.max);
+	/** Players past the table join as Travellers, so its last count is "15+". */
+	const beyond = $derived(ruleset.types.some((type) => type.role === 'joins'));
+	/** A game whose host picks every count has none to show, only the player counts to pick. */
+	const types = $derived(setup.counts ? dealtTypes(ruleset) : []);
+	const cells = $derived(
+		new Map(
+			columns.map((n) => {
+				const spans = spansAt(setup, n);
+				return [n, types.map((type) => spanText(spans?.[type] ?? { least: 0, most: 0 }))];
+			})
+		)
 	);
+	// Beyond the table the extra players are Travellers, so its last column still applies.
+	const current = $derived(players === undefined ? undefined : Math.min(players, top));
 </script>
 
 <!--
@@ -51,49 +74,74 @@
 	and the script sheet (Trevor, 2026-10-17; https://wiki.bloodontheclocktower.com/Setup).
 	Fixed size whatever the count.
 -->
-<table class="setup-table" class:printed data-testid="setup-table">
-	<thead>
-		<tr>
-			<th scope="row">{t('setup.players')}</th>
-			{#each columns as n (n)}
-				<th
-					scope="col"
-					data-current={n === current ? '' : undefined}
-					data-too-many={tooMany(n) ? '' : undefined}
-					title={tooMany(n) ? t('setup.tooManyPlayers') : undefined}
-				>
-					{#if onPick}
-						<button
-							type="button"
-							aria-label={tooMany(n)
-								? `${t('common.players', { count: n })}, ${t('setup.tooManyPlayers')}`
-								: t('common.players', { count: n })}
-							aria-pressed={n === current}
-							onclick={() => onPick(n)}>{n === top ? `${n}+` : n}</button
-						>
-					{:else}{n === top ? `${n}+` : n}{/if}
-				</th>
-			{/each}
-		</tr>
-	</thead>
-	<tbody>
-		{#each types as type (type)}
-			<tr data-type={type} data-tone={typeTone(type, ruleset)}>
-				<th scope="row">{typePlural(type)}</th>
-				{#each columns as n (n)}
-					<!-- The whole column is the tap target; the header's button serves the keyboard. -->
-					<td
-						data-current={n === current ? '' : undefined}
-						data-pick={onPick ? '' : undefined}
-						data-too-many={tooMany(n) ? '' : undefined}
-						onclick={() => onPick?.(n)}
-					>
-						{rows[n][type]}
-					</td>
+{#snippet playerCount(n: number, scope: 'col' | 'row')}
+	<th
+		{scope}
+		class:count={scope === 'row'}
+		data-current={n === current ? '' : undefined}
+		data-too-many={tooMany(n) ? '' : undefined}
+		title={tooMany(n) ? t('setup.tooManyPlayers') : undefined}
+	>
+		{#if onPick}
+			<button
+				type="button"
+				aria-label={tooMany(n)
+					? `${t('common.players', { count: n })}, ${t('setup.tooManyPlayers')}`
+					: t('common.players', { count: n })}
+				aria-pressed={n === current}
+				onclick={() => onPick(n)}>{beyond && n === top ? `${n}+` : n}</button
+			>
+		{:else}{beyond && n === top ? `${n}+` : n}{/if}
+	</th>
+{/snippet}
+{#snippet cell(n: number, i: number)}
+	<!-- The whole line is the tap target; the player count's button serves the keyboard. -->
+	<td
+		data-current={n === current ? '' : undefined}
+		data-pick={onPick ? '' : undefined}
+		data-too-many={tooMany(n) ? '' : undefined}
+		onclick={() => onPick?.(n)}
+	>
+		{cells.get(n)?.[i]}
+	</td>
+{/snippet}
+
+<table class="setup-table" class:printed class:down data-testid="setup-table">
+	{#if down}
+		<thead>
+			<tr>
+				<th scope="col" class="count">{t('setup.players')}</th>
+				{#each types as type (type)}
+					<th scope="col" data-type={type} data-tone={typeTone(type, ruleset)}>
+						{typeWord(ruleset, type).many}
+					</th>
 				{/each}
 			</tr>
-		{/each}
-	</tbody>
+		</thead>
+		<tbody>
+			{#each columns as n (n)}
+				<tr>
+					{@render playerCount(n, 'row')}
+					{#each types as type, i (type)}{@render cell(n, i)}{/each}
+				</tr>
+			{/each}
+		</tbody>
+	{:else}
+		<thead>
+			<tr>
+				<th scope="row">{t('setup.players')}</th>
+				{#each columns as n (n)}{@render playerCount(n, 'col')}{/each}
+			</tr>
+		</thead>
+		<tbody>
+			{#each types as type, i (type)}
+				<tr data-type={type} data-tone={typeTone(type, ruleset)}>
+					<th scope="row">{typeWord(ruleset, type).many}</th>
+					{#each columns as n (n)}{@render cell(n, i)}{/each}
+				</tr>
+			{/each}
+		</tbody>
+	{/if}
 </table>
 
 <style>
@@ -157,6 +205,34 @@
 		background: var(--surface-selected);
 		color: var(--heading);
 		font-weight: 700;
+	}
+	/* Down: a line per player count, each as tall as a tap, its count the line's button. */
+	.down {
+		font-size: 0.95rem;
+	}
+	.down .count {
+		width: 5em;
+	}
+	.down thead th {
+		padding: var(--space-1) 0;
+		font-size: 0.8em;
+		overflow-wrap: anywhere;
+	}
+	.down tbody > tr > * {
+		border-top: 1px solid var(--border);
+	}
+	.down th[data-tone='good'] {
+		color: var(--good-text);
+	}
+	.down th[data-tone='evil'] {
+		color: var(--evil-text);
+	}
+	.down th[data-tone^='team-'] {
+		color: var(--team-text);
+	}
+	.down tbody th[data-current] {
+		background: var(--count-current);
+		color: var(--on-count-current);
 	}
 	/* More players than the script is made for: greyed, still pickable. */
 	[data-too-many]:not([data-current]) {

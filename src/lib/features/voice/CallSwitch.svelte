@@ -3,6 +3,9 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { formatBytes } from '#lib/i18n/bytes.ts';
+	import { PRO_RECORDING_BYTES } from '#lib/core/record/playback.ts';
 	import WhoCanTalk from '#lib/features/nomination-vote/WhoCanTalk.svelte';
 	import NightSwitches from './NightSwitches.svelte';
 	import type { NightTalk } from './night-talk.ts';
@@ -52,6 +55,19 @@
 	}: Props = $props();
 	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
+
+	// Record was refused: the Pro member's recordings fill their space. Said once, on the device
+	// that pressed it, and not again when the room's state is read later.
+	let toldFull: number | undefined;
+	/** How recent a refusal must be to say so: a later look at the room's state isn't one. */
+	const FULL_FRESH_MS = 60_000;
+	$effect(() => {
+		const full = call?.recording.full;
+		if (!full || full === toldFull || readOnly) return;
+		toldFull = full;
+		if (Date.now() - full < FULL_FRESH_MS)
+			toast(t('voice.record.full', { limit: formatBytes(PRO_RECORDING_BYTES) }));
+	});
 </script>
 
 <span class="switches" class:row data-testid="call-switch">

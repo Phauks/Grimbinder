@@ -1,7 +1,7 @@
 {
 	"id": "one-night",
 	"name": "One Night",
-	"version": 1,
+	"version": 2,
 	"source": "https://rulespal.com/one-night-ultimate-werewolf/rulebook",
 	"alignments": [
 		{
@@ -160,7 +160,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 3,
 		"max": 10
 	},
