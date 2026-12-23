@@ -170,6 +170,11 @@ export interface Preferences {
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
 	timerMinutes: number;
+	/**
+	 * Players' phones and the Public Town show the day timer's time beside its sun (Trevor,
+	 * 2026-12-23: "Time showing should be a storyteller toggle"); off, the sun alone.
+	 */
+	timerShowTime: boolean;
 	/** What players' phones show beside Setup (Trevor, 2026-10-28). */
 	setupForPlayers: SetupLook;
 	/**
@@ -414,6 +419,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	timerKeepAwake: true,
 	timerPerPlayer: DAY_SECONDS_PER_ALIVE,
 	timerMinutes: 0,
+	timerShowTime: false,
 	setupForPlayers: 'candles',
 	dayForPlayers: true,
 	coverPin: false,
@@ -542,7 +548,8 @@ export function parsePreferences(raw: unknown): Preferences {
 			(input.timerPerPlayer as number) <= DAY_SECONDS_PER_ALIVE_MAX
 				? (input.timerPerPlayer as number)
 				: DEFAULT_PREFERENCES.timerPerPlayer,
-		timerMinutes: timerMinutesOf(input.timerMinutes)
+		timerMinutes: timerMinutesOf(input.timerMinutes),
+		timerShowTime: input.timerShowTime === true
 	};
 }
 

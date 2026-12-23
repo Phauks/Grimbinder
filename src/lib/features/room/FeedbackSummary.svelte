@@ -3,9 +3,10 @@
 	import { ACCOLADES, summarizeFeedback, type AccoladeId } from '#lib/core/feedback/index.ts';
 	import type { SavedFeedbackEntry } from '#lib/core/feedback/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
-	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import AccoladeBadge from './AccoladeBadge.svelte';
+	import RatingStars from './RatingStars.svelte';
 
 	/**
 	 * Players' feedback, as the Storyteller reads it (Trevor, 2026-10-25): the totals, then each
@@ -21,6 +22,8 @@
 
 	let { entries, seatOf }: Props = $props();
 
+	const uid = $props.id();
+
 	const summary = $derived(summarizeFeedback(entries.map((e) => e.feedback)));
 	const given = $derived(summary.accolades.filter((a) => a.count > 0));
 	const emoji = (id: AccoladeId) => ACCOLADES.find((a) => a.id === id)?.emoji ?? '';
@@ -28,16 +31,19 @@
 </script>
 
 <div class="feedback" data-testid="game-feedback">
-	<section aria-labelledby="feedback-rating">
-		<h3 id="feedback-rating">{t('room.feedback.rating')}</h3>
-		<p data-testid="feedback-average">
-			{summary.rating === undefined
-				? t('common.none')
-				: t('room.feedback.average', { rating: summary.rating, count: summary.ratings })}
+	<section aria-label={t('room.feedback.rating')}>
+		<p class="average" data-testid="feedback-average">
+			{#if summary.rating === undefined}
+				<NoneState />
+			{:else}
+				<strong>{t('room.feedback.ratingValue', { rating: intl.number(summary.rating) })}</strong>
+				<RatingStars rating={summary.rating} />
+				<span class="muted">{t('room.feedback.ratedCount', { count: summary.ratings })}</span>
+			{/if}
 		</p>
 	</section>
-	<section aria-labelledby="feedback-accolades">
-		<h3 id="feedback-accolades">{t('room.feedback.accolades')}</h3>
+	<section aria-labelledby="{uid}-accolades">
+		<h3 id="{uid}-accolades">{t('room.feedback.accolades')}</h3>
 		{#if given.length === 0}
 			<NoneState />
 		{:else}
@@ -48,8 +54,8 @@
 			</ul>
 		{/if}
 	</section>
-	<section aria-labelledby="feedback-entries">
-		<h3 id="feedback-entries">{t('room.feedback.entries')}</h3>
+	<section aria-labelledby="{uid}-entries">
+		<h3 id="{uid}-entries">{t('room.feedback.entries')}</h3>
 		{#if entries.length === 0}
 			<NoneState />
 		{:else}
@@ -57,22 +63,33 @@
 				{#each entries as entry (entry.id)}
 					{@const seat = entry.seatId ? seatOf?.(entry.seatId) : undefined}
 					<li data-testid="feedback-entry">
-						<p class="who">
-							{#if entry.feedback.anonymous || (!entry.name && seat === undefined)}
-								{t('room.feedback.anonymous')}
-							{:else}
-								{#if entry.name}<PlayerBadge name={entry.name as PlayerName} />{/if}
-								{#if seat !== undefined}<span>{t('common.seat', { number: seat })}</span>{/if}
+						<div class="line">
+							<span class="who">
+								{#if entry.feedback.anonymous || (!entry.name && seat === undefined)}
+									<span class="muted">{t('room.feedback.anonymous')}</span>
+								{:else}
+									{#if entry.name}<PlayerBadge name={entry.name as PlayerName} />{/if}
+									{#if seat !== undefined}<span class="muted"
+											>{t('common.seat', { number: seat })}</span
+										>{/if}
+								{/if}
+							</span>
+							{#if entry.feedback.rating !== undefined}
+								<span class="rated">
+									<RatingStars rating={entry.feedback.rating} />
+									<span class="muted"
+										>{t('room.feedback.ratingValue', {
+											rating: intl.number(entry.feedback.rating)
+										})}</span
+									>
+								</span>
 							{/if}
-						</p>
-						{#if entry.feedback.rating !== undefined}
-							<p>{t('room.feedback.ratingValue', { rating: entry.feedback.rating })}</p>
-						{/if}
-						{#if entry.feedback.accolades.length > 0}
-							<p>{entry.feedback.accolades.map(accoladeText).join(' · ')}</p>
-						{/if}
+						</div>
 						{#if entry.feedback.comment}
 							<p class="comment">{entry.feedback.comment}</p>
+						{/if}
+						{#if entry.feedback.accolades.length > 0}
+							<p class="muted">{entry.feedback.accolades.map(accoladeText).join(' · ')}</p>
 						{/if}
 					</li>
 				{/each}
@@ -95,31 +112,50 @@
 	}
 	ul {
 		display: grid;
-		gap: var(--space-1);
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.entries {
-		gap: var(--space-3);
+	.average,
+	.line,
+	.who,
+	.rated {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-2);
+	}
+	.average {
+		font-size: 1.3rem;
+	}
+	.average strong {
+		color: var(--heading);
+		font-family: var(--font-heading);
+		font-size: 1.8rem;
+		line-height: 1.1;
+	}
+	.muted {
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 	.badges {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-3) var(--space-2);
 	}
+	/* One card for each player: who and their stars on a line, then their words. */
 	.entries li {
 		display: grid;
-		gap: var(--space-1);
-		padding-block-start: var(--space-2);
-		border-top: 0.0625rem solid var(--border);
-	}
-	.who {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
 		gap: var(--space-2);
-		font-weight: 600;
+		padding: var(--space-3);
+		border: 0.0625rem solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		color: var(--on-surface);
+	}
+	.line {
+		justify-content: space-between;
 	}
 	.comment {
 		white-space: pre-wrap;
