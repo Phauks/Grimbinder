@@ -1,5 +1,13 @@
 import { tapStartGame } from './start-game.ts';
-import { paneDay, closePane, boardTimer, paneIsSheet, paneButton, openPane } from './players.ts';
+import {
+	paneDay,
+	closePane,
+	boardTimer,
+	timerSettings,
+	paneIsSheet,
+	paneButton,
+	openPane
+} from './players.ts';
 import { walkThrough } from './night-step.ts';
 import { chooseExecution, pickExecuted, startExecution, toDayOne } from './execution.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -494,7 +502,7 @@ test(
 		await expect(timer.getByRole('button', { name: 'Reset timer' })).toBeDisabled();
 		// A death before it starts follows the living players.
 		await page.keyboard.press('Escape');
-		await expect(page.getByTestId('timer-sheet')).toBeHidden();
+		await expect(page.getByTestId('timer-controls')).toBeHidden();
 		await markDead(page, 2, 'Executed');
 		timer = await boardTimer(page);
 		clock = timer.getByRole('timer');
@@ -526,9 +534,9 @@ test(
 			})
 		).toEqual(['none', '1']);
 		expect(await page.evaluate(() => (window as unknown as { vibrated: number }).vibrated)).toBe(1);
-		// The finishing sound is the Storyteller's choice, kept as a setting, in the Timer sheet:
+		// The finishing sound is the Storyteller's choice, kept as a setting, behind the cog:
 		// None, then every game sound, made first (Trevor, 2026-11-19: one list for every moment).
-		const sounds = page.getByTestId('timer-sheet');
+		const sounds = await timerSettings(page);
 		const timerSound = sounds.getByRole('combobox', { name: 'Timer sound' });
 		await timerSound.tap();
 		await expect(page.getByRole('option').first()).toHaveText('None');
@@ -540,14 +548,16 @@ test(
 		await timerSound.tap();
 		await page.getByRole('option', { name: 'None', exact: true }).tap();
 		await expect(timerSound).toContainText('None');
+		await page.keyboard.press('Escape');
+		await expect(sounds).toBeHidden();
 		// Reset: back to 30 seconds per living player (7 alive).
+		await boardTimer(page);
 		await timer.getByRole('button', { name: 'Reset timer' }).tap();
 		await expect(clock).toHaveText('3:30');
 		await expect(timer).not.toHaveAttribute('data-done', '');
 		await page.keyboard.press('Escape');
-		await expect(sounds).toBeHidden();
 		await page.reload();
-		await boardTimer(page);
+		await timerSettings(page);
 		await expect(sounds.getByRole('combobox', { name: 'Timer sound' })).toContainText('None');
 	}
 );
@@ -559,11 +569,11 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 	const timer = await boardTimer(page);
 	const clock = timer.getByRole('timer');
 	await expect(clock).toHaveText('4:00');
-	// The mode is named on the timer (Trevor, 2026-10-17); its clock switches it.
-	await expect(timer.getByTestId('timer-mode')).toHaveText('Timer');
+	// Both modes are named on the timer, one tap apart (Trevor, 2026-12-23).
+	await expect(timer.getByRole('radio', { name: 'Timer' })).toBeChecked();
 	const height = (await timer.boundingBox())!.height;
-	await timer.getByRole('button', { name: 'Timer; switch to stopwatch' }).tap();
-	await expect(timer.getByTestId('timer-mode')).toHaveText('Stopwatch');
+	await timer.getByText('Stopwatch', { exact: true }).tap();
+	await expect(timer.getByRole('radio', { name: 'Stopwatch' })).toBeChecked();
 	await expect(clock).toHaveText('0:00');
 	expect((await timer.boundingBox())!.height).toBeCloseTo(height, 0);
 	// More and less change the time shown in both modes (Trevor, 2026-10-23).
@@ -583,7 +593,7 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 	// The choice is kept, and the timer runs on.
 	await page.reload();
 	const kept = await boardTimer(page);
-	await expect(kept.getByTestId('timer-mode')).toHaveText('Stopwatch');
+	await expect(kept.getByRole('radio', { name: 'Stopwatch' })).toBeChecked();
 	await expect(kept.getByRole('timer')).toHaveText(/^4:\d\d$/);
 	await expect(kept.getByRole('button', { name: 'Pause timer' })).toBeVisible();
 });
@@ -660,33 +670,41 @@ test('the board timer opens its own controls and settings', async ({ page }) => 
 	await board.getByRole('button', { name: /^Day timer, \d+:\d\d; open its controls$/ }).tap();
 	const sheet = page.getByRole('dialog', { name: 'Day timer' });
 	await expect(sheet).toBeVisible();
-	const timer = sheet.getByTestId('day-timer');
+	const timer = sheet.getByTestId('timer-controls');
 	await timer.getByRole('button', { name: 'Start timer' }).tap();
 	await expect(timer.getByRole('button', { name: 'Pause timer' })).toBeVisible();
 	await expect(timer.getByRole('button', { name: '30 seconds more' })).toBeVisible();
-	// The sound is chosen right here, so the timer's own sound button is left out.
-	await expect(timer.getByRole('button', { name: /^Timer sound/ })).toHaveCount(0);
+	// All of it on the screen at once, with no scrolling.
+	for (const name of ['30 seconds less', 'Back to town', 'Reset timer'])
+		await expect(timer.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+	await expect(timer.getByText('15 min', { exact: true })).toBeInViewport({ ratio: 1 });
 
-	// Tapping the clock switches timer and stopwatch; there is no drop-down for it (Trevor).
-	await expect(sheet.getByRole('combobox', { name: 'Mode' })).toHaveCount(0);
-	await sheet.getByRole('combobox', { name: 'Timer sound' }).tap();
+	// The rest is behind the cog, one overlay at a time (Trevor picked B, 2026-12-23).
+	await expect(sheet.getByRole('combobox')).toHaveCount(0);
+	let settings = await timerSettings(page);
+	const sound = settings.getByRole('combobox', { name: 'Timer sound' });
+	await sound.tap();
 	await page.getByRole('option', { name: 'Chime', exact: true }).tap();
-	await expect(sheet.getByRole('combobox', { name: 'Timer sound' })).toContainText('Chime');
-	await timer.getByRole('button', { name: 'Timer; switch to stopwatch' }).tap();
-	await expect(timer.getByTestId('timer-mode')).toHaveText('Stopwatch');
-	// A stopwatch plays no sound, so its choice is greyed in place (Trevor, 2026-10-23).
-	await expect(sheet.getByRole('combobox', { name: 'Timer sound' })).toBeDisabled();
+	await expect(sound).toContainText('Chime');
 	// Vibration is its own switch beside the sound (Trevor, 2026-10-18).
-	const vibrate = sheet.getByRole('checkbox', { name: 'Vibrate' });
+	const vibrate = settings.getByRole('checkbox', { name: 'Vibrate' });
 	await expect(vibrate).toBeChecked();
-	await sheet.getByText('Vibrate', { exact: true }).tap();
+	await settings.getByText('Vibrate', { exact: true }).tap();
 	await expect(vibrate).not.toBeChecked();
-	await expect(sheet.getByRole('link')).toHaveCount(0);
+	await expect(settings.getByRole('link')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(settings).toBeHidden();
+
+	await (await boardTimer(page)).getByText('Stopwatch', { exact: true }).tap();
+	await expect(timer.getByRole('radio', { name: 'Stopwatch' })).toBeChecked();
+	// A stopwatch plays no sound, so its choice is greyed in place (Trevor, 2026-10-23).
+	settings = await timerSettings(page);
+	await expect(settings.getByRole('combobox', { name: 'Timer sound' })).toBeDisabled();
 
 	await page.keyboard.press('Escape');
-	await expect(sheet).toBeHidden();
+	await expect(settings).toBeHidden();
 	await expect(board).toBeVisible();
-	await expect((await boardTimer(page)).getByTestId('timer-mode')).toHaveText('Stopwatch');
+	await expect((await boardTimer(page)).getByRole('radio', { name: 'Stopwatch' })).toBeChecked();
 });
 
 test('the time per living player is set on the timer and starts it at that much', async ({
@@ -695,18 +713,30 @@ test('the time per living player is set on the timer and starts it at that much'
 	await startGame(page);
 	const timer = await boardTimer(page);
 	await expect(timer.getByRole('timer')).toHaveText('4:00');
-	// Trevor (2026-10-19): a setting, 30 seconds by default, on the timer and in Settings.
-	const sheet = page.getByTestId('timer-sheet');
-	const length = sheet.getByRole('combobox', { name: 'Day timer length' });
-	await expect(length).toHaveText('30 s a player');
-	await length.tap();
-	await page.getByRole('option', { name: '45 s a player', exact: true }).tap();
+	// Trevor (2026-10-19): a setting, 30 seconds by default, behind the timer's cog.
+	let settings = await timerSettings(page);
+	const each = settings.getByRole('combobox', { name: 'Time per player' });
+	await expect(each).toHaveText('30 seconds');
+	await each.tap();
+	await page.getByRole('option', { name: '45 seconds', exact: true }).tap();
+	await page.keyboard.press('Escape');
+	await expect(settings).toBeHidden();
 	// 8 living players at 45 seconds each.
+	await boardTimer(page);
 	await expect(timer.getByRole('timer')).toHaveText('6:00');
-	// Or the same length however many live (Trevor, 2026-12-22).
-	await length.tap();
-	await page.getByRole('option', { name: '5 minutes', exact: true }).tap();
+	// Or the same length however many live (Trevor, 2026-12-22), one tap on the timer itself.
+	await expect(timer.getByRole('radio', { name: 'Per player' })).toBeChecked();
+	await timer.getByText('5 min', { exact: true }).tap();
 	await expect(timer.getByRole('timer')).toHaveText('5:00');
+	// Even while it runs: the clock takes the new length and runs on (Trevor, 2026-12-23).
+	await timer.getByRole('button', { name: 'Start timer' }).tap();
+	await expect(timer.getByRole('timer')).toHaveText(/^4:\d\d$/);
+	await timer.getByText('10 min', { exact: true }).tap();
+	await expect(timer.getByRole('timer')).toHaveText(/^(10:00|9:5\d)$/);
+	await expect(timer.getByRole('button', { name: 'Pause timer' })).toBeVisible();
+	// A fixed length leaves the time per player nothing to do.
+	settings = await timerSettings(page);
+	await expect(settings.getByRole('combobox', { name: 'Time per player' })).toBeDisabled();
 });
 
 test('Execution ends the day and walks through tonight from Dusk', async ({ page }) => {
@@ -1047,19 +1077,22 @@ test('holding the day timer or a new day resets it to the time per living player
 	await expect(reset).toBeDisabled();
 	await timer.getByRole('button', { name: '30 seconds less' }).tap();
 	await expect(clock).toHaveText('3:30');
-	// Holding the clock resets it (Trevor, 2026-10-19); the hold is not also a tap.
-	const mode = timer.getByTestId('timer-mode');
-	const caption = await mode.textContent();
-	await clock.hover();
+	await page.keyboard.press('Escape');
+	await expect(timer).toBeHidden();
+	// Holding the board's clock resets it (Trevor, 2026-10-19); the hold is not also a tap.
+	const onBoard = page.locator('.toolbar-timer').getByRole('timer');
+	await expect(onBoard).toHaveText('3:30');
+	await onBoard.hover();
 	await page.mouse.down();
 	await page.waitForTimeout(800);
 	await page.mouse.up();
-	await expect(clock).toHaveText('4:00');
-	await expect(mode).toHaveText(caption ?? '');
+	await expect(onBoard).toHaveText('4:00');
+	await expect(timer).toBeHidden();
+	await boardTimer(page);
 	await timer.getByRole('button', { name: '30 seconds less' }).tap();
 	await expect(clock).toHaveText('3:30');
 	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('timer-sheet')).toBeHidden();
+	await expect(timer).toBeHidden();
 	// Start game, then End night: Day 1, and the timer starts again at 8 players' time (Trevor,
 	// 2026-10-19).
 	await toDayOne(page);
@@ -1254,7 +1287,7 @@ test(
 
 // M15b, https://wiki.bloodontheclocktower.com/Buddhist: for the first two minutes of each day
 // the veterans may not talk. With the Buddhist in play the day timer counts that down on its
-// top edge, in place of its mode's name, so nothing moves.
+// top edge, and on a line of its controls that is kept all day, so nothing moves.
 test(
 	'with the Buddhist in play the day timer counts down the veterans’ quiet',
 	{ tag: '@rule-check' },
@@ -1273,16 +1306,14 @@ test(
 		const timer = await boardTimer(page);
 		const quiet = timer.getByTestId('timer-quiet');
 		await expect(quiet).toHaveText('Veterans quiet 2:00');
-		await expect(timer.getByTestId('timer-mode')).toHaveCount(0);
 		const height = (await timer.boundingBox())!.height;
 		await timer.getByRole('button', { name: 'Start timer' }).tap();
 		await page.clock.runFor(30_000);
 		await expect(quiet).toHaveText('Veterans quiet 1:30');
 		await expect(timer).toHaveAttribute('aria-label', /Veterans may not talk for 1:30 more/);
 		await page.clock.runFor(91_000);
-		// Over: the mode's name is back, in the same place.
-		await expect(quiet).toHaveCount(0);
-		await expect(timer.getByTestId('timer-mode')).toHaveText('Timer');
+		// Over: its line is empty, and still there.
+		await expect(quiet).toHaveText('');
 		expect((await timer.boundingBox())!.height).toBeCloseTo(height, 0);
 	}
 );

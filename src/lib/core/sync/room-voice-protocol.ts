@@ -121,7 +121,7 @@ export type VoiceClientMessage =
 	  }
 	/** The game's names captions should spell right, such as its script's characters. */
 	| { type: 'voice-caption-words'; words: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };

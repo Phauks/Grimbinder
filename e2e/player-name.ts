@@ -92,6 +92,9 @@ export async function expectSettingsNamed(phone: Page, name: string) {
  * they are a spectator, who only listens in a Clocktower call and has nothing to set up for it.
  */
 export async function takeFirstSeat(phone: Page, name: string): Promise<void> {
+	// The room's script turns the page into the game screen: a tap on the cog as it does lands on
+	// the new screen's Full width, which hides the grim.
+	await expect(playerFrame(phone).first()).toBeVisible();
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');

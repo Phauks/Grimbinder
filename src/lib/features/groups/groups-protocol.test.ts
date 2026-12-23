@@ -5,7 +5,9 @@ import {
 	MAX_GROUP_NAME,
 	normaliseGroupCode,
 	normaliseGroupName,
-	readGroupLink
+	pollChat,
+	readGroupLink,
+	reportedPoll
 } from './groups-protocol.ts';
 
 // Plan F6 (Trevor, 2026-10-31): a group has a join code people type or scan.
@@ -45,5 +47,14 @@ describe('group names', () => {
 	it('refuses an empty name', () => {
 		expect(normaliseGroupName('   ')).toBeUndefined();
 		expect(normaliseGroupName(undefined)).toBeUndefined();
+	});
+});
+
+describe('a reported poll', () => {
+	it('is told from a message between accounts', () => {
+		expect(reportedPoll(pollChat('ABCD2345'), '12')).toEqual({ code: 'ABCD2345', poll: 12 });
+		expect(reportedPoll('g-ABCD2345', '12')).toBeUndefined();
+		expect(reportedPoll('poll-nonsense', '12')).toBeUndefined();
+		expect(reportedPoll(pollChat('ABCD2345'), 'name')).toBeUndefined();
 	});
 });

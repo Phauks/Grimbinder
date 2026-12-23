@@ -113,7 +113,7 @@
 			label: t('public-games.game'),
 			rowHeader: true,
 			flush: true,
-			width: 'minmax(17rem, 1fr)',
+			width: 'minmax(8rem, 3fr)',
 			value: (g) => g.listing.name
 		},
 		{
@@ -121,7 +121,7 @@
 			label: t('public-games.colHost'),
 			flush: true,
 			wide: true,
-			width: '7.5rem',
+			width: 'minmax(5rem, 1.2fr)',
 			value: (g) => g.host ?? ''
 		},
 		{
@@ -129,7 +129,7 @@
 			label: t('public-games.colCode'),
 			flush: true,
 			wide: true,
-			width: '5.5rem',
+			width: '4.25rem',
 			value: (g) => g.code
 		},
 		{
@@ -137,7 +137,7 @@
 			label: t('public-games.colSeats'),
 			flush: true,
 			wide: true,
-			width: '5.5rem',
+			width: '3.5rem',
 			value: seatedCount
 		},
 		{
@@ -145,7 +145,7 @@
 			label: t('public-games.colStarts'),
 			flush: true,
 			wide: true,
-			width: '6.5rem',
+			width: 'minmax(4.5rem, 1fr)',
 			value: (g) => (g.playing ? Number.POSITIVE_INFINITY : (g.listing.startsAt ?? now))
 		},
 		{
@@ -154,7 +154,7 @@
 			flush: true,
 			wide: true,
 			wider: true,
-			width: '10.5rem',
+			width: 'minmax(4rem, 1.5fr)',
 			value: (g) => g.listing.tags.map(tagText).join(', ')
 		},
 		{
@@ -162,7 +162,7 @@
 			label: t('public-games.colPing'),
 			flush: true,
 			wide: true,
-			width: '6rem',
+			width: '3.25rem',
 			value: (g) => pings.get(g.code) ?? Number.POSITIVE_INFINITY
 		}
 	]);
@@ -332,7 +332,7 @@
 		inline-size: 100%;
 		block-size: 100%;
 		min-block-size: var(--tap-target);
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-2) 0;
 		color: inherit;
 		text-decoration: none;
 		text-align: start;
