@@ -56,6 +56,7 @@ import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
 import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
+import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
 import { parseSeatLayout, spotsPlaced } from '#lib/ui/seating/seat-layout.ts';
 import { fetchWithTimeout } from '#lib/ui/fetch.ts';
@@ -748,6 +749,7 @@ export class RoomHost {
 	}
 
 	#forget(): void {
+		heardLines.leave(this.code);
 		this.#socket?.stop();
 		this.#linked.viewed = false;
 		this.#socket = undefined;
@@ -757,13 +759,11 @@ export class RoomHost {
 		this.code = undefined;
 		this.members = [];
 		this.present = undefined;
-		this.away = this.sameName = [];
-		this.removed = [];
+		this.away = this.sameName = this.removed = [];
 		this.seatingOpen = false;
 		this.countOff = this.travellerPick = this.party = this.lobby = undefined;
-		this.vote = this.scriptVote = this.nominationVote = undefined;
+		this.vote = this.scriptVote = this.nominationVote = this.revealed = this.transfer = undefined;
 		this.grimViewers = [];
-		this.revealed = this.transfer = undefined;
 		this.rolesShown.stop();
 		this.rolesSeen = [];
 		this.sendingGame = false;

@@ -272,6 +272,13 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
+				id: 'transcript',
+				icon: 'transcript',
+				title: 'showcase.transcript',
+				line: 'showcase.transcriptLine',
+				target: { demo: 'day', view: 'transcript' }
+			},
+			{
 				id: 'signing',
 				icon: 'camera',
 				title: 'showcase.signing',

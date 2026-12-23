@@ -42,6 +42,10 @@ export function followHostCall(
 		},
 		'host',
 		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		() => {
+			const game = open()?.game.gameId;
+			return { game, phase: game ? host.playersPhase(game) : undefined };
+		},
 		() => host.waiting
 	);
 	/** The game file's own parts, which say how the call and the chats go. */

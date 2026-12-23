@@ -118,6 +118,8 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 	// Who types there shows to the others in it.
 	await openView(cat, 'waiting', 'Chat');
 	await waitingChat(cat).tap();
+	// Nothing said there is written down.
+	await expect(cat.getByRole('tab', { name: 'Transcript' })).toHaveCount(0);
 	const field = bob.getByTestId('chat-panel').getByRole('textbox');
 	// Told at most once a second, and Bob typed only just now.
 	await expect(async () => {

@@ -41,6 +41,7 @@
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { provideOpenChat } from '#lib/features/voice/chat/open-chat.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -116,7 +117,7 @@
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
-		players: ['people', 'chat', 'call'],
+		players: ['people', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	});
 	if (untrack(() => startOnChat)) choice.turnTo('chat');
@@ -173,6 +174,16 @@
 							count: outside
 						},
 						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
+						// Nothing said in a waiting room is written down, so it has no Transcript.
+						...(gameCall && !call?.waitingRoom
+							? [
+									{
+										value: 'transcript',
+										label: t('voice.transcript.title'),
+										icon: 'transcript' as const
+									}
+								]
+							: []),
 						...(gameCall
 							? [
 									{
@@ -237,8 +248,8 @@
 				<div
 					class="view"
 					{@attach moreGlow}
-					class:fills={view === 'chat'}
-					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
+					class:fills={view === 'chat' || view === 'transcript'}
+					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -255,6 +266,8 @@
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
 						<ChatHere bind:open={chatWith} />
+					{:else if view === 'transcript'}
+						<TranscriptView />
 					{:else if view === 'call'}
 						<CallView />
 					{:else}
@@ -438,7 +451,7 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 	}
-	/* The chat scrolls its own lines, from edge to edge (PlayerPane). */
+	/* The chat and the Transcript scroll their own lines, from edge to edge (PlayerPane). */
 	.view.fills {
 		padding: 0;
 		overflow: hidden;

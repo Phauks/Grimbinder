@@ -4,12 +4,20 @@
  * rides that room's own socket (VoiceCall), so it opens and closes with the screen.
  */
 import { getContext, setContext, untrack } from 'svelte';
-import { TOWN } from '#lib/core/sync/room-voice.ts';
+import type { PlayersPhase } from '#lib/core/rules/game-phase.ts';
+import { STORYTELLER, TOWN } from '#lib/core/sync/room-voice.ts';
+import {
+	addMoment,
+	heardLine,
+	transcriptPhase,
+	type Moment
+} from '#lib/core/transcribe/transcript.ts';
 import { callFaces, seatFaces, type CallFace } from './call-faces.ts';
 import { callAge } from './call-age.svelte.ts';
 import { callSettings } from './call-settings.svelte.ts';
 import { CallVolumes } from './call-volumes.svelte.ts';
 import { facesOf } from './faces-of.ts';
+import { heardLines } from './heard-lines.svelte.ts';
 import { PushToTalk } from './push-to-talk.svelte.ts';
 import type { HostWaiting } from '#lib/features/room/host-waiting.svelte.ts';
 import type { RoomPlayer } from '#lib/features/room/player.svelte.ts';
@@ -68,11 +76,62 @@ export class GameCall {
 	}
 }
 
+/** The game on the room's table, and where it is up to. */
+export interface TableNow {
+	game?: string;
+	phase?: PlayersPhase;
+}
+
+/** The table as a player's device was told of it. */
+function tableOf(player: RoomPlayer | undefined): TableNow {
+	const view = player?.view;
+	return { game: view?.party?.gameId ?? view?.gameId, phase: view?.public?.now };
+}
+
+/**
+ * The Transcript of `held`'s call: each line this device hears while its owner has it on, with
+ * the night or day and whether it was said in private, both as they were when it was said. Never
+ * what is said in a waiting room, which is no part of the game.
+ */
+function writeTranscript(held: GameCall, table: () => TableNow): void {
+	const own = $derived(held.main?.waitingRoom ? undefined : held.main);
+	const game = $derived(table().game);
+	const phase = $derived(JSON.stringify(transcriptPhase(table().phase) ?? null));
+	const inPrivate = $derived.by(() => {
+		const { view, you } = own ?? {};
+		if (!view) return false;
+		// By day everyone is told whom the Storyteller talks with; only those in it hear it.
+		return (
+			view.called === true || view.here !== TOWN || (you === STORYTELLER && !!view.call?.length)
+		);
+	});
+	let moments: Moment[] = [];
+	$effect(() => {
+		const said = JSON.parse(phase) as Moment['phase'] | null;
+		moments = addMoment(moments, { at: Date.now(), ...(said && { phase: said }), inPrivate });
+	});
+	$effect(() => {
+		const call = own;
+		if (!call?.code) return;
+		const { code } = call;
+		const playing = game;
+		untrack(() => {
+			// The captions strip starts a new game empty too, as the privacy page says of both.
+			if (heardLines.follow(code, playing)) call.captions.lines = [];
+		});
+		call.captions.onLine = (line) => {
+			if (!callSettings.current.transcript) return;
+			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments, Date.now()));
+		};
+	});
+}
+
 const KEY = Symbol('game-call');
 
 /**
  * Follows the room `socket` (with its code): a call while there is one, a new one when it changes (a Room transfer), none
- * once it goes; `conduct` is the room's rules for its chats. Call from a component's setup; its descendants find it with `gameCallOf`.
+ * once it goes; `conduct` is the room's rules for its chats, and `table` the game on its table, for a
+ * Storyteller (a player's device is told). Call from a component's setup; its descendants find it with `gameCallOf`.
  */
 export function followGameCall(
 	socket: () =>
@@ -91,6 +150,7 @@ export function followGameCall(
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined,
+	table?: () => TableNow,
 	/** The waiting room of the room this device runs. */
 	waiting: () => HostWaiting | undefined = () => undefined
 ): GameCall {
@@ -175,13 +235,18 @@ export function followGameCall(
 		inChat = now;
 		if (view) untrack(() => held.player?.sounds.privateChat(now));
 	});
+	writeTranscript(held, table ?? (() => tableOf(held.player)));
 	// Captions, read and of your own voice, are each person's choice on this device, for every
-	// room it joins (Trevor, 2026-12-22: "enabled per user").
+	// room it joins (Trevor, 2026-12-22: "enabled per user"). The Transcript is made of the same
+	// lines, so either one asks for them.
 	$effect(() => {
 		const call = held.call;
 		if (!held.captionable || call?.status !== 'in') return;
-		const { captions, captionMe } = callSettings.current;
-		call.captions.follow({ read: captions, me: captionMe });
+		const { captions, transcript, captionMe } = callSettings.current;
+		call.captions.follow({
+			read: captions || (transcript && !call.waitingRoom),
+			me: captionMe
+		});
 	});
 	// In the background nobody's camera comes (Trevor, 2026-12-18: saving the game's data).
 	$effect(() => {
