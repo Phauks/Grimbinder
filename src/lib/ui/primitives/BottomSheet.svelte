@@ -67,13 +67,28 @@
 	// Drawn above every overlay opened before it (layers.ts); kept after closing so the exit
 	// animation stays where it was.
 	let layer = $state(1);
-	let content = $state<Element | null>(null);
 	$effect(() => {
 		if (!open) return;
 		const taken = openLayer();
 		layer = taken.layer;
-		return taken.close;
+		return () => {
+			taken.close();
+			focused = false;
+		};
 	});
+
+	let content = $state<Element | null>(null);
+	let focused = false;
+	/**
+	 * The sheet itself, once each time it opens. Ark asks again when a dialog over the sheet
+	 * closes, and moving the focus from inside that close crashes Svelte 5.57 (null batch); the
+	 * dialog gives the focus back to its own opener.
+	 */
+	function focusOnOpening(): HTMLElement | null | false {
+		if (focused) return false;
+		focused = true;
+		return content as HTMLElement | null;
+	}
 </script>
 
 <!--
@@ -87,7 +102,7 @@
 	onSnapPointChange={(details) => onSnap?.(details.snapPoint)}
 	lazyMount
 	unmountOnExit
-	initialFocusEl={focusFirstField ? undefined : () => content as HTMLElement | null}
+	initialFocusEl={focusFirstField ? undefined : focusOnOpening}
 	onEscapeKeyDown={fieldTakesEscape}
 >
 	<Portal container={portalTarget()}>

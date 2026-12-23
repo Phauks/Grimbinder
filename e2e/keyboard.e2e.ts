@@ -9,13 +9,20 @@ import { menuButton } from './shell.ts';
 // button opens takes the focus, so a screen reader reads it and Tab goes on inside it, and
 // Escape closes it and gives the focus back to the button.
 
-const LAYERS = '[role=dialog], [role=alertdialog], [role=menu]';
+/** What is open on top: an overlay hides the ones under it from screen readers, so from roles too. */
+const topLayer = (page: Page) =>
+	page
+		.getByRole('dialog')
+		.or(page.getByRole('alertdialog'))
+		.or(page.getByRole('menu'))
+		.filter({ visible: true })
+		.last();
 
 /** Opens what `button` opens with Enter, checks it, and closes it with Escape. */
 async function openAndClose(page: Page, button: Locator) {
 	await button.focus();
 	await page.keyboard.press('Enter');
-	const layer = page.locator(LAYERS).filter({ visible: true }).last();
+	const layer = topLayer(page);
 	await expect(layer).toBeVisible();
 	const focused = () =>
 		layer.evaluate((el) => el === document.activeElement || el.contains(document.activeElement));
@@ -24,7 +31,7 @@ async function openAndClose(page: Page, button: Locator) {
 	await page.keyboard.press('Tab');
 	expect(await focused(), 'Tab stays inside it').toBe(true);
 	await page.keyboard.press('Escape');
-	await expect(layer).toBeHidden();
+	// Its button is out of reach until it has closed.
 	await expect(button).toBeFocused();
 }
 
@@ -35,6 +42,17 @@ test('the board: every sheet and dialog opens and closes by keyboard', async ({ 
 	await demoRoom(page);
 	for (const name of [/^Seat 1:/, 'Info tokens', 'Script', 'Share', /^Day timer/])
 		await openAndClose(page, named(page, name));
+});
+
+test('a dialog over a sheet gives the focus back to its button in the sheet', async ({ page }) => {
+	await demoRoom(page);
+	await named(page, /^Seat 1:/).focus();
+	await page.keyboard.press('Enter');
+	const action = page.getByRole('button', { name: /^Actions for / }).first();
+	await openAndClose(page, action);
+	await page.keyboard.press('Escape');
+	await expect(action).toBeHidden();
+	await expect(named(page, /^Seat 1:/)).toBeFocused();
 });
 
 test('the room and its guides open and close by keyboard', async ({ page }) => {
