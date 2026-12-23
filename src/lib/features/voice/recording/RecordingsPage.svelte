@@ -11,7 +11,8 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { deleteMine, downloadRecording, keptKeys, listRecording } from '../recordings.ts';
+	import { deleteMine, keptKeys, listRecording } from '../recordings.ts';
+	import { downloadRecording } from './recording-download.ts';
 
 	/**
 	 * The recordings this device can play back (Pro, test builds only; mockup storage-*.png in
