@@ -39,6 +39,7 @@ export const resets = {
 		// Art packs added stay; the app's own icons show again.
 		characterArt.choose('none');
 	},
+	streaming: () => preferences.update(pick('streamerMode')),
 	// Each game's own tab resets that game alone (preferences.resetGame).
 	hosting: () =>
 		preferences.update(

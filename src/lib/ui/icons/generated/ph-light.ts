@@ -41,6 +41,7 @@ import ph_book_open_text_light from '~icons/ph/book-open-text-light';
 import ph_bookmark_simple_light from '~icons/ph/bookmark-simple-light';
 import ph_bookmarks_simple_light from '~icons/ph/bookmarks-simple-light';
 import ph_books_light from '~icons/ph/books-light';
+import ph_broadcast_light from '~icons/ph/broadcast-light';
 import ph_bug_light from '~icons/ph/bug-light';
 import ph_butterfly_light from '~icons/ph/butterfly-light';
 import ph_calculator_light from '~icons/ph/calculator-light';
@@ -354,6 +355,7 @@ const icons: IconMap = {
 	'ph:bookmark-simple-light': ph_bookmark_simple_light,
 	'ph:bookmarks-simple-light': ph_bookmarks_simple_light,
 	'ph:books-light': ph_books_light,
+	'ph:broadcast-light': ph_broadcast_light,
 	'ph:bug-light': ph_bug_light,
 	'ph:butterfly-light': ph_butterfly_light,
 	'ph:calculator-light': ph_calculator_light,

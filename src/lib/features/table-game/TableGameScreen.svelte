@@ -68,6 +68,8 @@
 		status: string;
 		/** The game's phase: a new one brings the pane back to the turn. */
 		phase: string;
+		/** It is night in the game, for the logo's moons. */
+		night?: boolean;
 		seats: readonly TableSeat[];
 		/** Tapping a seat answers what the turn asks; none while seats only show. */
 		onseat?: (seat: number) => void;
@@ -97,6 +99,7 @@
 		name,
 		status,
 		phase,
+		night,
 		seats,
 		onseat,
 		centre,
@@ -277,13 +280,13 @@
 		<div class="table">
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				{#if wide}<GameLogo fixed />{/if}
+				{#if wide}<GameLogo fixed {night} />{/if}
 				<div class="title" class:wide>
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
-				{#if !wide}<GameLogo end />{/if}
+				{#if !wide}<GameLogo end {night} />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->

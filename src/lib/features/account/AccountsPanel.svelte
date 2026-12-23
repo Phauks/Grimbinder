@@ -21,6 +21,7 @@
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import AccountPill from './AccountPill.svelte';
 	import SignInForm from './SignInForm.svelte';
 	import { MAX_DEVICE_ACCOUNTS, type DeviceAccount } from './account-protocol.ts';
@@ -42,8 +43,9 @@
 	let asked = $state.raw<{ title: string; note: string; go: () => Promise<void> }>();
 	let asking = $state(false);
 
-	const nameOf = (one: DeviceAccount) => one.username ?? one.email;
-	const inUse = $derived(account.user?.username ?? account.user?.email ?? '');
+	const nameOf = (one: Pick<DeviceAccount, 'username' | 'email'>) =>
+		one.username ?? shownEmail(one.email);
+	const inUse = $derived(account.user ? nameOf(account.user) : '');
 	const inGame = $derived(!showsAppShell(page.data));
 	/** Until the list is here: the account in use, so the panel opens at its usual look. */
 	const rows = $derived(
@@ -166,7 +168,7 @@
 									pro={one.pro}
 								/></span
 							>
-							<span class="email">{one.email}</span>
+							<span class="email">{shownEmail(one.email)}</span>
 						</span>
 						<span class="tick"
 							>{#if one.inUse}<Icon name="check" />{/if}</span

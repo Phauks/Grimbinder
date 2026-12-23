@@ -12,6 +12,7 @@
 	import PersonAvatar from '#lib/features/friends/PersonAvatar.svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import AccountPill from './AccountPill.svelte';
 	import SignInSheet from './SignInSheet.svelte';
 	import { account } from './account.svelte.ts';
@@ -23,7 +24,9 @@
 	let signingIn = $state(false);
 	let row = $state<HTMLElement>();
 	const user = $derived(account.user);
-	const name = $derived(user ? (user.username ?? user.email) : t('account.switch.signIn'));
+	const name = $derived(
+		user ? (user.username ?? shownEmail(user.email)) : t('account.switch.signIn')
+	);
 
 	function choose(): void {
 		if (user || account.others > 0) open = !open;

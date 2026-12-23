@@ -13,6 +13,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
@@ -79,7 +80,7 @@
 		withPrivacyConsent((accepted) => accountApi.verifyLink(link.email, link.token, accepted))
 			.then((info) => {
 				account.signedIn(info);
-				toast(t('account.signIn.done', { email: link.email }));
+				toast(t('account.signIn.done', { email: shownEmail(link.email) }));
 			})
 			.catch((e) => {
 				linkError = t('account.signIn.linkFailed', {
@@ -139,7 +140,7 @@
 			// Another account comes into use then, which is said first (Trevor, 2026-12-23).
 			const next = account.others > 0 && (await deviceAccounts.list()).find((one) => !one.inUse);
 			if (next) {
-				nextAccount = next.username ?? next.email;
+				nextAccount = next.username ?? shownEmail(next.email);
 				confirmSignOut = true;
 				return;
 			}
@@ -252,7 +253,7 @@
 <ConfirmDialog
 	bind:open={confirmSignOut}
 	title={t('account.switch.signOutTitle', {
-		name: account.user?.username ?? account.user?.email ?? ''
+		name: account.user ? (account.user.username ?? shownEmail(account.user.email)) : ''
 	})}
 	description={t('account.switch.next', { name: nextAccount })}
 	onConfirm={() => act(() => deviceAccounts.signOut())}
@@ -278,8 +279,8 @@
 			<Panel first bare={inSheet}>
 				<div class="identity">
 					<div class="who">
-						<p class="name">{account.user.username ?? account.user.email}</p>
-						{#if account.user.username}<p class="muted">{account.user.email}</p>{/if}
+						<p class="name">{account.user.username ?? shownEmail(account.user.email)}</p>
+						{#if account.user.username}<p class="muted">{shownEmail(account.user.email)}</p>{/if}
 						<p class="muted small">
 							{t('account.you.sinceDate', { date: date(account.user.createdAt) })}
 						</p>
@@ -305,7 +306,7 @@
 						</SettingRow>
 						<SettingRow
 							label={t('account.you.email')}
-							description={account.user.email}
+							description={shownEmail(account.user.email)}
 							descriptionTestid="account-email"
 						>
 							{#snippet control()}<IconButton

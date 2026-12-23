@@ -30,6 +30,7 @@ import {
 	type FileHashes,
 	type KeepOfflineMessage
 } from '#lib/features/offline/cache-rules.ts';
+import { streamerModeMarked } from '#lib/features/offline/streamer-mark.ts';
 import {
 	byShape,
 	fileName,
@@ -451,13 +452,18 @@ async function tellNotified(): Promise<void> {
 
 /**
  * Shows a notification for account `to`, naming it when several are signed in on this device
- * (Trevor, 2026-12-23), since each keeps its own while another is in use.
+ * (Trevor, 2026-12-23), since each keeps its own while another is in use. In Streamer mode it says
+ * neither, nor who or what it is about.
  */
 async function showFor(
 	to: string | undefined,
 	title: string,
 	options: NotificationOptions & { body: string }
 ): Promise<void> {
+	if (await streamerModeMarked(caches)) {
+		const body = messages['messages.push.streaming'];
+		return sw.registration.showNotification(BRAND.name, { ...options, body });
+	}
 	let { body } = options;
 	try {
 		const response = await fetch('/api/auth/accounts', { signal: AbortSignal.timeout(3000) });

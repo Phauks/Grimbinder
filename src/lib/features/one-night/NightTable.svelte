@@ -60,6 +60,7 @@
 	{name}
 	{status}
 	{phase}
+	night={phase === 'night'}
 	seats={players.map((player, seat) => ({
 		name: player,
 		acting: seat === acting,

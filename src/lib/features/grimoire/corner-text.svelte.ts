@@ -6,9 +6,9 @@
 import type { ScriptMeta } from '#lib/core/data/index.ts';
 import * as gameClock from '#lib/core/rules/game-clock.ts';
 import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
-import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { shownRoomCode } from '#lib/ui/streamer-mode.ts';
 
 /** What the words are made from, fresh on each call. */
 export interface CornerSource {
@@ -74,7 +74,7 @@ export class CornerText {
 	readonly joinCode = $derived.by(() => {
 		if (!this.#corner?.joinCode) return undefined;
 		const code = this.#source().roomCode;
-		return code ? formatRoomCode(code) : t('common.none');
+		return code ? shownRoomCode(code) : t('common.none');
 	});
 	/**
 	 * The night or day in play (Trevor, 2026-10-23), with its own eye (Trevor, 2026-10-26).
