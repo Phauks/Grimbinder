@@ -10,15 +10,18 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import type { MessageKey } from '#lib/i18n/catalog.ts';
+	import AppName from './AppName.svelte';
 	import HomeProfile from './HomeProfile.svelte';
+	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { NAV_SECTIONS, navHref } from './nav.ts';
 
 	/**
 	 * Home (plan M69, Trevor 2026-11-06: option A, "want ppl to be able to type in code from
 	 * home", "reuse what we have"): New game, then Join game's own code form and games to
 	 * resume (JoinPanel, so a code typed here works as it does there), then a button for each
-	 * place in the menu's Workshop and Create groups. The app's name is the
-	 * title, so on a phone the hamburger has its row and covers nothing.
+	 * place in the menu's Workshop and Create groups. The app's logo is the title, so on a phone
+	 * the hamburger has its row and covers nothing; beside the sidebar, whose top is the logo, the
+	 * title is "Home" (Trevor, 2026-12-23).
 	 */
 	const places = NAV_SECTIONS.filter((s) => s.id === 'workshop' || s.id === 'build').flatMap(
 		(s) => s.items
@@ -28,7 +31,12 @@
 	const openRoom = (code: string) => void goto(resolve('/join/[code]', { code }));
 </script>
 
-<Page title={APP_NAME}>
+<!-- Beside the sidebar the title is plain text: its top already shows the logo. -->
+{#snippet logo()}<AppName />{/snippet}
+<Page
+	title={navDrawer.pageButton ? APP_NAME : t('shell.navHome')}
+	heading={navDrawer.pageButton ? logo : undefined}
+>
 	<div class="home">
 		<!-- Above the room code, in its column; the games to resume stay on the right (Trevor,
 		     2026-11-06). The last game is the same row as the menu's top. -->
