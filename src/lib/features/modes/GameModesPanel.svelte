@@ -42,7 +42,7 @@
 	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
+	import CampaignChoice from './CampaignChoice.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
@@ -537,33 +537,14 @@
 			{:else}
 				<div data-testid="mode-settings">
 					<PageSection title={t('modes.settings')} card>
-						{#if ongoing.length > 0}
-							<SettingSelect
-								label={t('modes.campaign.choose')}
-								description={t('modes.campaign.chooseHint')}
-								value={campaignId}
-								options={[
-									{ value: 'new', label: t('modes.campaign.new') },
-									...ongoing.map((c) => ({
-										value: c.campaignId,
-										label: t('modes.campaign.ongoing', {
-											name: c.games[0]?.script?.meta?.name ?? mode.name,
-											date: new Date(c.createdAt).toLocaleDateString()
-										}),
-										description: t('library.campaignVersions', { count: c.games.length })
-									}))
-								]}
-								onChange={(v) => (campaignId = v)}
-							/>
-						{/if}
-						{#if continuing}
-							<SettingSelect
-								label={t('modes.campaign.version')}
-								value={versionValue}
-								options={versions}
-								onChange={(v) => (version = v)}
-							/>
-						{/if}
+						<CampaignChoice
+							{ongoing}
+							bind:campaignId
+							modeName={mode.name}
+							versions={continuing ? versions : undefined}
+							version={versionValue}
+							onVersion={(v) => (version = v)}
+						/>
 						{#if draft}
 							<DraftSettings {draft} bind:choices={draftChoices} />
 						{/if}
