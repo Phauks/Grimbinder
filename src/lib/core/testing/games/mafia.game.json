@@ -1,0 +1,240 @@
+{
+	"kind": "game",
+	"format": 2,
+	"revision": 49,
+	"id": "wildheart-mafia",
+	"name": "Mafia",
+	"sources": [
+		{
+			"title": "Mafia (party game), Wikipedia",
+			"url": "https://en.wikipedia.org/wiki/Mafia_(party_game)"
+		}
+	],
+	"about": "A hidden Mafia kills each night, and by day the town argues and votes to find them. The town wins when the Mafia is gone, and the Mafia wins once it matches the town.",
+	"version": 6,
+	"categories": ["Execution games"],
+	"game": {
+		"terms": {
+			"host": "Moderator",
+			"elimination": "Elimination",
+			"role": "Role",
+			"board": "Grimoire"
+		},
+		"types": [
+			{
+				"id": "villager",
+				"one": "Villager",
+				"many": "Villagers",
+				"about": "Players of the town. Most have no power, and a few learn or protect.",
+				"alignment": "good"
+			},
+			{
+				"id": "mafioso",
+				"one": "Mafioso",
+				"many": "Mafiosi",
+				"about": "Know each other, and kill a player together each night.",
+				"alignment": "evil",
+				"nightKill": true
+			}
+		],
+		"alignments": [
+			{
+				"id": "good",
+				"name": "Villagers",
+				"informed": false,
+				"win": [
+					{
+						"eliminatedTag": "mafioso"
+					}
+				]
+			},
+			{
+				"id": "evil",
+				"name": "Mafia",
+				"informed": true,
+				"win": [
+					{
+						"matchesOthers": true
+					}
+				]
+			}
+		],
+		"setup": {
+			"min": 6,
+			"max": 15,
+			"counts": {
+				"villager": {
+					"kind": "rest"
+				},
+				"mafioso": {
+					"kind": "steps",
+					"start": 2,
+					"from": 8,
+					"every": 3
+				}
+			}
+		},
+		"day": {
+			"kind": "majority",
+			"votes": "together"
+		},
+		"nominations": {
+			"perDay": 1,
+			"livingOnly": true,
+			"nominatedOnce": true,
+			"executionsPerDay": 1
+		},
+		"host": {
+			"by": "person"
+		},
+		"death": {
+			"reveal": "character",
+			"speak": false,
+			"vote": "none"
+		},
+		"night": {
+			"kind": "host"
+		}
+	},
+	"setup": {},
+	"characters": [
+		{
+			"id": "villager",
+			"name": "Villager",
+			"team": "villager",
+			"ability": "You have no ability.",
+			"rules": {},
+			"special": [
+				{
+					"type": "selection",
+					"name": "bag-duplicate"
+				}
+			],
+			"image": "/data/icons/mafia/villager.svg"
+		},
+		{
+			"id": "detective",
+			"name": "Detective",
+			"team": "villager",
+			"ability": "Each night, choose a player: you learn if they are a Mafioso.",
+			"rules": {
+				"learns": {
+					"measure": "any-of",
+					"choose": 1,
+					"types": ["mafioso"]
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "learns"
+					},
+					"other": {
+						"stage": "learns"
+					}
+				},
+				"reminderTargets": {
+					"Checked": {
+						"seat": "any",
+						"note": "The player the Detective chooses tonight."
+					}
+				},
+				"marksChoice": ["Checked"]
+			},
+			"firstNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+			"otherNightReminder": "The Detective points to a player. Place the Checked token beside them. Nod if that player is a Mafioso; shake your head if not.",
+			"reminders": ["Checked"],
+			"image": "/data/icons/mafia/detective.svg"
+		},
+		{
+			"id": "doctor",
+			"name": "Doctor",
+			"team": "villager",
+			"ability": "Each night, choose a player (you may choose yourself): they are safe from the Mafia tonight.",
+			"rules": {
+				"protects": {
+					"who": "marked",
+					"token": "Safe",
+					"from": "demon"
+				},
+				"reminderTargets": {
+					"Safe": {
+						"seat": "any",
+						"note": "The player the Doctor protects from the Mafia tonight."
+					}
+				},
+				"marksChoice": ["Safe"],
+				"reminderEnds": {
+					"Safe": "dawn"
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "impairs"
+					},
+					"other": {
+						"stage": "impairs"
+					}
+				},
+				"asksPlayers": {
+					"first": ["Safe"],
+					"other": ["Safe"]
+				}
+			},
+			"reminders": ["Safe"],
+			"firstNightReminder": "The Doctor points to a player. Place the Safe token beside them.",
+			"otherNightReminder": "The Doctor points to a player. Place the Safe token beside them.",
+			"image": "/data/icons/mafia/doctor.svg"
+		},
+		{
+			"id": "mafioso",
+			"name": "Mafioso",
+			"team": "mafioso",
+			"ability": "Each night, the Mafia choose a player together: they die.",
+			"rules": {
+				"kills": {
+					"by": "demon"
+				},
+				"deathCause": {
+					"kind": "kills"
+				},
+				"oneNightStep": true,
+				"evilInfo": {
+					"none": true
+				},
+				"nightOrder": {
+					"first": {
+						"stage": "demon-kills"
+					},
+					"other": {
+						"stage": "demon-kills"
+					}
+				},
+				"reminderTargets": {
+					"Dead": {
+						"seat": "any",
+						"note": "The player the Mafia choose tonight."
+					}
+				},
+				"reminderPrompts": {
+					"Dead": "markDead"
+				}
+			},
+			"special": [
+				{
+					"type": "selection",
+					"name": "bag-duplicate"
+				}
+			],
+			"firstNightReminder": "The Mafia wake and see each other. Together, they point to a player. Place the Dead token beside them: that player dies.",
+			"otherNightReminder": "The Mafia wake. Together, they point to a player. Place the Dead token beside them: that player dies.",
+			"reminders": ["Dead"],
+			"image": "/data/icons/mafia/mafioso.svg"
+		}
+	],
+	"scripts": [
+		{
+			"id": "classic-mafia",
+			"name": "Classic Mafia",
+			"author": "Dmitry Davidoff",
+			"characters": ["villager", "detective", "doctor", "mafioso"]
+		}
+	]
+}

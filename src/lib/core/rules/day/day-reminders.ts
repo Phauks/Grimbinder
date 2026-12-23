@@ -697,8 +697,14 @@ export function dayReminders(state: DayState): DayReminders {
 		}
 		if (entry) all.push(...curated(entry, seat, state));
 		// A game's own character (Ultimate Werewolf's Villager) has its rules written out, so its
-		// wording is never guessed at ("execute the Werewolves" is no day ability).
-		else if (character && rules?.none === undefined && !seat?.dead && !character.game) {
+		// wording is never guessed at ("execute the Werewolves" is no day ability). One of a game from a
+		// file may have none.
+		else if (
+			character &&
+			rules?.none === undefined &&
+			!seat?.dead &&
+			!(character.game && character.rules)
+		) {
 			all.push(...detectDayReminders(character, refFor(seat, characterId)));
 		}
 	};
