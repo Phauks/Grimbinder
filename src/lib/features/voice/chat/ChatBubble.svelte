@@ -43,6 +43,8 @@
 		onReact: (line: ChatLine, anchor: HTMLElement) => void;
 		onToggle: (line: ChatLine, emoji: Reaction, on: boolean) => void;
 		onReply: (line: ChatLine) => void;
+		/** Pins it, or unpins it, for everyone in the chat. */
+		onPin: (line: ChatLine) => void;
 		onEdit: (line: ChatLine) => void;
 		onHistory: (line: ChatLine) => void;
 		onReport: (line: ChatLine) => void;
@@ -72,6 +74,7 @@
 		onReact,
 		onToggle,
 		onReply,
+		onPin,
 		onEdit,
 		onHistory,
 		onReport,
@@ -106,6 +109,13 @@
 			: t('voice.chat.line', { name: nameOf(line.from), time })
 	);
 	const more = $derived([
+		{
+			value: 'pin',
+			label: t(line.pinned ? 'voice.chat.unpin' : 'voice.chat.pin'),
+			icon: line.pinned ? ('unpinFace' as const) : ('pinFace' as const),
+			disabled: !canReply,
+			onSelect: () => onPin(line)
+		},
 		...(own && !line.card
 			? [
 					{
@@ -199,6 +209,9 @@
 		</div>
 		<span class="foot">
 			<span class="muted">{time}</span>
+			{#if line.pinned}<span class="pinned" data-testid="chat-pinned"
+					><Icon name="pinFace" label={t('voice.chat.pinned')} /></span
+				>{/if}
 			{#if edited}
 				<button
 					class="edited"
@@ -420,6 +433,11 @@
 		color: var(--accent);
 		font-size: 0.85em;
 		font-weight: 600;
+	}
+	.pinned {
+		display: inline-flex;
+		color: var(--heading);
+		font-size: 0.85em;
 	}
 	.edited {
 		all: unset;

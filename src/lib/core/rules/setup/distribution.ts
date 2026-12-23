@@ -104,6 +104,15 @@ export function dealtTypes({ types, setup }: DealtGame): SeatedType[] {
 	return setup.counts ? dealt.filter((type) => (typeSpan(setup, type)?.most ?? 0) > 0) : dealt;
 }
 
+/**
+ * The fewest and most of a type the game deals over its player counts, or undefined for a type
+ * the bag never deals and in a game with no setup sheet, where the host picks them.
+ */
+export function typeCountRange(ruleset: DealtGame, type: string): Span | undefined {
+	if (!ruleset.setup.counts || !gameDealtTypes(ruleset).includes(type)) return undefined;
+	return typeSpan(ruleset.setup, type);
+}
+
 export interface PlayerSplit {
 	/** Players who take a character from the bag. */
 	dealt: number;

@@ -1,7 +1,7 @@
 /**
  * Room chat (see src/lib/core/sync/room-chat.ts): the room passes each message to the devices
  * whose people would hear its sender now, or privately to one person, and keeps none of them.
- * For edits and reactions it remembers, in memory only and never the text, who got each recent
+ * For edits, reactions and pins it remembers, in memory only and never the text, who got each recent
  * line, so a change reaches exactly the same people. It doesn't wait behind the voice queue
  * (room-voice.ts), whose SFU calls can take seconds.
  */
@@ -30,7 +30,7 @@ const paces = new WeakMap<DurableObjectState, Map<string, number[]>>();
 
 /** Who sent and who got each recent line, per room, newest last: in memory only. */
 const lines = new WeakMap<DurableObjectState, Map<string, { from: string; to: string[] }>>();
-/** Edits and reactions work on this many recent lines per room. */
+/** Edits, reactions and pins work on this many recent lines per room. */
 const LINES_KEPT = 500;
 
 /** A device in the voice room, by speaker id. */
@@ -41,7 +41,7 @@ export interface ChatSocket {
 
 type ChatClientMessage = Extract<
 	VoiceClientMessage,
-	{ type: 'voice-chat' | 'voice-chat-edit' | 'voice-chat-react' }
+	{ type: 'voice-chat' | 'voice-chat-edit' | 'voice-chat-react' | 'voice-chat-pin' }
 >;
 
 function paced(ctx: DurableObjectState, sender: string, now: number): boolean {
@@ -66,7 +66,7 @@ function tell(sockets: ChatSocket[], to: Iterable<string>, message: VoiceServerM
 }
 
 /**
- * `sender` typed, changed or reacted to a line: passes it on, or tells the sender it can't go
+ * `sender` typed, changed, pinned or reacted to a line: passes it on, or tells the sender it can't go
  * (voice off, not allowed now, too fast, empty, or a line the room no longer knows). With
  * nobody else to read it, it still reaches the sender, as in any chat. The
  * spectators' chat goes to the Storyteller and every spectator, never to a seat; a private
@@ -104,6 +104,9 @@ export async function relayChat(
 			return tell(sockets, line.to, { type: 'voice-chat-edit', id: message.id, text, at: now });
 		}
 		if (!paced(ctx, sender, now)) return refuse();
+		if (message.type === 'voice-chat-pin') {
+			return tell(sockets, line.to, { type: 'voice-chat-pin', id: message.id, on: message.on });
+		}
 		return tell(sockets, line.to, {
 			type: 'voice-chat-react',
 			id: message.id,

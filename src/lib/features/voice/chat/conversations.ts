@@ -37,6 +37,8 @@ export interface Conversation {
 	/** Who reads it, in a few words. */
 	subtitle: string;
 	lines: readonly ChatLine[];
+	/** Its pinned lines, where `lines` holds only the newest (account chats); else those in `lines`. */
+	pins?: readonly ChatLine[];
 	/** This device may write in it now. */
 	canSend: boolean;
 	/** Lines from others since this device last read it. */
@@ -81,6 +83,7 @@ export type ChatHost = Pick<
 	| 'markRead'
 	| 'react'
 	| 'edit'
+	| 'pinLine'
 	| 'sayToSpectators'
 > & {
 	say(text: string, replyTo?: string): void | Promise<boolean>;

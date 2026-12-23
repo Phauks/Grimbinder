@@ -1,7 +1,7 @@
 {
 	"id": "botc",
 	"name": "Blood on the Clocktower",
-	"version": 13,
+	"version": 14,
 	"source": "",
 	"about": "A social deduction game run by a Storyteller. Each player has a character with its own ability: the good team hunts the Demon, while the evil team hides it and lies.",
 	"categories": ["Execution games"],
@@ -22,7 +22,13 @@
 		{ "id": "demon", "one": "Demon", "many": "Demons", "alignment": "evil", "nightKill": true },
 		{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
 		{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
-		{ "id": "loric", "one": "Loric", "many": "Loric", "role": "rule" }
+		{
+			"id": "loric",
+			"one": "Loric",
+			"many": "Loric",
+			"about": "Characters the Storyteller adds to the game to change its rules, not held by any player.",
+			"role": "rule"
+		}
 	],
 	"alignments": [
 		{ "id": "good", "name": "Good", "informed": false, "win": [{ "eliminatedTag": "demon" }] },
@@ -294,7 +300,7 @@
 			"id": "traveller",
 			"term": "Traveller",
 			"variants": ["travellers", "traveler", "travelers"],
-			"text": "Characters for players who join late or leave early. Each picks good or evil when given, and can be exiled."
+			"text": "Characters for players who join late or leave early. The Storyteller makes each one good or evil, and they can be exiled."
 		},
 		{
 			"id": "fabled",

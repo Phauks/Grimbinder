@@ -203,3 +203,15 @@ export function cardLabel(card: StepCard, characters: CharacterLookup): string {
 		: card.token.text;
 	return `${t('show.toPlayer')}: ${name}`;
 }
+
+/**
+ * Once the board's reminders mark a row, the other valid rows fold under a caret, one tap away
+ * (Trevor, 2026-10-27: "When other valid info exists, but one has been marked, allow carrot
+ * menu collapsing the other valid info"). `others` counts them, with "None" and "Any other";
+ * nothing marked leaves every row in the list.
+ */
+export function fold<R extends { marked?: true }>(rows: readonly R[], extras: number) {
+	const marked = rows.filter((r) => r.marked);
+	const rest = marked.length > 0 ? rows.filter((r) => !r.marked) : [...rows];
+	return { marked, rest, others: marked.length > 0 ? rest.length + extras : 0 };
+}

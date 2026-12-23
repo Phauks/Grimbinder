@@ -161,6 +161,21 @@ export function livingByTeam(game: Game): LivingByTeam {
 }
 
 /**
+ * The teams the living are counted for, in the order the game's file lists them (Trevor,
+ * 2026-12-23: the count pill accounts for other teams): its first two always, any other once
+ * a player in play is on it, dead or alive, so a game without Vampires shows none and a team
+ * keeps its count when its last player dies. A team that wins alone (Ultimate Werewolf's
+ * Tanner) counts as any other, so the teams add up to the living.
+ */
+export function teamsCounted(game: Game): Alignment[] {
+	const table = inPlay(game);
+	const seated = new Set(table.seating.map((seatId) => alignmentOf(table, seatId)));
+	return rulesetOf(game.script)
+		.alignments.map((a) => a.id)
+		.filter((id, i) => i < 2 || seated.has(id));
+}
+
+/**
  * Ghost votes still to use (Trevor, 2026-10-17): players who register as dead and have not
  * spent theirs. A dead player keeps one vote for the rest of the game
  * (https://wiki.bloodontheclocktower.com/Dead_Player); one who votes without a token

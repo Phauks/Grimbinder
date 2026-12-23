@@ -41,11 +41,13 @@ test('the day timer keeps the screen on while it runs, by a switch', async ({ pa
 	// The switch sits beside the timer's other choices, and takes effect while it runs.
 	await sheet.getByRole('button', { name: 'Start timer' }).tap();
 	await expect.poll(held).toBe(1);
-	const keepOn = sheet.getByRole('checkbox', { name: 'Keep screen on' });
+	await sheet.getByRole('button', { name: 'Timer settings' }).tap();
+	const settings = page.getByRole('dialog', { name: 'Timer settings' });
+	const keepOn = settings.getByRole('checkbox', { name: 'Keep screen on' });
 	await expect(keepOn).toBeChecked();
-	await sheet.getByText('Keep screen on', { exact: true }).tap();
+	await settings.getByText('Keep screen on', { exact: true }).tap();
 	await expect(keepOn).not.toBeChecked();
 	await expect.poll(held).toBe(0);
-	await sheet.getByText('Keep screen on', { exact: true }).tap();
+	await settings.getByText('Keep screen on', { exact: true }).tap();
 	await expect.poll(held).toBe(1);
 });

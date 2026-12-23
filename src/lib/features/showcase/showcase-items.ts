@@ -52,6 +52,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'day' }
 			},
 			{
+				id: 'day-timer',
+				icon: 'timer',
+				title: 'showcase.dayTimer',
+				line: 'showcase.dayTimerLine',
+				target: { demo: 'day', view: 'board' }
+			},
+			{
 				id: 'phone-votes',
 				icon: 'vote',
 				title: 'showcase.phoneVotes',
@@ -63,6 +70,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'mic',
 				title: 'showcase.stepTalk',
 				line: 'showcase.stepTalkLine',
+				target: { demo: 'day', view: 'night' }
+			},
+			{
+				id: 'night-info',
+				icon: 'showToPlayer',
+				title: 'showcase.nightInfo',
+				line: 'showcase.nightInfoLine',
 				target: { demo: 'day', view: 'night' }
 			},
 			{
@@ -330,6 +344,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'groups',
 				title: 'showcase.groups',
 				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A vote on nights, games or anything else, on a group's own page.
+				id: 'group-polls',
+				icon: 'charts',
+				title: 'showcase.polls',
+				line: 'showcase.pollsLine',
 				target: { page: '/groups' }
 			},
 			{
@@ -617,6 +639,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'messages',
 				title: 'showcase.messages',
 				line: 'showcase.messagesLine',
+				target: { page: '/messages' }
+			},
+			{
+				// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
+				id: 'pinned-messages',
+				icon: 'pinFace',
+				title: 'showcase.pins',
+				line: 'showcase.pinsLine',
 				target: { page: '/messages' }
 			},
 			{

@@ -33,6 +33,7 @@ import {
 	MAX_CHANNELS,
 	MAX_CHAT_PEOPLE,
 	MAX_CHATS,
+	MAX_PINS,
 	normaliseChatName,
 	type AccountChat,
 	type ChatClosed,
@@ -409,17 +410,22 @@ export async function runMessages(
 	switch (action) {
 		case 'open': {
 			const before = lineIn(body.before);
-			const [hidden, page] = await Promise.all([
+			const [hidden, page, pinned] = await Promise.all([
 				blockedBy(env, me),
-				chat.lines(place.channel, place.since, before)
+				chat.lines(place.channel, place.since, before),
+				before === undefined ? chat.pins(place.channel, place.since) : []
 			]);
 			if (before === undefined) await chat.read(me, place.channel, now);
 			const lines = withoutBlocked(page.lines, hidden);
+			const pins = withoutBlocked(pinned, hidden);
 			const people = await peopleOf(
 				env,
-				lines.flatMap((line) => [line.from, ...Object.values(line.reactions ?? {}).flat()])
+				[...lines, ...pins].flatMap((line) => [
+					line.from,
+					...Object.values(line.reactions ?? {}).flat()
+				])
 			);
-			return { ok: true, body: { lines, people, more: page.more } satisfies OpenedChat };
+			return { ok: true, body: { lines, people, more: page.more, pins } satisfies OpenedChat };
 		}
 		case 'open-card': {
 			const line = lineIn(body.line);
@@ -478,8 +484,12 @@ export async function runMessages(
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };
 	}
+	if (line === 'full') {
+		return { ok: false, status: 409, error: 'Too many pinned messages. Unpin one first.' };
+	}
 	if (!line) return NOT_FOUND;
-	const by = await person(env, me);
+	// A pin says who wrote the line, for an app that hasn't loaded it; not who pinned it.
+	const by = await person(env, action === 'pin' ? line.from : me);
 	const named = place.channels.length > 1 && place.channels.find((c) => c.id === place.channel);
 	return {
 		ok: true,
@@ -547,21 +557,25 @@ export async function dropPushDevices(
 	);
 }
 
-/** A new line, an edit or a reaction, in a chat `me` may write in. */
+/** A new line, an edit, a reaction or a pin, in a chat `me` may write in. */
 async function changeLine(
 	env: MessagesEnv,
 	me: string,
 	place: Place,
-	action: 'send' | 'edit' | 'react',
+	action: 'send' | 'edit' | 'react' | 'pin',
 	body: Record<string, unknown>,
 	now: number
-): Promise<ChatLine | 'slow' | undefined> {
+): Promise<ChatLine | 'slow' | 'full' | undefined> {
 	const { chat, channel } = place;
 	const line = lineIn(body.line);
 	if (action === 'react') {
 		const emoji = cleanReaction(body.emoji);
 		if (!emoji || line === undefined || typeof body.on !== 'boolean') return undefined;
 		return chat.react(me, channel, line, emoji, body.on, place.since);
+	}
+	if (action === 'pin') {
+		if (line === undefined || typeof body.on !== 'boolean') return undefined;
+		return chat.pin(channel, line, body.on, place.since, MAX_PINS);
 	}
 	const card = action === 'send' && body.card !== undefined ? readCard(body.card) : undefined;
 	if (action === 'send' && body.card !== undefined && !card) return undefined;

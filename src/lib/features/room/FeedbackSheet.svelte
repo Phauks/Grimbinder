@@ -16,6 +16,7 @@
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { RoomPlayer } from './player.svelte.ts';
 	import AccoladeBadge from './AccoladeBadge.svelte';
+	import { rateGame } from './rate-game.svelte.ts';
 	import GameResult from './GameResult.svelte';
 
 	/**
@@ -44,8 +45,12 @@
 	// Only on opening: the room sends every phone a new view whenever anyone in it acts (another
 	// player sending theirs too), and following the view here wiped what was being entered.
 	$effect(() => {
-		if (open)
-			draft = untrack(() => structuredClone($state.snapshot(lastSent())) ?? emptyFeedback());
+		if (!open) return;
+		untrack(() => {
+			draft = structuredClone($state.snapshot(lastSent())) ?? emptyFeedback();
+			// The star tapped over the board (RateCard).
+			if (rateGame.first !== undefined) draft.rating = rateGame.first;
+		});
 	});
 
 	/** Tapping a star rates it; tapping the same star again takes off half. */
@@ -63,7 +68,9 @@
 		const feedback: GameFeedback = { ...$state.snapshot(draft), comment: comment || undefined };
 		if (!comment) delete feedback.comment;
 		if (!player.sendFeedback(feedback)) return;
-		sent = { gameId: player.view?.endedGameId, feedback };
+		const gameId = player.view?.endedGameId;
+		sent = { gameId, feedback };
+		if (gameId) rateGame.doneAsking(gameId);
 		open = false;
 	}
 </script>

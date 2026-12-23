@@ -10,7 +10,8 @@ import { loadScript } from '#lib/core/data/script.ts';
 import type { Character } from '#lib/core/data/types.ts';
 import { analyseSelection, randomSelection } from './bag-plan.ts';
 import { analyseSetup } from './setup.ts';
-import { baseCounts, dealtTypes, gameDealtTypes } from './distribution.ts';
+import { BOTC } from '#lib/core/data/ruleset/botc.ts';
+import { baseCounts, dealtTypes, gameDealtTypes, typeCountRange } from './distribution.ts';
 
 const data = committedGameData();
 
@@ -177,5 +178,26 @@ describe('a game with its own character types', () => {
 		for (const [id, n] of Object.entries(selection))
 			counts[lookup(id)!.type] = (counts[lookup(id)!.type] ?? 0) + n;
 		expect(counts).toEqual({ villager: 4, hermit: 1, wolf: 2 });
+	});
+});
+
+describe('how many of a type a game deals', () => {
+	it('is the fewest and most over its player counts', () => {
+		const read = readGame(GAME);
+		if (!read.ok) throw new Error(read.issues.join('; '));
+		expect(typeCountRange(read.ruleset, 'villager')).toEqual({ least: 3, most: 4 });
+		expect(typeCountRange(read.ruleset, 'hermit')).toEqual({ least: 1, most: 1 });
+		expect(typeCountRange(BOTC, 'minion')).toEqual({ least: 1, most: 3 });
+	});
+
+	it('is unknown for a type the bag never deals', () => {
+		expect(typeCountRange(BOTC, 'traveller')).toBeUndefined();
+		expect(typeCountRange(BOTC, 'fabled')).toBeUndefined();
+	});
+
+	it('is unknown with no setup sheet, where the host picks', () => {
+		const read = readGame({ ...GAME, setup: { min: 5, max: 7 } });
+		if (!read.ok) throw new Error(read.issues.join('; '));
+		expect(typeCountRange(read.ruleset, 'villager')).toBeUndefined();
 	});
 });

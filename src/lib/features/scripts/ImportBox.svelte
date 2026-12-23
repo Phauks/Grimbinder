@@ -16,6 +16,7 @@
 	import {
 		achievementsKey,
 		artKey,
+		backgroundKey,
 		bundleKey,
 		clockKey,
 		laurelKey,
@@ -23,7 +24,8 @@
 		cardSetKey,
 		gameKey,
 		modeKey,
-		ruleKey
+		ruleKey,
+		soundKey
 	} from '#lib/features/library/library-items.ts';
 	import { isAchievementsFile, readAchievementSet } from '#lib/core/achievements/index.ts';
 	import { isInfoTokenSetFile, readInfoTokenSet } from '#lib/core/data/info-token-sets.ts';
@@ -36,6 +38,10 @@
 	import { libraryThemes } from '#lib/ui/themes/library-themes.svelte.ts';
 	import { isClockFile, readClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
+	import { isBackgroundFile, readBackgroundFile } from '#lib/core/backgrounds/background-file.ts';
+	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
+	import { isSoundPackFile, readSoundPack } from '#lib/core/sound/sound-pack.ts';
+	import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
 	import { isLaurelFile, readLaurelFile } from '#lib/core/frames/index.ts';
 	import { libraryLaurels } from '#lib/features/laurels/library-laurels.svelte.ts';
 	import { achievementSets } from '#lib/features/achievements/achievement-sets.svelte.ts';
@@ -194,6 +200,8 @@
 			if (isInfoTokenSetFile(json)) return addCards(json);
 			if (isThemeFile(json)) return addTheme(json);
 			if (isClockFile(json)) return addClock(json);
+			if (isSoundPackFile(json)) return addSounds(json, fetched.text.length);
+			if (isBackgroundFile(json)) return addBackground(json);
 			const guess = guessScriptKind(json, scriptOnly(fetched.source));
 			if (guess.kind !== 'script') {
 				addOpen = false;
@@ -304,6 +312,29 @@
 		await nominationClocks.add(read.clock);
 		addOpen = false;
 		onadded?.({ kind: 'item', key: clockKey(read.clock.id) });
+	}
+
+	/** A sound pack goes into this device's packs and opens in the Library, as Settings' Add does. */
+	async function addSounds(json: unknown, size: number) {
+		const read = readSoundPack(json, size);
+		if (!read.ok) {
+			fail([t(`settings.soundPack.problem.${read.problem}`, { where: read.where ?? '' })]);
+			return;
+		}
+		await soundPacks.add(read.pack);
+		addOpen = false;
+		onadded?.({ kind: 'item', key: soundKey(read.pack.id) });
+	}
+
+	/** A board background goes into this device's backgrounds and opens in the Library. */
+	function addBackground(json: unknown) {
+		const read = readBackgroundFile(json);
+		if (!read.ok) {
+			fail([`${read.where}: ${read.problem}`]);
+			return;
+		}
+		addOpen = false;
+		onadded?.({ kind: 'item', key: backgroundKey(libraryBackgrounds.save(read.file)) });
 	}
 
 	/** A collection of Workshop items goes into this device's own and opens in the Library. */

@@ -55,7 +55,10 @@
 		laurel: 'laurel',
 		'info-tokens': 'info',
 		theme: 'appearance',
-		clock: 'timer'
+		clock: 'timer',
+		sound: 'sound',
+		background: 'boardSettings',
+		connector: 'connector'
 	};
 </script>
 
@@ -99,7 +102,7 @@
 {:else if column === 'kind'}
 	<span class="text">{kindName}</span>
 {:else if column === 'folder'}
-	<span class="text">{where || t('library.heading')}</span>
+	<span class="text">{where || t('library.home')}</span>
 {:else}
 	<span class="chips">
 		{#each tags as name (name)}<span class="chip">{name}</span>{:else}<NoneState inline />{/each}
@@ -107,9 +110,6 @@
 {/if}
 
 <style>
-	:global(.sided tr.selected) .pick {
-		box-shadow: inset 0.25rem 0 0 var(--accent);
-	}
 	.pick {
 		width: 100%;
 		height: 100%;
@@ -118,7 +118,7 @@
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
 		gap: var(--space-2);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;
@@ -162,7 +162,6 @@
 	.text {
 		display: flex;
 		align-items: center;
-		min-height: var(--tap-target);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -172,7 +171,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-1);
-		min-height: var(--tap-target);
 	}
 	/* A tag looks the same everywhere, in the font its name was typed in (Trevor, 2026-10-18). */
 	.chip {

@@ -4,11 +4,13 @@ import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
+import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import {
 	glossaryBlock,
 	glossarySegments,
 	rulebookTerms,
-	type GlossarySegment
+	type GlossarySegment,
+	typeAbout
 } from './glossary.ts';
 
 const GLOSSARY = rulebookTerms(BOTC);
@@ -142,5 +144,18 @@ describe('each game marks its own rulebook', () => {
 		const game = { ...BOTC, rulebook: [{ id: 'lynch', term: 'Lynch', text: 'The vote.' }] };
 		const marked = glossarySegments('Then a lynch.', { ruleset: game });
 		expect(marked.map((s) => s.kind)).toEqual(['text', 'term', 'text']);
+	});
+});
+
+describe('what a character type is for', () => {
+	it("is the type's own line, else the rulebook's entry for it", () => {
+		expect(typeAbout(WEREWOLF, 'werewolf')).toBe(
+			WEREWOLF.types.find((t) => t.id === 'werewolf')?.about
+		);
+		expect(typeAbout(BOTC, 'minion')).toBe(BOTC.rulebook.find((e) => e.id === 'minion')?.text);
+	});
+
+	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))('%s says it of every type', (_, game) => {
+		expect(game.types.filter((t) => !typeAbout(game, t.id)).map((t) => t.id)).toEqual([]);
 	});
 });

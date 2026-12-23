@@ -85,6 +85,48 @@ const row = (page: Page, dialog: string, number: number) =>
 		.getByRole('listitem')
 		.filter({ hasText: new RegExp(`^${number}`) });
 
+test.describe("on a phone of Trevor's size", () => {
+	test.use({ viewport: { width: 448, height: 923 } });
+	test.beforeEach(() => test.skip(test.info().project.name !== 'phone'));
+
+	test("the board's info stops short of the marks on the lowest seats", async ({ page }) => {
+		await startGame(page);
+		await trackNominations(page);
+		const corner = page.getByTestId('script-title');
+		const marks = page.getByTestId('nomination-marks');
+		await expect(marks).toHaveCount(8);
+		await expect(corner).toBeVisible();
+		const covered = async () => {
+			const info = (await corner.boundingBox())!;
+			const pills = await Promise.all((await marks.all()).map((mark) => mark.boundingBox()));
+			return pills.filter(
+				(pill) =>
+					pill &&
+					pill.x < info.x + info.width &&
+					info.x < pill.x + pill.width &&
+					pill.y < info.y + info.height &&
+					info.y < pill.y + pill.height
+			).length;
+		};
+		await expect.poll(covered).toBe(0);
+	});
+
+	test("the marks of the seats at the board's side stay on the screen", async ({ page }) => {
+		await startGame(page);
+		await trackNominations(page);
+		const marks = page.getByTestId('nomination-marks');
+		await expect(marks).toHaveCount(8);
+		// Trevor, 2026-12-23: the hand of the seat furthest left ran off his phone's edge.
+		await expect
+			.poll(async () =>
+				Math.min(
+					...(await Promise.all((await marks.all()).map(async (m) => (await m.boundingBox())!.x)))
+				)
+			)
+			.toBeGreaterThanOrEqual(0);
+	});
+});
+
 // Trevor (2026-12-23): "Game allows nomination when not in day phase".
 test('nobody nominates in Setup or at night, only by day', async ({ page }) => {
 	await startGame(page);

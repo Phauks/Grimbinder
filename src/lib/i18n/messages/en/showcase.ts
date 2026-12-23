@@ -15,11 +15,20 @@ export const showcase = {
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine':
 		'Each night step can message its player, or start a private talk in an online game.',
+	'showcase.nightInfo': "Night info on a player's own screen",
+	'showcase.nightInfoLine':
+		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
+	'showcase.dayTimer': 'Day timer',
+	'showcase.dayTimerLine':
+		'A timer or stopwatch for the day, with a sun crossing every player’s phone.',
 	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
 		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
@@ -65,7 +74,7 @@ export const showcase = {
 	'showcase.readingLine':
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
-	'showcase.overLine': 'Who won and why, once the game ends.',
+	'showcase.overLine': 'Who won and why, once the game ends, and how players rate it.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',
@@ -119,6 +128,8 @@ export const showcase = {
 		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
+	'showcase.polls': 'Polls in groups',
+	'showcase.pollsLine': 'Ask which night or game suits, then schedule the winner.',
 	'showcase.joinRules': 'Rules to join',
 	'showcase.joinRulesLine':
 		'Rules a group’s owner or a public game’s host sets, from a template or their own words, which people accept before joining and can read again under the room’s chats.',
@@ -204,6 +215,8 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
+	'showcase.pins': 'Pinned messages',
+	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

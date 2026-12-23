@@ -34,14 +34,16 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		10: 'b2e7cb8e1dc30277',
 		11: '6e4ccbdbbdced836',
 		12: '604ed07182100c06',
-		13: '792e5d2ccd9bfa67'
+		13: '1c36746d1f0f458e',
+		14: '119fa793ca16298a'
 	},
 	mafia: {
 		1: 'c8b8eeca4d667638',
 		2: '90d035ad43668a64',
 		3: 'fb38667267e3a5c9',
 		4: '0d41bf4fd2d4b7c9',
-		5: 'b94675642a3104dd'
+		5: '98b023387de16696',
+		6: 'b42aff8bf0d3e769'
 	},
 	werewolf: {
 		1: '0321d63db9492992',
@@ -50,7 +52,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		4: '407ac9f02b57a1e6',
 		5: 'fbc5e8a58886ee2b',
 		6: '25ead868ffce345d',
-		7: 'fff0a46b8208daf1'
+		7: 'a18006402adeea0d',
+		8: '217a1d977d3c66c4'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -63,7 +66,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		8: '0e07372225c01a68',
 		9: 'd062977b492abd3e',
 		10: '8a04334ac91944e3',
-		11: '83c33306d32dbc4c'
+		11: 'cba4ddaeddb4d5b2',
+		12: '296d07d9bd30ed08'
 	},
 	'crooked-council': { 1: '344e12ee6000253c', 2: 'a548c2468e41caf4' },
 	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71', 3: '98cf2c1393e93304' },
