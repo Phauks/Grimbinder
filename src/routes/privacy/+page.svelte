@@ -586,7 +586,7 @@
 			<li>
 				Only the site's admins see the numbers. Which error it was and which version of the app it
 				happened in is deleted after 90 days. How many games were started, phones joined and errors
-				met each day is kept, with nothing about who.
+				met each day is kept for good, with nothing about who.
 			</li>
 		</ul>
 	</PageSection>
