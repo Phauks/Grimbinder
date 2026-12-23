@@ -88,7 +88,7 @@
 		<ul aria-label={t('rulings.answers')}>
 			{#each answers as answer (answer.line)}<li><RulingAnswer id={asked.id} {answer} /></li>{/each}
 		</ul>
-	{:else}<NoneState testid="ruling-no-answers" />{/if}
+	{:else}<NoneState testid="ruling-no-answers" icon="faq" text={t('none.answers')} />{/if}
 	{#if asked.picks.length}
 		<ChoiceGroup
 			label={t('rulings.yours')}

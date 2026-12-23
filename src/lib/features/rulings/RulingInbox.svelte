@@ -47,7 +47,7 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}<NoneState testid="rulings-none" />{/if}
+	{:else}<NoneState testid="rulings-none" icon="faq" text={t('none.questions')} fill />{/if}
 {/snippet}
 
 <!-- Measured outside, so the answer doesn't depend on the layout it picks. -->

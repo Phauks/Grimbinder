@@ -59,7 +59,7 @@
 							{answer}
 						/>{/each}
 				</article>
-			{:else}<NoneState />{/each}
+			{:else}<NoneState icon="faq" text={t('none.questions')} />{/each}
 		</Collapsible>
 	{/if}
 </div>

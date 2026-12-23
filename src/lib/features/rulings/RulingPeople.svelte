@@ -128,6 +128,7 @@
 							items={matching(people)}
 							key={({ id }) => id}
 							testid="ruling-people-{key}"
+							none={{ icon: 'friends', text: t('none.matches') }}
 							person={(person) => person}
 							{label}
 							{actions}
