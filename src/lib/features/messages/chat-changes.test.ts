@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import { withoutBlocked } from './blocked.ts';
-import { chatOf, dropLine, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
+import {
+	caughtUp,
+	chatOf,
+	dropLine,
+	listLine,
+	listRead,
+	putEarlier,
+	putLine
+} from './chat-changes.ts';
 import type { AccountChat, ChatPerson, OpenedChat } from './messages-protocol.ts';
 
 const person = (id: string): ChatPerson => ({ id, username: id, icon: null });
@@ -41,6 +49,12 @@ describe('a line that arrives', () => {
 
 	it('is left out when it is older than what is shown', () => {
 		expect(ids(putLine(opened(9, 10), line(2), person('ann')))).toEqual(['9', '10']);
+	});
+
+	it('stays when it came while the chat was still loading, unless deleted since', () => {
+		const came = [11, 12].map((id) => ({ line: line(id, 'ben'), by: person('ben') }));
+		expect(ids(caughtUp(opened(), came))).toEqual(['11', '12']);
+		expect(ids(caughtUp(opened(10, 11), [...came, { deleted: '12' }]))).toEqual(['10', '11']);
 	});
 
 	it('joins earlier lines without repeating any', () => {

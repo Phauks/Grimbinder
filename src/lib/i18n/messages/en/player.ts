@@ -133,9 +133,20 @@ export const player = {
 	'player.pronouns.own': 'Your pronouns',
 	'player.pronouns.who': 'People in your games see this, public games included. Clear it any time.',
 	'player.pronouns.share': 'Also show to friends and on my profile page',
+	'player.links': 'Links',
+	'player.links.edit': 'Edit links',
+	'player.links.example': 'https://',
+	'player.links.paste': 'Paste a link',
+	'player.links.add': 'Add',
+	'player.links.remove': 'Remove {address}',
+	'player.links.website': 'Website',
+	'player.links.who':
+		'Up to {max} pages of your own, such as your channel. Your friends see them. Everyone does if you are 18 or over and show your profile to everyone. People in a game don’t see them there.',
+	'player.links.bad': 'That isn’t a link we can add. It needs a site’s full address, over https.',
+	'player.links.twice': 'That link is already here.',
 	'player.publicProfile': 'Show my profile to everyone',
 	'player.publicProfile.who':
-		'Anyone who opens your profile page sees your picture, laurel, tag-line and details. Off, only your friends do.',
+		'Anyone who opens your profile page sees your picture, laurel, tag-line, details and links. Off, only your friends do.',
 	'player.shareRating': 'Show my {Host} rating',
 	'player.shareRating.who':
 		'Anyone sees what players rate you, on your profile and your public games, once {players} players have given {ratings} ratings over {games} games. Comments are never shown. For people {age} or over.',

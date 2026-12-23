@@ -56,6 +56,7 @@
 	);
 	const people = $derived<ChatPerson[]>([
 		...chats.flatMap((chat) => [...chat.people, ...(chat.lastFrom ? [chat.lastFrom] : [])]),
+		...messages.typing,
 		...(opened?.people ?? []),
 		...(account.user ? [account.user] : [])
 	]);
@@ -139,7 +140,8 @@
 		pinLine: (line: string, on: boolean) => void messages.pin(currentId!, line, on).catch(failed),
 		say: send,
 		message: (_to: string, text: string, replyTo?: string) => send(text, replyTo),
-		sayToSpectators: () => {}
+		sayToSpectators: () => {},
+		typists: messages.typists
 	});
 	const cards = new ChatCards(() => currentId, failed);
 	const kept = $derived<KeptChat>({

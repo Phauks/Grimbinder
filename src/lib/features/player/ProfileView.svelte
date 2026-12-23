@@ -15,12 +15,14 @@
 	import { avatarPicture } from './avatar-picture.svelte.ts';
 	import AvatarPictureRow from './AvatarPictureRow.svelte';
 	import FlavourTextRow from './FlavourTextRow.svelte';
+	import LinksRow from './LinksRow.svelte';
 	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
 	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import AccountCard from '#lib/features/account/AccountCard.svelte';
 	import AccountSheet from '#lib/features/account/AccountSheet.svelte';
 	import ProfileAchievements from '#lib/features/achievements/ProfileAchievements.svelte';
@@ -170,13 +172,19 @@
 		<!-- Their pronouns (2026-12-22), and a line about themselves, their tag-line on their profile (2026-10-28, 2026-11-01). -->
 		<PronounsRow />
 		<FlavourTextRow />
+		<!-- Their pages on other sites (2026-12-23), over the switch that decides who sees them. -->
+		<LinksRow />
 		<!-- Who sees all this outside a game (2026-12-22): only friends until this is on. -->
 		<SettingToggle
 			label={t('player.publicProfile')}
 			description={t('player.publicProfile.who')}
 			checked={playerSettings.current.publicProfile}
 			disabled={account.status !== 'signed-in'}
-			onChange={(publicProfile) => playerSettings.update({ publicProfile })}
+			onChange={(publicProfile) => {
+				playerSettings.update({ publicProfile });
+				// Links reach everyone only at 18 or over; without that they stay with friends.
+				if (publicProfile && playerSettings.current.links) void ensureAdult('profile-links');
+			}}
 		/>
 		<StorytellerRatingRow />
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).

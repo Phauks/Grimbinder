@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { BOARD_SOUNDS } from '#lib/core/sound/soundboard.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -24,7 +25,7 @@
 	);
 </script>
 
-<div class="sounds" data-testid="pane-sounds">
+<div class="sounds" {@attach moreGlow} data-testid="pane-sounds">
 	<div class="row">
 		<div class="pick">
 			<Select

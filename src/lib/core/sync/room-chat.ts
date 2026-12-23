@@ -203,6 +203,30 @@ export function spectatorRecipients(
 	return everyone.filter((who) => canSpectatorChat(voice, members, who));
 }
 
+/**
+ * Who else among `everyone` a message from `from` reaches now, in the call's chat, the
+ * spectators' (`channel`) or a private one (`to`); undefined when it may not be sent. That
+ * they type is told to the same people (chat-typing.ts).
+ */
+export function chatReaches(
+	voice: VoiceState,
+	members: readonly VoiceMember[],
+	everyone: readonly string[],
+	from: string,
+	{ channel, to }: { channel?: ChatChannel; to?: string }
+): string[] | undefined {
+	const others = everyone.filter((who) => who !== from);
+	if (to !== undefined) {
+		return canMessage(voice, members, from, to) && others.includes(to) ? [to] : undefined;
+	}
+	if (channel === SPECTATORS) {
+		return canSpectatorChat(voice, members, from)
+			? spectatorRecipients(voice, members, others)
+			: undefined;
+	}
+	return canChat(voice, members, from) ? chatRecipients(voice, members, from, others) : undefined;
+}
+
 /** `raw` when it is one of the reactions a line can get. */
 export function cleanReaction(raw: unknown): Reaction | null {
 	return REACTIONS.includes(raw as Reaction) ? (raw as Reaction) : null;

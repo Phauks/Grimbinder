@@ -5,6 +5,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import HostRating from '#lib/features/room/HostRating.svelte';
+	import ProfileLinks from '#lib/features/player/ProfileLinks.svelte';
 	import PingBars from './PingBars.svelte';
 	import {
 		dataText,
@@ -29,6 +30,10 @@
 	{#if game.hostRating}
 		<dt>{t('room.feedback.rating')}</dt>
 		<dd><HostRating rating={game.hostRating} /></dd>
+	{/if}
+	{#if game.hostLinks?.length}
+		<dt class="top">{t('player.links')}</dt>
+		<dd class="wrap"><ProfileLinks links={game.hostLinks} look="pills" /></dd>
 	{/if}
 	<dt>{t('public-games.starts')}</dt>
 	<dd>{startsText(game, now)}</dd>
@@ -66,6 +71,14 @@
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+	.wrap {
+		white-space: normal;
+	}
+	/* Beside the first line of buttons, however many there are. */
+	.top {
+		align-self: start;
+		line-height: var(--tap-target);
 	}
 	.num {
 		font-variant-numeric: tabular-nums;
