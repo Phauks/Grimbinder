@@ -331,6 +331,7 @@
 	.dot[data-on] {
 		border-color: var(--good);
 		background: var(--good);
+		forced-color-adjust: none;
 	}
 	.seat {
 		color: var(--on-surface-muted);

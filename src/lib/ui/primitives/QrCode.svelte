@@ -131,6 +131,7 @@
 		padding: 0.1em 0.7em;
 		border-radius: var(--radius-sm);
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 		font-weight: 700;
 		line-height: 1.4;

@@ -24,12 +24,9 @@
 	 * Public tab); a group's code, that group's.
 	 */
 	let {
-		list,
-		level = 3
+		list
 	}: {
 		list: 'mine' | 'public' | { group: string };
-		/** Its heading's level: 2 on a group's page, beside the group's other sections. */
-		level?: 2 | 3;
 	} = $props();
 
 	/** Which list it is, as one value, so a group refreshed with the same code reads nothing again. */
@@ -118,7 +115,7 @@
 	{/if}
 {/snippet}
 
-<PageSection title={t('schedule.comingUp')} {level} count={games?.length}>
+<PageSection title={t('schedule.comingUp')} count={games?.length}>
 	{#snippet aside()}
 		<Button
 			variant="quiet"
