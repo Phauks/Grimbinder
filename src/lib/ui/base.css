@@ -442,20 +442,14 @@ select:focus-visible {
 		calc(-1 * var(--space-1) - 0.35rem) 0 0 var(--heading);
 }
 
-/* More of a scrolling box past an edge: that edge fades out (ui/fade-more.ts). */
+/* More of a sideways row past an end: that end fades out (ui/fade-more.ts). */
 [data-fades] {
 	--fade: calc(1.5 * var(--u));
 	--shown: rgb(0 0 0); /* colour-ok: a mask's opacity, not a colour */
-	--fade-to: to right;
-}
-[data-fades='y'] {
-	--fade-to: to bottom;
-	/* What is scrolled to, a view chosen or a key's focus, stops clear of the fade. */
-	scroll-padding-block: var(--fade);
 }
 [data-fades]:is([data-more-start], [data-more-end]) {
 	mask-image: linear-gradient(
-		var(--fade-to),
+		to right,
 		var(--fade-start, var(--shown)),
 		var(--shown) var(--fade),
 		var(--shown) calc(100% - var(--fade)),
@@ -467,6 +461,32 @@ select:focus-visible {
 }
 [data-fades][data-more-end] {
 	--fade-end: transparent;
+}
+
+/* More of a box past its top or bottom: that edge glows (ui/more-glow.ts). A bright line that
+   thins out to its ends, with its light falling into the box. */
+.more-glow {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: var(--z-glow);
+	height: calc(1.375 * var(--u));
+	background:
+		linear-gradient(to right, transparent, var(--glow-line) 15%, var(--glow-line) 85%, transparent)
+			top / 100% calc(0.125 * var(--u)) no-repeat,
+		radial-gradient(50% 100% at top, var(--glow-light), transparent);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-normal) var(--ease-out);
+}
+.more-glow[data-edge='bottom'] {
+	rotate: 180deg;
+}
+.more-glow[data-on] {
+	opacity: 1;
+}
+:root[data-motion-off] .more-glow {
+	transition: none;
 }
 
 /* An item being dragged to another place in its list (ui/drag-reorder.ts): no text selection on the way. */

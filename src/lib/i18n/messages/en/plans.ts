@@ -29,6 +29,7 @@ export const plans = {
 	'plans.included': 'Included',
 	'plans.no': 'No',
 	'plans.get': 'Get Pro',
+	'plans.signIn': 'Sign in to get Pro.',
 	'plans.small':
 		'Cancel any time. Any payment can be refunded in full for 14 days. Tax may be added.',
 	'plans.have': 'You have Pro',

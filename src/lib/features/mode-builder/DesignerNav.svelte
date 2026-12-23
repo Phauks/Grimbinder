@@ -30,7 +30,7 @@
 </script>
 
 <nav class="nav" aria-label={t('modes.designer.nav')} data-testid="designer-nav">
-	<div class="list">
+	<div class="list" data-column-scroll>
 		{#each groups as group (group.id)}
 			{#if group.heading}<h2>{group.heading}</h2>{/if}
 			{#each group.sections as section (section.id)}

@@ -49,7 +49,7 @@ import {
 	tellModeration
 } from './room-voice-moderation.ts';
 import { settledTalks, talkMessage } from './room-voice-talks.ts';
-import { relayChat } from './room-chat.ts';
+import { relayChat, relayTyping } from './room-chat.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { iceServers, sfuOf, SfuError, type RealtimeEnv, type Sfu } from './realtime-sfu.ts';
 import {
@@ -478,6 +478,22 @@ export function voiceMessage(
 				rosterOf(room),
 				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
 				ws,
+				speaker,
+				message
+			)
+		);
+	}
+	if (message.type === 'voice-chat-typing') {
+		return Promise.all([
+			host.ctx.storage.get<VoiceState>(VOICE_KEY),
+			loadModeration(host.ctx)
+		]).then(([voice, mod]) =>
+			relayTyping(
+				host.ctx,
+				voice,
+				room,
+				rosterOf(room),
+				voiceSockets(host.ctx).filter((s) => !isRemoved(mod, s.speaker)),
 				speaker,
 				message
 			)
