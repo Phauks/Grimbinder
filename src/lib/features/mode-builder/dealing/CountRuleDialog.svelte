@@ -192,13 +192,15 @@
 	.way small {
 		line-height: calc(1.25 * var(--line-spacing));
 	}
-	/* As tall for every way of up to 15 player counts, so picking one never moves the strip. */
+	/* As tall for every way, so picking one never moves the strip; a number for each player
+	   count scrolls, part of a third row showing there is more. */
 	.numbers {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(9.9rem, 1fr));
 		align-content: start;
 		gap: var(--space-3);
-		min-height: 10.5rem;
+		height: 13rem;
+		overflow-y: auto;
 	}
 	.strip {
 		display: grid;
