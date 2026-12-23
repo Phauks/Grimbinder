@@ -16,6 +16,7 @@
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
+	import * as historyGames from './history-games.ts';
 	import { ALL_GAMES, gameName, gamesPlayed, type GameChoice } from './history-games.ts';
 	import HistoryStats from './HistoryStats.svelte';
 	import { loadGameRecords } from './records.ts';
@@ -75,7 +76,7 @@
 		<HistoryStats {records} {game} onPick={(id) => (game = id)} />
 	</ErrorBoundary>
 	<ErrorBoundary area="grimoire">
-		<SavedGamesList view="previous" {game} />
+		<SavedGamesList past={historyGames} game={game === ALL_GAMES ? undefined : game} />
 	</ErrorBoundary>
 </Page>
 
