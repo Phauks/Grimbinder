@@ -16,7 +16,7 @@ import {
 } from './kept-files.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { GAME_MODES } from './registry.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 
 export const KEPT_DIR = new URL('./kept-files/', import.meta.url);
