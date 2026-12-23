@@ -127,8 +127,8 @@ export class NightSend {
 		});
 	}
 
-	ask(key: string, seatId: SeatId, count: number): void {
-		this.#give(key, [seatId], () => ({ kind: 'ask', count }));
+	ask(key: string, seatId: SeatId, count: number, orNoOne = false): void {
+		this.#give(key, [seatId], () => ({ kind: 'ask', count, ...(orNoOne ? { orNoOne } : {}) }));
 	}
 
 	grimoire(key: string): void {

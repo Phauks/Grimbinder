@@ -326,7 +326,7 @@
 						{:else if view === 'transcript'}
 							<TranscriptView />
 						{:else if view === 'call'}
-							<CallView />
+							<CallView nominations />
 						{:else}
 							<PlayerSheet
 								{view}
