@@ -33,6 +33,7 @@ import { latePlayer } from '#lib/i18n/messages/en/late-player.ts';
 import { storytellers } from '#lib/i18n/messages/en/storytellers.ts';
 import { lab } from '#lib/i18n/messages/en/lab.ts';
 import { plans } from '#lib/i18n/messages/en/plans.ts';
+import { about } from '#lib/i18n/messages/en/about.ts';
 import { faq } from '#lib/i18n/messages/en/faq.ts';
 import { showcase } from '#lib/i18n/messages/en/showcase.ts';
 import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
@@ -113,6 +114,7 @@ export const en = {
 	...savant,
 	...storytellers,
 	...lab,
+	...about,
 	...faq,
 	...plans,
 	...showcase,

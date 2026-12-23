@@ -281,6 +281,7 @@ longest cell, so two PRs that each added a row used to conflict over the whole t
 - JSON packed small for a link or an account document: `core/codes/deflate.ts` (`packJson`, `unpackJson`)
 - Data too big for localStorage (pictures, packs): one IndexedDB object store from `idbStore` in `ui/idb-store.ts`, closed when Settings > Data deletes it; packs kept as their file text and listed by name: `fileStore` there (art packs, sound packs, nomination clocks, the board's backgrounds) (enforced by review)
 - Adding a pack to this device from its file or from files picked and made into one (art packs, sound packs): `features/settings/AddPackDialog.svelte`, the kind bringing its words and how it reads, makes and keeps a pack (enforced by `e2e/art-packs.e2e.ts`, `e2e/sound-packs.e2e.ts`)
+- Short facts in a section, each an icon beside a name and a sentence or two: `ui/layout/FactList.svelte` (About, Security and rules) (enforced by review)
 - An item as a row in a list (its kind's icon, name over a muted line, a state, buttons): `ui/layout/ItemRow.svelte`, a link or a button to the item: a game's Needs (`features/room/NeedsList.svelte`) and the Storyteller's own files (`features/room/OwnFileRows.svelte`) (enforced by `e2e/public-games.e2e.ts`, `e2e/room-own-script.e2e.ts`)
 - A toast that says what a tap just did, with Undo (a Dead reminder's "Ana is dead: Imp"): `ui/primitives/toaster.ts` (`undoToast`) (enforced by `e2e/dead-reminder-ask.e2e.ts`)
 - Copying text, with its toast: `ui/clipboard.ts` (`copyText`) (enforced by review)

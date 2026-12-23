@@ -214,7 +214,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(page.getByRole('heading', { name: 'About', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
-	const advanced = main.getByRole('button', { name: 'Advanced' });
+	const advanced = main.getByRole('button', { name: 'Details for a problem report' });
 	await expect(advanced).toHaveAttribute('aria-expanded', 'false');
 	await expect(main.getByTestId('diagnostics')).toBeHidden();
 	await advanced.tap();
@@ -229,7 +229,7 @@ test('About is a page in the menu with Diagnostics closed under it; /diagnostics
 			.getByRole('button', { name: 'About' })
 	).toHaveCount(0);
 
-	// The old page address opens About with Advanced open.
+	// The old page address opens About with the diagnostics open.
 	await page.goto('/diagnostics');
 	await expect(page).toHaveURL(/\/about$/);
 	await expect(main.getByTestId('diagnostics')).toBeVisible();

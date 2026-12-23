@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME, BRAND, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { notAutomated } from './not-automated.ts';
-import { theMenu } from './shell.ts';
 
 const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
 
@@ -335,8 +334,10 @@ test('Diagnostics gathers build, device and problems on the device, without game
 
 	await page.goto('/diagnostics');
 	const panel = page.getByTestId('diagnostics');
-	// The About page's Advanced part, which /diagnostics opens (Trevor, 2026-10-18 and 2026-10-23).
-	await expect(page.getByRole('main').getByRole('heading', { name: 'Advanced' })).toBeVisible();
+	// The About page's Details for a problem report, which /diagnostics opens (Trevor, 2026-10-18 and 2026-10-23).
+	await expect(
+		page.getByRole('main').getByRole('heading', { name: 'Details for a problem report' })
+	).toBeVisible();
 	await expect(panel).toHaveAttribute('aria-busy', 'false');
 	for (const name of [
 		'Build',
@@ -359,9 +360,9 @@ test('Diagnostics gathers build, device and problems on the device, without game
 	await expect(panel.locator('dt:text-is("Timestamp") + dd')).toHaveText(/\d{1,2}:\d{2}:\d{2}/);
 	await expect(panel.getByRole('link', { name: 'Manage data' })).toHaveCount(0);
 
-	// Copy and Download are icons beside the Advanced heading, with no Refresh (Trevor, 2026-10-19).
+	// Copy and Download are icons beside the heading, with no Refresh (Trevor, 2026-10-19).
 	const about = page.getByRole('main');
-	const heading = about.getByRole('heading', { name: 'Advanced' });
+	const heading = about.getByRole('heading', { name: 'Details for a problem report' });
 	const h = (await heading.boundingBox())!;
 	for (const name of ['Copy diagnostics', 'Download diagnostics']) {
 		const icon = (await about.getByRole('button', { name, exact: true }).boundingBox())!;
@@ -371,10 +372,8 @@ test('Diagnostics gathers build, device and problems on the device, without game
 	await expect(about.getByRole('button', { name: 'Refresh', exact: true })).toHaveCount(0);
 	await expect(panel.getByRole('button', { name: /Copy|Download/ })).toHaveCount(0);
 
-	// About has no Submit feedback of its own (2026-10-24): the menu's, reachable everywhere,
-	// attaches the same diagnostics.
-	await expect(about.getByRole('button', { name: 'Submit feedback' })).toHaveCount(0);
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	// About's Submit feedback attaches the same diagnostics as the menu's (Trevor, 2026-12-23).
+	await about.getByRole('button', { name: 'Submit feedback' }).tap();
 	const sent = await sendReport(page);
 	expect(sent.details).toContain('diagnostics test at example.com/room');
 	expect(JSON.stringify(sent)).not.toContain('SECRET');
