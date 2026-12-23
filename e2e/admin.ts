@@ -1,11 +1,13 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import { newUsername, signInWithCode } from './sign-in.ts';
+import { deviceJoined, newUsername, signInQuietly } from './sign-in.ts';
 
-/** Signs in with a code, as the local server shows it on screen; a new account is called `username`. */
+/** Signs in, and opens the Account page; a new account is called `username`. */
 export async function signIn(page: Page, email: string, username = newUsername()) {
 	await page.goto('/account');
 	// A local server reused between runs already has the admin accounts.
-	await signInWithCode(page, email, page, username);
+	await signInQuietly(page, email, username);
+	await page.reload();
+	await deviceJoined(page);
 	await expect(page.getByTestId('account-email')).toHaveText(email);
 }
 
