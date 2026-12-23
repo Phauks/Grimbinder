@@ -199,7 +199,7 @@ test('during a game people wait too, and the Storyteller sees to them from its P
 	const pane = await openPane(page, 'Session');
 	await pane.getByRole('button', { name: 'Game settings' }).tap();
 	const settings = page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ phones' }).tap();
+	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
 	await flip(settings);
 	await settings.getByRole('button', { name: 'Close' }).tap();
 
