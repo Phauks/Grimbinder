@@ -6,7 +6,7 @@
 	"games": [
 		{
 			"id": "botc",
-			"version": 12
+			"version": 13
 		}
 	],
 	"about": "Characters die as normal, but the Storyteller doesn’t announce deaths. Dead players can still nominate, and poisoned players don’t wake.",
