@@ -38,7 +38,7 @@
 	<!-- None while the roadmap has no entries (Trevor, 2026-11-06); otherwise one caret section
 		per area of the app (Trevor, 2026-10-30), its done count beside it. -->
 	{#if areas.length === 0}
-		<NoneState testid="roadmap-none" />
+		<NoneState testid="roadmap-none" icon="achievement" text={t('none.roadmap')} />
 	{:else}
 		<SectionStack edge>
 			{#each areas as { area, items, done } (area)}

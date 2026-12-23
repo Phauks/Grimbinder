@@ -26,7 +26,7 @@ export const admin = {
 
 	'server.counts.loadFailed': 'Could not load the counts',
 	'server.counts.started': 'Games started',
-	'server.counts.joined': 'Phones joined',
+	'server.counts.joined': 'Devices joined',
 	'server.counts.errors': 'Errors',
 	'server.counts.startedShort': 'Started',
 	'server.counts.joinedShort': 'Joined',

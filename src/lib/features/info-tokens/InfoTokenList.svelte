@@ -363,7 +363,7 @@
 								onadd={onadd && (() => ask(token, true))}
 							/>
 						{:else}
-							<NoneState as="li" />
+							<NoneState as="li" icon="info" text={t('none.infoTokens')} />
 						{/each}
 					</ul>
 				</Collapsible>
@@ -463,7 +463,7 @@
 							{@render customTile(item.token)}
 						{/if}
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="info" text={t('none.infoTokens')} />
 					{/each}
 				</ul>
 			</Collapsible>

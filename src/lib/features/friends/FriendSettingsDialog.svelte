@@ -69,7 +69,9 @@
 	<dl class="you">
 		<dt>{t('friends.yourUsername')}</dt>
 		<dd data-testid="friends-username">{username ?? t('common.none')}</dd>
-		<IconButton icon="edit" label={t('account.username.title')} onclick={() => (naming = true)} />
+		<dd>
+			<IconButton icon="edit" label={t('account.username.title')} onclick={() => (naming = true)} />
+		</dd>
 	</dl>
 	<SettingToggle
 		label={t('friends.findable')}
@@ -91,6 +93,7 @@
 			problem={friends.error}
 			key={(other) => other.id}
 			testid="friend-outgoing"
+			none={{ icon: 'friends', text: t('none.requests') }}
 			person={(other) => other}
 			label={person}
 			actions={outgoingActions}
@@ -103,6 +106,7 @@
 			problem={friends.error}
 			key={(other) => other.id}
 			testid="friend-blocked"
+			none={{ icon: 'block', text: t('none.blocked') }}
 			person={(other) => other}
 			label={person}
 			actions={blockedActions}
@@ -121,6 +125,7 @@
 			items={friendScripts.data?.published}
 			key={(script) => script.hash}
 			testid="profile-scripts"
+			none={{ icon: 'script', text: t('none.scripts') }}
 			label={publishedLabel}
 			actions={publishedActions}
 		/>

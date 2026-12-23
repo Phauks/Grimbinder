@@ -63,7 +63,7 @@ test('leaving a players-only town says the town stays, and Home opens it again',
 	const card = leave.getByTestId('leave-game-card');
 	await expect(card).toContainText('Trouble Brewing');
 	await expect(card).toContainText('7 seats · None dead');
-	await expect(card).toContainText('Your town stays on this phone');
+	await expect(card).toContainText('Your town stays on this device');
 	await leave.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/library$/);
 

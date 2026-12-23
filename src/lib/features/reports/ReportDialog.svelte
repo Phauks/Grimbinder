@@ -207,7 +207,9 @@
 					{/if}
 				</dl>
 				{#if details}
-					<pre class="details" class:excluded={!includeDetails}>{details}</pre>
+					<!-- It scrolls, so the arrow keys need a way in. -->
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<pre class="details" class:excluded={!includeDetails} tabindex="0">{details}</pre>
 				{/if}
 			</Collapsible>
 			<ReportOutboxList />
