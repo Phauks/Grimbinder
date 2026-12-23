@@ -4240,6 +4240,18 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 		'Word: Secret word: lantern',
 		'Claim'
 	]);
+	// Whose it is reads whole where the row has room for it.
+	const badge = cards.nth(1).locator('.owner').getByText('Ana', { exact: true });
+	expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+	// Notes left and opened again from the pane, a new note is the game's, not that player's.
+	await closePane(page);
+	await mark.tap();
+	await openPane(page, 'Players');
+	await openPane(page, 'Notes');
+	await notes.getByTestId('new-note').tap();
+	await expect(newNoteRow(notes)).toContainText('Game');
+	await noteTitle(newNoteRow(notes)).tap();
+	await leaveNote(page);
 	// Back to the game's, and the next new note is the game's again.
 	await assignNote(page, cards.nth(2), 'Game');
 	await expectNotes(notes, [
