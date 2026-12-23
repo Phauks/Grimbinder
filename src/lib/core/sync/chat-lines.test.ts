@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addLine, editLine, privatePartner, reactLine, type ChatLine } from './chat-lines.ts';
+import {
+	addLine,
+	editLine,
+	pinLine,
+	privatePartner,
+	reactLine,
+	type ChatLine
+} from './chat-lines.ts';
 import { PRIVATE, type ChatMessage } from './room-chat.ts';
 
 const line = (id: string, text = 'hi', from = 'ann'): ChatMessage => ({
@@ -43,6 +50,15 @@ describe('chat lines on a phone (Trevor, 2026-12-17: replies, reactions, edits w
 		lines = reactLine(lines, 'a', 'bob', '👍', false);
 		lines = reactLine(lines, 'a', 'cat', '👍', false);
 		expect(lines[0].reactions).toEqual({});
+	});
+
+	it('pins and unpins a line, and ignores one this phone never got', () => {
+		const lines: readonly ChatLine[] = [line('a'), line('b')];
+		const pinned = pinLine(lines, 'b', true);
+		expect(pinned.map((l) => !!l.pinned)).toEqual([false, true]);
+		expect(pinLine(pinned, 'b', true)).toBe(pinned);
+		expect(pinLine(pinned, 'b', false)).toEqual(lines);
+		expect(pinLine(lines, 'zz', true)).toBe(lines);
 	});
 
 	it('finds the other person in a private message from either side', () => {

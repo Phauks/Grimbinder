@@ -202,6 +202,8 @@ export const showcase = {
 	'showcase.messages': 'Messages',
 	'showcase.profile': 'Profile',
 	'showcase.messagesLine': 'Chats with friends and groups, and a group’s channels, outside a game.',
+	'showcase.pins': 'Pinned messages',
+	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
 		'Your laurel, picture, pronouns and words at every table, with your account.',
 	'showcase.friendsLine': 'Friends to play with again.',

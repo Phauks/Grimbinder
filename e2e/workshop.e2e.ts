@@ -1244,6 +1244,29 @@ test('an API key publishes and lists Workshop items as its scopes allow @data-ch
 	).toBe(403);
 	expect((await limited.post(`/api/workshop/items/${id}/remove`)).status()).toBe(403);
 	expect((await get(author.page, `/api/workshop/items/${id}`)).status).toBe(200);
+
+	// Versions write releases a beta, and Item pages write changes the AI statement and sharing,
+	// on the items the key reaches (Trevor, 2026-12-23).
+	const beta = await limited.post('/api/workshop/publish', {
+		data: { ...(await publish('Keyed Rule', id)), beta: true }
+	});
+	const { version } = (await beta.json()) as { ok: boolean; version: number };
+	expect(
+		(await limited.post(`/api/workshop/items/${id}/release`, { data: { version } })).ok()
+	).toBe(true);
+	expect(
+		(await limited.post(`/api/workshop/items/${id}/ai`, { data: { parts: ['words'] } })).ok()
+	).toBe(true);
+	expect(
+		(await limited.post(`/api/workshop/items/${id}/share`, { data: { code: 'off' } })).ok()
+	).toBe(true);
+	for (const action of ['release', 'ai', 'share']) {
+		const data = { version: 1, parts: [], code: 'off' };
+		expect(
+			(await limited.post(`/api/workshop/items/${otherId}/${action}`, { data })).status()
+		).toBe(403);
+		expect((await writer.post(`/api/workshop/items/${id}/${action}`, { data })).status()).toBe(403);
+	}
 });
 
 // My items (Trevor, 2026-12-18, menu option A): what you published, unlisted items too, in
