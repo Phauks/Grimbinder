@@ -18,12 +18,12 @@ export const showcase = {
 	'showcase.nightInfo': "Night info on a player's own screen",
 	'showcase.nightInfoLine':
 		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
-	'showcase.goToPhase': 'Any day or night',
-	'showcase.goToPhaseLine':
-		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
+	'showcase.scriptNight': "The whole script's night order",
+	'showcase.scriptNightLine':
+		'An icon in the Night view steps from who wakes to every character on the script, by name or with their night text.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
 	'showcase.dayTimer': 'Day timer',
