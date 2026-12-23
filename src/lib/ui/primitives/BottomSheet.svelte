@@ -61,6 +61,15 @@
 		focusFirstField = false,
 		wide = false
 	}: Props = $props();
+	/**
+	 * A tap in a page framed in the sheet (the Features page's app) is a tap in the sheet: Zag
+	 * listens inside frames too, and took it for one outside, which closed the sheet.
+	 */
+	function frameInSheet(event: { preventDefault(): void; detail: { target?: unknown } }): void {
+		const doc = (event.detail.target as Partial<Node> | null | undefined)?.ownerDocument;
+		if (doc && doc !== document && doc.defaultView?.frameElement?.closest('[data-scope="drawer"]'))
+			event.preventDefault();
+	}
 	/** Inside a full-screen view (the grim cover), into it; else the body (portal-target.ts). */
 	const portalTarget = usePortalTarget();
 
@@ -104,6 +113,7 @@
 	unmountOnExit
 	initialFocusEl={focusFirstField ? undefined : focusOnOpening}
 	onEscapeKeyDown={fieldTakesEscape}
+	onInteractOutside={frameInSheet}
 >
 	<Portal container={portalTarget()}>
 		<Drawer.Backdrop style={layerStyle(layer, 'backdrop')} />
