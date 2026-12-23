@@ -33,6 +33,7 @@ import { GameLedger } from './game-ledger.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
+import { dropPushDevices, pushDevices } from './messages/message-devices.ts';
 import * as messages from './messages/messages.ts';
 import { RulingDesk } from './rulings/desk.ts';
 import { RulingQuestionBox } from './rulings/question.ts';
@@ -165,11 +166,11 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 	}
 
 	messagePushDevices(line: messages.NewLine, open: string[]) {
-		return messages.pushDevices(this.env, line, open);
+		return pushDevices(this.env, line, open);
 	}
 
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]) {
-		return messages.dropPushDevices(this.env, gone);
+		return dropPushDevices(this.env, gone);
 	}
 
 	forgetMessages(account: string) {

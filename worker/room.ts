@@ -70,7 +70,7 @@ import { dropAvatarPicture } from './room-image-store.ts';
 import { roomFile, roomScriptFile } from './room-files.ts';
 import { offeredMessage } from './room-pack-store.ts';
 import { linkGame, previewResponse } from './room-preview.ts';
-import { liveGameIndex, type LiveGameIndex } from './live-games.ts';
+import { liveGameIndex } from './live-games.ts';
 import {
 	finishOnLeaving,
 	gamesRun,
@@ -78,10 +78,9 @@ import {
 	notePhones,
 	notePublished,
 	noteRoomOpened,
-	sendFinished,
-	type RoomLedgerEnv
+	sendFinished
 } from './room-ledger.ts';
-import { setRoomPushAddress, type PushEnv } from './push.ts';
+import { setRoomPushAddress } from './push.ts';
 import { callTown, callTownSound, playTownSound } from './room-town.ts';
 import { hostTownMessage, tellTowns, townMessage, welcomeTown } from './room-towns.ts';
 import {
@@ -114,10 +113,7 @@ import {
 	seatAccount,
 	type SeatTarget
 } from './room-accounts.ts';
-import type { FriendBook } from './friends/book.ts';
-import type { AccountEnv } from './account/objects.ts';
 import { recordGame } from './friends/routes.ts';
-import type { DataBinding } from './shared-data.ts';
 import {
 	claimGone,
 	claimMessage,
@@ -129,22 +125,12 @@ import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
 import { dropNightGrimoires, giveNightInfo, sendNightGrimoire } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
-import { noteOrigin, type TranscribeRoomEnv } from './room-transcribe.ts';
+import { noteOrigin } from './room-transcribe.ts';
 import { followPro } from './room-pro.ts';
 import { proChanged } from './room-pro-changed.ts';
 import * as listing from './room-listing.ts';
 import { cryptoRandom } from './random.ts';
-
-export interface RoomEnv extends PushEnv, RoomLedgerEnv, AccountEnv, TranscribeRoomEnv {
-	ROOMS: DurableObjectNamespace<Room>;
-	ROOM_JOINS: RateLimit;
-	ROOM_CREATES: RateLimit;
-	/** The open rooms' codes, for the admins' Live games (plan J31). */
-	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;
-	/** Friend books, where a finished game's players remember each other (plan F3). */
-	FRIEND_BOOKS: DurableObjectNamespace<FriendBook>;
-	DATA?: DataBinding;
-}
+import type { RoomEnv } from './room-env.ts';
 
 /**
  * A room is deleted after this long with no connections or messages. Durable Object storage

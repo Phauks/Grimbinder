@@ -12,7 +12,7 @@ import type { AccountEnv } from './account/objects.ts';
 import { gameLedger } from './game-ledger.ts';
 import { getUser } from './account/routes.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 
 export interface LiveGamesEnv extends RoomEnv, AccountEnv, AdminsEnv {
 	LIVE_GAMES: DurableObjectNamespace<LiveGameIndex>;

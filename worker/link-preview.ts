@@ -23,7 +23,7 @@ import { twoRooms } from '../src/lib/i18n/messages/en/two-rooms.ts';
 import { wordGames } from '../src/lib/i18n/messages/en/word-games.ts';
 import { clientAddress } from './http.ts';
 import { allowed, type LimitsEnv } from './rate-limits.ts';
-import type { RoomEnv } from './room.ts';
+import type { RoomEnv } from './room-env.ts';
 import { scheduledGame, type ScheduleEnv } from './schedule-routes.ts';
 
 export type PreviewEnv = RoomEnv & ScheduleEnv & LimitsEnv;
