@@ -156,9 +156,13 @@
 	// A party game (core/party), and the Room before a game, have screens of their own.
 	$effect(() => {
 		if (!view || !valid) return;
-		const to = roomPlace(view, valid);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		if (to !== resolve('/join/[code]', { code: valid })) leaveWithoutAsking(() => void goto(to));
+		const here = resolve('/join/[code]', { code: valid });
+		let moved = false;
+		void roomPlace(view, valid).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved && to !== here) leaveWithoutAsking(() => void goto(to));
+		});
+		return () => (moved = true);
 	});
 	const status = $derived(player?.status);
 	/** In a room (not the code form): the script, your seat and the table show. */
@@ -498,7 +502,7 @@
 						{/if}
 					</section>
 					<div class="entry">
-						<Button type="submit" variant="accent" disabled={!canJoin}>
+						<Button type="submit" variant="accent" disabled={!canJoin} data-testid="join-as-player">
 							{t('room.join')}
 						</Button>
 						<!-- A camera icon, not words (Trevor, 2026-10-23). -->

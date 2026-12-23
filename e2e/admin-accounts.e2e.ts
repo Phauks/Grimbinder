@@ -103,7 +103,7 @@ test('an admin sees every account, opens one and signs it out, removes its usern
 		.tap();
 	await expect(details).toBeHidden();
 	await expect(list.getByRole('rowheader')).toHaveCount(0);
-	await expect(list.getByRole('cell', { name: 'None' })).toBeVisible();
+	await expect(list.getByRole('cell', { name: 'No accounts' })).toBeVisible();
 	await admin.reload();
 	await expect(
 		admin.getByTestId('admin-accounts').getByRole('button', { name: adminEmail })

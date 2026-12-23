@@ -128,14 +128,14 @@ test('the menu links the changelog page, which lists merged changes by day', asy
 	if ((await rows.count()) > 1) await expect(rows.nth(1)).not.toHaveCSS('border-top-width', '0px');
 });
 
-test('the menu links the roadmap, which is empty for now and says None', async ({ page }) => {
+test('the menu links the roadmap, which is empty for now and says so', async ({ page }) => {
 	await page.goto('/');
 	await goTo(page, 'App', 'Roadmap');
 	await expect(page).toHaveURL(/\/roadmap$/);
 	await expect(page.getByRole('heading', { name: 'Roadmap', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
 	// Trevor, 2026-11-06: the page and how it works stay, with no entries.
-	await expect(main.getByTestId('roadmap-none')).toHaveText('None');
+	await expect(main.getByTestId('roadmap-none')).toHaveText('No entries');
 	await expect(main.getByTestId('roadmap-item')).toHaveCount(0);
 });
 

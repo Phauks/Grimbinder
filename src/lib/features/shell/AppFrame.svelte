@@ -26,9 +26,20 @@
 		reveal?: boolean;
 		title: string;
 		testid: string;
+		/** The frame itself, for what the page draws over it. */
+		frame?: HTMLIFrameElement;
 	}
 
-	let { target, device, room, roomHeight, reveal = false, title, testid }: Props = $props();
+	let {
+		target,
+		device,
+		room,
+		roomHeight,
+		reveal = false,
+		title,
+		testid,
+		frame = $bindable()
+	}: Props = $props();
 
 	const pathOf = (to: FrameTarget | undefined): string =>
 		!to
@@ -37,7 +48,6 @@
 				? pagePath(to.page)
 				: resolve('/game/[gameId]', { gameId: to.gameId });
 
-	let frame = $state<HTMLIFrameElement>();
 	let src = $state(untrack(() => pathOf(target)));
 	let listening = false;
 
