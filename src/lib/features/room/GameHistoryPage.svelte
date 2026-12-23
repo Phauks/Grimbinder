@@ -327,7 +327,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-scripts"
-				empty={t('common.none')}
+				none={{ icon: 'script', text: t('none.scripts') }}
 				testid="game-history-scripts"
 			>
 				{#snippet cell(s, column)}
@@ -350,7 +350,7 @@
 				narrow="hide"
 				fit="container"
 				hideKey="game-history-days"
-				empty={t('common.none')}
+				none={{ icon: 'day', text: t('none.days') }}
 				testid="game-history-days"
 			>
 				{#snippet cell(d, column)}
@@ -372,7 +372,7 @@
 				fit="container"
 				hideKey="game-history-games"
 				pageSize={50}
-				empty={t('common.none')}
+				none={{ icon: 'history', text: t('none.games') }}
 				testid="game-history-games"
 			>
 				{#snippet cell(g, column)}
