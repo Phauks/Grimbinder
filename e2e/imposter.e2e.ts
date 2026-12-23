@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import imposter from '../src/lib/core/testing/games/imposter.game.json' with { type: 'json' };
 import { addGameFiles } from './game-files.ts';
 import { addPlayers, createGame } from './new-game.ts';
 import { expectSeatsApart } from './seats-apart.ts';
@@ -309,6 +310,7 @@ test('20 players fit round the table, no seat over another', async ({ page }) =>
 		JSON.stringify({
 			format: 2,
 			game: 'wildheart-imposter',
+			rules: { ...imposter.game, id: imposter.id, name: imposter.name, version: imposter.version },
 			players,
 			rounds: 1,
 			counts: {},
