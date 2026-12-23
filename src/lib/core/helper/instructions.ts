@@ -94,6 +94,9 @@ const ONLY = (what: string) =>
 const CHANGING =
 	'When the person\'s message comes with a DRAFT, change that draft as they ask, keep everything else in it as it is, and answer with the whole of it. "unsupported" is about the whole draft, not only the change.';
 
+const PLAIN =
+	'The person never sees this list, so "reply" and "unsupported" never mention parts, keys, values or how the draft is written. Each entry in "unsupported" is a short phrase saying what the host does by hand, such as "Stopping it after two uses", and gives no reason.';
+
 function characterInstructions(game: Ruleset): string {
 	return `${ONLY('characters')}
 
@@ -110,6 +113,8 @@ Answer with ONE JSON object and nothing else:
 - rules: an object of rule parts from the list below, which the app runs by itself. Use a part ONLY when the ability needs it, with only its listed keys and values. Never invent a part, a key or a value. If a part only does something close to what was asked, such as one exact day instead of "that day or later", leave it out and say so in "unsupported". An ability no part fits is fine: the host runs it by hand from the night text and reminders.
 
 ${CHANGING}
+
+${PLAIN}
 
 THE GAME: ${game.name}. Its host is called the ${game.terms.host}. TYPE below is one of its type ids: ${game.types
 		.map((type) => `"${type.id}" (${type.one}${type.alignment ? `, ${type.alignment}` : ''})`)
@@ -137,6 +142,8 @@ Answer with ONE JSON object and nothing else:
 "game" holds the parts below and no others. Use only their listed keys and values, and never invent one. If a part only does something close to what was asked, say so in "unsupported".
 
 ${CHANGING}
+
+${PLAIN}
 
 PARTS OF A GAME, each as key and what it is, then the shape of its value (${SHAPES}):
 ${(Object.keys(GAME_PARTS) as GamePartKey[])

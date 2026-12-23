@@ -712,6 +712,7 @@
 		background: var(--surface);
 		/* Behind the Helper's field, pinned to its foot. */
 		--helper-backdrop: var(--surface);
+		--pin-below: var(--space-3);
 	}
 	.settings {
 		display: grid;
@@ -741,6 +742,7 @@
 			position: static;
 			grid-column: 1 / -1;
 			max-height: none;
+			--pin-below: 0rem;
 			padding: 0;
 			border: 0;
 			background: none;

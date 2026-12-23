@@ -12,6 +12,7 @@
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import type { HelperTalk } from './helper-talk.svelte.ts';
+	import type { HelperLine } from './helper-line.ts';
 
 	/**
 	 * The Helper beside a builder's form (Trevor, 2026-12-23, picked "A: Helper beside the
@@ -30,7 +31,7 @@
 		/** A draft as the app shows it: a character's row, a game's name and description. */
 		row: Snippet<[Record<string, unknown>]>;
 		/** What of a draft the app runs, and what of it the host always does. */
-		lines: (draft: Record<string, unknown>) => { runs: string[]; byHand: string[] };
+		lines: (draft: Record<string, unknown>) => { runs: HelperLine[]; byHand: HelperLine[] };
 		/** Puts a draft in the form, and says what the form then holds. */
 		onUse: (draft: Record<string, unknown>) => Form;
 		onUndo: (before: Form) => void;
@@ -45,9 +46,23 @@
 	const canAsk = $derived(!!talk.status?.allowed && talk.status.left > 0 && !talk.asking);
 	const placeholder = $derived(t(talk.said.length ? 'helper.ask.next' : 'helper.ask.first'));
 
-	let end = $state<HTMLElement>();
+	/**
+	 * The newest thing said, brought to the top of the column or sheet the talk scrolls in, so an
+	 * answer is read from its start; never the page itself, where the form is.
+	 */
+	const newest = $derived(talk.said.length - 1);
+	let log = $state<HTMLElement>();
 	$effect(() => {
-		if (talk.said.length || talk.asking) end?.scrollIntoView({ block: 'nearest' });
+		void talk.said.length;
+		const shown = log?.querySelector<HTMLElement>('[data-newest]');
+		if (!shown) return;
+		let box = shown.parentElement;
+		while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+		if (box && box !== document.documentElement && box !== document.body)
+			box.scrollTop +=
+				shown.getBoundingClientRect().top -
+				box.getBoundingClientRect().top -
+				parseFloat(getComputedStyle(shown).scrollMarginTop);
 	});
 
 	function send() {
@@ -64,11 +79,13 @@
 	}
 </script>
 
-{#snippet list(title: string, icon: 'check' | 'assistance', items: string[])}
+{#snippet list(title: string, icon: 'check' | 'assistance', items: HelperLine[])}
 	<section>
 		<h3><Icon name={icon} /> {title}</h3>
 		<ul>
-			{#each items as item, i (i)}<li>{item}</li>{:else}<NoneState as="li" />{/each}
+			{#each items as { text, how }, i (i)}<li>
+					{text}{#if how}<span class="how muted">{how}</span>{/if}
+				</li>{:else}<NoneState as="li" />{/each}
 		</ul>
 	</section>
 {/snippet}
@@ -79,13 +96,13 @@
 		<p class="muted">{t('helper.pro')}</p>
 		<Button variant="accent" href={resolve('/plans')}>{t('helper.pro.plans')}</Button>
 	{:else}
-		<div class="talk" role="log" aria-label={t('helper.title')}>
+		<div class="talk" role="log" bind:this={log} aria-label={t('helper.title')}>
 			{#if !talk.said.length}<p class="muted">{t(`helper.start.${talk.kind}`)}</p>{/if}
 			{#each talk.said as said, at (at)}
 				{#if said.by === 'person'}
-					<p class="mine">{said.text}</p>
+					<p class="mine" data-newest={at === newest || undefined}>{said.text}</p>
 				{:else}
-					{#if said.text}<p>{said.text}</p>{/if}
+					<p data-newest={at === newest || undefined}>{said.text}</p>
 					{#if said.draft}
 						{@const it = said.draft}
 						{@const list_ = lines(it)}
@@ -93,7 +110,10 @@
 						<div class="draft" data-testid="helper-draft">
 							{@render row(it)}
 							{@render list(t('helper.runs'), 'check', list_.runs)}
-							{@render list(t('helper.byHand'), 'assistance', [...list_.byHand, ...said.byHand])}
+							{@render list(t('helper.byHand'), 'assistance', [
+								...list_.byHand,
+								...said.byHand.map((text) => ({ text }))
+							])}
 							<div class="row">
 								<Button
 									variant={used ? 'quiet' : 'accent'}
@@ -109,7 +129,6 @@
 				{/if}
 			{/each}
 			{#if talk.asking}<p class="muted"><Spinner /> {t('helper.writing')}</p>{/if}
-			<div bind:this={end}></div>
 		</div>
 		<div class="bottom">
 			<!-- Reserved room, so a problem never moves the field. -->
@@ -165,6 +184,9 @@
 	.bottom {
 		justify-self: stretch;
 	}
+	[data-newest] {
+		scroll-margin-top: var(--space-2);
+	}
 	.mine {
 		justify-self: end;
 		max-width: 85%;
@@ -196,6 +218,9 @@
 	li {
 		overflow-wrap: anywhere;
 	}
+	.how {
+		display: block;
+	}
 	.row {
 		display: flex;
 		flex-wrap: wrap;
@@ -209,6 +234,14 @@
 		gap: var(--space-1);
 		padding-bottom: var(--space-2);
 		background: var(--helper-backdrop, var(--pin-background));
+	}
+	/* A sheet keeps room under its content, where the talk would show below the field. */
+	.bottom::after {
+		content: '';
+		position: absolute;
+		inset: 100% 0 auto;
+		height: var(--pin-below, 0);
+		background: inherit;
 	}
 	.ask {
 		display: grid;

@@ -33,7 +33,8 @@
 		const death = deathLine(parts);
 		if (death) runs.push(`${t('modes.designer.death')}: ${death}`);
 		runs.push(...winLines(parts).map(({ name, line }) => t('helper.wins', { name, line })));
-		return { runs, byHand };
+		const line = (text: string) => ({ text });
+		return { runs: runs.map(line), byHand: byHand.map(line) };
 	}
 
 	/** Its tests and the copy it is saved as stay with a game the draft changes, never with another. */

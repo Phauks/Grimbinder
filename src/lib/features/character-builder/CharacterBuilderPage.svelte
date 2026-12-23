@@ -178,7 +178,7 @@
 				/>
 			{/if}
 			{#if helperOn() && sided.current && sideTab === 'helper'}
-				<CharacterHelper {draft} />
+				<div class="helper"><CharacterHelper {draft} /></div>
 			{:else}
 				<CharacterPreview fields={f} {problems}>
 					<Button disabled={!canSave || onScriptBuilder || !sameGame} onclick={addToScript}
@@ -250,3 +250,18 @@
 >
 	<p>{t('character-builder.deleteBody')}</p>
 </ConfirmDialog>
+
+<style>
+	/* A panel of its own, as the Game designer's, so the field at its foot has one colour behind.
+	   It scrolls inside itself, in what the title and the tabs leave, so both stay in view. */
+	.helper {
+		--helper-backdrop: var(--surface);
+		--pin-below: var(--space-3);
+		max-height: calc(var(--screen-height) - var(--app-top) - 9 * var(--u));
+		overflow-y: auto;
+		padding: var(--space-3);
+		border: 1px solid var(--border); /* px-ok: hairline */
+		border-radius: var(--radius-sm);
+		background: var(--surface);
+	}
+</style>

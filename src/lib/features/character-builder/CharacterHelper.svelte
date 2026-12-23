@@ -35,10 +35,10 @@
 	sending={isEmptyCharacterDraft(now) ? undefined : characterToSend(now.fields, game)}
 	game={game.id}
 	lines={(entry) => ({
-		runs: ruleRows(fieldsFromEntry(entry), game).map(({ rule, value }) => {
-			const how = summaryOf(value, rule.field);
-			return how ? `${rule.label}: ${how}` : rule.label;
-		}),
+		runs: ruleRows(fieldsFromEntry(entry), game).map(({ rule, value }) => ({
+			text: rule.label,
+			how: summaryOf(value, rule.field)
+		})),
 		byHand: []
 	})}
 	onUse={use}
