@@ -56,6 +56,8 @@ export interface RecordingListing {
 	all?: boolean;
 	/** The recording's size in bytes, for the owner's 15 GB (record-rules.ts). */
 	bytes?: number;
+	/** The asker was in it, by key or sign-in, so has a part of their own to delete. */
+	yours?: boolean;
 }
 
 /** Who a listen key belongs to, and the names the room knew (`people.json`). */
@@ -117,6 +119,15 @@ export interface OwnedRecording {
  */
 export const ownedPrefix = (owner: string) => `owned/${encodeURIComponent(owner)}/`;
 export const ownedKey = (owner: string, id: string) => `${ownedPrefix(owner)}${id}`;
+/**
+ * The index of who was recorded: an empty file for each key a signed-in person held in a
+ * recording they said yes in, by the key's hash. It lets them find and delete what was recorded
+ * of them on any device, and goes with their account. Only the server reads it: no listing,
+ * download or owner learns who has an account.
+ */
+export const recordedPrefix = (account: string) => `recorded/${encodeURIComponent(account)}/`;
+export const recordedKey = (account: string, id: string, hash: string) =>
+	`${recordedPrefix(account)}${id}/${hash}`;
 /**
  * What each person agreed to, when and with which wording (record-rules.ts Consent), kept with
  * the recording and deleted with it (consent wording, section 4.6). No route serves it.

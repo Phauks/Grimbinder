@@ -31,6 +31,7 @@ import {
 } from '../src/lib/core/record/recording.ts';
 import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
 import { ownerUsed } from './record/space.ts';
+import { indexRecorded } from './record/recorded.ts';
 import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
@@ -44,6 +45,8 @@ export interface RecordEnv {
 const STATE_KEY = 'voice-record';
 /** Each person's listen key for this game's recording, by speaker. */
 const KEYS_KEY = 'voice-record-keys';
+/** Which signed-in keys this recording has noted in the bucket's index (`indexSignedIn`). */
+const INDEXED_KEY = 'voice-record-indexed';
 
 type Sockets = { ws: WebSocket; speaker: string }[];
 export type RecordMessage = Extract<
@@ -240,6 +243,7 @@ export async function tellRecording(
 	const state = await loadRecord(ctx);
 	const recording = available ? state.recording : undefined;
 	const keys = recording ? await keysFor(ctx, env, recording, sockets, names) : {};
+	if (recording) await indexSignedIn(ctx, env, recording.id, state, sockets, keys);
 	for (const { ws, speaker } of sockets) {
 		sendText(
 			ws,
@@ -256,6 +260,35 @@ export async function tellRecording(
 			})
 		);
 	}
+}
+
+/**
+ * Notes, by account, each key a signed-in person holds in a recording they said yes in
+ * (recorded.ts), once: so they can delete what was recorded of them on any device, and it goes
+ * with their account. Kept in the bucket, never in what anyone is sent.
+ */
+async function indexSignedIn(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	id: string,
+	state: RecordState,
+	sockets: Sockets,
+	keys: Record<string, string>
+): Promise<void> {
+	if (!env.RECORDINGS) return;
+	const said = await ctx.storage.get<{ id: string; done: string[] }>(INDEXED_KEY);
+	const done = new Set(said?.id === id ? said.done : []);
+	const before = done.size;
+	for (const { ws, speaker } of sockets) {
+		const yes = state.optedIn.includes(speaker) || state.cameras.includes(speaker);
+		const account = yes && keys[speaker] ? socketAccount(ctx, ws) : undefined;
+		if (!account) continue;
+		const hash = await keyHash(keys[speaker]);
+		if (done.has(`${account} ${hash}`)) continue;
+		await indexRecorded(env.RECORDINGS, account, id, hash);
+		done.add(`${account} ${hash}`);
+	}
+	if (done.size !== before) await ctx.storage.put(INDEXED_KEY, { id, done: [...done] });
 }
 
 /**

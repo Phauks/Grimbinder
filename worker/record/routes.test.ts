@@ -13,6 +13,7 @@ import {
 	LISTEN_KEY_HEADER,
 	ownedKey,
 	peopleKey,
+	recordedKey,
 	timelineKey,
 	type RecordingListing,
 	type RecordingPeople
@@ -30,6 +31,7 @@ vi.mock('../account/routes.ts', () => ({
 }));
 const { handleRecordings } = await import('./routes.ts');
 const { forgetOwned } = await import('./space.ts');
+const { forgetRecorded } = await import('./recorded.ts');
 
 /** A bucket in memory, enough of R2 for the routes. */
 function bucket() {
@@ -303,13 +305,13 @@ describe("a Pro member's own recordings, on any device", () => {
 	it('lists them only for a request signed in as the owner, naming no account', async () => {
 		const { files, env } = await recordingWith([], owner);
 		files.set(ownedKey('pro-account', ID), { body: '' });
-		const mine = await ask(env, 'owned', 'pro-account');
+		const mine = await ask(env, 'mine', 'pro-account');
 		const body = (await mine?.json()) as { recordings: { id: string; startedAt: number }[] };
 		expect(body.recordings.map((recording) => recording.id)).toEqual([ID]);
 		expect(JSON.stringify(body)).not.toContain('pro-account');
-		expect((await ask(env, 'owned', 'someone-else'))?.status).toBe(200);
-		expect(await (await ask(env, 'owned', 'someone-else'))?.json()).toEqual({ recordings: [] });
-		expect((await ask(env, 'owned'))?.status).toBe(404);
+		expect((await ask(env, 'mine', 'someone-else'))?.status).toBe(200);
+		expect(await (await ask(env, 'mine', 'someone-else'))?.json()).toEqual({ recordings: [] });
+		expect((await ask(env, 'mine'))?.status).toBe(404);
 	});
 
 	it('deletes the whole recording for its owner once the game has ended, and nobody else', async () => {
@@ -331,5 +333,89 @@ describe("a Pro member's own recordings, on any device", () => {
 		files.set('rec/other/lines/x.webm', { body: 'someone else’s' });
 		await forgetOwned((env as unknown as { RECORDINGS: R2Bucket }).RECORDINGS, 'pro-account');
 		expect([...files.keys()]).toEqual(['rec/other/lines/x.webm']);
+	});
+});
+
+describe('what was recorded of someone signed in, on any device', () => {
+	const OLD_KEY = 'd'.repeat(64);
+	const NEW_KEY = 'e'.repeat(64);
+	const BEFORE = '33333333-3333-3333-3333-333333333333';
+	const AFTER = '44444444-4444-4444-4444-444444444444';
+	const handedAt = Date.now() - 20_000;
+	const signedIn = (env: RecordEnv & AccountEnv, path: string, account: string, method = 'GET') => {
+		const url = new URL(`https://x/api/recordings/${path}`);
+		const headers = { Cookie: `account=${account}` };
+		return handleRecordings(new Request(url, { method, headers }), env, url);
+	};
+
+	/**
+	 * Ann was recorded with her key, signed in as ann-account. The Storyteller handed over: the old
+	 * one (old-st) said a line before, the new one (new-st) a line after.
+	 */
+	async function recorded() {
+		const made = await recordingWith([]);
+		addLines(made.files);
+		const people = JSON.parse(made.files.get(peopleKey(ID))?.body as string) as RecordingPeople;
+		const [oldHash, newHash] = [await keyHash(OLD_KEY), await keyHash(NEW_KEY)];
+		people.keys[oldHash] = STORYTELLER;
+		people.keys[newHash] = STORYTELLER;
+		people.spans = { [oldHash]: { until: handedAt }, [newHash]: { from: handedAt } };
+		made.files.set(peopleKey(ID), { body: JSON.stringify(people) });
+		for (const [id, at] of [
+			[BEFORE, handedAt - 5_000],
+			[AFTER, handedAt + 5_000]
+		] as const)
+			made.files.set(lineKey(ID, id), {
+				body: 'opus',
+				meta: lineMetadata({
+					id,
+					speaker: STORYTELLER,
+					startedAt: at,
+					endedAt: at + 500,
+					readers: [STORYTELLER]
+				})
+			});
+		const index = async (account: string, key: string) =>
+			made.files.set(recordedKey(account, ID, await keyHash(key)), { body: '' });
+		await index('ann-account', ANN_KEY);
+		await index('old-st', OLD_KEY);
+		await index('new-st', NEW_KEY);
+		return made;
+	}
+
+	it('lists it and plays what they heard, with no key, and names no account', async () => {
+		const { env } = await recorded();
+		const listed = await (await signedIn(env, 'mine', 'ann-account'))?.json();
+		expect(listed).toEqual({ recordings: [{ id: ID, startedAt: expect.any(Number) }] });
+		const listing = (await (await signedIn(env, ID, 'ann-account'))?.json()) as RecordingListing;
+		expect(listing.lines.map((line) => line.id).sort()).toEqual([PRIVATE_LINE, TOWN_LINE]);
+		expect(listing.yours).toBe(true);
+		expect(JSON.stringify(listing)).not.toContain('account');
+		expect((await signedIn(env, `${ID}/lines/${TOWN_LINE}`, 'ann-account'))?.status).toBe(200);
+		expect((await signedIn(env, ID, 'nobody'))?.status).toBe(404);
+	});
+
+	it("deletes it there, and an old Storyteller's deletion leaves the new one's lines", async () => {
+		const { env, files } = await recorded();
+		const gone = await signedIn(env, `${ID}/voice`, 'old-st', 'DELETE');
+		expect(await gone?.json()).toEqual({ deleted: 1 });
+		expect(files.has(lineKey(ID, BEFORE))).toBe(false);
+		expect(files.has(lineKey(ID, AFTER))).toBe(true);
+		await signedIn(env, `${ID}/voice`, 'ann-account', 'DELETE');
+		expect(files.has(lineKey(ID, TOWN_LINE))).toBe(false);
+	});
+
+	it('goes when the account is deleted, and a recording deleted already is passed over', async () => {
+		const { env, files } = await recorded();
+		files.set(recordedKey('ann-account', 'f'.repeat(64), 'x'.repeat(64)), { body: '' });
+		const bucket = (env as unknown as { RECORDINGS: R2Bucket }).RECORDINGS;
+		await forgetRecorded(bucket, 'new-st');
+		expect(files.has(lineKey(ID, AFTER))).toBe(false);
+		expect(files.has(lineKey(ID, BEFORE))).toBe(true);
+		await forgetRecorded(bucket, 'ann-account');
+		expect(files.has(lineKey(ID, TOWN_LINE))).toBe(false);
+		expect([...files.keys()].filter((key) => key.startsWith('recorded/'))).toEqual([
+			recordedKey('old-st', ID, await keyHash(OLD_KEY))
+		]);
 	});
 });

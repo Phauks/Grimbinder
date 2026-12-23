@@ -53,7 +53,8 @@ test('a recording is listed, plays what you heard, and you can delete yourself f
 				startedAt: STARTED,
 				names: { s1: 'Ada', s2: 'Bo' },
 				lines: deletedBy.size ? lines.filter((l) => l.speaker !== 's1') : lines,
-				clips: []
+				clips: [],
+				yours: true
 			}
 		});
 	});
@@ -118,7 +119,7 @@ test('the Pro member sees their recording on a device with no key, and deletes i
 }) => {
 	let deleted = false;
 	const asked: (string | null)[] = [];
-	await page.route('**/api/recordings/owned', (route) =>
+	await page.route('**/api/recordings/mine', (route) =>
 		route.fulfill({ json: { recordings: deleted ? [] : [{ id: ID, startedAt: STARTED }] } })
 	);
 	await page.route(`**/api/recordings/${ID}`, async (route) => {
@@ -154,4 +155,40 @@ test('the Pro member sees their recording on a device with no key, and deletes i
 	await expect(row).toContainText('No longer here');
 	// The owner is known by their sign-in: no listen key is sent.
 	expect(asked.every((key) => key === null)).toBe(true);
+});
+
+test('someone recorded, signed in on another device, deletes what was recorded of them', async ({
+	page
+}) => {
+	const deleted: (string | null)[] = [];
+	await page.route('**/api/recordings/mine', (route) =>
+		route.fulfill({ json: { recordings: [{ id: ID, startedAt: STARTED }] } })
+	);
+	await page.route(`**/api/recordings/${ID}**`, async (route) => {
+		const request = route.request();
+		if (request.method() === 'DELETE') {
+			deleted.push(await request.headerValue('x-listen-key'));
+			return route.fulfill({ json: { deleted: 2 } });
+		}
+		return route.fulfill({
+			json: {
+				id: ID,
+				startedAt: STARTED,
+				names: { s1: 'Ada' },
+				lines: deleted.length ? [] : [line('line-1', 's1', 5_000)],
+				clips: [],
+				yours: true
+			}
+		});
+	});
+	await page.goto('/recordings');
+	const row = page.getByTestId('recordings').getByRole('listitem');
+	await expect(row).toContainText('1 line');
+	// Not the owner: no 15 GB line, and the bin takes out only their own part.
+	await expect(page.getByTestId('recordings-storage')).toBeHidden();
+	await row.getByRole('button', { name: 'Delete what was recorded of me' }).tap();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
+	await expect(page.getByText('2 files deleted')).toBeVisible();
+	await expect(row).toContainText('0 lines');
+	expect(deleted).toEqual([null]);
 });

@@ -31,8 +31,8 @@ export function rememberRecording(recording: { id: string; key: string }): void 
 }
 
 /**
- * Asks about one recording with one key; the key `SIGNED_IN` sends none, for the owner, whom the
- * server knows by their sign-in.
+ * Asks about one recording with one key; the key `SIGNED_IN` sends none, for someone the server
+ * knows by their sign-in: the owner, or someone recorded in it (recorded.ts).
  */
 function ask(
 	kept: { id: string; key: string },
@@ -50,14 +50,15 @@ function ask(
 export const SIGNED_IN = '';
 
 /**
- * The recordings this device can play back, with the ones its signed-in Pro member owns that it
- * holds no key for, newest first; those are asked about with the sign-in alone.
+ * The recordings this device can play back, with those its signed-in person owns as a Pro member
+ * or was recorded in that it holds no key for, newest first; those are asked about with the
+ * sign-in alone.
  */
 export async function recordingsHere(): Promise<KeptKeys[]> {
 	const kept = keptKeys();
 	let owned: OwnedRecording[] = [];
 	try {
-		const response = await fetchWithTimeout('/api/recordings/owned', {
+		const response = await fetchWithTimeout('/api/recordings/mine', {
 			timeoutMs: SLOW_FETCH_TIMEOUT_MS
 		});
 		if (response.ok)
@@ -173,20 +174,18 @@ export const clipPath = (speaker: string, startedAt: number) =>
 
 /**
  * Takes this person's voice and camera out of the recording, with every key this device holds
- * for it; how many files went, or none when no key was heard.
+ * for it, or their sign-in; how many files went, or none when none was heard.
  */
 export async function deleteMine(kept: KeptKeys): Promise<number | undefined> {
 	const counts = await Promise.all(
-		kept.keys
-			.filter((key) => key !== SIGNED_IN)
-			.map(async (key) => {
-				try {
-					const response = await ask({ id: kept.id, key }, '/voice', { method: 'DELETE' });
-					return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
-				} catch {
-					return undefined;
-				}
-			})
+		kept.keys.map(async (key) => {
+			try {
+				const response = await ask({ id: kept.id, key }, '/voice', { method: 'DELETE' });
+				return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
+			} catch {
+				return undefined;
+			}
+		})
 	);
 	const heard = counts.filter((count) => count !== undefined);
 	return heard.length ? heard.reduce((sum, count) => sum + count, 0) : undefined;

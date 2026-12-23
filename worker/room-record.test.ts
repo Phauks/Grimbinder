@@ -47,7 +47,9 @@ function roomWithBucket() {
 		storage: {
 			get: async (key: string) => stored.get(key),
 			put: async (key: string, value: unknown) => void stored.set(key, value)
-		}
+		},
+		// A socket's account, as room-accounts.ts reads it from its tags.
+		getTags: (ws: { account?: string }) => (ws.account ? [`account:${ws.account}`] : [])
 	} as unknown as DurableObjectState;
 	const files = new Map<string, string>();
 	const bucket = {
@@ -194,5 +196,29 @@ describe('a new Storyteller device taking over', () => {
 		const spans = people(files).spans ?? {};
 		const newHash = Object.keys(people(files).keys).find((hash) => hash !== oldHash) ?? '';
 		expect(spans[newHash]?.from).toBe(spans[oldHash]?.until);
+	});
+});
+
+describe('who was recorded, by account', () => {
+	const yes = { type: 'voice-record-me' as const, voice: true, camera: false, adult: true };
+	const socket = (account?: string) =>
+		({ readyState: WebSocket.OPEN, send: () => {}, account }) as unknown as WebSocket;
+
+	it('notes each signed-in yes once, by key, and nobody without an account or a yes', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const sockets = [
+			{ ws: socket('ann-account'), speaker: 'ann' },
+			{ ws: socket(), speaker: 'storyteller' },
+			{ ws: socket('bob-account'), speaker: 'bob' }
+		];
+		await tellRecording(ctx, env, sockets, [], undefined);
+		await tellRecording(ctx, env, sockets, [], undefined);
+		const indexed = [...files.keys()].filter((key) => key.startsWith('recorded/'));
+		const { recording } = await loadRecord(ctx);
+		expect(indexed).toEqual([
+			expect.stringMatching(`^recorded/ann-account/${recording?.id}/[0-9a-f]{64}$`)
+		]);
 	});
 });
