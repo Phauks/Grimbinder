@@ -24,24 +24,17 @@
 	}
 
 	let { src, fallback, label, marks, size = 56, name, nightNumbers }: Props = $props();
-	// Theme > Character tokens: the reminder count and the night order numbers can be switched.
-	const appearance = $derived(preferences.current.tokenAppearance);
-	const shown = $derived({
-		...marks,
-		...(appearance.reminderCount ? {} : { reminders: 0 }),
-		...(appearance.nightBadges ? {} : { firstNight: false, otherNight: false })
-	});
-	// Each badge sits inside the rim where the printed tokens' leaves were: the reminder count at
-	// the top, the nights at the sides (Trevor, 2026-12-17). The user's Number badge size
-	// (--token-badge-scale) scales it about that point.
+	// Theme > Character tokens: the night order numbers can be switched off.
+	const shown = $derived(
+		preferences.current.tokenAppearance.nightBadges
+			? marks
+			: { firstNight: false, otherNight: false }
+	);
+	// Each badge sits inside the rim at the sides, where the printed tokens' night leaves were
+	// (Trevor, 2026-12-17). The user's Number badge size (--token-badge-scale) scales it about
+	// that point.
 	const badges = $derived(
 		[
-			{
-				kind: 'reminders',
-				x: 50,
-				y: 12.5,
-				value: shown.reminders > 0 ? shown.reminders : undefined
-			},
 			{
 				kind: 'first',
 				x: 12.5,
@@ -86,7 +79,6 @@
 	}
 
 	// Edge: along the bottom inside the rim, clear of the night order badges (at 180° and 0°).
-	// The top of the rim belongs to the reminder count.
 	const EDGE_R = 37;
 	const EDGE_FROM = 150;
 	const EDGE_TO = 30;
@@ -146,8 +138,8 @@
 			{#each badges as badge (badge.kind)}
 				<g
 					class="badge"
-					data-testid={badge.kind === 'reminders' ? 'reminder-count' : 'night-badge'}
-					data-night={badge.kind === 'reminders' ? undefined : badge.kind}
+					data-testid="night-badge"
+					data-night={badge.kind}
 					style:transform="translate({badge.x}px, {badge.y}px) scale(var(--token-badge-scale, 1))"
 				>
 					<rect x={-badge.width / 2} y="-8" width={badge.width} height="16" rx="8" />
