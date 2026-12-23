@@ -74,7 +74,7 @@ export const showcase = {
 	'showcase.readingLine':
 		'One font for the whole app, with size, spacing and bolder text, under Text.',
 	'showcase.over': 'Game over',
-	'showcase.overLine': 'Who won and why, once the game ends.',
+	'showcase.overLine': 'Who won and why, once the game ends, and how players rate it.',
 	'showcase.room': 'Room',
 	'showcase.roomLine':
 		'Gather with voice and video, or a link to your Discord call, before you choose a game. Anyone can become the {Host}, who can hand the game to someone else while it is played.',

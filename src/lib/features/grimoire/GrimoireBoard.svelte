@@ -104,7 +104,6 @@
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
 	import TownPreview from './TownPreview.svelte';
-	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
 	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
@@ -120,6 +119,7 @@
 	import { screenshotPart } from '#lib/ui/screenshot.ts';
 	import { EXPORT_HASH } from '#lib/features/history/export-hash.ts';
 	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
+	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
 	import GameOverMenu from './GameOverMenu.svelte';
@@ -803,7 +803,6 @@
 						backdrop={coverBackdrop}
 						outlined
 					/>
-					{#if !watching}<TownPreviewButton />{/if}
 				{/snippet}
 			</BoardToolbar>{/if}
 		{#if !watching}<TownPreview source={playerView} />{/if}
@@ -1145,6 +1144,7 @@
 					{watching}
 					onExport={() => (exportOpen = true)}
 					onFeedback={watching ? undefined : () => (feedbackOpen = true)}
+					answers={watching ? 0 : gameFeedback.read(game.gameId).length}
 					{shareGrim}
 				/>
 			</span>
