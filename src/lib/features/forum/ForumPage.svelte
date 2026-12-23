@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { FORUM_BOARDS, FORUM_OPEN, type ForumPostRequest } from '#lib/core/forum/forum.ts';
+	import { FORUM_BOARDS, type ForumPostRequest } from '#lib/core/forum/forum.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -14,6 +15,7 @@
 	import ForumRules from './ForumRules.svelte';
 	import PostForm from './PostForm.svelte';
 	import PostRows from './PostRows.svelte';
+	import { forumAccess } from './forum-access.svelte.ts';
 	import { startPost } from './forum-api.ts';
 	import { forumList } from './forum-list.svelte.ts';
 	import { forumRules } from './forum-rules.svelte.ts';
@@ -24,9 +26,20 @@
 	 * first and then by latest activity, narrowed by words, board and game, in numbered pages.
 	 */
 	const ALL = 'all';
-	const mayRead = $derived(account.status === 'signed-in' && (FORUM_OPEN || account.admin));
+	/** In place of a board, for admins: what reports hid, on any board. */
+	const HIDDEN = 'hidden';
+	const mayRead = $derived(forumAccess.mayRead);
+	const boards = $derived([
+		{ value: ALL, label: t('forum.board.all') },
+		...(account.admin
+			? [{ value: HIDDEN, label: t('forum.board.hidden', { count: adminStatus.hiddenPosts }) }]
+			: []),
+		...boardOptions()
+	]);
 	let writing = $state(false);
-	const narrowed = $derived(Boolean(forumList.search.trim() || forumList.board || forumList.game));
+	const narrowed = $derived(
+		Boolean(forumList.search.trim() || forumList.board || forumList.game || forumList.hidden)
+	);
 
 	$effect(() => {
 		if (mayRead) void forumList.load();
@@ -68,9 +81,13 @@
 		<Select
 			label={t('forum.board')}
 			hideLabel
-			value={forumList.board ?? ALL}
-			options={[{ value: ALL, label: t('forum.board.all') }, ...boardOptions()]}
-			onChange={(value) => forumList.narrow({ board: FORUM_BOARDS.find((b) => b === value) })}
+			value={forumList.hidden ? HIDDEN : (forumList.board ?? ALL)}
+			options={boards}
+			onChange={(value) =>
+				forumList.narrow({
+					board: FORUM_BOARDS.find((b) => b === value),
+					hidden: value === HIDDEN
+				})}
 		/>
 		<Select
 			label={t('forum.game')}

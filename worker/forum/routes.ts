@@ -1,6 +1,6 @@
 /**
- * `/api/forum/*` (src/lib/core/forum/forum.ts): signed-in people read; writing also takes a
- * username, being 18 or over and having accepted the forum's rules. An account key does nothing
+ * `/api/forum/*` (src/lib/core/forum/forum.ts): signed-in people of 18 or over read; writing also
+ * takes a username and having accepted the forum's rules. An account key does nothing
  * here. Until `FORUM_OPEN`, it answers only admins.
  */
 import { AGES } from '../../src/lib/core/ages.ts';
@@ -34,6 +34,7 @@ const GONE = 'This is no longer in the forum.';
 
 const REFUSALS: Record<ForumRefusal, [status: number, error: string]> = {
 	gone: [404, GONE],
+	hidden: [409, 'This post is hidden until an admin has looked at it.'],
 	closed: [409, 'This post takes no more replies.'],
 	full: [409, 'This post has as many replies as it can take.'],
 	limit: [429, 'That is all you can write in the forum today. Try again tomorrow.'],
@@ -43,6 +44,11 @@ const refuse = (why: ForumRefusal) => fail(...REFUSALS[why]);
 
 type SignedIn = NonNullable<Awaited<ReturnType<typeof getUser>>>;
 
+/** Whether someone may read the forum, and so report what is in it. */
+export async function mayReadForum(env: AdminsEnv, url: URL, auth: SignedIn): Promise<boolean> {
+	return !!auth.user.adult && (FORUM_OPEN || (await isAdmin(env, url, auth)));
+}
+
 /**
  * Who is writing, or the answer that says why they can't. Every post, reply and edit asks this,
  * so a new reason not to write goes here.
@@ -50,7 +56,6 @@ type SignedIn = NonNullable<Awaited<ReturnType<typeof getUser>>>;
 async function writing(env: ForumRoutesEnv, auth: SignedIn): Promise<Writing | Response> {
 	const { user, userId } = auth;
 	if (!user.username) return fail(409, 'Choose a username first.');
-	if (!user.adult) return fail(403, `Writing in the forum is for people ${AGES.forum} or over.`);
 	if (!(await allowed(env, env.SHARE_CREATES, userId))) {
 		return fail(429, 'Too many tries. Wait a minute and try again.');
 	}
@@ -77,14 +82,16 @@ export async function handleForum(
 	}
 	const auth = isKeyRequest(request) ? undefined : await getUser(request, env);
 	if (!auth) return fail(401, 'Sign in first.');
-	const admin = () => isAdmin(env, url, auth);
-	if (!FORUM_OPEN && !(await admin())) return fail(404, 'The forum is not open yet.');
+	const admin = await isAdmin(env, url, auth);
+	if (!FORUM_OPEN && !admin) return fail(404, 'The forum is not open yet.');
+	if (!auth.user.adult) return fail(403, `The forum is for people ${AGES.forum} or over.`);
 	const store = forum(env);
 	if (!store) return fail(503, 'The forum is not available on this site.');
 
 	const reader: ForumReader = {
 		account: auth.userId,
-		blocked: await friendBook(env, auth.userId).apart()
+		blocked: await friendBook(env, auth.userId).apart(),
+		admin
 	};
 	const thread = async (n: number) => {
 		const found = await store.thread(n, reader);
@@ -105,14 +112,14 @@ export async function handleForum(
 	if (path === FORUM_POSTS_API) {
 		const asked = readPost(body);
 		if (!asked) return fail(400, 'This post cannot be posted.');
-		if (asked.board === 'news' && !(await admin())) return fail(403, NEWS);
+		if (asked.board === 'news' && !admin) return fail(403, NEWS);
 		const by = await writing(env, auth);
 		if (by instanceof Response) return by;
 		const started = await store.start(by, asked, Date.now());
 		return typeof started === 'number' ? thread(started) : refuse(started);
 	}
 	if (!target?.action) return fail(404, 'Not found');
-	const failed = await act(env, store, auth, reader, admin, target.n, target.action, body);
+	const failed = await act(env, store, auth, reader, target.n, target.action, body);
 	// Who blocks the writer of a post no longer sees it, and a deleted post may be gone.
 	return failed ?? ((await store.thread(target.n, reader)) ? thread(target.n) : json(null));
 }
@@ -125,7 +132,6 @@ async function act(
 	store: ForumApi,
 	auth: SignedIn,
 	reader: ForumReader,
-	admin: () => Promise<boolean>,
 	n: number,
 	action: ForumAction,
 	body: Record<string, unknown>
@@ -150,7 +156,7 @@ async function act(
 			const text = readPostText(body);
 			const post = reply ? undefined : readPost(body);
 			if (!text || (!reply && !post)) return fail(400, 'This cannot be posted.');
-			if (post?.board === 'news' && !(await admin())) return fail(403, NEWS);
+			if (post?.board === 'news' && !reader.admin) return fail(403, NEWS);
 			const by = await writing(env, auth);
 			if (by instanceof Response) return by;
 			return done(
@@ -161,7 +167,7 @@ async function act(
 		}
 		case 'remove':
 			return done(
-				(await store.remove(n, reply, me)) || ((await admin()) && (await store.remove(n, reply)))
+				(await store.remove(n, reply, me)) || (reader.admin && (await store.remove(n, reply)))
 			);
 		case 'settle':
 			return done(await store.settle(me, n, reply));
@@ -176,7 +182,7 @@ async function act(
 		case 'pin':
 		case 'close': {
 			if (typeof body.on !== 'boolean') return fail(400, 'Bad request.');
-			if (!(await admin())) return fail(403, 'Only an admin can do this.');
+			if (!reader.admin) return fail(403, 'Only an admin can do this.');
 			return done(await store[action](n, body.on));
 		}
 	}

@@ -9,7 +9,7 @@
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
 	import { MESSAGE_WORDS } from './message-words.ts';
 	import { subjectName } from './report-subject.ts';
-	import type { Report, ReportSubject, ReportTargetKind } from './reports-protocol.ts';
+	import type { Report, ReportSubject, ReportSubjectKind } from './reports-protocol.ts';
 
 	/**
 	 * What a report is about, for the admins: who or what it is with a button that opens it, and
@@ -17,11 +17,12 @@
 	 */
 	let { report, onDeleteMessage }: { report: Report; onDeleteMessage: () => void } = $props();
 
-	const ICONS: Record<ReportTargetKind, IconSlot> = {
+	const ICONS: Record<ReportSubjectKind, IconSlot> = {
 		account: 'profile',
 		game: 'players',
 		group: 'groups',
-		item: 'library'
+		item: 'library',
+		post: 'forum'
 	};
 	const about = $derived(report.about);
 	const name = $derived(subjectName(report));
@@ -35,6 +36,7 @@
 			? t('reports.about.earlier', { count: account.earlier })
 			: t('reports.about.first');
 		if (about.kind === 'group') return `${t('reports.about.owner', { name: who })} · ${earlier}`;
+		if (about.kind === 'post') return `${t('reports.about.by', { name: who })} · ${earlier}`;
 		if (about.kind === 'game') return `${t('reports.about.host', { name: who })} · ${earlier}`;
 		return `${t('account.you.sinceDate', { date: intl.date(account.createdAt) })} · ${earlier}`;
 	});
@@ -42,6 +44,7 @@
 	function hrefOf({ kind, id, account }: ReportSubject) {
 		if (kind === 'group') return resolve('/groups/[code]', { code: id });
 		if (kind === 'item') return resolve('/workshop/[id]', { id });
+		if (kind === 'post') return resolve('/forum/[n]', { n: id });
 		if (kind === 'account')
 			return account && (`${resolve('/accounts')}#${account.id}` as ResolvedPathname);
 		return resolve('/live-games/[code]', { code: id });

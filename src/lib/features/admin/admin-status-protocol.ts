@@ -55,6 +55,8 @@ export interface CallUsage {
 export interface AdminStatus {
 	/** Reports only the admins read (`PRIVATE_REPORT_KINDS`) that are not closed. */
 	safetyReports: number;
+	/** Posts and replies in the forum that reports hid, until an admin has looked at them. */
+	hiddenPosts: number;
 	calls: CallUsage;
 	/** Undefined where this site has no copies (a local run). */
 	copies?: CopyStatus;

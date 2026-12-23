@@ -211,6 +211,9 @@
 						{:else if thing === 'recording'}
 							<dt>{t('reports.recording')}</dt>
 							<dd>{t('reports.recordingSent')}</dd>
+						{:else if thing === 'post'}
+							<dt>{t('reports.post')}</dt>
+							<dd>{t('reports.postSent')}</dd>
 						{:else if thing === 'channel'}
 							<dt>{t('reports.channel')}</dt>
 							<dd>{t('reports.channelSent')}</dd>
