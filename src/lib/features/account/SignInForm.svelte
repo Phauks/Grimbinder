@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { AGES } from '#lib/core/ages.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import AppName from '#lib/features/shell/AppName.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -262,7 +263,7 @@
 			</div>
 			<div class="consent">
 				<Toggle
-					label={t('account.privacy.accept')}
+					label={t('account.privacy.accept', { age: AGES.account })}
 					checked={accepted}
 					onChange={(on) => (accepted = on)}
 					disabled={busy}
@@ -274,6 +275,7 @@
 					<a href={resolve('/privacy')} target="_blank" rel="noopener"
 						>{t('account.privacy.read')}</a
 					>
+					<a href={resolve('/ages')} target="_blank" rel="noopener">{t('shell.ages')}</a>
 				</div>
 			</div>
 			{@render keepSignedIn()}
