@@ -483,4 +483,16 @@
 	.line.marked .tools {
 		visibility: visible;
 	}
+	/* A thread too narrow for them beside a line has them over it, so they take none of its words'
+	   room while hidden. */
+	@container chat-lines (max-width: 28rem) {
+		.tools {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-end: 0;
+		}
+		.own .tools {
+			inset-inline: 0 auto;
+		}
+	}
 </style>

@@ -27,7 +27,14 @@ import {
 	type OwnSaves
 } from './outbox.ts';
 import * as store from './sync-db.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
+
+/**
+ * The Features page's frame shares this device's storage but plays a made-up account, so nothing
+ * here is ever joined to it, sent or fetched.
+ */
+const off = inSampleFrame();
 
 /** Which kinds this device syncs (Settings > Data); a kind not listed is on. */
 const SWITCHES_KEY = 'grim-games:sync-kinds:v1';
@@ -77,7 +84,7 @@ function readSwitches(): Partial<Record<DocKind, boolean>> {
 }
 
 function isOn(kind: DocKind): boolean {
-	return switches[kind] !== false;
+	return !off && switches[kind] !== false;
 }
 
 /** What the device shows: the account's copy with any waiting change on top. */
@@ -306,7 +313,7 @@ function allKinds(): Promise<unknown> {
 
 async function run(): Promise<void> {
 	const user = account.user;
-	if (!user) return;
+	if (!user || off) return;
 	await load(user.id);
 	status = 'syncing';
 	lastError = undefined;
@@ -362,7 +369,7 @@ export const accountSync = {
 	/** Resolves when this account's copy on the device has been read. */
 	whenReady(): Promise<void> {
 		const user = account.user;
-		return user ? load(user.id) : Promise.resolve();
+		return user && !off ? load(user.id) : Promise.resolve();
 	},
 	/** `baseRev`: the revision the change was made on, when not the newest this device has. */
 	save(kind: DocKind, id: string, body: unknown, baseRev?: number): Promise<void> {
@@ -404,6 +411,7 @@ export const accountSync = {
 	},
 	/** Turning a kind back on fetches all of it again, since this device skipped its changes. */
 	async setEnabled(kind: DocKind, on: boolean): Promise<void> {
+		if (off) return;
 		switches = { ...switches, [kind]: on };
 		// No storage: the switch lasts until the page reloads.
 		writeStored(SWITCHES_KEY, switches);

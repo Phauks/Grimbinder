@@ -78,6 +78,7 @@ export function followGameCall(
 				/** Nobody in the room is its Storyteller in the call: a party game, or the Room. */
 				noStoryteller?: boolean;
 		  }
+		| { sample: () => VoiceCall }
 		| undefined,
 	role: 'host' | 'player',
 	conduct: () => RoomConduct | undefined
@@ -87,6 +88,15 @@ export function followGameCall(
 	$effect(() => {
 		const current = socket();
 		if (!current) return;
+		// The Features page's call, which has no room behind it.
+		if ('sample' in current) {
+			const call = untrack(current.sample);
+			held.call = call;
+			return () => {
+				call.stop();
+				if (held.call === call) held.call = undefined;
+			};
+		}
 		const call = new VoiceCall(current.socket, role, current.code, current.switches);
 		// The Storyteller chat, which the room keeps, in the same chat screen.
 		call.desk = current.desk;

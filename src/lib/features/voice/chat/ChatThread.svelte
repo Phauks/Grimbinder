@@ -529,6 +529,7 @@
 		block-size: 100%;
 	}
 	.lines {
+		container: chat-lines / inline-size;
 		list-style: none;
 		margin: 0;
 		display: flex;

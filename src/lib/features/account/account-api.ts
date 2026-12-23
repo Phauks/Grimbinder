@@ -3,6 +3,7 @@
  * which the Worker requires together with our own `Origin`.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
+import { inSampleFrame } from '#lib/features/room/host-storage.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { FILES_PATH } from './account-files.ts';
 import type {
@@ -51,6 +52,11 @@ export async function call<T>(
 	body?: unknown,
 	headers: Record<string, string> = {}
 ): Promise<T> {
+	if (inSampleFrame()) {
+		const { answerSample, PASS } = await import('#lib/features/showcase/samples/answers.ts');
+		const answer = answerSample(path, method, body);
+		if (answer !== PASS) return answer as T;
+	}
 	let response: Response;
 	let data: unknown;
 	try {

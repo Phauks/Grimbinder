@@ -164,6 +164,7 @@
 			roomHeight={beside.current ? Math.max(sideHeight - wordsHeight - WORDS_GAP, 1) : undefined}
 			title={t('showcase.screen')}
 			testid="showcase-frame"
+			samples
 			bind:frame
 		/>
 		<FeatureRing {frame} spot={spotOf(item)} feature={item.id} />
