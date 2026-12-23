@@ -10,7 +10,7 @@ import { fetchWithTimeout } from '#lib/ui/fetch.ts';
 import { MODEL_CACHE, MODEL_FILES, RUNTIME_BYTES, RUNTIME_SENT } from './model-files.ts';
 
 /** The runtime's address on our site: a build gives it whole, with the site's name. */
-export const runtimeUrl = new URL(builtRuntime, 'https://localhost').pathname;
+export const runtimeUrl = builtRuntime.replace(/^https?:\/\/[^/]+/, '');
 
 /** A file to have here: how much of the download it is, and its whole size once unpacked. */
 interface Wanted {
