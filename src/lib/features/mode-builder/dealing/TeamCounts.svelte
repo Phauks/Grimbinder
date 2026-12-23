@@ -80,7 +80,7 @@
 </script>
 
 {#snippet seats(count: number)}
-	{#each { length: count } as _, i (i)}<i></i>{/each}
+	{#each Array.from({ length: count }, (_, i) => i) as seat (seat)}<i></i>{/each}
 {/snippet}
 
 <div class="who" data-badges={badges} aria-current={current || undefined}>

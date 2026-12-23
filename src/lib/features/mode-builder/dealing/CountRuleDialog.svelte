@@ -164,6 +164,7 @@
 		>
 			{#each tables as n (n)}
 				<div data-current={n === players ? '' : undefined}>
+					<!-- eslint-disable-next-line grim/count-badge -- a player count heading its column, as in SetupTable -->
 					<dt>{n}</dt>
 					<dd>{spanText(shown(n))}</dd>
 				</div>
