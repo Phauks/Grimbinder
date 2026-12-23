@@ -447,7 +447,8 @@ export default defineConfig(
 		files: ['src/**/*.svelte'],
 		ignores: [
 			'src/lib/features/account/SignInForm.svelte',
-			'src/lib/features/account/PasswordDialog.svelte'
+			'src/lib/features/account/PasswordDialog.svelte',
+			'src/lib/features/account/IdentityDialog.svelte'
 		],
 		plugins: { grim },
 		rules: { 'grim/password-field': 'error' }

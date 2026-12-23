@@ -7,6 +7,7 @@ import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts'
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
 import { handleProfiles } from './friends/scripts.ts';
 import { bloodstarSource, handleBloodstarScript } from './bloodstar.ts';
+import { foreignSocket, withAnswerHeaders } from './answer-headers.ts';
 import { appPage } from './app-page.ts';
 import { handleBotcScripts } from './botcscripts.ts';
 import { collectionSource } from './collections.ts';
@@ -25,6 +26,7 @@ import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
+import { logRefusal } from './security-log.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
@@ -90,109 +92,121 @@ const MIRRORED_SOURCES: readonly MirroredSource[] = [
 	bloodstarSource
 ];
 
+/** The answer to a request, whichever part of the app it is for. */
+async function route(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+	url: URL
+): Promise<Response> {
+	// Listed in run_worker_first so a former address can retire its service worker.
+	if (url.pathname === '/service-worker.js') {
+		return isFormerHost(url.hostname) ? retiringServiceWorkerResponse() : env.ASSETS.fetch(request);
+	}
+	if (url.pathname === '/api/health') {
+		return Response.json({ ok: true });
+	}
+	const room = await handleRoom(request, env, url);
+	if (room) return room;
+	const transcribe = await handleTranscribe(request, env, url);
+	if (transcribe) return transcribe;
+	const recordings = await handleRecordings(request, env, url);
+	if (recordings) return recordings;
+	const liveGames = await handleLiveGames(request, env, url);
+	if (liveGames) return liveGames;
+	const publicGames = await handlePublicGames(request, env, url);
+	if (publicGames) return publicGames;
+	const adminAccounts = await handleAdminAccounts(request, env, url);
+	if (adminAccounts) return adminAccounts;
+	const adminCopies = await handleAdminCopies(request, env, url);
+	if (adminCopies) return adminCopies;
+	const adminStatus = await handleAdminStatus(request, env, url);
+	if (adminStatus) return adminStatus;
+	const counts = await handleCounts(request, env, url);
+	if (counts) return counts;
+	const pushKey = await handlePushKey(request, env, url);
+	if (pushKey) return pushKey;
+	// Tests fake these answers; the sites themselves refuse CI machines (BotC Scripts: 403).
+	if (env.OTHER_SITES === 'off' && OTHER_SITE_ROUTES.test(url.pathname)) {
+		return new Response('Other sites are off', { status: 503 });
+	}
+	if (url.pathname.startsWith('/api/botcscripts/')) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return handleBotcScripts(url);
+	}
+	if (url.pathname.startsWith('/api/homebrew-wiki/')) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return handleHomebrewWiki(url);
+	}
+	if (
+		url.pathname === '/api/homebrew-scripts' ||
+		url.pathname.startsWith('/api/homebrew-scripts/')
+	) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return handleHomebrewScripts(url);
+	}
+	if (url.pathname === '/api/bloodstar') {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return serveMirrored(env, ctx, bloodstarSource);
+	}
+	if (url.pathname.startsWith('/api/bloodstar/')) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return handleBloodstarScript(url);
+	}
+	const collectionId = url.pathname.match(/^\/api\/collections\/([a-z0-9-]+)$/)?.[1];
+	if (collectionId) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		const collection = COLLECTIONS.find((c) => c.id === collectionId);
+		if (!collection) return new Response('Not found', { status: 404 });
+		return serveMirrored(env, ctx, collectionSource(collection));
+	}
+	const year = url.pathname.match(/^\/api\/world-cups\/(\d{4})$/)?.[1];
+	if (year && isWorldCupYear(year)) {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return serveMirrored(env, ctx, worldCupSource(year));
+	}
+	if (url.pathname === '/api/mirror') {
+		if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+		return mirrorStatus(env);
+	}
+	if (url.pathname === '/api/share' || url.pathname.startsWith('/api/share/')) {
+		return handleShare(request, env);
+	}
+	if (url.pathname === '/api/recap' || url.pathname.startsWith('/api/recap/')) {
+		return handleRecap(request, env);
+	}
+	const rating = await handleScriptRating(request, env, url);
+	if (rating) return rating;
+	const reports = await handleReports(request, env, url);
+	if (reports) return reports;
+	const shop = await handleWorkshop(request, env, url);
+	if (shop) return shop;
+	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
+	if (scheduled) return scheduled;
+	const profile = await handleProfiles(request, env, url);
+	if (profile) return profile;
+	const friends = await handleFriends(request, env, url);
+	if (friends) return friends;
+	const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
+	if (messages) return messages;
+	const payments = await handlePayments(request, env, url);
+	if (payments) return payments;
+	const account = await handleAccount(request, env, url);
+	if (account) return account;
+	if (url.pathname.startsWith('/api/')) {
+		return new Response('Not found', { status: 404 });
+	}
+	return appPage(request, env, url);
+}
+
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
 		const url = new URL(request.url);
-		// Listed in run_worker_first so a former address can retire its service worker.
-		if (url.pathname === '/service-worker.js') {
-			return isFormerHost(url.hostname)
-				? retiringServiceWorkerResponse()
-				: env.ASSETS.fetch(request);
-		}
-		if (url.pathname === '/api/health') {
-			return Response.json({ ok: true });
-		}
-		const room = await handleRoom(request, env, url);
-		if (room) return room;
-		const transcribe = await handleTranscribe(request, env, url);
-		if (transcribe) return transcribe;
-		const recordings = await handleRecordings(request, env, url);
-		if (recordings) return recordings;
-		const liveGames = await handleLiveGames(request, env, url);
-		if (liveGames) return liveGames;
-		const publicGames = await handlePublicGames(request, env, url);
-		if (publicGames) return publicGames;
-		const adminAccounts = await handleAdminAccounts(request, env, url);
-		if (adminAccounts) return adminAccounts;
-		const adminCopies = await handleAdminCopies(request, env, url);
-		if (adminCopies) return adminCopies;
-		const adminStatus = await handleAdminStatus(request, env, url);
-		if (adminStatus) return adminStatus;
-		const counts = await handleCounts(request, env, url);
-		if (counts) return counts;
-		const pushKey = await handlePushKey(request, env, url);
-		if (pushKey) return pushKey;
-		// Tests fake these answers; the sites themselves refuse CI machines (BotC Scripts: 403).
-		if (env.OTHER_SITES === 'off' && OTHER_SITE_ROUTES.test(url.pathname)) {
-			return new Response('Other sites are off', { status: 503 });
-		}
-		if (url.pathname.startsWith('/api/botcscripts/')) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return handleBotcScripts(url);
-		}
-		if (url.pathname.startsWith('/api/homebrew-wiki/')) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return handleHomebrewWiki(url);
-		}
-		if (
-			url.pathname === '/api/homebrew-scripts' ||
-			url.pathname.startsWith('/api/homebrew-scripts/')
-		) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return handleHomebrewScripts(url);
-		}
-		if (url.pathname === '/api/bloodstar') {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return serveMirrored(env, ctx, bloodstarSource);
-		}
-		if (url.pathname.startsWith('/api/bloodstar/')) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return handleBloodstarScript(url);
-		}
-		const collectionId = url.pathname.match(/^\/api\/collections\/([a-z0-9-]+)$/)?.[1];
-		if (collectionId) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			const collection = COLLECTIONS.find((c) => c.id === collectionId);
-			if (!collection) return new Response('Not found', { status: 404 });
-			return serveMirrored(env, ctx, collectionSource(collection));
-		}
-		const year = url.pathname.match(/^\/api\/world-cups\/(\d{4})$/)?.[1];
-		if (year && isWorldCupYear(year)) {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return serveMirrored(env, ctx, worldCupSource(year));
-		}
-		if (url.pathname === '/api/mirror') {
-			if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 });
-			return mirrorStatus(env);
-		}
-		if (url.pathname === '/api/share' || url.pathname.startsWith('/api/share/')) {
-			return handleShare(request, env);
-		}
-		if (url.pathname === '/api/recap' || url.pathname.startsWith('/api/recap/')) {
-			return handleRecap(request, env);
-		}
-		const rating = await handleScriptRating(request, env, url);
-		if (rating) return rating;
-		const reports = await handleReports(request, env, url);
-		if (reports) return reports;
-		const shop = await handleWorkshop(request, env, url);
-		if (shop) return shop;
-		const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
-		if (scheduled) return scheduled;
-		const profile = await handleProfiles(request, env, url);
-		if (profile) return profile;
-		const friends = await handleFriends(request, env, url);
-		if (friends) return friends;
-		const messages = await handleMessages(request, env, url, (p) => ctx.waitUntil(p));
-		if (messages) return messages;
-		const payments = await handlePayments(request, env, url);
-		if (payments) return payments;
-		const account = await handleAccount(request, env, url);
-		if (account) return account;
-		if (url.pathname.startsWith('/api/')) {
-			return new Response('Not found', { status: 404 });
-		}
-		return appPage(request, env, url);
+		const answer = foreignSocket(request, url)
+			? new Response('Not from another site', { status: 403 })
+			: await route(request, env, ctx, url);
+		logRefusal(request, url.pathname, answer.status);
+		return withAnswerHeaders(answer);
 	},
 
 	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */

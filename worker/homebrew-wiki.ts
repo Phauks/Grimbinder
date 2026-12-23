@@ -12,6 +12,7 @@ import {
 	readCredits,
 	type HomebrewCollectionAnswer
 } from '../src/lib/features/script-builder/homebrew-wiki-api.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const CACHE_SECONDS = 3600;
 /** The character feed is the whole wiki's grid: a few hundred kilobytes today. */
@@ -20,9 +21,8 @@ const MAX_BYTES = 8_000_000;
 class UpstreamError extends Error {}
 
 async function getJson(path: string): Promise<unknown> {
-	const response = await fetch(`${HOMEBREW_WIKI_ORIGIN}${path}`, {
+	const response = await fetchOutside(`${HOMEBREW_WIKI_ORIGIN}${path}`, {
 		headers: { Accept: 'application/json' },
-		redirect: 'follow',
 		cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true }
 	});
 	if (!response.ok) {

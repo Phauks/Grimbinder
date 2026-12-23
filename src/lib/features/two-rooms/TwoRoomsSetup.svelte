@@ -54,7 +54,7 @@
 		value={String(setup.rounds)}
 		options={rules.rooms.plans.map(({ seconds: { length: count } }) => ({
 			value: String(count),
-			label: t('two-rooms.roundCount', { count })
+			label: count === 1 ? t('two-rooms.oneRound') : t('two-rooms.roundCount', { count })
 		}))}
 		onChange={chooseRounds}
 		testid="two-rooms-rounds"

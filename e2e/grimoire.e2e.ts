@@ -626,7 +626,7 @@ test('tapping the seat token shows the character; changing it goes through the �
 	await expect(confirm.locator('[data-character-id="imp"]').first()).toBeVisible();
 	await expect(confirm.locator('[data-character-id="baron"]')).toBeVisible();
 	await expect(confirm).toContainText('Reminders from the previous character will be removed.');
-	await expect(confirm).toContainText(/Removed\s*None/);
+	await expect(confirm).toContainText(/Removed\s*No reminders/);
 	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(sheet).toContainText(/Minion · Evil · Seat 1[\s\S]*Baron/);
 	// The seat keeps its changes, in a window of their own from the ⋯ menu (Trevor, 2026-10-18).
@@ -927,7 +927,7 @@ test('reminders: put on from the bank, then moved and removed from the seat shee
 		'Is The Drunk reminder'
 	);
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(sheet.getByText('None', { exact: true }).last()).toBeVisible();
+	await expect(sheet.getByText('No reminders', { exact: true }).last()).toBeVisible();
 });
 
 test('seats can be arranged: dragged anywhere, kept through a rotation, distributed', async ({
@@ -3239,7 +3239,7 @@ test(
 		await expect(rows).toContainText(/Seat 2.*becomes/);
 		await step.getByRole('button', { name: 'Count down', exact: true }).tap();
 		// Done for tonight: the new Drunk 2 was placed tonight, so nothing is left to count.
-		await expect(rows).toHaveText('None');
+		await expect(rows).toHaveText('No reminders');
 		await expect(step.getByRole('button', { name: 'Count down', exact: true })).toBeDisabled();
 		await page.keyboard.press('Escape');
 		// Drunk 2 on the board in place of Drunk 1.
@@ -3291,7 +3291,7 @@ test(
 		await expect(rows).toContainText(/Seat 2.*comes off/);
 		await step.getByRole('button', { name: 'No attack', exact: true }).tap();
 		// Recorded: the token is off, so nothing is left to skip, and it may still choose not to.
-		await expect(rows).toHaveText('None');
+		await expect(rows).toHaveText('No players');
 		await expect(step.getByRole('button', { name: 'No attack', exact: true })).toBeDisabled();
 		await expect(step.getByTestId('night-alerts')).toContainText('may choose not to attack');
 		await page.keyboard.press('Escape');
@@ -3996,7 +3996,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(travellers).toHaveAttribute('aria-expanded', 'false');
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
-	await expect(sheet.getByTestId('no-travellers')).toHaveText('None');
+	await expect(sheet.getByTestId('no-travellers')).toHaveText('No Travellers');
 	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled), in the pane's own
 	// Script view.
 	const scroller = sheet.getByTestId('player-pane-script');
@@ -8176,7 +8176,7 @@ test(
 		const chef = await openStep(page, 'Chef');
 		const held = chef.getByTestId('held-info');
 		await expect(held).toContainText('Held from last night');
-		await expect(held).toContainText('None');
+		await expect(held).toContainText('No information');
 		await expect(held.getByTestId('held-note')).toHaveText(
 			'Tonight’s information is kept for tomorrow night.'
 		);

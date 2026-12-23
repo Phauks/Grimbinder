@@ -82,6 +82,38 @@ export const account = {
 	'account.privacy.readTerms': 'Read the Terms',
 	'account.privacy.accept': 'I am {age} or over and accept the Terms and Privacy policy',
 	'account.privacy.declined': 'Signing in needs the Terms and Privacy policy accepted.',
+	'account.identity.title': 'Confirm it’s you',
+	'account.identity.why':
+		'We ask before a change to your email, password or API keys, and before deleting your account.',
+	'account.identity.declined': 'Nothing was changed.',
+	// An admin's second step at sign-in (Trevor, 2026-12-22).
+	'account.step.title': 'Second step',
+	'account.step.setUpFirst': 'Set up your second step to open the admin pages.',
+	'account.step.enterFirst': 'Enter your second step to open the admin pages.',
+	'account.step.notSetUp': 'Not set up. Admin pages need it.',
+	'account.step.notEntered': 'Not entered on this device yet',
+	'account.step.on': 'On, with an authenticator app',
+	'account.step.setUp': 'Set up',
+	'account.step.enter': 'Enter code',
+	'account.step.replace': 'Set up a new app',
+	'account.step.enterText': 'Type the code your authenticator app shows now.',
+	'account.step.enterBackup': 'Type one of your backup codes. Each works once.',
+	'account.step.code': 'Code from the app',
+	'account.step.backupCode': 'Backup code',
+	'account.step.useBackup': 'Use a backup code',
+	'account.step.useApp': 'Use the app',
+	'account.step.scan':
+		'Scan this with an authenticator app, or copy the key into it. Then type the code it shows.',
+	'account.step.qr': 'QR code for your authenticator app',
+	'account.step.copyKey': 'Copy key',
+	'account.step.keyCopied': 'Key copied',
+	'account.step.copyFailed': 'Could not copy',
+	'account.step.codesTitle': 'Your backup codes',
+	'account.step.codesText':
+		'If you lose the app, one of these gets you in. Each works once. Keep them somewhere safe: they are not shown again.',
+	'account.step.copyCodes': 'Copy codes',
+	'account.step.codesCopied': 'Backup codes copied',
+	'account.step.saved': 'I saved them',
 	// Asked once, before the first thing for adults; the ages are core/ages.ts's.
 	'account.adult.title': 'Are you {age} or over?',
 	'account.adult.publicGames':

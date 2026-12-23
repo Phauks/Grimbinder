@@ -19,6 +19,7 @@ import {
 import { nameFromListing } from '../src/lib/features/scripts/script-names.ts';
 import type { MirroredSource } from './mirror.ts';
 import { USER_AGENT } from './user-agent.ts';
+import { fetchOutside } from './outside-fetch.ts';
 
 const DOC_CACHE_SECONDS = 3600;
 const FILE_CACHE_SECONDS = 86400;
@@ -26,12 +27,18 @@ const MAX_DOC_BYTES = 3_000_000;
 /** Scripts are a few kilobytes; far bigger is not a script. */
 const MAX_SCRIPT_BYTES = 1_000_000;
 
+/** Where Google Docs and Drive send whoever asks for a file. */
+const GOOGLE_FILES = ['google.com', 'googleusercontent.com'];
+
 async function fetchText(url: string, cacheTtl: number, maxBytes: number): Promise<string> {
-	const response = await fetch(url, {
-		headers: { 'User-Agent': USER_AGENT },
-		redirect: 'follow',
-		cf: { cacheTtl, cacheEverything: true }
-	});
+	const response = await fetchOutside(
+		url,
+		{
+			headers: { 'User-Agent': USER_AGENT },
+			cf: { cacheTtl, cacheEverything: true }
+		},
+		GOOGLE_FILES
+	);
 	if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(url).hostname}`);
 	const text = await response.text();
 	if (text.length > maxBytes) throw new Error(`too large from ${new URL(url).hostname}`);

@@ -555,7 +555,7 @@ describe('an open app', () => {
 		expect((await ann.get(MESSAGES_LIVE_API, upgrade)).status).toBe(404);
 		expect(
 			(await ann.get(MESSAGES_LIVE_API, { ...upgrade, Origin: 'https://example.com' })).status
-		).toBe(404);
+		).toBe(403);
 		expect((await new Device().get(MESSAGES_LIVE_API, { ...upgrade, Origin: SITE })).status).toBe(
 			401
 		);
