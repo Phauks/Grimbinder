@@ -8,6 +8,9 @@ import CallSetupTest from './CallSetup.test-support.svelte';
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceSocket } from './voice-call.svelte.ts';
 
+// Test files share the browser's storage, and another may have said an age in it (CaptionsStrip's).
+vi.hoisted(() => localStorage.removeItem('grim-games:age-said:v1'));
+
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
 /** A room whose call is on, with no microphone here: what this device sends is kept. */
