@@ -13,6 +13,7 @@ let status = $state<AccountStatus>('checking');
 let user = $state.raw<AccountUser | undefined>(undefined);
 let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
+let pro = $state(false);
 let secondStep = $state<SecondStep | undefined>(undefined);
 let checking: Promise<void> | undefined;
 /** Set while the last answer here was an admin's. It only decides what shows while asking again. */
@@ -35,6 +36,7 @@ function apply(info: SessionInfo): void {
 	user = info.user ?? undefined;
 	delivery = info.delivery;
 	admin = user !== undefined && info.admin === true;
+	pro = user !== undefined && info.pro === true;
 	secondStep = user && info.secondStep;
 	rememberAdmin();
 	status = user ? 'signed-in' : 'signed-out';
@@ -55,6 +57,10 @@ export const account = {
 	/** Whether the last answer on this device was an admin's, before this visit's arrives. */
 	get adminHere(): boolean {
 		return adminHere;
+	},
+	/** Whether the signed-in account has Pro. */
+	get pro(): boolean {
+		return pro;
 	},
 	/** What an admin's account has left to do on this device; undefined for other accounts. */
 	get secondStep(): SecondStep | undefined {
@@ -101,6 +107,10 @@ export const account = {
 	/** After the user's email or username changed: the same account, new details. */
 	updated(next: AccountUser): void {
 		if (user?.id === next.id) user = next;
+	},
+	/** After its plan changed, or was asked for again. */
+	planIs(paid: boolean): void {
+		pro = user !== undefined && paid;
 	},
 	/** After the account was deleted. */
 	forget(): void {

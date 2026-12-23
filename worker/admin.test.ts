@@ -8,7 +8,7 @@ import type {
 } from '../src/lib/features/reports/reports-protocol.ts';
 import { reportEmail } from './account/email.ts';
 import { localReports } from './report-box.ts';
-import { ADMIN_EMAIL, Device, openRoom, signedIn, testEnv } from './testing/client.ts';
+import { ADMIN_EMAIL, Device, goPro, openRoom, signedIn, testEnv } from './testing/client.ts';
 import { isAdminAccount } from './admins.ts';
 
 const ACCOUNTS = '/api/admin/accounts/list';
@@ -49,9 +49,13 @@ describe('admin routes', () => {
 			username: 'Target',
 			devices: 1,
 			hasProfile: false,
-			admin: false
+			admin: false,
+			pro: false
 		});
 		expect((await list()).find((a) => a.id === admin.id)?.admin).toBe(true);
+		await goPro(target);
+		expect((await list()).find((a) => a.id === target.id)?.pro).toBe(true);
+		expect(await target.session()).toMatchObject({ admin: false, pro: true });
 
 		await admin.post(`/api/admin/accounts/${target.id}/sign-out`);
 		expect((await target.session()).user).toBeNull();

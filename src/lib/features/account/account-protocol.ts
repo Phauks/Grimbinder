@@ -157,6 +157,8 @@ export interface SessionInfo {
 	delivery: EmailDelivery;
 	/** The account's type: an admin can open the reports inbox (Trevor, 2026-10-18). */
 	admin?: boolean;
+	/** Whether the account has Pro now. */
+	pro?: boolean;
 	/** On an admin's account only. */
 	secondStep?: SecondStep;
 }

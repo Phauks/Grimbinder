@@ -106,7 +106,7 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 }, testInfo) => {
 	// Admin is inherent by user type (Trevor, 2026-10-22): no Admins list, no Only mine.
 	await signIn(page, listedAdmin(testInfo, 2));
-	await expect(page.getByTestId('account-type')).toHaveText('Admin');
+	await expect(page.getByTestId('account-type')).toHaveText('Admin, Free Forever');
 	// Admins have Reports in the menu (Trevor, 2026-10-18).
 	await menuButton(page).tap();
 	await page.getByRole('dialog', { name: APP_NAME }).getByRole('link', { name: 'Reports' }).tap();
@@ -202,7 +202,7 @@ test('a signed-in account that is not an admin reads reports but cannot triage t
 	const other = await browser.newContext();
 	const reader = await other.newPage();
 	await signIn(reader, `reader-${Date.now()}@example.com`);
-	await expect(reader.getByTestId('account-type')).toHaveText('User');
+	await expect(reader.getByTestId('account-type')).toHaveText('Free Forever');
 	await menuButton(reader).tap();
 	const menu = reader.getByRole('dialog', { name: APP_NAME });
 	await expect(menu.getByRole('link', { name: 'Library' })).toBeVisible();
