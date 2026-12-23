@@ -249,7 +249,7 @@
 						<div class="fields">
 							{#each ['seek', 'hide'] as const as which (which)}
 								<Select
-									label={t(`rooms-designer.${which}`)}
+									label={t(`rooms-designer.meet.${which}`)}
 									value={game.rooms.meet[which]}
 									options={deciderChoices(game, which).map(({ id, one }) => ({
 										value: id,
