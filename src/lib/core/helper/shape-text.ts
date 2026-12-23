@@ -37,7 +37,7 @@ export function shapeText(spec: FieldSpec, inside: readonly FieldSpec[] = []): s
 			case 'integer':
 				return 'int';
 			case 'seconds':
-				return `number 0-${spec.most} /*seconds*/`;
+				return `seconds 0-${spec.most}`;
 			case 'string':
 				return 'text';
 			case 'token':
