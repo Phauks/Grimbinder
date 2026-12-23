@@ -80,6 +80,11 @@ export class VoiceCall extends CallChat implements KeptCall {
 	 */
 	voiceOn = $state(true);
 	videoOn = $state(true);
+	/**
+	 * The Voice and Video switches as they are set for the room, whatever this device may send:
+	 * a spectator who only listens still sees them on (CallSwitch).
+	 */
+	room = $state({ voice: false, video: false });
 	/** This month's data is nearly used up (voice-limits.ts), so no phone's camera is on. */
 	camerasOff = $state(false);
 	/** The game has Pro (core/sync/room-pro.ts): a face shown big comes in HD. */
@@ -707,6 +712,7 @@ export class VoiceCall extends CallChat implements KeptCall {
 					this.problem = undefined;
 				}
 				this.on = media;
+				this.room = { voice: media && !message.noVoice, video: media && !message.noVideo };
 				// Checked again here: the button opens only Discord, whatever the server says.
 				this.discord = discordLink(message.discord);
 				this.view = message.view;

@@ -15,6 +15,10 @@
 	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
 	 * setting to mute non nominators or nominated"); off by default.
 	 *
+	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
+	 * "Players should be allowed to see this, but not edit"); the room refuses it too
+	 * (`storytellerOnly`).
+	 *
 	 * Change call moves the room's talking to Discord and back (Trevor, 2026-12-22); while it is
 	 * there, Voice and Video are off here and stay in place, disabled.
 	 */
@@ -23,6 +27,8 @@
 		call: VoiceCall | undefined;
 		/** The room can't be told now (its connection is down): off too, as they were set. */
 		offline?: boolean;
+		/** This device only sees them: another one runs the room. */
+		readOnly?: boolean;
 		/** The three side by side, where there is a line for them (a party game's lobby). */
 		row?: boolean;
 		/**
@@ -31,21 +37,22 @@
 		 */
 		nominations?: boolean;
 	}
-	let { call, offline = false, row = false, nominations }: Props = $props();
-	const off = $derived(!call || offline);
+	let { call, offline = false, readOnly = false, row = false, nominations }: Props = $props();
+	const off = $derived(!call || offline || readOnly);
 	let placing = $state(false);
 </script>
 
 <span class="switches" class:row data-testid="call-switch">
+	{#if readOnly}<span class="why">{t('voice.call.roomSettingsWhose')}</span>{/if}
 	<Toggle
 		label={t('voice.call.voice')}
-		checked={!!call?.on && call.voiceOn}
+		checked={!!call?.room.voice}
 		disabled={off || !!call?.discord}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'audio' })}
 	/>
 	<Toggle
 		label={t('voice.call.video')}
-		checked={!!call?.on && call.videoOn}
+		checked={!!call?.room.video}
 		disabled={off || !!call?.discord}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'video' })}
 	/>
@@ -66,7 +73,7 @@
 		<Toggle
 			label={t('voice.call.muteOthers')}
 			checked={call?.moderation.quietNominations ?? false}
-			disabled={off || !nominations || !call?.on || !call.voiceOn}
+			disabled={off || !nominations || !call?.room.voice}
 			onChange={(on) => call?.control({ type: 'voice-quiet-nominations', on })}
 		/>
 	{/if}
@@ -86,6 +93,10 @@
 	.switches {
 		display: grid;
 		gap: var(--space-2);
+	}
+	.why {
+		color: var(--on-surface-muted);
+		font-size: 0.9rem;
 	}
 	.place {
 		display: grid;
