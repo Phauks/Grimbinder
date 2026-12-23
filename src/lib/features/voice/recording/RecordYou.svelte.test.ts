@@ -90,6 +90,10 @@ describe('being recorded, each person for themselves', () => {
 		await expect.element(ask).toBeVisible();
 		const voice = ask.getByRole('checkbox', { name: 'Record my voice' });
 		await expect.element(voice).not.toBeChecked();
+		// This browser can film its own camera, so that switch can be turned on too.
+		const camera = ask.getByRole('checkbox', { name: 'Record my camera' });
+		await expect.element(camera).toBeEnabled();
+		await expect.element(camera).not.toBeChecked();
 
 		// A no to 18 or over leaves it off, and the room is told nothing.
 		await ask.getByText('Record my voice').click();

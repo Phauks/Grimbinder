@@ -116,7 +116,7 @@
 		     2026-11-02), and Dusk, Dawn and the info steps as the same row with their picture
 		     (Trevor, 2026-11-03): the ring opens its details, the band names it and its player,
 		     and the band opens the step. The count is the night's, so it sits beside the band,
-		     not on it. -->
+		     not on it, short and plain so both names keep their room (Trevor, 2026-12-23). -->
 		{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}
 		<span class="row" class:ticked>
 			<StepPiece
@@ -129,7 +129,7 @@
 			>
 				{#snippet tags()}{#if step.again}<span class="again">again</span>{/if}{/snippet}
 				{#snippet aside()}{#if number !== undefined}<span class="count"
-							><CountBadge count={number} total={numbers.size} /></span
+							><CountBadge count={number} total={numbers.size} plain short /></span
 						>{/if}{/snippet}
 			</StepPiece>
 		</span>
@@ -274,15 +274,11 @@
 	.count {
 		display: grid;
 		align-items: center;
-		font-size: 0.95rem;
+		font-size: 0.85rem;
 		white-space: nowrap;
 	}
-	/* As tall as a character's band, in the player names' font (Trevor, 2026-11-02). */
 	.count :global(.count-badge) {
-		height: 1.7rem;
-		font-family: var(--font-player);
-		font-weight: var(--font-player-weight, 700);
-		font-variant-numeric: lining-nums tabular-nums;
+		padding: 0;
 	}
 	.asleep {
 		color: var(--evil-text);
