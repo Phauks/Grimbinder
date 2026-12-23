@@ -84,7 +84,7 @@
 					>
 				{:else}
 					<PlayerBadge name={name(entry.leader)} />
-					<span>{powerName(entry.power)}</span>
+					<span>{powerName(rules, entry.power)}</span>
 					{#if entry.target !== undefined}<PlayerBadge name={name(entry.target)} />{/if}
 				{/if}
 			</li>

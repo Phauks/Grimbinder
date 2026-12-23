@@ -36,4 +36,22 @@ export function roundName(rules: ElectionRules, table: TableView): string {
 	return rules.election.words.round.replace('{number}', String(number));
 }
 
-export const powerName = (power: Power): string => t(`elections.power.${power}`);
+/** The game's word for each power, where it has one. */
+const POWER_WORDS = {
+	investigate: 'investigate',
+	'special-election': 'specialElection',
+	peek: 'peek',
+	execute: 'execute'
+} as const;
+
+/** A power's name: the game's own, or the app's. */
+export const powerName = ({ election: { words } }: ElectionParts, power: Power): string =>
+	words[POWER_WORDS[power]] || t(`elections.power.${power}`);
+
+/** The words on a power's button: the game's own name for it, or the app's. */
+export const powerButton = ({ election: { words } }: ElectionParts, power: Power): string =>
+	(power !== 'peek' && words[POWER_WORDS[power]]) || t(`elections.powerButton.${power}`);
+
+/** What happened to a player the power to kill was used on. */
+export const executedWord = ({ election: { words } }: ElectionParts): string =>
+	words.executed || t('elections.executed');

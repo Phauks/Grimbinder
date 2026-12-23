@@ -11,9 +11,9 @@ import { partObjects, type GuideObject } from './guide-objects.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 
 export const ELECTION_GUIDE_INTRO = [
-	'Secret Hitler and Avalon are games of elections: a leader nominates, everyone votes at once, and the chosen players play secret cards. The app deals the roles and runs the game, so nobody hosts it.',
+	'Crooked Council and Avalon are games of elections: a leader nominates, everyone votes at once, and the chosen players play secret cards. The app deals the roles and runs the game, so nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the four parts below: alignments, types, setup and election. The election part is what makes it a game of elections.',
-	'Set policies for cards enacted from a deck, as in Secret Hitler, or quests for teams sent on quests, as in Avalon, and never both.',
+	'Set policies for cards enacted from a deck, as in Crooked Council, or quests for teams sent on quests, as in Avalon, and never both.',
 	'The app runs the whole game, so the file has no setup sections, rules, characters, scripts or info tokens of its own.',
 	'Import checks that a table can always finish: for example, that the deck can’t run out and that somebody can always be nominated.'
 ];

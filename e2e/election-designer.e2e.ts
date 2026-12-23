@@ -34,28 +34,28 @@ async function readJson(page: Page): Promise<string> {
 test('a track is changed on the board players see, and the game is saved and picked', async ({
 	page
 }) => {
-	await openElections(page, 'Secret Hitler');
-	const fascist = page.getByTestId('election-track-fascist');
+	await openElections(page, 'Crooked Council');
+	const crooked = page.getByTestId('election-track-crooked');
 	const panel = page.getByTestId('election-space');
 
 	// A bigger table has powers of its own.
 	await page.getByTestId('election-sizes').getByText('7 to 8 players').tap();
-	const third = fascist.getByRole('button').filter({ hasText: /^\s*3/ });
+	const third = crooked.getByRole('button').filter({ hasText: /^\s*3/ });
 	await third.tap();
 	await expect(third).toHaveAttribute('aria-pressed', 'true');
-	await expect(panel).toContainText('Fascist, space 3');
-	await expect(third).toContainText('Special election');
-	await pickOption(page, page.getByTestId('election-power'), 'Execution');
-	await expect(third).toContainText('Execution');
+	await expect(panel).toContainText('Crooked law, space 3');
+	await expect(third).toContainText('Appoint a mayor');
+	await pickOption(page, page.getByTestId('election-power'), 'Run out of town');
+	await expect(third).toContainText('Run out of town');
 	await page.getByTestId('election-sizes').getByText('9 to 10 players').tap();
-	await expect(third).toContainText('Special election');
+	await expect(third).toContainText('Appoint a mayor');
 
 	await expect(third).not.toContainText('Veto opens');
 	await panel.getByRole('checkbox', { name: 'Veto opens here' }).check({ force: true });
 	await expect(third).toContainText('Veto opens');
 
 	// The last space wins the game, so its settings are off, in place.
-	const last = fascist.getByRole('button').filter({ hasText: 'win' }).last();
+	const last = crooked.getByRole('button').filter({ hasText: 'win' }).last();
 	await last.tap();
 	await expect(page.getByTestId('election-power')).toBeDisabled();
 
@@ -91,7 +91,7 @@ test('a quest is changed on the board, and days and nights come back as they wer
 // Its tests, written the way a board game's are (M100): players by role, then what happens and
 // what must be so in the game's own offices, cards and teams.
 test('writes a test of the game from its own roles, elections and cards', async ({ page }) => {
-	await openElections(page, 'Secret Hitler');
+	await openElections(page, 'Crooked Council');
 	const tests = page.getByTestId('designer-tests');
 	const status = tests.getByTestId('tests-status');
 	await tests.getByRole('button', { name: 'Add a test' }).tap();
@@ -104,11 +104,11 @@ test('writes a test of the game from its own roles, elections and cards', async 
 	const picker = page.getByRole('dialog', { name: 'Add a player' });
 	const role = (name: string) => picker.getByRole('button', { name: new RegExp(`^${name}`) });
 	for (const count of [1, 2, 3]) {
-		await role('Liberal').tap();
-		await expect(role('Liberal')).toContainText(String(count));
+		await role('Settler').tap();
+		await expect(role('Settler')).toContainText(String(count));
 	}
-	await role('Fascist').tap();
-	await role('Hitler').tap();
+	await role('Outlaw').tap();
+	await role('The Kingpin').tap();
 	await picker.getByRole('button', { name: 'Close' }).tap();
 
 	const entry = page.getByTestId('test-entry');
@@ -116,7 +116,7 @@ test('writes a test of the game from its own roles, elections and cards', async 
 	const confirm = page.getByRole('button', { name: 'Confirm' });
 	await tests.getByRole('button', { name: 'Add a step' }).tap();
 	await pickOption(page, form, 'Cards already on their tracks');
-	await pickOption(page, entry.getByRole('combobox', { name: 'Fascist' }), '3');
+	await pickOption(page, entry.getByRole('combobox', { name: 'Crooked law' }), '3');
 	await confirm.tap();
 	await tests.getByRole('button', { name: 'Add a step' }).tap();
 	await pickOption(page, form, 'Nominated and elected');
@@ -128,14 +128,14 @@ test('writes a test of the game from its own roles, elections and cards', async 
 
 	await tests.getByRole('button', { name: 'Add a check' }).tap();
 	await pickOption(page, form, 'A team wins');
-	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Liberals');
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Settlers');
 	await confirm.tap();
 	await tests.getByTestId('tests-run').tap();
 	await expect(status).toHaveText('0 of 1 pass on this version');
 
 	// Tapped, the check opens to be put right.
-	await tests.getByRole('button', { name: /Liberals win/ }).tap();
-	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Fascists');
+	await tests.getByRole('button', { name: /Settlers win/ }).tap();
+	await pickOption(page, entry.getByRole('combobox', { name: 'Team' }), 'Outlaws');
 	await confirm.tap();
 	await tests.getByTestId('tests-run').tap();
 	await expect(status).toHaveText('1 of 1 pass on this version');
