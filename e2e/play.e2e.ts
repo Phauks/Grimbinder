@@ -23,6 +23,7 @@ import {
 import { expectMatchingIconRow } from './icon-row.ts';
 import { expectTitleBesideOrUnder } from './title-row.ts';
 import { toBoard, chooseScript } from './new-game.ts';
+import { goTo } from './shell.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 
@@ -326,9 +327,7 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 	// Never under the hamburger.
 	if (h.y < m.y + m.height) expect(h.x).toBeGreaterThanOrEqual(m.x + m.width);
 
-	await menu.tap();
-	const drawer = page.getByRole('dialog', { name: APP_NAME });
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	const ask = page.getByRole('alertdialog', { name: 'Leave the script?' });
 	await expect(ask).toBeVisible();
 	await expect(ask).toContainText('Your notes, scratch pads and guesses stay on this device.');
@@ -336,22 +335,19 @@ test("the player view's menu is the app's, and leaving it asks first", async ({ 
 	await expect(page).toHaveURL(/\/play$/);
 
 	// Join game is still the player view, so it doesn't ask.
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Join game' }).tap();
+	await goTo(page, 'Play', 'Join game');
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(ask).toHaveCount(0);
 
 	// Join game shows none of the phone's script (plan J1), so leaving it has nothing to ask.
 	await expect(page.getByRole('heading', { name: 'Join game', level: 1 })).toBeVisible();
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	await expect(page).toHaveURL(/\/library$/);
 	await expect(ask).toHaveCount(0);
 
 	// From the script itself it asks, and Confirm leaves.
 	await page.goto('/play');
-	await menu.tap();
-	await drawer.getByRole('link', { name: 'Library', exact: true }).tap();
+	await goTo(page, 'Workshop', 'Library');
 	await ask.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(page).toHaveURL(/\/library$/);
 });
