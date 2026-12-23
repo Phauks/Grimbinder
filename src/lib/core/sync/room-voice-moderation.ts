@@ -198,7 +198,7 @@ export interface CameraReportView {
 }
 
 /**
- * What a device is told. A player learns only what was done to them; the Storyteller sees
+ * What a device is told. A player learns the room's setting and what was done to them; the Storyteller sees
  * every switch and the waiting reports, oldest first.
  */
 export interface ModerationView {
@@ -209,7 +209,7 @@ export interface ModerationView {
 	heard?: string[];
 	/** Someone else's nomination is open, so this device isn't heard until it is over. */
 	quiet?: true;
-	/** The Storyteller's only: the setting is on, whether or not a nomination is open. */
+	/** The setting is on, whether or not a nomination is open: everyone sees it in Room Settings. */
 	quietNominations?: true;
 	/** The Storyteller's only. */
 	all?: Pick<VoiceModeration, 'muted' | 'cameraOff' | 'removed'>;
@@ -223,11 +223,13 @@ export function moderationView(
 	viewer: string
 ): ModerationView {
 	const m: LiveModeration = mod ?? newModeration();
-	const heard = m.heard && { heard: m.heard };
+	const shared = {
+		...(m.heard && { heard: m.heard }),
+		...(m.quietNominations && { quietNominations: true as const })
+	};
 	if (viewer === STORYTELLER) {
 		return {
-			...heard,
-			...(m.quietNominations && { quietNominations: true as const }),
+			...shared,
 			all: { muted: m.muted, cameraOff: m.cameraOff, removed: m.removed },
 			reports: m.reports
 				.filter((r) => isMember(members, r.memberId))
@@ -235,7 +237,7 @@ export function moderationView(
 				.map((r) => ({ memberId: r.memberId, count: r.reporters.length, at: r.at }))
 		};
 	}
-	const view: ModerationView = { ...heard };
+	const view: ModerationView = { ...shared };
 	if (m.heard && !m.heard.includes(viewer)) view.quiet = true;
 	if (m.muted.includes(viewer)) view.muted = true;
 	if (m.cameraOff.includes(viewer)) view.cameraOff = true;

@@ -68,7 +68,11 @@ async function openWaitingRoom(page: Page, inCall = false): Promise<string> {
 }
 
 /** A view of the pane: a tab of its own beside the table, under Players on a phone. */
-async function openView(page: Page, screen: string, name: 'Players' | 'Chat'): Promise<void> {
+async function openView(
+	page: Page,
+	screen: string,
+	name: 'Players' | 'Chat' | 'Call'
+): Promise<void> {
 	const pane = page.getByTestId(screen);
 	const tab = (of: string) => pane.getByRole('tab', { name: new RegExp(`^${of}`) }).first();
 	if (!(await tab('Chat').count())) await tab('Players').tap();
@@ -222,6 +226,10 @@ test(
 		const mic = bob.getByTestId('call-mic').first();
 		await expect(mic).toBeVisible();
 		await expect(mic).toBeDisabled();
+		// What is on there is nobody's to set.
+		await openView(bob, 'waiting', 'Call');
+		await expect(bob.getByTestId('call-view')).toBeVisible();
+		await expect(bob.getByText('Room Settings')).toHaveCount(0);
 
 		await openView(page, 'room', 'Players');
 		sent.length = 0;

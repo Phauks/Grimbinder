@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
+	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import CallSwitch from './CallSwitch.svelte';
 	import OwnRecordSwitches from './recording/OwnRecordSwitches.svelte';
 	import {
@@ -21,9 +21,11 @@
 
 	/**
 	 * The Call view of a game's pane, after Chat (Trevor, 2026-12-22, picked "A: Call, a view in
-	 * the right nav"): what is on for everyone, on the one device that decides it (the
-	 * Storyteller's, or whoever opened the room of a game with none), then what is only for this
-	 * device: its voice and video set-up (CallSetup), and how it shows the faces.
+	 * the right nav"), in two parts that each open and close (Trevor, 2026-12-23). Room Settings
+	 * is what is on for everyone: every device shows it, and the one that runs the room changes it
+	 * (the Storyteller's, or whoever opened the room of a game with none). Only for you is this
+	 * device's own: its voice and video set-up (CallSetup), and how it shows the faces. The waiting
+	 * room has no Room Settings: its call is on while the Storyteller is there (room-waiting.ts).
 	 *
 	 * Those are where they show ("options, alternative views, so that it could be on the board,
 	 * or on the side", 2026-12-17), how big on a seat ("takes up the space of the token, and the
@@ -31,31 +33,27 @@
 	 * video"). Each is its own layout fed the same faces, so a new one is one more choice.
 	 */
 	interface Props {
-		/** This device turns the call on and off for everyone. */
-		everyone?: boolean;
+		/** This device changes Room Settings; any other only sees them. */
+		runs?: boolean;
 		/** Its room can't be told now: the switches keep their place, off. */
 		offline?: boolean;
 		/** As CallSwitch's. */
 		nominations?: boolean;
 	}
 	const gameCall = gameCallOf();
-	let {
-		everyone = !!gameCall?.holdsSwitches && !gameCall.inside,
-		offline = false,
-		nominations
-	}: Props = $props();
+	let { runs = !!gameCall?.holdsSwitches, offline = false, nominations }: Props = $props();
 	const call = $derived(gameCall?.call);
 	const trouble = $derived(callTrouble(call));
 	const seats = $derived(callSettings.current.view === 'seats');
 </script>
 
-<div class="call-view" data-testid="call-view">
-	{#if everyone}
-		<PageSection title={t('voice.call.everyone')} level={3}>
-			<CallSwitch {call} {offline} {nominations} />
-		</PageSection>
+<div data-testid="call-view">
+	{#if !call?.waitingRoom}
+		<Collapsible title={t('voice.call.roomSettings')} storageKey="call.room-settings" level={3}>
+			<CallSwitch {call} {offline} readOnly={!runs} {nominations} />
+		</Collapsible>
 	{/if}
-	<PageSection title={t('voice.call.yours')} level={3}>
+	<Collapsible title={t('voice.call.yours')} storageKey="call.yours" level={3}>
 		<div class="yours">
 			<!-- In place, off, until the call is on. -->
 			<Button
@@ -105,14 +103,10 @@
 				onChange={(talkLook: TalkLook) => callSettings.update({ talkLook })}
 			/>
 		</div>
-	</PageSection>
+	</Collapsible>
 </div>
 
 <style>
-	.call-view {
-		display: grid;
-		gap: var(--space-4);
-	}
 	.yours {
 		display: grid;
 		gap: var(--space-3);

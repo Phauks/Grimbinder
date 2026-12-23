@@ -158,7 +158,7 @@
 		{:else if view === 'call'}
 			<div class="notes">
 				<CallView
-					everyone
+					runs
 					offline={host.status !== 'open'}
 					nominations={phoneVotesOn(gameSettings.gameId, gameCall)}
 				/>
