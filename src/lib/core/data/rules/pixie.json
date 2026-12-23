@@ -79,7 +79,8 @@
 	"gainedFrom": {
 		"token": "Has Ability",
 		"pending": "Mad",
-		"wakes": true
+		"wakes": true,
+		"known": true
 	},
 	"madAs": {
 		"token": "Mad",
