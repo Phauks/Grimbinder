@@ -15,7 +15,7 @@ import {
 import { NO_RESTRICTIONS, runsSection } from './pool.ts';
 import { withRules } from './combine.ts';
 import { STANDARD } from './registry.ts';
-import { specialRuleById } from './rules/index.ts';
+import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 
 const data = committedGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');

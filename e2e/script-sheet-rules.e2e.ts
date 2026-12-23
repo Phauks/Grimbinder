@@ -1,6 +1,10 @@
 import { openTab, expectOnGrim } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 // The game mode and special rules sit under Jinxes on every copy of the script (Trevor,
 // 2026-10-24): the board's Script sheet and the players' phones. Stowed

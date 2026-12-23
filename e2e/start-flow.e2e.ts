@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseRulesOnSetup, pickScript } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 // One start flow for every game (Trevor, 2026-10-23): New game, then Character selection, where
 // the special rules and Game settings open (Trevor, 2026-10-29), with a Back to New game that

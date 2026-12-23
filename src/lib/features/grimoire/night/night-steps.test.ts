@@ -5,7 +5,7 @@ import { characterLookup, type DeathCause, type Game } from '#lib/core/model/ind
 import { OFFICIAL_RULES } from '#lib/core/data/rules/index.ts';
 import { type NightStep } from '#lib/core/rules/night/night-order.ts';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
-import { specialRuleById } from '#lib/core/modes/rules/index.ts';
+import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import { countedPlace, givesNumber, isBookend, nightProgress, stepName } from './night-steps.ts';
 import {
 	boardNightSteps,

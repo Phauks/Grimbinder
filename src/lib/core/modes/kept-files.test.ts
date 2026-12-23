@@ -13,7 +13,7 @@ import { isObject } from '#lib/core/data/validate.ts';
 import { DEFAULT_COMMUNICATION } from '#lib/core/sync/room-voice.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { RULE_MINIMAL_EXAMPLE } from './rule-guide.test-support.ts';
-import { specialRuleById } from './rules/index.ts';
+import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import {
 	frozenFiles,
 	frozenRevisions,

@@ -9,7 +9,7 @@ import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
 import { canDuplicate, type AnyDuplicates } from '#lib/core/rules/setup/bag-characters.ts';
 import { combineRules } from './combine.ts';
 import { GAME_MODES, STANDARD, gameModeById } from './registry.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { bootleggerWithRules } from '#lib/core/data/script-rules.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import { SPECIAL_RULE_FORMAT, type SpecialRule } from './types.ts';

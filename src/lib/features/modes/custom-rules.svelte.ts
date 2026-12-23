@@ -2,14 +2,12 @@
  * Special rules people add themselves, as custom game modes are (custom-modes.svelte.ts): a
  * rule file pasted or uploaded in Import, checked with parseSpecialRule and kept on this
  * device. The key carries a version; a stored rule that no longer reads is dropped.
- *
- * The app's own rules are moving to the Workshop (Trevor, 2026-12-23), so a rule added here may
- * have a built-in one's id: it takes that rule's place until it is deleted.
+ * The app has none of its own: they are in the Workshop (Trevor, 2026-12-23).
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { readSpecialRuleFile, stampRevision } from '#lib/core/modes/kept-files.ts';
-import { SPECIAL_RULES, specialRuleById, type SpecialRule } from '#lib/core/modes/index.ts';
+import type { SpecialRule } from '#lib/core/modes/index.ts';
 import { heldRules } from './held-picks.ts';
 import { itemTests } from './item-tests.svelte.ts';
 
@@ -24,18 +22,21 @@ function read(): SpecialRule[] {
 	});
 }
 
-let list = $state.raw<SpecialRule[]>(read());
+/** Every list shows them A to Z. */
+const byName = (rules: SpecialRule[]) => rules.toSorted((a, b) => a.name.localeCompare(b.name));
+
+let list = $state.raw<SpecialRule[]>(byName(read()));
 
 /** Account sync's hook (game-files-sync.svelte.ts): told of every change made here. */
 let onChange: ((before: readonly SpecialRule[], next: readonly SpecialRule[]) => void) | undefined;
 
 function write(next: SpecialRule[], { fromAccount = false } = {}) {
 	const before = list;
-	list = next;
-	if (!fromAccount) onChange?.(before, next);
+	list = byName(next);
+	if (!fromAccount) onChange?.(before, list);
 	// Storage blocked: the rule stays for this visit only.
 	// The stored copy carries the format revision; the list holds what was read.
-	writeStored(KEY, next.map(stampRevision));
+	writeStored(KEY, list.map(stampRevision));
 }
 
 export const customRules = {
@@ -63,18 +64,7 @@ export const customRules = {
 	}
 };
 
-/** The app's own rules, less those a rule added on this device takes the place of. */
-export function builtInRules(): readonly SpecialRule[] {
-	return SPECIAL_RULES.filter((rule) => !list.some((own) => own.id === rule.id));
-}
-
-/** One added on this device, a built-in rule, or one a game of one's own comes with. */
+/** A rule added on this device, or one a game of one's own comes with. */
 export function findRule(id: string): SpecialRule | undefined {
-	const own = list.find((r) => r.id === id) ?? specialRuleById(id);
-	return own ?? heldRules().find((r) => r.id === id);
-}
-
-/** Built-in rules then this device's own, for New game's Special rules. */
-export function allRules(): readonly SpecialRule[] {
-	return [...builtInRules(), ...list];
+	return [...list, ...heldRules()].find((r) => r.id === id);
 }

@@ -13,7 +13,6 @@ export * from './extras.ts';
 export * from './campaign.ts';
 export { GAME_MODE_REVISION } from './guide-fields.ts';
 export * from './combine.ts';
-export * from './rules/index.ts';
 export * from './switches.ts';
 export * from './rule-script.ts';
 export * from './no-player.ts';

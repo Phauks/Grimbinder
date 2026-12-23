@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseGameMode, parseSpecialRule } from './validate.ts';
-import { specialRuleById } from './rules/index.ts';
+import { specialRuleById } from '#lib/core/testing/special-rules/index.ts';
 import { choicesOf, defaultsOf, switched, withDefaults } from './switches.ts';
 import type { SpecialRule } from './types.ts';
 

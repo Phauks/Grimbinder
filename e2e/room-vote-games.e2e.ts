@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { addChoice, setChoice } from './vote-choice.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 /**
  * The room vote chooses the game too (Trevor, 2026-12-17: "allow room vote to also vote on the
