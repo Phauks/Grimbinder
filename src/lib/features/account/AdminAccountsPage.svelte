@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import { accountType } from '#lib/features/plans/plan-names.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import AdminsOnly from './AdminsOnly.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -201,10 +201,7 @@
 	{#if me.status === 'checking' || (me.admin && !accounts)}
 		<p class="none" aria-busy="true">{t('reports.checking')}</p>
 	{:else if !me.admin}
-		<div class="none">
-			<p>{t('account.admin.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
+		<AdminsOnly text={t('account.admin.adminsOnly')} />
 	{:else}
 		<DataTable
 			label={t('account.admin.title')}
@@ -361,8 +358,5 @@
 		gap: var(--space-2);
 		padding: var(--space-2);
 		color: var(--on-surface-muted);
-	}
-	.none p {
-		margin: 0;
 	}
 </style>

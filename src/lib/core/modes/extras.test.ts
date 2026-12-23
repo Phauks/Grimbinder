@@ -15,12 +15,12 @@ import {
 import { NO_RESTRICTIONS, runsSection } from './pool.ts';
 import { withRules } from './combine.ts';
 import { STANDARD } from './registry.ts';
-import { INFINITE_POSSIBILITIES, specialRuleById, SPECTERS } from './rules/index.ts';
+import { specialRuleById } from './rules/index.ts';
 
 const data = committedGameData();
 const tb = data.characters.filter((c) => c.edition === 'tb');
 // Since 2026-10-18 a special rule, played here on Standard.
-const infinite = withRules(STANDARD, [INFINITE_POSSIBILITIES]);
+const infinite = withRules(STANDARD, [specialRuleById('infinite-possibilities')!]);
 
 describe('rollExtras', () => {
 	// Trevor, 2026-10-18: "1-4 hidden extra characters from off the script".
@@ -98,6 +98,8 @@ describe('allowedOffScript', () => {
 
 	it('lets none be off the script without a rule that adds them', () => {
 		expect(allowedOffScript(STANDARD, extras).size).toBe(0);
-		expect(allowedOffScript(withRules(STANDARD, [SPECTERS]), extras).size).toBe(0);
+		expect(allowedOffScript(withRules(STANDARD, [specialRuleById('specters')!]), extras).size).toBe(
+			0
+		);
 	});
 });

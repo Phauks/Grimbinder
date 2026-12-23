@@ -8,7 +8,13 @@ import { gameBluffs } from './bluffs.ts';
 const cast = ['washerwoman', 'chef', 'empath', 'monk', 'butler', 'poisoner', 'imp'];
 
 const rule = (id: string, count: number): GameRule =>
-	stampRevision({ ...SPECIAL_RULES[0], id, name: id, setup: { bluffs: { count } } });
+	stampRevision({
+		...SPECIAL_RULES[0],
+		id,
+		name: id,
+		setup: { bluffs: { count } },
+		switches: undefined
+	});
 
 describe('how many bluffs a game’s Demon learns (Trevor, 2026-12-23)', () => {
 	const { game } = castGame(cast).session;

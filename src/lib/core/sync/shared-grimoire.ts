@@ -17,6 +17,8 @@ export interface SharedGrimoire {
 	layout?: unknown;
 	reminderSpots?: unknown;
 	copies?: unknown;
+	/** When that device saw the game and each night begin (`StageStarts`), for History's stages. */
+	starts?: unknown;
 	/** The day timer as it is on that device (`SharedDayTimer`), so spectators see it run. */
 	timer?: unknown;
 	/** The board's background as that device shows it (`PublicLook`), drawn the same here. */

@@ -104,14 +104,17 @@ export function buildRecap(source: RecapSource): GameRecap {
 		// A saved text file: the words without their formatting marks (notes are rich, 2026-10-31).
 		if (note.text.trim())
 			notes.push({ about: note.title.trim() || 'Game', text: plainText(note.text) });
+		// Written in the title alone, the title is the note.
+		else if (note.title.trim()) notes.push({ about: 'Game', text: note.title.trim() });
 	}
 	// Each player's notes under their name, and the note's title if it has one.
 	for (const seatId of game.seating) {
 		for (const note of game.seats[seatId].notes ?? []) {
-			if (!note.text.trim()) continue;
 			const title = note.title.trim();
 			const who = seatName(game, seatId);
-			notes.push({ about: title ? `${who}: ${title}` : who, text: plainText(note.text) });
+			if (note.text.trim())
+				notes.push({ about: title ? `${who}: ${title}` : who, text: plainText(note.text) });
+			else if (title) notes.push({ about: who, text: title });
 		}
 	}
 	[...game.pastDays, game.today].forEach((log, day) => {

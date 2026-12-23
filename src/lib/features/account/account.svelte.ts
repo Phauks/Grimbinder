@@ -4,7 +4,7 @@
  */
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { AccountApiError, accountApi } from './account-api.ts';
-import type { AccountUser, EmailDelivery, SessionInfo } from './account-protocol.ts';
+import type { AccountUser, EmailDelivery, SecondStep, SessionInfo } from './account-protocol.ts';
 
 export type AccountStatus = 'checking' | 'signed-out' | 'signed-in' | 'offline';
 
@@ -13,6 +13,7 @@ let user = $state.raw<AccountUser | undefined>(undefined);
 let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
 let pro = $state(false);
+let secondStep = $state<SecondStep | undefined>(undefined);
 let checking: Promise<void> | undefined;
 /** Bumped by every sign-in or sign-out, so an older session check can't undo it. */
 let generation = 0;
@@ -26,6 +27,7 @@ function apply(info: SessionInfo): void {
 	delivery = info.delivery;
 	admin = user !== undefined && info.admin === true;
 	pro = user !== undefined && info.pro === true;
+	secondStep = user && info.secondStep;
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
 }
@@ -44,6 +46,10 @@ export const account = {
 	/** Whether the signed-in account has Pro. */
 	get pro(): boolean {
 		return pro;
+	},
+	/** What an admin's account has left to do on this device; undefined for other accounts. */
+	get secondStep(): SecondStep | undefined {
+		return secondStep;
 	},
 	/** How sign-in codes are delivered here; undefined until the first check. */
 	get delivery(): EmailDelivery | undefined {

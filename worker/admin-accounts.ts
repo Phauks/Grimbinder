@@ -12,7 +12,7 @@ import {
 import { directoryStub, nameStub, userStub } from './account/objects.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './account/delete.ts';
 import { getUser, type Env } from './account/routes.ts';
-import { isAdmin } from './admins.ts';
+import { isAdmin, isAdminAccount } from './admins.ts';
 import { paysNow } from './payments/providers.ts';
 
 /**
@@ -40,7 +40,7 @@ async function adminAccount(env: Env, url: URL, id: string): Promise<AdminAccoun
 	const [sessions, hasLook, admin, pro] = await Promise.all([
 		user.sessions(''),
 		user.hasLook(),
-		isAdmin(env, url, profile.email),
+		isAdminAccount(env, url, profile.email),
 		paysNow(env, url, user)
 	]);
 	return {
@@ -75,7 +75,7 @@ export async function handleAdminAccounts(
 	if (url.pathname !== ADMIN_ACCOUNTS_API && !url.pathname.startsWith(`${ADMIN_ACCOUNTS_API}/`))
 		return undefined;
 	const auth = await getUser(request, env);
-	if (!auth || !(await isAdmin(env, url, auth.user.email))) return text('Not found', 404);
+	if (!auth || !(await isAdmin(env, url, auth))) return text('Not found', 404);
 	if (
 		request.headers.get('Origin') !== url.origin ||
 		!(request.headers.get('Content-Type') ?? '').startsWith('application/json')

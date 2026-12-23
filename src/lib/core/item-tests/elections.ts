@@ -1,8 +1,8 @@
 /**
  * The tests of a game of elections (`format.ts`), kept beside its file as a board game's are
  * (M100): what can happen in one, what a check may ask, and how a test plays it. The cast is the
- * seats' roles in order; seat 0 leads the first round. A seat is its place or a role ("merlin",
- * or "@merlin" in a free-form value), the first one cast with it, and answers name seats by
+ * seats' roles in order; seat 0 leads the first round. A seat is its place or a role ("lookout",
+ * or "@lookout" in a free-form value), the first one cast with it, and answers name seats by
  * place, as the game itself does.
  */
 import { isObject } from '#lib/core/data/validate.ts';
