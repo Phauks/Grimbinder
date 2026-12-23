@@ -4,7 +4,7 @@ import { bluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { placeRules } from '#lib/core/word-games/place-rules.ts';
 import { quickRules } from '#lib/core/word-games/quick-rules.ts';
 import { roomsRules } from '#lib/core/two-rooms/rules.ts';
-import { readPages } from '../table/read-pages.ts';
+import { readPages } from '../table/read-pages.test-support.ts';
 import type { RoundGame } from './round-games.ts';
 import { roundPages } from './round-pages.ts';
 import { roundOf } from './round-screens.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { wordRules } from '#lib/core/word-games/rules.ts';
-import { readPages } from '../table/read-pages.ts';
+import { readPages } from '../table/read-pages.test-support.ts';
 import { wordPages } from './word-pages.ts';
 
 const pagesOf = (id: string) =>
