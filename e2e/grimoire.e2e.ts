@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
@@ -626,7 +627,7 @@ test('tapping the seat token shows the character; changing it goes through the �
 	await expect(confirm.locator('[data-character-id="imp"]').first()).toBeVisible();
 	await expect(confirm.locator('[data-character-id="baron"]')).toBeVisible();
 	await expect(confirm).toContainText('Reminders from the previous character will be removed.');
-	await expect(confirm).toContainText(/Removed\s*None/);
+	await expect(confirm).toContainText(/Removed\s*No reminders/);
 	await confirm.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(sheet).toContainText(/Minion · Evil · Seat 1[\s\S]*Baron/);
 	// The seat keeps its changes, in a window of their own from the ⋯ menu (Trevor, 2026-10-18).
@@ -864,13 +865,13 @@ test('the board leads to setup and the day; setup ends on the setup reminders', 
 
 test('a new game can use a custom script from the Library', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name: 'Pocket Storm' }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Pocket Storm');
+	await expect(libraryItem(page, 'Pocket Storm')).toBeVisible();
 
 	await startGame(page, 'Pocket Storm');
 	await expect(page.locator('.corner-title .script-name')).toHaveText('Pocket Storm');
@@ -927,7 +928,7 @@ test('reminders: put on from the bank, then moved and removed from the seat shee
 		'Is The Drunk reminder'
 	);
 	await ask.getByRole('button', { name: 'Confirm', exact: true }).tap();
-	await expect(sheet.getByText('None', { exact: true }).last()).toBeVisible();
+	await expect(sheet.getByText('No reminders', { exact: true }).last()).toBeVisible();
 });
 
 test('seats can be arranged: dragged anywhere, kept through a rotation, distributed', async ({
@@ -3239,7 +3240,7 @@ test(
 		await expect(rows).toContainText(/Seat 2.*becomes/);
 		await step.getByRole('button', { name: 'Count down', exact: true }).tap();
 		// Done for tonight: the new Drunk 2 was placed tonight, so nothing is left to count.
-		await expect(rows).toHaveText('None');
+		await expect(rows).toHaveText('No reminders');
 		await expect(step.getByRole('button', { name: 'Count down', exact: true })).toBeDisabled();
 		await page.keyboard.press('Escape');
 		// Drunk 2 on the board in place of Drunk 1.
@@ -3291,7 +3292,7 @@ test(
 		await expect(rows).toContainText(/Seat 2.*comes off/);
 		await step.getByRole('button', { name: 'No attack', exact: true }).tap();
 		// Recorded: the token is off, so nothing is left to skip, and it may still choose not to.
-		await expect(rows).toHaveText('None');
+		await expect(rows).toHaveText('No players');
 		await expect(step.getByRole('button', { name: 'No attack', exact: true })).toBeDisabled();
 		await expect(step.getByTestId('night-alerts')).toContainText('may choose not to attack');
 		await page.keyboard.press('Escape');
@@ -3870,7 +3871,7 @@ test('a finished game exports as a recap file and a grimoire image', async ({ pa
 	expect(box).not.toBeNull();
 	// Only the board and its game info (Trevor, 2026-11-01): the board with its margin all round,
 	// without the toolbar's row above or History's strip below.
-	const shown = await page.locator('.grimoire > .board').evaluate((el) => ({
+	const shown = await page.locator('.grimoire .board').evaluate((el) => ({
 		height: el.getBoundingClientRect().height,
 		margin: parseFloat(getComputedStyle(el).marginTop)
 	}));
@@ -3996,7 +3997,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await expect(travellers).toHaveAttribute('aria-expanded', 'false');
 	await expect(sheet.getByRole('button', { name: 'Jinxes' })).toHaveCount(0);
 	await travellers.tap();
-	await expect(sheet.getByTestId('no-travellers')).toHaveText('None');
+	await expect(sheet.getByTestId('no-travellers')).toHaveText('No Travellers');
 	// It scrolls to the end (Trevor, 2026-10-16: it couldn't be scrolled), in the pane's own
 	// Script view.
 	const scroller = sheet.getByTestId('player-pane-script');
@@ -4423,7 +4424,7 @@ test(
 	async ({ page }) => {
 		// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -4437,7 +4438,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Strings');
+		await expect(libraryItem(page, 'Strings')).toBeVisible();
 		await startGame(page, 'Strings');
 		const sheet = await openSeat(page, 2);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -4927,7 +4928,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -4944,7 +4945,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Rome');
+	await expect(libraryItem(page, 'Little Rome')).toBeVisible();
 	await startGame(page, 'Little Rome');
 
 	const sheet = await openSeat(page, 1);
@@ -4979,7 +4980,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -5001,7 +5002,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Market');
+	await expect(libraryItem(page, 'Little Market')).toBeVisible();
 	await startGame(page, 'Little Market');
 	for (const [number, name] of [
 		[1, 'Merch'],
@@ -8176,7 +8177,7 @@ test(
 		const chef = await openStep(page, 'Chef');
 		const held = chef.getByTestId('held-info');
 		await expect(held).toContainText('Held from last night');
-		await expect(held).toContainText('None');
+		await expect(held).toContainText('No information');
 		await expect(held.getByTestId('held-note')).toHaveText(
 			'Tonight’s information is kept for tomorrow night.'
 		);

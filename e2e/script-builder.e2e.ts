@@ -1,3 +1,4 @@
+import { newFolder } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openCustomSheet } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -75,11 +76,9 @@ test('opens a saved script to edit it', async ({ page }) => {
 	const library = page.getByRole('dialog', { name: 'Open a saved script' });
 	await expect(library.getByTestId('library-table')).toBeVisible();
 	await expect(library.getByRole('heading', { name: 'Kinds' })).toHaveCount(0);
-	// The search sits behind its button beside the folder controls (Trevor, 2026-10-18).
-	await library.getByRole('button', { name: 'Search the Library' }).tap();
 	await library.getByRole('searchbox', { name: 'Search the Library' }).fill('reopen');
-	// One tap selects, a double tap takes it (Trevor, 2026-10-18).
-	await library.getByText('Reopen me').tap();
+	// One tap takes it (Trevor, 2026-12-23), and there is nothing else to do to it here.
+	await expect(library.getByRole('button', { name: /^More for/ })).toHaveCount(0);
 	await library.getByText('Reopen me').tap();
 	await expect(library).toBeHidden();
 	await expect(page.getByTestId('count-townsfolk')).toHaveText('1');
@@ -132,8 +131,7 @@ test.describe('in a computer window', () => {
 		await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('Look first');
 		await expect(page.getByTestId('count-demon')).toHaveText('1');
 
-		// With Preview off, a double click opens it straight away (one click only selects,
-		// Trevor 2026-10-18: "require double clicking to enter a folder or file").
+		// With Preview off, a click opens it straight away (Trevor, 2026-12-23: one tap opens).
 		await (await pageAction(page, 'Clear the script')).click();
 		await page
 			.getByRole('alertdialog', { name: 'Clear the script?' })
@@ -142,7 +140,7 @@ test.describe('in a computer window', () => {
 		await (await pageAction(page, 'Open a saved script')).click();
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-		await library.getByText('Look first').dblclick();
+		await library.getByText('Look first').click();
 		await expect(library).toBeHidden();
 		await expect(page.getByTestId('count-demon')).toHaveText('1');
 	});
@@ -265,13 +263,8 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 }) => {
 	const libraryRows = () =>
 		page.getByTestId('library-table').getByRole('button', { name: /^Edited here/ });
-	// The Library's search opens from its button (Trevor, 2026-10-18), unless left open.
-	const search = async () => {
-		const box = page.getByRole('searchbox', { name: 'Search the Library' });
-		if (!(await box.isVisible()))
-			await page.getByRole('button', { name: 'Search the Library' }).tap();
-		await box.fill('Edited here');
-	};
+	const search = () =>
+		page.getByRole('searchbox', { name: 'Search the Library' }).fill('Edited here');
 	await page.goto('/build-script');
 	await page.getByRole('textbox', { name: 'Name' }).fill('Edited here');
 	for (const name of ['Chef', 'Imp']) await character(page, name).tap();
@@ -282,19 +275,14 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 
 	// File it in a folder in the Library.
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'New folder', exact: true }).tap();
-	await page.getByRole('button', { name: 'Rename New folder' }).tap();
-	const folder = page.getByRole('dialog', { name: 'Rename' });
-	await folder.getByRole('textbox', { name: 'Name' }).fill('Club night');
-	await folder.getByRole('textbox', { name: 'Name' }).press('Enter');
-	await libraryRows().tap();
+	await newFolder(page, 'Club night');
 	await libraryRows().tap();
 	const details = page.getByRole('dialog', { name: 'Edited here' });
 	await details.getByRole('combobox', { name: 'Folder' }).tap();
 	await page.getByRole('option', { name: 'Club night' }).tap();
 
 	// Edit it: the change replaces the script, and the folder stays with it.
-	await details.getByRole('button', { name: 'Edit in Script builder' }).tap();
+	await details.getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(page).toHaveURL(/\/build-script$/);
 	await character(page, 'Saint').tap();
 	await page.getByRole('button', { name: 'Save', exact: true }).tap();
@@ -307,10 +295,9 @@ test('editing a built script keeps its Library folder, and Save as new keeps the
 
 	// Back in the builder, the edit carries on without asking to replace it.
 	await libraryRows().tap();
-	await libraryRows().tap();
 	await page
 		.getByRole('dialog', { name: 'Edited here' })
-		.getByRole('button', { name: 'Edit in Script builder' })
+		.getByRole('button', { name: 'Edit', exact: true })
 		.tap();
 	await expect(page.getByRole('alertdialog')).toHaveCount(0);
 	await expect(page.getByTestId('count-outsider')).toHaveText('1');
@@ -340,9 +327,7 @@ test('editing a script made elsewhere saves a variation of it', async ({ page })
 	const variation = page.getByTestId('variation-of');
 	await expect(variation).toContainText('None');
 	await (await pageAction(page, 'Open a saved script')).tap();
-	const saved = page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front');
-	await saved.tap();
-	await saved.tap();
+	await page.getByRole('dialog', { name: 'Open a saved script' }).getByText('Storm Front').tap();
 	await expect(variation).toContainText('Storm Front');
 	await character(page, 'Saint').tap();
 	await page.getByRole('textbox', { name: 'Name' }).fill('Storm Front, calmer');

@@ -104,7 +104,7 @@
 					{@render said(part)}
 				</Collapsible>
 			{:else}{@render said(part)}{/if}
-		{:else}<NoneState />{/each}
+		{:else}<NoneState as="div" icon="transcript" text={t('none.captions')} fill />{/each}
 	</div>
 	<p class="foot">
 		{#if can}{t('voice.transcript.people', { agreed, people })}{/if}

@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expectInRoom } from './player-status.ts';
 import { notesToggle, openNotes, tabNames, openTab, expectOnGrim } from './tabs.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -721,7 +722,7 @@ test('a homebrew character from a loaded script shows as a badge with its abilit
 			])
 		)
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Storm Front');
+	await expect(libraryItem(page, 'Storm Front')).toBeVisible();
 	await page.goto('/play');
 	await expect(page.getByRole('heading', { name: 'Storm Front', level: 1 })).toBeVisible();
 	const row = page.locator('[data-character="stormwarden"]');

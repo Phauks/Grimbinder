@@ -84,6 +84,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'In a call, Strong keeps typing, fans and eating out of your voice. It runs on your device, under Voice and video.',
+	'showcase.sensitivity': 'Microphone sensitivity',
+	'showcase.sensitivityLine':
+		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, for Blood on the Clocktower, Werewolf or Mafia, who hosts (a {Host}, or the app reading the night aloud), and any game modes and special rules to stack, with their conflicts shown.',

@@ -166,7 +166,7 @@ test("tonight's checklist is the pane's Night tab, and a phone has the strip", a
 	if (!(await paneIsSheet(page))) {
 		await expect(page.getByTestId('night-strip')).toHaveCount(0);
 		const list = storytellerPane(page).getByRole('region', { name: 'First night' });
-		await expect(list).toContainText('None');
+		await expect(list).toContainText('No steps');
 		await expect(list.getByTestId('step-progress')).toBeHidden();
 		await expect(list.getByRole('button', { name: 'End night' })).toBeVisible();
 		return;

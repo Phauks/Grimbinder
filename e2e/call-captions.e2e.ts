@@ -95,6 +95,13 @@ test('each person turns captions on for themselves, and reads them under every t
 	}
 	// A signer sees their switch without scrolling, beside the camera's.
 	await expect(setup.getByText('I sign', { exact: true })).toBeInViewport({ ratio: 1 });
+	// Nor is it under the dialog's buttons, which stay over the end of a long list.
+	expect(
+		await setup.getByText('I sign', { exact: true }).evaluate((label) => {
+			const { left, bottom } = label.getBoundingClientRect();
+			return label.contains(document.elementFromPoint(left + 2, bottom - 2));
+		})
+	).toBe(true);
 	await setup.getByText('Show captions', { exact: true }).tap();
 	await expect(setup.getByRole('checkbox', { name: 'Show captions' })).toBeChecked();
 	await expect(setup.getByRole('checkbox', { name: 'Caption my voice' })).not.toBeChecked();
@@ -238,7 +245,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	await openTab(phone, 'Transcript');
 	const theirs = phone.getByTestId('transcript');
 	const list = theirs.getByRole('log', { name: 'Transcript' });
-	await expect(list).toHaveText('None');
+	await expect(list).toHaveText('No captions');
 	player.agreed('Storyteller', 'Ann');
 	await expect(theirs).toContainText('2 of 2 people are captioned.');
 	const foot = theirs.getByText('They clear when you leave the game.');
@@ -257,7 +264,7 @@ test('the Transcript lists what was said, for the Storyteller and a player, each
 	// The Storyteller's is their own: nothing in it until they turn it on.
 	await openPane(page, 'Transcript');
 	host.say('Ann', 'Before it was on.');
-	await expect(mine.getByRole('log')).toHaveText('None');
+	await expect(mine.getByRole('log')).toHaveText('No captions');
 	await mine.getByText('Writes down what you hear').tap();
 	host.say('Ann', 'I am the Chef.');
 	await expect(mine.getByRole('log')).toContainText('I am the Chef.');

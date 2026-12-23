@@ -6,23 +6,27 @@
 	 * 2026-12-17: "storyteller view seems much better, so we should look into consolidation"):
 	 * ☰ and what sits beside it at the left (GameLead), the game's own buttons at the right. A
 	 * fixed height, so what swaps in (Seating's tools, a player's status) never moves the board.
-	 * Its buttons show icons on a phone and their words (`.tool-label`) where there is room.
+	 * Its buttons show icons on a phone and their words (`.tool-label`), each on one line, where
+	 * there is room for them all: wider with your microphone and camera in the row.
 	 */
 	interface Props {
 		/** What a screen reader calls the row. */
 		label: string;
 		/** Seating's own tools fill the row (BoardToolbar). */
 		seating?: boolean;
+		/** Stays at the top while a table taller than its room scrolls under it, out of sight. */
+		held?: boolean;
 		children: Snippet;
 	}
 
-	let { label, seating = false, children }: Props = $props();
+	let { label, seating = false, held = false, children }: Props = $props();
 </script>
 
 <!-- Left out of the board's picture (screenshot.ts): it is the app's, not the game's. -->
 <div
 	class="toolbar game-toolbar"
 	class:seating
+	class:held
 	role="toolbar"
 	aria-label={label}
 	data-screenshot="skip"
@@ -44,6 +48,15 @@
 		   outline shows the board's edge while arranging. */
 		gap: var(--menu-gap);
 		padding: var(--menu-inset) var(--menu-inset) 0;
+	}
+	/* Filled as a pinned heading is (Collapsible): with the backdrop itself, held still, so the
+	   bar shows no edge and nothing shows through it; in a dialog, with the dialog's colour. */
+	.held {
+		position: sticky;
+		top: 0;
+		z-index: var(--z-raised);
+		background: var(--pin-background);
+		background-attachment: fixed;
 	}
 	/* Over a background, the toolbar's buttons get the reminder bank's backing, so they read
 	   on any image (Trevor, 2026-10-18). Only the toolbar's own: the grim cover is a <dialog>
@@ -73,6 +86,7 @@
 	/* Phones show the toolbar's icons only; wider screens add the words. */
 	.toolbar :global(.tool-label) {
 		display: none;
+		white-space: nowrap;
 	}
 	@container beside (max-width: 719.98px) {
 		.toolbar:not(.seating) :global(.button:has(.tool-label)) {
@@ -84,6 +98,16 @@
 	@container beside (min-width: 720px) {
 		.toolbar :global(.tool-label) {
 			display: inline;
+		}
+	}
+	@container beside (min-width: 720px) and (max-width: 799.98px) {
+		.toolbar:has(> :global([data-in-toolbar])) :global(.button:has(.tool-label)) {
+			min-width: var(--tap-target);
+			padding: 0;
+			gap: 0;
+		}
+		.toolbar:has(> :global([data-in-toolbar])) :global(.tool-label) {
+			display: none;
 		}
 	}
 </style>

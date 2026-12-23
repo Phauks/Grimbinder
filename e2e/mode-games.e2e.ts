@@ -13,7 +13,7 @@ import {
 import { chooseExecution, startExecution } from './execution.ts';
 import { closePane, openPane } from './players.ts';
 import { tapStartGame } from './start-game.ts';
-import { BOTC_VERSION } from './shell.ts';
+import { BOTC_VERSION, partsOf } from './shell.ts';
 
 /**
  * Modes and special rules name the games they are written for, each at a version of its rules
@@ -117,11 +117,7 @@ test('a mode that changes a part of its game shows the part in Inspect', async (
 const botc = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/botc.json', import.meta.url), 'utf8')
 );
-const botcParts = Object.fromEntries(
-	Object.entries(botc).filter(
-		([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
-	)
-);
+const botcParts = partsOf(botc);
 
 // A game made in the Mode builder is in New game's Game drop-down (Trevor, 2026-12-17: one
 // builder makes games and modes), and the game started in it plays its parts.

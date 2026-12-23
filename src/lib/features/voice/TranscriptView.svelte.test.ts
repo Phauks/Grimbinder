@@ -96,7 +96,7 @@ describe('the Transcript', () => {
 	it('is off until its own switch is on, which asks for lines but shows no captions', async () => {
 		callSettings.update({ transcript: false });
 		const { sent, say } = await opened();
-		await expect.element(list()).toHaveTextContent('None');
+		await expect.element(list()).toHaveTextContent('No captions');
 		expect(reads(sent)).toEqual([]);
 		await page.getByText('Writes down what you hear').click();
 		expect(callSettings.current).toMatchObject({ transcript: true, captions: false });
@@ -146,7 +146,7 @@ describe('the Transcript', () => {
 		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
 		await expect.element(strip).toHaveTextContent('I am the Chef.');
 		table.now = { game: 'g2' };
-		await expect.element(list()).toHaveTextContent('None');
+		await expect.element(list()).toHaveTextContent('No captions');
 		await expect.element(strip).not.toHaveTextContent('I am the Chef.');
 	});
 
@@ -161,7 +161,7 @@ describe('the Transcript', () => {
 		heardLines.leave('ANOTHERONE');
 		await expect.element(list()).toHaveTextContent('I am the Chef.');
 		heardLines.leave('ABCDEFGHI');
-		await expect.element(list()).toHaveTextContent('None');
+		await expect.element(list()).toHaveTextContent('No captions');
 		// A line on its way as they left is not kept either.
 		next.say('ann', 'Too late.');
 		expect(heardLines.lines).toEqual([]);
@@ -181,7 +181,7 @@ describe('the Transcript', () => {
 		account.signedIn({ user, delivery: 'email' } as unknown as Parameters<
 			typeof account.signedIn
 		>[0]);
-		await expect.element(list()).toHaveTextContent('None');
+		await expect.element(list()).toHaveTextContent('No captions');
 		account.forget();
 	});
 });
