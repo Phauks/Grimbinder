@@ -107,10 +107,7 @@ describe('the Features page keeps up with the app', () => {
 	const views = Object.values(PANE_VIEWS).flat();
 
 	it('shows every page, or says why not', () => {
-		// Spikes are throwaway experiments, not features.
-		const missing = all.filter(
-			(r) => !r.startsWith('/spikes/') && !shownRoutes.has(r) && !listed(r)
-		);
+		const missing = all.filter((r) => !shownRoutes.has(r) && !listed(r));
 		expect(missing, 'add a row to showcase-items.ts for each new page').toEqual([]);
 	});
 
