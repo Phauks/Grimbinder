@@ -79,6 +79,15 @@ export async function recordMessage(
 	message: RecordMessage
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	return oneAtATime(ctx, () => applyMessage(ctx, env, speaker, message));
+}
+
+async function applyMessage(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	speaker: string,
+	message: RecordMessage
+): Promise<boolean> {
 	const state = await loadRecord(ctx);
 	const next =
 		message.type === 'voice-record-me'
@@ -90,6 +99,22 @@ export async function recordMessage(
 }
 
 const JSON_FILE = { httpMetadata: { contentType: 'application/json' } };
+
+const queues = new WeakMap<DurableObjectState, Promise<unknown>>();
+
+/**
+ * Runs each change to the recording state after the last has finished. A change waits on the
+ * bucket, which lets the room take other messages meanwhile; without this, two changes could
+ * both read the same state and the bucket's files end up written in the wrong order.
+ */
+function oneAtATime<T>(ctx: DurableObjectState, change: () => Promise<T>): Promise<T> {
+	const run = (queues.get(ctx) ?? Promise.resolve()).then(change, change);
+	queues.set(
+		ctx,
+		run.catch(() => undefined)
+	);
+	return run;
+}
 
 /**
  * Stores the room's recording state, and what the bucket keeps beside the recording: each yes
@@ -127,6 +152,14 @@ export async function followRecordGame(
 	room: { gameId?: string; ended?: { gameId: string } }
 ): Promise<boolean> {
 	if (!recordAvailable(env)) return false;
+	return oneAtATime(ctx, () => applyGame(ctx, env, room));
+}
+
+async function applyGame(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	room: { gameId?: string; ended?: { gameId: string } }
+): Promise<boolean> {
 	const state = await loadRecord(ctx);
 	const over = !!room.gameId && room.ended?.gameId === room.gameId;
 	const game = forGame(state, room.gameId, over, Date.now());

@@ -26,12 +26,14 @@ import { WEBM_TYPE } from '../../src/lib/core/record/webm.ts';
 import {
 	CLIP_ENDED_HEADER,
 	CLIP_MAX_BYTES,
+	CLIPS_PER_PERSON,
 	camerasKey,
 	clipKey,
 	clipMetadata,
 	clipsPrefix,
 	clipTimesFit,
-	clipType
+	clipType,
+	deletedKey
 } from '../../src/lib/core/record/camera-clips.ts';
 import { readCappedBytes } from '../../src/lib/core/sync/request-body.ts';
 import { noStore, text } from '../http.ts';
@@ -63,7 +65,7 @@ export async function handleRecordings(
 	if (part === 'timeline') return timeline(request, bucket, id, speaker);
 	if (part === 'voice' && request.method === 'DELETE') return deleteVoice(bucket, id, speaker);
 	if (clipStart && request.method === 'PUT')
-		return takeClip(request, bucket, id, speaker, Number(clipStart));
+		return takeClip(request, bucket, id, people, speaker, Number(clipStart));
 	return text('Method not allowed', 405);
 }
 
@@ -152,6 +154,8 @@ async function timeline(
 
 /** Takes every line this person said, and every clip of their camera, out of the recording. */
 async function deleteVoice(bucket: R2Bucket, id: string, speaker: string): Promise<Response> {
+	// A clip begun before now that arrives after it is refused (takeClip).
+	await bucket.put(deletedKey(id, speaker), String(Date.now()));
 	const mine = (await allLines(bucket, id)).filter((line) => line.speaker === speaker);
 	const keys = [
 		...mine.map((line) => lineKey(id, line.id)),
@@ -184,6 +188,7 @@ async function takeClip(
 	request: Request,
 	bucket: R2Bucket,
 	id: string,
+	people: RecordingPeople,
 	speaker: string,
 	startedAt: number
 ): Promise<Response> {
@@ -193,7 +198,12 @@ async function takeClip(
 	const type = clipType(request.headers.get('Content-Type'));
 	if (!type) return text('Not a clip', 415);
 	const endedAt = Number(request.headers.get(CLIP_ENDED_HEADER));
-	if (!clipTimesFit(startedAt, endedAt, Date.now())) return text('Bad times', 400);
+	// Nothing from before the recording began, or begun before its owner last deleted theirs.
+	const deleted = await bucket.get(deletedKey(id, speaker));
+	const from = Math.max(people.startedAt, Number(deleted ? await deleted.text() : 0) || 0);
+	if (!clipTimesFit(startedAt, endedAt, Date.now(), from)) return text('Bad times', 400);
+	const kept = await bucket.list({ prefix: clipsPrefix(id, speaker), limit: CLIPS_PER_PERSON });
+	if (kept.objects.length >= CLIPS_PER_PERSON) return text('Too many clips', 429);
 	const body = await readCappedBytes(request, CLIP_MAX_BYTES);
 	if (!body?.byteLength) return text('Too large', 413);
 	await bucket.put(clipKey(id, speaker, startedAt), body, {

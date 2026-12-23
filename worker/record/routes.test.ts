@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	CLIP_ENDED_HEADER,
 	CLIP_MAX_BYTES,
+	CLIPS_PER_PERSON,
 	camerasKey
 } from '../../src/lib/core/record/camera-clips.ts';
 import { keyHash, LISTEN_KEY_HEADER, peopleKey } from '../../src/lib/core/record/recording.ts';
@@ -14,7 +15,13 @@ function bucket() {
 		const file = files.get(key);
 		if (!file) return null;
 		const text = typeof file.body === 'string' ? file.body : '';
-		return { key, body: file.body, customMetadata: file.meta, json: async () => JSON.parse(text) };
+		return {
+			key,
+			body: file.body,
+			customMetadata: file.meta,
+			json: async () => JSON.parse(text),
+			text: async () => text
+		};
 	};
 	const r2 = {
 		get: async (key: string) => object(key),
@@ -40,7 +47,9 @@ const BOB_KEY = 'c'.repeat(64);
 async function recordingWith(filmed: string[]) {
 	const { files, r2 } = bucket();
 	const keys = { [await keyHash(ANN_KEY)]: 'ann', [await keyHash(BOB_KEY)]: 'bob' };
-	files.set(peopleKey(ID), { body: JSON.stringify({ keys, names: {}, startedAt: Date.now() }) });
+	files.set(peopleKey(ID), {
+		body: JSON.stringify({ keys, names: {}, startedAt: Date.now() - 60_000 })
+	});
 	files.set(camerasKey(ID), { body: JSON.stringify(filmed) });
 	const env = { ENVIRONMENT: 'preview', RECORDINGS: r2 };
 	const put = (key: string, start: number, end: number, body: BodyInit, type = 'video/webm') => {
@@ -85,6 +94,14 @@ describe("a clip of someone's own camera", () => {
 		expect((await put(ANN_KEY, now - 5_000, now, big))?.status).toBe(413);
 	});
 
+	it('is refused when it began before the recording, or when they already have the most clips', async () => {
+		const { files, put } = await recordingWith(['ann']);
+		expect((await put(ANN_KEY, now - 120_000, now - 100_000, 'x'))?.status).toBe(400);
+		for (let i = 0; i < CLIPS_PER_PERSON; i++)
+			files.set(`rec/${ID}/cameras/ann/${i}`, { body: 'x' });
+		expect((await put(ANN_KEY, now - 5_000, now, 'x'))?.status).toBe(429);
+	});
+
 	it('goes with their voice when they delete what was recorded of them', async () => {
 		const { files, env, put } = await recordingWith(['ann']);
 		await put(ANN_KEY, now - 5_000, now, 'x');
@@ -96,5 +113,7 @@ describe("a clip of someone's own camera", () => {
 		const answer = await handleRecordings(request, env, url);
 		expect(await answer?.json()).toEqual({ deleted: 1 });
 		expect([...files.keys()].some((k) => k.includes('/cameras/ann/'))).toBe(false);
+		// A clip begun before the Delete, arriving after it, is refused.
+		expect((await put(ANN_KEY, now - 5_000, now, 'x'))?.status).toBe(400);
 	});
 });

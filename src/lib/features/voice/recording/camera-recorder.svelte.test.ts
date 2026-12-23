@@ -31,7 +31,9 @@ describe("filming this device's own camera", () => {
 		const { track, stop } = camera();
 		const at = (now: number, over: Partial<CameraNow> = {}): CameraNow => ({
 			recorded: true,
+			open: true,
 			cameraOn: true,
+			micOn: true,
 			track,
 			recording,
 			talkedAt: 1_000,
@@ -60,11 +62,44 @@ describe("filming this device's own camera", () => {
 			return new Response('');
 		});
 		const { track, stop } = camera();
-		const base = { cameraOn: true, track, recording, talkedAt: 1_000, now: 1_000 };
+		const base = {
+			open: true,
+			cameraOn: true,
+			micOn: true,
+			track,
+			recording,
+			talkedAt: 1_000,
+			now: 1_000
+		};
 		recorder.follow({ ...base, recorded: false });
 		recorder.follow({ ...base, recorded: true, recording: undefined });
-		recorder.stop();
+		recorder.drop();
 		await new Promise((r) => setTimeout(r, 200));
+		expect(sent).toEqual([]);
+		stop();
+	});
+
+	it('throws a clip away, unsent, when its owner says no while it is filmed', async () => {
+		const sent: string[] = [];
+		const recorder = new CameraRecorder(async (url) => {
+			sent.push(url);
+			return new Response('');
+		});
+		const { track, stop } = camera();
+		const base = {
+			recorded: true,
+			open: true,
+			cameraOn: true,
+			micOn: true,
+			track,
+			recording,
+			talkedAt: 1_000,
+			now: 1_000
+		};
+		recorder.follow(base);
+		await new Promise((r) => setTimeout(r, 300));
+		recorder.follow({ ...base, now: 1_100, recorded: false });
+		await new Promise((r) => setTimeout(r, 300));
 		expect(sent).toEqual([]);
 		stop();
 	});

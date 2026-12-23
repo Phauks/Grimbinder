@@ -29,14 +29,21 @@ export interface CameraNow extends Omit<CameraMoment, 'filmingSince'> {
 	recording: { id: string; key: string } | undefined;
 }
 
+interface Filming {
+	recorder: MediaRecorder;
+	since: number;
+	recording: { id: string; key: string };
+	/** Sent when it ends; false once it is to be thrown away. */
+	keep: boolean;
+}
+
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 
 const send: Send = (url, init) =>
 	fetchWithTimeout(url, { ...init, timeoutMs: SLOW_FETCH_TIMEOUT_MS });
 
 export class CameraRecorder {
-	#filming:
-		{ recorder: MediaRecorder; since: number; recording: { id: string; key: string } } | undefined;
+	#filming: Filming | undefined;
 	readonly #send: Send;
 
 	constructor(sender: Send = send) {
@@ -53,15 +60,22 @@ export class CameraRecorder {
 			recorded: now.recorded && !!now.recording,
 			filmingSince
 		});
-		if (step === 'stop') this.stop();
+		if (step === 'stop') this.#end(true);
+		if (step === 'drop') this.drop();
 		if (step === 'start' && camera && now.recording) this.#start(camera, now.recording, now.now);
 	}
 
-	/** Ends the clip being filmed, if one is, and sends it. */
-	stop(): void {
+	/** Ends the clip being filmed, if one is, and throws it away: nothing of it is sent. */
+	drop(): void {
+		this.#end(false);
+	}
+
+	#end(send: boolean): void {
 		const filming = this.#filming;
 		this.#filming = undefined;
-		if (filming && filming.recorder.state !== 'inactive') filming.recorder.stop();
+		if (!filming) return;
+		filming.keep = send;
+		if (filming.recorder.state !== 'inactive') filming.recorder.stop();
 	}
 
 	#start(track: MediaStreamTrack, recording: { id: string; key: string }, since: number): void {
@@ -80,13 +94,14 @@ export class CameraRecorder {
 		recorder.ondataavailable = (event) => {
 			if (event.data.size) parts.push(event.data);
 		};
+		const filming: Filming = { recorder, since, recording, keep: true };
 		recorder.onstop = () => {
 			const ended = Date.now();
 			const blob = new Blob(parts, { type: mimeType });
-			if (blob.size) void this.#upload(recording, since, ended, blob);
+			if (filming.keep && blob.size) void this.#upload(recording, since, ended, blob);
 		};
 		recorder.start();
-		this.#filming = { recorder, since, recording };
+		this.#filming = filming;
 	}
 
 	/** Sends one clip; a clip the room no longer takes (its owner said no since) is dropped. */

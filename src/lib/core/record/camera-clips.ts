@@ -5,6 +5,7 @@
  * one per stretch of talk, and sends each when it ends. Only someone who turned Record my camera
  * on is filmed, only while recording is on (record-rules.ts recordedCameras).
  */
+import { STORYTELLER, TOWN, type VoiceView } from '../sync/room-voice.ts';
 
 /** A clip's bit rate, the call's large picture's (call-pictures.ts): about 112 MB an hour of talk. */
 export const CLIP_BITS_PER_SECOND = 250_000;
@@ -14,16 +15,34 @@ export const CLIP_QUIET_MS = 2_000;
 export const CLIP_MAX_MS = 60_000;
 /** The largest clip the server takes: a minute at the bit rate, with room to spare. */
 export const CLIP_MAX_BYTES = 4 * 1024 * 1024;
+/** The most clips of one person a recording keeps: ten hours of talk at a minute each. */
+export const CLIPS_PER_PERSON = 600;
+/** How late a clip may arrive after it ended, for a device that lost its connection a while. */
+export const CLIP_LATE_MS = 15 * 60 * 1000;
 /** The kinds of file a clip may be: WebM, or MP4 where a browser films nothing else (iOS before 18.4). */
 export const CLIP_TYPES = ['video/webm', 'video/mp4'] as const;
 export type ClipType = (typeof CLIP_TYPES)[number];
+
+/**
+ * Whether a camera may be filmed where its owner is now: in Town by day, outside any private
+ * talk or talk with the Storyteller. A clip is kept for everyone at the table, so one filmed
+ * in a room, a private talk or at night would tell them who talked there, and when.
+ */
+export function inTheOpen(view: VoiceView | undefined, you: string | undefined): boolean {
+	if (!view || view.phase !== 'day' || view.here !== TOWN || view.called) return false;
+	return you !== STORYTELLER || !view.call?.length;
+}
 
 /** What the device knows each moment it decides whether to film. */
 export interface CameraMoment {
 	/** The room records this person's camera now (VoiceRecording.cameras holds them). */
 	recorded: boolean;
+	/** They are in the open (`inTheOpen`). */
+	open: boolean;
 	/** Their camera is on and sending. */
 	cameraOn: boolean;
+	/** Their microphone is on: talking with it muted isn't talking to the table, so isn't filmed. */
+	micOn: boolean;
 	/** When they last talked; undefined when not since the call started. */
 	talkedAt: number | undefined;
 	now: number;
@@ -31,15 +50,21 @@ export interface CameraMoment {
 	filmingSince: number | undefined;
 }
 
-/** What to do now: start a clip, end the one being filmed, or carry on as it is. */
-export type CameraStep = 'start' | 'stop' | 'stay';
+/**
+ * What to do now: start a clip, end the one being filmed and send it (`stop`), end it and
+ * throw it away (`drop`), or carry on as it is. A clip is thrown away on the device when its
+ * owner takes their yes back, recording stops, the camera goes off or they leave the open:
+ * nothing filmed then is sent.
+ */
+export type CameraStep = 'start' | 'stop' | 'drop' | 'stay';
 
 export function cameraStep(moment: CameraMoment): CameraStep {
-	const { recorded, cameraOn, talkedAt, now, filmingSince } = moment;
-	const talking = talkedAt !== undefined && now - talkedAt < CLIP_QUIET_MS;
-	const wanted = recorded && cameraOn && talking;
-	if (filmingSince === undefined) return wanted ? 'start' : 'stay';
-	if (!wanted || now - filmingSince >= CLIP_MAX_MS) return 'stop';
+	const { recorded, open, cameraOn, micOn, talkedAt, now, filmingSince } = moment;
+	const talking = micOn && talkedAt !== undefined && now - talkedAt < CLIP_QUIET_MS;
+	const allowed = recorded && open && cameraOn;
+	if (filmingSince === undefined) return allowed && talking ? 'start' : 'stay';
+	if (!allowed) return 'drop';
+	if (!talking || now - filmingSince >= CLIP_MAX_MS) return 'stop';
 	return 'stay';
 }
 
@@ -78,14 +103,26 @@ export function clipType(contentType: string | null): ClipType | undefined {
 
 /**
  * Whether a clip said to run from `startedAt` to `endedAt` can be taken at `now`: in order, no
- * longer than a clip may be (with a second's slack), and not from the future.
+ * longer than a clip may be (with a second's slack), not before `from` (the recording's start,
+ * or its owner's last Delete), not from the future, and not long after it ended.
  */
-export function clipTimesFit(startedAt: number, endedAt: number, now: number): boolean {
+export function clipTimesFit(
+	startedAt: number,
+	endedAt: number,
+	now: number,
+	from: number
+): boolean {
 	return (
 		Number.isSafeInteger(startedAt) &&
 		Number.isSafeInteger(endedAt) &&
+		startedAt >= from &&
 		startedAt <= endedAt &&
 		endedAt - startedAt <= CLIP_MAX_MS + 1_000 &&
-		endedAt <= now + 60_000
+		endedAt <= now + 60_000 &&
+		endedAt >= now - CLIP_LATE_MS
 	);
 }
+
+/** When `speaker` last deleted what was recorded of them; clips begun before it are refused. */
+export const deletedKey = (id: string, speaker: string) =>
+	`rec/${id}/deleted/${encodeURIComponent(speaker)}`;
