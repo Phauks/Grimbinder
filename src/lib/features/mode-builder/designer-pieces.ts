@@ -11,7 +11,10 @@ import FontsPiece from './FontsPiece.svelte';
 import PartPiece from './PartPiece.svelte';
 import TestsPiece from './TestsPiece.svelte';
 import ElectionPiece from './elections/ElectionPiece.svelte';
-import { electionSections, sectionOf } from './elections/election-sections.ts';
+import { electionSections, sectionOf as electionSectionOf } from './elections/election-sections.ts';
+import NightPiece from './one-night/NightPiece.svelte';
+import { nightSections, sectionOf as nightSectionOf } from './one-night/night-sections.ts';
+import type { TableKind } from './table/table-kinds.ts';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
 import GameModesPiece from './contents/GameModesPiece.svelte';
@@ -117,6 +120,16 @@ function partSections(
 	}));
 }
 
+/** The section of a game the app runs that shows each of its file's problems. */
+const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> = {
+	election: electionSectionOf,
+	'one-night': nightSectionOf
+};
+
+/** The problems with a game the app runs that none of its own sections shows. */
+const ownProblems = (designer: Designer, { id }: TableKind): number =>
+	designer.shownIssues.filter((i) => !SECTION_OF[id](splitIssue(i).path)).length;
+
 const groups = buildParts();
 
 const FONT_PATHS = ['fonts:', 'fonts.'];
@@ -130,8 +143,8 @@ function contentSection(
 	icon: IconSlot,
 	held: number
 ): DesignerSection[] {
-	// A game of elections is all rules: it holds nothing.
-	if (designer.kind !== 'game' || designer.election) return [];
+	// A game the app runs is all rules: it holds nothing.
+	if (designer.kind !== 'game' || designer.tableKind) return [];
 	return [
 		{
 			id: field,
@@ -152,8 +165,8 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 				label: t('modes.builder.details'),
 				icon: 'edit',
 				code: true,
-				problems: d.election
-					? d.shownIssues.filter((i) => !sectionOf(splitIssue(i).path)).length
+				problems: d.tableKind
+					? ownProblems(d, d.tableKind)
 					: d.shownIssues.length - countIn(d, ['setup.', 'game.', ...FONT_PATHS, ...CONTENT_PATHS])
 			}
 		],
@@ -163,7 +176,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		// A game of its own shows in its creator's fonts, as a script can (Trevor, 2026-12-22).
 		id: 'fonts',
 		sections: (d) =>
-			d.kind === 'game' && !d.election
+			d.kind === 'game' && !d.tableKind
 				? [
 						{
 							id: 'fonts',
@@ -179,7 +192,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		// What a game of its own holds (Trevor, 2026-12-18); a mode or rule changes a game, so it
 		// holds nothing.
 		id: 'characters',
-		heading: (d) => (d.kind === 'game' && !d.election ? t('modes.contents.heading') : undefined),
+		heading: (d) => (d.kind === 'game' && !d.tableKind ? t('modes.contents.heading') : undefined),
 		sections: (d) => contentSection(d, 'characters', 'characters', 'players', d.characters.length),
 		component: GameCharactersPiece
 	},
@@ -201,31 +214,37 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 	{
 		// A game of elections' own parts, in place of the board's.
 		id: 'election',
-		heading: (d) => (d.election ? t('modes.builder.parts.game') : undefined),
-		sections: (d) => (d.election ? electionSections(d) : []),
+		heading: (d) => (d.tableKind?.id === 'election' ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (d.tableKind?.id === 'election' ? electionSections(d) : []),
 		component: ElectionPiece
+	},
+	{
+		id: 'one-night',
+		heading: (d) => (d.tableKind?.id === 'one-night' ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (d.tableKind?.id === 'one-night' ? nightSections(d) : []),
+		component: NightPiece
 	},
 	{
 		id: 'game',
 		heading: (d) =>
-			d.election
+			d.tableKind
 				? undefined
 				: d.baseGame
 					? t('modes.builder.parts.gameOf', { game: d.baseGame.name })
 					: t('modes.builder.parts.game'),
-		sections: (d) => (d.election ? [] : partSections(d, GAME_GUIDE_SECTIONS, 'game')),
+		sections: (d) => (d.tableKind ? [] : partSections(d, GAME_GUIDE_SECTIONS, 'game')),
 		component: PartPiece
 	},
 	{
 		id: 'any',
-		heading: (d) => (d.election ? undefined : t('modes.builder.parts.any')),
-		sections: (d) => (d.election ? [] : partSections(d, groups.any, 'setup')),
+		heading: (d) => (d.tableKind ? undefined : t('modes.builder.parts.any')),
+		sections: (d) => (d.tableKind ? [] : partSections(d, groups.any, 'setup')),
 		component: PartPiece
 	},
 	{
 		id: 'wholeGame',
-		heading: (d) => (d.election ? undefined : t('modes.builder.parts.wholeGame')),
-		sections: (d) => (d.election ? [] : partSections(d, groups.wholeGame, 'setup')),
+		heading: (d) => (d.tableKind ? undefined : t('modes.builder.parts.wholeGame')),
+		sections: (d) => (d.tableKind ? [] : partSections(d, groups.wholeGame, 'setup')),
 		component: PartPiece
 	},
 	{
@@ -240,7 +259,7 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 							id: 'tests',
 							label: t('modes.tests.title'),
 							icon: 'check',
-							code: !d.election,
+							code: !d.tableKind,
 							problems: (d.testsParsed?.problems.length ?? 0) > 0 ? 1 : 0,
 							...(d.results
 								? {

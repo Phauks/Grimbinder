@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CallAudio from './CallAudio.svelte';
 	import CallSetup from './CallSetup.svelte';
+	import RecordYou from './recording/RecordYou.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
 
 	/**
@@ -10,5 +11,5 @@
 	const gameCall = gameCallOf();
 </script>
 
-{#if gameCall?.call}<CallAudio call={gameCall.call} />{/if}
+{#if gameCall?.call}<CallAudio call={gameCall.call} /><RecordYou call={gameCall.call} />{/if}
 {#if gameCall}<CallSetup {gameCall} />{/if}

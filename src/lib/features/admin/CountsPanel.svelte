@@ -26,22 +26,18 @@
 	const number = (n: number) => intl.number(n);
 	const day = (key: string) =>
 		intl.date(new Date(`${key}T12:00:00Z`), { day: 'numeric', month: 'short' });
-	const perGame = (errors: number, games: number) =>
-		games ? intl.number((errors / games) * 100, { maximumFractionDigits: 1 }) : t('common.none');
 
 	const total = (key: 'started' | 'joined' | 'errors') =>
 		counts.versions.reduce((sum, version) => sum + version[key], 0);
 	const cards = $derived([
 		{ label: t('server.counts.started'), value: number(total('started')) },
 		{ label: t('server.counts.joined'), value: number(total('joined')) },
-		{ label: t('server.counts.errors'), value: number(total('errors')) },
-		{
-			label: t('server.counts.perGame'),
-			value: perGame(total('errors'), total('started') + total('joined'))
-		}
+		{ label: t('server.counts.errors'), value: number(total('errors')) }
 	]);
 
-	type VersionColumn = 'version' | 'since' | 'started' | 'joined' | 'errors' | 'perGame';
+	// A phone shows the three numbers beside the version, with no room for a filter on each.
+	const noFilter = 'Four columns share a phone, and the versions are few and newest first.';
+	type VersionColumn = 'version' | 'since' | 'started' | 'joined' | 'errors';
 	const versionColumns: DataColumn<VersionColumn, VersionCounts>[] = [
 		{
 			id: 'version',
@@ -53,39 +49,30 @@
 		{
 			id: 'since',
 			label: t('server.counts.since'),
-			width: 'minmax(0, 16fr)',
+			width: 'minmax(0, 20fr)',
 			wide: true,
-			value: (v) => v.since
+			noFilter
 		},
 		{
 			id: 'started',
 			align: 'end',
-			label: t('server.counts.started'),
-			width: 'minmax(0, 16fr)',
-			wide: true,
-			value: (v) => v.started
+			label: t('server.counts.startedShort'),
+			width: 'minmax(4rem, 18fr)',
+			noFilter
 		},
 		{
 			id: 'joined',
 			align: 'end',
-			label: t('server.counts.joined'),
-			width: 'minmax(0, 16fr)',
-			wide: true,
-			value: (v) => v.joined
+			label: t('server.counts.joinedShort'),
+			width: 'minmax(4rem, 18fr)',
+			noFilter
 		},
 		{
 			id: 'errors',
 			align: 'end',
 			label: t('server.counts.errors'),
-			width: 'minmax(5rem, 12fr)',
-			value: (v) => v.errors
-		},
-		{
-			id: 'perGame',
-			align: 'end',
-			label: t('server.counts.perGame'),
-			width: 'minmax(9rem, 20fr)',
-			value: (v) => v.errors / Math.max(1, v.started + v.joined)
+			width: 'minmax(4rem, 18fr)',
+			noFilter
 		}
 	];
 
@@ -163,8 +150,7 @@
 			{:else if column.id === 'since'}{day(v.since)}
 			{:else if column.id === 'started'}{number(v.started)}
 			{:else if column.id === 'joined'}{number(v.joined)}
-			{:else if column.id === 'errors'}{number(v.errors)}
-			{:else}{perGame(v.errors, v.started + v.joined)}{/if}
+			{:else}{number(v.errors)}{/if}
 		{/snippet}
 	</DataTable>
 </PageSection>

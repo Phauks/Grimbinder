@@ -11,6 +11,7 @@
 	 * not the other, ex) charades, audio only games"). The call is on while either is; both off
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
+	 * Record is a fourth: each person still says yes for themselves (RecordYou).
 	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
 	 * setting to mute non nominators or nominated"); off by default.
 	 *
@@ -53,6 +54,13 @@
 		checked={!!call?.chatOn}
 		disabled={off}
 		onChange={(on) => call?.control({ type: 'voice-on', on, kind: 'chat' })}
+	/>
+	<!-- Recording (Trevor, 2026-12-22: "should be pro"): only where the room can record. -->
+	<Toggle
+		label={t('voice.record.switch')}
+		checked={!!call?.recording.on}
+		disabled={off || !call?.recording.available}
+		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
 	{#if nominations !== undefined}
 		<Toggle
