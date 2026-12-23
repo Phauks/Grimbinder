@@ -10,6 +10,7 @@ import {
 	PRIVATE_REPORT_KINDS,
 	REPORT_OPTIONAL_FIELDS,
 	REPORTS_API,
+	reportedThing,
 	type CreatedReport,
 	type Report,
 	type ReportList,
@@ -21,6 +22,7 @@ import { emailSender, reportEmail } from './account/email.ts';
 import { getUser } from './account/routes.ts';
 import { adminSignInTrusted, isAdmin, type AdminsEnv } from './admins.ts';
 import { tellAll, type MessagesRoutesEnv } from './messages/routes.ts';
+import { reportedRecording, takeDownRecording, type RecordingReportEnv } from './record/report.ts';
 import { reportAbout, type AboutEnv } from './report-about.ts';
 import {
 	reportBox,
@@ -32,7 +34,7 @@ import {
 
 export { ReportBox } from './report-box.ts';
 
-export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv, AboutEnv {
+export interface ReportsEnv extends MessagesRoutesEnv, AdminsEnv, AboutEnv, RecordingReportEnv {
 	/** Per-address limit on sending, against floods (wrangler.jsonc). */
 	REPORT_CREATES: RateLimit;
 	/** "off" only in the local e2e server, like SHARE_LIMITS. */
@@ -148,7 +150,12 @@ export async function handleReports(
 		// About a message they can read: with its words as they are now, so an admin who deletes it
 		// sees what goes. Not reached, the app sends the report again later.
 		let message: ReportedMessage | undefined;
-		if (draft.message && sender && env.DATA) {
+		if (draft.message && reportedThing(draft.message) === 'recording') {
+			// A call recording, by its id: what the admins see is when it started.
+			const { chat, line } = draft.message;
+			const started = await reportedRecording(env.RECORDINGS, line);
+			if (started) message = { chat, line, text: started };
+		} else if (draft.message && sender && env.DATA) {
 			const { chat, line } = draft.message;
 			const words = await env.DATA.messageSeenBy(sender.userId, chat, line).catch(() => null);
 			if (words === null) return text('Not available yet', 503);
@@ -213,6 +220,12 @@ export async function handleReports(
 	const messageId = parseReportMessagePath(url.pathname);
 	if (messageId !== undefined && request.method === 'DELETE') {
 		const message = await box.message(messageId);
+		if (message && reportedThing(message) === 'recording') {
+			if (!(await takeDownRecording(env, message.line)))
+				return text('Recordings are kept only on test builds', 503);
+			await box.messageDeleted(messageId);
+			return new Response(null, { status: 204, headers: noStore });
+		}
 		if (!message || !env.DATA) return text('Not found', 404);
 		const told = await env.DATA.takeDownMessage(message.chat, message.line);
 		await box.messageDeleted(messageId);

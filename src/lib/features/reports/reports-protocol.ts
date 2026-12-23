@@ -134,8 +134,18 @@ export interface ReportSubject {
 	};
 }
 
+/**
+ * What a call recording has for its chat in a `MessageRef`, its id the line (hidden: test builds
+ * only, worker/room-record.ts), so an admin can delete it (consent wording, condition 9).
+ */
+export const RECORDING_CHAT = 'recording';
+
 /** What a `MessageRef` names, when it isn't a message. */
-export function reportedThing({ chat, line }: MessageRef): 'channel' | 'poll' | undefined {
+export function reportedThing({
+	chat,
+	line
+}: MessageRef): 'channel' | 'poll' | 'recording' | undefined {
+	if (chat === RECORDING_CHAT) return 'recording';
 	if (chat.startsWith(POLL_CHAT)) return 'poll';
 	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;
 }
@@ -198,7 +208,7 @@ export interface Report extends Omit<
 	 * The message it is about, for the admins: its words, as our server read them when the report
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
-	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' };
+	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' | 'recording' };
 	/** What it is about, for the admins: a reported message's is the account that wrote it. */
 	about?: ReportSubject;
 }
@@ -267,7 +277,8 @@ export function parseReportDraft(raw: unknown): ReportDraft | { error: string } 
 	if (input.message !== undefined && input.message !== null) {
 		const { chat, line } = input.message as Record<string, unknown>;
 		if (typeof chat !== 'string' || typeof line !== 'string') return { error: 'Bad message' };
-		if (chat.length > 80 || line.length > 20) return { error: 'Bad message' };
+		const longest = chat === RECORDING_CHAT ? 64 : 20;
+		if (chat.length > 80 || line.length > longest) return { error: 'Bad message' };
 		draft.message = { chat, line };
 	}
 	if (input.about !== undefined && input.about !== null) {

@@ -8,6 +8,7 @@ import { usernameKey } from '../src/lib/features/account/account-protocol.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
 import {
 	CHANNEL_NAME_LINE,
+	RECORDING_CHAT,
 	type MessageRef,
 	type ReportTarget
 } from '../src/lib/features/reports/reports-protocol.ts';
@@ -63,6 +64,8 @@ async function item(env: AboutEnv, id: string): Found {
 }
 
 async function message(env: AboutEnv, { chat, line }: MessageRef): Found {
+	// Nobody's words alone: everyone in a call is in its recording.
+	if (chat === RECORDING_CHAT) return undefined;
 	// A group's owner names its channels.
 	const code = groupOfChat(chat);
 	if (line === CHANNEL_NAME_LINE) return code ? group(env, code) : undefined;

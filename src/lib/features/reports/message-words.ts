@@ -13,5 +13,9 @@ export const MESSAGE_WORDS = {
 	poll: {
 		delete: 'reports.pollDelete',
 		ask: 'reports.pollDeleteTitle'
+	},
+	recording: {
+		delete: 'reports.recordingDelete',
+		ask: 'reports.recordingDeleteTitle'
 	}
 } as const satisfies Record<string, Record<string, MessageKey>>;
