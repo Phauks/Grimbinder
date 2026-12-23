@@ -1,6 +1,6 @@
 /**
- * The questions Sounds Fishy asks: each has one true answer that few people know, and links to
- * where it comes from (Trevor, 2026-12-17: "sounds fishy will have to link to it's sources").
+ * The questions Fool's Gold asks: each has one true answer that few people know, and links to
+ * where it comes from (Trevor, 2026-12-17).
  * Built from Wikidata (CC0) by `npm run questions:generate`, by the recipe in
  * `scripts/questions/recipe.json`.
  */

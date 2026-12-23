@@ -297,13 +297,13 @@ const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => 
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
 	secretWord(wordRules('imposter'), () => resolve('/imposter')),
-	secretWord(wordRules('undercover'), () => resolve('/undercover')),
+	secretWord(wordRules('crossed-wires'), () => resolve('/crossed-wires')),
 	places(placeRules('spyfall'), () => resolve('/spyfall')),
 	questions(askRules('insider'), () => resolve('/insider')),
 	questions(askRules('werewords'), () => resolve('/werewords')),
 	secretWord(wordRules('fake-artist'), () => resolve('/fake-artist')),
 	quick(quickRules('heads-up'), () => resolve('/heads-up')),
-	madeUp(bluffRules('sounds-fishy'), () => resolve('/sounds-fishy')),
+	madeUp(bluffRules('fools-gold'), () => resolve('/fools-gold')),
 	election('crooked-council', () => resolve('/crooked-council')),
 	election('dry-county', () => resolve('/dry-county')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
