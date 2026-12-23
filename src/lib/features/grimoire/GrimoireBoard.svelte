@@ -2,7 +2,6 @@
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
-	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,7 +23,6 @@
 	import { REMINDERS_HASH } from '#lib/features/setup/setup-steps.ts';
 	import LateSeatOnBoard from '#lib/features/late-player/LateSeatOnBoard.svelte';
 	import { resolve } from '$app/paths';
-	import type { CharacterId } from '#lib/core/data/index.ts';
 	import {
 		boardRuleCount,
 		charactersInPlay,
@@ -35,12 +33,11 @@
 	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
 	import type InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
 	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
-	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
+	import { dayNumber, type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import { playedRules } from '#lib/features/modes/game-mode.ts';
-	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
+	import { allowedOffScriptIn, playedRules } from '#lib/features/modes/game-mode.ts';
 	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
@@ -73,7 +70,7 @@
 	import { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
 	import { markBoardShown } from '#lib/ui/board-cover.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
-	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
+	import { fromScript, scriptLogo, type CharacterId } from '#lib/core/data/index.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -397,12 +394,9 @@
 			member && messages ? playersDialog.showChat(member.memberId) : playersDialog.showSeat(seatId)
 		);
 	}
-	/**
-	 * A tap on a seat: its avatar opens the profile, its note and gavel their own asks. With a
-	 * token in hand only a key gets here (a finger's tap is the pill's, dropOnTap): it goes there.
-	 */
+	/** A tap on a seat: its parts open their own asks. A key puts the token in hand there. */
 	function tapSeat(seatId: SeatId, part?: 'note' | 'nominate' | 'avatar') {
-		if (!watching && gestures.dropOnSeat(seatId)) return;
+		if (gestures.dropOnSeat(seatId)) return;
 		if (part === 'avatar') openProfile(seatId);
 		else if (watching) readCharacter(game.seats[seatId]?.characterId);
 		else if (part === 'nominate') nominations.ask(seatId);
@@ -749,11 +743,7 @@
 		{chip}
 		disabled={seatArr.arranging}
 		lifted={remDrag.drag?.reminderId}
-		onShow={(id, kind) => {
-			if (id && !watching && gestures.dropOnRule(id)) return;
-			if (id) rules?.show(id);
-			else rules?.showAll(kind);
-		}}
+		onShow={(id, kind) => (id ? gestures.dropOnRule(id) || rules?.show(id) : rules?.showAll(kind))}
 		onShowAbility={(via) => rules?.showAbility(via)}
 		onHeldTap={(id) => holdReminder(id)}
 		onHeldDrag={watching ? undefined : (id, x, y, end) => remDrag.move(id, undefined, x, y, end)}
