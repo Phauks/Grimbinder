@@ -2,14 +2,7 @@
  * The forms of the tests of a quick guessing game (`quick-games.ts`), as `ask-forms.ts` has
  * those of a game of questions.
  */
-import {
-	field,
-	flagStep,
-	oneField,
-	PROBE_FORM,
-	type EntryForm,
-	type FormKit
-} from './entry-forms.ts';
+import { field, flagStep, PROBE_FORM, type EntryForm, type FormKit } from './entry-forms.ts';
 import { isCheck, type Check, type Step } from './format.ts';
 import { QUICK_KIT, type QuickStepId } from './quick-games.ts';
 import { canPlay, hasPoints, listsSeat, seatIs, seatSees, seesAt } from './table-check-forms.ts';

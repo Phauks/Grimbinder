@@ -27,7 +27,7 @@ test('a game of questions is changed on the screens of its round, saved and pick
 	await screens(page).nth(1).tap();
 	await expect(screens(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
 	await pickOption(page, page.getByTestId('round-yesNo'), '20');
-	await panel(page).getByRole('spinbutton', { name: 'Minutes' }).fill('6');
+	await panel(page).getByRole('textbox', { name: 'Minutes' }).fill('6');
 	await expect(screens(page).nth(1)).toContainText('6:00');
 
 	// No one is looked for once time is up, so who would look is switched off.
@@ -59,7 +59,7 @@ test('a game of places has its places, accusations and points', async ({ page })
 	await expect(places.last()).toContainText('Old Windmill');
 	// A name the game has already adds nothing.
 	await page.getByTestId('new-place').fill('old windmill');
-	await expect(page.getByRole('button', { name: /^Add to New place/ })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Add: New place' })).toBeDisabled();
 
 	await screens(page).nth(2).tap();
 	await pickOption(page, page.getByTestId('round-each'), '2');
@@ -91,10 +91,7 @@ test('How it plays opens the screen a step is about', async ({ page }) => {
 	await openDesigner(page, 'Questions', 'Insider');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
-	await page
-		.getByRole('button', { name: /^Time is up/ })
-		.first()
-		.tap();
+	await page.getByTestId('game-flow').getByRole('button', { name: /^Not found/ }).tap();
 	await expect(screens(page).nth(3)).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByTestId('round-missed')).toBeVisible();
 });
