@@ -1,16 +1,38 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	CLIP_ENDED_HEADER,
 	CLIP_MAX_BYTES,
 	CLIPS_PER_PERSON,
 	camerasKey
 } from '../../src/lib/core/record/camera-clips.ts';
-import { keyHash, LISTEN_KEY_HEADER, peopleKey } from '../../src/lib/core/record/recording.ts';
-import { handleRecordings } from './routes.ts';
+import {
+	endedKey,
+	keyHash,
+	lineKey,
+	lineMetadata,
+	LISTEN_KEY_HEADER,
+	peopleKey,
+	timelineKey,
+	type RecordingListing,
+	type RecordingPeople
+} from '../../src/lib/core/record/recording.ts';
+import { STORYTELLER } from '../../src/lib/core/sync/room-voice.ts';
+import type { AccountEnv } from '../account/objects.ts';
+import type { RecordEnv } from '../room-record.ts';
+
+// Signed in as the account a request's cookie names (worker/account/routes.ts in the app).
+vi.mock('../account/routes.ts', () => ({
+	getUser: async (request: Request) => {
+		const account = /account=([\w-]+)/.exec(request.headers.get('Cookie') ?? '')?.[1];
+		return account ? { userId: account } : undefined;
+	}
+}));
+const { handleRecordings } = await import('./routes.ts');
 
 /** A bucket in memory, enough of R2 for the routes. */
 function bucket() {
-	const files = new Map<string, { body: string | ArrayBuffer; meta?: Record<string, string> }>();
+	type File = { body: string | ArrayBuffer; meta?: Record<string, string>; type?: string };
+	const files = new Map<string, File>();
 	const object = (key: string) => {
 		const file = files.get(key);
 		if (!file) return null;
@@ -18,7 +40,9 @@ function bucket() {
 		return {
 			key,
 			body: file.body,
+			size: typeof file.body === 'string' ? file.body.length : file.body.byteLength,
 			customMetadata: file.meta,
+			httpMetadata: { contentType: file.type },
 			json: async () => JSON.parse(text),
 			text: async () => text
 		};
@@ -29,8 +53,16 @@ function bucket() {
 		put: async (
 			key: string,
 			body: string | ArrayBuffer,
-			options?: { customMetadata?: Record<string, string> }
-		) => void files.set(key, { body, meta: options?.customMetadata }),
+			options?: {
+				customMetadata?: Record<string, string>;
+				httpMetadata?: { contentType?: string };
+			}
+		) =>
+			void files.set(key, {
+				body,
+				meta: options?.customMetadata,
+				type: options?.httpMetadata?.contentType
+			}),
 		delete: async (keys: string[]) => keys.forEach((key) => files.delete(key)),
 		list: async ({ prefix }: { prefix: string }) => ({
 			objects: [...files.keys()].filter((k) => k.startsWith(prefix)).map((key) => object(key)),
@@ -44,14 +76,14 @@ const ID = 'a'.repeat(64);
 const ANN_KEY = 'b'.repeat(64);
 const BOB_KEY = 'c'.repeat(64);
 
-async function recordingWith(filmed: string[]) {
+async function recordingWith(filmed: string[], people: Partial<RecordingPeople> = {}) {
 	const { files, r2 } = bucket();
 	const keys = { [await keyHash(ANN_KEY)]: 'ann', [await keyHash(BOB_KEY)]: 'bob' };
 	files.set(peopleKey(ID), {
-		body: JSON.stringify({ keys, names: {}, startedAt: Date.now() - 60_000 })
+		body: JSON.stringify({ keys, names: {}, startedAt: Date.now() - 60_000, ...people })
 	});
 	files.set(camerasKey(ID), { body: JSON.stringify(filmed) });
-	const env = { ENVIRONMENT: 'preview', RECORDINGS: r2 };
+	const env = { ENVIRONMENT: 'preview', RECORDINGS: r2 } as unknown as RecordEnv & AccountEnv;
 	const put = (key: string, start: number, end: number, body: BodyInit, type = 'video/webm') => {
 		const url = new URL(`https://x/api/recordings/${ID}/cameras/${start}`);
 		const request = new Request(url, {
@@ -61,8 +93,30 @@ async function recordingWith(filmed: string[]) {
 		});
 		return handleRecordings(request, env, url);
 	};
-	return { files, env, put };
+	/** A GET with a listen key, signed in as `account` if given. */
+	const get = (key: string | undefined, path = '', account?: string) => {
+		const url = new URL(`https://x/api/recordings/${ID}${path}`);
+		const headers: Record<string, string> = {};
+		if (key) headers[LISTEN_KEY_HEADER] = key;
+		if (account) headers.Cookie = `account=${account}`;
+		return handleRecordings(new Request(url, { headers }), env, url);
+	};
+	return { files, env, put, get };
 }
+
+/** A line Ann said that only Ann heard, as in a private talk, and one Bob heard too. */
+function addLines(files: ReturnType<typeof bucket>['files']) {
+	const at = Date.now() - 30_000;
+	const line = (id: string, readers: string[]) =>
+		files.set(lineKey(ID, id), {
+			body: 'opus',
+			meta: lineMetadata({ id, speaker: 'ann', startedAt: at, endedAt: at + 1_000, readers })
+		});
+	line(PRIVATE_LINE, ['ann']);
+	line(TOWN_LINE, ['ann', 'bob']);
+}
+const PRIVATE_LINE = '11111111-1111-1111-1111-111111111111';
+const TOWN_LINE = '22222222-2222-2222-2222-222222222222';
 
 describe("a clip of someone's own camera", () => {
 	const now = Date.now();
@@ -115,5 +169,123 @@ describe("a clip of someone's own camera", () => {
 		expect([...files.keys()].some((k) => k.includes('/cameras/ann/'))).toBe(false);
 		// A clip begun before the Delete, arriving after it, is refused.
 		expect((await put(ANN_KEY, now - 5_000, now, 'x'))?.status).toBe(400);
+	});
+});
+
+describe('playing a recording back', () => {
+	const now = Date.now();
+
+	it('lists the lines someone heard and every camera clip, and plays a clip', async () => {
+		const { files, put, get } = await recordingWith(['ann']);
+		addLines(files);
+		await put(ANN_KEY, now - 5_000, now, new Uint8Array([1, 2, 3]));
+		const bob = (await (await get(BOB_KEY))?.json()) as RecordingListing;
+		expect(bob.lines.map((line) => line.id)).toEqual([TOWN_LINE]);
+		expect(bob.clips).toEqual([{ speaker: 'ann', startedAt: now - 5_000, endedAt: now }]);
+		expect(bob.owner).toBeUndefined();
+		const clip = await get(BOB_KEY, `/clips/ann/${now - 5_000}`);
+		expect(clip?.status).toBe(200);
+		expect(clip?.headers.get('Content-Type')).toBe('video/webm');
+		expect((await get(BOB_KEY, `/clips/ann/${now - 1}`))?.status).toBe(404);
+		expect((await get(BOB_KEY, `/lines/${PRIVATE_LINE}`))?.status).toBe(404);
+	});
+
+	it('opens everything to the owner, signed in, but only after the game ends', async () => {
+		const { files, get } = await recordingWith([], { ownerAccount: 'acct-bob' });
+		addLines(files);
+		files.set(timelineKey(ID), { body: '[]' });
+		const before = (await (await get(BOB_KEY, '', 'acct-bob'))?.json()) as RecordingListing;
+		expect(before).toMatchObject({ owner: true, all: false, lines: [{ id: TOWN_LINE }] });
+		expect(before.timeline).toBeUndefined();
+		expect((await get(BOB_KEY, `/lines/${PRIVATE_LINE}`, 'acct-bob'))?.status).toBe(404);
+		expect((await get(BOB_KEY, '/timeline', 'acct-bob'))?.status).toBe(404);
+
+		files.set(endedKey(ID), { body: JSON.stringify({ endedAt: now }) });
+		const after = (await (await get(BOB_KEY, '', 'acct-bob'))?.json()) as RecordingListing;
+		expect(after).toMatchObject({ owner: true, all: true, endedAt: now, timeline: true });
+		expect(after.lines.map((line) => line.id).sort()).toEqual([PRIVATE_LINE, TOWN_LINE]);
+		expect(after.bytes).toBeGreaterThan(0);
+		expect((await get(BOB_KEY, `/lines/${PRIVATE_LINE}`, 'acct-bob'))?.status).toBe(200);
+		expect((await get(BOB_KEY, '/timeline', 'acct-bob'))?.status).toBe(200);
+	});
+
+	it('opens it to an owner who was never in the call, and to nobody with only a key', async () => {
+		const { files, get } = await recordingWith([], { ownerAccount: 'acct-pro' });
+		addLines(files);
+		files.set(endedKey(ID), { body: JSON.stringify({ endedAt: now }) });
+		const owner = (await (await get(undefined, '', 'acct-pro'))?.json()) as RecordingListing;
+		expect(owner.lines).toHaveLength(2);
+		expect((await get(undefined, `/lines/${PRIVATE_LINE}`, 'acct-pro'))?.status).toBe(200);
+		// Bob's key alone, or signed in as someone else, is only Bob.
+		const bob = (await (await get(BOB_KEY, '', 'acct-other'))?.json()) as RecordingListing;
+		expect(bob).toMatchObject({ lines: [{ id: TOWN_LINE }] });
+		expect(bob.owner).toBeUndefined();
+		expect((await get(BOB_KEY, `/lines/${PRIVATE_LINE}`))?.status).toBe(404);
+		expect((await get(undefined, '', 'acct-other'))?.status).toBe(404);
+		expect((await get(undefined))?.status).toBe(404);
+	});
+});
+
+describe('a Storyteller who handed the game over', () => {
+	const OLD_KEY = 'd'.repeat(64);
+	const NEW_KEY = 'e'.repeat(64);
+	const handedAt = Date.now() - 20_000;
+
+	/** A line the Storyteller heard before the handover and one after. */
+	async function handedOver() {
+		const made = await recordingWith([]);
+		const people = JSON.parse(made.files.get(peopleKey(ID))?.body as string) as RecordingPeople;
+		const oldHash = await keyHash(OLD_KEY);
+		const newHash = await keyHash(NEW_KEY);
+		people.keys[oldHash] = STORYTELLER;
+		people.keys[newHash] = STORYTELLER;
+		people.spans = { [oldHash]: { until: handedAt }, [newHash]: { from: handedAt } };
+		made.files.set(peopleKey(ID), { body: JSON.stringify(people) });
+		const line = (id: string, at: number) =>
+			made.files.set(lineKey(ID, id), {
+				body: 'opus',
+				meta: lineMetadata({
+					id,
+					speaker: 'ann',
+					startedAt: at,
+					endedAt: at + 500,
+					readers: ['ann', STORYTELLER]
+				})
+			});
+		line(PRIVATE_LINE, handedAt - 5_000);
+		line(TOWN_LINE, handedAt + 5_000);
+		return made;
+	}
+
+	it('keeps what they heard before, and the new one has only what came after', async () => {
+		const { get } = await handedOver();
+		const old = (await (await get(OLD_KEY))?.json()) as RecordingListing;
+		expect(old.lines.map((line) => line.id)).toEqual([PRIVATE_LINE]);
+		const next = (await (await get(NEW_KEY))?.json()) as RecordingListing;
+		expect(next.lines.map((line) => line.id)).toEqual([TOWN_LINE]);
+		expect((await get(NEW_KEY, `/lines/${PRIVATE_LINE}`))?.status).toBe(404);
+	});
+
+	it('no longer adds clips or the timeline with the old key', async () => {
+		const { files, env } = await handedOver();
+		files.set(camerasKey(ID), { body: JSON.stringify([STORYTELLER]) });
+		const url = new URL(`https://x/api/recordings/${ID}/cameras/${Date.now() - 1_000}`);
+		const clip = new Request(url, {
+			method: 'PUT',
+			body: 'x',
+			headers: {
+				[LISTEN_KEY_HEADER]: OLD_KEY,
+				[CLIP_ENDED_HEADER]: String(Date.now()),
+				'Content-Type': 'video/webm'
+			}
+		});
+		expect((await handleRecordings(clip, env, url))?.status).toBe(403);
+		const timelineUrl = new URL(`https://x/api/recordings/${ID}/timeline`);
+		const put = new Request(timelineUrl, {
+			method: 'PUT',
+			body: '[]',
+			headers: { [LISTEN_KEY_HEADER]: OLD_KEY }
+		});
+		expect((await handleRecordings(put, env, timelineUrl))?.status).toBe(404);
 	});
 });
