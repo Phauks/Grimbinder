@@ -35,7 +35,7 @@
 	const label = (key: MessageKey): string => (t as (key: MessageKey) => string)(key);
 
 	// Admin shows before an admin's second step is entered too: its pages then ask for it.
-	const groups = $derived(menuGroups(account.admin || account.secondStep, PLANS_OPEN));
+	const groups = $derived(menuGroups(account.admin || !!account.secondStep, PLANS_OPEN));
 	const sections = $derived(groups.flat());
 
 	/** The section picked on this page; the next page opens the menu on its own section. */
