@@ -169,6 +169,9 @@ export class RoomTranscriber extends DurableObject<TranscriberEnv> {
 			};
 			// Opus in WebM, about a tenth the size of the 16 kHz samples (opus.ts).
 			const file = webmOf(await encodeVoice(opusWasm, pcm), pcm.length);
+			// Asked again after encoding: a yes taken back, or an account deleted, meanwhile keeps
+			// nothing (room-record.ts recordAccountGone).
+			if (!(await this.#readers(key, true)).length) return;
 			await this.env.RECORDINGS.put(lineKey(expected.record, line.id), file, {
 				httpMetadata: { contentType: WEBM_TYPE },
 				customMetadata: lineMetadata(line)

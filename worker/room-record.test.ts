@@ -53,7 +53,8 @@ function roomWithBucket() {
 	const ctx = {
 		storage: {
 			get: async (key: string) => stored.get(key),
-			put: async (key: string, value: unknown) => void stored.set(key, value)
+			put: async (key: string, value: unknown) => void stored.set(key, value),
+			delete: async (keys: string[]) => keys.forEach((key) => stored.delete(key))
 		},
 		// A socket's account, as room-accounts.ts reads it from its tags.
 		getTags: (ws: { account?: string }) => (ws.account ? [`account:${ws.account}`] : []),
@@ -349,15 +350,29 @@ describe('an account deleted during a recorded game', () => {
 		expect(ended(files)).toBe(false);
 	});
 
-	it("ends the recording it owns, which can't start again", async () => {
-		const { ctx, env, files } = roomWithBucket();
+	it('drops the recording it owns, and Record then starts a new one that asks everyone again', async () => {
+		const { ctx, env, open } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g' });
 		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const ann = callSocket('ann', 'ann-account');
+		open.push(ann.ws);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		const first = (await loadRecord(ctx)).recording?.id;
 		expect(await recordAccountGone(ctx, env, 'acct-pro')).toBe(true);
-		const state = await loadRecord(ctx);
-		expect(state.on).toBe(false);
-		expect(state.endedAt).toEqual(expect.any(Number));
-		expect(ended(files)).toBe(true);
+		const dropped = await loadRecord(ctx);
+		expect(dropped.on).toBe(false);
+		expect(dropped.recording).toBeUndefined();
+		expect(dropped.optedIn).toEqual([]);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		expect(ann.key()).toBeUndefined();
+		// Someone joins or a nomination opens: the game goes on, nothing carries the old one on.
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		expect((await loadRecord(ctx)).recording).toBeUndefined();
 		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
-		expect((await loadRecord(ctx)).on).toBe(false);
+		const again = await loadRecord(ctx);
+		expect(again.on).toBe(true);
+		expect(again.recording?.id).not.toBe(first);
+		expect(again.optedIn).toEqual([]);
 	});
 });

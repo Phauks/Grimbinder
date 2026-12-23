@@ -12,7 +12,6 @@ import { socketAccount } from './room-accounts.ts';
 import { proPayer } from './room-pro.ts';
 import {
 	chooseOwn,
-	endGame,
 	forGame,
 	handOver,
 	newRecordState,
@@ -398,20 +397,19 @@ async function followSeats(ctx: DurableObjectState, env: RecordEnv, sockets: Soc
 	if (!stored?.accounts) return;
 	const speakers = sockets.map(({ speaker }) => speaker).filter((speaker) => stored.keys[speaker]);
 	const changed = changedSeats(ctx, speakers, stored.accounts);
-	if (changed.length) await oneAtATime(ctx, () => leaveSeats(ctx, env, changed, false));
+	if (changed.length) await oneAtATime(ctx, () => leaveSeats(ctx, env, changed));
 }
 
-/** Each of `speakers` says no and their key is put aside; `ended` ends the recording too. */
+/** Each of `speakers` says no and their key is put aside. */
 async function leaveSeats(
 	ctx: DurableObjectState,
 	env: RecordEnv,
-	speakers: readonly string[],
-	ended: boolean
+	speakers: readonly string[]
 ): Promise<boolean> {
 	const state = await loadRecord(ctx);
 	const now = Date.now();
 	const no = { voice: false, camera: false, adult: false };
-	let next = ended ? endGame(state, now) : state;
+	let next = state;
 	for (const speaker of speakers)
 		if (next.optedIn.includes(speaker) || next.cameras.includes(speaker))
 			next = chooseOwn(next, speaker, no, now);
@@ -424,9 +422,10 @@ async function leaveSeats(
 /**
  * An account was deleted (account/delete.ts) while this room may still record it: whoever was
  * recorded under it is no longer, and their key goes aside, so nothing more of them is noted
- * under an account nobody can delete with. A recording it owned ends, as it is about to be
- * deleted. A new yes on its sockets can't count (checkedChoice: the account is no longer 18 or
- * over). `true` when the call's streams may change.
+ * under an account nobody can delete with. A recording it owned is dropped, as it is about to
+ * be deleted: the game goes on unrecorded, and Record starts a new one, with a new owner, asking
+ * everyone again. A new yes on its sockets can't count (checkedChoice: the account is no longer
+ * 18 or over). `true` when the call's streams may change.
  */
 export async function recordAccountGone(
 	ctx: DurableObjectState,
@@ -443,9 +442,20 @@ export async function recordAccountGone(
 			.filter(([, made]) => made === account)
 			.map(([speaker]) => speaker);
 		const owned = state.recording?.owner === account;
-		if (!theirs.length && !owned) return false;
-		return leaveSeats(ctx, env, theirs, owned);
+		if (owned) return dropRecording(ctx, env, state);
+		return theirs.length > 0 && leaveSeats(ctx, env, theirs);
 	});
+}
+
+/**
+ * Forgets the game's recording with every key and yes for it; the room's game and Storyteller
+ * stay. Ending it instead would let taking Game over back carry it on (forGame).
+ */
+async function dropRecording(ctx: DurableObjectState, env: RecordEnv, state: RecordState) {
+	const next: RecordState = { ...newRecordState(), game: state.game, host: state.host };
+	await saveRecord(ctx, env, state, next);
+	await ctx.storage.delete([KEYS_KEY, INDEXED_KEY]);
+	return true;
 }
 
 /** The bucket's people file: only each key's hash, never the key, and the owner's account. */
