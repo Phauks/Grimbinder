@@ -5,6 +5,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 
 	import CallControls from '#lib/features/voice/CallControls.svelte';
+	import CaptionsStrip from '#lib/features/voice/CaptionsStrip.svelte';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 
 	interface Props {
@@ -21,6 +22,8 @@
 	/** The room's call, still on from the Room while its Storyteller sets the game up. */
 	const gameCall = gameCallOf();
 	const call = $derived(gameCall?.call?.reachable ? gameCall.call : undefined);
+	/** Captions stay readable through the set-up, for a Storyteller who reads them. */
+	const captioned = $derived(!!call && !!gameCall?.captioned);
 
 	let { backHref, onBack, backDisabled = false, backLabel, next }: Props = $props();
 </script>
@@ -29,7 +32,13 @@
 	The same bar at the bottom of every setup step (Trevor, 2026-10-16): Back on the left,
 	the step's main action on the right.
 -->
-<nav class="setup-nav pinned-bottom" aria-label={t('setup.nav')} data-call={call && ''}>
+<nav
+	class="setup-nav pinned-bottom"
+	aria-label={t('setup.nav')}
+	data-call={call && ''}
+	data-captions={captioned ? '' : undefined}
+>
+	{#if call && captioned}<CaptionsStrip {call} />{/if}
 	{#if call}<div class="call"><CallControls {call} /></div>{/if}
 	<div class="bar">
 		{#if onBack}<Button

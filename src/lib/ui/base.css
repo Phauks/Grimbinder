@@ -108,6 +108,13 @@ body:has(.pinned-bottom[data-call]) {
 		var(--space-4) + 2 * var(--tap-target) + 3 * var(--space-2) + var(--pinned-border)
 	);
 }
+/* And the call's captions over those (CaptionsStrip: three lines and its padding). */
+body:has(.pinned-bottom[data-captions]) {
+	padding-bottom: calc(
+		var(--space-4) + 2 * var(--tap-target) + 5 * var(--space-2) + 2 * var(--pinned-border) + 3 *
+			1.05rem * 1.4 * var(--line-spacing)
+	);
+}
 
 h1,
 h2,
