@@ -6,6 +6,7 @@
  * The database is separate from the Storyteller's saved games (`grim-games`) so the two
  * never share a schema upgrade, and so player mode never reads Storyteller state.
  */
+import { inPlace } from '#lib/ui/storage-slot.ts';
 import {
 	addNote,
 	deleteNote,
@@ -28,7 +29,7 @@ let db: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
 	db ??= new Promise<IDBDatabase>((resolve, reject) => {
-		const request = indexedDB.open(DB_NAME, DB_VERSION);
+		const request = indexedDB.open(inPlace(DB_NAME), DB_VERSION);
 		request.onupgradeneeded = () => {
 			if (!request.result.objectStoreNames.contains(NOTEBOOKS))
 				request.result.createObjectStore(NOTEBOOKS, { keyPath: 'scriptKey' });

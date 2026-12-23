@@ -278,6 +278,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.switchAccounts': 'Several accounts',
+	'showcase.switchAccountsLine':
+		'Stay signed in to up to five accounts on a device and switch between them at the foot of the menu. Each keeps its own things.',
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Your saved games, history, scripts and settings, in step on every device.',

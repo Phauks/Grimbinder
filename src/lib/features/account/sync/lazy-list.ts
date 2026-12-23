@@ -3,7 +3,7 @@
  * so the account sends it and the first sign-in sheet counts it, and the list's own stores
  * and readers come after (opening speed, Trevor 2026-12-22).
  */
-import { PHONE_FRAME_PREFIX } from '#lib/ui/stored.ts';
+import { PHONE_FRAME_PREFIX } from '#lib/ui/phone-frame.ts';
 import type { DocKind } from '../account-protocol.ts';
 import { firstSignIn } from '../first-sign-in.svelte.ts';
 import { account } from '../account.svelte.ts';

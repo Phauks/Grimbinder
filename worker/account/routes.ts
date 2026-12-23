@@ -7,6 +7,7 @@
  * Nothing private is read from the URL: codes, tokens and documents travel in bodies.
  */
 import {
+	ACCOUNT_HEADER,
 	describeDevice,
 	readPlace,
 	isDocId,
@@ -22,8 +23,6 @@ import {
 	PASSWORD_MAX,
 	PASSWORD_MIN,
 	PRIVACY_VERSION,
-	SESSION_COOKIE,
-	SESSION_IDLE_MS,
 	signInHash,
 	type AccountUser as AccountUserProfile,
 	type ApiError,
@@ -58,7 +57,6 @@ import {
 } from '../../src/lib/features/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
 import { emailSender, signInEmail, type EmailEnv } from './email.ts';
-import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
 import { accountType } from './account-type.ts';
 import type { AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
@@ -73,6 +71,15 @@ import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
 import { codeRefused, handleConfirm } from './confirm-routes.ts';
+import {
+	activeCookie,
+	activeSession,
+	clearActive,
+	hasActive,
+	setCookies,
+	waitingSessions
+} from './cookies.ts';
+import { cookiesForSignIn, handleDeviceAccounts, noRoomForAccount } from './device-accounts.ts';
 import { startEmailChange, verifyEmailChange } from './email-change-routes.ts';
 import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
@@ -121,29 +128,15 @@ async function passwordProblem(
 	return undefined;
 }
 
-function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
-	return Response.json(body, {
-		status,
-		headers: { 'Cache-Control': 'no-store', ...headers }
-	});
+export function json(body: unknown, status = 200, init: HeadersInit = {}): Response {
+	const headers = new Headers(init);
+	headers.set('Cache-Control', 'no-store');
+	return Response.json(body, { status, headers });
 }
 
-function fail(status: number, error: string): Response {
+export function fail(status: number, error: string): Response {
 	return json({ error } satisfies ApiError, status);
 }
-
-/** Without `maxAgeSeconds` the cookie ends when the browser closes. */
-function sessionCookie(value: string, maxAgeSeconds?: number): string {
-	const age = maxAgeSeconds === undefined ? '' : `; Max-Age=${maxAgeSeconds}`;
-	return `${SESSION_COOKIE}=${value}; Path=/api; HttpOnly; Secure; SameSite=Lax${age}`;
-}
-
-/** A signed-in session's cookie: long-lived with "Remember me", else gone with the browser. */
-function signedInCookie(value: string, remember: boolean): string {
-	return sessionCookie(value, remember ? Math.floor(SESSION_IDLE_MS / 1000) : undefined);
-}
-
-const clearCookie = sessionCookie('', 0);
 
 /** The record for an address. Addresses are looked up lower-cased, so case never splits one. */
 
@@ -182,45 +175,54 @@ async function signIn(
 		readPlace(request.cf)
 	);
 	const signedIn = await user.authenticate(cookie.split('.')[1], now);
-	// The session this browser had until now would otherwise stay open with nobody using it.
-	if (before) await userStub(env, before.userId).endSession(before.sessionId);
+	const cookies = await cookiesForSignIn(request, env, before, { userId, value: cookie, remember });
 	logSecurity('sign-in', { account: userId, by });
 	return json(
-		{
-			user: signedIn?.user ?? null,
-			delivery: emailSender(env, url).delivery,
-			...(signedIn && (await accountType(env, url, userId, signedIn)))
-		} satisfies SessionInfo,
+		await sessionInfo(env, url, signedIn && { ...signedIn, userId }),
 		200,
-		{ 'Set-Cookie': signedInCookie(cookie, remember) }
+		setCookies(cookies)
 	);
 }
 
-function readCookie(request: Request): string | undefined {
-	for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
-		const [name, ...rest] = part.trim().split('=');
-		if (name === SESSION_COOKIE) return rest.join('=');
-	}
-	return undefined;
+/** Who is signed in, as the app is told. */
+export async function sessionInfo(
+	env: Env,
+	url: URL,
+	auth: (Authenticated & { userId: string }) | undefined
+): Promise<SessionInfo> {
+	return {
+		user: auth?.user ?? null,
+		delivery: emailSender(env, url).delivery,
+		...(auth && (await accountType(env, url, auth.userId, auth)))
+	};
 }
 
-/** The signed-in user for this request, if any. The `getUser(request)` port from 07 §7. */
+/**
+ * The signed-in user for this request, if any. The `getUser(request)` port from 07 §7. A page
+ * still on another account than the browser is in now (switched in another tab) is nobody, so
+ * one account's things are never saved to the other.
+ */
 export async function getUser(
 	request: Request,
 	env: AccountEnv
 ): Promise<(Authenticated & { userId: string }) | undefined> {
-	const cookie = readCookie(request);
-	// `<account id>.<secret>`; ids have no dots.
-	const match = cookie && /^([a-z0-9-]{1,80})\.([\w-]{20,100})$/.exec(cookie);
-	if (!match || !(isWordAccountId(match[1]) || isLegacyAccountId(match[1]))) return undefined;
+	const session = activeSession(request);
+	if (!session) return undefined;
+	const url = new URL(request.url);
+	// Signing in, switching and signing out are about the device's cookies, whoever the page shows:
+	// taking its account for none here would lose the sign-in that is in use.
+	const expected = url.pathname.startsWith('/api/auth/')
+		? null
+		: (request.headers.get(ACCOUNT_HEADER) ?? url.searchParams.get('as'));
+	if (expected !== null && expected !== session.userId) return undefined;
 	let stub: DurableObjectStub<AccountUser>;
 	try {
-		stub = userStub(env, match[1]);
+		stub = userStub(env, session.userId);
 	} catch {
 		return undefined;
 	}
-	const found = await stub.authenticate(match[2], Date.now(), readPlace(request.cf));
-	return found && { ...found, userId: match[1] };
+	const found = await stub.authenticate(session.secret, Date.now(), readPlace(request.cf));
+	return found && { ...found, userId: session.userId };
 }
 
 /** Whether the request carries an account key (`Authorization: Bearer`), not a session. */
@@ -537,6 +539,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	}
 	const body = await readBody(request);
 	const email = cleanEmail(body?.email);
+	const full = noRoomForAccount(request, email && (await emailStub(env, email).ownerId()));
+	if (full) return full;
 	const code = normaliseCode(body?.code);
 	const password = body?.password === undefined ? undefined : checkPassword(body.password);
 	if (body?.password !== undefined && !password) return fail(400, PASSWORD_RULE);
@@ -586,6 +590,8 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 	}
 	const body = await readBody(request);
 	const email = normaliseEmail(body?.email);
+	const full = noRoomForAccount(request, email && (await emailStub(env, email).ownerId()));
+	if (full) return full;
 	const password = typeof body?.password === 'string' ? body.password : '';
 	if (!email || !password) return fail(400, 'Enter your email and password.');
 	const now = Date.now();
@@ -667,27 +673,23 @@ export async function handleAccount(
 	if (path === '/api/auth/session' && method === 'GET') {
 		return json(
 			{
-				user: auth?.user ?? null,
-				delivery: emailSender(env, url).delivery,
-				...(auth && (await accountType(env, url, auth.userId, auth)))
+				...(await sessionInfo(env, url, auth)),
+				others: waitingSessions(request).length
 			} satisfies SessionInfo,
 			200,
 			// A live session's cookie is renewed, so it ends after 180 days unused (not 180 days
 			// after signing in), matching the server; a cookie for an ended session is removed.
-			auth
-				? { 'Set-Cookie': signedInCookie(readCookie(request)!, auth.remember) }
-				: readCookie(request)
-					? { 'Set-Cookie': clearCookie }
-					: {}
+			setCookies(
+				auth
+					? [activeCookie(activeSession(request)!.value, auth.remember)]
+					: hasActive(request)
+						? [clearActive]
+						: []
+			)
 		);
 	}
-	if (path === '/api/auth/sign-out' && method === 'POST') {
-		if (auth) {
-			await userStub(env, auth.userId).endSession(auth.sessionId);
-			logSecurity('sign-out', { account: auth.userId });
-		}
-		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
-	}
+	const device = await handleDeviceAccounts(request, env, url, auth);
+	if (device) return device;
 
 	if (!auth) return fail(401, 'Sign in first.');
 	const user = userStub(env, auth.userId);
@@ -739,7 +741,7 @@ export async function handleAccount(
 	if (path === '/api/account' && method === 'DELETE') {
 		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
 		logSecurity('account-deleted', { account: auth.userId });
-		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
+		return json({ ok: true }, 200, { 'Set-Cookie': clearActive });
 	}
 
 	if (path === '/api/account/sync' && method === 'POST') {

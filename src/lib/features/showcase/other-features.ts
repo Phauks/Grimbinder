@@ -506,6 +506,14 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/account' }
 			},
 			{
+				// At the foot of the menu, on every page with one (Trevor, 2026-12-23).
+				id: 'switch-accounts',
+				icon: 'accounts',
+				title: 'showcase.switchAccounts',
+				line: 'showcase.switchAccountsLine',
+				target: { page: '/account' }
+			},
+			{
 				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
 				id: 'app-updates',
 				icon: 'refresh',

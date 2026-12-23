@@ -9,24 +9,14 @@ import { parsePushAddress, type PushAddress } from '#lib/core/sync/web-push.ts';
 import { needsHomeScreen, thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 import { readStored, writeStored } from '#lib/ui/stored.ts';
 import { fetchJson } from '#lib/ui/fetch.ts';
+import { parsePushUses, USES_KEY, type PushUse } from './push-uses.ts';
 
 /** Why a push switch can't be turned on here; undefined when it can. */
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
-/** What this device's subscription is for. */
-const PUSH_USES = ['call-town', 'invites', 'groups', 'messages'] as const;
-export type PushUse = (typeof PUSH_USES)[number];
-
-const USES_KEY = 'grim-games:push-uses';
-
-/**
- * The uses stored on this device. Before game invites (plan F8) nothing was stored, and a
- * subscription meant Back to town was on, so one found then counts as that.
- */
-export function parsePushUses(raw: unknown, subscribed: boolean): PushUse[] {
-	if (!Array.isArray(raw)) return subscribed ? ['call-town'] : [];
-	return raw.filter((use): use is PushUse => PUSH_USES.includes(use as PushUse));
-}
+/** Whether another account on this device still wants its notifications. */
+const wantedByAnother = async (): Promise<boolean> =>
+	(await import('./push-others.ts')).wantedByAnother();
 
 function canPush(): boolean {
 	return (
@@ -63,7 +53,9 @@ class DevicePush {
 			try {
 				const registration = await navigator.serviceWorker.getRegistration();
 				const subscription = (await registration?.pushManager?.getSubscription()) ?? undefined;
-				this.#uses = parsePushUses(readStored(USES_KEY), !!subscription);
+				const stored = readStored(USES_KEY);
+				const mine = !!subscription && !stored && !(await wantedByAnother());
+				this.#uses = parsePushUses(stored, mine);
 				this.#set(subscription);
 			} catch {
 				// No service worker yet: every use shows as off.
@@ -122,7 +114,9 @@ class DevicePush {
 	 * (a room, the account) can reach this device for that use any more. When another use still
 	 * wants it, the device subscribes again at once, with a new address, which that use hands on
 	 * (listen). `forgotten`: everyone given the address for `use` already forgot it (the account,
-	 * for invites), so another use keeps the same address.
+	 * for invites), so another use keeps the same address. So it is too while another account on
+	 * this device wants its notifications there: what `use` gave it to is told, and the server
+	 * forgets an account that is signed out of (worker/friends/push-devices.ts).
 	 */
 	async release(use: PushUse | readonly PushUse[], forgotten = false): Promise<void> {
 		await this.#ready;
@@ -130,7 +124,7 @@ class DevicePush {
 		const rest = this.#uses.filter((other) => !gone.includes(other));
 		if (rest.length === this.#uses.length) return;
 		this.#setUses(rest);
-		if (rest.length && forgotten) {
+		if ((rest.length && forgotten) || (await wantedByAnother())) {
 			this.#notify();
 			return;
 		}

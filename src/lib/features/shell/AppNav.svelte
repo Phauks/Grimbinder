@@ -3,6 +3,8 @@
 	import { navDrawer } from './nav-drawer.svelte.ts';
 	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
+	import NavAccount from '#lib/features/account/NavAccount.svelte';
 	import AppName from './AppName.svelte';
 	import NavList from './NavList.svelte';
 	import NavMenuButton from './NavMenuButton.svelte';
@@ -18,12 +20,15 @@
      name and the hamburger that closes it head the sidebar, and Account and Settings end it. -->
 {#if !navDrawer.hidden}
 	<nav class="app-nav" aria-label={t('shell.navLabel')}>
-		<div class="nav-scroll" data-own-scroll>
-			<div class="brand-row">
-				<NavMenuButton />
-				<a class="brand" href={resolve('/')}><AppName /></a>
+		<div class="column">
+			<div class="nav-scroll" {@attach moreGlow} data-own-scroll>
+				<div class="brand-row">
+					<NavMenuButton />
+					<a class="brand" href={resolve('/')}><AppName /></a>
+				</div>
+				<NavList />
 			</div>
-			<NavList />
+			<div class="nav-foot"><NavAccount /></div>
 		</div>
 	</nav>
 {/if}
@@ -41,14 +46,24 @@
 			width: calc(14 * var(--u));
 			border-right: 1px solid var(--border);
 		}
-		/* The links stay in view while the page scrolls. */
-		.nav-scroll {
+		/* The links stay in view while the page scrolls, and the account under them while they do. */
+		.column {
 			position: sticky;
 			top: var(--app-top);
 			display: flex;
 			flex-direction: column;
-			gap: var(--space-2);
 			height: calc(100dvh - var(--app-top));
+		}
+		.nav-foot {
+			flex: none;
+			padding: 0 var(--menu-inset) var(--space-2);
+		}
+		.nav-scroll {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+			gap: var(--space-2);
+			min-height: 0;
 			overflow-y: auto;
 			/* No top padding: a pinned section heading stops at the very top, so no rows show
 			   in a strip above it (Trevor, 2026-11-05). The brand row holds that space instead. */

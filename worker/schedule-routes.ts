@@ -29,11 +29,11 @@ import {
 } from '../src/lib/core/schedule/schedule-push.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
-import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { isAdult, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
+import { devicesToPush } from './friends/push-devices.ts';
 import { pushToPhones } from './push.ts';
 import { remote } from './shared-data.ts';
 import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
@@ -269,11 +269,11 @@ async function pushOpen(env: Env, id: string, name: string, people: string[]): P
 	await Promise.allSettled(
 		people.map(async (person) => {
 			const book = friendBook(env, person);
-			const to: PushAddress[] = await book.invitePushTargets(Date.now());
+			const to = await devicesToPush(env, person);
 			if (!to.length) return;
 			const gone = await pushToPhones(
 				env,
-				to.map((address) => [address.endpoint, address]),
+				to.map((address) => [address.endpoint, address, person]),
 				message,
 				SCHEDULE_OPEN_PUSH_TTL_SECONDS
 			);

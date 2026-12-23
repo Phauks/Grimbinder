@@ -20,7 +20,13 @@ export const newUsername = () => `p${crypto.randomUUID().replaceAll('-', '').sli
 export async function deviceJoined(page: Page): Promise<void> {
 	const asks = page.getByRole('alertdialog', { name: "Add this device's data to your account?" });
 	await expect(async () => {
-		const joined = await page.evaluate(() => localStorage.getItem('grim-games:first-sign-in'));
+		// A second account on the device has a place of its own, which the page reloads into.
+		const joined = await page.evaluate(async () => {
+			const { user } = await (await fetch('/api/auth/session')).json();
+			const { first } = JSON.parse(localStorage.getItem('grim-games:slots:v1') ?? '{}');
+			const place = first === user?.id ? '' : `@${user?.id}:`;
+			return localStorage.getItem(`${place}grim-games:first-sign-in`);
+		});
 		expect(Boolean(joined) || (await asks.isVisible())).toBe(true);
 	}).toPass({ timeout: 20_000 });
 }

@@ -199,7 +199,7 @@ test.describe('on a short computer screen', () => {
 });
 
 // Trevor, 2026-11-06: in the phone drawer, rows showed above a pinned section heading, in
-// the drawer's top padding. The drawer's body scrolls now, so the heading stops right under
+// the drawer's top padding. The places scroll in a box of their own, so the heading stops right under
 // the drawer's header and nothing shows above it.
 test.describe('on a short phone', () => {
 	test.use({ viewport: { width: 390, height: 480 } });
@@ -210,7 +210,7 @@ test.describe('on a short phone', () => {
 		await menuButton(page).tap();
 		const drawer = page.getByRole('dialog', { name: APP_NAME });
 		await expect(drawer.getByRole('button', { name: 'Workshop', exact: true })).toBeVisible();
-		const body = drawer.locator('.body[data-scroll]').first();
+		const body = drawer.locator('[data-own-scroll]');
 		// Part-way into Create's rows, so its heading is the one pinned (a fixed scroll can land
 		// between two sections, where neither heading is pinned).
 		await body.evaluate((box) => {
