@@ -4,7 +4,6 @@
 	import { libraryBackgrounds } from '#lib/features/board/library-backgrounds.svelte.ts';
 	import { useBackground } from '#lib/features/board/use-background.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import FilePane from './FilePane.svelte';
 	import { backgroundKey } from './library-items.ts';
 
@@ -31,19 +30,19 @@
 	testid="library-background"
 	authorLabel={t('library.author')}
 	text={() => JSON.stringify(background, null, '\t')}
+	main={{
+		value: 'use',
+		label: t('workshop.useOnBoard'),
+		icon: 'boardSettings',
+		onSelect: () => void useBackground(scene)
+	}}
 	publish={{ kind: 'background', file: background }}
 	remove={{
-		label: t('library.deleteNamed', { name: background.name }),
 		confirm: t('library.deleteItemConfirm', { name: background.name }),
 		body: t('library.deleteBackgroundBody'),
 		onConfirm: () => libraryBackgrounds.remove(background.id)
 	}}
 >
-	{#snippet controls()}
-		<Button icon="boardSettings" onclick={() => void useBackground(scene)}
-			>{t('workshop.useOnBoard')}</Button
-		>
-	{/snippet}
 	<div class="backdrop" data-testid="library-background-preview">
 		<BoardBackdrop
 			contained

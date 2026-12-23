@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
@@ -60,7 +61,7 @@ async function pretendCamera(page: Page, picture: string) {
 
 async function takeAPhoto(page: Page) {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page.getByRole('button', { name: 'Take a Photo', exact: true }).tap();
 	return page.getByRole('dialog', { name: 'Take a Photo' });
 }

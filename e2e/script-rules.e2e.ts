@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
 import {
@@ -19,7 +20,7 @@ test("a script's rules show on the Bootlegger, and its Fabled and Loric start in
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
 		.getByLabel('Link or JSON')
@@ -33,7 +34,7 @@ test("a script's rules show on the Bootlegger, and its Fabled and Loric start in
 			])
 		);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Empty Chair');
+	await expect(libraryItem(page, 'Empty Chair')).toBeVisible();
 	// The players' copy lists the Bootlegger with the rule, though the script doesn't list it.
 	await expect(page.getByText(RULE)).toBeVisible();
 

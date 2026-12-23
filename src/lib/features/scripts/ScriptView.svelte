@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ReportButton from '#lib/features/reports/ReportButton.svelte';
+	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import { untrack } from 'svelte';
@@ -66,6 +67,12 @@
 		labels?: Snippet;
 		/** More buttons in the action row, after Play, Print and Share. */
 		extraActions?: Snippet;
+		/**
+		 * `details` leaves out the name and the buttons, which the Library's pane draws over it
+		 * (Trevor, 2026-12-23); `nothing` keeps only what the buttons open, for a Library row's ⋯.
+		 * Both are worked through `playable`, `play`, `print` and `share`.
+		 */
+		show?: 'all' | 'details' | 'nothing';
 	}
 
 	let {
@@ -73,11 +80,12 @@
 		data,
 		onshown,
 		saved,
-		share,
+		share: ownShare,
 		busy = false,
 		lead,
 		labels,
-		extraActions
+		extraActions,
+		show = 'all'
 	}: Props = $props();
 
 	// ---- Versions: BotC Scripts publishes them (and the World Cups load from it) ----
@@ -95,7 +103,7 @@
 	});
 	$effect(() => {
 		const id = baseBotc?.scriptId;
-		if (id !== undefined) untrack(() => void botcVersions.load(id));
+		if (id !== undefined && show !== 'nothing') untrack(() => void botcVersions.load(id));
 	});
 	const versionList = $derived(baseBotc ? botcVersions.get(baseBotc.scriptId) : undefined);
 	/** Another version chosen in the details, for the row it was chosen on. */
@@ -217,8 +225,10 @@
 		return pdf ? [{ label: t('scripts.print.sourcePdf'), url: pdf }] : [];
 	});
 
+	/** Whether the shown script has loaded, so Play, Print and Share work. */
+	export const playable = (): boolean => !!preview && !!shownSource && !busy;
 	/** Play: a new game with the shown script, without saving it (Trevor, 2026-10-17). */
-	async function play() {
+	export async function play() {
 		if (!preview || !shownSource) return;
 		playScript(preview, shownSource);
 		await goto(resolve('/new'));
@@ -261,7 +271,7 @@
 	// A script shares before it is saved (Trevor, 2026-10-19): an unsaved one shares what
 	// is shown, from its source (a BotC Scripts number, an edition) or as a share code.
 	const shareTarget = $derived.by(() => {
-		if (share) return share;
+		if (ownShare) return ownShare;
 		const s = shownSaved;
 		if (isSaved && s && s.scriptId !== 'unsaved') return () => shareTargetFor(s, location.origin);
 		const shown = preview;
@@ -280,6 +290,17 @@
 		if (!preview || !shownSource) return undefined;
 		return { edition: preview.edition, json: scriptToJson(preview), source: shownSource };
 	});
+
+	let printer = $state<PrintScriptButton>();
+	let sharing = $state(false);
+	export const print = (): void => printer?.open();
+	export const share = (): void => void (sharing = true);
+	/** The submit feedback form, started with this script. */
+	export const report = (): void =>
+		void reportWithDiagnostics({
+			kind: 'data',
+			title: preview?.name ? `${preview.name}: ` : undefined
+		});
 </script>
 
 <!-- Every BotC Scripts version, newest first; "None" where the source publishes none. -->
@@ -339,40 +360,59 @@
 	{/if}
 {/snippet}
 
-<ScriptDetails
-	heading={shownListing ? rowSourceLabel(shownListing.row) : t('scripts.current.defaultName')}
-	name={shownListing?.row.name ?? ''}
-	logo={shownListing?.row.logo}
-	{facts}
-	entries={shownListing?.row.entries ?? []}
-	{data}
-	sheet={preview || previewPending ? playerSheet : undefined}
-	extra={rows}
-	rated={{ name: preview?.meta.name ?? '', author: preview?.meta.author }}
-	{lead}
-	{version}
->
-	{#snippet actions()}
-		<IconButton
-			icon="quickPlay"
-			label={t('scripts.details.play')}
-			disabled={!preview || !shownSource || busy}
-			onclick={() => void play()}
-		/>
-		<PrintScriptButton script={preview} version={shownVersion} {sourcePrints} share={printShare} />
-		<ShareControl
-			what="script"
-			title={shownListing?.row.name || t('scripts.current.defaultName')}
-			author={preview?.meta.author}
-			version={shownVersion ?? preview?.meta.version}
-			logo={shownListing?.row.logo}
-			target={shareTarget}
-		/>
-		<ScriptSourceButton page={origin.page} source={origin.label} />
-		{@render extraActions?.()}
-		<ReportButton name={preview?.name} disabled={!preview} />
-	{/snippet}
-</ScriptDetails>
+{#if show !== 'nothing'}
+	<ScriptDetails
+		heading={shownListing ? rowSourceLabel(shownListing.row) : t('scripts.current.defaultName')}
+		name={shownListing?.row.name ?? ''}
+		logo={shownListing?.row.logo}
+		{facts}
+		entries={shownListing?.row.entries ?? []}
+		{data}
+		sheet={preview || previewPending ? playerSheet : undefined}
+		extra={rows}
+		rated={{ name: preview?.meta.name ?? '', author: preview?.meta.author }}
+		{lead}
+		{version}
+		bare={show === 'details'}
+	>
+		{#snippet actions()}
+			<IconButton
+				icon="quickPlay"
+				label={t('scripts.details.play')}
+				disabled={!playable()}
+				onclick={() => void play()}
+			/>
+			{@render screens(true)}
+			<ScriptSourceButton page={origin.page} source={origin.label} />
+			{@render extraActions?.()}
+			<ReportButton name={preview?.name} disabled={!preview} />
+		{/snippet}
+	</ScriptDetails>
+{/if}
+
+{#if show !== 'all'}{@render screens(false)}{/if}
+
+<!-- Print and Share, each its button (unless they are opened from elsewhere) and its screen. -->
+{#snippet screens(button: boolean)}
+	<PrintScriptButton
+		bind:this={printer}
+		script={preview}
+		version={shownVersion}
+		{sourcePrints}
+		share={printShare}
+		{button}
+	/>
+	<ShareControl
+		bind:open={sharing}
+		what="script"
+		title={shownListing?.row.name || t('scripts.current.defaultName')}
+		author={preview?.meta.author}
+		version={shownVersion ?? preview?.meta.version}
+		logo={shownListing?.row.logo}
+		target={shareTarget}
+		{button}
+	/>
+{/snippet}
 
 <style>
 	.version-pick {

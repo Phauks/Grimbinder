@@ -38,9 +38,7 @@ async function addToLibrary(page: Page): Promise<void> {
 	});
 	const pane = page.getByRole('dialog', { name: 'My Quests' });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	await expect(
-		pane.getByRole('button', { name: 'Edit My Quests in the Game designer' })
-	).toBeEnabled();
+	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 }
 
 async function pickInNewGame(page: Page): Promise<void> {

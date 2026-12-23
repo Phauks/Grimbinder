@@ -2,18 +2,17 @@
 	import type { Snippet } from 'svelte';
 	import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
-	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
+	import { entry } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 
 	/**
 	 * A Library item kept as one file (an art pack, theme, sound pack, background, ...) in
 	 * the Library's pane: its facts (author, labels), about, what the kind shows of it, and
-	 * Download, Publish to the Workshop and Delete in the pane's header.
+	 * Download, Publish to the Workshop and Delete under its ⋯, after the kind's own buttons.
 	 */
 	interface Props {
 		open?: boolean;
@@ -29,10 +28,11 @@
 		text?: () => string;
 		/** What Publish sends: the Workshop kind, the file as the Library saves it, its game. */
 		publish: { kind: WorkshopKind; file: unknown; game?: string };
-		/** Delete's label and question; left out, the item has no Delete. */
-		remove?: { label: string; confirm: string; body?: string; onConfirm: () => void };
-		/** Buttons before Download (Edit). */
-		actions?: Snippet;
+		/** Delete's question; left out, the item has no Delete. */
+		remove?: { confirm: string; body?: string; onConfirm: () => void };
+		/** The one thing it is for (Use on the board), and Edit. */
+		main?: MenuEntry;
+		edit?: MenuEntry;
 		/** Fact rows before the author (`dt` and `dd`, such as the game). */
 		facts?: Snippet;
 		/** Controls between the facts and the about. */
@@ -51,34 +51,28 @@
 		text,
 		publish,
 		remove,
-		actions,
+		main,
+		edit,
 		facts,
 		controls,
 		children
 	}: Props = $props();
 	let deleting = $state(false);
 	let publishing = $state(false);
+	const actions = $derived({
+		main,
+		edit,
+		more: [
+			...(text
+				? [entry('download', () => downloadFile(fileNameFor(file.name, file.id), text()))]
+				: []),
+			entry('publish', () => (publishing = true)),
+			...(remove ? [entry('delete', () => (deleting = true))] : [])
+		]
+	});
 </script>
 
-<ItemPane bind:open title={file.name} {inline}>
-	{#snippet headActions()}
-		{@render actions?.()}
-		{#if text}
-			<IconButton
-				icon="download"
-				label={t('library.download')}
-				onclick={() => downloadFile(fileNameFor(file.name, file.id), text())}
-			/>
-		{/if}
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			onclick={() => (publishing = true)}
-		/>
-		{#if remove}
-			<DeleteButton label={remove.label} onclick={() => (deleting = true)} />
-		{/if}
-	{/snippet}
+<ItemPane bind:open title={file.name} {inline} {actions}>
 	<div class="file" data-testid={testid}>
 		<dl>
 			{@render facts?.()}

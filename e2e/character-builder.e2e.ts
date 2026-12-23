@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 import { pickOption } from './new-game.ts';
 import { pickNumber } from './number-select.ts';
@@ -54,11 +55,9 @@ test('makes a character, saves it, and puts it on a script', async ({ page }) =>
 	await expect(page.getByTestId('homebrew-count')).toHaveText('1');
 
 	await page.goto('/library');
-	// One tap selects, a double tap opens (Trevor, 2026-10-18).
 	const lamp = page.getByTestId('library-table').getByRole('button', { name: /^Lamp Lighter/ });
 	await lamp.tap();
-	await lamp.tap();
-	await page.getByRole('button', { name: 'Edit character' }).tap();
+	await libraryItem(page, 'Lamp Lighter').getByRole('button', { name: 'Edit', exact: true }).tap();
 	await expect(
 		page.getByRole('dialog', { name: 'Edit character' }).getByTestId('character-name')
 	).toHaveValue('Lamp Lighter');

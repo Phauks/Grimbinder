@@ -1,3 +1,4 @@
+import { rowAction } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './admin.ts';
 import { signInWithCode } from './sign-in.ts';
@@ -116,10 +117,7 @@ test('an art pack and your picture reach another device, and a delete there come
 	});
 
 	await other.goto('/library');
-	const row = other.getByTestId('library-table').getByRole('button', { name: /^Inked/ });
-	await row.tap();
-	await row.tap();
-	await other.getByRole('button', { name: 'Delete Inked' }).tap();
+	await (await rowAction(other, 'Inked', 'Delete')).tap();
 	await other
 		.getByRole('alertdialog', { name: 'Delete Inked?' })
 		.getByRole('button', { name: 'Confirm' })

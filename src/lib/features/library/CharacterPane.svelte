@@ -7,13 +7,14 @@
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import CharacterSummary from '#lib/features/characters/CharacterSummary.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import type { GameData } from '#lib/core/data/index.ts';
 	import ChangeKind from './ChangeKind.svelte';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import { entry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
+	import { itemJson } from './item-files.ts';
 	import { characterKey } from './library-items.ts';
 
 	/** A character made in the Character builder, in the Library's pane. */
@@ -36,6 +37,18 @@
 	let editing = $state(false);
 	let publishing = $state(false);
 
+	const actions = $derived<ItemActions>({
+		main: entry('edit', () => (editing = true)),
+		more: [
+			entry('download', () =>
+				downloadJson(fileNameFor(fields.name, 'character'), itemJson(characterKey(saved.savedId)))
+			),
+			entry('publish', () => (publishing = true)),
+			entry('changeKind', () => (changingKind = true)),
+			entry('delete', () => (deleting = true))
+		]
+	});
+
 	function remove() {
 		// Deleted before closing: closing unmounts this pane.
 		savedCharacters.remove(saved.savedId);
@@ -43,23 +56,9 @@
 	}
 </script>
 
-<ItemPane bind:open title={fields.name || t('common.none')} {inline}>
+<ItemPane bind:open title={fields.name || t('common.none')} {inline} {actions}>
 	{#snippet heading()}
 		<CharacterPiece template="badge" characterId={character.id} {character} interactive={false} />
-	{/snippet}
-	{#snippet headActions()}
-		<IconButton icon="edit" label={t('library.editCharacter')} onclick={() => (editing = true)} />
-		<IconButton
-			icon="changeKind"
-			label={t('library.changeKind')}
-			onclick={() => (changingKind = true)}
-		/>
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			onclick={() => (publishing = true)}
-		/>
-		<DeleteButton label={t('library.deleteCharacter')} onclick={() => (deleting = true)} />
 	{/snippet}
 	<div class="character" data-testid="library-character">
 		<CharacterSummary {character} />

@@ -3,7 +3,8 @@
 	import Chip from '#lib/ui/primitives/Chip.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import NewLabel from './NewLabel.svelte';
-	import { byName, folderPath, folderTree } from './library-labels.ts';
+	import { folderChoices, NO_FOLDER } from './folder-choices.ts';
+	import { byName } from './library-labels.ts';
 	import { libraryLabels } from './library-labels.svelte.ts';
 
 	/**
@@ -17,22 +18,12 @@
 
 	let { itemKey }: Props = $props();
 
-	/** No folder, as a Select value (an empty value would read as nothing chosen). */
-	const NO_FOLDER = 'none';
 	const labels = $derived(libraryLabels.for(itemKey));
 	const tags = $derived(byName(libraryLabels.state.tags));
-	const folderOptions = $derived([
-		{ value: NO_FOLDER, label: t('library.home') },
-		...folderTree(libraryLabels.state).map(({ folder }) => ({
-			value: folder.id,
-			label: folderPath(libraryLabels.state, folder.id)
-				.map((f) => f.name)
-				.join(' / ')
-		}))
-	]);
+	const folderOptions = $derived(folderChoices(libraryLabels.state));
 </script>
 
-<dt class="term">{t('library.folder')}</dt>
+<dt class="term folder">{t('library.folder')}</dt>
 <dd class="value" data-testid="script-labels">
 	<Select
 		label={t('library.folder')}
@@ -42,16 +33,16 @@
 		onChange={(value) => libraryLabels.setFolder(itemKey, value === NO_FOLDER ? undefined : value)}
 	/>
 </dd>
-<dt class="term">{t('library.tags')}</dt>
+<dt class="term tags">{t('library.tags')}</dt>
 <dd class="value">
-	<div class="toggles" role="group" aria-label={t('library.tags')}>
-		{#each tags as tag (tag.id)}
-			<Chip
-				pressed={labels.tags.includes(tag.id)}
-				onclick={() => libraryLabels.toggleTag(itemKey, tag.id)}>{tag.name}</Chip
-			>
-		{/each}
-	</div>
+	{#if tags.length}<div class="toggles" role="group" aria-label={t('library.tags')}>
+			{#each tags as tag (tag.id)}
+				<Chip
+					pressed={labels.tags.includes(tag.id)}
+					onclick={() => libraryLabels.toggleTag(itemKey, tag.id)}>{tag.name}</Chip
+				>
+			{/each}
+		</div>{/if}
 	<NewLabel
 		kind="tags"
 		label={t('library.newTag')}
@@ -63,6 +54,13 @@
 	/* Rows of the details' main info, styled as its own rows are. */
 	.term {
 		color: var(--on-surface-muted);
+	}
+	/* Level with the drop-down and the first row of tags. */
+	.folder {
+		align-self: center;
+	}
+	.tags {
+		line-height: var(--tap-target);
 	}
 	.value {
 		margin: 0;

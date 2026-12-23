@@ -6,10 +6,10 @@
 	import { keepInfoTokensGame } from '#lib/features/info-tokens/info-tokens-game.ts';
 	import SetCards from '#lib/features/info-tokens/SetCards.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import { cardSetJson, type CardSetItem } from './card-set-items.ts';
 	import FilePane from './FilePane.svelte';
+	import { entry } from './item-actions.ts';
 
 	/**
 	 * An info token set in the Library's pane (Trevor, 2026-12-18: info tokens become Workshop
@@ -25,6 +25,10 @@
 	let { open = $bindable(false), item, inline }: Props = $props();
 
 	const set = $derived(item.set);
+	function editCards() {
+		keepInfoTokensGame(set.game);
+		void goto(resolve('/info-tokens'));
+	}
 </script>
 
 <FilePane
@@ -35,27 +39,15 @@
 	testid="library-cards"
 	authorLabel={t('art.author')}
 	text={() => JSON.stringify(cardSetJson(set))}
+	main={item.own ? entry('edit', editCards) : undefined}
 	publish={{ kind: 'info-tokens', file: cardSetJson(set), game: set.game }}
 	remove={item.own
 		? undefined
 		: {
-				label: t('library.deleteCards', { name: set.name }),
 				confirm: t('library.deleteCardsConfirm', { name: set.name }),
 				onConfirm: () => infoTokenSets.remove(set.id)
 			}}
 >
-	{#snippet actions()}
-		{#if item.own}
-			<IconButton
-				icon="edit"
-				label={t('library.editCards')}
-				onclick={() => {
-					keepInfoTokensGame(set.game);
-					void goto(resolve('/info-tokens'));
-				}}
-			/>
-		{/if}
-	{/snippet}
 	{#snippet facts()}
 		<dt>{t('workshop.fact.game')}</dt>
 		<dd>{builderRuleset(set.game).name}</dd>

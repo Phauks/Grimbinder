@@ -1,3 +1,4 @@
+import { itemAction } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { recording } from './recordings.ts';
 import { BOTC_VERSION } from './shell.ts';
@@ -35,9 +36,7 @@ async function addFile(page: Page, name: string, file: unknown) {
 
 /** Deletes the open item, and sees it leave the list. */
 async function deleteOpen(page: Page, name: string) {
-	await pane(page, name)
-		.getByRole('button', { name: `Delete ${name}` })
-		.tap();
+	await (await itemAction(pane(page, name), 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: `Delete ${name}?` })
 		.getByRole('button', { name: 'Confirm' })
@@ -110,7 +109,6 @@ test('a connector is a Library item: its site, its switch in Search, and Delete'
 		)
 	);
 	await page.reload();
-	await row(page, 'Club lists').tap();
 	await row(page, 'Club lists').tap();
 	const opened = pane(page, 'Club lists');
 	await expect(opened).toContainText('example.org');

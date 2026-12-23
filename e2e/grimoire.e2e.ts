@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { frameNames, openTab } from './tabs.ts';
 import { chooseExecution, toDayOne } from './execution.ts';
 import { readFileSync } from 'node:fs';
@@ -864,13 +865,13 @@ test('the board leads to setup and the day; setup ends on the setup reminders', 
 
 test('a new game can use a custom script from the Library', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const dialog = page.getByRole('dialog', { name: 'Import', exact: true });
 	await dialog
 		.getByLabel('Link or JSON')
 		.fill(JSON.stringify([{ id: '_meta', name: 'Pocket Storm' }, 'chef', 'saint', 'imp']));
 	await dialog.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Pocket Storm');
+	await expect(libraryItem(page, 'Pocket Storm')).toBeVisible();
 
 	await startGame(page, 'Pocket Storm');
 	await expect(page.locator('.corner-title .script-name')).toHaveText('Pocket Storm');
@@ -4409,7 +4410,7 @@ test(
 	async ({ page }) => {
 		// The Marionette is a Minion, so evil (https://wiki.bloodontheclocktower.com/Marionette).
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -4423,7 +4424,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Strings');
+		await expect(libraryItem(page, 'Strings')).toBeVisible();
 		await startGame(page, 'Strings');
 		const sheet = await openSeat(page, 2);
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
@@ -4913,7 +4914,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -4930,7 +4931,7 @@ test("a script's own character can have another copy of a reminder (Cleopatra)",
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Rome');
+	await expect(libraryItem(page, 'Little Rome')).toBeVisible();
 	await startGame(page, 'Little Rome');
 
 	const sheet = await openSeat(page, 1);
@@ -4965,7 +4966,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste.getByLabel('Link or JSON').fill(
 		JSON.stringify([
@@ -4987,7 +4988,7 @@ test("the step focus works for a script's own character too (Fall of Rome's Merc
 		])
 	);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Little Market');
+	await expect(libraryItem(page, 'Little Market')).toBeVisible();
 	await startGame(page, 'Little Market');
 	for (const [number, name] of [
 		[1, 'Merch'],
