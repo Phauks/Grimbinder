@@ -24,5 +24,6 @@ export function readLastSetup(rules: RoomsRules): TwoRoomsSetup {
 	return { rounds, seconds, extras };
 }
 
-export const saveLastSetup = (game: string, setup: TwoRoomsSetup): void =>
+export function saveLastSetup(game: string, setup: TwoRoomsSetup): void {
 	writeStored(setupKey(game), setup);
+}
