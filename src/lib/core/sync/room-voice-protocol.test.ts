@@ -193,6 +193,25 @@ describe('voice protocol: a mirrored camera', () => {
 });
 
 describe('voice protocol: your own camera and microphone', () => {
+	it('keeps which streams send nothing yet when joining', () => {
+		const track = { mid: '1', name: 'cam', kind: 'video' };
+		const tracks = [
+			{ ...track, idle: true },
+			{ ...track, idle: 'no' }
+		];
+		expect(parseVoiceMessage({ type: 'voice-join', sdp: 'v=0', tracks })).toEqual({
+			type: 'voice-join',
+			sdp: 'v=0',
+			tracks: [{ ...track, idle: true }, track]
+		});
+	});
+
+	it('lets any device say it sends its large picture', () => {
+		const large = parseVoiceMessage({ type: 'voice-large' });
+		expect(large).toEqual({ type: 'voice-large' });
+		expect(storytellerOnly(large!)).toBe(false);
+	});
+
 	it("lets any device say its own camera or microphone is off, not just the Storyteller's", () => {
 		for (const type of ['voice-camera', 'voice-mic'] as const) {
 			const off = parseVoiceMessage({ type, on: false });
