@@ -62,20 +62,17 @@ export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(([path]) => !TABLE_RULES.some((rulesOf) => rulesOf(path)))
 );
 
-/** The tests files of games of elections. */
-export const ELECTION_TESTS: Record<string, unknown> = Object.fromEntries(
-	Object.entries(BUNDLED_TESTS).filter(([path]) => electionOf(path))
-);
+const testsOf = (rulesOf: (path: string) => unknown): Record<string, unknown> =>
+	Object.fromEntries(Object.entries(BUNDLED_TESTS).filter(([path]) => rulesOf(path)));
 
-/** The tests files of one night games. */
-export const NIGHT_TESTS: Record<string, unknown> = Object.fromEntries(
-	Object.entries(BUNDLED_TESTS).filter(([path]) => nightOf(path))
-);
-
-/** The tests files of secret word games. */
-export const WORD_TESTS: Record<string, unknown> = Object.fromEntries(
-	Object.entries(BUNDLED_TESTS).filter(([path]) => wordOf(path))
-);
+/** The tests files of each kind of game the app runs itself. */
+export const ELECTION_TESTS = testsOf(electionOf);
+export const NIGHT_TESTS = testsOf(nightOf);
+export const WORD_TESTS = testsOf(wordOf);
+export const ASK_TESTS = testsOf(askOf);
+export const PLACE_TESTS = testsOf(placeOf);
+export const BLUFF_TESTS = testsOf(bluffOf);
+export const QUICK_TESTS = testsOf(quickOf);
 
 const contexts = new Map<string, ItemTestContext>();
 

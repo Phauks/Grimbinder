@@ -206,6 +206,9 @@ export const showcase = {
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+	'showcase.roundDesigner': 'Make a game of questions',
+	'showcase.roundDesignerLine':
+		'In the Game designer, choose a screen of the round to change it, for games like Werewords and Spyfall',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',

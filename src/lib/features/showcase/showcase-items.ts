@@ -581,6 +581,15 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// Games of questions, places, quick guesses and made-up answers, changed on the
+				// screens of a round in the Game designer.
+				id: 'round-designer',
+				icon: 'timer',
+				title: 'showcase.roundDesigner',
+				line: 'showcase.roundDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',

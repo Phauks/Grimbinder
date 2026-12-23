@@ -4,7 +4,6 @@
  * plain words, with `probe` for any other question. Every step has a form, so the Game designer
  * writes whatever a tests file can hold.
  */
-import { isObject } from '#lib/core/data/validate.ts';
 import { MASTER } from '#lib/core/word-games/clues.ts';
 import {
 	field,
@@ -15,6 +14,7 @@ import {
 	type FormKit
 } from './entry-forms.ts';
 import { isCheck, type Check, type Step } from './format.ts';
+import { dealsRole, hasPoints, listsSeat, seatIs, seatSees, seesAt } from './table-check-forms.ts';
 import { WORD_KIT, type WordStepId } from './word-games.ts';
 
 const seat = field('seat', 'seat');
@@ -51,65 +51,23 @@ const STEPS = {
 const TABLE = 'word.table';
 const CARD = 'word.seat';
 
-/** A check of one thing the whole table sees. */
-const seen = (at: string, what: ReturnType<typeof field>): EntryForm => ({
-	fields: [what],
-	cast: true,
-	write: (v) => ({ probe: TABLE, at, is: v[what.key] }),
-	read: ({ is }) => ({ [what.key]: is })
-});
-/** A check of one thing on a seat's card. */
-const onCard = (at: string, what: ReturnType<typeof field>): EntryForm => ({
-	fields: [seat, what],
-	cast: true,
-	write: (v) => ({ probe: CARD, seat: v.seat, at, is: v[what.key] }),
-	read: ({ seat: of, is }) => ({ seat: of, [what.key]: is })
-});
-/** A seat a free-form value names ("@2"), as a form has it. */
-function seatRef(text: unknown): number | string | undefined {
-	const ref = typeof text === 'string' && text.startsWith('@') ? text.slice(1) : undefined;
-	return ref !== undefined && /^\d+$/.test(ref) ? Number(ref) : ref;
-}
-
 const CHECKS = {
-	ends: seen('end.outcome', field('outcome', 'choice', { of: ['caught', 'escaped', 'guessed'] })),
-	seatWins: {
-		fields: [seat],
-		cast: true,
-		write: (v) => ({ probe: 'word.winners', includes: `@${String(v.seat)}` }),
-		read: ({ includes }) => ({ seat: seatRef(includes) })
-	},
-	isNow: seen(
+	ends: seesAt(
+		TABLE,
+		'end.outcome',
+		field('outcome', 'choice', { of: ['caught', 'escaped', 'guessed'] })
+	),
+	seatWins: listsSeat('word.winners'),
+	isNow: seesAt(
+		TABLE,
 		'phase',
 		field('phase', 'choice', { of: ['word', 'deal', 'clues', 'vote', 'guess', 'out', 'done'] })
 	),
-	clueFrom: {
-		fields: [seat],
-		cast: true,
-		write: (v) => ({ probe: TABLE, at: 'now.seat', is: `@${String(v.seat)}` }),
-		read: ({ is }) => ({ seat: seatRef(is) })
-	},
-	seesWord: onCard('card.word', word),
-	seesRole: onCard('card.role', field('type', 'type')),
-	hasPoints: {
-		fields: [seat, field('count', 'number')],
-		cast: true,
-		write: (v) => ({ probe: TABLE, at: `points.@${String(v.seat)}`, is: v.count }),
-		read: ({ at, is }) => ({ seat: seatRef(String(at).replace(/^points\./, '')), count: is })
-	},
-	deals: {
-		fields: [field('players', 'players'), field('count', 'number'), field('type', 'type')],
-		cast: false,
-		write: (v) => ({
-			probe: 'word.deal',
-			players: v.players,
-			matches: { [String(v.type)]: v.count }
-		}),
-		read: ({ players, matches }) => {
-			const [type, count] = Object.entries(isObject(matches) ? matches : {})[0] ?? [];
-			return { players, type, count };
-		}
-	},
+	clueFrom: seatIs(TABLE, 'now.seat'),
+	seesWord: seatSees(CARD, 'card.word', word),
+	seesRole: seatSees(CARD, 'card.role', field('type', 'type')),
+	hasPoints: hasPoints(TABLE),
+	deals: dealsRole('word.deal'),
 	probe: PROBE_FORM
 } satisfies Record<string, EntryForm>;
 

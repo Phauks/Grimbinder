@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { outsideRole, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
+	import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
+	import { outsideRole } from '#lib/core/word-games/place-rules.ts';
 	import type { PlaceCard } from '#lib/core/word-games/place.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	/** What a card says in a game of places: the place and a role there, or that they don't know it. */
 	interface Props {
-		rules: PlaceRules;
+		rules: PlaceParts;
 		card: PlaceCard;
 	}
 

@@ -2,6 +2,9 @@
 	import type { Designer } from '../designer.svelte.ts';
 	import ElectionFlow from '../elections/ElectionFlow.svelte';
 	import NightFlow from '../one-night/NightFlow.svelte';
+	import RoundFlow from '../rounds/RoundFlow.svelte';
+	import { roundOf } from '../rounds/round-screens.ts';
+	import { ROUND } from '../rounds/round-sections.ts';
 	import WordFlow from '../word-games/WordFlow.svelte';
 
 	/**
@@ -48,12 +51,25 @@
 			}
 		]
 	});
+
+	/** From the flowchart of a game played a round at a time: a screen of it, or its teams. */
+	function pickRound(part: string) {
+		if (designer.round && roundOf(designer.round).screens.some((s) => s.id === part)) {
+			designer.screen = part;
+			part = 'round';
+		}
+		// Where everyone plays for themselves there are no teams, only roles or the round.
+		const at = [`game.${part}`, 'game.types', ROUND].find((id) => places.has(id));
+		if (at) onPick(at);
+	}
 </script>
 
 {#if designer.tableKind?.id === 'election'}
 	<ElectionFlow game={designer.electionParts} {...shared} bind:open {onPick} {places} />
 {:else if designer.tableKind?.id === 'word'}
 	<WordFlow game={designer.wordParts} {...shared} onPick={(part) => onPick(`game.${part}`)} />
+{:else if designer.round}
+	<RoundFlow round={designer.round} screen={designer.screen} {...shared} onPick={pickRound} />
 {:else}
 	<NightFlow game={designer.nightParts} {...shared} bind:open {onPick} {places} />
 {/if}

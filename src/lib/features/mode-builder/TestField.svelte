@@ -21,6 +21,7 @@
 	import RoleBadge from './table/RoleBadge.svelte';
 	import JsonField from './JsonField.svelte';
 	import { causeName, isClocktower, playersOf } from './test-lines.ts';
+	import { roundKey } from './rounds/round-lines.ts';
 	import type { TestTable } from './test-table.ts';
 
 	/**
@@ -38,7 +39,7 @@
 	let { field, values, test, table, onChange }: Props = $props();
 
 	/**
-	 * A one night or secret word game's question or answer of the same key as a board game's may
+	 * A question of a game the app runs or answer of the same key as a board game's may
 	 * be another thing.
 	 */
 	const wording = (name: string, own: string | undefined, key: string) => {
@@ -49,11 +50,19 @@
 		const name = argName(field.key) ?? field.key;
 		const own = table.night
 			? `night-designer.field.${name}`
-			: table.word && `word-designer.field.${name}`;
+			: table.word
+				? `word-designer.field.${name}`
+				: table.round && roundKey(table.round, 'field', name);
 		return wording(name, own, `modes.tests.field.${name}`);
 	});
 	const optionLabel = (name: string) =>
-		wording(name, table.word && `word-designer.option.${name}`, `modes.tests.option.${name}`);
+		wording(
+			name,
+			table.word
+				? `word-designer.option.${name}`
+				: table.round && roundKey(table.round, 'option', name),
+			`modes.tests.option.${name}`
+		);
 	const value = $derived(values[field.key]);
 	const text = $derived(value === undefined ? undefined : String(value));
 	const clear = $derived(field.optional ? () => onChange(undefined) : undefined);
@@ -85,16 +94,17 @@
 	const hours = $derived(table.night?.night.dice?.sides ?? 1);
 	const listed = $derived(Array.isArray(value) ? (value as unknown[]) : []);
 
+	const yesNo = $derived([
+		{ value: 'true', label: optionLabel('yes') },
+		{ value: 'false', label: optionLabel('no') }
+	]);
 	/** The options of the kinds that are one of a few. */
 	const options = $derived.by(() => {
 		switch (field.kind) {
 			case 'choice':
 				return (field.of ?? []).map((o) => ({ value: o, label: optionLabel(o) }));
 			case 'boolean':
-				return [
-					{ value: 'true', label: optionLabel('yes') },
-					{ value: 'false', label: optionLabel('no') }
-				];
+				return yesNo;
 			case 'team':
 				return table.ruleset.alignments
 					.filter((a) => !field.of || field.of.includes(a.id))
@@ -221,6 +231,13 @@
 	/>
 {:else if field.kind === 'cards'}
 	<CardsField {label} {cards} value={(value as string[] | undefined) ?? []} {onChange} />
+{:else if field.kind === 'choices'}
+	<CardsField
+		{label}
+		cards={(field.of ?? []).map((o) => ({ value: o, label: optionLabel(o) }))}
+		value={listed.map(String)}
+		{onChange}
+	/>
 {:else if field.kind === 'cardCounts'}
 	<CardCountsField
 		{label}
@@ -263,6 +280,23 @@
 					options={[...playerOptions]}
 					placeholder={t('common.none')}
 					onChange={(v) => onChange(listed.with(i, Number(v)))}
+					onClear={field.blank ? () => onChange(listed.with(i, null)) : undefined}
+				/>
+			</div>
+		{/each}
+	</div>
+{:else if field.kind === 'yesNoAt'}
+	<div class="each" role="group" aria-label={label}>
+		{#each playerOptions as { label: who }, i (i)}
+			<div class="seat">
+				<PlayerBadge name={who} />
+				<Select
+					label={who}
+					hideLabel
+					value={typeof listed[i] === 'boolean' ? String(listed[i]) : undefined}
+					options={yesNo}
+					placeholder={t('common.none')}
+					onChange={(v) => onChange(listed.with(i, v === 'true'))}
 					onClear={field.blank ? () => onChange(listed.with(i, null)) : undefined}
 				/>
 			</div>

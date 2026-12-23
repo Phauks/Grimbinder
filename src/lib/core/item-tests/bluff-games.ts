@@ -57,7 +57,8 @@ interface BluffProbe {
 	run(rules: BluffRules, at: Table | undefined, args: Record<string, unknown>): unknown;
 }
 
-const GUESSER = 'guesser';
+/** The cast's word for the one guessing. */
+export const GUESSER = 'guesser';
 const QUESTION = { question: 'What is it?', answer: 'The truth', item: 'Q1', article: 'Truth' };
 
 const seatOf = ({ game }: Table, ref: SeatRef): number =>
@@ -186,7 +187,7 @@ const BLUFF_PROBES = {
 	}
 } satisfies Record<string, BluffProbe>;
 
-type BluffStepId = keyof typeof BLUFF_STEPS;
+export type BluffStepId = keyof typeof BLUFF_STEPS;
 type BluffProbeId = keyof typeof BLUFF_PROBES;
 
 /** What `parseItemTests` reads the tests of a game of made-up answers with. */

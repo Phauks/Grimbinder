@@ -3,6 +3,7 @@
  * start from, what a file of each holds, and how its tests are written and run. A new kind is an
  * entry here and a piece for its settings (`designer-pieces.ts`).
  */
+import type { TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import { rowAt, type DealSetup } from '#lib/core/data/ruleset/deal-counts.ts';
 import * as elections from '#lib/core/elections/edit.ts';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
@@ -12,31 +13,59 @@ import {
 	nightForms,
 	nightPartOf
 } from '#lib/core/item-tests/night-forms.ts';
+import { ASK_FORMS, askPartOf } from '#lib/core/item-tests/ask-forms.ts';
+import { ASK_KIT, runAskTests } from '#lib/core/item-tests/ask-games.ts';
+import { BLUFF_FORMS, bluffPartOf } from '#lib/core/item-tests/bluff-forms.ts';
+import { BLUFF_KIT, runBluffTests } from '#lib/core/item-tests/bluff-games.ts';
 import { ELECTION_FORMS, electionPartOf } from '#lib/core/item-tests/election-forms.ts';
 import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import type { FormKit, RawEntry } from '#lib/core/item-tests/entry-forms.ts';
 import { parseItemTests, type AnyKit, type Check, type Step } from '#lib/core/item-tests/format.ts';
 import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
+import { PLACE_FORMS, placePartOf } from '#lib/core/item-tests/place-forms.ts';
+import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
+import { QUICK_FORMS, quickPartOf } from '#lib/core/item-tests/quick-forms.ts';
+import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { WORD_FORMS, wordPartOf } from '#lib/core/item-tests/word-forms.ts';
-import { ELECTION_GUIDE, NIGHT_GUIDE, WORD_GUIDE } from '#lib/core/modes/format-guide.ts';
+import {
+	ASK_GUIDE,
+	BLUFF_GUIDE,
+	ELECTION_GUIDE,
+	NIGHT_GUIDE,
+	PLACE_GUIDE,
+	QUICK_GUIDE,
+	WORD_GUIDE
+} from '#lib/core/modes/format-guide.ts';
 import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
 import {
+	isAskFile,
+	isBluffFile,
 	isElectionFile,
 	isNightFile,
+	isPlaceFile,
+	isQuickFile,
 	isWordFile,
 	tableFileRules,
 	type AnyGameFile
 } from '#lib/core/modes/index.ts';
 import * as nights from '#lib/core/one-night/edit.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
+import { askDraft, askStart } from '#lib/core/word-games/ask-edit.ts';
+import { ASK_GAMES, dealtOf } from '#lib/core/word-games/ask-rules.ts';
+import { bluffDraft, bluffStart } from '#lib/core/word-games/bluff-edit.ts';
+import { BLUFF_GAMES, usualTurns } from '#lib/core/word-games/bluff-rules.ts';
+import { placeDraft, placeStart } from '#lib/core/word-games/place-edit.ts';
+import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
+import { quickDraft, quickStart } from '#lib/core/word-games/quick-edit.ts';
+import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import * as words from '#lib/core/word-games/edit.ts';
 import { oddRoles, WORD_GAMES } from '#lib/core/word-games/rules.ts';
 
 export interface TableKind {
 	/** The format guide's section on it too (`table-guides.ts`). */
-	id: 'election' | 'one-night' | 'word';
+	id: TableKindId;
 	/** The app's own games of it. */
 	games: readonly { readonly id: string; readonly name: string }[];
 	is(file: object): boolean;
@@ -134,7 +163,101 @@ const SECRET_WORD: TableKind = {
 	}
 };
 
-export const TABLE_KINDS: readonly TableKind[] = [ELECTION, ONE_NIGHT, SECRET_WORD];
+const QUESTIONS: TableKind = {
+	id: 'ask',
+	games: ASK_GAMES,
+	is: isAskFile,
+	like(game) {
+		const counted = askDraft(game).questions.answers !== undefined;
+		return ASK_GAMES.find((g) => (g.questions.answers !== undefined) === counted)!.id;
+	},
+	startingParts: askStart,
+	guide: ASK_GUIDE,
+	kit: ASK_KIT,
+	formsOf: () => ASK_FORMS,
+	firstCheck(game) {
+		const parts = askDraft(game);
+		const players = parts.setup.min;
+		const [type = '', count = 0] = dealtOf(parts, players)[0] ?? [];
+		return ASK_FORMS.checks.deals!.write({ players, type, count });
+	},
+	partOf: askPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, ASK_KIT);
+		if (!file || !isAskFile(built)) return undefined;
+		return () => runAskTests(tableFileRules(built), file);
+	}
+};
+
+const PLACES: TableKind = {
+	id: 'place',
+	games: PLACE_GAMES,
+	is: isPlaceFile,
+	like: () => PLACE_GAMES[0]!.id,
+	startingParts: placeStart,
+	guide: PLACE_GUIDE,
+	kit: PLACE_KIT,
+	formsOf: () => PLACE_FORMS,
+	firstCheck: (game) =>
+		PLACE_FORMS.checks.canPlay!.write({ players: placeDraft(game).setup.min, can: true }),
+	partOf: placePartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, PLACE_KIT);
+		if (!file || !isPlaceFile(built)) return undefined;
+		return () => runPlaceTests(tableFileRules(built), file);
+	}
+};
+
+const QUICK: TableKind = {
+	id: 'quick',
+	games: QUICK_GAMES,
+	is: isQuickFile,
+	like: () => QUICK_GAMES[0]!.id,
+	startingParts: quickStart,
+	guide: QUICK_GUIDE,
+	kit: QUICK_KIT,
+	formsOf: () => QUICK_FORMS,
+	firstCheck: (game) =>
+		QUICK_FORMS.checks.canPlay!.write({ players: quickDraft(game).setup.min, can: true }),
+	partOf: quickPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, QUICK_KIT);
+		if (!file || !isQuickFile(built)) return undefined;
+		return () => runQuickTests(tableFileRules(built), file);
+	}
+};
+
+const MADE_UP: TableKind = {
+	id: 'bluff',
+	games: BLUFF_GAMES,
+	is: isBluffFile,
+	like: () => BLUFF_GAMES[0]!.id,
+	startingParts: bluffStart,
+	guide: BLUFF_GUIDE,
+	kit: BLUFF_KIT,
+	formsOf: () => BLUFF_FORMS,
+	firstCheck(game) {
+		const parts = bluffDraft(game);
+		const players = parts.setup.min;
+		return BLUFF_FORMS.checks.usualTurns!.write({ players, count: usualTurns(parts, players) });
+	},
+	partOf: bluffPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, BLUFF_KIT);
+		if (!file || !isBluffFile(built)) return undefined;
+		return () => runBluffTests(tableFileRules(built), file);
+	}
+};
+
+export const TABLE_KINDS: readonly TableKind[] = [
+	ELECTION,
+	ONE_NIGHT,
+	SECRET_WORD,
+	QUESTIONS,
+	PLACES,
+	QUICK,
+	MADE_UP
+];
 
 /** How many of its first role the smallest table is dealt. */
 function dealsCheck(forms: FormKit, setup: DealSetup, type = ''): RawEntry {

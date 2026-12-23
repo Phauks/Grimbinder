@@ -33,7 +33,6 @@
 	authorLabel={t('library.author')}
 	publish={{ kind: 'connector', file }}
 	remove={{
-		label: t('library.deleteNamed', { name: file.name }),
 		confirm: t('library.deleteItemConfirm', { name: file.name }),
 		body: t('library.deleteConnectorBody'),
 		onConfirm: () => libraryConnectors.remove(connector.item)

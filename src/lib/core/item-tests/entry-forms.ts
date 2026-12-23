@@ -40,8 +40,11 @@ export type EntryFieldKind =
 	| 'rolls'
 	| 'points'
 	| 'pointsAt'
-	/** A list of texts, such as the words on a grid. */
+	/** Yes or no from each seat, in seat order. */
+	| 'yesNoAt'
+	/** A list of texts, such as the words on a grid, or of some of the field's choices in turn. */
 	| 'texts'
+	| 'choices'
 	| 'probe'
 	| 'json';
 
@@ -51,7 +54,7 @@ export interface EntryField {
 	optional?: boolean;
 	/** A choice's options, or the only alignments a `team` may be. */
 	of?: readonly string[];
-	/** A seat may have nothing, for `pointsAt`: null in its place. */
+	/** A seat may have nothing, for `pointsAt` and `yesNoAt`: null in its place. */
 	blank?: boolean;
 	/** The cards in the centre too, for `seats` that name cards (`centre-0`). */
 	centre?: boolean;

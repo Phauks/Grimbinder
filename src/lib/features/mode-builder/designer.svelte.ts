@@ -42,6 +42,13 @@ import {
 } from '#lib/core/item-tests/format.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { draftParts as nightDraft } from '#lib/core/one-night/edit.ts';
+import { ANSWERER } from '#lib/core/item-tests/ask-games.ts';
+import { GUESSER } from '#lib/core/item-tests/bluff-games.ts';
+import { PLAYER } from '#lib/core/item-tests/quick-games.ts';
+import { askDraft } from '#lib/core/word-games/ask-edit.ts';
+import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
+import { placeDraft } from '#lib/core/word-games/place-edit.ts';
+import { isRoundKind, roundGame } from './rounds/round-games.ts';
 import { MASTER } from '#lib/core/word-games/clues.ts';
 import { draftParts as wordDraft, withWinLines } from '#lib/core/word-games/edit.ts';
 import { cardsOf } from '#lib/core/elections/rules.ts';
@@ -122,6 +129,8 @@ export class Designer {
 	ran = $state.raw<{ on: string; results: TestResult[] }>();
 	/** The test in view in the Tests piece, by its place in the tests file. */
 	testAt = $state(0);
+	/** Which screen of a round is being changed, in a game played a round at a time. */
+	screen = $state<string>();
 	/** The app's game each way of playing was last started from, which choosing it goes back to. */
 	private lastStart = $state.raw<Partial<Record<TableKind['id'], string>>>({});
 
@@ -233,6 +242,11 @@ export class Designer {
 	readonly nightParts = $derived<NightParts>(nightDraft(this.gameParts));
 	/** A secret word game's, the same way. */
 	readonly wordParts = $derived<WordParts>(wordDraft(this.gameParts));
+	/** A game played a round at a time, the same way; none for any other. */
+	readonly round = $derived.by(() => {
+		const id = this.tableKind?.id;
+		return isRoundKind(id) ? roundGame(id, this.gameParts) : undefined;
+	});
 	/**
 	 * How the game is played: `board`, or the id of the app's own game whose rounds are shaped
 	 * like its own (cards on tracks or quests, a night of cards or of dice).
@@ -552,7 +566,10 @@ export class Designer {
 	 * What a test of a game the app runs names: its parts, the cards by id, and the roles a
 	 * player of the test can have, where they aren't the game's own.
 	 */
-	private testParts({ id }: TableKind): Pick<TestTable, 'cards' | 'election' | 'night' | 'word'> & {
+	private testParts({ id }: TableKind): Pick<
+		TestTable,
+		'cards' | 'election' | 'night' | 'word' | 'round'
+	> & {
 		game: TeamsAndRoles;
 		roles?: TeamsAndRoles['types'];
 	} {
@@ -573,6 +590,27 @@ export class Designer {
 				// The player who writes the word is at the table too.
 				const roles = one ? [...game.types, { id: MASTER, one, many: one }] : game.types;
 				return { game, word: game, roles };
+			}
+			case 'ask': {
+				const game = askDraft(this.gameParts);
+				const { one, hasRole } = game.questions.answerer;
+				// The one who answers is at the table too, and may have no role.
+				const roles = hasRole ? game.types : [...game.types, { id: ANSWERER, one, many: one }];
+				return { game, round: id, roles };
+			}
+			case 'place':
+				return { game: placeDraft(this.gameParts), round: id };
+			case 'quick': {
+				// Everyone at its table is the same.
+				const one = t('modes.tests.player');
+				const roles = [{ id: PLAYER, one, many: one }];
+				return { game: { alignments: [], types: [] }, round: id, roles };
+			}
+			case 'bluff': {
+				const { types, answers } = bluffDraft(this.gameParts);
+				const { one } = answers.guesser;
+				const roles = [...types, { id: GUESSER, one, many: one }];
+				return { game: { alignments: [], types }, round: id, roles };
 			}
 		}
 	}

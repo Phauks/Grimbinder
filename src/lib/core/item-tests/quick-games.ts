@@ -15,7 +15,7 @@ import { OWN_WORDS } from '#lib/core/word-games/table.ts';
 import type { ArgSpec, ItemTestsFile, TestKit } from './format.ts';
 import { runTests, type TestEngine, type TestResult } from './run.ts';
 import { SEAT_NAMES } from './table.ts';
-import { flagProblem, plain } from './table-seats.ts';
+import { castSeat, flagProblem, plain, withPlaces } from './table-seats.ts';
 
 interface Table {
 	rules: QuickRules;
@@ -37,7 +37,8 @@ interface QuickProbe {
 	run(rules: QuickRules, at: Table | undefined, args: Record<string, unknown>): unknown;
 }
 
-const PLAYER = 'player';
+/** The cast's word for every seat. */
+export const PLAYER = 'player';
 /** Always the first word left, so they show in order. */
 const first = () => 0;
 const ownWords = Array.from({ length: 40 }, (_, i) => `Word ${i + 1}`);
@@ -146,7 +147,7 @@ const QUICK_PROBES = {
 	}
 } satisfies Record<string, QuickProbe>;
 
-type QuickStepId = keyof typeof QUICK_STEPS;
+export type QuickStepId = keyof typeof QUICK_STEPS;
 type QuickProbeId = keyof typeof QUICK_PROBES;
 
 /** What `parseItemTests` reads the tests of a quick guessing game with. */
@@ -172,6 +173,15 @@ function quickEngine(rules: QuickRules): TestEngine<Table, QuickStepId, QuickPro
 		},
 		step: (at, { step, value }) => QUICK_STEPS[step].run(at, value as never),
 		ask: (at, { probe, args }) => plain(QUICK_PROBES[probe].run(rules, at, args)),
-		expected: (value) => value
+		expected: (value, at) =>
+			withPlaces(
+				value,
+				at &&
+					((ref) =>
+						castSeat(
+							at.game.players.map(() => PLAYER),
+							ref
+						))
+			)
 	};
 }

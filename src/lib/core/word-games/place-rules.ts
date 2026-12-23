@@ -9,12 +9,16 @@
  * copied. The places and roles are the app's own. Names are the game's own (Trevor, 2026-12-17:
  * "there is no need to rename or make fake names").
  */
-import { bundledPlace, type PlaceRules } from '#lib/core/data/ruleset/read-place.ts';
+import {
+	bundledPlace,
+	type PlaceParts,
+	type PlaceRules
+} from '#lib/core/data/ruleset/read-place.ts';
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
 
 export type { PlaceRules };
 
-export type PlaceRole = PlaceRules['types'][number];
+export type PlaceRole = PlaceParts['types'][number];
 
 export const PLACE_GAMES: readonly PlaceRules[] = [spyfall].map(bundledPlace);
 
@@ -28,6 +32,6 @@ export function placeRules(id: string): PlaceRules {
 export const isPlaceGame = (id: string): boolean => PLACE_GAMES.some((game) => game.id === id);
 
 /** The role of everyone who knows the place. */
-export const insideRole = (rules: PlaceRules): PlaceRole => rules.types.find((t) => t.rest)!;
+export const insideRole = (rules: PlaceParts): PlaceRole => rules.types.find((t) => t.rest)!;
 /** The role of the one player who doesn't. */
-export const outsideRole = (rules: PlaceRules): PlaceRole => rules.types.find((t) => !t.rest)!;
+export const outsideRole = (rules: PlaceParts): PlaceRole => rules.types.find((t) => !t.rest)!;

@@ -17,6 +17,9 @@ export function fieldsOf(
 	return id === 'probe' ? probeFields(values.probe, forms) : entryForm(id, forms).fields;
 }
 
+/** The player who writes the word has no vote, and gets none. */
+const votes = (seat: number, test: AnyItemTest) => test.cast?.[seat] !== MASTER;
+
 /** What a field starts with: the first choice where there is one, else nothing. */
 function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTable): unknown {
 	if (field.optional) return undefined;
@@ -51,10 +54,12 @@ function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTab
 			// Everyone at the next player round.
 			return Array.from({ length: seats }, (_, seat) => {
 				const others = Array.from({ length: seats }, (_, i) => (seat + 1 + i) % seats);
-				const votes = (at: number) => test.cast?.[at] !== MASTER;
-				// The player who writes the word has no vote, and gets none.
-				return votes(seat) ? others.find(votes) : null;
+				return votes(seat, test) ? others.find((at) => votes(at, test)) : null;
 			});
+		case 'yesNoAt':
+			return Array.from({ length: seats }, (_, seat) => (votes(seat, test) ? true : null));
+		case 'choices':
+			return field.of?.slice(0, 1) ?? [];
 		case 'points':
 			return Array.from({ length: seats }, () => 0);
 		case 'texts':

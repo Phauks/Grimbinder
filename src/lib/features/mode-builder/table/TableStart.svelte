@@ -19,7 +19,11 @@
 		board: ['table-designer.played.board', 'table-designer.played.boardAbout'],
 		election: ['table-designer.played.election', 'table-designer.played.electionAbout'],
 		'one-night': ['table-designer.played.oneNight', 'table-designer.played.oneNightAbout'],
-		word: ['table-designer.played.word', 'table-designer.played.wordAbout']
+		word: ['table-designer.played.word', 'table-designer.played.wordAbout'],
+		ask: ['table-designer.played.ask', 'table-designer.played.askAbout'],
+		place: ['table-designer.played.place', 'table-designer.played.placeAbout'],
+		quick: ['table-designer.played.quick', 'table-designer.played.quickAbout'],
+		bluff: ['table-designer.played.bluff', 'table-designer.played.bluffAbout']
 	} as const satisfies Record<Way, readonly [string, string]>;
 	const options = ([BOARD, ...TABLE_KINDS.map(({ id }) => id)] as Way[]).map((value) => ({
 		value,

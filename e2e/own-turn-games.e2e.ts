@@ -44,10 +44,7 @@ async function addToLibrary(page: Page, file: typeof QUICK_QUICK): Promise<void>
 	});
 	const pane = page.getByRole('dialog', { name: file.name });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	// The Game designer has no parts for these games yet.
-	await expect(
-		pane.getByRole('button', { name: `Edit ${file.name} in the Game designer` })
-	).toBeDisabled();
+	await expect(pane.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
 }
 
 async function create(page: Page, file: typeof QUICK_QUICK, route: string): Promise<void> {

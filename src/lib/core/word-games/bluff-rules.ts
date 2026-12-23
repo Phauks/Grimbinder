@@ -6,15 +6,18 @@
  * another file.
  *
  * Mechanics only come from each game's published rules (`source`); its text and art are not
- * copied. Names are the game's own (Trevor, 2026-12-17: "there is no need to rename or make fake
- * names").
+ * copied. Names are our own (Trevor, 2026-12-23).
  */
-import { bundledBluff, type BluffRules } from '#lib/core/data/ruleset/read-bluff.ts';
+import {
+	bundledBluff,
+	type BluffParts,
+	type BluffRules
+} from '#lib/core/data/ruleset/read-bluff.ts';
 import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 
 export type { BluffRules };
 
-export type BluffRole = BluffRules['types'][number];
+export type BluffRole = BluffParts['types'][number];
 
 export const BLUFF_GAMES: readonly BluffRules[] = [foolsGold].map(bundledBluff);
 
@@ -28,12 +31,12 @@ export function bluffRules(id: string): BluffRules {
 export const isBluffGame = (id: string): boolean => BLUFF_GAMES.some((game) => game.id === id);
 
 /** The role of the one player with the true answer. */
-export const honestRole = (rules: BluffRules): BluffRole => rules.types.find((t) => !t.rest)!;
+export const honestRole = (rules: BluffParts): BluffRole => rules.types.find((t) => !t.rest)!;
 /** The role of everyone who makes an answer up. */
-export const bluffingRole = (rules: BluffRules): BluffRole => rules.types.find((t) => t.rest)!;
+export const bluffingRole = (rules: BluffParts): BluffRole => rules.types.find((t) => t.rest)!;
 
 /** How many turns each player guesses for as setup starts, at a table of this size. */
-export function usualTurns({ turns }: BluffRules, players: number): number {
+export function usualTurns({ turns }: Pick<BluffParts, 'turns'>, players: number): number {
 	const { first, small } = turns;
 	return small && players <= small.upTo ? small.first : first;
 }
