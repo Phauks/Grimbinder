@@ -30,6 +30,7 @@
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
@@ -40,8 +41,7 @@
 	import ChatBubble from './ChatBubble.svelte';
 	import ChatComposer from './ChatComposer.svelte';
 	import ChatReport from './ChatReport.svelte';
-	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
-	import type { PinnedButton } from './ChatStrip.svelte';
+	import ChatHead, { type ChatBack } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
 	import {
 		chatIcon,
@@ -65,16 +65,14 @@
 		call: ChatHost;
 		chat: Conversation;
 		wide: boolean;
-		/** On a phone, the other chats, from this one's name (ChatHead). */
-		switcher?: ChatSwitcher;
-		/** What stands in for its head: a game's chats along the top (ChatStrip). */
-		head?: Snippet<[PinnedButton]>;
+		/** The way back to the list, where it isn't beside the chat (ChatHead). */
+		back?: ChatBack;
 		/** A button at the end of its head, such as Chat details. */
 		end?: Snippet;
 		/** What an account's chat has and a game's hasn't: its lines are kept (features/messages). */
 		kept?: KeptChat;
 	}
-	let { call, chat, wide, switcher, head, end, kept }: Props = $props();
+	let { call, chat, wide, back, end, kept }: Props = $props();
 
 	let text = $state('');
 	/**
@@ -330,16 +328,16 @@
 </script>
 
 <section class="thread" aria-label={chat.title} data-testid="chat-thread" data-chat={chat.id}>
-	{#if head}{@render head({ count: pins.length, onOpen: () => (pinsOpen = true) })}{:else}<ChatHead
-			title={chat.title}
-			subtitle={chat.subtitle}
-			picture={chat.with ? call.pictures[chat.with] : undefined}
-			group={chat.kind !== 'private'}
-			icon={chatIcon(chat)}
-			{switcher}
-			profiles={chat.profiles}
-			end={tools}
-		/>{/if}
+	<ChatHead
+		title={chat.title}
+		subtitle={chat.subtitle}
+		picture={chat.with ? call.pictures[chat.with] : undefined}
+		group={chat.kind !== 'private'}
+		icon={chatIcon(chat)}
+		{back}
+		profiles={chat.profiles}
+		end={tools}
+	/>
 	<ol
 		class="lines"
 		class:started={chat.lines.length || typing.length}
@@ -474,14 +472,24 @@
 {/if}
 
 {#snippet tools()}
-	<Button
-		variant="quiet"
-		icon="pinFace"
-		aria-label={t('voice.chat.pins')}
-		disabled={!pins.length}
-		data-testid="chat-pins"
-		onclick={() => (pinsOpen = true)}><CountBadge count={pins.length} /></Button
-	>
+	{#if back}
+		<IconButton
+			icon="pinFace"
+			label={t('voice.chat.pins')}
+			disabled={!pins.length}
+			data-testid="chat-pins"
+			onclick={() => (pinsOpen = true)}
+		/>
+	{:else}
+		<Button
+			variant="quiet"
+			icon="pinFace"
+			aria-label={t('voice.chat.pins')}
+			disabled={!pins.length}
+			data-testid="chat-pins"
+			onclick={() => (pinsOpen = true)}><CountBadge count={pins.length} /></Button
+		>
+	{/if}
 	{@render end?.()}
 {/snippet}
 

@@ -11,6 +11,8 @@
 	import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 	import type { ElectionFormId } from '#lib/core/item-tests/election-forms.ts';
 	import type { NightFormId } from '#lib/core/item-tests/night-forms.ts';
+	import { roundName } from './rounds/round-lines.ts';
+	import type { WordFormId } from '#lib/core/item-tests/word-forms.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -102,6 +104,8 @@
 	function formName(form: string): string {
 		if (table.election) return t(`election-designer.form.${form as ElectionFormId}`);
 		if (table.night) return t(`night-designer.form.${form as NightFormId}`);
+		if (table.word) return t(`word-designer.form.${form as WordFormId}`);
+		if (table.round) return roundName(table.round, 'form', form);
 		return t(`modes.tests.form.${form as BoardFormId}`);
 	}
 

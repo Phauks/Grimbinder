@@ -83,7 +83,7 @@ export abstract class CallChat {
 	changeRefused = $state(false);
 	/**
 	 * The chat this device has open, by id, so coming back to Chat from the grim shows the same
-	 * one and a private word is never typed into Town. None yet: the first in the list.
+	 * one and a private word is never typed into Town. None: the list, or the first beside it.
 	 */
 	openChat = $state<string>();
 	/**

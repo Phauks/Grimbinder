@@ -36,9 +36,15 @@ export type EntryFieldKind =
 	| 'card'
 	| 'cards'
 	| 'cardCounts'
-	/** What each seat rolled, and the seat each one votes for, both in seat order. */
+	/** What each seat rolled, the points each has, and the seat each votes for, in seat order. */
 	| 'rolls'
+	| 'points'
 	| 'pointsAt'
+	/** Yes or no from each seat, in seat order. */
+	| 'yesNoAt'
+	/** A list of texts, such as the words on a grid, or of some of the field's choices in turn. */
+	| 'texts'
+	| 'choices'
 	| 'probe'
 	| 'json';
 
@@ -48,6 +54,8 @@ export interface EntryField {
 	optional?: boolean;
 	/** A choice's options, or the only alignments a `team` may be. */
 	of?: readonly string[];
+	/** A seat may have nothing, for `pointsAt` and `yesNoAt`: null in its place. */
+	blank?: boolean;
 	/** The cards in the centre too, for `seats` that name cards (`centre-0`). */
 	centre?: boolean;
 }
@@ -242,8 +250,8 @@ export interface FormKit {
 	steps: Readonly<Record<string, EntryForm>>;
 	/** `probe` is the last, and writes any check. */
 	checks: Readonly<Record<string, EntryForm>>;
-	/** Steps whose value lists one thing for each seat, with what a new player's is. */
-	perSeat?: Readonly<Record<string, (others: readonly unknown[]) => unknown>>;
+	/** Steps whose value lists one thing for each seat, with what a new player's is by their role. */
+	perSeat?: Readonly<Record<string, (others: readonly unknown[], role: string) => unknown>>;
 }
 
 export const BOARD_FORMS: FormKit = { kit: BOARD_KIT, steps: STEP_FORMS, checks: CHECK_FORMS };

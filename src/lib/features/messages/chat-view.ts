@@ -1,6 +1,5 @@
 /** An account's chat as the shared chat screens show one (voice/chat/conversations.ts). */
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
-import type { ChatSwitcher } from '#lib/features/voice/chat/ChatHead.svelte';
 import type { Conversation } from '#lib/features/voice/chat/conversations.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { AccountChat, ChatChannel, ChatPerson, OpenedChat } from './messages-protocol.ts';
@@ -90,15 +89,9 @@ export function openConversation(
 	};
 }
 
-/** Every chat and channel by itself: what a phone's open chat can switch to. */
-export function switchable(list: readonly Conversation[]): ChatSwitcher['chats'] {
-	return list.flatMap(({ id, title, unread, channels }) =>
-		channels
-			? channels.map((channel) => ({
-					id: channel.id,
-					title: t('messages.channel.inGroup', { group: title, name: channel.name }),
-					unread: channel.unread
-				}))
-			: [{ id, title, unread }]
-	);
+/** Unread messages in every chat and channel but `open`: what a phone's Back arrow counts. */
+export function waitingBeside(list: readonly Conversation[], open: string | undefined): number {
+	return list
+		.flatMap((chat): readonly Pick<Conversation, 'id' | 'unread'>[] => chat.channels ?? [chat])
+		.reduce((sum, { id, unread }) => sum + (id === open ? 0 : unread), 0);
 }

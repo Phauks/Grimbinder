@@ -44,6 +44,12 @@ import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
+import { wordDesigner } from '#lib/i18n/messages/en/word-designer.ts';
+import { roundDesigner } from '#lib/i18n/messages/en/round-designer.ts';
+import { roundPages } from '#lib/i18n/messages/en/round-pages.ts';
+import { roomsDesigner } from '#lib/i18n/messages/en/rooms-designer.ts';
+import { roundTests } from '#lib/i18n/messages/en/round-tests.ts';
+import { dealDesigner } from '#lib/i18n/messages/en/deal-designer.ts';
 import { tableDesigner } from '#lib/i18n/messages/en/table-designer.ts';
 import { elections } from '#lib/i18n/messages/en/elections.ts';
 import { narrator } from '#lib/i18n/messages/en/narrator.ts';
@@ -117,6 +123,12 @@ export const en = {
 	...electionDesigner,
 	...gameFlow,
 	...nightDesigner,
+	...wordDesigner,
+	...roundDesigner,
+	...roundPages,
+	...roomsDesigner,
+	...roundTests,
+	...dealDesigner,
 	...tableDesigner,
 	...elections,
 	...nominationVote,
