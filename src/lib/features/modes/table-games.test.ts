@@ -3,6 +3,8 @@ import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { askFileValue } from '#lib/core/modes/ask-file.test-support.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
+import { bluffFileValue } from '#lib/core/modes/bluff-file.test-support.ts';
+import { quickFileValue } from '#lib/core/modes/quick-file.test-support.ts';
 import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
@@ -14,7 +16,9 @@ import {
 	askGame,
 	electionGame,
 	nightGame,
+	bluffGame,
 	placeGame,
+	quickGame,
 	TABLE_GAMES,
 	tableGame,
 	wordGame
@@ -189,6 +193,39 @@ describe('a secret word game of places someone made', () => {
 		const file = { ...placeGame('spyfall')!, id: 'where-are-we' };
 		expect(partyHref({ kind: 'where-are-we', file }, '123456')).toMatch(
 			/\/place-games\/where-are-we#\d{6}$/
+		);
+	});
+});
+
+describe('a game someone made that everyone plays for themselves', () => {
+	afterEach(() => {
+		customGames.remove('tall-tales');
+		customGames.remove('quick-quick');
+	});
+
+	it('is in New game and has its own screen', () => {
+		expect(customGames.add(bluffFileValue()).ok).toBe(true);
+		expect(customGames.add(quickFileValue()).ok).toBe(true);
+		expect(gameOptions()).toContainEqual({ value: 'own:tall-tales', label: 'Tall Tales (Custom)' });
+		expect(tableGame('own:tall-tales')).toMatchObject({
+			family: 'word',
+			teams: [{ id: 'players' }]
+		});
+		expect(tableGame('own:tall-tales')?.screen()).toMatch(/\/bluff-games\/tall-tales$/);
+		expect(tableGame('own:quick-quick')?.screen()).toMatch(/\/quick-games\/quick-quick$/);
+		expect(bluffGame('tall-tales')?.version).toBe(2);
+		expect(quickGame('quick-quick')?.version).toBe(2);
+		expect(quickGame('tall-tales')).toBeUndefined();
+	});
+
+	it('takes a phone to its screen by the file the room sent', () => {
+		const answers = { ...bluffGame('sounds-fishy')!, id: 'tall-tales' };
+		expect(partyHref({ kind: 'tall-tales', file: answers }, '123456')).toMatch(
+			/\/bluff-games\/tall-tales#\d{6}$/
+		);
+		const words = { ...quickGame('heads-up')!, id: 'quick-quick' };
+		expect(partyHref({ kind: 'quick-quick', file: words }, '123456')).toMatch(
+			/\/quick-games\/quick-quick#\d{6}$/
 		);
 	});
 });

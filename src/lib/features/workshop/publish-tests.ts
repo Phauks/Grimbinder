@@ -6,16 +6,20 @@
  */
 import { isObject } from '#lib/core/data/validate.ts';
 import { ASK_KIT, runAskTests } from '#lib/core/item-tests/ask-games.ts';
+import { BLUFF_KIT, runBluffTests } from '#lib/core/item-tests/bluff-games.ts';
 import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
 import { parseItemTests, type ItemTestsFile, type TestKit } from '#lib/core/item-tests/format.ts';
 import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
+import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import {
 	isAskFile,
+	isBluffFile,
 	isPlaceFile,
+	isQuickFile,
 	isElectionFile,
 	isNightFile,
 	isTableFile,
@@ -64,6 +68,10 @@ function tableTests(file: unknown, tests: unknown): PublishTests {
 		return kitTests(tests, ASK_KIT, (read) => runAskTests(tableFileRules(game), read));
 	if (isPlaceFile(game))
 		return kitTests(tests, PLACE_KIT, (read) => runPlaceTests(tableFileRules(game), read));
+	if (isBluffFile(game))
+		return kitTests(tests, BLUFF_KIT, (read) => runBluffTests(tableFileRules(game), read));
+	if (isQuickFile(game))
+		return kitTests(tests, QUICK_KIT, (read) => runQuickTests(tableFileRules(game), read));
 	return { state: 'none' };
 }
 

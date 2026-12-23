@@ -5,8 +5,10 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { ASK_PARTS } from '#lib/core/data/ruleset/ask-parts.ts';
+import { BLUFF_PARTS } from '#lib/core/data/ruleset/bluff-parts.ts';
 import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
 import { PLACE_PARTS } from '#lib/core/data/ruleset/place-parts.ts';
+import { QUICK_PARTS } from '#lib/core/data/ruleset/quick-parts.ts';
 import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
 import { WORD_PARTS } from '#lib/core/data/ruleset/word-parts.ts';
 import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
@@ -69,7 +71,9 @@ const TABLE_PARTS = {
 	'one-night': NIGHT_PARTS,
 	word: WORD_PARTS,
 	ask: ASK_PARTS,
-	place: PLACE_PARTS
+	place: PLACE_PARTS,
+	bluff: BLUFF_PARTS,
+	quick: QUICK_PARTS
 };
 
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */

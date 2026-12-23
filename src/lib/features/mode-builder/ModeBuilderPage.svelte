@@ -7,8 +7,6 @@
 		clashes,
 		SPECIAL_RULES,
 		STANDARD,
-		isAskFile,
-		isPlaceFile,
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
@@ -22,6 +20,7 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
 	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { inDesigner } from '#lib/features/modes/designed-games.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -371,8 +370,7 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		// The designer has no parts for a game of questions or of places yet.
-		...customGames.all.filter((game) => !isAskFile(game) && !isPlaceFile(game)),
+		...customGames.all.filter(inDesigner),
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,

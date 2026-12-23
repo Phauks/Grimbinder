@@ -27,6 +27,7 @@ import {
 	RULE_SECTIONS,
 	SPECIAL_RULE_FORMAT,
 	type AskFile,
+	type BluffFile,
 	type CombinedSetup,
 	type ElectionFile,
 	type FileSection,
@@ -35,6 +36,7 @@ import {
 	type ModeSection,
 	type NightFile,
 	type PlaceFile,
+	type QuickFile,
 	type SpecialRule,
 	type TableFile,
 	type WordFile
@@ -102,6 +104,14 @@ export const isAskFile = <T extends object>(file: T): file is Extract<T, AskFile
 /** Whether it is a secret word game of places. */
 export const isPlaceFile = <T extends object>(file: T): file is Extract<T, PlaceFile> =>
 	tableKind(file) === 'place';
+
+/** Whether it is a game of made-up answers. */
+export const isBluffFile = <T extends object>(file: T): file is Extract<T, BluffFile> =>
+	tableKind(file) === 'bluff';
+
+/** Whether it is a quick guessing game. */
+export const isQuickFile = <T extends object>(file: T): file is Extract<T, QuickFile> =>
+	tableKind(file) === 'quick';
 
 /** Whether the app runs the game itself, on a screen of its own, rather than on the board. */
 export const isTableFile = <T extends object>(file: T): file is Extract<T, TableFile> =>

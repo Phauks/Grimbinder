@@ -12,6 +12,10 @@ import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'js
 import { WORD_EXAMPLE, WORD_GUIDE } from './word-guide.ts';
 import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE } from './place-guide.ts';
+import { BLUFF_EXAMPLE, BLUFF_GUIDE } from './bluff-guide.ts';
+import { QUICK_EXAMPLE, QUICK_GUIDE } from './quick-guide.ts';
+import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
+import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
 import insider from '#lib/core/data/ruleset/insider.json' with { type: 'json' };
 import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
@@ -57,7 +61,9 @@ const GUIDES: Written[] = [
 		games: [imposter, undercover, fakeArtist]
 	},
 	{ of: 'questions', guide: ASK_GUIDE, example: ASK_EXAMPLE, games: [insider, werewords] },
-	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] }
+	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] },
+	{ of: 'made-up answers', guide: BLUFF_GUIDE, example: BLUFF_EXAMPLE, games: [soundsFishy] },
+	{ of: 'quick guessing', guide: QUICK_GUIDE, example: QUICK_EXAMPLE, games: [headsUp] }
 ];
 
 describe.each(GUIDES)('the guide to writing a game of $of', ({ guide, example, games }) => {

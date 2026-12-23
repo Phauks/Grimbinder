@@ -5,9 +5,12 @@ import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
+import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
 import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
 import type { AskTable } from '#lib/core/word-games/ask-party.ts';
+import type { BluffGame } from '#lib/core/word-games/bluff.ts';
 import type { PlaceTable } from '#lib/core/word-games/place-party.ts';
 import type { ClueTable } from '#lib/core/word-games/clues-party.ts';
 import { hostView, join, newRoom, playerView, setName, type RoomState } from './room.ts';
@@ -209,6 +212,29 @@ describe('a game played from its own file', () => {
 			expect(JSON.stringify({ ...view, file: undefined }).includes(place)).toBe(seat !== odd);
 			expect(view?.table).not.toHaveProperty('odd');
 		});
+	});
+
+	it('plays a game of made-up answers, the true one on every phone but the guesser’s', () => {
+		const r = open({ ...soundsFishy, id: 'tall-tales', name: 'Tall Tales' });
+		const setup = { turns: 1, kind: 'all' };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		const { question, guesser } = (started.party?.game?.state as BluffGame).turn;
+		IDS.forEach((id, seat) => {
+			const view = playerView(started, id).party;
+			expect(view).toMatchObject({ kind: 'tall-tales', file: { name: 'Tall Tales' }, seat });
+			const told = JSON.stringify({ ...view, file: undefined });
+			expect(told.includes(question.answer)).toBe(seat !== guesser);
+		});
+	});
+
+	it('plays a quick guessing game, its words from the host', () => {
+		const r = open({ ...headsUp, id: 'quick-quick', name: 'Quick Quick' });
+		const setup = { list: 'own', ownWords: ['Moon'], seconds: 60 };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		const view = playerView(started, IDS[1]).party;
+		expect(view).toMatchObject({ kind: 'quick-quick', file: { name: 'Quick Quick' }, seat: 1 });
+		// No word is out before the first player is ready.
+		expect(JSON.stringify(view)).not.toContain('Moon');
 	});
 
 	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {

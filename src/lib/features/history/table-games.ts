@@ -29,8 +29,8 @@ import {
 	rulesOf as wordRulesOf,
 	type ClueGame
 } from '#lib/core/word-games/clues.ts';
-import { leaders, type HeadsUpGame } from '#lib/core/word-games/heads-up.ts';
-import { isOver, winners, type SoundsFishyGame } from '#lib/core/word-games/sounds-fishy.ts';
+import { isOver, winners, type BluffGame } from '#lib/core/word-games/bluff.ts';
+import { leaders, type QuickGame } from '#lib/core/word-games/quick.ts';
 import { placeRoleAt, placeWinner, type PlaceGame } from '#lib/core/word-games/place.ts';
 import { oddRoles, restOf } from '#lib/core/word-games/rules.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -121,12 +121,12 @@ const mostPoints = (game: string, players: readonly string[], won: number[]): Ta
 });
 
 /** Whoever leads once the round is over won. */
-export const headsUpResult = (game: HeadsUpGame): TableResult | undefined =>
-	game.turn.phase === 'done' ? mostPoints('heads-up', game.players, leaders(game)) : undefined;
+export const quickResult = (game: QuickGame): TableResult | undefined =>
+	game.turn.phase === 'done' ? mostPoints(game.game, game.players, leaders(game)) : undefined;
 
 /** Whoever has the most points once everyone has guessed as often as agreed won. */
-export const soundsFishyResult = (game: SoundsFishyGame): TableResult | undefined =>
-	isOver(game) ? mostPoints('sounds-fishy', game.players, winners(game)) : undefined;
+export const bluffResult = (game: BluffGame): TableResult | undefined =>
+	isOver(game) ? mostPoints(game.game, game.players, winners(game)) : undefined;
 
 /** The side that won a one night game; none when several did, or no one. */
 function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner?: string } {

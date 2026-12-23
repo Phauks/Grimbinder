@@ -15,8 +15,10 @@ import {
 } from '#lib/core/word-games/ask.ts';
 import { guessed, startClues, voted } from '#lib/core/word-games/clues.ts';
 import { wordRules } from '#lib/core/word-games/rules.ts';
-import { nextTurn, startHeadsUp } from '#lib/core/word-games/heads-up.ts';
-import { startSoundsFishy } from '#lib/core/word-games/sounds-fishy.ts';
+import { bluffRules } from '#lib/core/word-games/bluff-rules.ts';
+import { startBluff } from '#lib/core/word-games/bluff.ts';
+import { quickRules } from '#lib/core/word-games/quick-rules.ts';
+import { nextTurn, startQuick } from '#lib/core/word-games/quick.ts';
 import { placeRules } from '#lib/core/word-games/place-rules.ts';
 import { startPlaces } from '#lib/core/word-games/place.ts';
 import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
@@ -26,9 +28,9 @@ import {
 	diceNightResult,
 	electionResult,
 	clueResult,
-	headsUpResult,
+	quickResult,
 	placeResult,
-	soundsFishyResult
+	bluffResult
 } from './table-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
 import { tableGame } from '#lib/features/modes/table-games.ts';
@@ -139,20 +141,24 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Heads Up!: whoever has the most points wins, on no side', () => {
-		const game = startHeadsUp({ players: ['Alex', 'Bea'], seconds: 60, list: 'movies' });
-		expect(headsUpResult(game)).toBeUndefined();
+		const game = startQuick(quickRules('heads-up'), {
+			players: ['Alex', 'Bea'],
+			seconds: 60,
+			list: 'movies'
+		});
+		expect(quickResult(game)).toBeUndefined();
 		const alex = { ...game, turn: { ...game.turn, words: [{ word: 'Jaws', got: true }] } };
-		const ended = headsUpResult(nextTurn(nextTurn(alex)));
+		const ended = quickResult(nextTurn(nextTurn(alex)));
 		expect(ended?.winner).toBeUndefined();
 		expect(wonBy(ended?.seats ?? [])).toEqual([0]);
 	});
 
 	it('Sounds Fishy: the most points wins once everyone has guessed', () => {
-		const game = startSoundsFishy({ players, turns: 1, kind: 'all' }, first);
+		const game = startBluff(bluffRules('sounds-fishy'), { players, turns: 1, kind: 'all' }, first);
 		const last = { ...game, points: players.map((_, seat) => (seat === 2 ? 5 : 1)) };
 		const done = { ...last, turn: { ...last.turn, phase: 'done' as const } };
-		expect(soundsFishyResult(done)).toBeUndefined();
-		const ended = soundsFishyResult({ ...done, at: players.length });
+		expect(bluffResult(done)).toBeUndefined();
+		const ended = bluffResult({ ...done, at: players.length });
 		expect(ended?.winner).toBeUndefined();
 		expect(wonBy(ended?.seats ?? [])).toEqual([2]);
 	});

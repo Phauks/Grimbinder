@@ -5,13 +5,16 @@
  */
 import { isObject, type Issues } from '#lib/core/data/validate.ts';
 import { readAsk, readAskParts, type AskRules } from './read-ask.ts';
+import { readBluff, readBluffParts, type BluffRules } from './read-bluff.ts';
 import { readElection, readElectionParts, type ElectionRules } from './read-election.ts';
 import { readNight, readNightParts, type NightRules } from './read-night.ts';
 import { readPlace, readPlaceParts, type PlaceRules } from './read-place.ts';
+import { readQuick, readQuickParts, type QuickRules } from './read-quick.ts';
 import { readWord, readWordParts, type WordRules } from './read-word.ts';
 
 /** A game the app runs itself, whichever kind: its header and every part. */
-export type TableRules = ElectionRules | NightRules | WordRules | AskRules | PlaceRules;
+export type TableRules =
+	ElectionRules | NightRules | WordRules | AskRules | PlaceRules | BluffRules | QuickRules;
 
 interface KindReader {
 	/** Its parts, read under `path`. */
@@ -25,7 +28,9 @@ export const TABLE_READERS = {
 	'one-night': { parts: readNightParts, rules: readNight },
 	word: { parts: readWordParts, rules: readWord },
 	ask: { parts: readAskParts, rules: readAsk },
-	place: { parts: readPlaceParts, rules: readPlace }
+	place: { parts: readPlaceParts, rules: readPlace },
+	bluff: { parts: readBluffParts, rules: readBluff },
+	quick: { parts: readQuickParts, rules: readQuick }
 } as const satisfies Record<string, KindReader>;
 
 export type TableKindId = keyof typeof TABLE_READERS;
@@ -37,6 +42,7 @@ export type TableKindId = keyof typeof TABLE_READERS;
 export function tableKindOf(parts: unknown): TableKindId | undefined {
 	if (!isObject(parts)) return undefined;
 	const { election, word, clues, places, accusations, questions, ending, vote, night } = parts;
+	const { answers, words, turns } = parts;
 	if (election !== undefined) return 'election';
 	// A game of places asks questions as well, and a game of questions has a word, so each one's
 	// own parts are looked for first.
@@ -44,5 +50,7 @@ export function tableKindOf(parts: unknown): TableKindId | undefined {
 	if (questions !== undefined || ending !== undefined) return 'ask';
 	if (word !== undefined || clues !== undefined) return 'word';
 	const oneNight = isObject(night) && ('cards' in night || 'dice' in night);
-	return vote !== undefined || oneNight ? 'one-night' : undefined;
+	if (vote !== undefined || oneNight) return 'one-night';
+	if (answers !== undefined) return 'bluff';
+	return words !== undefined || turns !== undefined ? 'quick' : undefined;
 }

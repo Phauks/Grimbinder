@@ -3,6 +3,8 @@
  * the download show them. `id` is the section a Game designer setting opens.
  */
 import { ASK_EXAMPLE, ASK_GUIDE, ASK_GUIDE_INTRO } from '#lib/core/modes/ask-guide.ts';
+import { BLUFF_EXAMPLE, BLUFF_GUIDE, BLUFF_GUIDE_INTRO } from '#lib/core/modes/bluff-guide.ts';
+import { QUICK_EXAMPLE, QUICK_GUIDE, QUICK_GUIDE_INTRO } from '#lib/core/modes/quick-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE, PLACE_GUIDE_INTRO } from '#lib/core/modes/place-guide.ts';
 import {
 	ELECTION_EXAMPLE,
@@ -56,5 +58,21 @@ export const TABLE_GUIDES = [
 		objects: PLACE_GUIDE,
 		exampleTitle: 'modes.guide.placeExample',
 		example: PLACE_EXAMPLE
+	},
+	{
+		id: 'bluff',
+		title: 'modes.guide.bluff',
+		intro: BLUFF_GUIDE_INTRO,
+		objects: BLUFF_GUIDE,
+		exampleTitle: 'modes.guide.bluffExample',
+		example: BLUFF_EXAMPLE
+	},
+	{
+		id: 'quick',
+		title: 'modes.guide.quick',
+		intro: QUICK_GUIDE_INTRO,
+		objects: QUICK_GUIDE,
+		exampleTitle: 'modes.guide.quickExample',
+		example: QUICK_EXAMPLE
 	}
 ] as const;

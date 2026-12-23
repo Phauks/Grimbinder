@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { askFileValue } from './ask-file.test-support.ts';
+import { bluffFileValue } from './bluff-file.test-support.ts';
+import { quickFileValue } from './quick-file.test-support.ts';
 import { placeFileValue } from './place-file.test-support.ts';
 import { electionFileValue } from './election-file.test-support.ts';
 import { nightFileValue } from './night-file.test-support.ts';
@@ -111,6 +113,33 @@ describe('checking a shared file', () => {
 		// Without its places or its accusations, the other says which kind of game it is.
 		expect(issues({ places: undefined })).toContain('game.places');
 		expect(issues({ accusations: undefined })).toContain('game.accusations');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it('reads a game of made-up answers by its own parts', () => {
+		const game = bluffFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		expect(issues({ points: undefined })).toContain('game.points');
+		expect(issues({ turns: undefined })).toContain('game.turns');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it('reads a quick guessing game by its own parts', () => {
+		const game = quickFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		// Without its words or its turns, the other says which kind of game it is.
+		expect(issues({ words: undefined })).toContain('game.words');
+		expect(issues({ turns: undefined })).toContain('game.turns');
 		expect(issues({ day: {} })).toContain('Refresh the app');
 	});
 

@@ -10,11 +10,13 @@ import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
 import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
 import { askParty } from '#lib/core/word-games/ask-party.ts';
 import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
+import { bluffParty } from '#lib/core/word-games/bluff-party.ts';
+import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
-import { HEADS_UP_PARTY } from '#lib/core/word-games/heads-up-party.ts';
-import { SOUNDS_FISHY_PARTY } from '#lib/core/word-games/sounds-fishy-party.ts';
 import { placeParty } from '#lib/core/word-games/place-party.ts';
 import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
+import { quickParty } from '#lib/core/word-games/quick-party.ts';
+import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
 import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import type { AnyPartyRules } from './types.ts';
 
@@ -27,8 +29,8 @@ export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
 	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
 	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),
 	...Object.fromEntries(PLACE_GAMES.map((rules) => [rules.id, placeParty(rules)])),
-	[HEADS_UP_PARTY.kind]: HEADS_UP_PARTY,
-	[SOUNDS_FISHY_PARTY.kind]: SOUNDS_FISHY_PARTY
+	...Object.fromEntries(BLUFF_GAMES.map((rules) => [rules.id, bluffParty(rules)])),
+	...Object.fromEntries(QUICK_GAMES.map((rules) => [rules.id, quickParty(rules)]))
 };
 
 export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
@@ -41,6 +43,8 @@ function partyOf(file: PartyFile): AnyPartyRules {
 	if ('election' in file) return electionParty(file);
 	if ('places' in file) return placeParty(file);
 	if ('questions' in file) return askParty(file);
+	if ('answers' in file) return bluffParty(file);
+	if ('words' in file) return quickParty(file);
 	return 'word' in file ? clueParty(file) : nightParty(file);
 }
 

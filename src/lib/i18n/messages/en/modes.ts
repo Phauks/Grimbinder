@@ -117,6 +117,10 @@ export const modes = {
 	'modes.guide.askExample': 'A whole game: Werewords',
 	'modes.guide.place': 'A secret word game of places',
 	'modes.guide.placeExample': 'A whole game: Spyfall',
+	'modes.guide.bluff': 'A game of made-up answers',
+	'modes.guide.bluffExample': 'A whole game: Sounds Fishy',
+	'modes.guide.quick': 'A quick guessing game',
+	'modes.guide.quickExample': 'A whole game: Heads Up!',
 	'modes.guide.ruleTokenAbout':
 		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
 	'modes.guide.colField': 'Field',

@@ -18,6 +18,8 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/werewords/',
 	'src/routes/question-games/',
 	'src/routes/place-games/',
+	'src/routes/bluff-games/',
+	'src/routes/quick-games/',
 	'src/lib/features/elections/',
 	'src/routes/crooked-council/',
 	'src/routes/avalon/',
