@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { glowOf } from './glow.ts';
 import { toBoard, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
 import { closePane, openPane, paneTab, storytellerPane } from './players.ts';
@@ -101,7 +102,7 @@ test('beside the board, the pane ends above the on-screen keyboard', async ({ pa
 });
 
 // The rail's scroll bar is hidden, so a window too short for every view says there are more.
-test("on a short laptop the pane's rail fades where it has more views, and keeps the chosen one on screen", async ({
+test("on a short laptop the pane's rail glows where it has more views, and keeps the chosen one on screen", async ({
 	page
 }, testInfo) => {
 	test.skip(testInfo.project.name !== 'tablet', 'sets its own window size');
@@ -112,19 +113,16 @@ test("on a short laptop the pane's rail fades where it has more views, and keeps
 	await toBoard(page);
 	const rail = page.locator('.rail-tabs > div > [role="tablist"]');
 	const last = rail.getByRole('tab').last();
-	await expect(rail).toHaveAttribute('data-more-end', 'true');
-	await expect(rail).not.toHaveAttribute('data-more-start');
+	await expect.poll(() => glowOf(rail)).toEqual({ above: false, below: true });
 
 	await rail.evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
-	await expect(rail).toHaveAttribute('data-more-start', 'true');
-	await expect(rail).not.toHaveAttribute('data-more-end');
+	await expect.poll(() => glowOf(rail)).toEqual({ above: true, below: false });
 
-	// Room for them all: nothing fades. The one chosen stays on screen as the window shrinks.
+	// Room for them all: nothing glows. The one chosen stays on screen as the window shrinks.
 	await page.setViewportSize({ width: 1366, height: 900 });
-	await expect(rail).not.toHaveAttribute('data-more-start');
-	await expect(rail).not.toHaveAttribute('data-more-end');
+	await expect.poll(() => glowOf(rail)).toEqual({ above: false, below: false });
 	await last.tap();
 	await page.setViewportSize({ width: 1366, height: 520 });
-	await expect(rail).toHaveAttribute('data-more-start', 'true');
+	await expect.poll(async () => (await glowOf(rail)).above).toBe(true);
 	await expect(last).toBeInViewport({ ratio: 1 });
 });

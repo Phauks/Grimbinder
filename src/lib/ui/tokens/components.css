@@ -28,6 +28,10 @@
 	 */
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
 
+	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
+	--glow-line: var(--heading);
+	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */

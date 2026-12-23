@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rise } from '#lib/ui/motion.ts';
@@ -134,7 +135,7 @@
 			</StepPiece>
 		</span>
 		<button type="button" class="step" class:ticked onclick={() => onOpen(step)}>
-			<span class="body">
+			<span class="body" {@attach moreGlow}>
 				<!-- The step's name for the button's own label; the row above shows it. -->
 				<span class="name visually-hidden"><strong data-walk-name>{stepName(step)}</strong></span>
 				{#if holders.length > 1}<span class="who"

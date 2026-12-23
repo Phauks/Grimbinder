@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { charactersInPlay } from '#lib/core/model/index.ts';
 	import type { BoardPlayerSource } from '#lib/features/grimoire/board-player-source.ts';
 	import { dealtSeats } from '#lib/features/modes/players-line.ts';
@@ -20,7 +21,7 @@
 	);
 </script>
 
-<div class="script" data-testid="pane-script">
+<div class="script" {@attach moreGlow} data-testid="pane-script">
 	{#if source.script}
 		<PlayerSheet
 			view="script"

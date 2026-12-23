@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Select from '#lib/ui/primitives/Select.svelte';
@@ -122,7 +123,7 @@
 		>
 	</div>
 	<!-- By stage, newest first, each a gold band as the Day's sections (Trevor, 2026-11-19). -->
-	<div class="history">
+	<div class="history" {@attach moreGlow}>
 		{#each stages as stage (stage.key)}
 			<Collapsible title={stage.title} count={stage.items.length}>
 				<ol class="lines">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { alignmentOf } from '#lib/core/model/index.ts';
 	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
@@ -86,7 +87,7 @@
 	data-walk
 >
 	<StepHead {night} tonight={gameNightNumber(game)} />
-	<ol bind:clientWidth={width}>
+	<ol {@attach moreGlow} bind:clientWidth={width}>
 		{#each steps as step (step.id)}
 			{@const holders = stepHolders(game, step, characters)}
 			{@const one = !step.storytellerAbility && holders.length === 1 ? holders[0] : undefined}

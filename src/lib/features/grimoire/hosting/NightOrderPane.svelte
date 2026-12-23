@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import PlayerNightOrder from '#lib/features/player/PlayerNightOrder.svelte';
 	import {
 		teamInfoEntry,
@@ -37,7 +38,7 @@
 	});
 </script>
 
-<div class="night-pane">
+<div class="night-pane" {@attach moreGlow}>
 	<PlayerNightOrder {nights} storageKey="board:night" />
 </div>
 

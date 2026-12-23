@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { onDestroy, untrack, type Snippet } from 'svelte';
 	import {
@@ -214,7 +215,7 @@
 					{#if v === 'search'}
 						<TextField label="Search" hideLabel type="search" bind:value={query} />
 					{/if}
-					<div class="grid" data-fill={v !== 'symbols' || undefined}>
+					<div class="grid" {@attach moreGlow} data-fill={v !== 'symbols' || undefined}>
 						{#if v === 'search' && found.length === 0}<NoneState inline />{/if}
 						<ChoiceGroup
 							label={v === 'symbols'

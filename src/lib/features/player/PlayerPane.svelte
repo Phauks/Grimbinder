@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	/**
 	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
 	 * room), Players the player's own Notes
@@ -283,7 +284,12 @@
 		>
 			{#snippet panel(view)}
 				<!-- A crash in one view replaces only that view. -->
-				<div class="view" class:fills={view === 'chat'} data-testid="player-pane-{view}">
+				<div
+					class="view"
+					{@attach moreGlow}
+					class:fills={view === 'chat'}
+					data-testid="player-pane-{view}"
+				>
 					<ErrorBoundary area="play">
 						{#if view === 'notes'}
 							{@render notes()}

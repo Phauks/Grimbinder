@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import { Combobox, createListCollection } from '@ark-ui/svelte/combobox';
@@ -183,7 +184,7 @@
 	<!-- A free field with nothing to fill in shows no list: the typed text is the answer. -->
 	{#if !free || matching.length > 0}<Portal container={portalTarget()}
 			><Combobox.Positioner>
-				<Combobox.Content>
+				<Combobox.Content {@attach moreGlow}>
 					{#each groups as group, i (group.title ?? i)}
 						{#if group.title}
 							<Combobox.ItemGroup>

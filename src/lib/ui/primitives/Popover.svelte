@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Popover } from '@ark-ui/svelte/popover';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -69,7 +70,7 @@
 >
 	<Portal container={portalTarget()}>
 		<Popover.Positioner>
-			<Popover.Content aria-label={title}>
+			<Popover.Content {@attach moreGlow} aria-label={title}>
 				<div class="head">
 					<Popover.Title>{title}</Popover.Title>
 					{#if headActions}<span class="head-actions">{@render headActions()}</span>{/if}

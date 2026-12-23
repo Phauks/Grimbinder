@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { WorkshopItem } from '#lib/core/workshop/workshop.ts';
 	import { workshopList } from '#lib/features/workshop/workshop-list.svelte.ts';
 	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
@@ -38,7 +39,7 @@
 		placeholder={t('messages.card.findWorkshop')}
 		bind:value={query}
 	/>
-	<ul data-testid="pick-workshop">
+	<ul {@attach moreGlow} data-testid="pick-workshop">
 		{#each found as item (item.id)}
 			<ItemRow
 				icon={kindIcon(item.kind)}

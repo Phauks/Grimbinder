@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import type { BesidePlacement } from './beside.ts';
 
@@ -99,9 +100,15 @@
 	style:--beside-end={taken.end ? `${taken.end}px` : undefined}
 	style:--beside-bottom={taken.bottom ? `${taken.bottom}px` : undefined}
 >
-	<div class="main">{@render children()}</div>
+	<div class="main" {@attach moreGlow}>{@render children()}</div>
 	{#if on && pane}
-		<aside class="pane" aria-label={label} data-testid="beside-pane" bind:this={aside}>
+		<aside
+			class="pane"
+			{@attach moreGlow}
+			aria-label={label}
+			data-testid="beside-pane"
+			bind:this={aside}
+		>
 			{@render pane()}
 		</aside>
 	{/if}
