@@ -181,6 +181,43 @@ test('every part of a clock is on the board and the phones, and the Town Square 
 		await screen.screenshot({ path: `test-results/clock-parts-${at}-${info.project.name}.png` });
 });
 
+test('a scene shows a picture for each stage of the vote, with a glow on the seat counted', async ({
+	page
+}, info) => {
+	test.slow();
+	await demoRoom(page);
+	const board = page.url();
+	await page.goto('/library');
+	await (await pageAction(page, 'New nomination clock')).tap();
+	const maker = page.getByRole('dialog', { name: 'New nomination clock' });
+	const confirm = maker.getByRole('button', { name: 'Confirm' });
+	await maker.getByRole('textbox', { name: 'Name' }).fill('The scales');
+	await maker.getByRole('radiogroup').getByText('Scene', { exact: true }).tap();
+	await expect(maker.getByTestId('clock-face-file')).toHaveCount(0);
+	await maker.getByTestId('clock-none-file').setInputFiles(file('level', moon.face));
+	await expect.poll(() => styleOf(dial(page), 'backgroundImage')).toContain('data:image/');
+	const level = await styleOf(dial(page), 'backgroundImage');
+	// It needs its first picture and its last.
+	await expect(confirm).toBeDisabled();
+	await maker
+		.getByTestId('clock-enough-stage-file')
+		.setInputFiles(file('tipped', moon.hand.picture));
+	// The preview goes to the stage just chosen.
+	await expect.poll(() => styleOf(dial(page), 'backgroundImage')).not.toBe(level);
+	await page.screenshot({ path: `test-results/scene-maker-${info.project.name}.png` });
+	await confirm.tap();
+	await expect(maker).toBeHidden();
+
+	await useClock(page, board, 'The scales');
+	await nominate(page);
+	await expect.poll(() => styleOf(dial(page), 'backgroundImage')).toBe(level);
+	await expect(hand(page)).toHaveCount(0);
+	await expect(page.getByTestId('vote-reached')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Start the count' }).tap();
+	await expect(page.getByTestId('vote-reached')).toBeVisible();
+	await page.screenshot({ path: `test-results/scene-board-${info.project.name}.png` });
+});
+
 test(
 	'a clock is published, seen at work on its page and used by someone else',
 	{ tag: '@data-check' },

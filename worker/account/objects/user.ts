@@ -444,6 +444,11 @@ export class AccountUser extends DurableObject<AccountEnv> {
 		return (await this.listKeys(now)).find((key) => key.id === id);
 	}
 
+	/** One key's settings, for the key itself to read (`KEY_SELF_API`). */
+	async keyInfo(id: string, now: number): Promise<AccountKey | undefined> {
+		return (await this.listKeys(now)).find((key) => key.id === id);
+	}
+
 	async listKeys(now: number): Promise<AccountKey[]> {
 		this.dropExpiredKeys(now);
 		return readKeys(this.sql);

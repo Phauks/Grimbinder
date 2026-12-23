@@ -257,19 +257,24 @@ export function sharedSeats(
 
 /**
  * Points pulled in so that something `margin` px from its centre to its edge stays on the
- * board: on a narrow phone the ring would otherwise put tokens past the screen edge.
+ * board: on a narrow phone the ring would otherwise put tokens past the screen edge. `across`
+ * is the margin at the sides, where it is more.
  */
 export function keepInside(
 	points: readonly SeatPoint[],
 	board: BoardSize,
-	margin: number
+	margin: number,
+	across = margin
 ): SeatPoint[] {
-	const clamp = (v: number, size: number) => {
+	const clamp = (v: number, size: number, keep: number) => {
 		if (size <= 0) return v;
-		const m = Math.min(50, (margin / size) * 100);
+		const m = Math.min(50, (keep / size) * 100);
 		return Math.min(100 - m, Math.max(m, v));
 	};
-	return points.map((p) => ({ x: clamp(p.x, board.width), y: clamp(p.y, board.height) }));
+	return points.map((p) => ({
+		x: clamp(p.x, board.width, across),
+		y: clamp(p.y, board.height, margin)
+	}));
 }
 
 /**

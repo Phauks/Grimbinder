@@ -15,6 +15,12 @@ export const showcase = {
 	'showcase.stepTalk': 'Talk with who wakes',
 	'showcase.stepTalkLine':
 		'Each night step can message its player, or start a private talk in an online game.',
+	'showcase.nightInfo': "Night info on a player's own screen",
+	'showcase.nightInfoLine':
+		'In an online game, ask one player to choose, then send their card or the Grimoire to the middle of their own board.',
+	'showcase.goToPhase': 'Any day or night',
+	'showcase.goToPhaseLine':
+		'Go forward or back to any day or night, with the board put back as it was or kept as it is.',
 	'showcase.night': 'Night order',
 	'showcase.nightLine':
 		'Tonight as a checklist to tick off, each step with what to show each player.',
