@@ -5,6 +5,8 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/ui/base.css';
+	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
+	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
 	import {
 		recoverMissingFile,
@@ -249,7 +251,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main">{@render children()}</div>
 </div>
@@ -288,6 +290,8 @@
 	}
 />
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
+<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
+<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 
 <style>
 	/* The sidebar (wide screens only) beside the page. */

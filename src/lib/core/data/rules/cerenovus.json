@@ -110,5 +110,9 @@
 			"stage": "minions",
 			"after": "witch"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Mad"],
+		"other": ["Mad"]
 	}
 }

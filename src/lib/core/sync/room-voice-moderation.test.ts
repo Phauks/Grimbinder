@@ -158,12 +158,19 @@ describe('call moderation: muting others in nominations', () => {
 		expect(afterCall(moderate(mod, members, 'ann', 'mute', true))).toBeUndefined();
 	});
 
-	it('tells every device who is heard, and only the Storyteller that the setting is on', () => {
+	it('tells every device who is heard, and that the setting is on', () => {
 		const mod = moderationNow(quiet(true), vote, seatOf);
 		const cat = moderationView(mod, members, 'cat');
-		expect(cat).toEqual({ heard: [STORYTELLER, 'ann', 'bob'], quiet: true });
+		expect(cat).toEqual({
+			heard: [STORYTELLER, 'ann', 'bob'],
+			quiet: true,
+			quietNominations: true
+		});
 		expect(moderationView(mod, members, 'ann').quiet).toBeUndefined();
 		expect(moderationView(mod, members, STORYTELLER).quietNominations).toBe(true);
+		// Before any nomination too, and only while it is on.
+		expect(moderationView(quiet(true), members, 'ann')).toEqual({ quietNominations: true });
+		expect(moderationView(newModeration(), members, 'ann')).toEqual({});
 		expect(marksOf(cat, 'cat').muted).toBe(true);
 		expect(marksOf(cat, 'ann').muted).toBe(false);
 		// Muting one person is still its own switch.

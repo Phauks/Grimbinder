@@ -53,6 +53,7 @@ import {
 } from '#lib/core/rules/setup/teensyville.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { teamInfoFrom, teamLearnsItself } from '#lib/core/data/ruleset/ports.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import {
 	MAIN_TEAM_INFO,
 	teamInfoStep,
@@ -470,22 +471,26 @@ export function actsTonight(character: Character, night: Night): boolean {
 	return reminderFor(character, night) !== undefined || numberFor(character, night) !== undefined;
 }
 
+/** The night order's team info inputs, all from the game played. */
+export type TeamInfoInput = Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom' | 'teamInfo'>;
+
 /**
- * `noTeamInfo` for a script's game: set when none of its alignments learns its own players at
- * the start (`informed`), so the first night has no Minion or Demon info. Otherwise the fewest
- * players at which they do (`teamInfoFrom`). `bluffs`: the Demon's, when a mode or rule sets its
- * own number.
+ * `noTeamInfo` for a game: set when none of its alignments learns its own players at the start
+ * (`informed`), so the first night has no Minion or Demon info. Otherwise the fewest players at
+ * which they do (`teamInfoFrom`). `bluffs`: the Demon's, when a mode or rule sets its own number.
  */
-export function noTeamInfo(
-	script: { meta?: { ruleset?: string } } | undefined,
-	bluffs?: number
-): Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom' | 'teamInfo'> {
-	const ruleset = rulesetOf(script);
+export function teamInfoOf(ruleset: Ruleset, bluffs?: number): TeamInfoInput {
 	const teamInfo = teamInfoSteps(ruleset, bluffs);
 	return teamLearnsItself(ruleset) && teamInfo.length > 0
 		? { teamInfoFrom: teamInfoFrom(ruleset), teamInfo }
 		: { noTeamInfo: { game: ruleset.name }, teamInfo };
 }
+
+/** `teamInfoOf` for a script's game. */
+export const noTeamInfo = (
+	script: { meta?: { ruleset?: string } } | undefined,
+	bluffs?: number
+): TeamInfoInput => teamInfoOf(rulesetOf(script), bluffs);
 
 export function nightOrder(input: NightOrderInput): NightOrder {
 	const { night } = input;
