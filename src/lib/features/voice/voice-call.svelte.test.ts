@@ -180,3 +180,36 @@ describe('the camera in a game with Pro', () => {
 		expect(heights()).toEqual([480, 720]);
 	});
 });
+
+describe('a camera the system stops', () => {
+	/** The system ends the newest camera, as a failing driver does. */
+	const fail = () => {
+		const camera = cameras.at(-1);
+		camera?.stop();
+		camera?.dispatchEvent(new Event('ended'));
+	};
+	const joined = async () => {
+		await call.join({ mic: true, camera: true });
+		say({ type: 'voice-joined' });
+		await expect.poll(() => call.status).toBe('in');
+	};
+
+	it('opens again', async () => {
+		await joined();
+		fail();
+		await expect.poll(live).toBe(1);
+		expect(cameras).toHaveLength(2);
+	});
+
+	it('is left alone, and says so, once every one it opens stops at once', async () => {
+		await joined();
+		for (let opened = 1; opened <= 4; opened++) {
+			await expect.poll(() => call.local?.getVideoTracks()[0]).toBe(cameras[opened - 1]);
+			// The keeper watches the new camera a moment after the call has it.
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			fail();
+		}
+		await expect.poll(() => call.keeper.problem).toContain('The camera keeps stopping');
+		expect(cameras).toHaveLength(4);
+	});
+});
