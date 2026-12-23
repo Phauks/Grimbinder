@@ -28,6 +28,7 @@
 		}
 	]}
 	fill={browser?.fills()}
+	full
 >
 	{#snippet actions()}
 		<AddMenu {browser} />

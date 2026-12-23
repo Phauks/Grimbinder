@@ -140,7 +140,6 @@
 	.editor {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-3);
 		height: 100%;
 		min-height: 0;
 		overflow: auto;
@@ -149,8 +148,8 @@
 		position: relative;
 		flex: none;
 		height: 60dvh;
-		border: 0.1rem dashed var(--border);
-		border-radius: var(--radius-lg);
+		/* A seat at the side keeps clear of the glass's edge. */
+		margin-inline: var(--space-2);
 		touch-action: none;
 		overflow: hidden;
 	}
@@ -164,6 +163,7 @@
 		.board {
 			height: auto;
 			min-height: 0;
+			margin-inline: 0;
 		}
 	}
 	.seat {
@@ -186,9 +186,14 @@
 		flex-direction: column;
 		gap: var(--space-3);
 		min-height: 0;
+		padding: var(--space-3) var(--page-gutter);
+		border-top: var(--card-border);
 	}
 	@media (min-width: 900px) {
 		.tools {
+			padding: var(--space-3);
+			border-top: 0;
+			border-inline-start: var(--card-border);
 			overflow: auto;
 		}
 	}
