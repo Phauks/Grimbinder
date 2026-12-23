@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ELECTION_GUIDE, NIGHT_GUIDE } from '#lib/core/modes/format-guide.ts';
+import { ELECTION_GUIDE, NIGHT_GUIDE, WORD_GUIDE } from '#lib/core/modes/format-guide.ts';
 import { en } from '#lib/i18n/messages/en.ts';
 import { fieldLabel } from './labels.ts';
 
@@ -27,6 +27,21 @@ describe('fieldLabel', () => {
 			'one night',
 			NIGHT_GUIDE,
 			['game.alignments', 'game.types', 'game.vote', 'game.night.cards', 'game.night.dice']
+		],
+		[
+			'secret words',
+			WORD_GUIDE,
+			[
+				'game.alignments',
+				'game.types',
+				'game.types.count',
+				'game.word',
+				'game.word.master',
+				'game.clues',
+				'game.clues.rounds',
+				'game.vote',
+				'game.vote.points'
+			]
 		]
 	])('has a label for every setting of a game of %s the designer lists', (_, guide, listed) => {
 		const objects = guide.filter((o) => listed.includes(o.path));

@@ -17,7 +17,13 @@
 	import { ChatCards } from './chat-cards.svelte.ts';
 	import { chatOf } from './chat-changes.ts';
 	import ChatDetails from './ChatDetails.svelte';
-	import { chatTitle, conversationOf, nameOf, openConversation, switchable } from './chat-view.ts';
+	import {
+		chatTitle,
+		conversationOf,
+		nameOf,
+		openConversation,
+		waitingBeside
+	} from './chat-view.ts';
 	import { messages } from './messages.svelte.ts';
 	import type { ChatChannel, ChatPerson } from './messages-protocol.ts';
 	import NewChat from './NewChat.svelte';
@@ -62,14 +68,10 @@
 	]);
 	const names = $derived(Object.fromEntries(people.map((person) => [person.id, nameOf(person)])));
 	const byId = $derived(new Map(people.map((person) => [person.id, person])));
-	const switcher = $derived(
+	const back = $derived(
 		wide
 			? undefined
-			: {
-					chats: switchable(list),
-					current: currentId ?? '',
-					onOpen: (id?: string) => messages.show(id)
-				}
+			: { waiting: waitingBeside(list, currentId), onBack: () => messages.show(undefined) }
 	);
 
 	let busy = $state(false);
@@ -192,12 +194,12 @@
 				by={current.askedBy}
 				group={current.kind === 'group'}
 				{busy}
-				{switcher}
+				{back}
 				end={current.owner ? end : undefined}
 				onAnswer={(join) => void run(() => messages.answer(current.id, join))}
 			/>
 		{:else if shown}
-			<ChatThread call={host} chat={shown} {wide} {switcher} {end} {kept} />
+			<ChatThread call={host} chat={shown} {wide} {back} {end} {kept} />
 		{/if}
 	</div>
 </div>

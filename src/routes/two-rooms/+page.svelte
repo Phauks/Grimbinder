@@ -10,5 +10,5 @@
 </svelte:head>
 
 <ErrorBoundary area="grimoire">
-	<TwoRoomsPage />
+	<TwoRoomsPage game="two-rooms" />
 </ErrorBoundary>

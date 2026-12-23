@@ -1,7 +1,7 @@
 {
 	"id": "dry-county",
 	"name": "Dry County",
-	"version": 1,
+	"version": 2,
 	"source": "",
 	"alignments": [
 		{
@@ -48,46 +48,13 @@
 		}
 	],
 	"setup": {
-		"kind": "table",
 		"min": 5,
 		"max": 10,
 		"counts": {
-			"5": {
-				"lookout": 1,
-				"bootlegger": 2,
-				"marshal": 1,
-				"informant": 1
-			},
-			"6": {
-				"lookout": 1,
-				"bootlegger": 3,
-				"marshal": 1,
-				"informant": 1
-			},
-			"7": {
-				"lookout": 1,
-				"bootlegger": 3,
-				"marshal": 1,
-				"informant": 2
-			},
-			"8": {
-				"lookout": 1,
-				"bootlegger": 4,
-				"marshal": 1,
-				"informant": 2
-			},
-			"9": {
-				"lookout": 1,
-				"bootlegger": 5,
-				"marshal": 1,
-				"informant": 2
-			},
-			"10": {
-				"lookout": 1,
-				"bootlegger": 5,
-				"marshal": 1,
-				"informant": 3
-			}
+			"lookout": { "kind": "same", "count": 1 },
+			"bootlegger": { "kind": "rest" },
+			"marshal": { "kind": "same", "count": 1 },
+			"informant": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
 		}
 	},
 	"election": {

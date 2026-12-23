@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
+
 	/**
 	 * A seat's player name in a pill straddling the bottom of its token's rim (Trevor,
 	 * 2026-10-17: "player name is badge"). It fills its parent, which must be exactly the
@@ -7,26 +9,46 @@
 	 */
 	interface Props {
 		name: string;
+		/** The player's flags: the ones beside their name go in the pill, after it. */
+		flags?: ShownFlags;
 	}
 
-	let { name }: Props = $props();
+	let { name, flags }: Props = $props();
 
 	const SIZE = 10;
-	const width = $derived(Math.min(96, name.length * SIZE * 0.55 + 10));
+	/** One flag's width in the pill, and the room it takes with the gap before it. */
+	const FLAG = 11.4;
+	const FLAG_ROOM = 13;
+	const shown = $derived(nameFlags(flags));
+	const extra = $derived(shown.length * FLAG_ROOM);
+	/** The name's own part of the pill; the flags' part follows it. */
+	const width = $derived(Math.min(96 - extra, name.length * SIZE * 0.55 + 10));
+	const left = $derived(50 - (width + extra) / 2);
 	/** Squeezes a long name into the pill; short ones keep their natural width. */
 	const length = $derived(name.length * SIZE * 0.55 > width - 8 ? width - 8 : undefined);
 </script>
 
 <svg class="player-name" viewBox="0 0 100 100" aria-hidden="true" data-testid="token-player-name">
-	<rect x={50 - width / 2} y="90" {width} height="14" rx="7" />
+	<rect x={left} y="90" width={width + extra} height="14" rx="7" />
 	<text
-		x="50"
+		x={left + width / 2}
 		y="100.5"
 		font-size={SIZE}
 		text-anchor="middle"
 		textLength={length}
 		lengthAdjust="spacingAndGlyphs">{name}</text
 	>
+	{#each shown as id, i (id)}<svg
+			x={left + width - 3 + i * FLAG_ROOM}
+			y="93.2"
+			width={FLAG}
+			height={(FLAG * 2) / 3}
+			viewBox="0 0 30 20"
+			data-flag={id}
+			>{#await import('#lib/ui/flags/FlagShapes.svelte') then { default: FlagShapes }}<FlagShapes
+					{id}
+				/>{/await}</svg
+		>{/each}
 </svg>
 
 <style>

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { demoRoom, join } from './demo-room.ts';
 import { openSoundSettings } from './board-menu.ts';
-import { closePane, openPane, paneButton } from './players.ts';
+import { closePane, openPane, sessionSection } from './players.ts';
 
 // Votes on nominations from players' phones (plan M133; Trevor's pick for players, 2026-12-17:
 // "B", on the board; the Storyteller taps the clock, his pick of 2026-12-22, "F"). What a phone may send and see is room-nomination-vote.test.ts's.
@@ -19,9 +19,7 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	const code = await demoRoom(page);
 	// A game round a table keeps its votes there, and its board plain, until this is on.
 	await expect(page.getByTestId('nomination-marks')).toHaveCount(0);
-	await paneButton(page, 'Session', 'Game settings');
-	const settings = page.getByRole('dialog', { name: 'Game settings' });
-	await settings.getByRole('tab', { name: 'Players’ devices' }).tap();
+	const settings = await sessionSection(page, 'Players’ devices');
 	const setting = settings.getByRole('checkbox', {
 		name: 'Votes on players’ devices',
 		includeHidden: true
@@ -29,7 +27,6 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(setting).not.toBeChecked();
 	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
 	await expect(setting).toBeChecked();
-	await settings.getByRole('button', { name: 'Close' }).tap();
 	await closePane(page);
 
 	// Votes have sounds of their own (a sound designer's list, 2026-12-22).
