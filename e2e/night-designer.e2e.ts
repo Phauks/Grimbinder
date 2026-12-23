@@ -123,3 +123,24 @@ test('writes a test of the game from its own roles, night and vote', async ({ pa
 	await expect(status).toHaveText('1 of 1 pass on this version');
 	expect(await readJson(page)).toContain('"id": "my-game"');
 });
+
+test('a step of How it plays opens its own page, whose details go to their settings', async ({
+	page
+}) => {
+	await openDesigner(page, 'One night', 'One Night');
+	await page.getByRole('tab', { name: 'How it plays' }).tap();
+	await page.getByTestId('flow-night').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByRole('heading', { name: 'Night' })).toBeVisible();
+	await expect(opened.getByTestId('flow-step-wake-seer')).toContainText('Looks at a player');
+	await opened.getByRole('tab', { name: 'Day' }).tap();
+	await expect(opened.getByTestId('flow-step-takes-hunter')).toBeVisible();
+
+	await opened.getByRole('tab', { name: 'Night' }).tap();
+	await opened.getByRole('button', { name: 'Seer', exact: true }).tap();
+	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await expect(page.getByTestId('night-order')).toBeInViewport();
+});

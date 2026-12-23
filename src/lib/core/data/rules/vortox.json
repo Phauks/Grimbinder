@@ -68,5 +68,8 @@
 			"stage": "demon-kills",
 			"after": "nodashii"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

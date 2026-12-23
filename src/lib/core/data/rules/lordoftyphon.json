@@ -87,5 +87,8 @@
 			"stage": "demon-kills",
 			"after": "vortox"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

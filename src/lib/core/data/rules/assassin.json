@@ -67,5 +67,9 @@
 			"stage": "kills",
 			"after": "kazali"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"],
+		"orNoOne": true
 	}
 }

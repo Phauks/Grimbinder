@@ -79,5 +79,9 @@
 			"stage": "travellers",
 			"after": "bureaucrat"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Negative Vote"],
+		"other": ["Negative Vote"]
 	}
 }

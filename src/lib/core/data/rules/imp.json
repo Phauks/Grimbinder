@@ -53,5 +53,8 @@
 			"stage": "demon-kills",
 			"after": "legion"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

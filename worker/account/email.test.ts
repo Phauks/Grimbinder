@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { APP_NAME, BRAND } from '../../src/lib/core/brand.ts';
+import {
+	changeEmailCode,
+	emailChangedNotice,
+	emailSender,
+	signInEmail,
+	unusedAccountEmail,
+	type EmailBinding
+} from './email.ts';
+
+const LINK = 'https://example.com/account#sign-in=a%40example.com&token=abc';
+const ALL = [
+	signInEmail('a@example.com', '482913', LINK),
+	changeEmailCode('a@example.com', '730284'),
+	emailChangedNotice('a@example.com', 'new@example.com'),
+	unusedAccountEmail('a@example.com')
+];
+
+describe('the emails the app sends', () => {
+	it.each(ALL)('$subject: designed, with the name where the picture is not shown', ({ html }) => {
+		expect(html).toContain(`src="cid:saloon" width="680" alt="${APP_NAME}"`);
+		// Nothing is fetched when someone opens it.
+		expect(html).not.toMatch(/src="(?!cid:)/);
+		expect(html).toContain('prefers-color-scheme:dark');
+	});
+
+	it('gives the code whole and the link in both versions of the sign-in email', () => {
+		const { text, html } = signInEmail('a@example.com', '482913', LINK);
+		expect(text).toContain('482913');
+		expect(text).toContain(LINK);
+		expect(html).toContain('>482913<');
+		expect(html).toContain(`href="${LINK.replaceAll('&', '&amp;')}"`);
+	});
+
+	it('shows what a person typed as text, never as HTML', () => {
+		const { html } = emailChangedNotice('a@example.com', '"<b>x</b>"@example.com');
+		expect(html).not.toContain('<b>');
+		expect(html).toContain('&quot;&lt;b&gt;x&lt;/b&gt;&quot;@example.com');
+	});
+
+	it('tells someone whose address was changed where to write', () => {
+		const { text, html } = emailChangedNotice('a@example.com', 'new@example.com');
+		expect(text).toContain(`write to us at ${BRAND.supportEmail}`);
+		expect(html).toContain(`href="mailto:${BRAND.supportEmail}"`);
+	});
+});
+
+describe('sending', () => {
+	type Sent = Parameters<EmailBinding['send']>[0];
+	async function sent(message: Parameters<ReturnType<typeof emailSender>['send']>[0]) {
+		const messages: Sent[] = [];
+		const EMAIL: EmailBinding = {
+			async send(each) {
+				messages.push(each);
+				return { messageId: '1' };
+			}
+		};
+		const env = { EMAIL, EMAIL_FROM: 'sign-in@example.com' };
+		await emailSender(env, new URL('https://example.com')).send(message);
+		return messages[0];
+	}
+
+	it('sends both versions and the picture inside the email', async () => {
+		const message = await sent(ALL[0]);
+		expect(message.text).toBe(ALL[0].text);
+		expect(message.html).toBe(ALL[0].html);
+		expect(message.attachments).toMatchObject([{ contentId: 'saloon', disposition: 'inline' }]);
+		// A PNG, by its first bytes.
+		expect(atob(message.attachments![0].content).slice(1, 4)).toBe('PNG');
+	});
+
+	it('sends an email with no designed version as plain text', async () => {
+		const message = await sent({ to: 'a@example.com', subject: 'Hello', text: 'Hi' });
+		expect(message.html).toBeUndefined();
+		expect(message.attachments).toBeUndefined();
+	});
+});
