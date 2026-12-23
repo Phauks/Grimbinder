@@ -290,7 +290,8 @@
 			Room chat goes through the room to the same people who would hear you speak at that moment.
 			Our server passes each message on and keeps none of them. Your device keeps the messages only
 			while you stay where they were said, and forgets them when you move to another room, join or
-			leave the Storyteller's call, or close the app.
+			leave the Storyteller's call, or close the app. While you write, the people who would get your
+			message see that you are typing, not what. We don't keep that.
 		</p>
 		<ul>
 			<li>
@@ -540,7 +541,8 @@
 			leaving it leaves them all. A group's owner can delete any message in its chat, add, rename
 			and delete channels, and turn the chat off. Deleting a channel deletes its messages the same
 			way as deleting your own, and a message someone reported stays with the report. You can block
-			whoever wrote a message, and then you don't see what they write.
+			whoever wrote a message, and then you don't see what they write. While you write, the people
+			who would get your message see that you are typing, not what. We don't keep that.
 		</p>
 		<p>
 			The app gives its admins no way to open a chat. They read a message only when someone reports
