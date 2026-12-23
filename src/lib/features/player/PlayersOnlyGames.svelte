@@ -29,14 +29,16 @@
 	/** Each town with seats whose script this phone can still load. */
 	const games = $derived(playersOnlyGames());
 	const key = (visit: LocalTownVisit) => visit.key;
-	type Play = TablePlay & { name: string; href: string };
-	/** Read once, as Join game opens: these change only on the games' own screens. */
-	let plays = $state.raw<readonly Play[]>([]);
+	type Play = TablePlay & { name?: string; href?: string };
+	/**
+	 * Read once, as Join game opens: these change only on the games' own screens. Each has its row
+	 * from the start, and its name once the app's games are here, so nothing moves.
+	 */
+	let plays = $state.raw<readonly Play[]>(tablePlays());
 	onMount(async () => {
-		const kept = tablePlays();
-		if (!kept.length) return;
+		if (!plays.length) return;
 		const { tablePlayRow } = await import('#lib/features/history/table-play-links.ts');
-		plays = kept.flatMap((play) => {
+		plays = plays.flatMap((play) => {
 			const row = tablePlayRow(play);
 			return row ? [{ ...play, ...row }] : [];
 		});
@@ -75,6 +77,7 @@
 					{:else}
 						<ResumeGameRow
 							name={row.play.name}
+							empty="&nbsp;"
 							line={t('common.players', { count: row.play.players })}
 							when={lastSeen.format(row.play.at)}
 							href={row.play.href}
