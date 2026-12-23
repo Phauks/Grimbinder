@@ -15,7 +15,7 @@ export function documentedFields(): Set<string> {
 				names.add(f.key);
 				walk(f.spec);
 			}
-		else if (spec.kind === 'list') walk(spec.of);
+		else if (spec.kind === 'list' || spec.kind === 'byKey') walk(spec.of);
 		else if (spec.kind === 'variants') for (const v of spec.variants) walk(v.spec);
 	};
 	for (const spec of Object.values(SETUP_SPECS)) walk(spec);

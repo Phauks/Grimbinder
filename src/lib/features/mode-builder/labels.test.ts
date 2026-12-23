@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildParts, partFields, topFields } from '#lib/core/modes/builder.ts';
 import { GAME_GUIDE_SECTIONS } from '#lib/core/modes/format-guide.ts';
+import { ASK_FORMS } from '#lib/core/item-tests/ask-forms.ts';
+import { BLUFF_FORMS } from '#lib/core/item-tests/bluff-forms.ts';
+import { PLACE_FORMS } from '#lib/core/item-tests/place-forms.ts';
+import { QUICK_FORMS } from '#lib/core/item-tests/quick-forms.ts';
+import { ROOMS_FORMS } from '#lib/core/item-tests/rooms-forms.ts';
 import { ELECTION_FORMS } from '#lib/core/item-tests/election-forms.ts';
 import { CARD_FORMS, DICE_FORMS } from '#lib/core/item-tests/night-forms.ts';
+import { WORD_FORMS } from '#lib/core/item-tests/word-forms.ts';
 import {
 	CHECK_FORMS,
 	entryForm,
@@ -51,7 +57,13 @@ describe("a test's forms", () => {
 	it.each([
 		['election', 'election-designer', ELECTION_FORMS],
 		['night of cards', 'night-designer', CARD_FORMS],
-		['night of dice', 'night-designer', DICE_FORMS]
+		['night of dice', 'night-designer', DICE_FORMS],
+		['secret words', 'word-designer', WORD_FORMS],
+		['questions', 'ask-tests', ASK_FORMS],
+		['places', 'place-tests', PLACE_FORMS],
+		['quick guesses', 'quick-tests', QUICK_FORMS],
+		['made-up answers', 'bluff-tests', BLUFF_FORMS],
+		['two rooms', 'rooms-tests', ROOMS_FORMS]
 	])("names every one of a game of %s's too", (_, area, { steps, checks }) => {
 		const missing: string[] = [];
 		for (const [id, form] of Object.entries({ ...steps, ...checks })) {
@@ -59,6 +71,9 @@ describe("a test's forms", () => {
 			for (const f of form!.fields)
 				if (!(`${area}.field.${f.key}` in en) && !(`modes.tests.field.${f.key}` in en))
 					missing.push(`field ${f.key}`);
+			for (const o of form!.fields.flatMap((f) => (f.kind === 'choice' ? (f.of ?? []) : [])))
+				if (!(`${area}.option.${o}` in en) && !(`modes.tests.option.${o}` in en))
+					missing.push(`option ${o}`);
 		}
 		expect(missing).toEqual([]);
 	});

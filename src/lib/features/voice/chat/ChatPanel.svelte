@@ -1,19 +1,18 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import type { VoiceCall } from '../voice-call.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { updatedText } from '#lib/features/join-rules/join-rules-text.ts';
-	import { CONDUCT, conversationsOf, type RoomConduct } from './conversations.ts';
+	import { CONDUCT, conversationsOf, latestFirst, type RoomConduct } from './conversations.ts';
 	import ChatConduct from './ChatConduct.svelte';
 	import ChatList from './ChatList.svelte';
-	import ChatStrip, { type PinnedButton } from './ChatStrip.svelte';
 	import ChatThread from './ChatThread.svelte';
 
 	/**
 	 * Chat in online play (Trevor, 2026-12-17: "chats are separate, not one long chain"): `wide`
 	 * where there is room, the list beside the open chat; `narrow` on a phone or in a pane, the
-	 * chats as faces along the top of the open one (Trevor, 2026-12-23), the list in a sheet. It
+	 * list, then one chat with a Back arrow to it (Trevor, 2026-12-23). It
 	 * fills the place it is put in (a phone's Chat tab, a laptop's column, the Storyteller's pane).
 	 * Which chats there are, and who may write in each, the game and the room decide.
 	 */
@@ -33,16 +32,40 @@
 		call.openChat = open;
 		open = undefined;
 	});
-	let listOpen = $state(false);
-	function choose(id: string): void {
-		call.openChat = id;
-		listOpen = false;
-	}
 	const wide = $derived(layout === 'wide');
 	const reading = $derived(call.openChat === CONDUCT ? conduct : undefined);
 	const shown = $derived(
-		reading ? undefined : (chats.find((chat) => chat.id === call.openChat) ?? chats[0])
+		reading
+			? undefined
+			: (chats.find((chat) => chat.id === call.openChat) ?? (wide ? chats[0] : undefined))
 	);
+	const back = $derived(
+		wide
+			? undefined
+			: {
+					waiting: chats.reduce((sum, chat) => sum + (chat.id === shown?.id ? 0 : chat.unread), 0),
+					onBack: toList
+				}
+	);
+
+	let panel = $state<HTMLElement>();
+	/** Where the list and the chat take turns, the keyboard's place goes along with them. */
+	async function focusOn(selector: string): Promise<void> {
+		if (wide) return;
+		await tick();
+		panel?.querySelector<HTMLElement>(selector)?.focus();
+	}
+	function choose(id: string): void {
+		call.openChat = id;
+		void focusOn('[data-testid="chat-back"]');
+	}
+	function toList(): void {
+		const left = call.openChat ?? '';
+		call.openChat = undefined;
+		void focusOn(
+			left === CONDUCT ? '[data-testid="chat-conduct-open"]' : `[data-chat="${CSS.escape(left)}"]`
+		);
+	}
 	const conductAbout = $derived(
 		conduct &&
 			(conduct.acceptedAt
@@ -53,60 +76,37 @@
 	);
 </script>
 
-{#snippet list()}
-	<ChatList
-		{chats}
-		names={call.names}
-		pictures={call.pictures}
-		you={call.you}
-		current={reading ? CONDUCT : shown?.id}
-		conduct={conductAbout}
-		onOpen={choose}
-	/>
-{/snippet}
-{#snippet strip(pins?: PinnedButton)}
-	<ChatStrip
-		{chats}
-		pictures={call.pictures}
-		current={shown?.id}
-		onOpen={choose}
-		onList={() => (listOpen = true)}
-		{pins}
-	/>
-{/snippet}
-
-<section class="chat-panel {layout}" aria-label={t('voice.chat.title')} data-testid="chat-panel">
-	{#if wide}{@render list()}{/if}
+<section
+	class="chat-panel {layout}"
+	aria-label={t('voice.chat.title')}
+	data-testid="chat-panel"
+	bind:this={panel}
+>
+	{#if wide || (!shown && !reading)}
+		<ChatList
+			chats={latestFirst(chats)}
+			names={call.names}
+			pictures={call.pictures}
+			you={call.you}
+			current={reading ? CONDUCT : shown?.id}
+			conduct={conductAbout}
+			onOpen={choose}
+		/>
+	{/if}
 	{#if shown}
-		<ChatThread {call} chat={shown} {wide} head={wide ? undefined : strip} />
-	{:else}
-		<div class="open">
-			{#if !wide}{@render strip()}{/if}
-			{#if reading}
-				<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} />
-			{:else}
-				<NoneState as="div" icon="messages" text={t('none.chats')} fill />
-			{/if}
-		</div>
+		<ChatThread {call} chat={shown} {wide} {back} />
+	{:else if reading}
+		<ChatConduct rules={reading.rules} subtitle={conductAbout ?? ''} {back} />
+	{:else if wide}
+		<NoneState as="div" icon="messages" text={t('none.chats')} fill />
 	{/if}
 </section>
-{#if !wide}
-	<BottomSheet bind:open={listOpen} title={t('voice.chat.list')}>{@render list()}</BottomSheet>
-{/if}
 
 <style>
 	.chat-panel {
 		display: grid;
 		block-size: 100%;
 		min-block-size: 0;
-	}
-	.open {
-		display: flex;
-		flex-direction: column;
-		min-block-size: 0;
-	}
-	.open > :global(section) {
-		flex: 1;
 	}
 	.wide {
 		grid-template-columns: minmax(12rem, 18rem) 1fr;

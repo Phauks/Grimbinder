@@ -1,6 +1,6 @@
 import { pageAction } from './page-actions.ts';
 import { expectOnGrim, openTab } from './tabs.ts';
-import { seatingTools } from './seating.ts';
+import { enterSeating, leaveSeating, letPlayersMove, seatingTools } from './seating.ts';
 import { expectInRoom } from './player-status.ts';
 import {
 	expect,
@@ -12,15 +12,15 @@ import {
 } from '@playwright/test';
 import { askForSeat, openProfile, setPlayerName } from './player-name.ts';
 import { pickScript, toBoard, chooseScript } from './new-game.ts';
-import { paneButton } from './players.ts';
+import { paneIsSheet } from './players.ts';
 import { buildBag, setPlayers } from './bag-steps.ts';
 
 // Seating on the grim (plan J38; Trevor, 2026-10-29 22:36: "yes to drag circle, yes to claim",
 // with no left and right): while seating is open each phone drags its own disc onto the seat it
 // wants, which lights up, and the drop takes that seat's place (Trevor, 2026-10-31: not between
 // seats), or into a space to move its seat there. Seating is one mode on the Storyteller's board
-// (Trevor, 2026-10-31), seating unlocked from the start; Done locks seating,
-// then a phone taps an open seat.
+// (Trevor, 2026-10-31). Beside the board its tools always show in Seats, with a switch for
+// players moving their own seat (Trevor, 2026-12-23); locked, a phone taps an open seat.
 
 async function openRoom(page: Page) {
 	await page.goto('/new');
@@ -45,17 +45,6 @@ async function nameSeat(page: Page, number: number, name: string) {
 	await sheet.getByRole('textbox', { name: 'Player name' }).press('Enter');
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
-}
-
-async function enterSeating(page: Page) {
-	await paneButton(page, 'Seats', 'Seating');
-	await expect(seatingTools(page)).toContainText('Seating');
-}
-
-async function leaveSeating(page: Page) {
-	const toolbar = seatingTools(page);
-	await toolbar.getByRole('button', { name: 'Done' }).tap();
-	await expect(toolbar.getByRole('button', { name: /^(Lock|Unlock) seating$/ })).toHaveCount(0);
 }
 
 async function joinAs(browser: Browser, testInfo: TestInfo, code: string, name: string) {
@@ -88,52 +77,49 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 	await expect(phone.getByTestId('seating-disc')).toHaveCount(0);
 
 	await enterSeating(page);
-	// Every Seating control in the top bar, alike (Trevor, 2026-11-01). While phones may move
-	// their seats it offers Lock seating; an open padlock shows the state, never a colour
-	// (Trevor, 2026-11-06).
 	const tools = seatingTools(page);
-	const lock = tools.getByRole('button', { name: 'Lock seating' });
-	const unlock = tools.getByRole('button', { name: 'Unlock seating' });
-	await expect(lock).toBeVisible();
-	await expect(lock).not.toHaveAttribute('aria-pressed');
-	const fill = (button: Locator) =>
-		button.evaluate((el) => {
-			const style = getComputedStyle(el);
-			return [style.backgroundColor, style.boxShadow];
-		});
-	const countOff = tools.getByRole('button', { name: 'Count off' });
-	expect(await fill(lock)).toEqual(await fill(countOff));
-	// The rotate box has the same edge as its neighbours, drawn over its halves so a board
-	// background never hides it (Trevor, 2026-11-06: "missing outside border").
-	const rotateEdge = await tools
-		.getByRole('group', { name: 'Rotate players' })
-		.evaluate((el) => getComputedStyle(el, '::after').boxShadow);
-	expect(rotateEdge).toBe((await fill(countOff))[1]);
+	const sheet = await paneIsSheet(page);
+	// Moving seats on the board leaves the players' own as they were: off until switched on.
+	await expect(line).not.toHaveText('Drag your seat to where you sit');
+	await letPlayersMove(page, true);
+	if (sheet) {
+		// Every Seating control in a phone's top bar, alike (Trevor, 2026-11-01). While phones may
+		// move their seats it offers Lock seating; an open padlock shows the state, never a colour
+		// (Trevor, 2026-11-06).
+		const lock = tools.getByRole('button', { name: 'Lock seating', exact: true });
+		await expect(lock).toBeVisible();
+		await expect(lock).not.toHaveAttribute('aria-pressed');
+		const fill = (button: Locator) =>
+			button.evaluate((el) => {
+				const style = getComputedStyle(el);
+				return [style.backgroundColor, style.boxShadow];
+			});
+		const countOff = tools.getByRole('button', { name: 'Count off' });
+		// The tap's hover wash clears once the pointer leaves, a frame or so later.
+		await page.mouse.move(0, 0);
+		const plain = await fill(countOff);
+		await expect.poll(() => fill(lock)).toEqual(plain);
+		// The rotate box has the same edge as its neighbours, drawn over its halves so a board
+		// background never hides it (Trevor, 2026-11-06: "missing outside border").
+		const rotateEdge = await tools
+			.getByRole('group', { name: 'Rotate players' })
+			.evaluate((el) => getComputedStyle(el, '::after').boxShadow);
+		expect(rotateEdge).toBe(plain[1]);
+		// Icons only (Trevor, 2026-11-01), and all the tools fit across the bar.
+		await expect(tools.getByText('Lock seating', { exact: true })).toBeHidden();
+	} else {
+		await expect(
+			tools.getByRole('checkbox', { name: 'Players can move their own seat', includeHidden: true })
+		).toBeChecked();
+	}
 	// Ana has no seat yet, so the line says what to do (Trevor, 2026-11-16).
 	await expect(line).toHaveText('Drag your seat to where you sit');
-	await page.screenshot({ path: `test-results/seating-top-bar-${testInfo.project.name}.png` });
-	// Words beside the icons on a tablet, icons only on a phone (Trevor, 2026-11-01), and
-	// all seven tools fit across the bar either way.
-	const toolbar = seatingTools(page);
-	const words = toolbar.getByText('Lock seating', { exact: true });
-	if (testInfo.project.name === 'tablet') await expect(words).toBeVisible();
-	else await expect(words).toBeHidden();
-	const fits = await toolbar.evaluate((bar) => bar.scrollWidth <= bar.clientWidth);
-	expect(fits).toBe(true);
-	for (const tool of await toolbar.locator('button').all()) {
+	await page.screenshot({ path: `test-results/seating-tools-${testInfo.project.name}.png` });
+	expect(await tools.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+	const across = (await tools.boundingBox())!;
+	for (const tool of await tools.locator('button').all()) {
 		const box = (await tool.boundingBox())!;
-		const bar = (await toolbar.boundingBox())!;
-		expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width + 1);
-	}
-	// A tablet is used in landscape (Trevor, 2026-11-01): the words at full size, still all on
-	// the bar. The Game pane beside the board (2026-11-16) leaves no room for the mode's title.
-	const portrait = page.viewportSize()!;
-	if (testInfo.project.name === 'tablet') {
-		await page.setViewportSize({ width: portrait.height, height: portrait.width });
-		await expect(words).toBeVisible();
-		expect(await toolbar.evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);
-		await page.screenshot({ path: 'test-results/seating-top-bar-landscape.png' });
-		await page.setViewportSize(portrait);
+		expect(box.x + box.width).toBeLessThanOrEqual(across.x + across.width + 1);
 	}
 
 	const disc = phone.getByTestId('seating-disc');
@@ -193,17 +179,12 @@ test('phones drag their own seat while seating is open, then claim an open seat 
 		})
 		.toBeLessThan(town.width * 0.05);
 
-	// The switch off: no more dragging. Done leaves Seating with seating locked.
-	await lock.tap();
-	await expect(unlock).toBeVisible();
-	// The tap's hover wash clears once the pointer leaves, a frame or so later on CI's tablet.
-	await page.mouse.move(0, 0);
-	const plain = await fill(countOff);
-	await expect.poll(() => fill(unlock)).toEqual(plain);
+	// The switch off: no more dragging. It stays as it was left, a phone's Done too.
+	await letPlayersMove(page, false);
 	await expect(line).toHaveCount(0);
-	await unlock.tap();
-	await expect(lock).toBeVisible();
+	await letPlayersMove(page, true);
 	await expect(line).toHaveText('Seating is open');
+	await letPlayersMove(page, false);
 	await leaveSeating(page);
 	await expect(line).toHaveCount(0);
 	// Locked, a phone with no seat taps an open one to sit there.
@@ -225,10 +206,14 @@ test('Character selection opens Seating, and Done comes back to it', async ({ pa
 	await expect(page).toHaveURL(/\/setup$/);
 	const setup = page.url();
 	await page.getByRole('button', { name: 'Seating' }).tap();
-	await expect(seatingTools(page)).toContainText('Seating');
 	const bar = seatingTools(page);
+	const done = bar.getByRole('button', { name: 'Done' });
+	await expect(done).toBeVisible();
 	// No room open yet, so seating starts locked.
-	await expect(bar.getByRole('button', { name: 'Unlock seating' })).toBeVisible();
+	const unlocked = (await paneIsSheet(page))
+		? bar.getByRole('button', { name: 'Lock seating', exact: true })
+		: bar.locator('input[type="checkbox"]:checked');
+	await expect(unlocked).toHaveCount(0);
 	// Add seat is there too: it places a seat, then comes back to Seating (Trevor, 2026-11-01).
 	const seats = page.getByRole('button', { name: /^Seat \d+/ });
 	const before = await seats.count();
@@ -239,14 +224,12 @@ test('Character selection opens Seating, and Done comes back to it', async ({ pa
 		.getByRole('button', { name: /^Place between/ })
 		.first()
 		.tap();
-	await expect(bar.getByRole('button', { name: 'Unlock seating' })).toBeVisible();
+	await expect(done).toBeVisible();
 	await expect(seats).toHaveCount(before + 1);
-	// Unlock seating and Count off work before anyone joins: they open the room first (Trevor,
-	// 2026-11-02: "Even if no one is in the room yet").
-	const open = bar.getByRole('button', { name: 'Unlock seating' });
-	await expect(open).toBeEnabled();
-	await open.tap();
-	await expect(bar.getByRole('button', { name: 'Lock seating' })).toBeVisible();
+	// Letting players move and Count off work before anyone joins: they open the room first
+	// (Trevor, 2026-11-02: "Even if no one is in the room yet").
+	await letPlayersMove(page, true);
+	await expect(unlocked).toHaveCount(1);
 	await bar.getByRole('button', { name: 'Count off' }).tap();
 	const sheet = page.getByRole('dialog', { name: 'Count off' });
 	await expect(sheet.getByTestId('count-off-host')).toBeVisible();
@@ -257,7 +240,7 @@ test('Character selection opens Seating, and Done comes back to it', async ({ pa
 	await expect(page).toHaveURL(setup);
 });
 
-test('Done in Seating ends a seat still waiting for its place, with its Cancel and spots', async ({
+test('a seat still waiting for its place is let go by its Cancel, with its spots', async ({
 	page
 }) => {
 	await page.goto('/new');
@@ -269,11 +252,7 @@ test('Done in Seating ends a seat still waiting for its place, with its Cancel a
 	const spots = page.getByRole('button', { name: /^Place between/ });
 	await seatingTools(page).getByRole('button', { name: 'Add seat' }).tap();
 	await expect(spots.first()).toBeVisible();
-	await expect(bar.getByRole('button', { name: 'Cancel' })).toBeVisible();
-	// A phone's bar swaps to the seat's own Cancel; beside the board the pane keeps Done
-	// (Trevor, 2026-12-17: after Done, Cancel and the spots between seats stayed).
-	const done = page.getByTestId('pane-seats').getByRole('button', { name: 'Done' });
-	await ((await done.isVisible()) ? done : bar.getByRole('button', { name: 'Cancel' })).tap();
+	await bar.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(spots).toHaveCount(0);
 	await expect(bar.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
 });
@@ -317,7 +296,7 @@ test('the bag draw opens Seating as Character selection does, and Done comes bac
 	await seating.tap();
 	// Arranging seats is not leaving the draw, so it doesn't ask.
 	await expect(page.getByRole('alertdialog')).toHaveCount(0);
-	await expect(seatingTools(page)).toContainText('Seating');
+	await expect(seatingTools(page).getByRole('button', { name: 'Done' })).toBeVisible();
 	await leaveSeating(page);
 	await expect(page).toHaveURL(draw);
 	await expect(page.getByRole('button', { name: /^Tile \d+$/ })).toHaveCount(5);

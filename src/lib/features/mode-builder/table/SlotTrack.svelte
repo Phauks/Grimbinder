@@ -20,8 +20,11 @@
 		head?: Snippet;
 		/** What one space shows. */
 		slot: Snippet<[number]>;
-		/** Quests are round; cards take as many lines as they need. */
-		shape?: 'track' | 'round' | 'cards';
+		/**
+		 * Quests are round; cards take as many lines as they need, faces show a whole card and
+		 * tokens a small one, screens a player's phone, and names are words alone.
+		 */
+		shape?: 'track' | 'round' | 'cards' | 'faces' | 'tokens' | 'screens' | 'names';
 		testid: string;
 	}
 	let { title, tone, count, picked, onPick, head, slot, shape = 'track', testid }: Props = $props();
@@ -117,7 +120,24 @@
 	[data-shape='cards'] .slots {
 		grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr));
 	}
-	[data-shape='cards'] .slot {
+	[data-shape='faces'] .slots {
+		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	}
+	[data-shape='tokens'] .slots {
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	}
+	[data-shape='screens'] .slots {
+		grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));
+	}
+	[data-shape='names'] .slots {
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	}
+	[data-shape='names'] .slot {
+		min-height: 3.4rem;
+	}
+	[data-shape='screens'] .slot,
+	[data-shape='cards'] .slot,
+	[data-shape='faces'] .slot {
 		justify-content: start;
 		padding: 0.4rem 0.3rem;
 	}
@@ -133,6 +153,11 @@
 		}
 		.slot {
 			min-height: 5rem;
+		}
+		.track[data-shape='screens'] .slots,
+		.track[data-shape='names'] .slots,
+		.track[data-shape='faces'] .slots {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>
