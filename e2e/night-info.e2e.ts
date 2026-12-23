@@ -15,15 +15,20 @@ import { openTab } from './tabs.ts';
 
 const CAST = ['Fortune Teller', 'Spy', 'Imp', 'Monk', 'Empath', 'Chef', 'Butler'];
 
-/** The first night of an online game, with Ann the Fortune Teller and Ben the Spy on their own phones. */
-async function onlineNight(page: Page, browser: Browser, testInfo: TestInfo) {
+/** The first night of an online game, with Ann and Ben, the first two seats, on their own phones. */
+async function onlineNight(
+	page: Page,
+	browser: Browser,
+	testInfo: TestInfo,
+	cast: readonly string[] = CAST
+) {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
-	await pickNumber(page, 'Players', CAST.length);
+	await pickNumber(page, 'Players', cast.length);
 	await toBoard(page);
 	const sheet = seatSheet(page);
-	for (const [i, name] of CAST.entries()) {
+	for (const [i, name] of cast.entries()) {
 		await seat(page, i + 1).tap();
 		await sheet.getByRole('button', { name: 'Choose' }).first().tap();
 		await page
@@ -146,4 +151,36 @@ test('the Spy looks at the Grimoire in place of their town', async ({
 	await grimoire.getByRole('button', { name: 'Close' }).tap();
 	await expect(grimoire).toHaveCount(0);
 	await expect(ben.getByTestId('player-grim')).toBeVisible();
+});
+
+test('a player’s choice goes on the board with one tap', async ({ page, browser }, testInfo) => {
+	test.setTimeout(150_000);
+	const cast = ['Poisoner', 'Spy', 'Imp', 'Monk', 'Empath', 'Chef', 'Butler'];
+	const { ann, ben, open } = await onlineNight(page, browser, testInfo, cast);
+	const step = await open('Poisoner');
+	const asks = step.getByTestId('ask-tokens');
+	await asks.getByTestId('ask-player').tap();
+	const row = await asks.boundingBox();
+	const card = ann.getByTestId('night-info');
+	await expect(card).toContainText('Choose 1 player');
+	await expect(card).toContainText('Poisoner');
+	await expect(card.getByRole('button', { name: 'No one' })).toHaveCount(0);
+	await expect(ben.getByTestId('night-info')).toHaveCount(0);
+	await ann.getByTestId('grim-seat').nth(1).tap();
+	await card.getByRole('button', { name: 'Confirm' }).tap();
+	await expect(card).toHaveCount(0);
+
+	// The answer waits beside Ask, and moves nothing; the token goes on when the Storyteller says.
+	const place = asks.getByRole('button', { name: 'Place Ben' });
+	await expect(place).toBeEnabled();
+	expect(await asks.boundingBox()).toEqual(row);
+	expect((await place.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+	await expect(step.getByRole('button', { name: 'Place', exact: true })).toBeVisible();
+	await place.tap();
+	await expect(step.getByRole('button', { name: 'Move', exact: true })).toContainText('Ben');
+	await expect(place).toBeDisabled();
+	// Asked again, their new choice takes its place.
+	await asks.getByTestId('ask-player').tap();
+	await expect(card).toContainText('Choose 1 player');
+	await expect(asks.getByTestId('ask-player')).toHaveText(/Asked/);
 });

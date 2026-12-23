@@ -61,7 +61,7 @@
 			picked={pick.seats}
 			nameOf={seatName}
 			{characterOf}
-			onConfirm={() => player.send({ type: 'night-answer', id: info.id, seats: [...pick.seats] })}
+			onConfirm={(seats) => player.send({ type: 'night-answer', id: info.id, seats: [...seats] })}
 			onClose={() => player.send({ type: 'night-close', id: info.id })}
 			bind:width={w}
 			bind:height={h}

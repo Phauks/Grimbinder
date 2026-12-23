@@ -7,6 +7,7 @@ export { actsWhenDead } from './acts-when-dead.ts';
 export { afterDeath } from './after-death.ts';
 export { afterExecution } from './after-execution.ts';
 export { answers } from './answers.ts';
+export { asksPlayers } from './asks-players.ts';
 export { becomes } from './becomes.ts';
 export { believesOtherCharacter } from './believes-other-character.ts';
 export { believesType } from './believes-type.ts';
