@@ -8,6 +8,7 @@
 	import { countsAsSet } from '#lib/core/modes/table-edit.ts';
 	import { spanText } from '#lib/features/setup/span-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -85,7 +86,7 @@
 				<span class="way"><b>{option.label}</b><small>{about(option.value)}</small></span>
 			{/snippet}
 		</ChoiceGroup>
-		<div class="numbers">
+		<div class="numbers" {@attach moreGlow}>
 			{#if rule.kind === 'same'}
 				<NumberSelect
 					label={t('deal-designer.count')}
