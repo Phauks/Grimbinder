@@ -24,6 +24,7 @@
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import SearchField from '#lib/ui/primitives/SearchField.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
 	import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
@@ -32,7 +33,6 @@
 	import { heldModes, heldRules } from './held-picks.ts';
 	import { betaName, forGame } from './game-fit.ts';
 	import ModeInspectDialog from './ModeInspectDialog.svelte';
-	import ShareModeDialog from './ShareModeDialog.svelte';
 	import { shownAbout } from './own-wording.svelte.ts';
 	import SpecialRuleRow from './SpecialRuleRow.svelte';
 	import { conflictText, matchingRules } from './rule-search.ts';
@@ -394,7 +394,7 @@
 {#if inspecting}
 	<ModeInspectDialog bind:open={inspectOpen} mode={inspecting} />
 {/if}
-<ShareModeDialog bind:open={shareOpen} mode={sharing} />
+<LazyDialog load={() => import('./ShareModeDialog.svelte')} bind:open={shareOpen} mode={sharing} />
 <ConfirmDialog
 	bind:open={deleteOpen}
 	title={t('modes.deleteRuleConfirm', { name: deleting?.name ?? '' })}

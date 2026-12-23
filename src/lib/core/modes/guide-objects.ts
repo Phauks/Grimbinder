@@ -3,6 +3,7 @@
  * checks, so a field added there appears in the guide with no further work.
  */
 import type { FieldSpec, Variant } from '#lib/core/data/field-spec.ts';
+import { aboutOf } from '#lib/core/data/guide-texts.ts';
 import type { GuideField, GuideKind } from './guide-fields.ts';
 import { specFields } from './setup-guide.ts';
 
@@ -33,11 +34,11 @@ const inShape = (path: string, { tag, label, spec }: Variant): GuideObject[] =>
 /** The object `spec` holds, itself or as each entry of a list, and every one inside it. */
 export function specObjects(path: string, spec: FieldSpec): GuideObject[] {
 	const [holds, item] = heldIn(spec);
-	const about = spec.about ?? item.about ?? '';
+	const about = aboutOf(spec) || aboutOf(item);
 	if (item.kind === 'variants') {
 		// Shapes told apart by `kind` are listed one by one; others by the field each has.
 		const shapes = item.variants.flatMap(({ tag, spec: shape }) =>
-			shape.kind === 'object' ? [{ tag, about: shape.about ?? '', fields: specFields(shape) }] : []
+			shape.kind === 'object' ? [{ tag, about: aboutOf(shape), fields: specFields(shape) }] : []
 		);
 		const kinds = shapes.flatMap(({ tag, about, fields }) =>
 			tag ? [{ kind: tag, about, fields: fields.filter((f) => f.name !== 'kind') }] : []

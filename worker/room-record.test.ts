@@ -56,11 +56,50 @@ function roomWithBucket() {
 			await new Promise((r) => setTimeout(r, 5));
 			files.set(key, body);
 		},
-		delete: async (key: string) => void files.delete(key)
+		delete: async (key: string) => void files.delete(key),
+		list: async ({ prefix }: { prefix: string }) => ({
+			objects: [...files]
+				.filter(([key]) => key.startsWith(prefix))
+				.map(([key, body]) => ({ key, size: sizes.get(key) ?? body.length })),
+			truncated: false
+		})
 	} as unknown as R2Bucket;
+	/** A file's size where it stands for one too big to hold here. */
+	const sizes = new Map<string, number>();
 	const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
-	return { ctx, env, files };
+	return { ctx, env, files, sizes };
 }
+
+describe("a Pro member's recording space", () => {
+	const on = { type: 'voice-record' as const, on: true };
+
+	it('lists each recording its owner starts, so their space adds up', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', on);
+		const { recording } = await loadRecord(ctx);
+		expect(files.has(`owned/acct-pro/${recording?.id}`)).toBe(true);
+	});
+
+	it('starts no new recording while their recordings fill it, and says when it was refused', async () => {
+		const { ctx, env, files, sizes } = roomWithBucket();
+		files.set('owned/acct-pro/old', '');
+		files.set('rec/old/lines/a.webm', '');
+		sizes.set('rec/old/lines/a.webm', 15_000_000_000);
+		vi.useFakeTimers({ now: 5000, toFake: ['Date'] });
+		await recordMessage(ctx, env, 'storyteller', on);
+		vi.useRealTimers();
+		const state = await loadRecord(ctx);
+		expect(state.on).toBe(false);
+		expect(state.recording).toBeUndefined();
+		expect(state.full).toBe(5000);
+		// Deleting one makes room: the next press starts it.
+		files.delete('rec/old/lines/a.webm');
+		await recordMessage(ctx, env, 'storyteller', on);
+		const started = await loadRecord(ctx);
+		expect(started.on).toBe(true);
+		expect(started.full).toBeUndefined();
+	});
+});
 
 describe('changes to the recording that arrive together', () => {
 	it('are taken one after the other, so the bucket ends with both', async () => {

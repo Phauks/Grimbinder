@@ -23,12 +23,14 @@ import {
 	keyHash,
 	consentsKey,
 	endedKey,
+	ownedKey,
 	peopleKey,
 	randomHex,
 	type KeySpan,
 	type RecordingPeople
 } from '../src/lib/core/record/recording.ts';
 import { camerasKey } from '../src/lib/core/record/camera-clips.ts';
+import { ownerUsed } from './record/space.ts';
 import { STORYTELLER, type VoiceMember, type VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type { VoiceClientMessage } from '../src/lib/core/sync/room-voice-protocol.ts';
 import { sendText } from './room-sockets.ts';
@@ -95,10 +97,26 @@ async function applyMessage(
 	const next =
 		message.type === 'voice-record-me'
 			? chooseOwn(state, speaker, message, Date.now())
-			: switchRecording(state, message.on, randomHex(), Date.now(), await proPayer(ctx));
+			: await switched(ctx, env, state, message.on);
 	if (next === state) return false;
 	await saveRecord(ctx, env, state, next);
 	return true;
+}
+
+/**
+ * The Storyteller's switch. A new recording belongs to the paying member, and starts only while
+ * their recordings leave room (record-rules.ts `full`); their space is read only then.
+ */
+async function switched(
+	ctx: DurableObjectState,
+	env: RecordEnv,
+	state: RecordState,
+	on: boolean
+): Promise<RecordState> {
+	const starts = on && !state.on && !state.recording && state.endedAt === undefined;
+	const owner = starts ? await proPayer(ctx) : undefined;
+	const used = owner && env.RECORDINGS ? await ownerUsed(env.RECORDINGS, owner) : undefined;
+	return switchRecording(state, on, randomHex(), Date.now(), owner, used);
 }
 
 const JSON_FILE = { httpMetadata: { contentType: 'application/json' } };
@@ -134,6 +152,8 @@ async function saveRecord(
 	const bucket = env.RECORDINGS;
 	if (!bucket) return;
 	const same = next.recording?.id === state.recording?.id;
+	if (next.recording?.owner && !same)
+		await bucket.put(ownedKey(next.recording.owner, next.recording.id), '');
 	if (next.recording && (!same || next.consents !== state.consents))
 		await bucket.put(consentsKey(next.recording.id), JSON.stringify(next.consents), JSON_FILE);
 	const filmed = (s: RecordState) => JSON.stringify(recordedCameras(s));
@@ -231,6 +251,7 @@ export async function tellRecording(
 				camera: state.cameras.includes(speaker),
 				speakers: recorded,
 				cameras: available ? recordedCameras(state) : [],
+				...(available && state.full && { full: state.full }),
 				...(recording && keys[speaker] && { recording: { id: recording.id, key: keys[speaker] } })
 			})
 		);

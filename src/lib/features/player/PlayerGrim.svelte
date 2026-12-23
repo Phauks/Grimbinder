@@ -217,6 +217,7 @@
 		seat.playerName ?? t('common.seat', { number: seat.seatNumber });
 	const source = $derived({ town, player, code, display });
 	const pictureOf = (seat: PublicSeat) => seatPicture(source, seat.seatId);
+	const flagsOf = (seat: PublicSeat) => seatProfile(source, seat.seatId).flags;
 
 	// The board's own layout, read like a saved one, so a bad one never stops the drawing; a
 	// players-only town's is the player's own.
@@ -428,7 +429,8 @@
 			revealed: characterOf(seat.revealed)?.name,
 			guesses: hiding ? [] : listed(seat.seatId).flatMap((g) => guessName(g.id) ?? []),
 			reminders: remindersOn(visible, seat.seatId).map(reminderWords),
-			note: !!notes[seat.seatId]
+			note: !!notes[seat.seatId],
+			flags: flagsOf(seat)
 		});
 </script>
 
@@ -533,6 +535,7 @@
 						vote={seat.ghostVote}
 						avatar={seat.avatar}
 						picture={pictureOf(seat)}
+						flags={flagsOf(seat)}
 						usedVote={boardLooks.current.usedGhostVote}
 						frame={seatFrame(seat.frame)}
 						marks={notes[seat.seatId] ? marks : undefined}
@@ -648,7 +651,7 @@
 		name={nameOf(chosen!)}
 		picture={pictureOf(chosen!)}
 		frame={chosen!.frame}
-		words={seatProfile(source, chosen!.seatId)}
+		{...seatProfile(source, chosen!.seatId)}
 		friend={friendRoom ? { code: friendRoom, seatId: chosen!.seatId } : undefined}
 	/>{/snippet}
 <BottomSheet

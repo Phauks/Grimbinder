@@ -220,10 +220,8 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 	};
 	/** To the list, which a phone shows in place of the chat. */
 	const toList = async (page: Page) => {
-		const back = page.getByTestId('chat-switch');
-		if (!(await back.isVisible())) return;
-		await back.tap();
-		await page.getByRole('menuitem', { name: 'All chats' }).tap();
+		const back = page.getByTestId('chat-back');
+		if (await back.isVisible()) await back.tap();
 	};
 	const channelRow = (page: Page, name: string) =>
 		page.getByTestId('chat-list-channel').filter({ hasText: name });
