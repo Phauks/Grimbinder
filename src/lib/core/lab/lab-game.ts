@@ -26,7 +26,7 @@ import {
 import { jinxRulesBetween } from '#lib/core/rules/jinxes/jinx-pairs.ts';
 import { reservedHidden } from '#lib/core/modes/draft-seats.ts';
 import { analyseSetup } from '#lib/core/rules/setup/setup.ts';
-import { gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
+import { fillType, gameDealtTypes } from '#lib/core/rules/setup/distribution.ts';
 import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { typeRole } from '#lib/core/data/ruleset/ports.ts';
@@ -217,8 +217,9 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 		...(setup.ruleset ? { ruleset: setup.ruleset } : {})
 	});
 	const seatedOf = (type: SeatedType) => fixed.filter((id) => typeOf(id) === type).length;
-	// The game's dealt types; the first (Townsfolk) fills what the others leave.
-	const [fill = 'townsfolk', ...others] = gameDealtTypes(analysis.ruleset);
+	// The game's dealt types; one (Townsfolk) fills what the others leave.
+	const fill = fillType(analysis.ruleset);
+	const others = gameDealtTypes(analysis.ruleset).filter((type) => type !== fill);
 	const counts = {} as Record<SeatedType, number>;
 	for (const type of others)
 		counts[type] = pickCount(analysis.expected[type], analysis.base[type], seatedOf(type));

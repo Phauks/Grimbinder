@@ -32,17 +32,18 @@ export function readWord(
 		return { ok: false, issues: issues.list };
 	}
 	const { header, rest } = readHeader(raw, issues);
-	const parts = readWordParts(rest, issues);
+	const parts = readWordParts(rest, '', issues);
 	return parts && header
 		? { ok: true, rules: { ...header, ...parts } }
 		: { ok: false, issues: issues.list };
 }
 
-function readWordParts(raw: unknown, issues: Issues): WordParts | undefined {
-	const parts = readParts(WORD_PARTS, raw, '', issues, true) as WordParts | undefined;
+/** A secret word game's parts, read under `path` as `readGameParts` reads a board game's. */
+export function readWordParts(raw: unknown, path: string, issues: Issues): WordParts | undefined {
+	const parts = readParts(WORD_PARTS, raw, path, issues, true) as WordParts | undefined;
 	if (!parts) return undefined;
 	const before = issues.list.length;
-	const add: Add = (key, message) => issues.add(key, message);
+	const add: Add = (key, message) => issues.add(path ? `${path}.${key}` : key, message);
 	for (const check of [checkSize, checkDealing, checkRoles, checkWord]) {
 		check(parts, add);
 		if (issues.list.length > before) return undefined;
@@ -72,7 +73,7 @@ function checkSize({ setup, types, word, clues }: WordParts, add: Add): void {
 function checkRoles(game: WordParts, add: Add): void {
 	// Everyone votes for someone else, and one player's word is no one else's.
 	if (game.setup.min < 3) add('setup.min', 'must be at least 3');
-	if (game.setup.kind !== 'free') add('setup.kind', 'must be free: the host picks the roles');
+	if (game.setup.counts) add('setup.counts', 'must be left out: the host picks the roles');
 	const once = game.vote.until === 'once';
 	const others = game.types.filter((type) => !type.rest);
 	if (game.types.length - others.length !== 1) add('types', 'exactly one must be the rest');

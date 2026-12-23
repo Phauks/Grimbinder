@@ -93,6 +93,9 @@ export const showcase = {
 	'showcase.captions': 'Captions in calls',
 	'showcase.captionsLine':
 		'Read what people say in the call as text. Each person chooses to read captions, and whether their own voice is captioned.',
+	'showcase.transcript': 'Transcript',
+	'showcase.transcriptLine':
+		'Lists what people said in the call, by night and day, with a search. Only people who chose Caption my voice are in it, and it clears when you leave the game.',
 	'showcase.signing': 'Signing in calls',
 	'showcase.signingLine':
 		'Turn on I sign, and your camera stays smooth while your microphone is quiet.',
@@ -135,8 +138,8 @@ export const showcase = {
 	'showcase.imposter': 'Imposter',
 	'showcase.imposterLine':
 		'Everyone but the Imposter sees the secret word, on one device passed round or each player’s own.',
-	'showcase.undercover': 'Undercover',
-	'showcase.undercoverLine':
+	'showcase.crossedWires': 'Crossed Wires',
+	'showcase.crossedWiresLine':
 		'One player holds a slightly different word and nobody knows who, on one device or each player’s own.',
 	'showcase.spyfall': 'Spyfall',
 	'showcase.spyfallLine':
@@ -168,8 +171,8 @@ export const showcase = {
 	'showcase.headsUp': 'Heads Up!',
 	'showcase.headsUpLine':
 		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
-	'showcase.soundsFishy': 'Sounds Fishy',
-	'showcase.soundsFishyLine':
+	'showcase.foolsGold': 'Fool’s Gold',
+	'showcase.foolsGoldLine':
 		'A strange question, one real answer and a table of fakes. Pick out the fakes, then read where the truth comes from.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
@@ -240,12 +243,21 @@ export const showcase = {
 	'showcase.gameContents': 'A game’s own characters',
 	'showcase.gameContentsLine':
 		'Give your game its characters, scripts, info tokens, game modes and special rules, and try them.',
+	'showcase.dealDesigner': 'Say how many of each are dealt',
+	'showcase.dealDesignerLine':
+		'Give each character type a rule, such as everyone else, always 1 or 1 for every 4 players, and see every table it deals.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
 		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+	'showcase.roundDesigner': 'Make a game of questions',
+	'showcase.roundDesignerLine':
+		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
+	'showcase.wordDesigner': 'Make a secret word game',
+	'showcase.wordDesignerLine':
+		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
@@ -265,7 +277,7 @@ export const showcase = {
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
-		'Your laurel, picture, pronouns and words at every table, and links to your channel for friends.',
+		'Your laurel, picture, pronouns, flags and words at every table, and links for friends.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

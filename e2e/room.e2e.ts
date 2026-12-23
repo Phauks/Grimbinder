@@ -31,6 +31,7 @@ import {
 	closeTimerSheet,
 	openPlayerSheet,
 	paneButton,
+	sessionSection,
 	paneIsSheet,
 	openPane,
 	timerControls,
@@ -250,7 +251,10 @@ test('a phone joins with a name, and the Storyteller seats it', async ({
 	await recent.tap();
 	await expect(phone).toHaveURL(new RegExp(`/join/${code}$`));
 	// A phone with a seat opens on the script.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
 	await expect(phone.getByTestId('player-status-row')).toHaveAttribute('data-seat', '3');
 	await expectSettingsNamed(phone, 'Alex K');
 	const again = await seatSheet(phone);
@@ -367,7 +371,7 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 
-	menu = await openPane(page, 'Session');
+	menu = await sessionSection(page, 'Online room');
 	await expect(menu.getByRole('button', { name: 'New game' })).toBeVisible();
 	await menu.getByRole('button', { name: 'Close room' }).tap();
 	await page
@@ -379,7 +383,8 @@ test('once the game has ended the Storyteller can close the room, which sends ev
 	await phone.goto(`/join/${code}`);
 	await expect(phone.getByRole('alert')).toHaveText('This room is closed, or the code is wrong.');
 	menu = await openPane(page, 'Session');
-	await expect(menu.getByRole('button', { name: 'Close room' })).toHaveCount(0);
+	await expect(menu.getByRole('button', { name: 'Add rule' })).toBeVisible();
+	await expect(menu.getByRole('button', { name: 'Online room' })).toHaveCount(0);
 	await phoneContext.close();
 });
 
@@ -920,7 +925,7 @@ test('after a game the room votes on the next script, and the next game opens in
 	await rounds.getByRole('button', { name: 'Close' }).tap();
 
 	// While the vote is open the ballot is the phone's screen, in place of the tabs.
-	await expect(phone.getByRole('tab', { name: 'Script' })).toHaveCount(0);
+	await expect(phone.getByRole('tab', { name: 'Script', exact: true })).toHaveCount(0);
 
 	// No Play while the vote is open (Trevor, 2026-10-26).
 	await expect(results.getByRole('button', { name: 'Play' })).toHaveCount(0);
@@ -1920,7 +1925,7 @@ test("the players' Grim shows what the town knows, and each player's own guesses
 		await expect(counts.getByTestId(`count-${type}`)).toHaveText(n);
 	// A Fabled the Storyteller adds reaches the phones with its setup change (Trevor,
 	// 2026-10-27; https://wiki.bloodontheclocktower.com/Sentinel).
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	await page
 		.getByRole('dialog', { name: 'Add rule' })
 		.getByRole('button', { name: 'Sentinel', exact: true })

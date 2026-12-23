@@ -67,7 +67,7 @@ import {
 	deadToast
 } from './reminder-bank.ts';
 import { pickNumber } from './number-select.ts';
-import { addSeat, distributeButton, seatingTools } from './seating.ts';
+import { addSeat, distributeButton, enterSeating, leaveSeating, seatingTools } from './seating.ts';
 import { leaveChecklist, nightStep, openWalkStep, walkThrough } from './night-step.ts';
 import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
@@ -141,13 +141,14 @@ const seatLabelled = (page: Page, start: string) =>
 
 /**
  * Runs what the board's ⋯ menu ran: Settings from the app's menu, the rest in the pane's views
- * (Trevor, 2026-11-18). History and the Demon bluffs open as views.
+ * (Trevor, 2026-11-18). History, the Demon bluffs and Seating open as views.
  */
 async function menu(page: Page, action: string) {
 	if (action === 'Settings') await openSettingsDialog(page);
 	else if (action === 'History') await openPane(page, 'History');
 	else if (action === 'Demon bluffs') await openPane(page, 'Bluffs');
-	else await paneButton(page, action === 'End game' ? 'Session' : 'Seats', action);
+	else if (action === 'Seating') await enterSeating(page);
+	else await paneButton(page, 'Session', action);
 }
 
 /** Runs an action from Game over's menu, in the day timer's place once the game ends. */
@@ -849,13 +850,15 @@ test('the board leads to setup and the day; setup ends on the setup reminders', 
 	const board = page.url();
 	// Set up is the bank's end cell while tokens are still to be handed out (Trevor,
 	// 2026-10-19: "a lot of the game flow comes from that button"), and nowhere else.
-	await expect(page.getByRole('button', { name: 'Set up' })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Set up', exact: true })).toHaveCount(1);
 	await expect(bankNight(page, 'Start game')).toHaveCount(0);
-	// Arranging seats keeps Set up there, disabled until Done (Trevor, 2026-10-22).
+	// Arranging seats keeps Set up there, disabled until Done on a phone (Trevor, 2026-10-22);
+	// beside the board seats drag without a mode, so it stays ready (2026-12-23).
 	await menu(page, 'Seating');
-	await expect(bankNight(page, 'Set up')).toBeDisabled();
+	if (await paneIsSheet(page)) await expect(bankNight(page, 'Set up')).toBeDisabled();
+	else await expect(bankNight(page, 'Set up')).toBeEnabled();
 	await expect(bankNight(page, 'Start game')).toHaveCount(0);
-	await seatingTools(page).getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 	await bankNight(page, 'Set up').tap();
 	await expect(page).toHaveURL(`${board}/setup`);
 	// The last setup step opens the board, whose bank starts with the setup reminders.
@@ -949,15 +952,13 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 	const beside = !(await paneIsSheet(page));
 	await menu(page, 'Seating');
 	const toolbar = seatingTools(page);
-	await expect(toolbar).toContainText('Seating');
-	// Beside the board Seating is in the pane's Seats, Rotate and Done in its footer, and the top
-	// bar keeps its own buttons (Trevor, 2026-11-19); a phone's bar swaps in Seating's.
+	await expect(toolbar).toBeVisible();
+	// Beside the board Seating is in the pane's Seats, always ready, with no Done (Trevor,
+	// 2026-12-23), and the top bar keeps its own buttons (2026-11-19); a phone's bar swaps in
+	// Seating's.
 	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
 	await expect(bar.getByRole('button', { name: 'Script' })).toHaveCount(beside ? 1 : 0);
-	if (beside)
-		await expect(
-			toolbar.getByTestId('pane-footer').getByRole('button', { name: 'Done' })
-		).toBeVisible();
+	await expect(toolbar.getByRole('button', { name: 'Done' })).toHaveCount(beside ? 0 : 1);
 
 	// Drag seat 1 inside the circle (clear of the centre buttons); the others stay put.
 	const from = await centre(1);
@@ -982,7 +983,7 @@ test('seats can be arranged: dragged anywhere, kept through a rotation, distribu
 	const turned = await centre(1);
 	expect(Math.abs(turned.x - to.x)).toBeLessThan(4);
 	expect(Math.abs(turned.y - to.y)).toBeLessThan(4);
-	await toolbar.getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 
 	// The layout is kept on this device, and seats open their sheet again.
 	await page.reload();
@@ -2308,7 +2309,7 @@ test('players rotate one seat, or swap places when one is dropped on another', a
 	// Only the two swap: seat 4's player takes seat 1, and seats 2 and 3 stay put.
 	await expect(seatLabelled(page, 'Seat 1: Seat 4')).toBeAttached();
 	await expect(seatLabelled(page, 'Seat 2: Seat 2')).toBeAttached();
-	await toolbar.getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 
 	await menu(page, 'History');
 	const history = page.getByTestId('history');
@@ -2327,7 +2328,7 @@ test("every button in the pane's Session has an edge, and End game is red with t
 	await startGame(page);
 	const grimoireMenu = await openPane(page, 'Session');
 	const end = grimoireMenu.getByRole('button', { name: 'End game' });
-	const other = grimoireMenu.getByRole('button', { name: 'Game settings', exact: true });
+	const other = grimoireMenu.getByRole('button', { name: 'Add rule', exact: true });
 	await expect(end).toBeVisible();
 	const look = (button: Locator) =>
 		button.evaluate((el) => {
@@ -3667,7 +3668,7 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	// History's strip, leaving it its room (2026-10-25), and sits in the day timer's place,
 	// top right, clear of the script's logo (2026-11-15).
 	await expect(page.locator('.toolbar-timer').getByTestId('game-over')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Set up' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Set up', exact: true })).toHaveCount(0);
 	await expect(steps.getByTestId('game-over')).toHaveCount(0);
 	await steps.getByRole('button', { name: 'Next change' }).tap();
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(1);
@@ -4017,7 +4018,7 @@ test("the Script button opens the players' copy of the script", async ({ page })
 	await page.keyboard.press('Escape');
 	await expect(sheet).toBeHidden();
 	// Seating (arranging seats) is in the pane's More, Seats.
-	await expect((await openPane(page, 'Seats')).getByTestId('menu-seating')).toBeVisible();
+	await expect((await openPane(page, 'Seats')).getByTestId('pane-seats')).toBeVisible();
 });
 
 // Trevor, 2026-10-19: a Traveller in play shows on the script with its player, as the town
@@ -5955,7 +5956,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	const tabs = (rail: string) =>
 		pane.getByRole('tablist', { name: rail, exact: true }).getByRole('tab');
 	const game = ['Day', 'Night', 'Votes', 'Bluffs', 'Script', 'History'];
-	const players = [/^\s*Players/, /^\s*Chat/, /^\s*Call/, 'Notes'];
+	const players = [/^\s*Players/, /^\s*Chat/, 'Transcript', /^\s*Call/, 'Notes'];
 	const more = ['Seats', 'Sounds', 'Theme', 'Session'];
 	if (await paneIsSheet(page)) {
 		// On a phone the subjects are the bar's along the bottom, after Grim.
@@ -5973,17 +5974,20 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	}
 	// They fit across the pane, with no "More tabs" ⋯.
 	await expect(pane.getByRole('button', { name: 'More tabs' })).toHaveCount(0);
-	// Arranging seats, Lock seating (plan J38) and Count off (J40) are one Seating mode
-	// (Trevor, 2026-10-31). Travellers choose (L102) comes with Add seat.
-	await expect(pane.getByTestId('pane-seats').getByRole('button')).toHaveText([
-		'Add rule',
-		'Seating'
+	// Seats always shows its tools; a phone goes to the board to drag (Trevor, 2026-12-23).
+	const seats = await pane.getByTestId('pane-seats').getByRole('button').allTextContents();
+	expect(seats.map((name) => name.trim()).filter(Boolean)).toEqual([
+		...((await paneIsSheet(page)) ? ['Move seats on the board'] : []),
+		'Distribute',
+		'Add seat',
+		'Count off'
 	]);
 	await openPane(page, 'Session');
 	// Game info only while the board hides the corner's script name.
 	const session = await pane.getByTestId('pane-session').getByRole('button').allTextContents();
+	// The room map opens by itself for a game round a table (Trevor, 2026-12-23).
 	expect(session.map((name) => name.trim()).join(' ')).toMatch(
-		/^Game settings (Game info )?(Character selection )?End game$/
+		/^(Character selection )?Add rule (Game info )?Room map Set up your room Day Players’ devices Bag draw End game$/
 	);
 	await closePane(page);
 	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
@@ -6901,7 +6905,7 @@ test('the seat last touched draws over the seats it overlaps, name and all', asy
 	const to = { x: one.x + one.width / 2, y: one.y + one.height / 2 + size * 0.7 };
 	await menu(page, 'Seating');
 	const toolbar = seatingTools(page);
-	await expect(toolbar).toContainText('Seating');
+	await expect(toolbar).toBeVisible();
 	// Under load the first press can land before the seats take drags: drag until it moves.
 	await expect(async () => {
 		await page.mouse.move(from.x, from.y);
@@ -6921,7 +6925,7 @@ test('the seat last touched draws over the seats it overlaps, name and all', asy
 			);
 		expect(at).toBeCloseTo(one.x, 0);
 	}).toPass();
-	await toolbar.getByRole('button', { name: 'Done' }).tap();
+	await leaveSeating(page);
 	await expect(seatLabelled(page, 'Seat 2: no name, Imp')).toBeAttached();
 
 	// What is drawn on top at the middle of a badge: its own pill, or another seat. Badges let

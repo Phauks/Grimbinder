@@ -9,6 +9,7 @@ import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 import type { CharacterId, Script } from '#lib/core/data/index.ts';
 import type { GameFeedback } from '#lib/core/feedback/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
+import { sameFlags, shownFlags } from '#lib/core/profile/flags.ts';
 import { sameAchievements, sameDetails } from '#lib/core/profile/index.ts';
 import { buildInfo } from '#lib/build-info.ts';
 import { sha256Hex } from '#lib/core/codes/hash.ts';
@@ -34,6 +35,7 @@ import { RoomSounds } from '#lib/features/sound/room-sounds.svelte.ts';
 import { roomPacks } from '#lib/features/sound/room-packs.svelte.ts';
 import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte.ts';
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
+import { heardLines } from '#lib/features/voice/heard-lines.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { mayLoad, trusted } from './room-needs.svelte.ts';
 import { ownFilesOf, scriptForPhone, type OwnFile } from '#lib/core/sync/own-files.ts';
@@ -167,6 +169,7 @@ function setTable(code: string, table: RoomTable): void {
 export function leaveLastRoom(): void {
 	const code = lastRoom();
 	if (!code) return;
+	heardLines.leave(code);
 	writeStoredText(LAST_ROOM_KEY, undefined);
 	setTable(code, {});
 }
@@ -175,6 +178,7 @@ export function leaveLastRoom(): void {
 export function forgetRoom(code: string): void {
 	forgetRecentRoom(code);
 	forgetRoomRules(code);
+	heardLines.leave(code);
 	if (lastRoom() !== code) return;
 	writeStoredText(LAST_ROOM_KEY, undefined);
 	setTable(code, {});
@@ -272,6 +276,7 @@ export class RoomPlayer {
 			},
 			(m) => {
 				this.onMessage?.(m);
+				if (m.type === 'closed' || m.type === 'refused') heardLines.leave(code);
 				if (m.type === 'player-view') {
 					// Another player has this name: say so once, so the player can change it.
 					if (m.shownAs && m.shownAs !== this.view?.shownAs && m.me.name) {
@@ -376,6 +381,7 @@ export class RoomPlayer {
 	 */
 	async sendLook(): Promise<void> {
 		const { avatar, frame, pronouns, flavour: tagline, details } = playerSettings.current;
+		const flags = shownFlags(playerSettings.current.flags);
 		const achievements = achievementSets.profile;
 		const picture = await this.#picture();
 		const me = this.view?.me;
@@ -384,6 +390,7 @@ export class RoomPlayer {
 			me.avatar === avatar &&
 			me.frame === frame &&
 			me.picture === picture &&
+			sameFlags(me.flags, flags) &&
 			me.pronouns === pronouns &&
 			me.tagline === tagline &&
 			sameDetails(me.details, details) &&
@@ -395,6 +402,7 @@ export class RoomPlayer {
 			avatar,
 			frame,
 			picture,
+			flags,
 			pronouns,
 			tagline,
 			details,
@@ -406,6 +414,7 @@ export class RoomPlayer {
 			...(avatar ? { avatar } : {}),
 			...(frame ? { frame } : {}),
 			...(picture ? { picture } : {}),
+			...(flags ? { flags } : {}),
 			...(pronouns ? { pronouns } : {}),
 			...(tagline ? { tagline } : {}),
 			...(details?.length ? { details } : {}),

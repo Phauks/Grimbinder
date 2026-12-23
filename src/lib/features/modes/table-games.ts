@@ -6,20 +6,35 @@
  * play is cleared. A new game of this kind is an entry here and nowhere else (code-health review
  * C2, 2026-12-19: the same games were listed by name in six files).
  *
- * Election, one night and some secret word games are data (core/elections, core/one-night,
- * core/word-games/rules.ts), so their names and teams come from their files; only their screens
- * are named here.
+ * All are data (core/elections, core/one-night, core/word-games, core/two-rooms), so their names
+ * and teams come from their files; only their screens are named here.
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
-import { wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
-import { isElectionFile, tableFileRules } from '#lib/core/modes/index.ts';
+import { ASK_GAMES, askRules, type AskRules } from '#lib/core/word-games/ask-rules.ts';
+import { BLUFF_GAMES, bluffRules, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
+import { QUICK_GAMES, quickRules, type QuickRules } from '#lib/core/word-games/quick-rules.ts';
+import { PLACE_GAMES, placeRules, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
+import { ROOMS_GAMES, roomsRules, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
+import { WORD_GAMES, wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
+import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
+import {
+	isAskFile,
+	isBluffFile,
+	isElectionFile,
+	isNightFile,
+	isPlaceFile,
+	isQuickFile,
+	isRoomsFile,
+	isWordFile,
+	tableFileRules,
+	type TableFile
+} from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
-import { TABLE_GAME_NAMES, type NamedTableGame } from './table-game-names.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -75,42 +90,45 @@ export interface KeptSeats {
 	forgetPlayers(): void;
 }
 
-type TeamOf = [id: string, key: PlainMessageKey, side?: 'good' | 'evil'];
-
-/** The parts of an entry written by hand; `make` adds its name (table-game-names.ts) and teams. */
-interface Written extends Omit<TableGame, 'id' | 'name' | 'teams'> {
-	id: NamedTableGame;
-	teams?: readonly TeamOf[];
-}
-
-function make({ teams = [], ...rest }: Written): TableGame {
-	return {
-		...rest,
-		get name() {
-			return t(TABLE_GAME_NAMES[rest.id]);
-		},
-		get teams() {
-			return teams.map(([id, key, side]) => ({ id, name: t(key), ...(side ? { side } : {}) }));
-		}
-	};
-}
-
 /** The rules of an election game this device can start: a bundled one, or one in its Library. */
-export function electionGame(id: string): ElectionRules | undefined {
-	const own = ownTable(id);
-	return electionRules(id) ?? (own && isElectionFile(own) ? tableFileRules(own) : undefined);
-}
+export const electionGame = (id: string): ElectionRules | undefined =>
+	electionRules(id) ?? ownRules(id, isElectionFile);
 
 /** The rules of a one night game this device can start: a bundled one, or one in its Library. */
-export function nightGame(id: string): NightRules | undefined {
-	const own = ownTable(id);
-	return (
-		NIGHT_GAMES.find((game) => game.id === id) ??
-		(own && !isElectionFile(own) ? tableFileRules(own) : undefined)
-	);
-}
+export const nightGame = (id: string): NightRules | undefined =>
+	NIGHT_GAMES.find((game) => game.id === id) ?? ownRules(id, isNightFile);
+
+/** The rules of a secret word game this device can start: a bundled one, or one in its Library. */
+export const wordGame = (id: string): WordRules | undefined =>
+	WORD_GAMES.find((game) => game.id === id) ?? ownRules(id, isWordFile);
+
+/** The rules of a game of questions this device can start: a bundled one, or one in its Library. */
+export const askGame = (id: string): AskRules | undefined =>
+	ASK_GAMES.find((game) => game.id === id) ?? ownRules(id, isAskFile);
+
+/** The rules of a game of places this device can start: a bundled one, or one in its Library. */
+export const placeGame = (id: string): PlaceRules | undefined =>
+	PLACE_GAMES.find((game) => game.id === id) ?? ownRules(id, isPlaceFile);
+
+/** The rules of a game of made-up answers this device can start: a bundled one, or its Library's. */
+export const bluffGame = (id: string): BluffRules | undefined =>
+	BLUFF_GAMES.find((game) => game.id === id) ?? ownRules(id, isBluffFile);
+
+/** The rules of a quick guessing game this device can start: a bundled one, or its Library's. */
+export const quickGame = (id: string): QuickRules | undefined =>
+	QUICK_GAMES.find((game) => game.id === id) ?? ownRules(id, isQuickFile);
+
+/** The rules of a game of two rooms this device can start: a bundled one, or its Library's. */
+export const roomsGame = (id: string): RoomsRules | undefined =>
+	ROOMS_GAMES.find((game) => game.id === id) ?? ownRules(id, isRoomsFile);
 
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
+
+/** The rules of a game in the Library, when it is of this kind. */
+function ownRules<F extends TableFile>(id: string, is: (file: TableFile) => file is F) {
+	const own = ownTable(id);
+	return own && is(own) ? tableFileRules(own) : undefined;
+}
 
 /** A game's teams as its file names and colours them. */
 const teamsOf = (rules: Pick<ElectionRules, 'alignments'>): TableTeam[] =>
@@ -138,17 +156,6 @@ function election(id: string, screen: () => string): TableGame {
 		seats: store,
 		onOwnDevices: async () =>
 			(await import('#lib/features/elections/play-on.svelte.ts')).playOn.set('own')
-	};
-}
-
-/** What a game with a store on this device can do with it, each loading the store first. */
-function stored<K extends string>(
-	load: () => Promise<Record<K, KeptSeats & { set(game: undefined): void }>>,
-	store: K
-): Pick<TableGame, 'clear' | 'seats'> {
-	return {
-		clear: async () => (await load())[store].set(undefined),
-		seats: async () => (await load())[store]
 	};
 }
 
@@ -180,7 +187,7 @@ function oneNight(rules: NightRules, screen: () => string): TableGame {
 }
 
 /** A secret word game's entry, its name and teams read from its file. */
-function wordGame(rules: WordRules, screen: () => string): TableGame {
+function secretWord(rules: WordRules, screen: () => string): TableGame {
 	const { id, name } = rules;
 	// Where votes go on until a side has won, players go out and the clue rounds count.
 	const goesOn = rules.vote.until === 'won';
@@ -200,79 +207,142 @@ function wordGame(rules: WordRules, screen: () => string): TableGame {
 	};
 }
 
+/** The entry of a secret word game of questions, its name and teams read from its file. */
+function questions(rules: AskRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	const store = async () =>
+		(await import('#lib/features/word-games/ask-games.svelte.ts')).askGameStore(id);
+	return {
+		id,
+		family: 'word',
+		name,
+		teams: teamsOf(rules),
+		// Where no one is looked for once the word is missed, everyone loses.
+		nobody: !rules.ending.missed,
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
+		onOwnDevices: ownDevices(id)
+	};
+}
+
+/** The entry of a secret word game of places, its name and teams read from its file. */
+function places(rules: PlaceRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	const store = async () =>
+		(await import('#lib/features/word-games/place-games.svelte.ts')).placeGameStore(id);
+	return {
+		id,
+		family: 'word',
+		name,
+		teams: teamsOf(rules),
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
+		onOwnDevices: ownDevices(id)
+	};
+}
+
+/** Where everyone plays for themselves: one team, and no side to win. */
+const forThemselves = (): TableTeam[] => [{ id: 'players', name: t('history.team.players') }];
+
+/** The entry of a game everyone plays for themselves, whose points say who won. */
+const forPoints = (
+	{ id, name }: Pick<BluffRules, 'id' | 'name'>,
+	store: () => Promise<KeptSeats & { set(game: undefined): void }>,
+	screen: () => string
+): TableGame => ({
+	id,
+	family: 'word',
+	name,
+	get teams() {
+		return forThemselves();
+	},
+	screen,
+	clear: async () => (await store()).set(undefined),
+	seats: store,
+	onOwnDevices: ownDevices(id)
+});
+
+/** The entry of a game of made-up answers, its name read from its file. */
+const madeUp = (rules: BluffRules, screen: () => string): TableGame =>
+	forPoints(
+		rules,
+		async () =>
+			(await import('#lib/features/word-games/bluff-games.svelte.ts')).bluffGameStore(rules.id),
+		screen
+	);
+
+/** The entry of a quick guessing game, its name read from its file. */
+const quick = (rules: QuickRules, screen: () => string): TableGame =>
+	forPoints(
+		rules,
+		async () =>
+			(await import('#lib/features/word-games/quick-games.svelte.ts')).quickGameStore(rules.id),
+		screen
+	);
+
+/**
+ * The entry of a game of two rooms, its name read from its file. It keeps no game on this device
+ * (the room server holds it), so there is none to clear, and History keeps none.
+ */
+const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => ({
+	id,
+	family: 'party',
+	name,
+	teams: [],
+	screen
+});
+
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
-	wordGame(wordRules('imposter'), () => resolve('/imposter')),
-	wordGame(wordRules('undercover'), () => resolve('/undercover')),
-	make({
-		id: 'spyfall',
-		family: 'word',
-		teams: [
-			['players', 'history.team.players', 'good'],
-			['spy', 'history.team.spy', 'evil']
-		],
-		screen: () => resolve('/spyfall'),
-		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall'),
-		onOwnDevices: ownDevices('spyfall')
-	}),
-	make({
-		id: 'insider',
-		family: 'word',
-		teams: [
-			['commons', 'history.team.commons', 'good'],
-			['insider', 'history.team.insider', 'evil']
-		],
-		nobody: true,
-		screen: () => resolve('/insider'),
-		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider'),
-		onOwnDevices: ownDevices('insider')
-	}),
-	make({
-		id: 'werewords',
-		family: 'word',
-		teams: [
-			['village', 'history.team.village', 'good'],
-			['werewolves', 'history.team.werewolves', 'evil']
-		],
-		screen: () => resolve('/werewords'),
-		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords'),
-		onOwnDevices: ownDevices('werewords')
-	}),
-	wordGame(wordRules('fake-artist'), () => resolve('/fake-artist')),
-	make({
-		id: 'heads-up',
-		family: 'word',
-		// Everyone plays for themselves, so there is one team and no side to win.
-		teams: [['players', 'history.team.players']],
-		screen: () => resolve('/heads-up'),
-		...stored(() => import('#lib/features/word-games/heads-up-game.svelte.ts'), 'headsUp'),
-		onOwnDevices: ownDevices('heads-up')
-	}),
-	make({
-		id: 'sounds-fishy',
-		family: 'word',
-		teams: [['players', 'history.team.players']],
-		screen: () => resolve('/sounds-fishy'),
-		...stored(() => import('#lib/features/word-games/sounds-fishy-game.svelte.ts'), 'soundsFishy'),
-		onOwnDevices: ownDevices('sounds-fishy')
-	}),
+	secretWord(wordRules('imposter'), () => resolve('/imposter')),
+	secretWord(wordRules('crossed-wires'), () => resolve('/crossed-wires')),
+	places(placeRules('spyfall'), () => resolve('/spyfall')),
+	questions(askRules('insider'), () => resolve('/insider')),
+	questions(askRules('werewords'), () => resolve('/werewords')),
+	secretWord(wordRules('fake-artist'), () => resolve('/fake-artist')),
+	quick(quickRules('heads-up'), () => resolve('/heads-up')),
+	madeUp(bluffRules('fools-gold'), () => resolve('/fools-gold')),
 	election('crooked-council', () => resolve('/crooked-council')),
 	election('dry-county', () => resolve('/dry-county')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
-	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
-	make({
-		id: 'two-rooms',
-		family: 'party',
-		screen: () => resolve('/two-rooms')
-	})
+	twoRooms(roomsRules('two-rooms'), () => resolve('/two-rooms'))
 ];
 
 const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
 
-/** Where a game the app doesn't bring, but runs itself, is played. */
-export const electionPage = (id: string): string => resolve('/elections/[game]', { game: id });
-export const nightPage = (id: string): string => resolve('/one-night/[game]', { game: id });
+/** Where a game the app doesn't bring, but runs itself, is played, by its kind. */
+const OWN_PAGES: Readonly<Record<TableKindId, (id: string) => string>> = {
+	election: (game) => resolve('/elections/[game]', { game }),
+	'one-night': (game) => resolve('/one-night/[game]', { game }),
+	word: (game) => resolve('/word-games/[game]', { game }),
+	ask: (game) => resolve('/question-games/[game]', { game }),
+	place: (game) => resolve('/place-games/[game]', { game }),
+	bluff: (game) => resolve('/bluff-games/[game]', { game }),
+	quick: (game) => resolve('/quick-games/[game]', { game }),
+	rooms: (game) => resolve('/two-rooms/[game]', { game })
+};
+
+/** The page of the game `id` with these parts; none for one played on the board. */
+export function ownGamePage(id: string, parts: object): string | undefined {
+	const kind = tableKindOf(parts);
+	return kind && OWN_PAGES[kind](id);
+}
+
+/** The entry of a game in this device's Library that the app runs itself. */
+function ownEntry(own: TableFile): TableGame {
+	const { id } = own;
+	if (isElectionFile(own)) return election(id, () => OWN_PAGES.election(id));
+	if (isWordFile(own)) return secretWord(tableFileRules(own), () => OWN_PAGES.word(id));
+	if (isAskFile(own)) return questions(tableFileRules(own), () => OWN_PAGES.ask(id));
+	if (isPlaceFile(own)) return places(tableFileRules(own), () => OWN_PAGES.place(id));
+	if (isBluffFile(own)) return madeUp(tableFileRules(own), () => OWN_PAGES.bluff(id));
+	if (isQuickFile(own)) return quick(tableFileRules(own), () => OWN_PAGES.quick(id));
+	if (isRoomsFile(own)) return twoRooms(tableFileRules(own), () => OWN_PAGES.rooms(id));
+	return oneNight(tableFileRules(own), () => OWN_PAGES['one-night'](id));
+}
 
 /**
  * The game played on its own screen with this id, or this New game value (`own:<id>`): one of
@@ -283,8 +353,5 @@ export function tableGame(id: string): TableGame | undefined {
 	const bundled = ownId === undefined ? BY_ID.get(id) : undefined;
 	if (bundled) return bundled;
 	const own = ownTable(ownId ?? id);
-	if (!own) return undefined;
-	return isElectionFile(own)
-		? election(own.id, () => electionPage(own.id))
-		: oneNight(tableFileRules(own), () => nightPage(own.id));
+	return own && ownEntry(own);
 }

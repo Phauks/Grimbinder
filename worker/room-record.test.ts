@@ -9,8 +9,16 @@ vi.mock('./account/objects.ts', () => ({
 	}
 }));
 vi.mock('./room-pro.ts', () => ({ proPayer: async () => 'acct-pro' }));
-const { checkedChoice, followRecordGame, loadRecord, recordGone, recordMessage, tellRecording } =
-	await import('./room-record.ts');
+const {
+	checkedChoice,
+	followRecordGame,
+	loadRecord,
+	recordAccountGone,
+	recordGone,
+	recordMessage,
+	recordTakenDown,
+	tellRecording
+} = await import('./room-record.ts');
 
 /** A room whose one socket is signed in as `account`, or not signed in. */
 function socketOf(account?: string) {
@@ -46,15 +54,28 @@ function roomWithBucket() {
 	const ctx = {
 		storage: {
 			get: async (key: string) => stored.get(key),
-			put: async (key: string, value: unknown) => void stored.set(key, value)
-		}
+			put: async (key: string, value: unknown) => void stored.set(key, value),
+			delete: async (keys: string[]) => keys.forEach((key) => stored.delete(key))
+		},
+		// A socket's account, as room-accounts.ts reads it from its tags.
+		getTags: (ws: { account?: string }) => (ws.account ? [`account:${ws.account}`] : []),
+		getWebSockets: () => open,
+		id: { toString: () => 'room-1' }
 	} as unknown as DurableObjectState;
+	/** The room's sockets in the call (seat-accounts.ts reads them). */
+	const open: WebSocket[] = [];
 	const files = new Map<string, string>();
+	const meta = new Map<string, Record<string, string> | undefined>();
 	const bucket = {
 		// Slow, so a second change would read the state before the first has saved it.
-		put: async (key: string, body: string) => {
+		put: async (
+			key: string,
+			body: string,
+			options?: { customMetadata?: Record<string, string> }
+		) => {
 			await new Promise((r) => setTimeout(r, 5));
 			files.set(key, body);
+			meta.set(key, options?.customMetadata);
 		},
 		delete: async (key: string) => void files.delete(key),
 		list: async ({ prefix }: { prefix: string }) => ({
@@ -67,17 +88,19 @@ function roomWithBucket() {
 	/** A file's size where it stands for one too big to hold here. */
 	const sizes = new Map<string, number>();
 	const env = { ENVIRONMENT: 'preview', RECORDINGS: bucket, ROOM_TRANSCRIBERS: {} };
-	return { ctx, env, files, sizes };
+	return { ctx, env, files, sizes, open, meta };
 }
 
 describe("a Pro member's recording space", () => {
 	const on = { type: 'voice-record' as const, on: true };
 
 	it('lists each recording its owner starts, so their space adds up', async () => {
-		const { ctx, env, files } = roomWithBucket();
+		const { ctx, env, files, meta } = roomWithBucket();
 		await recordMessage(ctx, env, 'storyteller', on);
 		const { recording } = await loadRecord(ctx);
 		expect(files.has(`owned/acct-pro/${recording?.id}`)).toBe(true);
+		// Naming the room, so deleting the account reaches it while the game goes on.
+		expect(meta.get(`owned/acct-pro/${recording?.id}`)).toEqual({ room: 'room-1' });
 	});
 
 	it('starts no new recording while their recordings fill it, and says when it was refused', async () => {
@@ -194,5 +217,184 @@ describe('a new Storyteller device taking over', () => {
 		const spans = people(files).spans ?? {};
 		const newHash = Object.keys(people(files).keys).find((hash) => hash !== oldHash) ?? '';
 		expect(spans[newHash]?.from).toBe(spans[oldHash]?.until);
+	});
+});
+
+describe('who was recorded, by account', () => {
+	const yes = { type: 'voice-record-me' as const, voice: true, camera: false, adult: true };
+	const socket = (account?: string) =>
+		({ readyState: WebSocket.OPEN, send: () => {}, account }) as unknown as WebSocket;
+
+	it('notes each signed-in yes once, by key, and nobody without an account or a yes', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const sockets = [
+			{ ws: socket('ann-account'), speaker: 'ann' },
+			{ ws: socket(), speaker: 'storyteller' },
+			{ ws: socket('bob-account'), speaker: 'bob' }
+		];
+		await tellRecording(ctx, env, sockets, [], undefined);
+		await tellRecording(ctx, env, sockets, [], undefined);
+		const indexed = [...files.keys()].filter((key) => key.startsWith('recorded/'));
+		const { recording } = await loadRecord(ctx);
+		expect(indexed).toEqual([
+			expect.stringMatching(`^recorded/ann-account/${recording?.id}/[0-9a-f]{64}$`)
+		]);
+	});
+});
+
+/** A socket in the call for `speaker`, signed in to `account` if given. */
+function callSocket(speaker: string, account?: string) {
+	const sent: string[] = [];
+	const ws = {
+		readyState: WebSocket.OPEN,
+		account,
+		send: (text: string) => sent.push(text),
+		deserializeAttachment: () =>
+			speaker === 'storyteller'
+				? { role: 'host', voice: true }
+				: { role: 'player', memberId: speaker, voice: true }
+	};
+	/** The listen key last sent to this socket. */
+	const key = () =>
+		(JSON.parse(sent.at(-1) ?? '{}') as { recording?: { key: string } }).recording?.key;
+	return { ws: ws as unknown as WebSocket, speaker, key, close: () => (ws.readyState = 3) };
+}
+
+describe('someone else on the same place in the call', () => {
+	const yes = { type: 'voice-record-me' as const, voice: true, camera: true, adult: true };
+
+	async function annSaidYes() {
+		const room = roomWithBucket();
+		const { ctx, env, open } = room;
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const ann = callSocket('ann', 'ann-account');
+		open.push(ann.ws);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		return { ...room, ann };
+	}
+	const indexed = (files: Map<string, string>, account: string) =>
+		[...files.keys()].filter((key) => key.startsWith(`recorded/${account}/`));
+
+	it("takes their yes off and gives the new account a key of its own, not Ann's", async () => {
+		const { ctx, env, files, open, ann } = await annSaidYes();
+		const first = ann.key();
+		expect(indexed(files, 'ann-account')).toHaveLength(1);
+		// Ann signs out; Bob signs in on her device, which joins again.
+		ann.close();
+		open.splice(0);
+		const bob = callSocket('ann', 'bob-account');
+		open.push(bob.ws);
+		await tellRecording(ctx, env, [bob], [], undefined);
+		const state = await loadRecord(ctx);
+		expect(state.optedIn).toEqual([]);
+		expect(state.cameras).toEqual([]);
+		expect(bob.key()).toBeDefined();
+		expect(bob.key()).not.toBe(first);
+		expect(indexed(files, 'bob-account')).toEqual([]);
+		// Ann's key keeps only what came before.
+		const people = JSON.parse(
+			[...files].find(([key]) => key.endsWith('/people.json'))?.[1] ?? '{}'
+		) as { spans?: Record<string, { until?: number }> };
+		expect(Object.values(people.spans ?? {}).some((span) => span.until)).toBe(true);
+	});
+
+	it('counts signing out as someone else', async () => {
+		const { ctx, env, open, ann } = await annSaidYes();
+		ann.close();
+		open.splice(0);
+		const nobody = callSocket('ann');
+		open.push(nobody.ws);
+		await tellRecording(ctx, env, [nobody], [], undefined);
+		expect((await loadRecord(ctx)).optedIn).toEqual([]);
+		expect(nobody.key()).not.toBe(ann.key());
+	});
+
+	it('sends the key only to the socket of its account while two are open', async () => {
+		const { ctx, env, open, ann } = await annSaidYes();
+		const other = callSocket('ann', 'bob-account');
+		open.push(other.ws);
+		await tellRecording(ctx, env, [ann, other], [], undefined);
+		expect(ann.key()).toBeDefined();
+		expect(other.key()).toBeUndefined();
+		expect((await loadRecord(ctx)).optedIn).toEqual(['ann']);
+	});
+
+	it('leaves a yes alone while its person just left the call', async () => {
+		const { ctx, env, open, ann } = await annSaidYes();
+		ann.close();
+		open.splice(0);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		expect((await loadRecord(ctx)).optedIn).toEqual(['ann']);
+	});
+});
+
+describe('an account deleted during a recorded game', () => {
+	const yes = { type: 'voice-record-me' as const, voice: true, camera: false, adult: true };
+
+	it('is recorded no more, and its key is put aside', async () => {
+		const { ctx, env, open, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const ann = callSocket('ann', 'ann-account');
+		open.push(ann.ws);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		const first = ann.key();
+		expect(await recordAccountGone(ctx, env, 'ann-account')).toBe(true);
+		expect((await loadRecord(ctx)).optedIn).toEqual([]);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		expect(ann.key()).not.toBe(first);
+		// Nobody else's choice changes.
+		expect(await recordAccountGone(ctx, env, 'someone-else')).toBe(false);
+		expect(ended(files)).toBe(false);
+	});
+
+	it('drops the recording it owns, and Record then starts a new one that asks everyone again', async () => {
+		const { ctx, env, open } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await recordMessage(ctx, env, 'ann', yes);
+		const ann = callSocket('ann', 'ann-account');
+		open.push(ann.ws);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		const first = (await loadRecord(ctx)).recording?.id;
+		expect(await recordAccountGone(ctx, env, 'acct-pro')).toBe(true);
+		const dropped = await loadRecord(ctx);
+		expect(dropped.on).toBe(false);
+		expect(dropped.recording).toBeUndefined();
+		expect(dropped.optedIn).toEqual([]);
+		await tellRecording(ctx, env, [ann], [], undefined);
+		expect(ann.key()).toBeUndefined();
+		// Someone joins or a nomination opens: the game goes on, nothing carries the old one on.
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		expect((await loadRecord(ctx)).recording).toBeUndefined();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		const again = await loadRecord(ctx);
+		expect(again.on).toBe(true);
+		expect(again.recording?.id).not.toBe(first);
+		expect(again.optedIn).toEqual([]);
+	});
+});
+
+describe('a recording an admin took down', () => {
+	it('is dropped by its game, and nothing else is', async () => {
+		const { ctx, env } = roomWithBucket();
+		await followRecordGame(ctx, env, { gameId: 'g' });
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		const { recording } = await loadRecord(ctx);
+		expect(await recordTakenDown(ctx, env, { recording: 'f'.repeat(64) })).toBe(false);
+		expect((await loadRecord(ctx)).on).toBe(true);
+		expect(await recordTakenDown(ctx, env, { recording: recording?.id ?? '' })).toBe(true);
+		expect((await loadRecord(ctx)).recording).toBeUndefined();
+	});
+
+	it('can be found from its people file, which names the room on the server', async () => {
+		const { ctx, env, files } = roomWithBucket();
+		await recordMessage(ctx, env, 'storyteller', { type: 'voice-record', on: true });
+		await tellRecording(ctx, env, [callSocket('ann')], [], undefined);
+		const people = [...files].find(([key]) => key.endsWith('/people.json'))?.[1];
+		expect(JSON.parse(people ?? '{}').room).toBe('room-1');
 	});
 });
