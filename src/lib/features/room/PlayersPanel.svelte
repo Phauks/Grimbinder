@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { seatsInOrder, type SeatId } from '#lib/core/model/index.ts';
@@ -200,7 +201,7 @@
 
 {#snippet show()}<ShowRolesButton {game} />{/snippet}
 
-<div class="players-room" data-testid="players-room">
+<div class="players-room" {@attach moreGlow} data-testid="players-room">
 	<!-- Pill sections, as the rest of the pane (Trevor, 2026-11-17); a closed one counts what
 	     it holds (Trevor, 2026-11-01). -->
 	<Collapsible
