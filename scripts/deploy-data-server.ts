@@ -19,9 +19,9 @@ import {
 	liveVersion,
 	versionMark
 } from './lib/data-server.ts';
+import { deploys } from './test-before-deploy.ts';
 
 const dryRun = process.argv.includes('--dry-run');
-const deploys = !!process.env.WORKERS_CI && process.env.WORKERS_CI_BRANCH === 'main';
 
 const wrangler = (args: string[], output: 'pipe' | 'inherit' = 'pipe') =>
 	execFileSync('npx', ['wrangler', ...args, '-c', DATA_CONFIG], {
@@ -41,7 +41,7 @@ function liveMark(): string | undefined {
 	}
 }
 
-if (dryRun || deploys) {
+if (dryRun || deploys(process.env)) {
 	const folder = mkdtempSync(join(tmpdir(), 'data-server-'));
 	try {
 		wrangler(['deploy', '--dry-run', '--outdir', folder]);
