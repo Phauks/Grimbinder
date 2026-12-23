@@ -50,6 +50,8 @@ class UpdateChecker {
 	changesSettled = $state(false);
 	/** What the waiting build said about itself (waiting-build.ts); undefined until it answers. */
 	waiting = $state<WaitingBuild | undefined>();
+	/** Update was tapped on a game the waiting build can't open: UpdateBanner asks first. */
+	asking = $state(false);
 	#loadingChanges: Promise<void> | undefined;
 
 	/**
@@ -61,14 +63,20 @@ class UpdateChecker {
 		return this.waiting !== undefined && this.waiting.savedGame !== SAVED_GAME_VERSION;
 	}
 
+	/** Asks the waiting build what it is, so `newFormat` is known. */
+	async identify(): Promise<WaitingBuild | undefined> {
+		const worker = await waitingWorker();
+		this.waiting = (worker && (await askWaitingBuild(worker))) ?? undefined;
+		return this.waiting;
+	}
+
 	/**
 	 * Asks the waiting build what it is and what it changed, once per waiting build unless the
 	 * last try found no notes.
 	 */
 	loadChanges(): Promise<void> {
 		this.#loadingChanges ??= (async () => {
-			const waiting = await waitingWorker().then((worker) => worker && askWaitingBuild(worker));
-			this.waiting = waiting ?? undefined;
+			const waiting = await this.identify();
 			const changes = waiting?.notes ? await changesFrom(waiting.notes) : await fetchChanges();
 			this.changes = changes;
 			this.changesSettled = true;
@@ -171,6 +179,12 @@ class UpdateChecker {
 			writeStoredText(CHECKED_KEY, String(this.checkedAt));
 		}
 		return result;
+	}
+
+	/** Update was tapped, on the update card or in the menu; `gamePage` says a game is on screen. */
+	take(gamePage: boolean): void {
+		if (gamePage && this.newFormat) this.asking = true;
+		else void this.refresh();
 	}
 
 	/**

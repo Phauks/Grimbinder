@@ -23,8 +23,6 @@
 	// Another tab tapped Refresh: the new build is active here too, but this page still runs
 	// the old one until it reloads.
 	let activated = $state(false);
-	// Update on a game the new build can't open asks first (auto-update.svelte.ts).
-	let asking = $state(false);
 	const losesGame = $derived(gamePage && updateCheck.newFormat);
 	// What the waiting build changed (update-check.svelte.ts), shared with About.
 	const changes = $derived(updateCheck.changes);
@@ -93,16 +91,6 @@
 			clearInterval(timer);
 		};
 	});
-
-	function refresh() {
-		if (losesGame) asking = true;
-		else update();
-	}
-
-	function update() {
-		if (activated) return location.reload();
-		void updateCheck.refresh();
-	}
 </script>
 
 <!-- Shown once the notes are in (or failed), so a build that is no update never flashes up. -->
@@ -118,7 +106,9 @@
 					<Button variant="quiet" onclick={() => (dismissed = true)}
 						>{t('shell.updateLater')}</Button
 					>
-					<Button variant="accent" onclick={refresh}>{t('shell.updateRefresh')}</Button>
+					<Button variant="accent" onclick={() => updateCheck.take(gamePage)}
+						>{t('shell.updateRefresh')}</Button
+					>
 				</div>
 			</div>
 			<!-- The row is always there, disabled until the notes arrive, so the card never grows by itself. -->
@@ -138,11 +128,11 @@
 {/if}
 
 <ConfirmDialog
-	bind:open={asking}
+	bind:open={updateCheck.asking}
 	title={t('shell.updateLosesGameTitle')}
 	description={t('shell.updateLosesGame')}
 	danger
-	onConfirm={update}
+	onConfirm={() => void updateCheck.refresh()}
 />
 
 <style>
