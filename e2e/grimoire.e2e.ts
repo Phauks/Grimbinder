@@ -72,6 +72,7 @@ import { openInfoTokens } from './toolbar.ts';
 import { openBoardTheme } from './theme.ts';
 import { savedGame } from './saved-game.ts';
 import { buildBag, openStep as openBagStep, setPlayers } from './bag-steps.ts';
+import { openFilter } from './tables.ts';
 
 // The Storyteller's grimoire board: saved games, seats and the seat sheet (ROADMAP Phase 2).
 
@@ -3735,9 +3736,9 @@ test('History shows stats from ended games', async ({ page }) => {
 	await expect(badge).toContainText('Scarlet Woman');
 	const name = badge.locator('.name');
 	expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-	// Header filters narrow a table (Trevor, 2026-10-16: filters live in the header row).
-	await scripts.getByRole('button', { name: /Filter Script/ }).tap();
-	await page.getByRole('searchbox', { name: 'Filter Script' }).fill('violets');
+	// Filters narrow a table (Trevor, 2026-10-16: they live in the header row).
+	const filter = await openFilter(scripts, 'Script');
+	await filter.getByRole('searchbox', { name: 'Filter Script' }).fill('violets');
 	await page.keyboard.press('Enter');
 	await expect(scripts).toContainText('None match.');
 	// The old address still works.

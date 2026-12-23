@@ -38,6 +38,7 @@
 			id: 'problem',
 			label: t('errors.problem'),
 			rowHeader: true,
+			width: 'minmax(0, 30fr)',
 			flush: true,
 			value: (e) => `${e.name}: ${e.message}`
 		},
@@ -45,7 +46,7 @@
 			id: 'area',
 			flush: true,
 			label: t('errors.area'),
-			width: '14%',
+			width: 'minmax(0, 14fr)',
 			wide: true,
 			value: (e) => e.area
 		},
@@ -53,16 +54,22 @@
 			id: 'page',
 			flush: true,
 			label: t('errors.page'),
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			wide: true,
 			value: (e) => e.page
 		},
-		{ id: 'last', flush: true, label: t('errors.lastSeen'), width: '24%', value: (e) => e.lastAt },
+		{
+			id: 'last',
+			flush: true,
+			label: t('errors.lastSeen'),
+			width: 'minmax(0, 24fr)',
+			value: (e) => e.lastAt
+		},
 		{
 			id: 'count',
 			flush: true,
 			label: t('errors.times'),
-			width: '16%',
+			width: 'minmax(0, 16fr)',
 			align: 'end',
 			value: (e) => e.count
 		}
@@ -184,7 +191,7 @@
 		width: 100%;
 		height: 100%;
 		min-height: var(--tap-target);
-		padding: var(--space-1) var(--space-2);
+		padding: var(--row-pad) 0;
 		border: 0;
 		background: none;
 		color: inherit;

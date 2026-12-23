@@ -4,6 +4,7 @@ import { toBoard, openCustomSheet } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { encodeSharedScript } from '../src/lib/features/scripts/share.ts';
 import { WORLD_CUPS } from '../src/lib/features/scripts/world-cup.ts';
+import { crampedTables, openFilter } from './tables.ts';
 
 const homebrew = [
 	{ id: '_meta', name: 'Storm Front', author: 'Trevor' },
@@ -645,20 +646,20 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	const first = table.locator('tbody tr').first();
 	await expect(first).toContainText('Most Voted One');
 	await expect(first.locator('[data-col="characters"]')).toHaveText('7');
-	// Phones keep Name, Author and Type; Chars and Likes give way (Chars' filter moves to Name).
+	// Phones keep Name, Author and Type; Chars and Likes give way (Filters keeps theirs).
 	const phone = test.info().project.name === 'phone';
 	if (!phone) await expect(first.locator('[data-col="likes"]')).toHaveText('5');
 
 	await page.getByLabel('Search scripts').fill('storm');
 	await expect(status).toHaveText('1 on BotC Scripts · most votes');
 
-	// Filters sit in the header row: Teensyville scripts with the Imp.
-	await table.getByRole('button', { name: 'Filter Type', exact: true }).tap();
-	await page.getByRole('dialog', { name: 'Filter Type' }).getByLabel('Teensyville').tap();
+	// One Filters button in the header row: Teensyville scripts with the Imp.
+	await (await openFilter(table, 'Type')).getByLabel('Teensyville').tap();
 	await expect.poll(() => searches.at(-1)).toBe('?page=1&q=storm&type=Teensyville');
-	await table.getByRole('button', { name: 'Filter Chars', exact: true }).tap();
-	await page
-		.getByRole('dialog', { name: 'Filter Chars' })
+	await page.keyboard.press('Escape');
+	await (
+		await openFilter(table, 'Chars')
+	)
 		.getByRole('region', { name: 'Includes characters' })
 		.getByRole('button', { name: 'Choose' })
 		.tap();
@@ -666,11 +667,10 @@ test('BotC Scripts can be browsed, searched, sorted and filtered, then a result 
 	await picker.getByRole('button', { name: 'Imp', exact: true }).tap();
 	await picker.getByRole('button', { name: 'Done' }).tap();
 	await expect.poll(() => searches.at(-1)).toBe('?page=1&q=storm&type=Teensyville&include=imp');
-	await expect(table.getByRole('button', { name: 'Filter Chars (set)' })).toBeVisible();
+	await expect(table.getByRole('button', { name: 'Filters (2 set)' })).toBeVisible();
 
 	// Base three and Carousel, without Kickstarter.
-	await table.getByRole('button', { name: 'Filter Chars (set)' }).tap();
-	const chars = page.getByRole('dialog', { name: 'Filter Chars' });
+	const chars = await openFilter(table, 'Chars');
 	await expect(chars.getByTestId('filter-include')).toContainText('Imp');
 	await chars.getByText('Kickstarter', { exact: true }).tap();
 	await expect
@@ -1231,7 +1231,7 @@ test('the results table headers never overlap, even on a phone', async ({ page }
 			.map((button) => ({
 				name: button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
 				box: button.getBoundingClientRect(),
-				cell: button.closest('th')!.getBoundingClientRect()
+				cell: button.closest('th, td')!.getBoundingClientRect()
 			}))
 			.filter(({ box }) => box.width > 0);
 		const found: string[] = [];
@@ -1427,7 +1427,7 @@ test('Save in a Search script header puts the script in the Library', async ({ p
 	await expect(page.getByRole('button', { name: /Storm Front/ }).first()).toBeVisible();
 });
 
-test('a narrow table keeps its header to the labels, with the dropped filters on one row', async ({
+test('a narrow table keeps its header to one line, with every filter behind Filters', async ({
 	page
 }, testInfo) => {
 	test.skip(testInfo.project.name !== 'phone', 'only phones drop columns');
@@ -1455,21 +1455,54 @@ test('a narrow table keeps its header to the labels, with the dropped filters on
 	await page.goto('/scripts');
 	const table = page.getByRole('table', { name: 'Scripts' });
 	await expect(table.getByRole('button', { name: /^Storm Front/ })).toBeVisible();
-	// Trevor, 2026-10-18: Name, Chars, Likes, No. and Columns stacked on five lines.
-	const name = table.locator('thead th[data-col="name"]');
-	const author = table.locator('thead th[data-col="author"]');
-	expect((await name.boundingBox())!.height).toBeLessThanOrEqual(
-		(await author.boundingBox())!.height + 1
+	// Trevor, 2026-10-18: Name, Chars, Likes, No. and Columns stacked on five lines. The header
+	// is one line (Trevor, 2026-12-23, "Open lines"), and Filters has every column's filter.
+	const head = (await table.locator('thead').boundingBox())!;
+	const filters = table.getByRole('button', { name: /^Filters/ });
+	expect(head.height).toBeLessThanOrEqual((await filters.boundingBox())!.height + 2);
+	await (await openFilter(table, 'Likes')).getByRole('button', { name: 'Back' }).tap();
+	const list = page.getByRole('dialog', { name: 'Filters', exact: true });
+	// Back puts the focus on the row it came from.
+	await expect(list.getByRole('button', { name: /^Likes/ })).toBeFocused();
+	await expect(list.getByRole('button', { name: /^No\./ })).toBeVisible();
+	await expect(list.getByRole('button', { name: /^Columns/ })).toBeVisible();
+});
+
+test('the results table keeps room for each name and for Filters at every width', async ({
+	page
+}, testInfo) => {
+	test.skip(testInfo.project.name !== 'tablet', 'it sets its own widths');
+	await page.route(/\/api\/botcscripts\/search\?/, (route) =>
+		route.fulfill({
+			json: {
+				page: 1,
+				count: 1,
+				hasMore: false,
+				results: [
+					{
+						scriptId: 1900,
+						versionId: 900,
+						name: 'Storm Front',
+						version: '1.0.0',
+						author: 'Trevor',
+						type: 'Full',
+						score: 5,
+						characters: [{ id: 'chef' }]
+					}
+				]
+			}
+		})
 	);
-	const moved = table.locator('thead th.moved').getByRole('button');
-	await expect(moved.and(page.getByRole('button', { name: 'Filter Likes' }))).toBeVisible();
-	await expect(moved.and(page.getByRole('button', { name: 'Filter No.' }))).toBeVisible();
-	const tops = await moved.evaluateAll((buttons) =>
-		buttons
-			.filter((b) => b.getClientRects().length)
-			.map((b) => Math.round(b.getBoundingClientRect().top))
-	);
-	expect(new Set(tops).size).toBe(1);
+	await page.goto('/scripts');
+	const table = page.getByRole('table', { name: 'Scripts' });
+	await expect(table.getByRole('button', { name: /^Storm Front/ })).toBeVisible();
+	const cramped: string[] = [];
+	for (const width of [360, 600, 700, 820, 1024, 1180, 1366, 1600]) {
+		await page.setViewportSize({ width, height: 900 });
+		await expect(table.getByRole('button', { name: /^Filters/ })).toBeVisible();
+		cramped.push(...(await crampedTables(page)));
+	}
+	expect(cramped).toEqual([]);
 });
 
 test('on a phone each Search row is two lines: the whole name, then Author and Type', async ({
@@ -1513,8 +1546,14 @@ test('on a phone each Search row is two lines: the whole name, then Author and T
 	await expect(row.locator('[data-col="author"]')).toHaveText('Andrew Nathenson');
 	await expect(row.locator('[data-col="kind"]')).toHaveText('Teensyville');
 	// Author and Type keep their sort and filter.
-	await expect(table.getByRole('button', { name: 'Filter Author' })).toBeVisible();
-	await expect(table.getByRole('button', { name: 'Filter Type' })).toBeVisible();
+	await table.getByRole('button', { name: /^Sort/ }).tap();
+	const sort = page.getByRole('dialog', { name: 'Sort by' });
+	await sort.getByRole('button', { name: 'Author' }).tap();
+	await expect(table.getByRole('button', { name: 'Sort by: Author, ascending' })).toBeVisible();
+	await sort.getByRole('button', { name: 'Author' }).tap();
+	await expect(table.getByRole('button', { name: 'Sort by: Author, descending' })).toBeVisible();
+	await sort.getByRole('button', { name: 'Close' }).tap();
+	await (await openFilter(table, 'Type')).getByRole('button', { name: 'Close' }).tap();
 	await row.screenshot({ path: 'test-results/search-row-phone.png' });
 	await page.locator('main').screenshot({ path: 'test-results/search-phone.png' });
 	await noSidewaysScroll(page);
