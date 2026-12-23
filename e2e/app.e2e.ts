@@ -128,14 +128,14 @@ test('the menu links the changelog page, which lists merged changes by day', asy
 	if ((await rows.count()) > 1) await expect(rows.nth(1)).not.toHaveCSS('border-top-width', '0px');
 });
 
-test('the menu links the roadmap, which is empty for now and says None', async ({ page }) => {
+test('the menu links the roadmap, which is empty for now and says so', async ({ page }) => {
 	await page.goto('/');
 	await (await theMenu(page)).getByRole('link', { name: 'Roadmap' }).tap();
 	await expect(page).toHaveURL(/\/roadmap$/);
 	await expect(page.getByRole('heading', { name: 'Roadmap', level: 1 })).toBeVisible();
 	const main = page.getByRole('main');
 	// Trevor, 2026-11-06: the page and how it works stay, with no entries.
-	await expect(main.getByTestId('roadmap-none')).toHaveText('None');
+	await expect(main.getByTestId('roadmap-none')).toHaveText('No entries');
 	await expect(main.getByTestId('roadmap-item')).toHaveCount(0);
 });
 
@@ -154,7 +154,7 @@ test('the menu links the FAQ, whose button opens a report', async ({ page }) => 
 	const main = page.getByRole('main');
 	await expect(main.getByText('Do I need an account?')).toBeVisible();
 	// Answers name buttons by the app's own words for them.
-	await expect(main).toContainText('choose Make Storyteller');
+	await expect(main).toContainText('then Make Storyteller');
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });

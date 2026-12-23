@@ -95,6 +95,15 @@ export function clipMetadata(clip: {
 	};
 }
 
+/** Reads a clip back from its object's metadata; none when anything is off. */
+export function clipFromMetadata(meta: Record<string, string> | undefined) {
+	if (!meta?.speaker) return undefined;
+	const startedAt = Number(meta.startedAt);
+	const endedAt = Number(meta.endedAt);
+	if (!Number.isSafeInteger(startedAt) || !Number.isSafeInteger(endedAt)) return undefined;
+	return { speaker: meta.speaker, startedAt, endedAt };
+}
+
 /** The clip type a content type names, or none for anything else (codecs after `;` allowed). */
 export function clipType(contentType: string | null): ClipType | undefined {
 	const base = contentType?.split(';')[0]?.trim().toLowerCase();

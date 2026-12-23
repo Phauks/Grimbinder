@@ -26,6 +26,10 @@ import { touchDrag } from './touch.ts';
 import { pickNumber } from './number-select.ts';
 import { withMotion } from './motion.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
+import { addSpecialRules } from './special-rules.ts';
+
+// The app's special rules are in the Workshop (Trevor, 2026-12-23); these play them.
+test.beforeEach(({ page }) => addSpecialRules(page));
 
 /**
  * Game modes on New game (Trevor, 2026-10-17): choose a mode, inspect every part of it, and
@@ -1530,7 +1534,7 @@ test(
 		await expect(page.getByRole('heading', { name: 'Flesh and Bone', level: 1 })).toBeVisible();
 		const games = page.getByTestId('campaign-games').locator('li');
 		await expect(games).toHaveCount(1);
-		await expect(page.getByTestId('campaign-eliminated')).toHaveText('None');
+		await expect(page.getByTestId('campaign-eliminated')).toHaveText('No players');
 		const next = page.getByRole('button', { name: 'Next game' });
 		await expect(next).toBeDisabled();
 		await expect(page.getByTestId('campaign-next-hint')).toHaveText(
@@ -1901,12 +1905,12 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	// Custom with nothing saved: its list says None, and nothing below moves.
 	await chooseCustom(page);
 	await expect(script).toHaveCount(0);
-	await expect(page.getByTestId('script-list')).toContainText('None');
+	await expect(page.getByTestId('script-list')).toContainText('No scripts');
 	expect(await create.boundingBox()).toEqual(before);
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
-	await expect(sheet).toContainText('None');
+	await expect(sheet).toContainText('No scripts');
 	// Nothing in the list leaves New game.
 	await expect(sheet.getByRole('link')).toHaveCount(0);
 	await expect(
@@ -2105,7 +2109,7 @@ test(
 		expect(conflictsBox!.y).toBeLessThan(listBox!.y);
 		// Turning a side off there settles it.
 		await conflicts.getByText('A Script of Infinite Possibilities', { exact: true }).tap();
-		await expect(conflicts).toHaveText('None');
+		await expect(conflicts).toHaveText('No conflicts');
 		await dialog
 			.getByTestId('special-rules')
 			.getByText('A Script of Infinite Possibilities', { exact: true })
@@ -2513,7 +2517,7 @@ test('Special rules has a search box', async ({ page }) => {
 	await expect(list.locator('li')).toHaveCount(1);
 	await expect(list).toContainText('Binary Supernovae');
 	await dialog.getByRole('searchbox', { name: 'Search special rules' }).fill('zzzz');
-	await expect(list).toHaveText('None');
+	await expect(list).toHaveText('No matches');
 	await dialog.getByRole('button', { name: 'Clear' }).tap();
 	await expect(list.getByText('+1', { exact: true })).toBeVisible();
 	await noSidewaysScroll(page);
@@ -2732,17 +2736,14 @@ test('the Script sheet has the players’ settings cog, opening the one Settings
 	await expect(sheet).toBeVisible();
 });
 
-test('built-in special rules have no Delete; custom rules sit beneath, shared by a link that adds them on another device', async ({
+test('every special rule can be deleted, and is shared by a link that adds it on another device', async ({
 	page
 }) => {
-	// Trevor, 2026-10-31: no trash on the app's own rules, a Custom section beneath them, and
-	// mode files shared as scripts, characters and character collections are.
+	// Trevor, 2026-10-31: rule files are shared as scripts, characters and character collections
+	// are. One list since the app's own went to the Workshop (Trevor, 2026-12-23).
 	const dialog = await openRulesOnSetup(page);
-	await expect(
-		dialog.getByTestId('special-rules').getByRole('button', { name: /^Delete/ })
-	).toHaveCount(0);
-	const custom = dialog.getByTestId('custom-rules');
-	await expect(custom).toHaveText('None');
+	const list = dialog.getByTestId('special-rules');
+	await expect(list.getByRole('button', { name: 'Delete Specters' })).toBeVisible();
 
 	const rule = {
 		kind: 'special-rule',
@@ -2758,10 +2759,9 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 	await add.getByTestId('import-text').fill(JSON.stringify(rule));
 	await add.getByRole('button', { name: 'Confirm' }).tap();
 	await expect(add).toHaveCount(0);
-	await expect(dialog.getByTestId('special-rules')).not.toContainText('Our House Rule');
-	await expect(custom.getByRole('button', { name: 'Delete Our House Rule' })).toBeVisible();
+	await expect(list.getByRole('button', { name: 'Delete Our House Rule' })).toBeVisible();
 
-	await custom.getByRole('button', { name: 'Share Our House Rule' }).tap();
+	await list.getByRole('button', { name: 'Share Our House Rule' }).tap();
 	const share = page.getByRole('dialog', { name: 'Share Our House Rule' });
 	const url = share.getByTestId('share-url');
 	await expect(url).toHaveValue(/\/new#m=1\./);
@@ -2779,38 +2779,6 @@ test('built-in special rules have no Delete; custom rules sit beneath, shared by
 	expect(await page.evaluate(() => localStorage.getItem('grim-games:custom-rules:v1'))).toContain(
 		'house-rule'
 	);
-});
-
-test('an added rule with a built-in rule’s id takes its place until it is deleted @data-check', async ({
-	page
-}) => {
-	// Trevor, 2026-12-23: the app's own rules move to the Workshop, so its copies must load
-	// while the app still has them.
-	const dialog = await openRulesOnSetup(page);
-	const builtIn = dialog.getByTestId('special-rules');
-	const custom = dialog.getByTestId('custom-rules');
-	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
-	const rule = {
-		kind: 'special-rule',
-		format: 2,
-		id: 'warrens',
-		name: 'The Warrens',
-		games: [{ id: 'botc', version: BOTC_VERSION }],
-		sources: [{ title: 'The Warrens', url: 'https://example.com/warrens' }],
-		setup: { text: ['The Workshop’s copy.'] }
-	};
-	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();
-	const add = page.getByRole('dialog', { name: 'Import', exact: true });
-	await add.getByTestId('import-text').fill(JSON.stringify(rule));
-	await add.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(add).toHaveCount(0);
-	await expect(custom).toContainText('The Workshop’s copy.');
-	await expect(builtIn.getByText('The Warrens', { exact: true })).toHaveCount(0);
-
-	await custom.getByRole('button', { name: 'Delete The Warrens' }).tap();
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
-	await expect(custom).toHaveText('None');
-	await expect(builtIn.getByText('The Warrens', { exact: true })).toBeVisible();
 });
 
 test('a custom game mode can be shared; a built-in one cannot', async ({ page }) => {

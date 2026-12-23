@@ -21,7 +21,7 @@ export async function readJson(page: Page): Promise<string> {
 	const output = page.getByRole('tab', { name: /^Output/ });
 	await output.tap();
 	const text = (await page.getByTestId('mode-builder-json').textContent()) ?? '';
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	const edit = page.getByRole('tab', { name: 'Edit', exact: true });
 	if (await edit.isVisible()) await edit.tap();
 	return text;
