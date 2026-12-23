@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { tick } from 'svelte';
 	import { locale, say, t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -89,7 +90,7 @@
 		class="layout"
 		data-view={settingsDialog.only ? 'only' : settingsDialog.section ? 'section' : 'list'}
 	>
-		{#if !settingsDialog.only}<div class="side">
+		{#if !settingsDialog.only}<div class="side" {@attach moreGlow}>
 				<div class="search">
 					<SearchField
 						bind:value={query}
@@ -147,7 +148,12 @@
 				</nav>
 			</div>{/if}
 		{#if active}
-			<section class="content" bind:this={content} aria-labelledby="settings-section-title">
+			<section
+				class="content"
+				{@attach moreGlow}
+				bind:this={content}
+				aria-labelledby="settings-section-title"
+			>
 				<!-- One sticky row: back icon, then the section's name (Trevor, 2026-10-17). -->
 				<div class="heading">
 					{#if !settingsDialog.only}<BackButton

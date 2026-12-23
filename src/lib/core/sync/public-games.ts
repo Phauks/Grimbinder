@@ -10,6 +10,7 @@ import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 import { parseJoinRulesText, type JoinRules } from '#lib/core/join-rules/join-rules.ts';
 import { ownFilesOf, type OwnFile, type RoomScriptFile } from './own-files.ts';
 import type { RoomNeed } from './room-needs.ts';
+import type { ProfileLink } from '../profile/links.ts';
 import type { RoomState } from './room.ts';
 
 /** `GET` the list; `GET /<code>` one listed game; `GET /<code>/ping` times the trip to it. */
@@ -145,6 +146,11 @@ export interface PublicGame {
 	script?: string;
 	/** The host's username, for their profile page; left out when their account has none. */
 	host?: string;
+	/**
+	 * The host's links, when they show them to everyone: only on the game's own page, asked of
+	 * their account each time, so one taken off is gone.
+	 */
+	hostLinks?: ProfileLink[];
 	/** Each seat in order, by its player's name; null (it goes as JSON) for an open seat. */
 	seats: (string | null)[];
 	/** The game's phase once it has begun; left out before the first night. */

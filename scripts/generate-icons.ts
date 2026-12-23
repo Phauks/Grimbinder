@@ -7,7 +7,8 @@
  * the single list of offered icons, and this script turns it into static imports. One
  * module per weight lets the app load only the weight a device uses. The regular weight is
  * split in two: each slot's default icon ships in the main bundle (`ph-regular.ts`), and the
- * alternatives and bag tile symbols load the first time one is drawn (`ph-regular-more.ts`).
+ * alternatives, slots marked `later` and bag tile symbols load the first time one is drawn
+ * (`ph-regular-more.ts`).
  *
  * It also writes the drawings of the ready-made profile pictures (`ready-made.ts`), as text to
  * put in a picture, loaded only by the sheet that offers them.

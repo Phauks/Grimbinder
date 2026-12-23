@@ -6,18 +6,16 @@
  * (room-voice.ts), whose SFU calls can take seconds.
  */
 import {
-	canChat,
-	canMessage,
-	canSpectatorChat,
 	chatRate,
-	chatRecipients,
+	chatReaches,
 	chatScope,
 	cleanChatText,
 	PRIVATE,
 	SPECTATORS,
-	spectatorRecipients,
 	type ChatMessage
 } from '../src/lib/core/sync/room-chat.ts';
+import { TypingPace, typingReaches } from '../src/lib/core/sync/chat-typing.ts';
+import type { RoomState } from '../src/lib/core/sync/room.ts';
 import type { VoiceMember, VoiceState } from '../src/lib/core/sync/room-voice.ts';
 import type {
 	VoiceClientMessage,
@@ -119,22 +117,9 @@ export async function relayChat(
 	const text = cleanChatText(message.text);
 	const everyone = [...new Set(sockets.map((s) => s.speaker))];
 	const { to: privateTo } = message;
-	const allowed = privateTo
-		? canMessage(voice, roster, sender, privateTo) && everyone.includes(privateTo)
-		: spectators
-			? canSpectatorChat(voice, roster, sender)
-			: canChat(voice, roster, sender);
-	if (!text || !allowed || !paced(ctx, sender, now)) return refuse();
-	const to = [
-		...new Set([
-			sender,
-			...(privateTo
-				? [privateTo]
-				: spectators
-					? spectatorRecipients(voice, roster, everyone)
-					: chatRecipients(voice, roster, sender, everyone))
-		])
-	];
+	const others = chatReaches(voice, roster, everyone, sender, message);
+	if (!text || !others || !paced(ctx, sender, now)) return refuse();
+	const to = [sender, ...others];
 	const line: ChatMessage = {
 		id: crypto.randomUUID().slice(0, 12),
 		from: sender,
@@ -146,4 +131,35 @@ export async function relayChat(
 	};
 	remember(ctx, line.id, sender, to);
 	tell(sockets, to, { type: 'voice-chat', message: line });
+}
+
+/** When each speaker last said they type, per room: in memory only. */
+const typing = new WeakMap<DurableObjectState, TypingPace>();
+
+/**
+ * `sender` types now: tells the people their message would reach, and nobody else. Nothing is
+ * answered, and one that can't go is dropped, as it is only a hint.
+ */
+export function relayTyping(
+	ctx: DurableObjectState,
+	voice: VoiceState | undefined,
+	room: RoomState,
+	roster: VoiceMember[],
+	sockets: ChatSocket[],
+	sender: string,
+	message: Extract<VoiceClientMessage, { type: 'voice-chat-typing' }>
+): void {
+	const everyone = [...new Set(sockets.map((s) => s.speaker))];
+	if (!everyone.includes(sender)) return;
+	const { chat, to } = typingReaches(voice, room, roster, everyone, sender, message);
+	if (!to.length) return;
+	const pace = typing.get(ctx) ?? new TypingPace();
+	typing.set(ctx, pace);
+	if (!pace.allows(sender, Date.now(), message.stop)) return;
+	tell(sockets, to, {
+		type: 'voice-chat-typing',
+		from: sender,
+		chat,
+		...(message.stop && { stop: true })
+	});
 }

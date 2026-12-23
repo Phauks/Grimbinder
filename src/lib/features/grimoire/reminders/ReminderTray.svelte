@@ -323,7 +323,7 @@
 			class="row"
 			bind:this={row}
 			aria-label={label}
-			{@attach fadeMore('x')}
+			{@attach fadeMore}
 			onscroll={(e) => (scrolled = e.currentTarget.scrollLeft)}
 		>
 			{#each items as entry, i (entry.key)}

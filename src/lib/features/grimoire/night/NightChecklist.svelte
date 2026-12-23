@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { alignmentOf } from '#lib/core/model/index.ts';
 	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
@@ -104,7 +105,7 @@
 	<StepHead {night} tonight={gameNightNumber(game)}>
 		{#snippet list()}<NightListButton {box} />{/snippet}
 	</StepHead>
-	<ol bind:this={box} bind:clientWidth={width}>
+	<ol {@attach moreGlow} bind:this={box} bind:clientWidth={width}>
 		{#each rows as { step, state } (step.id)}
 			{@const out = outOfNight(state)}
 			{@const holders = stepHolders(game, step, characters)}

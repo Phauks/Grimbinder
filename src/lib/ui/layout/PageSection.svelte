@@ -54,7 +54,9 @@
 			<svelte:element this={`h${level}`} id="{id}-title" class="title">{title}</svelte:element>
 			{#if aside}<div class="aside">{@render aside()}</div>{/if}
 		</div>
-		{#if children}<div class="body">{@render children()}</div>{/if}
+		{#if children}<div class="body" data-column-scroll={scroll ? '' : undefined}>
+				{@render children()}
+			</div>{/if}
 	</section>
 {/snippet}
 
@@ -121,6 +123,7 @@
 	/* No overscroll containment: on a phone, where the card is as tall as its content, a
 	   swipe over it must still scroll the page (Trevor, 2026-12-18). */
 	.scroll .body {
+		position: relative;
 		overflow-y: auto;
 	}
 </style>
