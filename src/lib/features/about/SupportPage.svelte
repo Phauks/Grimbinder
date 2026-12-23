@@ -10,11 +10,13 @@
 	<p>{t('shell.supportIntro')}</p>
 	<!-- Our own accent Button, not Ko-fi's button image (Trevor, 2026-10-28: "I liked the old Kofi button better").
 	     In place but disabled until there is a link, so nothing moves when it arrives. -->
-	{#if KOFI_URL}
-		<Button variant="accent" icon="support" href={KOFI_URL}>{t('shell.supportKofi')}</Button>
-	{:else}
-		<Button variant="accent" icon="support" disabled>{t('shell.supportKofi')}</Button>
-	{/if}
+	<div>
+		{#if KOFI_URL}
+			<Button variant="accent" icon="support" href={KOFI_URL}>{t('shell.supportKofi')}</Button>
+		{:else}
+			<Button variant="accent" icon="support" disabled>{t('shell.supportKofi')}</Button>
+		{/if}
+	</div>
 </Page>
 
 <style>

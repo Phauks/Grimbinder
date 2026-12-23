@@ -596,26 +596,36 @@
 						{/if}
 					</PageSection>
 				{/if}
+
+				<!-- The same count and setup sheet as Standard (Trevor, 2026-10-18), once per town
+				when the towns have their own players. -->
+				{#if sizes}
+					{#each sizes as count, i (i)}
+						<PlayerCountSheet
+							players={count}
+							min={MIN_PLAYERS}
+							max={MAX_PLAYERS}
+							title={t('modes.townSheet', { number: i + 1 })}
+							storageKey={`setup:sheet:town-${i + 1}`}
+							testid={`town-${i + 1}-player-count`}
+							onChange={(n) => (townPlayers[i] = n)}
+						/>
+					{/each}
+				{:else}
+					<PlayerCountSheet
+						players={total}
+						min={minPlayers}
+						max={maxPlayers}
+						onChange={(n) => (players = n)}
+					/>
+				{/if}
 			{/if}
 		</Panel>
 
 		{#if isStandard}
 			{@render standardStart(rules, startKeepingDraft, picks.played)}
 		{:else}
-			<!-- The same count and setup sheet as Standard (Trevor, 2026-10-18), once per town
-			when the towns have their own players. -->
 			{#if sizes}
-				{#each sizes as count, i (i)}
-					<PlayerCountSheet
-						players={count}
-						min={MIN_PLAYERS}
-						max={MAX_PLAYERS}
-						title={t('modes.townSheet', { number: i + 1 })}
-						storageKey={`setup:sheet:town-${i + 1}`}
-						testid={`town-${i + 1}-player-count`}
-						onChange={(n) => (townPlayers[i] = n)}
-					/>
-				{/each}
 				<!-- The warning's line is kept, so the page doesn't move when it shows. -->
 				<p
 					class="warn"
@@ -625,13 +635,6 @@
 				>
 					{t('modes.townsUneven', { count: uneven ?? 0 })}
 				</p>
-			{:else}
-				<PlayerCountSheet
-					players={total}
-					min={minPlayers}
-					max={maxPlayers}
-					onChange={(n) => (players = n)}
-				/>
 			{/if}
 
 			<Button

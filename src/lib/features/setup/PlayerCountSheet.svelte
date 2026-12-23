@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { inPanel } from '#lib/ui/layout/panel.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -46,9 +47,10 @@
 			toast(t('setup.tooManyPlayers'), t('setup.tooManyPlayersFor', { max: maxPlayers }));
 		onChange(next);
 	}
+	const joined = inPanel();
 </script>
 
-<section class="controls" aria-label={title ?? t('setup.players')}>
+<section class="controls" class:joined aria-label={title ?? t('setup.players')}>
 	<!-- One line (Trevor, 2026-10-18): the Setup sheet toggle, then Players beside its count. -->
 	<Collapsible title={title ?? t('setup.sheet')} level={3} {storageKey}>
 		{#snippet aside()}
@@ -78,6 +80,12 @@
 		padding: var(--space-1) var(--space-3) var(--space-2);
 		border-radius: var(--radius-md);
 		background: var(--surface-raised);
+	}
+	/* Inside a panel: one of its sections, with no box of its own. */
+	.joined {
+		padding-inline: var(--panel-inset);
+		border-radius: 0;
+		background: none;
 	}
 	.players {
 		display: flex;

@@ -239,7 +239,7 @@
 		{#if account.status === 'signed-in' && account.user}
 			<!-- Approved Dec 18 (A, with Trevor's edits): who is signed in with Sign out, then a panel of
 			     rows like Settings, a pencil to change each, and Delete account on its own. -->
-			<Panel>
+			<Panel first bare={inSheet}>
 				<div class="identity">
 					<div class="who">
 						<p class="name">{account.user.username ?? account.user.email}</p>

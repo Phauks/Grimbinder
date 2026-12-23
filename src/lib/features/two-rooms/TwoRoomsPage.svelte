@@ -43,6 +43,8 @@
 	const act = (action: TwoRoomsAction) => room.act(action);
 </script>
 
+{#snippet choices()}<TwoRoomsSetup bind:setup />{/snippet}
+
 <GameCallSound />
 {#if room.table}
 	<TwoRoomsPlay
@@ -55,9 +57,8 @@
 	/>
 {:else}
 	<Page title={t('two-rooms.name')} gameMenu>
-		<Panel first>
+		<Panel first second={room.hosting ? choices : undefined}>
 			<PartyLobby {room} testid="two-rooms" />
-			{#if room.hosting}<TwoRoomsSetup bind:setup />{/if}
 		</Panel>
 		{#if room.hosting}<SetupProblem {problem} onstart={start} />{/if}
 	</Page>

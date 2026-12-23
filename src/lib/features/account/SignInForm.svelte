@@ -376,6 +376,8 @@
 		border: 0;
 		background: none;
 		justify-self: stretch;
+		/* A sheet's whole width; in a page's card on a laptop, no wider than a form reads. */
+		max-inline-size: 36rem;
 	}
 	form {
 		display: grid;

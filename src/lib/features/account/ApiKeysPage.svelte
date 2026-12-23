@@ -3,6 +3,7 @@
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -125,40 +126,61 @@
 		/>
 	{/snippet}
 	<div class="page">
-		<PageSection title={t('api-keys.keys')} card>
-			{#if account.status === 'signed-out'}
-				<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
-					{#snippet control()}<Button variant="quiet" href={resolve('/account')}
-							>{t('api-keys.signIn')}</Button
-						>{/snippet}
-				</SettingRow>
-			{:else if loadError}
-				<p class="muted">{loadError}</p>
-			{:else if !keys}
-				<p class="muted">{t('api-keys.loading')}</p>
-			{:else if keys.length === 0}
-				<NoneState testid="no-keys" />
-			{:else}
-				<table class="keys wide" data-testid="keys-table">
-					<thead>
-						<tr>
-							<th scope="col">{t('api-keys.colName')}</th>
-							<th scope="col">{t('api-keys.colKey')}</th>
-							<th scope="col">{t('api-keys.colAccess')}</th>
-							<th scope="col">{t('api-keys.colActive')}</th>
-							<th scope="col">{t('api-keys.colLastUsed')}</th>
-							<th scope="col"><span class="sr">{t('api-keys.colActions')}</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each keys as key (key.id)}
+		<Panel first>
+			<PageSection title={t('api-keys.keys')} card>
+				{#if account.status === 'signed-out'}
+					<SettingRow label={t('api-keys.title')} description={t('api-keys.cardLine')}>
+						{#snippet control()}<Button variant="quiet" href={resolve('/account')}
+								>{t('api-keys.signIn')}</Button
+							>{/snippet}
+					</SettingRow>
+				{:else if loadError}
+					<p class="muted">{loadError}</p>
+				{:else if !keys}
+					<p class="muted">{t('api-keys.loading')}</p>
+				{:else if keys.length === 0}
+					<NoneState testid="no-keys" />
+				{:else}
+					<table class="keys wide" data-testid="keys-table">
+						<thead>
 							<tr>
-								<th scope="row">{key.name}</th>
-								<td><code class="id">{shortKey(key)}</code></td>
-								<td class="what">{access(key)}</td>
-								<td>{active(key)}</td>
-								<td>{lastUsed(key)}</td>
-								<td>
+								<th scope="col">{t('api-keys.colName')}</th>
+								<th scope="col">{t('api-keys.colKey')}</th>
+								<th scope="col">{t('api-keys.colAccess')}</th>
+								<th scope="col">{t('api-keys.colActive')}</th>
+								<th scope="col">{t('api-keys.colLastUsed')}</th>
+								<th scope="col"><span class="sr">{t('api-keys.colActions')}</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each keys as key (key.id)}
+								<tr>
+									<th scope="row">{key.name}</th>
+									<td><code class="id">{shortKey(key)}</code></td>
+									<td class="what">{access(key)}</td>
+									<td>{active(key)}</td>
+									<td>{lastUsed(key)}</td>
+									<td>
+										<div class="row-actions">
+											<IconButton
+												icon="edit"
+												label={t('api-keys.edit', { name: key.name })}
+												onclick={() => openEdit(key)}
+											/>
+											<DeleteButton
+												label={t('api-keys.revokeKey', { name: key.name })}
+												onclick={() => (revoking = key)}
+											/>
+										</div>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+					<div class="rows narrow" data-testid="keys-rows">
+						{#each keys as key (key.id)}
+							<SettingRow label={key.name} description={rowLine(key)}>
+								{#snippet control()}
 									<div class="row-actions">
 										<IconButton
 											icon="edit"
@@ -170,32 +192,13 @@
 											onclick={() => (revoking = key)}
 										/>
 									</div>
-								</td>
-							</tr>
+								{/snippet}
+							</SettingRow>
 						{/each}
-					</tbody>
-				</table>
-				<div class="rows narrow" data-testid="keys-rows">
-					{#each keys as key (key.id)}
-						<SettingRow label={key.name} description={rowLine(key)}>
-							{#snippet control()}
-								<div class="row-actions">
-									<IconButton
-										icon="edit"
-										label={t('api-keys.edit', { name: key.name })}
-										onclick={() => openEdit(key)}
-									/>
-									<DeleteButton
-										label={t('api-keys.revokeKey', { name: key.name })}
-										onclick={() => (revoking = key)}
-									/>
-								</div>
-							{/snippet}
-						</SettingRow>
-					{/each}
-				</div>
-			{/if}
-		</PageSection>
+					</div>
+				{/if}
+			</PageSection>
+		</Panel>
 	</div>
 </Page>
 

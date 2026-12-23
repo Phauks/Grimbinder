@@ -87,6 +87,7 @@
 		line-height: 1;
 	}
 	h3 {
+		color: var(--on-surface);
 		margin: 0 0 0.2em;
 		font-size: 1.05rem;
 		line-height: calc(1.3 * var(--line-spacing));

@@ -10,6 +10,7 @@
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -229,17 +230,19 @@
 				</div>
 			</div>
 		{:else}
-			<PageSection title={t('friends.signIn')} card>
-				<p class="muted">{t('friends.signedOut')}</p>
-				{#if waiting}
-					<!-- From someone's friend code: sign in here, then Add friend opens (plan F12). -->
-					<SignInPanel bare />
-				{:else}
-					<div>
-						<Button variant="accent" href={resolve('/account')}>{t('friends.signIn')}</Button>
-					</div>
-				{/if}
-			</PageSection>
+			<Panel first>
+				<PageSection title={t('friends.signIn')} card>
+					<p class="muted">{t('friends.signedOut')}</p>
+					{#if waiting}
+						<!-- From someone's friend code: sign in here, then Add friend opens (plan F12). -->
+						<SignInPanel bare />
+					{:else}
+						<div>
+							<Button variant="accent" href={resolve('/account')}>{t('friends.signIn')}</Button>
+						</div>
+					{/if}
+				</PageSection>
+			</Panel>
 		{/if}
 	</ErrorBoundary>
 </Page>

@@ -5,6 +5,8 @@
 	interface Props {
 		/** The page's first content: on a phone it starts right under the page's header. */
 		first?: boolean;
+		/** In a sheet, whose frame is the box already: only the lines between sections. */
+		bare?: boolean;
 		/** No taller than its box: its one section scrolls under its heading. */
 		scroll?: boolean;
 		/** Beside `children` where there is room for two columns, else under them. */
@@ -13,14 +15,14 @@
 		children: Snippet;
 	}
 
-	let { first = false, scroll = false, second, children }: Props = $props();
+	let { first = false, bare = false, scroll = false, second, children }: Props = $props();
 	joinPanel();
 </script>
 
 <!-- One raised panel for a run of sections, a line between them (Trevor, 2026-12-23: picked
      "A: One panel"). On a phone it runs from edge to edge of the page. Never a box in a box: a
      list inside a section has lines, not a border of its own. -->
-<div class="panel" class:first class:scroll class:two={!!second}>
+<div class="panel" class:first class:bare class:scroll class:two={!!second} data-testid="panel">
 	<div class="box">
 		<div class="run">{@render children()}</div>
 		{#if second}<div class="run">{@render second()}</div>{/if}
@@ -46,6 +48,15 @@
 	}
 	.first .box {
 		border-top: var(--panel-side, var(--card-border));
+	}
+	.bare {
+		--panel-inset: 0rem;
+		margin-inline: 0;
+	}
+	.bare .box {
+		border: 0;
+		border-radius: 0;
+		background: none;
 	}
 	.run {
 		display: grid;
