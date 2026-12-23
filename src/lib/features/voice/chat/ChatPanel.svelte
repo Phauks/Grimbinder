@@ -99,7 +99,6 @@
 		display: grid;
 		block-size: 100%;
 		min-block-size: 0;
-		background: var(--surface);
 	}
 	.open {
 		display: flex;
