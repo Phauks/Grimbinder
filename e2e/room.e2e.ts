@@ -40,6 +40,7 @@ import { pickNumber } from './number-select.ts';
 import { closeBin, dragToSeat, openBin } from './reminder-bank.ts';
 import { openBoardTheme } from './theme.ts';
 import { withMotion } from './motion.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 /** Olive in red: a laurel's id carries its wreath, so the room needs no download. */
 const OLIVE_DEMON = oliveFrame('demon');
@@ -1064,6 +1065,7 @@ test('New game opens a room for the vote before any game or script', async ({
 	test.setTimeout(150_000);
 	// Trevor, 2026-10-23: "allow storytellers to create rooms without having selected a
 	// script", so the table can gather and vote first.
+	await addSpecialRules(page);
 	await page.goto('/new');
 	// Its own screen (Trevor, 2026-10-26: "voting should be its own screen. Not a popup").
 	await page.getByRole('link', { name: 'Room vote' }).tap();
