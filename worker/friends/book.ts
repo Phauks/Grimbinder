@@ -460,6 +460,14 @@ export class FriendBook extends DurableObject {
 			.map((row) => row.code);
 	}
 
+	/** The rooms it is in whether or not friends may see them, for an admin who suspends it. */
+	async allRooms(now: number): Promise<string[]> {
+		return this.sql
+			.exec<{ code: string }>('SELECT code FROM playing WHERE at >= ?', now - PRESENCE_TTL_MS)
+			.toArray()
+			.map((row) => row.code);
+	}
+
 	/** Counts an invite this account sends against the day's limit; false when it is used up. */
 	async spendInvite(now: number): Promise<boolean> {
 		this.sql.exec('DELETE FROM invited WHERE at < ?', now - DAY_MS);

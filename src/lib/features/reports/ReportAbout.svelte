@@ -5,17 +5,15 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
-	import { MESSAGE_WORDS } from './message-words.ts';
 	import { subjectName } from './report-subject.ts';
 	import type { Report, ReportSubject, ReportTargetKind } from './reports-protocol.ts';
 
 	/**
 	 * What a report is about, for the admins: who or what it is with a button that opens it, and
-	 * the words of a reported message, which an admin can delete. They can open no chat.
+	 * the words of a reported message. They can open no chat.
 	 */
-	let { report, onDeleteMessage }: { report: Report; onDeleteMessage: () => void } = $props();
+	let { report }: { report: Report } = $props();
 
 	const ICONS: Record<ReportTargetKind, IconSlot> = {
 		account: 'profile',
@@ -62,15 +60,10 @@
 	</div>
 {/if}
 {#if report.message}
-	{@const { text, deleted, about: kind = 'message' } = report.message}
-	<div class="message" data-testid="report-message">
-		<blockquote>{deleted ? t('reports.messageDeleted', { text }) : text}</blockquote>
-		<DeleteButton
-			label={t(MESSAGE_WORDS[kind].delete)}
-			disabled={deleted}
-			onclick={onDeleteMessage}
-		/>
-	</div>
+	{@const { text, deleted } = report.message}
+	<blockquote data-testid="report-message">
+		{deleted ? t('reports.messageDeleted', { text }) : text}
+	</blockquote>
 {/if}
 
 <style>
@@ -98,12 +91,6 @@
 	.line {
 		font-size: 0.9em;
 		color: var(--on-surface-muted);
-	}
-	.message {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--space-2);
 	}
 	blockquote {
 		margin: 0;

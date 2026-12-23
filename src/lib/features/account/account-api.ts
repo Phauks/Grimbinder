@@ -2,6 +2,7 @@
  * Calls to the accounts API (`worker/account/routes.ts`). Every change is a JSON request,
  * which the Worker requires together with our own `Origin`.
  */
+import { NOTICE_SEEN_API } from './notices.ts';
 import type { RatingProgress } from '#lib/core/feedback/index.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { fetchJson, fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
@@ -148,6 +149,8 @@ export const accountApi = {
 		call<UserResponse>('/api/account/username', 'PUT', { username }).then((r) => r.user),
 	setIcon: (icon: string | null) =>
 		call<UserResponse>('/api/account/icon', 'PUT', { icon }).then((r) => r.user),
+	noticeSeen: (id: number) =>
+		call<UserResponse>(NOTICE_SEEN_API, 'POST', { id }).then((r) => r.user),
 	setAdult: (adult: boolean) =>
 		call<UserResponse>('/api/account/adult', 'PUT', { adult } satisfies SetAdultRequest).then(
 			(r) => r.user
