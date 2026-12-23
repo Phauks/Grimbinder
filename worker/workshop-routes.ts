@@ -243,6 +243,14 @@ export async function handleWorkshop(
 		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
 	}
 
+	// A key releases a beta with Versions write, and changes an item's sharing and AI statement
+	// with Item pages write (Trevor, 2026-12-23), on the items it reaches.
+	if (keyed && target && isItemChange(target.action) && method === 'POST') {
+		const editor = await getRequester(request, env, ITEM_CHANGE_SCOPES[target.action]);
+		if (!editor || !requesterMayItem(editor, target.id)) return noAccess();
+		return changeItem(request, store, target.id, target.action, editor.userId, async () => false);
+	}
+
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
 	if (keyed) return fail(403, 'This key cannot do that.');
 	const auth = await getUser(request, env);

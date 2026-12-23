@@ -77,6 +77,23 @@ test('an API key reaches the parts of the Library it was given, until revoked @d
 		baseURL,
 		extraHTTPHeaders: { ...ip, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
 	});
+	// A key may always ask which account it is on and what it may do; never the email address.
+	const self = await agent.get('/api/account/key');
+	expect(self.ok()).toBe(true);
+	const about = (await self.json()) as {
+		account: { id: string; username: string | null };
+		key: { id: string; name: string; scopes: string[]; expiresAt: number | null };
+	};
+	expect(about.account.id).toBe(key.split('.')[1]);
+	expect(about.key).toMatchObject({
+		id: info.id,
+		name: 'Library agent',
+		scopes: expect.arrayContaining(['library:write']),
+		expiresAt: ends
+	});
+	expect(JSON.stringify(about)).not.toContain('@');
+	expect(JSON.stringify(about)).not.toContain(key.split('.')[3]);
+
 	const script = { id: '_meta', name: 'From an agent' };
 	const put = await agent.put('/api/account/docs/script/agent-1', {
 		data: { baseRev: 0, body: [script, 'chef', 'imp'] }

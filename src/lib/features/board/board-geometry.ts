@@ -76,6 +76,17 @@ export function nameBoxes(input: NameBoxesInput): { place: NamePlace; box: Box }
 }
 
 /**
+ * The nomination marks' pill over a token's top left rim, as RimPill draws it: two marks, each
+ * three tenths of the token and never under 1.25 units, an eighth of a unit apart and round them.
+ */
+export function nominationPill(centre: { x: number; y: number }, size: number, unit: number): Box {
+	const mark = Math.max(1.25 * unit, 0.3 * size);
+	const w = 2 * mark + 0.375 * unit;
+	const h = mark + 0.25 * unit;
+	return { x: centre.x - 0.14 * size - w / 2, y: centre.y - 0.58 * size + h / 2, w, h };
+}
+
+/**
  * What the corner's script name keeps clear of: every token, with the name pill straddling
  * its lower rim (PlayerNameMark) lowered by the badge offset, and every name box.
  */
@@ -84,7 +95,9 @@ export function cornerObstacles(
 	names: ({ box: Box } | undefined)[],
 	size: number,
 	nameOffset: number,
-	board: BoardSize
+	board: BoardSize,
+	/** The unit (--u) in px while the nomination marks can show on the seats. */
+	marksUnit?: number
 ): Box[] {
 	return seats.flatMap((p, i) => {
 		const c = toPx(p, board);
@@ -95,7 +108,11 @@ export function cornerObstacles(
 			w: size,
 			h: (1.1 + nameOffset) * size
 		};
-		return name ? [token, name] : [token];
+		return [
+			token,
+			...(name ? [name] : []),
+			...(marksUnit ? [nominationPill(c, size, marksUnit)] : [])
+		];
 	});
 }
 
