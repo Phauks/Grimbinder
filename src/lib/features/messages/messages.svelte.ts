@@ -8,7 +8,6 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
-import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
 import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
 import type { NewCard, OpenedCard } from './cards-protocol.ts';
@@ -22,6 +21,7 @@ import {
 	putEarlier,
 	putLine
 } from './chat-changes.ts';
+import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,

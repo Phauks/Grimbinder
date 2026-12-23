@@ -30,36 +30,27 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 			book.gamesPlayed(),
 			book.pushDevices()
 		]);
+	const rulings = await env.DATA?.exportRulings(userId);
 	// When friends were last on, and how they look, is theirs.
 	const { presence, looks, counts, ...ownFriends } = friends;
 	void presence;
 	void looks;
 	void counts;
-	const [
-		groups,
-		scheduledGames,
-		published,
-		written,
-		team,
-		reports,
-		messages,
-		polls,
-		posted,
-		rulings
-	] = await Promise.all([
-		accountGroups(env, userId),
-		accountSchedule(env, userId),
-		workshop(env)?.mine(userId, null),
-		workshop(env)?.written(userId),
-		workshop(env)?.team(userId),
-		sentReports(env, userId),
-		env.DATA?.exportMessages(userId),
-		exportPolls(env, userId),
-		forum(env)?.written(userId),
-		env.DATA?.exportRulings(userId)
-	]);
+	const [groups, scheduledGames, published, written, team, reports, messages, polls, posted] =
+		await Promise.all([
+			accountGroups(env, userId),
+			accountSchedule(env, userId),
+			workshop(env)?.mine(userId, null),
+			workshop(env)?.written(userId),
+			workshop(env)?.team(userId),
+			sentReports(env, userId),
+			env.DATA?.exportMessages(userId),
+			exportPolls(env, userId),
+			forum(env)?.written(userId)
+		]);
 	return {
 		...(account as object),
+		rulings: rulings ?? {},
 		friends: {
 			...ownFriends,
 			declined,
@@ -78,8 +69,7 @@ export async function accountExport(env: Env, userId: string): Promise<object> {
 		},
 		reports,
 		messages: messages ?? [],
-		forum: posted ?? { posts: [], replies: [] },
-		rulings: rulings ?? {}
+		forum: posted ?? { posts: [], replies: [] }
 	};
 }
 
