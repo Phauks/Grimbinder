@@ -131,6 +131,10 @@
 	/* Select's list: the dialog colours, card edge and shadow. */
 	:global([data-scope='menu'][data-part='content']) {
 		min-width: calc(12 * var(--u));
+		/* A long list on a short screen scrolls inside itself; the room is Ark's own measure. */
+		max-height: var(--available-height);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: var(--space-1);
 		border: var(--card-border);
 		border-radius: var(--card-radius);
