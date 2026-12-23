@@ -52,6 +52,10 @@
 			height: calc(100dvh - var(--app-top));
 			padding: var(--menu-inset);
 		}
+		/* Ends above a bar pinned to the screen's foot (base.css), which would cover its buttons. */
+		:global(body:has(.pinned-bottom)) .column {
+			height: calc(100dvh - var(--app-top) - var(--pinned-room) - env(safe-area-inset-bottom));
+		}
 		/* The app's logo beside the hamburger, where the header had them, no taller than it, so the
 		   row keeps its height. */
 		.brand-row {

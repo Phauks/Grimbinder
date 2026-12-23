@@ -148,6 +148,24 @@ test.describe('on a computer', () => {
 	});
 });
 
+// The Character Analyzer's parts are a bar along the foot of a narrow laptop's screen.
+test.describe('on a narrow computer', () => {
+	test.use({ viewport: { width: 1024, height: 600 } });
+
+	test("a bar pinned to the foot leaves the menu's buttons in view", async ({ page }) => {
+		test.skip(test.info().project.name !== 'tablet', 'computer layout');
+		await page.goto('/character-analyzer');
+		const bar = (await page.locator('.pinned-bottom').boundingBox())!;
+		const settings = page
+			.getByRole('navigation', { name: 'Menu' })
+			.getByTestId('nav-action-settings');
+		const box = (await settings.boundingBox())!;
+		expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+		await settings.tap();
+		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	});
+});
+
 // On a window too short for the menu, the rail and the places each scroll by themselves, and
 // what is under them stays in reach.
 test.describe('on a short screen', () => {
