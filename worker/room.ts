@@ -185,12 +185,10 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.forget('expired', Date.now() - ROOM_IDLE_MS);
 	}
 
-	/**
-	 * Deletes the room and takes it off the admins' list; a game still going goes into their
-	 * history as finished this way.
-	 */
+	/** Deletes the room and takes it off the admins' list, ending its game and any recording. */
 	private async forget(finish: 'closed' | 'expired', ended: number): Promise<void> {
 		const code = await this.ctx.storage.get<string>('code');
+		await voice.recordGone(this.ctx, this.env);
 		const last = await finishOnLeaving(
 			this.ctx.storage,
 			this.env,
