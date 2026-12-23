@@ -4,6 +4,7 @@ import { endSubscriptions } from '../payments/providers.ts';
 import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
+import { forgetOwned } from '../record/space.ts';
 import { workshop } from '../workshop-api.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
@@ -31,6 +32,8 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
+	// The call recordings it owned as a Pro member, everyone's part of them too.
+	await forgetOwned(env.RECORDINGS, userId);
 	const { email, usernames } = await userStub(env, userId).deleteAccount();
 	if (email) {
 		await emailStub(env, email).forget(userId);
