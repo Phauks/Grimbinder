@@ -65,7 +65,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
-	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Sign in or sign up' })).toBeVisible();
 	await page.goto('/join');
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();

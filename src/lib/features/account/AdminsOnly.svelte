@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { openAccount } from '#lib/features/shell/shell.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import SignInPanel from './SignInPanel.svelte';
 	import { account } from './account.svelte.ts';
 	import { secondStep } from './identity.svelte.ts';
 
@@ -17,18 +17,17 @@
 	const waiting = $derived(account.secondStep === 'set-up' || account.secondStep === 'enter');
 </script>
 
-<div class="none">
-	{#if waiting}
-		{@const setUp = account.secondStep === 'set-up'}
+{#if waiting}
+	{@const setUp = account.secondStep === 'set-up'}
+	<div class="none">
 		<p>{t(setUp ? 'account.step.setUpFirst' : 'account.step.enterFirst')}</p>
 		<Button onclick={() => void secondStep.ask()}
 			>{t(setUp ? 'account.step.setUp' : 'account.step.enter')}</Button
 		>
-	{:else}
-		<p>{text}</p>
-		<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-	{/if}
-</div>
+	</div>
+{:else}
+	<SignInPanel reason={text} />
+{/if}
 
 <style>
 	.none {

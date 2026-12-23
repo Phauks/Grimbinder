@@ -6,7 +6,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import LoadFailed from '#lib/features/account/LoadFailed.svelte';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -423,9 +423,7 @@
 		<p class="none" aria-busy="true">{t('reports.checking')}</p>
 	{:else if access === 'none' || !signedIn}
 		<!-- Signed out: reports are read with an account. -->
-		<div class="sign-in">
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
+		<SignInPanel reason={t('reports.needsAccount')} />
 	{:else}
 		<Tabs bind:value={() => tab, chooseTab} {tabs} label={t('reports.tabs')}>
 			{#snippet panel(shownTab)}
@@ -611,9 +609,6 @@
 />
 
 <style>
-	.sign-in {
-		padding: var(--space-2);
-	}
 	.open {
 		width: 100%;
 		height: 100%;

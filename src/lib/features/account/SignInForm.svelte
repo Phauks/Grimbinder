@@ -36,9 +36,11 @@
 		notice?: string;
 		/** Inside a sheet or a card that has its own frame and title: no wordmark or card. */
 		bare?: boolean;
+		/** What the screen that asks needs an account for. */
+		reason?: string;
 	}
 
-	let { notice = '', bare = false }: Props = $props();
+	let { notice = '', bare = false, reason }: Props = $props();
 
 	type Step = 'email' | 'options' | 'new' | 'code' | 'password';
 	let step = $state<Step>('email');
@@ -209,6 +211,7 @@
 	<h2 class:hidden={bare && step === 'email'}>{titles[step]}</h2>
 
 	{#if step === 'email'}
+		{#if reason}<p class="lead">{reason}</p>{/if}
 		<form onsubmit={next}>
 			<TextField
 				plain
