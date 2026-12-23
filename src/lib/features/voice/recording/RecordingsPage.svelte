@@ -8,9 +8,10 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
-	import { deleteMine, keptKeys, listRecording } from '../recordings.ts';
+	import { deleteMine, downloadRecording, keptKeys, listRecording } from '../recordings.ts';
 
 	/**
 	 * The recordings this device can play back (Pro, test builds only; mockup storage-*.png in
@@ -59,6 +60,24 @@
 			.join(' · ');
 	}
 
+	/** The recording being saved to this device, one at a time. */
+	let saving = $state<string | undefined>();
+	async function save(recording: KeptKeys, listing: RecordingListing): Promise<void> {
+		saving = recording.id;
+		const date = new Date(listing.startedAt).toISOString().slice(0, 10);
+		const done = await downloadRecording(
+			recording,
+			listing,
+			`${t('voice.recordings.fileName', { date })}.zip`,
+			(count, of) => (progress = t('voice.recordings.downloading', { done: count, of }))
+		);
+		saving = undefined;
+		progress = '';
+		toast(t(done ? 'voice.recordings.downloaded' : 'voice.recordings.downloadFailed'));
+	}
+	/** Said while a download is made: a big recording takes a while. */
+	let progress = $state('');
+
 	let deleting = $state<KeptKeys | undefined>();
 	async function deleteFrom(recording: KeptKeys): Promise<void> {
 		const count = await deleteMine(recording);
@@ -88,6 +107,19 @@
 				href={`/recordings/${recording.id}`}
 			>
 				{#snippet end()}
+					{@const listing = listingOf(recording.id)}
+					<!-- The owner's alone; kept in place for everyone, so a row never moves. -->
+					<span class="owned" class:owner={listing?.owner}>
+						<IconButton
+							icon="download"
+							label={t(
+								listing?.all ? 'voice.recordings.download' : 'voice.recordings.downloadLater'
+							)}
+							disabled={!listing?.all || saving !== undefined}
+							aria-hidden={!listing?.owner}
+							onclick={() => listing && void save(recording, listing)}
+						/>
+					</span>
 					<DeleteButton
 						label={t('voice.recordings.deleteMine')}
 						disabled={!listingOf(recording.id)}
@@ -99,6 +131,7 @@
 			<NoneState as="li" />
 		{/each}
 	</ul>
+	<p class="progress" role="status" data-testid="recordings-progress">{progress}</p>
 </Page>
 
 <ConfirmDialog
@@ -129,6 +162,17 @@
 	}
 	.storage.owner {
 		visibility: visible;
+	}
+	.owned {
+		visibility: hidden;
+	}
+	.owned.owner {
+		visibility: visible;
+	}
+	.progress {
+		min-block-size: 1lh;
+		margin: var(--space-2) 0 0;
+		color: var(--on-surface-muted);
 	}
 	.bar {
 		block-size: calc(var(--u) * 1);

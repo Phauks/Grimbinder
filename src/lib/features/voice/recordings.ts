@@ -10,7 +10,10 @@ import {
 	type KeptKeys,
 	type KeptRecording
 } from '#lib/core/record/kept.ts';
+import { downloadParts, extensionFor } from '#lib/core/record/download.ts';
 import { mergeListings } from '#lib/core/record/playback.ts';
+import { zipStored, type ZipEntry } from '#lib/core/record/zip.ts';
+import { downloadBlob } from '#lib/ui/download.ts';
 import { LISTEN_KEY_HEADER } from '#lib/core/record/recording.ts';
 import type { RecordingListing } from '#lib/core/record/recording.ts';
 import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
@@ -139,4 +142,48 @@ export async function deleteMine(kept: KeptKeys): Promise<number | undefined> {
 	);
 	const heard = counts.filter((count) => count !== undefined);
 	return heard.length ? heard.reduce((sum, count) => sum + count, 0) : undefined;
+}
+
+/** One file of a recording as bytes and its type, from the first key that may have it. */
+async function recordedBytes(
+	kept: KeptKeys,
+	path: string
+): Promise<{ data: Uint8Array<ArrayBuffer>; type: string } | undefined> {
+	for (const key of kept.keys) {
+		try {
+			const response = await ask({ id: kept.id, key }, path);
+			if (response.ok)
+				return {
+					data: new Uint8Array(await response.arrayBuffer()),
+					type: response.headers.get('Content-Type') ?? ''
+				};
+		} catch {
+			// The next key, or none.
+		}
+	}
+	return undefined;
+}
+
+/**
+ * Saves everything recorded to this device as one zip (the owner's, after Game over: Trevor,
+ * 2026-12-22, "download files to their own computer so we don't have to maintain long on
+ * server"). False when a file couldn't be had: nothing is saved half.
+ */
+export async function downloadRecording(
+	kept: KeptKeys,
+	listing: RecordingListing,
+	fileName: string,
+	onProgress?: (done: number, of: number) => void
+): Promise<boolean> {
+	const parts = downloadParts(listing);
+	const modified = new Date(listing.startedAt);
+	const entries: ZipEntry[] = [];
+	for (const part of parts) {
+		const file = await recordedBytes(kept, part.path);
+		if (!file) return false;
+		entries.push({ name: `${part.name}.${extensionFor(file.type)}`, data: file.data, modified });
+		onProgress?.(entries.length, parts.length);
+	}
+	downloadBlob(fileName, new Blob(zipStored(entries), { type: 'application/zip' }));
+	return true;
 }

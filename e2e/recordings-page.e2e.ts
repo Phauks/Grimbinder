@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { silence } from './recordings.ts';
 
 // A Pro game's recording played back (test builds only): the Recordings page lists what this
@@ -111,4 +112,53 @@ test('a recording that couldn’t be asked for is not said to be gone', async ({
 	gone = true;
 	await page.reload();
 	await expect(row).toContainText('No longer here');
+});
+
+test('the owner saves everything recorded as one zip, once the game is over', async ({ page }) => {
+	await page.addInitScript(
+		({ id, key }) =>
+			localStorage.setItem(
+				'grim-games:recordings:v1',
+				JSON.stringify({ format: 1, recordings: [{ id, key, at: Date.now() }] })
+			),
+		{ id: ID, key: KEY }
+	);
+	let ended = false;
+	await page.route(`**/api/recordings/${ID}**`, (route) => {
+		const path = new URL(route.request().url()).pathname.replace(`/api/recordings/${ID}`, '');
+		if (path.startsWith('/lines/'))
+			return route.fulfill({ contentType: 'audio/webm', body: Buffer.from('voice') });
+		if (path === '/timeline') return route.fulfill({ json: { log: [] } });
+		return route.fulfill({
+			json: {
+				id: ID,
+				startedAt: STARTED,
+				names: { s1: 'Ada', s2: 'Bo' },
+				lines: [line('line-1', 's1', 5_000), line('line-2', 's2', 95_000)],
+				clips: [],
+				owner: true,
+				bytes: 2_000_000,
+				...(ended ? { all: true, endedAt: STARTED + 100_000, timeline: true } : {})
+			}
+		});
+	});
+	await page.goto('/recordings');
+	const row = page.getByTestId('recordings').getByRole('listitem');
+	// The owner's 15 GB, and Download only once the game is over.
+	await expect(page.getByTestId('recordings-storage')).toBeVisible();
+	await expect(page.getByTestId('recordings-storage')).toContainText('of 15 GB used');
+	await expect(
+		row.getByRole('button', { name: 'Download everything recorded, after Game over' })
+	).toBeDisabled();
+
+	ended = true;
+	await page.reload();
+	const saved = page.waitForEvent('download');
+	await row.getByRole('button', { name: 'Download everything recorded', exact: true }).tap();
+	const download = await saved;
+	expect(download.suggestedFilename()).toMatch(/^Recording \d{4}-\d{2}-\d{2}\.zip$/);
+	const zip = readFileSync((await download.path())!);
+	for (const name of ['voices/1 00-00-05 Ada.webm', 'voices/2 00-01-35 Bo.webm', 'timeline.json'])
+		expect(zip.includes(name), name).toBe(true);
+	await expect(page.getByText('Recording saved')).toBeVisible();
 });
