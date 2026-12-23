@@ -39,6 +39,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
@@ -76,7 +77,7 @@
 		{#each held as { seatId, items } (seatId)}
 			{#if seats.length > 1}<p class="who"><PlayerBadge name={seatName(game, seatId)} /></p>{/if}
 			{#if items.length === 0}
-				<NoneState />
+				<NoneState icon="info" text={t('none.info')} />
 			{:else}
 				<ul>
 					{#each items as item (item.entryId)}

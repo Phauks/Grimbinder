@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import ChatPanel from './chat/ChatPanel.svelte';
 	import { gameCallOf } from './game-call.svelte.ts';
@@ -31,7 +32,7 @@
 			{layout}
 			conduct={gameCall.conduct}
 			bind:open
-		/>{:else}<NoneState as="div" />{/if}
+		/>{:else}<NoneState as="div" icon="messages" text={t('none.chats')} fill />{/if}
 </div>
 
 <style>
