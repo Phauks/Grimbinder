@@ -15,6 +15,7 @@ import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
+import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
@@ -187,6 +188,8 @@ async function route(
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;
+	const forum = await handleForum(request, env, url);
+	if (forum) return forum;
 	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const profile = await handleProfiles(request, env, url);
