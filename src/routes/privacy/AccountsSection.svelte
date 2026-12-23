@@ -1,6 +1,8 @@
 <!-- The Privacy policy's part on accounts: what one holds, where it is kept and how it goes. -->
 <script lang="ts">
 	import { ADULT_AGE, AGES } from '#lib/core/ages.ts';
+	import { SWEEP_DAYS } from '#lib/features/account/unused-accounts.ts';
+	import { RATING_NEEDS } from '#lib/core/feedback/index.ts';
 	import { BRAND } from '#lib/core/brand.ts';
 	import { resolve } from '$app/paths';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
@@ -100,6 +102,28 @@
 			ratings and accolade counts of players in a seat are added to that script's rating, which
 			anyone can see in the script's details. Only the numbers are kept, under a code made from the
 			script's name and author; never a comment, a name or an account.
+		</li>
+		<li>
+			How players rated you as a Storyteller: after a game, each signed-in player in a seat can give
+			you stars and accolades. Your account keeps them with the game and a code made from both
+			accounts, which tells us that two ratings came from the same person. We never show anyone the
+			code or whose it is, and your download leaves it out. You see each rating with its game, but
+			not who gave it unless they turned Anonymous off, though in a small group you might guess. We
+			delete a rating within
+			{SWEEP_DAYS} days after it turns two years old. Nobody else sees your rating unless you turn on
+			"Show my Storyteller rating" in your Profile, which is for people {AGES['storyteller-rating']} or
+			over. Then anyone can see your average, how many players and games it is from, and the accolades,
+			on your profile page and your public games, once
+			{RATING_NEEDS.players} players have given {RATING_NEEDS.ratings} ratings over {RATING_NEEDS.games}
+			games. Comments are never part of it. Turning it off hides it at once, and deleting your account
+			deletes every rating you were given.
+		</li>
+		<li>
+			Ratings you give as a player: if you are signed in and in a seat, your stars and accolades
+			count towards that Storyteller's rating as above. They see them with the game, and your name
+			only if you turned Anonymous off, though in a small group they might guess. They stay after
+			you delete your account. We then keep nothing with them that says which account gave them, so
+			ask us before deleting it if you want them removed.
 		</li>
 		<li>
 			What you publish in the Workshop is public unless you share it privately: the game, game mode,

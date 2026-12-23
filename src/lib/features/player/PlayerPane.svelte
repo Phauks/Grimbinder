@@ -35,6 +35,7 @@
 	import { nightTalkSeen } from '#lib/features/voice/night-talk.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import { fillToBottom } from '#lib/ui/primitives/tabs-fill.ts';
 	import PlayerSheet from './PlayerSheet.svelte';
@@ -251,7 +252,7 @@
 				<GameToolbar label={t('player.toolbar')} held>
 					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
 					     own X is its way back. -->
-					{#if !inDialog}<GameLead />{/if}
+					{#if !inDialog}<GameLead /><GameLogo fixed />{/if}
 					<span class="status">{@render status?.()}</span>
 					<!-- Your microphone and camera, where no bottom bar has them (Trevor, 2026-12-22); the
 					     Storyteller's look at a player's screen has its own on the board. -->

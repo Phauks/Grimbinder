@@ -221,7 +221,7 @@ export class Room extends DurableObject<RoomEnv> {
 	/** What Public games shows of this room (also its ping); undefined unless listed. */
 	async publicGame(code: string) {
 		const room = await this.load();
-		return room && listing.roomPublicGame(this.ctx.storage, code, room);
+		return room && listing.roomPublicGame(this.ctx.storage, this.env, code, room);
 	}
 
 	/**

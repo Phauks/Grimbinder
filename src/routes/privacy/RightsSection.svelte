@@ -15,14 +15,14 @@
 		</li>
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-			of your voice, being recorded, your pronouns, your flags, and showing your profile to everyone.
-			You can turn each off at any time, which doesn't change what was done before.
+			of your voice, being recorded, your pronouns, your flags, and showing your profile or your Storyteller
+			rating to everyone. You can turn each off at any time, which doesn't change what was done before.
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits
-			on how often something can be done, the list of accounts, the game history, reports, the counts
-			of games and errors, the copies of our server's data, and admins watching a room to look after the
-			service.
+			on how often something can be done, the list of accounts, the game history, reports, the ratings
+			players give Storytellers, the counts of games and errors, the copies of our server's data, and
+			admins watching a room to look after the service.
 		</li>
 	</ul>
 	<p>
