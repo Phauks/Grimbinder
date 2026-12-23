@@ -1,6 +1,7 @@
 {
 	"kind": "game",
 	"format": 2,
+	"revision": 48,
 	"id": "wildheart-werewolf",
 	"name": "Werewolf",
 	"sources": [
