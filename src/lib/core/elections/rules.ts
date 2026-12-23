@@ -1,6 +1,6 @@
 /**
  * Election games as data: a leader proposes, everyone votes at once, and the chosen seats play
- * secret cards onto public tracks: Secret Hitler's government enacts policies (`policies`),
+ * secret cards onto public tracks: Crooked Council's mayor and sheriff enact policies (`policies`),
  * Avalon's team goes on quests (`quests`). Each is a game file like any other, beside the ones
  * played on the board (`data/ruleset/`), read by the same checks (`read-election.ts`); the code
  * names no game, role or card, so another game of this shape is another file.
@@ -10,7 +10,7 @@
  * fake names").
  */
 import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
-import secretHitler from '#lib/core/data/ruleset/secret-hitler.json' with { type: 'json' };
+import crookedCouncil from '#lib/core/data/ruleset/crooked-council.json' with { type: 'json' };
 import {
 	bundledElection,
 	type ElectionParts,
@@ -29,7 +29,9 @@ type TeamRule = ElectionRules['alignments'][number];
 type CardRule = NonNullable<ElectionRules['election']['policies']>['cards'][number];
 type Space = (typeof POWERS)[number] | undefined;
 
-export const ELECTION_GAMES: readonly ElectionRules[] = [secretHitler, avalon].map(bundledElection);
+export const ELECTION_GAMES: readonly ElectionRules[] = [crookedCouncil, avalon].map(
+	bundledElection
+);
 
 export function electionRules(id: string): ElectionRules | undefined {
 	return ELECTION_GAMES.find((game) => game.id === id);

@@ -8,6 +8,8 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import {
 		cardName,
+		executedWord,
+		powerButton,
 		powerName,
 		roleName,
 		sideOfCard,
@@ -118,7 +120,8 @@
 						?.role ?? ''}
 				{t(`elections.wonBy.${table.winner.reason}`, {
 					role: roleName(rules, role),
-					partner: words.partner
+					partner: words.partner,
+					executed: executedWord(rules)
 				})}
 			{/if}
 		</p>
@@ -255,7 +258,7 @@
 	{:else if table.phase === 'power' && table.power}
 		{@const power = table.power}
 		<p class="ask">
-			{powerName(power)}: {t(`elections.powerLine.${power}`, {
+			{powerName(rules, power)}: {t(`elections.powerLine.${power}`, {
 				leader: words.leader,
 				count: rules.election.policies?.draw ?? 0
 			})}
@@ -273,7 +276,7 @@
 				<Button
 					variant="accent"
 					onclick={() => send({ kind: 'power' })}
-					data-testid="election-power">{t('elections.powerButton.peek')}</Button
+					data-testid="election-power">{powerButton(rules, power)}</Button
 				>
 			</div>
 		{:else}
@@ -283,7 +286,7 @@
 					variant={power === 'execute' ? 'danger' : 'accent'}
 					disabled={seat === undefined}
 					onclick={() => seat !== undefined && send({ kind: 'power', seat })}
-					data-testid="election-power">{t(`elections.powerButton.${power}`)}</Button
+					data-testid="election-power">{powerButton(rules, power)}</Button
 				>
 			</div>
 		{/if}

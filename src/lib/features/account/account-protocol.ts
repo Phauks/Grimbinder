@@ -96,8 +96,10 @@ export interface AccountUser {
 	icon: string | null;
 	/** Whether the account has a password; without one, it signs in with emailed codes. */
 	hasPassword: boolean;
-	/** Said they are 18 or over, which Public games ask (`PUT /api/account/adult`). */
+	/** Said they are 18 or over, which some features need (core/ages.ts, `PUT /api/account/adult`). */
 	adult: boolean;
+	/** When they said so. */
+	adultAt: number | null;
 	createdAt: number;
 }
 
@@ -116,11 +118,11 @@ export interface SetIconRequest {
 }
 /**
  * `PUT /api/account/adult` body: the person says they are 18 or over, asked once, the first
- * time they list or join a public game (Trevor, 2026-12-22: "13 for accounts, 18 for public
- * games"). Being 13 or over is part of accepting the privacy policy.
+ * time they use something that needs it (core/ages.ts; Trevor, 2026-12-22: "13 for accounts, 18
+ * for public games"), or takes that back. Being 13 or over is part of accepting the privacy policy.
  */
-export interface ConfirmAdultRequest {
-	adult: true;
+export interface SetAdultRequest {
+	adult: boolean;
 }
 /** `PUT /api/account/username` body. */
 export interface SetUsernameRequest {

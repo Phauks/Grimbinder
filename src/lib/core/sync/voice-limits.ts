@@ -76,6 +76,23 @@ export function monthStart(now: Date): Date {
 	return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 }
 
+/** What a GB past the free ones costs, in US dollars (see the top of this file). */
+export const PRICE_PER_GB = 0.05;
+
+/** What `gb` in one month costs, in US dollars. */
+export function costOfGb(gb: number): number {
+	return Math.max(0, gb - FREE_GB_PER_MONTH) * PRICE_PER_GB;
+}
+
+/** The month's use at its end if the rest of it goes as it has so far. */
+export function monthForecastGb(usedGb: number, now: Date): number {
+	const start = monthStart(now).getTime();
+	const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1);
+	// A first day counted whole, so one early call never promises a huge month.
+	const passed = Math.max(now.getTime() - start, 24 * 60 * 60 * 1000);
+	return (usedGb * (end - start)) / passed;
+}
+
 /** Bytes to GB the way Cloudflare bills them (10^9). */
 export function gbOf(bytes: number): number {
 	return bytes / 1e9;

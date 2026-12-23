@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
-import secretHitler from '#lib/core/data/ruleset/secret-hitler.json' with { type: 'json' };
+import crookedCouncil from '#lib/core/data/ruleset/crooked-council.json' with { type: 'json' };
 import { ELECTION_EXAMPLE, ELECTION_GUIDE } from './election-guide.ts';
 import type { GuideObject } from './guide-objects.ts';
 import { NIGHT_EXAMPLE, NIGHT_GUIDE } from './night-guide.ts';
@@ -38,7 +38,7 @@ const GUIDES: Written[] = [
 		of: 'elections',
 		guide: ELECTION_GUIDE,
 		example: ELECTION_EXAMPLE,
-		games: [avalon, secretHitler]
+		games: [avalon, crookedCouncil]
 	},
 	{ of: 'one night', guide: NIGHT_GUIDE, example: NIGHT_EXAMPLE, games: [oneNight, cheeseThief] }
 ];

@@ -5,6 +5,7 @@
 import { workshopChecksum } from '../src/lib/core/workshop/workshop.ts';
 import { RETIRED_TABLE } from './copies/workshop.ts';
 import { ISSUE_TABLES } from './workshop-issues.ts';
+import { LATELY_TABLE } from './workshop-lately.ts';
 import { PEOPLE_TABLE } from './workshop-people.ts';
 import { REVIEW_TABLE } from './workshop-reviews.ts';
 
@@ -87,6 +88,7 @@ export function openTables(sql: SqlStorage, files: R2Bucket): (() => Promise<voi
 			PRIMARY KEY (account, item)
 		);
 		CREATE INDEX IF NOT EXISTS favourite_item ON favourite (item);
+		${LATELY_TABLE}
 		${REVIEW_TABLE}
 		${ISSUE_TABLES}
 		${PEOPLE_TABLE}

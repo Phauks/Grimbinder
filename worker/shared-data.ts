@@ -14,6 +14,7 @@ import type {
 	RestoreResult,
 	ServerCopy
 } from '../src/lib/features/account/admin-copies-protocol.ts';
+import type { CopyStatus } from '../src/lib/features/admin/admin-status-protocol.ts';
 import type {
 	MessageAction,
 	MessagesResponse
@@ -54,6 +55,8 @@ export interface DataBinding {
 	/** The nightly copies (worker/copies/copies.ts), for the admins' routes. */
 	listCopies(): Promise<ServerCopy[]>;
 	takeCopy(): Promise<ServerCopy>;
+	/** Whether the last copy worked; missing from an older data Worker. */
+	copyStatus(): Promise<CopyStatus>;
 	compareCopy(id: string): Promise<CopyContents | undefined>;
 	restoreCopy(id: string, asked: RestoreRequest): Promise<RestoreResult | undefined>;
 	/** Messages between accounts (worker/messages/messages.ts), for an account signed in. */
