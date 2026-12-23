@@ -1,4 +1,5 @@
 import {
+	PUBLIC_LANGUAGES,
 	seatedCount,
 	type PublicGame,
 	type PublicLanguage,
@@ -15,6 +16,12 @@ export function languageName(language: PublicLanguage): string {
 	const name = new Intl.DisplayNames([language], { type: 'language' }).of(language) ?? language;
 	return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
 }
+
+/** Every listing language, by its own name in alphabetical order, for a drop-down. */
+export const languageOptions = () =>
+	PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) })).sort((a, b) =>
+		a.label.localeCompare(b.label)
+	);
 
 /** The country a room was opened from, in the app's language. */
 export function regionName(country: string): string {
