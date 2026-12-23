@@ -5,6 +5,8 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/ui/base.css';
+	import LaunchScreen from '#lib/features/about/LaunchScreen.svelte';
+	import { launchUpdate } from '#lib/features/about/launch-update.svelte.ts';
 	import UpdateBanner from '#lib/features/about/UpdateBanner.svelte';
 	import {
 		recoverMissingFile,
@@ -28,6 +30,8 @@
 	import { keepData } from '#lib/features/settings/data/keep-data.ts';
 	import { installApp } from '#lib/features/settings/install-app.svelte.ts';
 	import AdultDialog from '#lib/features/account/AdultDialog.svelte';
+	import { identity, secondStep } from '#lib/features/account/identity.svelte.ts';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import InstallDialog from '#lib/features/settings/InstallDialog.svelte';
 	import AppNav from '#lib/features/shell/AppNav.svelte';
 	import NavDrawer from '#lib/features/shell/NavDrawer.svelte';
@@ -247,7 +251,7 @@
      pseudo-element as its parent (WebKit LocalFrameView::fixedContainerEdges, HitTestResult::
      setInnerNonSharedNode). Seen as a blurry app name on an iPad, 2026-11-13. -->
 <div class="status-edge" aria-hidden="true"></div>
-<div class="app-body" class:bare={!shell}>
+<div class="app-body" class:bare={!shell} inert={launchUpdate.showing}>
 	{#if shell}<AppNav />{/if}
 	<div class="app-main">{@render children()}</div>
 </div>
@@ -274,7 +278,20 @@
 <Toaster describe={toastText} />
 <InstallDialog />
 <AdultDialog />
+<!-- Closed any other way than by answering counts as no; the answer itself comes first. -->
+<LazyDialog
+	load={() => import('#lib/features/account/IdentityDialog.svelte')}
+	bind:open={() => identity.asking, (open) => open || queueMicrotask(() => identity.answer(false))}
+/>
+<LazyDialog
+	load={() => import('#lib/features/account/SecondStepDialog.svelte')}
+	bind:open={
+		() => secondStep.asking, (open) => open || queueMicrotask(() => secondStep.answer(false))
+	}
+/>
 <UpdateBanner gamePage={!showsAppShell(page.data)} />
+<!-- A vote on screen (/vote) is a room's, though its page keeps the menu. -->
+<LaunchScreen gamePage={!showsAppShell(page.data) || page.route.id === '/vote'} />
 
 <style>
 	/* The sidebar (wide screens only) beside the page. */

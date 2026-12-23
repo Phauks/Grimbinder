@@ -216,7 +216,9 @@ export async function reconcileStreams(
 	const streams = (await ctx.storage.get<Record<string, Stream>>(STREAMS_KEY)) ?? {};
 	const state = await loadTranscribe(ctx);
 	const record = await loadRecord(ctx);
-	const mic = (pub: Publication) => pub.tracks.find((track) => track.kind === 'audio')?.name;
+	// One that has been off since joining isn't at the SFU yet: it streams once it is on.
+	const mic = (pub: Publication) =>
+		pub.tracks.find((track) => track.kind === 'audio' && !track.idle)?.name;
 	const inCall = Object.entries(pubs).map(([speaker, pub]) => ({
 		speaker,
 		audio: Boolean(pub.connected && mic(pub))

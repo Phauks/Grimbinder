@@ -130,6 +130,16 @@ describe('Organ Grinder', () => {
 		expect(voted.game.seats[s.seat('chef')].ghostVoteUsed).toBe(true);
 	});
 
+	it('keeps a vote secret once it is dead, and marks no open vote', () => {
+		const s = scenario(cast).nominate('monk', 'imp');
+		const voted = s.do(record(s, ['chef']));
+		expect(latest(voted).votes?.secret).toBe(true);
+		const corrected = voted.dies('organgrinder', 'imp');
+		expect(latest(corrected.do(record(corrected, ['chef', 'monk']))).votes?.secret).toBe(true);
+		const open = scenario(['chef', 'empath', 'monk', 'imp']).nominate('monk', 'imp');
+		expect(latest(open.do(record(open, ['chef']))).votes).not.toHaveProperty('secret');
+	});
+
 	it('is secret when the Storyteller holds its ability (the Plague Doctor’s Minion)', () => {
 		const s = scenario(['chef', 'empath', 'imp']);
 		const game = { ...s.game, storytellerAbilities: [{ characterId: 'organgrinder', via: 'x' }] };

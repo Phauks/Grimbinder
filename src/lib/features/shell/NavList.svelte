@@ -36,7 +36,9 @@
 		type MoreNavItem,
 		type NavItem
 	} from './nav.ts';
-	import { openSettings } from './shell.ts';
+	import { openSettings, showsAppShell } from './shell.ts';
+	import { updateCheck } from '#lib/features/about/update-check.svelte.ts';
+	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import BuildLine from '#lib/features/about/BuildLine.svelte';
 	import { reportWithDiagnostics } from '#lib/features/errors/report-with-diagnostics.ts';
 	import { appFullScreen } from '#lib/ui/full-screen.svelte.ts';
@@ -59,9 +61,54 @@
 		id: string;
 		label: string;
 		icon: IconSlot;
+		/** The one to notice: Update now while a build waits. */
+		accent?: boolean;
+		disabled?: boolean;
+		/** Its answer shows on the button, so the menu stays open. */
+		staysOpen?: boolean;
 		/** A switch's state, for Full screen. */
 		pressed?: boolean;
 		run: () => void;
+	}
+
+	/** Check for updates, which becomes Update now while a build waits (Trevor, 2026-12-23). */
+	const update = $derived<NavAction>({
+		id: 'update',
+		icon: 'refresh',
+		...(updateCheck.offered
+			? {
+					label: t('shell.updateNow'),
+					accent: true,
+					run: () => updateCheck.take(!showsAppShell(page.data))
+				}
+			: {
+					label:
+						updateCheck.result === 'checking'
+							? t('shell.updateChecking')
+							: updateCheck.result === 'downloading'
+								? t('shell.updating')
+								: t('shell.checkUpdates'),
+					// Not while checking: a button disabled under the finger that tapped it stays down.
+					disabled: updateCheck.result === 'downloading',
+					staysOpen: true,
+					run: () => void checkForUpdates()
+				})
+	});
+
+	/** Asks for a newer build; one it finds shows on the button, anything else in a toast. */
+	async function checkForUpdates() {
+		if (updateCheck.result === 'checking') return;
+		const result = await updateCheck.check();
+		if (result === 'ready' && updateCheck.offered) return;
+		toast(
+			t(
+				result === 'failed'
+					? 'shell.updateCheckFailed'
+					: result === 'unsupported'
+						? 'shell.updateUnsupported'
+						: 'shell.updateCurrent'
+			)
+		);
 	}
 
 	const actions = $derived<NavAction[]>([
@@ -95,7 +142,8 @@
 			label: t('shell.submitFeedback'),
 			icon: 'report',
 			run: () => void reportWithDiagnostics()
-		}
+		},
+		update
 	]);
 </script>
 
@@ -152,7 +200,8 @@
 			{/snippet}
 			{@render section(navSection.id, label(navSection.label), navSection.items.length, items)}
 		{/each}
-		{#if account.admin}
+		<!-- Also before an admin's second step is entered: the pages then ask for it. -->
+		{#if account.admin || account.secondStep}
 			{#snippet adminItems()}
 				{@render link(REPORTS_ITEM)}{@render link(LIVE_GAMES_ITEM)}{@render link(
 					GAME_HISTORY_ITEM
@@ -190,10 +239,12 @@
 			<Button
 				icon={action.icon}
 				align="start"
+				variant={action.accent ? 'accent' : 'solid'}
+				disabled={action.disabled}
 				aria-pressed={action.pressed}
 				data-testid="nav-action-{action.id}"
 				onclick={() => {
-					onChoose?.();
+					if (!action.staysOpen) onChoose?.();
 					action.run();
 				}}>{action.label}</Button
 			>

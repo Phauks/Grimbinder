@@ -6,7 +6,6 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 	import {
-		PUBLIC_LANGUAGES,
 		PUBLIC_TAGS,
 		filterPublicGames,
 		seatedCount,
@@ -31,13 +30,23 @@
 	import HostRating from '#lib/features/room/HostRating.svelte';
 	import PingBars from './PingBars.svelte';
 	import { listPublicGames, pingPublicGame } from './public-games-api.ts';
-	import { languageName, regionName, seatsText, startText, tagText } from './public-game-text.ts';
+	import {
+		languageName,
+		languageOptions,
+		regionName,
+		seatsText,
+		startText,
+		tagText
+	} from './public-game-text.ts';
 
 	/**
 	 * Public games (online play, lobbies step 1; Trevor 2026-12-17): every listed game, soonest
 	 * first, on Join game's Public tab (Trevor, 2026-12-18, picked B: one screen, Private and
 	 * Public tabs). A row opens the game's own page. The list asks each room what it holds, so
-	 * seats are the game's own as they change.
+	 * seats are the game's own as they change. Each room's language has a column, and the list
+	 * starts on every language (Trevor, 2026-12-23, picked A). A laptop filters Game and
+	 * Language from the column headers only (Trevor: "We don't need duplicative dropdowns in the
+	 * list and above it"); a phone, which has no header row, from the Filters sheet.
 	 */
 	// Every filter and Host on one row once there is room for them; otherwise Filters opens them.
 	const wide = new MediaQuery('min-width: 72rem', true);
@@ -48,22 +57,18 @@
 
 	let search = $state('');
 	let game = $state('');
-	/** The device's language when listings use it; "" for any. */
-	let language = $state<PublicLanguage | ''>(deviceLanguage());
+	/** The phone's Filters sheet; "" for any. */
+	let language = $state<PublicLanguage | ''>('');
 	let freeSeat = $state(false);
 	let tags = $state<PublicTag[]>([]);
 	let filters = $state(false);
 
-	function deviceLanguage(): PublicLanguage | '' {
-		const lang = (globalThis.navigator?.language ?? '').slice(0, 2) as PublicLanguage;
-		return PUBLIC_LANGUAGES.includes(lang) ? lang : '';
-	}
-
 	const shown = $derived(
 		filterPublicGames(games ?? [], {
 			search,
-			game: game || undefined,
-			language: language || undefined,
+			// The header filters stand in for these on a laptop.
+			game: (!wide.current && game) || undefined,
+			language: (!wide.current && language) || undefined,
 			freeSeat,
 			tags
 		})
@@ -96,9 +101,9 @@
 		{ value: '', label: t('public-games.allGames') },
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }))
 	]);
-	const languageOptions = $derived([
+	const languageChoices = $derived([
 		{ value: '', label: t('public-games.anyLanguage') },
-		...PUBLIC_LANGUAGES.map((l) => ({ value: l, label: languageName(l) }))
+		...languageOptions()
 	]);
 
 	/** New game with its Public games listing on. */
@@ -107,7 +112,7 @@
 	const subline = (g: PublicGame) => [g.script, g.game.name].filter(Boolean).join(' · ');
 	const fill = (g: PublicGame) => (g.seats.length ? seatedCount(g) / g.seats.length : 0);
 
-	type Column = 'name' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
+	type Column = 'name' | 'language' | 'host' | 'code' | 'seats' | 'starts' | 'tags' | 'ping';
 	const columns = $derived<DataColumn<Column, PublicGame>[]>([
 		{
 			id: 'name',
@@ -115,7 +120,18 @@
 			rowHeader: true,
 			flush: true,
 			width: 'minmax(8rem, 3fr)',
-			value: (g) => g.listing.name
+			// Its filter picks the game; Search finds a name.
+			value: (g) => g.game.name
+		},
+		{
+			id: 'language',
+			label: t('public-games.language'),
+			flush: true,
+			wide: true,
+			// Narrower, a row's second line names it.
+			wider: true,
+			width: 'minmax(6.5rem, 1fr)',
+			value: (g) => languageName(g.listing.language)
 		},
 		{
 			id: 'host',
@@ -163,7 +179,8 @@
 			label: t('public-games.colPing'),
 			flush: true,
 			wide: true,
-			width: '3.25rem',
+			// Grows with the room, so the country under the bars ("United Kingdom") fits when it can.
+			width: 'minmax(3.25rem, 1fr)',
 			value: (g) => pings.get(g.code) ?? Number.POSITIVE_INFINITY
 		}
 	]);
@@ -181,20 +198,6 @@
 			bind:value={search}
 		/>
 		{#if wide.current}
-			<Select
-				label={t('public-games.game')}
-				hideLabel
-				value={game}
-				options={gameOptions}
-				onChange={(v) => (game = v)}
-			/>
-			<Select
-				label={t('public-games.language')}
-				hideLabel
-				value={language}
-				options={languageOptions}
-				onChange={(v) => (language = v as PublicLanguage | '')}
-			/>
 			<Toggle
 				label={t('public-games.freeSeat')}
 				checked={freeSeat}
@@ -241,7 +244,11 @@
 										><span class="title">{g.listing.name}</span>{#if g.own?.length}<OwnMark
 											/>{/if}</span
 									>
-									<span class="sub">{subline(g)}</span>
+									<span class="sub"
+										>{subline(g)}<span class="lang-line"
+											>{` · ${languageName(g.listing.language)}`}</span
+										></span
+									>
 									<!-- On a phone, where the host has no column. -->
 									{#if g.host}
 										<span class="sub by">
@@ -258,6 +265,9 @@
 											: startText(g.listing.startsAt, now)}</span
 									>
 								</span>
+							{:else if column.id === 'language'}<span class="num"
+									>{languageName(g.listing.language)}</span
+								>
 							{:else if column.id === 'code'}<span class="num">{formatRoomCode(g.code)}</span>
 							{:else if column.id === 'seats'}<span class="stack"
 									><span class="num">{seatsText(g)}</span><span class="meter"
@@ -295,7 +305,7 @@
 		<Select
 			label={t('public-games.language')}
 			value={language}
-			options={languageOptions}
+			options={languageChoices}
 			onChange={(v) => (language = v as PublicLanguage | '')}
 		/>
 		<fieldset class="tag-pick">
@@ -331,7 +341,7 @@
 		inline-size: 100%;
 	}
 	.filters.wide {
-		grid-template-columns: minmax(14rem, 1fr) 13rem 11rem auto auto;
+		grid-template-columns: minmax(14rem, 1fr) auto auto;
 		gap: var(--space-3);
 	}
 	.cell {
@@ -373,6 +383,12 @@
 			display: none;
 		}
 	}
+	/* So is the language, once the widest tables show its column. */
+	@container data-table (min-width: 57rem) {
+		.lang-line {
+			display: none;
+		}
+	}
 	/* A phone's rows are one lead cell each, so the header row would say nothing. */
 	@container data-table (max-width: 48rem) {
 		.list :global(thead) {
@@ -409,6 +425,8 @@
 		display: grid;
 		gap: 0.25em;
 		justify-items: start;
+		min-inline-size: 0;
+		max-inline-size: 100%;
 	}
 	.title-row {
 		display: flex;

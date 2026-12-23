@@ -173,7 +173,9 @@ test('each player plays on their own phone: the room deals and runs a council', 
 		1 - phoneBar
 	);
 	const theirs = await toCall(other);
-	await expect(theirs.getByTestId('call-switch')).toHaveCount(0);
+	await expect(
+		theirs.getByTestId('call-switch').getByRole('checkbox', { name: 'Voice', exact: true })
+	).toBeDisabled();
 	await theirs.getByTestId('call-setup-open').tap();
 	const setup = other.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();

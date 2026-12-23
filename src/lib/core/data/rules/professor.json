@@ -64,5 +64,9 @@
 			"stage": "reacts",
 			"after": "banshee"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Alive"],
+		"orNoOne": true
 	}
 }

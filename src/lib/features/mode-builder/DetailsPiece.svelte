@@ -17,8 +17,9 @@
 
 	/** Fields only a game of one's own has. */
 	const GAME_ONLY = new Set(['version', 'categories']);
-	// A rule's group and token make it a Fabled or Loric (M103); a mode or game has neither.
-	const RULE_ONLY = new Set(['group', 'token']);
+	// A rule's group and token make it a Fabled or Loric (M103), and its switches are its own
+	// choices on New game; a mode or game has none of them.
+	const RULE_ONLY = new Set(['group', 'token', 'switches']);
 	const shownTop = (name: string) =>
 		name !== 'games' &&
 		(!designer.tableKind || !HOSTED_ONLY.has(name)) &&

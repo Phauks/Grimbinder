@@ -644,8 +644,10 @@
 			The app is served by Cloudflare. Like any website, each request your browser makes reaches
 			Cloudflare's servers with your IP address, browser details and the page address. We keep
 			Cloudflare's request logs, including the full address of each request to our server, to find
-			and fix errors. Cloudflare deletes them after 7 days, and we do not use them to identify or
-			follow anyone. See
+			and fix errors. Beside them we log when an account signs in or out, fails to, or changes its
+			email, password, API keys or, for an admin, second step, with the account's ID but never its
+			email address, so that we can look into a break-in. Cloudflare deletes all of these after 7
+			days, and we use them to look up a person only for that. See
 			<a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener"
 				>Cloudflare's privacy policy</a
 			>.
@@ -653,6 +655,11 @@
 	</PageSection>
 	<PageSection title="Other sites the app contacts">
 		<ul>
+			<li>
+				<strong>Have I Been Pwned.</strong> When you set a password, our server checks it against passwords
+				that leaked from other sites. It sends 5 of the 40 characters of a scrambled form of it, never
+				the password, and nothing about you.
+			</li>
 			<li>
 				<strong>BotC Scripts.</strong> When you search or browse botcscripts.com, or load a script from
 				it, the app sends your search words and filters (such as characters, author or edition) or the

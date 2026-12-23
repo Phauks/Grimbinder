@@ -67,9 +67,10 @@
 	.rows:empty {
 		display: none;
 	}
-	/* A part left out: its settings dimmed until one is used, which turns the part on. */
+	/* A part left out: its settings dimmed until one is used, which turns the part on.
+	   They can be used as they are, so their words stay readable (4.5 to 1). */
 	.off .rows > :global(*) {
-		opacity: 0.6;
+		opacity: 0.75;
 	}
 	.off .rows > :global(*:hover),
 	.off .rows > :global(*:focus-within) {
