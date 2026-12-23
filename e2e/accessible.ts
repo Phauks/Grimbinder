@@ -1,12 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { expect, type Page } from '@playwright/test';
+import axe from 'axe-core';
 
 // The Web Content Accessibility Guidelines 2.2, levels A and AA, as far as a program can check
 // them (axe-core, https://github.com/dequelabs/axe-core). What it can't tell, such as whether the
 // order of a screen makes sense when read out, still needs a person.
 
-const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const STANDARDS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const RULES_OFF = {
@@ -20,21 +18,13 @@ const RULES_OFF = {
 /** The setup sheet's columns are narrow on a phone; the Players drop-down above picks the same. */
 const NOT_CHECKED = ['[data-testid="setup-table"] button'];
 
-interface Found {
-	id: string;
-	help: string;
-	nodes: { target: string[]; html: string }[];
-}
-
 /** Fails with each fault found on the screen as it is now: the rule, and the element. */
 export async function expectAccessible(page: Page): Promise<void> {
-	await page.evaluate(AXE);
+	await page.evaluate(axe.source);
 	const found = await page.evaluate(
 		async ({ values, rules, exclude }) => {
-			const { axe } = window as unknown as {
-				axe: { run: (context: object, options: object) => Promise<{ violations: Found[] }> };
-			};
-			const { violations } = await axe.run(
+			const inPage = window as unknown as { axe: typeof axe };
+			const { violations } = await inPage.axe.run(
 				{ include: [document], exclude },
 				{ runOnly: { type: 'tag', values }, rules, resultTypes: ['violations'] }
 			);
