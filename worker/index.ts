@@ -1,6 +1,7 @@
 import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts';
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminCopies } from './admin-copies.ts';
+import { handleAdminStatus } from './admin-status.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
@@ -116,6 +117,8 @@ export default {
 		if (adminAccounts) return adminAccounts;
 		const adminCopies = await handleAdminCopies(request, env, url);
 		if (adminCopies) return adminCopies;
+		const adminStatus = await handleAdminStatus(request, env, url);
+		if (adminStatus) return adminStatus;
 		const counts = await handleCounts(request, env, url);
 		if (counts) return counts;
 		const pushKey = await handlePushKey(request, env, url);

@@ -343,3 +343,20 @@ describe('changing and deleting an account', () => {
 		expect((await signedIn('leaving@example.com')).id).not.toBe(device.id);
 	});
 });
+
+describe('saying you are 18 or over', () => {
+	it('is kept with its date, stays from the first time, and can be taken back', async () => {
+		const me = await signedIn('grown@example.com');
+		const say = async (adult: unknown) => me.put('/api/account/adult', { adult });
+		expect((await me.session()).user).toMatchObject({ adult: false, adultAt: null });
+		expect((await say(true)).status).toBe(200);
+		const { adultAt } = (await me.session()).user!;
+		expect(adultAt).toBeGreaterThan(0);
+		later(HOUR);
+		await say(true);
+		expect((await me.session()).user).toMatchObject({ adult: true, adultAt });
+		await say(false);
+		expect((await me.session()).user).toMatchObject({ adult: false, adultAt: null });
+		expect((await say('yes')).status).toBe(400);
+	});
+});

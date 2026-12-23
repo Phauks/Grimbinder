@@ -3,6 +3,7 @@
  * username, being 18 or over and having accepted the forum's rules. An account key does nothing
  * here. Until `FORUM_OPEN`, it answers only admins.
  */
+import { AGES } from '../../src/lib/core/ages.ts';
 import {
 	FORUM_API,
 	FORUM_LIST_API,
@@ -49,7 +50,7 @@ type SignedIn = NonNullable<Awaited<ReturnType<typeof getUser>>>;
 async function writing(env: ForumRoutesEnv, auth: SignedIn): Promise<Writing | Response> {
 	const { user, userId } = auth;
 	if (!user.username) return fail(409, 'Choose a username first.');
-	if (!user.adult) return fail(403, 'Writing in the forum is for people 18 or over.');
+	if (!user.adult) return fail(403, `Writing in the forum is for people ${AGES.forum} or over.`);
 	if (!(await allowed(env, env.SHARE_CREATES, userId))) {
 		return fail(429, 'Too many tries. Wait a minute and try again.');
 	}

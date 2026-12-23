@@ -1,48 +1,51 @@
 /**
- * Public games are played with strangers, so they are for people 18 or over (Trevor,
- * 2026-12-22). The first time someone lists or joins one, `ensureAdult` asks in
- * `AdultDialog.svelte`, mounted once by the root layout; the account keeps the answer, and the
- * server checks it (worker/room-listing.ts, worker/schedule-routes.ts). Writing in the forum
- * asks the same (worker/forum/routes.ts, 2026-12-23), so whoever answered once isn't asked again.
+ * Some parts of the app are for people 18 or over (core/ages.ts). The first time someone uses
+ * one, `ensureAdult` asks in `AdultDialog.svelte`, mounted once by the root layout, and says why;
+ * that one yes covers them all. The account keeps it and the server checks it
+ * (worker/room-listing.ts, worker/schedule-routes.ts); without an account, this device does.
  */
+import { ADULT_AGE, type AdultFeature } from '#lib/core/ages.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 import { account } from './account.svelte.ts';
 import { accountApi, AccountApiError } from './account-api.ts';
+import { deviceAge } from './device-age.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
-/** What the person is about to do, which the question names. */
-export type AdultFor = 'games' | 'forum';
-
-let asker = $state<AdultFor>('games');
-let answer = $state.raw<((adult: boolean) => void) | undefined>(undefined);
+interface Question {
+	feature: AdultFeature;
+	answer: (adult: boolean) => void;
+}
+let question = $state.raw<Question | undefined>(undefined);
 
 export const adultCheck = {
-	/** Whether the question is on screen. */
-	get asking(): boolean {
-		return answer !== undefined;
-	},
-	/** What it is asked for. */
-	get reason(): AdultFor {
-		return asker;
+	/** What the question on screen is asked for; undefined while there is none. */
+	get asking(): AdultFeature | undefined {
+		return question?.feature;
 	},
 	answer(adult: boolean): void {
-		const asked = answer;
-		answer = undefined;
-		asked?.(adult);
+		const asked = question;
+		question = undefined;
+		asked?.answer(adult);
 	}
 };
 
-/** True when the signed-in account said it is 18 or over, asking now if it hasn't yet. */
-export async function ensureAdult(reason: AdultFor = 'games'): Promise<boolean> {
-	if (account.user?.adult) return true;
-	adultCheck.answer(false);
-	asker = reason;
-	if (!(await new Promise<boolean>((resolve) => (answer = resolve)))) return false;
+/** Keeps or takes back the account's answer; false, with the reason shown, when it couldn't. */
+export async function saveAdult(adult: boolean): Promise<boolean> {
 	try {
-		account.updated(await accountApi.confirmAdult());
+		account.updated(await accountApi.setAdult(adult));
 		return true;
 	} catch (e) {
 		toast(e instanceof AccountApiError ? e.message : t('account.offline'));
 		return false;
 	}
+}
+
+/** True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet. */
+export async function ensureAdult(feature: AdultFeature): Promise<boolean> {
+	if (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)) return true;
+	adultCheck.answer(false);
+	if (!(await new Promise<boolean>((answer) => (question = { feature, answer })))) return false;
+	if (account.user) return saveAdult(true);
+	deviceAge.say(ADULT_AGE);
+	return true;
 }

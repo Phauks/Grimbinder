@@ -21,8 +21,8 @@ import { localAccounts } from '../account/objects.ts';
 import { localReports } from '../report-box.ts';
 import { ADMIN_EMAIL, Device, signedIn, testEnv } from '../testing/client.ts';
 import { published } from '../testing/publish.ts';
-import { listCopies, nightlyCopy, takeCopy } from './copies.ts';
-import { accountFolder, readFile } from './files.ts';
+import { listCopies, newestCopies, nightlyCopy, takeCopy } from './copies.ts';
+import { accountFolder, partFile, readFile, writeFile } from './files.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -308,6 +308,18 @@ describe('the copies themselves', () => {
 		await nightlyCopy(testEnv, start + COPY_KEPT_MS - DAY + 1000);
 		expect((await listCopies(testEnv)).map((c) => c.id)).not.toContain(first.id);
 		expect((await testEnv.COPIES.list({ prefix: `${first.id}/` })).objects).toEqual([]);
+	});
+
+	it('tell the newest from the newest that holds every account', async () => {
+		const start = Date.now() + 40 * DAY;
+		const full = await takeCopy(testEnv, 'nightly', start);
+		const broken = await takeCopy(testEnv, 'nightly', start + DAY);
+		const path = partFile(broken.id, 'index');
+		const index = await readFile<object>(testEnv.COPIES, path);
+		await writeFile(testEnv.COPIES, path, { ...index, failed: ['someone'] });
+		const { newest, full: whole } = await newestCopies(testEnv);
+		expect(newest).toMatchObject({ id: broken.id, failed: 1 });
+		expect(whole?.id).toBe(full.id);
 	});
 
 	it('hold no password, session or API key', async () => {

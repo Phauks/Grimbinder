@@ -17,7 +17,7 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/insider/',
 	'src/routes/werewords/',
 	'src/lib/features/elections/',
-	'src/routes/secret-hitler/',
+	'src/routes/crooked-council/',
 	'src/routes/avalon/',
 	'src/routes/fake-artist/',
 	'src/routes/heads-up/',

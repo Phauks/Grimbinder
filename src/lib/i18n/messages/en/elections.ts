@@ -1,6 +1,6 @@
 /**
- * Election games (src/lib/features/elections): Secret Hitler, and Avalon after it. The game's own
- * words (President, Chancellor, Ja!, the roles and cards) come from its data file
+ * Election games (src/lib/features/elections): Crooked Council, and Avalon after it. The game's own
+ * words (Mayor, Sheriff, Aye, the roles and cards) come from its data file
  * (src/lib/core/data/ruleset/<game>.json), never from here; this is the app's text around them.
  */
 export const elections = {
@@ -27,22 +27,23 @@ export const elections = {
 	'elections.vetoRefuse': 'Refuse',
 	'elections.vetoRefused': 'The {leader} refused the veto. Enact one.',
 	'elections.power.investigate': 'Investigate',
-	'elections.power.special-election': 'Special election',
-	'elections.power.peek': 'Policy peek',
-	'elections.power.execute': 'Execution',
+	'elections.power.special-election': 'Pick a leader',
+	'elections.power.peek': 'Look at the deck',
+	'elections.power.execute': 'Remove a player',
 	'elections.powerLine.investigate': "See one player's team.",
 	'elections.powerLine.special-election': 'Choose the next {leader}.',
 	'elections.powerLine.peek': 'See the top {count} cards, then put them back.',
-	'elections.powerLine.execute': 'Choose a player to execute.',
+	'elections.powerLine.execute': 'Choose a player to leave the game.',
 	'elections.powerButton.investigate': 'Investigate',
 	'elections.powerButton.special-election': 'Choose',
 	'elections.powerButton.peek': 'Seen',
-	'elections.powerButton.execute': 'Execute',
+	'elections.powerButton.execute': 'Remove',
 	'elections.waitingFor': 'Waiting for',
 	'elections.won': '{team} win',
 	'elections.wonBy.track': 'Their track is full.',
 	'elections.wonBy.elected': '{role} was elected {partner}.',
-	'elections.wonBy.killed': '{role} was executed.',
+	'elections.wonBy.killed': '{role} was {executed}.',
+	'elections.executed': 'removed',
 	'elections.rolesWere': 'Everyone was',
 	'elections.wins': '{team} win',
 	'elections.vetoOpens': 'Veto opens',

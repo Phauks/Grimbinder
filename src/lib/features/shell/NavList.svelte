@@ -12,6 +12,7 @@
 	import { FORUM_OPEN } from '#lib/core/forum/forum.ts';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
+	import { adminStatus } from '#lib/features/admin/admin-status.svelte.ts';
 	import { friends } from '#lib/features/friends/friends.svelte.ts';
 	import { messagesWaiting } from '#lib/features/messages/waiting.svelte.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -122,6 +123,11 @@
 					count={messagesWaiting.count}
 					warn
 					testid="messages-count"
+				/>{/if}
+			{#if item.id === SERVER_ITEM.id && adminStatus.serverCount > 0}<CountBadge
+					count={adminStatus.serverCount}
+					warn
+					testid="server-count"
 				/>{/if}
 			{#if item === GROUPS_ITEM && friends.groupRequests > 0}<CountBadge
 					count={friends.groupRequests}
