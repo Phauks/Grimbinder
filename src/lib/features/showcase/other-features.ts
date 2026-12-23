@@ -59,11 +59,11 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/imposter' }
 			},
 			{
-				id: 'undercover',
+				id: 'crossed-wires',
 				icon: 'players',
-				title: 'showcase.undercover',
-				line: 'showcase.undercoverLine',
-				target: { page: '/undercover' }
+				title: 'showcase.crossedWires',
+				line: 'showcase.crossedWiresLine',
+				target: { page: '/crossed-wires' }
 			},
 			{
 				id: 'spyfall',
@@ -101,11 +101,11 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				target: { page: '/heads-up' }
 			},
 			{
-				id: 'sounds-fishy',
+				id: 'fools-gold',
 				icon: 'players',
-				title: 'showcase.soundsFishy',
-				line: 'showcase.soundsFishyLine',
-				target: { page: '/sounds-fishy' }
+				title: 'showcase.foolsGold',
+				line: 'showcase.foolsGoldLine',
+				target: { page: '/fools-gold' }
 			},
 			{
 				id: 'two-rooms',

@@ -7,6 +7,7 @@ export const none = {
 	'none.actions': 'No actions',
 	'none.announcements': 'No announcements',
 	'none.answers': 'No answers',
+	'none.captions': 'No captions',
 	'none.backgrounds': 'No backgrounds',
 	'none.blocked': 'No blocked players',
 	'none.campaigns': 'No campaigns',

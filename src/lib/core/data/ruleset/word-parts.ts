@@ -18,7 +18,7 @@ export const WORD_PARTS = {
 			list(
 				obj({
 					...TEAM_FIELDS,
-					winLine: opt(about('What the table reads when it wins (“The Civilians win.”).', STR))
+					winLine: opt(about('What the table reads when it wins (“The Operators win.”).', STR))
 				})
 			)
 		)
@@ -32,7 +32,7 @@ export const WORD_PARTS = {
 					alignment: about('The side its players are on.', STR),
 					called: opt(
 						about(
-							'It in a sentence, after “Alex was” (“the Imposter”, “a Civilian”); its name when left out.',
+							'It in a sentence, after “Alex was” (“the Imposter”, “an Operator”); its name when left out.',
 							STR
 						)
 					),

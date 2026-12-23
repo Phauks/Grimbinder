@@ -41,7 +41,11 @@ export function followHostCall(
 				: undefined;
 		},
 		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
+		() => host.listing.current?.rules && { rules: host.listing.current.rules },
+		() => {
+			const game = open()?.game.gameId;
+			return { game, phase: game ? host.playersPhase(game) : undefined };
+		}
 	);
 	/** The game file's own parts, which say how the call and the chats go. */
 	const ruleset = $derived(rulesetOf(open()?.game.script));

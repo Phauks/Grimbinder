@@ -107,6 +107,7 @@ import ph_spade from '~icons/ph/spade';
 import ph_spinner from '~icons/ph/spinner';
 import ph_square_split_horizontal from '~icons/ph/square-split-horizontal';
 import ph_stop from '~icons/ph/stop';
+import ph_subtitles from '~icons/ph/subtitles';
 import ph_sun_horizon from '~icons/ph/sun-horizon';
 import ph_tag_simple from '~icons/ph/tag-simple';
 import ph_text_align_left from '~icons/ph/text-align-left';
@@ -239,6 +240,7 @@ const icons: IconMap = {
 	'ph:spinner': ph_spinner,
 	'ph:square-split-horizontal': ph_square_split_horizontal,
 	'ph:stop': ph_stop,
+	'ph:subtitles': ph_subtitles,
 	'ph:sun-horizon': ph_sun_horizon,
 	'ph:tag-simple': ph_tag_simple,
 	'ph:text-align-left': ph_text_align_left,

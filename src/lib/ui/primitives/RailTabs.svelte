@@ -205,6 +205,17 @@
 		inset: 0 auto 0 calc(-1 * var(--space-1));
 		width: 1px;
 	}
+	/* A tablet on its side has room for all sixteen views once only the line parts the groups. */
+	@media (max-height: 49em) {
+		.rail-tabs[data-along='left']
+			> :global([data-part='root'] > [data-part='list'] > [data-group-start]) {
+			margin-top: 0;
+		}
+		.rail-tabs[data-along='left']
+			> :global([data-part='root'] > [data-part='list'] > [data-group-start])::before {
+			inset-block-start: 0;
+		}
+	}
 	.icon {
 		display: inline-flex;
 		font-size: 1.3rem;
