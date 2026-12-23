@@ -154,7 +154,7 @@ test('the menu links the FAQ, whose button opens a report', async ({ page }) => 
 	const main = page.getByRole('main');
 	await expect(main.getByText('Do I need an account?')).toBeVisible();
 	// Answers name buttons by the app's own words for them.
-	await expect(main).toContainText('choose Make Storyteller');
+	await expect(main).toContainText('then Make Storyteller');
 	await main.getByRole('button', { name: 'Submit feedback' }).tap();
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });

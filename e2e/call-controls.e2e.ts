@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { chromiumPath } from '../scripts/lib/chromium-path.ts';
 import { joinCall, withCallService } from './call-service.ts';
 import { chooseScript, toBoard } from './new-game.ts';
@@ -14,12 +14,8 @@ test.use({
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
 });
 
-test('your microphone and camera are on every tab, and your face on your own seat', async ({
-	page,
-	browser
-}, testInfo) => {
-	test.setTimeout(90_000);
-	const onPhone = testInfo.project.name === 'phone';
+/** The Storyteller's board, its room open and the call's voice and video on. */
+async function gameWithCall(page: Page) {
 	await page.goto('/new');
 	await chooseScript(page, 'Trouble Brewing');
 	await page.getByRole('button', { name: 'Create game' }).tap();
@@ -35,6 +31,16 @@ test('your microphone and camera are on every tab, and your face on your own sea
 		await session.getByText(name, { exact: true }).tap();
 		await expect(session.getByRole('checkbox', { name, exact: true })).toBeChecked();
 	}
+	return { board, code };
+}
+
+test('your microphone and camera are on every tab, and your face on your own seat', async ({
+	page,
+	browser
+}, testInfo) => {
+	test.setTimeout(90_000);
+	const onPhone = testInfo.project.name === 'phone';
+	const { code } = await gameWithCall(page);
 	// The Storyteller's, in the same places.
 	const theirs = onPhone ? page.getByTestId('pane-bar') : page.getByRole('toolbar');
 	await expect(theirs.getByTestId('call-mic')).toBeVisible();
@@ -99,6 +105,37 @@ test('your microphone and camera are on every tab, and your face on your own sea
 		await page.screenshot({ path: `${process.env.SHOTS}/${testInfo.project.name}-st.png` });
 	}
 	await context.close();
+});
+
+// Trevor (2026-12-23): "see bottom bar, things were in different lines and lost space".
+test('on the setup steps they share a line with Back and the next step where all fit', async ({
+	page
+}, testInfo) => {
+	const { board } = await gameWithCall(page);
+	await page.goto(`${board}/setup`);
+	const nav = page.locator('.setup-nav');
+	const call = nav.getByTestId('call-controls');
+	await expect(call).toBeVisible();
+	const bar = (await nav.boundingBox())!;
+	const back = (await nav.locator('[data-way-back]').boundingBox())!;
+	const mid = (await call.boundingBox())!;
+	const next = (await nav.getByTestId('setup-next').boundingBox())!;
+	const width = page.viewportSize()!.width;
+	expect(mid.x + mid.width / 2).toBeCloseTo(width / 2, -1);
+	expect(next.x + next.width).toBeLessThanOrEqual(width);
+	if (testInfo.project.name === 'phone') {
+		// Too narrow for all three: above the other two, over neither.
+		expect(mid.y + mid.height).toBeLessThanOrEqual(Math.min(back.y, next.y));
+	} else {
+		expect(mid.y).toBeCloseTo(back.y, 0);
+		expect(mid.y).toBeCloseTo(next.y, 0);
+		expect(back.x + back.width).toBeLessThan(mid.x);
+		expect(mid.x + mid.width).toBeLessThan(next.x);
+	}
+	// The page keeps just the bar's height under it, on one line or two.
+	const room = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom));
+	expect(room - bar.height).toBeGreaterThanOrEqual(0);
+	expect(room - bar.height).toBeLessThan(24);
 });
 
 test('on a laptop, the top bar runs to the pane over the faces beside the board', async ({

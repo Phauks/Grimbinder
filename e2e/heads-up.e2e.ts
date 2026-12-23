@@ -26,7 +26,7 @@ test('one phone on the forehead: tilt or tap for each word, then go over them an
 	page
 }) => {
 	await create(page);
-	await expect(page.getByTestId('heads-up-next')).toHaveText('Pass the phone to Alex');
+	await expect(page.getByTestId('heads-up-next')).toHaveText('Pass the device to Alex');
 	await page.getByRole('button', { name: 'Start the turn' }).tap();
 	const face = page.getByTestId('heads-up-face');
 	await expect(face).toContainText('Phone on your forehead, Alex');
@@ -60,7 +60,7 @@ test('one phone on the forehead: tilt or tap for each word, then go over them an
 	await words.last().tap();
 	await expect(page.getByTestId('heads-up-result')).toHaveText('Alex got 3.');
 	await page.getByRole('button', { name: 'Pass to Bea' }).tap();
-	await expect(page.getByTestId('heads-up-next')).toHaveText('Pass the phone to Bea');
+	await expect(page.getByTestId('heads-up-next')).toHaveText('Pass the device to Bea');
 
 	// Leaving before the count is over starts nothing.
 	await page.getByRole('button', { name: 'Start the turn' }).tap();
