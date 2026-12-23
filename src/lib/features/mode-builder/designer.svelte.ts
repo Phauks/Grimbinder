@@ -58,6 +58,7 @@ import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
 import { roleChoices, type TeamsAndRoles } from './table/table-fields.ts';
 import { TABLE_KINDS, type TableKind } from './table/table-kinds.ts';
+import { kindOfStart, startIds, startingParts } from './table/table-starts.ts';
 import { NO_CHARACTERS, testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
@@ -442,15 +443,15 @@ export class Designer {
 		this.set(['game'], withWinLines(change(this.wordParts), lineOf));
 	}
 
-	/** Where playing it a way starts: on the board, or as the app's game last started from. */
+	/** Where playing it a way starts: on the board, or as the start it last had. */
 	startOf(way: typeof BOARD | TableKind['id']): string {
 		if (way === BOARD) return BOARD;
 		if (way === this.tableKind?.id) return this.playedAs;
-		return this.lastStart[way] ?? TABLE_KINDS.find((kind) => kind.id === way)!.games[0]!.id;
+		return this.lastStart[way] ?? startIds(way)[0]!;
 	}
 
 	/**
-	 * Plays the game on the board, or as one of the games the app runs, starting from its parts. What the file had is put aside, and comes back when it is played that way again.
+	 * Plays the game on the board, or as one of the starts of a game the app runs. What the file had is put aside, and comes back when it is played that way again.
 	 */
 	playAs(way: string) {
 		if (way === this.playedAs) return;
@@ -461,12 +462,12 @@ export class Designer {
 			tests: this.testsJson
 		});
 		const back = modeDraft.parked(way);
-		const kind = TABLE_KINDS.find(({ games }) => games.some((g) => g.id === way));
 		// Another way of playing has steps of its own, so its tests go with it.
 		modeDraft.setTests(back?.tests);
 		modeDraft.setFile({
 			...Object.fromEntries(own.filter(([key]) => !PLAY_FIELDS.includes(key))),
-			...(back?.parts ?? (kind ? { game: kind.startingParts(way) } : { game: {}, setup: {} }))
+			...(back?.parts ??
+				(kindOfStart(way) ? { game: startingParts(way) } : { game: {}, setup: {} }))
 		});
 	}
 

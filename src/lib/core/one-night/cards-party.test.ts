@@ -13,7 +13,6 @@ import {
 	cardAct,
 	cardSeatView,
 	cardTableView,
-	ONE_NIGHT_PARTY,
 	parseCardSetup,
 	type CardAction
 } from './cards-party.ts';
@@ -251,6 +250,5 @@ describe('in the room', () => {
 		const before = started.party?.game?.state;
 		const after = partyAct(started, { memberId: 'm0' }, { type: 'vote', seat: 1 }, random, NOW);
 		expect(after.party?.game?.state).toBe(before);
-		expect(ONE_NIGHT_PARTY.kind).toBe('one-night');
 	});
 });

@@ -14,7 +14,6 @@ import {
 	withPlayerRange,
 	withSetting
 } from '#lib/core/modes/table-edit.ts';
-import { ELECTION_GAMES, electionRules } from './rules.ts';
 import { filled } from '#lib/core/data/fill-spec.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 
@@ -33,12 +32,6 @@ export function draftParts(game: unknown): ElectionParts {
 		setup: filled(ELECTION_PARTS.setup.spec, own.setup),
 		election: filled(ELECTION_PARTS.election.spec, own.election)
 	};
-}
-
-/** One of the app's games of elections as a new game's parts, to change from there. */
-export function startingParts(id: string): ElectionParts {
-	const { alignments, types, setup, election } = electionRules(id) ?? ELECTION_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, election });
 }
 
 const withElection = (game: ElectionParts, election: Election): ElectionParts => ({

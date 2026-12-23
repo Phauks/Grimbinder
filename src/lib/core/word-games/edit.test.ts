@@ -8,7 +8,6 @@ import {
 	canWrite,
 	draftParts,
 	isNeeded,
-	startingParts,
 	teamsRead,
 	teamUsed,
 	withCount,
@@ -25,11 +24,13 @@ import {
 	withWinLines,
 	withWord
 } from './edit.ts';
-import { WORD_GAMES } from './rules.ts';
+import { WORD_GAMES, wordRules } from './rules.ts';
 
-const imposter = startingParts('imposter');
-const undercover = startingParts('undercover');
-const artist = startingParts('fake-artist');
+const partsOf = (id: string) => draftParts(wordRules(id));
+
+const imposter = partsOf('imposter');
+const undercover = partsOf('undercover');
+const artist = partsOf('fake-artist');
 
 function problems(game: WordParts): readonly string[] {
 	const issues = new Issues();
@@ -40,8 +41,8 @@ const roleOf = (game: WordParts, id: string) => game.types.find((role) => role.i
 const winning = (game: WordParts) => withWinLines(game, (team) => `${team} win.`);
 
 describe('a draft', () => {
-	it.each(WORD_GAMES.map(({ id }) => id))('starts from %s, whole', (id) => {
-		const game = startingParts(id);
+	it.each(WORD_GAMES.map(({ id }) => id))('reads %s whole', (id) => {
+		const game = partsOf(id);
 		expect(problems(game)).toEqual([]);
 		expect(draftParts(game)).toEqual(game);
 	});

@@ -15,7 +15,7 @@ import {
 	type TableView
 } from './game.ts';
 import type { PartyRules } from '#lib/core/party/types.ts';
-import { electionRules, type ElectionRules } from './rules.ts';
+import type { ElectionRules } from './rules.ts';
 
 /** A game needs nothing set beyond its seats; the game's own id is kept to check it. */
 export interface ElectionSetup {
@@ -82,7 +82,3 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 		waitingOn: (state) => waitingOn(state)
 	};
 }
-
-/** Crooked Council and Dry County in the room (core/party/registry.ts). */
-export const CROOKED_COUNCIL: ElectionParty = electionParty(electionRules('crooked-council')!);
-export const DRY_COUNTY: ElectionParty = electionParty(electionRules('dry-county')!);

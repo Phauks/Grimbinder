@@ -4,13 +4,12 @@
  * its reader checks (`data/ruleset/place-parts.ts`).
  */
 import { PLACE_PARTS } from '#lib/core/data/ruleset/place-parts.ts';
-import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
-import { GAME_MODE_REVISION } from './guide-fields.ts';
+import starts from '#lib/core/data/ruleset/starts/place.json' with { type: 'json' };
 import { partObjects, type GuideObject } from './guide-objects.ts';
-import { GAME_MODE_FORMAT } from './types.ts';
+import { exampleFile } from './table-example.ts';
 
 export const PLACE_GUIDE_INTRO = [
-	'Spyfall is a secret word game of places: everyone but one player knows where they all are, and questions on a clock are to find that player out before they work out the place. The app deals the cards, so nobody hosts it.',
+	'In a secret word game of places, everyone but one player knows where they all are, and questions on a clock are to find that player out before they work out the place. The app deals the cards, so nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the seven parts below: alignments, types, setup, places, questions, accusations and points.',
 	'There are two roles on two sides. One is the rest, everyone who knows the place, and one player has the other. setup is free and says how many can play.',
 	'places lists every place a round may be at, each with the roles there, dealt one to each player who knows it. Leave a place’s roles out for a card that shows the place alone.',
@@ -22,24 +21,8 @@ export const PLACE_GUIDE_INTRO = [
 /** Every object of a game of places, outermost first, in the order a file is written. */
 export const PLACE_GUIDE: GuideObject[] = partObjects(PLACE_PARTS);
 
-const { alignments, types, setup, places, questions, accusations, points, source } = spyfall;
-
-/** A whole file to start from: Spyfall's own parts, with two of its places. */
-export const PLACE_EXAMPLE = {
-	kind: 'game',
-	format: GAME_MODE_FORMAT,
-	revision: GAME_MODE_REVISION,
-	id: 'my-spyfall',
-	name: 'My Spyfall',
-	version: 1,
-	sources: [{ title: 'Spyfall’s rules', url: source }],
-	game: {
-		alignments,
-		types,
-		setup,
-		places: places.slice(0, 2),
-		questions,
-		accusations,
-		points
-	}
-};
+/** A whole file to start from: what the Game designer starts one as. */
+export const PLACE_EXAMPLE = exampleFile({
+	...starts.places,
+	places: starts.places.places.slice(0, 2)
+});

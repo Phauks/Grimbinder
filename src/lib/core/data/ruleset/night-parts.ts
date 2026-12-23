@@ -169,6 +169,12 @@ export const NIGHT_PARTS = {
 					...TYPE_FIELDS,
 					alignment: about('The side its players are on.', STR),
 					ability: about('What it does, as its players read it.', STR),
+					image: opt(
+						about(
+							'Its picture: a link, or one of the app’s own, such as /data/icons/one-night/seer.svg. Left out, it has the plain one.',
+							STR
+						)
+					),
 					most: opt(about('The most cards of it in one game; one when left out.', COUNT)),
 					optional: opt(
 						about(

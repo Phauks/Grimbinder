@@ -3,12 +3,11 @@ import { readBluffParts, type BluffParts } from '#lib/core/data/ruleset/read-blu
 import { readPlaceParts, type PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import { readQuickParts } from '#lib/core/data/ruleset/read-quick.ts';
 import { Issues } from '#lib/core/data/validate.ts';
-import { bluffDraft, bluffStart, withKind, withSmall, withTurns } from './bluff-edit.ts';
-import { BLUFF_GAMES } from './bluff-rules.ts';
+import { bluffDraft, withKind, withSmall, withTurns } from './bluff-edit.ts';
+import { BLUFF_GAMES, bluffRules } from './bluff-rules.ts';
 import {
 	canRemovePlace,
 	placeDraft,
-	placeStart,
 	placeTeamUsed,
 	withLastAccusations,
 	withNewPlace,
@@ -17,9 +16,9 @@ import {
 	withPlaceRoles,
 	withStraightBack
 } from './place-edit.ts';
-import { PLACE_GAMES } from './place-rules.ts';
-import { quickDraft, quickStart, withQuickList } from './quick-edit.ts';
-import { QUICK_GAMES } from './quick-rules.ts';
+import { PLACE_GAMES, placeRules } from './place-rules.ts';
+import { quickDraft, withQuickList } from './quick-edit.ts';
+import { QUICK_GAMES, quickRules } from './quick-rules.ts';
 
 type Read = (raw: unknown, path: string, issues: Issues) => unknown;
 function problems(read: Read, game: object): readonly string[] {
@@ -30,22 +29,20 @@ function problems(read: Read, game: object): readonly string[] {
 
 describe('a draft', () => {
 	const KINDS = [
-		...PLACE_GAMES.map(({ id }) => [id, placeStart, placeDraft, readPlaceParts] as const),
-		...QUICK_GAMES.map(({ id }) => [id, quickStart, quickDraft, readQuickParts] as const),
-		...BLUFF_GAMES.map(({ id }) => [id, bluffStart, bluffDraft, readBluffParts] as const)
+		...PLACE_GAMES.map(({ id }) => [id, placeRules, placeDraft, readPlaceParts] as const),
+		...QUICK_GAMES.map(({ id }) => [id, quickRules, quickDraft, readQuickParts] as const),
+		...BLUFF_GAMES.map(({ id }) => [id, bluffRules, bluffDraft, readBluffParts] as const)
 	];
-	it.each(KINDS)('starts from %s, whole', (id, start, draft, read) => {
-		const game = start(id);
+	it.each(KINDS)('reads %s whole', (id, rules, draft, read) => {
+		const game = draft(rules(id));
 		expect(problems(read, game)).toEqual([]);
 		expect(draft(game)).toEqual(game);
-		// Another kind's game starts as the first of this one.
-		expect(start('botc')).toEqual(start(id));
 		expect(draft(undefined).setup).toBeDefined();
 	});
 });
 
 describe('places', () => {
-	const spyfall = placeStart('spyfall');
+	const spyfall = placeDraft(placeRules('spyfall'));
 	const reads = (game: PlaceParts) => problems(readPlaceParts, game);
 
 	it('are added by name, once each, and named', () => {
@@ -83,14 +80,14 @@ describe('places', () => {
 
 describe('quick guessing', () => {
 	it('starts with a word list, or the last one chosen', () => {
-		const game = withQuickList(quickStart('heads-up'), 'food');
+		const game = withQuickList(quickDraft(quickRules('heads-up')), 'food');
 		expect(game.words.list).toBe('food');
 		expect(withQuickList(game, undefined).words).toEqual({});
 	});
 });
 
 describe('made-up answers', () => {
-	const fishy = bluffStart('sounds-fishy');
+	const fishy = bluffDraft(bluffRules('sounds-fishy'));
 	const reads = (game: BluffParts) => problems(readBluffParts, game);
 
 	it('start with no more turns than the most', () => {
