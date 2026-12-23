@@ -246,6 +246,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'nominations.e2e.ts',
 			'players-only.e2e.ts',
 			'players-status.e2e.ts',
+			'setup-back.e2e.ts',
 			'start-flow.e2e.ts',
 			'timer-wake-lock.e2e.ts',
 			'traveller-pick.e2e.ts',

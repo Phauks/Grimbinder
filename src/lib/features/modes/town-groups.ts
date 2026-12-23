@@ -37,6 +37,11 @@ export function saveTownGroup(group: TownGroup): void {
 	townGroupList.write([...others, group]);
 }
 
+/** Forgets a set of towns dropped before any of them began. */
+export function forgetTownGroup(groupId: string): void {
+	townGroupList.write(readAll().filter((g) => g.groupId !== groupId));
+}
+
 export function townGroup(groupId: string): TownGroup | undefined {
 	return readAll().find((g) => g.groupId === groupId);
 }
