@@ -3,7 +3,14 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { chatTime, CONDUCT, lineWords, speakerName, type Conversation } from './conversations.ts';
+	import {
+		chatIcon,
+		chatTime,
+		CONDUCT,
+		lineWords,
+		speakerName,
+		type Conversation
+	} from './conversations.ts';
 	import ChatFace from './ChatFace.svelte';
 
 	/**
@@ -63,6 +70,7 @@
 						name={chat.title}
 						picture={chat.with ? (chat.call?.pictures ?? pictures)[chat.with] : undefined}
 						group={chat.kind !== 'private'}
+						icon={chatIcon(chat)}
 						profiles={chat.profiles}
 					/>
 					<span class="main">

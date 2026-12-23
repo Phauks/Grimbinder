@@ -123,7 +123,8 @@
 		attachRoom(open, () => ({
 			layout: board.layout,
 			reminderSpots: board.reminderSpots,
-			copies: [...board.copies]
+			copies: [...board.copies],
+			starts: board.starts
 		}));
 		// Phones moving their seats while seating is open (Trevor, 2026-10-31).
 		openBoardPlaces(open.game.gameId, {

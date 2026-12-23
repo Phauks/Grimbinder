@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	/**
-	 * On a phone, an open chat's name is a drop-down of the other chats and All chats (Trevor: no
-	 * Back buttons); `onOpen` with no id goes to the list.
+	 * On a phone, the name of an account's open chat (features/messages) is a drop-down of the other
+	 * chats and All chats (Trevor: no Back buttons); `onOpen` with no id goes to the list. A game's
+	 * chats are faces along the top instead (ChatStrip).
 	 */
 	export interface ChatSwitcher {
 		/** Everything the list holds, this one included. */
