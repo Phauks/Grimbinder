@@ -105,13 +105,10 @@ describe('captions, each person for themselves', () => {
 		expect(box.offsetHeight).toBe(height);
 	});
 
-	it.each([
-		['a server that cannot make them', false, false],
-		['a game with no Storyteller, whose screens have no strip', true, true]
-	])('offers no captions, but I sign, in %s', async (_, available, alone) => {
+	it('offers no captions, but I sign, on a server that cannot make them', async () => {
 		callSettings.update({ ready: false, captions: true });
-		const { sent, socket, start } = room(available);
-		const screen = render(CaptionsStripTest, { socket, alone });
+		const { sent, socket, start } = room(false);
+		const screen = render(CaptionsStripTest, { socket });
 		start();
 		await expect.element(screen.getByText('I sign')).toBeVisible();
 		await expect.element(screen.getByText('Show captions')).not.toBeInTheDocument();

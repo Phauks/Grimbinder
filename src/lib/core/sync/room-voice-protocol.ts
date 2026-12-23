@@ -150,6 +150,11 @@ export type VoiceServerMessage =
 	| { type: 'voice-cameras-off' }
 	/** Cameras may be on: on joining, and when a new month's data brings them back. */
 	| { type: 'voice-cameras-on' }
+	/**
+	 * Send this device's large picture in HD, or at its usual size again: someone shows its face
+	 * big, in a game with Pro.
+	 */
+	| { type: 'voice-hd'; on: boolean }
 	/** Where to connect: STUN and, when set up, short-lived TURN servers. */
 	| { type: 'voice-ice'; iceServers: { urls: string[]; username?: string; credential?: string }[] }
 	/** Joined: the SFU's answer to the device's offer, when it sent one. */
@@ -184,6 +189,8 @@ export type VoiceServerMessage =
 			discord?: string;
 			/** What this device may not send, as a spectator who only listens or watches. */
 			cantSend?: MediaKind[];
+			/** The game has Pro (room-pro.ts), so cameras are opened large enough for an HD face. */
+			pro?: true;
 			/** This device may read and type in the spectators' chat (a spectator or the Storyteller). */
 			spectatorChat?: true;
 			/** Who this device may message privately now, by speaker id. */
