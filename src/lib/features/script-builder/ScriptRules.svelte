@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { scriptRules } from '#lib/core/data/script-rules.ts';
 	import { builderRuleset } from '#lib/core/data/game-characters.ts';
-	import { specialRuleById, STANDARD, type SpecialRule } from '#lib/core/modes/index.ts';
+	import {
+		defaultsOf,
+		STANDARD,
+		withDefaults,
+		type SpecialRule,
+		type SwitchChoices
+	} from '#lib/core/modes/index.ts';
 	import { scriptRuleFiles, scriptSpecialRules } from '#lib/core/modes/script-files.ts';
 	import { scriptModes } from '#lib/core/modes/registry.ts';
 	import { findRule } from '#lib/features/modes/custom-rules.svelte.ts';
-	import { choicesOf, switched, type SwitchChoices } from '#lib/features/modes/rule-switches.ts';
 	import SpecialRulesDialog from '#lib/features/modes/SpecialRulesDialog.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -38,7 +43,7 @@
 
 	function openRules() {
 		foreign = rules.filter((r) => !findRule(r.id));
-		choices = choicesOf(rules, specialRuleById);
+		choices = defaultsOf(rules);
 		opened = true;
 		open = true;
 	}
@@ -48,7 +53,7 @@
 			(id) =>
 				foreign.find((r) => r.id === id) ?? findRule(id) ?? rules.find((r) => r.id === id) ?? []
 		);
-		draft.setSpecialRules(scriptRuleFiles(files.map((r) => switched(r, choices))));
+		draft.setSpecialRules(scriptRuleFiles(files.map((r) => withDefaults(r, choices))));
 	}
 	const ids = $derived(rules.map((r) => r.id));
 </script>

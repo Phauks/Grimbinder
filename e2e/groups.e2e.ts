@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
 import { theMenu } from './shell.ts';
@@ -179,4 +179,75 @@ test('signed out, Groups asks to sign in', async ({ page }) => {
 	await page.goto('/groups');
 	await expect(page.getByRole('heading', { name: 'Groups', level: 1 })).toBeVisible();
 	await expect(page.getByText('Sign in to start or join groups.')).toBeVisible();
+});
+
+// Polls on a group's page (Trevor picked them, 2026-12-22): nights to switch on, and the one
+// most picked is scheduled from there.
+test('a group votes on a night in a poll and schedules the one that won', async ({ browser }) => {
+	test.slow();
+	const ann = await signedIn(browser, 'ann');
+	const bob = await signedIn(browser, 'bob');
+	const send = (page: Page, path: string, data: object) =>
+		page.request.post(`/api/friends/groups/${path}`, {
+			headers: { Origin: new URL(page.url()).origin },
+			data
+		});
+	const made = await send(ann.page, 'create', { name: 'Board Game Cafe' });
+	const { code } = (await made.json()) as { code: string };
+	await send(bob.page, 'join', { code });
+	const members = await send(ann.page, 'members', { code });
+	const { requests } = (await members.json()) as { requests: { id: string }[] };
+	await send(ann.page, 'approve', { code, id: requests[0].id });
+
+	await ann.page.goto(`/groups/${code}`);
+	await expect(ann.page.getByTestId('group-polls-none')).toBeVisible();
+	await ann.page.getByRole('button', { name: 'New poll' }).tap();
+	const form = ann.page.getByRole('dialog', { name: 'New poll' });
+	const postIt = form.getByRole('button', { name: 'Post poll' });
+	await expect(postIt).toBeDisabled();
+	await form.getByLabel('Question').fill('Which night works?');
+	// Three nights to start with; one fewer, one more.
+	await form.getByRole('button', { name: 'Remove answer 3' }).tap();
+	await expect(form.getByRole('button', { name: 'Remove answer 2' })).toBeDisabled();
+	await form.getByRole('button', { name: 'Add a time' }).tap();
+	await postIt.tap();
+	await expect(form).toBeHidden();
+
+	// Everyone sees the counts; the leader can be scheduled once somebody picked.
+	const annPoll = ann.page.getByTestId('poll');
+	await expect(annPoll).toContainText(`${ann.username} · 0 of 2 voted`);
+	await expect(annPoll.getByRole('checkbox')).toHaveCount(3);
+	await expect(annPoll.getByRole('button', { name: 'Schedule' })).toBeDisabled();
+	await annPoll.getByRole('listitem').nth(1).locator('label').tap();
+	await expect(annPoll).toContainText('1 of 2 voted');
+
+	await bob.page.goto(`/groups/${code}`);
+	const bobPoll = bob.page.getByTestId('poll');
+	await bobPoll.getByRole('listitem').nth(1).locator('label').tap();
+	await expect(bobPoll).toContainText('2 of 2 voted');
+	await expect(bobPoll.getByTestId('poll-picks')).toHaveText(['0', '2', '0']);
+	await expect(bobPoll.getByRole('button', { name: 'Close poll' })).toHaveCount(0);
+
+	// Schedule opens the usual form on the winning night, in this group.
+	await bobPoll.getByRole('button', { name: /^Schedule / }).tap();
+	const schedule = bob.page.getByRole('dialog', { name: 'Schedule a game' });
+	await expect(schedule.getByRole('combobox', { name: 'Visibility' })).toContainText(
+		'Board Game Cafe'
+	);
+	await schedule.getByRole('button', { name: 'Cancel' }).tap();
+
+	// Ann closes it: the result stays, nobody can vote, and then she deletes it.
+	await annPoll.getByRole('button', { name: 'Close poll' }).tap();
+	await ann.page
+		.getByRole('alertdialog', { name: 'Close this poll?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(annPoll).toContainText('2 of 2 voted · ended');
+	await expect(annPoll.getByRole('checkbox').first()).toBeDisabled();
+	await annPoll.getByRole('button', { name: 'Delete poll' }).tap();
+	await ann.page
+		.getByRole('alertdialog', { name: 'Delete this poll?' })
+		.getByRole('button', { name: 'Confirm' })
+		.tap();
+	await expect(ann.page.getByTestId('group-polls-none')).toBeVisible();
 });

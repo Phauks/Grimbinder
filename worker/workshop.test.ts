@@ -410,6 +410,10 @@ describe('whether AI was used', () => {
 		expect(await said(id)).toEqual({ parts: [] });
 		await author.post(itemPath(id, 'release'), { version: 2 });
 		expect(await said(id)).toEqual({ parts: ['rules'] });
+		// Made by people, AI only added it to the app: that answer stands alone.
+		expect((await author.post(itemPath(id, 'ai'), { parts: ['app'] })).status).toBe(200);
+		expect(await said(id)).toEqual({ parts: ['app'] });
+		expect((await author.post(itemPath(id, 'ai'), { parts: ['app', 'rules'] })).status).toBe(400);
 	});
 
 	it("an admin's correction stays, whatever its author says or publishes", async () => {

@@ -69,5 +69,8 @@
 			"stage": "demon-kills",
 			"after": "fanggu"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

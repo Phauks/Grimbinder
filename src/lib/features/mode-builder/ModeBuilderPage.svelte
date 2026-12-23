@@ -5,11 +5,11 @@
 		gamePartsOf,
 		GAME_MODES,
 		clashes,
-		SPECIAL_RULES,
 		STANDARD,
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
+		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
@@ -19,7 +19,7 @@
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { customModes } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { builtInRules, customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import { customGames } from '#lib/features/modes/custom-games.svelte.ts';
 	import { itemTests } from '#lib/features/modes/item-tests.svelte.ts';
 	import { provideBuilderGame } from './builder-game.ts';
@@ -48,6 +48,7 @@
 	import NightFlow from './one-night/NightFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
+	import type { PlayedWith } from './flow-pages.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
@@ -156,8 +157,29 @@
 			: undefined
 	);
 	const changedParts = $derived(
-		new Set(baseGame ? Object.keys(designer.gameParts) : Object.keys(triedNotes))
+		new Set(
+			baseGame
+				? Object.keys(designer.gameParts)
+				: [...Object.keys(triedNotes), ...Object.keys(designer.triedTogether.game ?? {})]
+		)
 	);
+	/** What the game plays with, for the pages of How it plays (`flow-pages.ts`). */
+	const playedWith = $derived.by((): PlayedWith => {
+		const setup: ModeSetup =
+			kind === 'game' ? designer.triedTogether.setup : (designer.setupParts as ModeSetup);
+		const own = typeof file.name === 'string' ? file.name.trim() : '';
+		return {
+			cast: designer.cast,
+			scripts: designer.scripts.map((s) => s.name).filter(Boolean),
+			rules: kind === 'game' ? designer.held.map((h) => h.name).filter(Boolean) : [own || name],
+			...(kind === 'game' ? {} : { game: designer.holder ? designer.wholeName : baseGame?.name }),
+			assignment: setup.assignment?.kind,
+			bluffs: setup.bluffs?.count
+		};
+	});
+	/** The step of How it plays whose page is open, kept while the output is shown. */
+	let openStep = $state<string>();
+	const places = $derived(new Set(groups.flatMap((g) => g.sections.map((s) => s.id))));
 
 	/**
 	 * The app's own modes and rules this file conflicts with when played together, for the same
@@ -173,7 +195,7 @@
 				pick,
 				designer.held.flatMap((h) => h.pick ?? [])
 			);
-		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...SPECIAL_RULES].filter(
+		const others = [...GAME_MODES.filter((m) => m.id !== STANDARD.id), ...builtInRules()].filter(
 			(o) => o.games.some((g) => pick.games.some((h) => h.id === g.id))
 		);
 		return clashes(STANDARD, pick, others);
@@ -211,12 +233,12 @@
 	let tab = $state<'settings' | 'plays' | 'output'>('settings');
 	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
 	let settingsEl = $state<HTMLElement>();
-	/** Whether the editor is hidden behind a tab (a narrow window). */
 	/** By the designer's own width: two columns from 40rem, all three past 64rem. */
 	let width = $state(0);
 	const rem = watchRootFont();
 	const two = $derived(width > 40 * rem.current);
 	const three = $derived(width > 64 * rem.current);
+	/** Whether the editor is hidden behind a tab (a narrow window). */
 	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
 	const scrollBehavior = (): ScrollBehavior => (animationsOn() ? 'smooth' : 'instant');
 
@@ -379,7 +401,7 @@
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
-		...SPECIAL_RULES
+		...builtInRules()
 	]);
 	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
 		customModes.list.includes(m as GameMode) ||
@@ -480,11 +502,12 @@
 					{#snippet panel()}{/snippet}
 				</Tabs>
 			</div>
-			<!-- Nav, editor and How it plays side by side, each scrolling on its own; narrower, the
-			     editor with its nav, or How it plays, or the output, as the tabs say. -->
+			<!-- Nav, editor and How it plays side by side, each scrolling on its own (How it plays
+			     has room for a row of seven steps); narrower, the editor with its nav, or How it
+			     plays, or the output, as the tabs say. -->
 			<Columns
 				template={three
-					? '12rem minmax(0, 1fr) minmax(19rem, 27%)'
+					? '12rem minmax(0, 1fr) minmax(21rem, 27%)'
 					: tab === 'settings'
 						? '12rem minmax(0, 1fr)'
 						: 'minmax(0, 1fr)'}
@@ -560,16 +583,30 @@
 			</Tabs>
 		</div>
 		{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-			<ElectionFlow game={designer.electionParts} {...tableFlow} />
+			<ElectionFlow
+				game={designer.electionParts}
+				{...tableFlow}
+				bind:open={openStep}
+				onPick={go}
+				{places}
+			/>
 		{:else if sideTab === 'plays' && designer.tableKind}
-			<NightFlow game={designer.nightParts} {...tableFlow} />
+			<NightFlow
+				game={designer.nightParts}
+				{...tableFlow}
+				bind:open={openStep}
+				onPick={go}
+				{places}
+			/>
 		{:else if sideTab === 'plays'}
 			<GameFlow
 				parts={flowParts}
-				cast={designer.cast}
+				held={playedWith}
+				bind:open={openStep}
 				changed={changedParts}
 				current={currentPart}
-				onPick={(part) => go(`game.${part}`)}
+				onPick={go}
+				{places}
 				tested={testedParts}
 				failed={failedParts}
 				{testsLine}

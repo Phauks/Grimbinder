@@ -77,14 +77,22 @@ export const REPORT_LIMITS = {
 
 /** In place of a line's id in a `MessageRef`: the channel's own name. */
 export const CHANNEL_NAME_LINE = 'name';
+/** What a group's poll has for its chat in a `MessageRef`: this, then the group's code. */
+export const POLL_CHAT = 'poll-';
 
 /**
  * A message between accounts (features/messages), as its chat counts it, or a channel's name
- * (CHANNEL_NAME_LINE in place of the line).
+ * (CHANNEL_NAME_LINE in place of the line), or a group's poll (POLL_CHAT, its number the line).
  */
 export interface MessageRef {
 	chat: string;
 	line: string;
+}
+
+/** What a `MessageRef` names, when it isn't a message. */
+export function reportedThing({ chat, line }: MessageRef): 'channel' | 'poll' | undefined {
+	if (chat.startsWith(POLL_CHAT)) return 'poll';
+	return line === CHANNEL_NAME_LINE ? 'channel' : undefined;
 }
 
 /** What the app sends. `details` is only there when the person chose to include it. */
@@ -138,7 +146,7 @@ export interface Report extends Omit<ReportDraft, 'script' | 'game' | 'message' 
 	 * The message it is about, for the admins: its words, as our server read them when the report
 	 * came, so nobody can have an admin delete some other message; and whether it was deleted.
 	 */
-	message?: { text: string; deleted?: true; channelName?: true };
+	message?: { text: string; deleted?: true; about?: 'channel' | 'poll' };
 }
 
 /** What the list shows the reader: everything to an admin, else the public part (above). */

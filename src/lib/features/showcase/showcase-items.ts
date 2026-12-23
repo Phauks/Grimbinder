@@ -276,11 +276,11 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/crooked-council' }
 			},
 			{
-				id: 'avalon',
+				id: 'dry-county',
 				icon: 'players',
-				title: 'showcase.avalon',
-				line: 'showcase.avalonLine',
-				target: { page: '/avalon' }
+				title: 'showcase.dryCounty',
+				line: 'showcase.dryCountyLine',
+				target: { page: '/dry-county' }
 			},
 			{
 				id: 'fake-artist',
@@ -344,6 +344,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'groups',
 				title: 'showcase.groups',
 				line: 'showcase.groupsLine',
+				target: { page: '/groups' }
+			},
+			{
+				// A vote on nights, games or anything else, on a group's own page.
+				id: 'group-polls',
+				icon: 'charts',
+				title: 'showcase.polls',
+				line: 'showcase.pollsLine',
 				target: { page: '/groups' }
 			},
 			{
