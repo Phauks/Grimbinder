@@ -11,7 +11,7 @@ test('an admin compares the plans, and nobody else sees them yet', async ({ page
 	await expect((await menuAt(page, 'App')).getByRole('link', { name: 'Plans' })).toHaveCount(0);
 
 	await signIn(page, listedAdmin(testInfo, 9));
-	await goTo(page, 'App', 'Plans');
+	await goTo(page, 'Admin', 'Plans');
 	await expect(page).toHaveURL(/\/plans$/);
 	const table = page.getByRole('table', { name: 'What each plan includes' });
 	const row = (name: string) =>

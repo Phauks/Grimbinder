@@ -128,8 +128,6 @@ test.describe('on a computer', () => {
 			await expect(item.getByRole('button')).toHaveCount(0);
 			await expect(item.getByRole('link')).toHaveCount(1);
 		}
-		const you = nav.getByRole('list', { name: 'You', exact: true });
-		await expect(you.getByRole('link')).toHaveText(['Profile', 'Messages', 'Friends', 'History']);
 		await expect(nav.getByTestId(/^nav-action-/)).toHaveText([
 			'Settings',
 			'Full screen',

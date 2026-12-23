@@ -41,10 +41,10 @@ export async function menuAt(page: Page, section: MenuSection) {
 	return menu;
 }
 
-/** Goes to a place in the menu. */
+/** Goes to a place in the menu, whose name may end in what waits there ("Friends 2"). */
 export async function goTo(page: Page, section: MenuSection, place: string) {
 	const menu = await menuAt(page, section);
-	await menu.getByRole('link', { name: place, exact: true }).click();
+	await menu.getByRole('link', { name: new RegExp(`^${place}(\\s*\\d+)?$`) }).click();
 }
 
 /** Opens Submit feedback from the menu. */
