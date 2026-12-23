@@ -46,6 +46,7 @@ import type { ThemeColors } from '#lib/core/themes/theme-colors.ts';
 import {
 	aboutRow,
 	authorRow,
+	DOT,
 	formatRow,
 	ID_ROW,
 	kindRow,
@@ -55,10 +56,6 @@ import {
 	type FileGuide,
 	type GuideField
 } from './guide.ts';
-
-/** The smallest picture there is, so the example file stays short. */
-const DOT =
-	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
 export const ART_PACK_GUIDE: FileGuide = {
 	about: 'Pictures for characters, in place of the app’s own.',

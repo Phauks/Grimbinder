@@ -41,6 +41,7 @@
 	import CollectionPane from './CollectionPane.svelte';
 	import StorePane from './StorePane.svelte';
 	import { itemJson, storeItemAt, storeItems } from './item-files.ts';
+	import { nominationClocks } from '#lib/features/nomination-clock/nomination-clocks.svelte.ts';
 	import { characterArt } from '#lib/features/art/art-packs.svelte.ts';
 	import FolderBar from './FolderBar.svelte';
 	import FolderNameDialog from './FolderNameDialog.svelte';
@@ -105,6 +106,7 @@
 	onMount(() => {
 		void restoreScripts();
 		void characterArt.load();
+		void nominationClocks.load();
 		loadOfficialData().then(
 			(d) => (data = d),
 			(e) => reportError(e, { area: 'library', notify: false })
