@@ -37,7 +37,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await (await theMenu(admin)).getByRole('link', { name: 'Server' }).tap();
 	await expect(admin).toHaveURL(/\/server$/);
 	await expect(admin.getByTestId('call-usage').getByRole('meter')).toBeVisible();
-	await admin.getByRole('tab', { name: 'Errors' }).tap();
+	await admin.getByRole('tab', { name: 'Activity' }).tap();
 	await expect(admin.getByTestId('count-versions').getByText('abcdef0')).toBeVisible();
 	const errors = admin.getByTestId('count-errors');
 	await expect(errors.getByRole('row').nth(1)).toBeVisible();
