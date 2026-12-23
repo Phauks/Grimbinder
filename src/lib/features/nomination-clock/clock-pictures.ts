@@ -13,6 +13,8 @@ const FACE = { sides: [640, 448, 320], most: 280_000 };
 const HAND = { sides: [1024, 640, 384], most: 200_000 };
 const ENOUGH = { sides: [640, 448, 320], most: 240_000 };
 const BEHIND = { sides: [640, 448, 320], most: 220_000 };
+/** Each of a scene's four. */
+const STAGE = { sides: [640, 448, 320], most: 250_000 };
 const PLATE = { sides: [512, 384, 256], most: 80_000 };
 const MARK = { sides: [192, 128, 96], most: 35_000 };
 
@@ -79,6 +81,8 @@ async function plain(file: Blob, kept: Kept, square: boolean): Promise<string> {
 export const facePicture = (file: Blob) => plain(file, FACE, true);
 /** The face for enough votes, as `facePicture`. */
 export const enoughPicture = (file: Blob) => plain(file, ENOUGH, true);
+/** One stage of a scene. */
+export const stagePicture = (file: Blob) => plain(file, STAGE, false);
 export const behindPicture = (file: Blob) => plain(file, BEHIND, false);
 /** A mark for a player's seat. */
 export const markPicture = (file: Blob) => plain(file, MARK, false);
