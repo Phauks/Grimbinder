@@ -1,4 +1,10 @@
-import { askRules, goldRules, placeRules, quickRules, roomsRules } from '#lib/core/testing/games/game-files.test-support.ts';
+import {
+	askRules,
+	goldRules,
+	placeRules,
+	quickRules,
+	roomsRules
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	ASK_GUIDE,

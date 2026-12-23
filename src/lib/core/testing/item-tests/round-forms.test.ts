@@ -26,7 +26,13 @@ import placeTests from '../games/out-of-place.tests.json' with { type: 'json' };
 import cabinsTests from '../games/two-cabins.tests.json' with { type: 'json' };
 import hatTests from '../games/under-your-hat.tests.json' with { type: 'json' };
 import foolsGoldTests from '../games/fools-gold.tests.json' with { type: 'json' };
-import { askRules, goldRules, placeRules, quickRules, roomsRules } from '../games/game-files.test-support.ts';
+import {
+	askRules,
+	goldRules,
+	placeRules,
+	quickRules,
+	roomsRules
+} from '../games/game-files.test-support.ts';
 
 const ASK_TESTS = { 'leading-question': leadingTests, moonword: moonwordTests };
 const PLACE_TESTS = { 'out-of-place': placeTests };
@@ -43,7 +49,10 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		ASK_FORMS,
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, ASK_KIT);
-			return { problems, results: read && runAskTests(askRules(path as keyof typeof ASK_TESTS), read) };
+			return {
+				problems,
+				results: read && runAskTests(askRules(path as keyof typeof ASK_TESTS), read)
+			};
 		}
 	]),
 	...Object.entries(PLACE_TESTS).map(([path, file]): (typeof FILES)[number] => [

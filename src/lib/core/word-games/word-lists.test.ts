@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CROSSED_WIRES, IMPOSTER, SKETCHY_CHARACTER } from '#lib/core/testing/games/game-files.test-support.ts';
+import {
+	CROSSED_WIRES,
+	IMPOSTER,
+	SKETCHY_CHARACTER
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { mergeLists, WORD_LISTS } from './word-lists.ts';
 
 describe('word lists', () => {

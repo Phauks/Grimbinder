@@ -77,10 +77,13 @@ function fileHash(id: string): string {
 }
 
 describe('ruleset versions', () => {
-	it.each(
-		ALL_RULESETS.map((r) => [r.id, r] as const)
-	)('%s goes up a version whenever its file changes', (id, ruleset) => {
-		expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
-		expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(fileHash(id));
-	});
+	it.each(ALL_RULESETS.map((r) => [r.id, r] as const))(
+		'%s goes up a version whenever its file changes',
+		(id, ruleset) => {
+			expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);
+			expect(FILE_HASH[id]?.[ruleset.version], `${id} version ${ruleset.version}`).toBe(
+				fileHash(id)
+			);
+		}
+	);
 });
