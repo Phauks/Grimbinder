@@ -19,13 +19,13 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	const code = await demoRoom(page);
 	// A game round a table keeps its votes there, and its board plain, until this is on.
 	await expect(page.getByTestId('nomination-marks')).toHaveCount(0);
-	const settings = await sessionSection(page, 'Players’ phones');
+	const settings = await sessionSection(page, 'Players’ devices');
 	const setting = settings.getByRole('checkbox', {
-		name: 'Votes on players’ phones',
+		name: 'Votes on players’ devices',
 		includeHidden: true
 	});
 	await expect(setting).not.toBeChecked();
-	await settings.getByText('Votes on players’ phones', { exact: true }).tap();
+	await settings.getByText('Votes on players’ devices', { exact: true }).tap();
 	await expect(setting).toBeChecked();
 	await closePane(page);
 

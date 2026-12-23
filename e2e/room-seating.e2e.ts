@@ -351,7 +351,7 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 	const offered = phone.getByTestId('seating-offered');
 	const seats = await phone.getByTestId('grim-seat').count();
 	await expect(offered).toHaveCount(seats - 2);
-	await expect(phone.getByTestId('seating-line')).toHaveText('Tap an open seat');
+	await expect(phone.getByTestId('seating-line')).toHaveText('Choose an open seat');
 
 	// On a phone's Script, over the grim, Select seat in the game status's place turns back to
 	// the Grim, and the row keeps its one box, so nothing moves. Beside the pane the grim is
@@ -396,7 +396,7 @@ test('a phone with no seat lands on its Grim with the open seats ringed, and Sel
 		/^Seat 3: Ana/
 	);
 	await expect(offered).toHaveCount(seats - 2);
-	await expect(phone.getByTestId('seating-line')).toHaveText('Tap an open seat');
+	await expect(phone.getByTestId('seating-line')).toHaveText('Choose an open seat');
 	await expectInRoom(phone);
 	await phone.context().close();
 });

@@ -61,7 +61,7 @@ test('spectators message the Storyteller, under Spectators, until it is turned o
 
 	// The Storyteller turns them off in Game settings (Trevor, 2026-11-16): the spectator may not send now.
 	await closePane(page);
-	const settings = await sessionSection(page, 'Players’ phones');
+	const settings = await sessionSection(page, 'Players’ devices');
 	const allow = settings.getByRole('checkbox', {
 		name: 'Spectators can message',
 		includeHidden: true

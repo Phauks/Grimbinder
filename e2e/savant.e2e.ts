@@ -3,6 +3,7 @@ import { chooseExecution } from './execution.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { tapStartGame } from './start-game.ts';
 import { chooseRulesOnSetup, pickScript, toBoard } from './new-game.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // The Savant information sheet (L2): one true and one false statement from the grimoire,
 // from the Savant seat's ⋯ menu (https://wiki.bloodontheclocktower.com/Savant).
@@ -307,6 +308,7 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 test('with One Day More, the Savant is given yesterday’s statements today', async ({ page }) => {
 	// Eight seats, two nights and a day: about 20s on a quiet machine, past 30s on a busy CI runner.
 	test.slow();
+	await addSpecialRules(page);
 	await page.goto('/new');
 	await pickScript(page, 'Sects & Violets');
 	await page.getByRole('button', { name: 'Create game' }).tap();

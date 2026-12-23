@@ -64,7 +64,7 @@ test("players' phones show where the game is up to, with the day timer as a sun 
 	).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await expect(timerSheet).toBeHidden();
-	const gameSettings = await sessionSection(page, 'Players’ phones');
+	const gameSettings = await sessionSection(page, 'Players’ devices');
 	await gameSettings.getByRole('combobox', { name: 'Picture before the game starts' }).tap();
 	await page.getByRole('option', { name: 'Town', exact: true }).tap();
 	await expect(setupSky).toHaveAttribute('data-look', 'town');
@@ -234,7 +234,7 @@ test('the candles beside Setup open who is connected, on phones and in character
 	await phone.getByRole('button', { name: 'Setup; see who is connected' }).tap();
 	const list = phone.getByRole('dialog', { name: 'Who is connected' });
 	await expect(list.getByTestId('connected-seat')).toHaveCount(seatCount);
-	await expect(list.getByTestId('connected-seat').first()).toContainText('No phone');
+	await expect(list.getByTestId('connected-seat').first()).toContainText('No device');
 	await expect(list.getByTestId('connected-unseated')).toContainText('1');
 	await phone.keyboard.press('Escape');
 	await expect(list).toBeHidden();
