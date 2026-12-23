@@ -326,6 +326,7 @@
 				hideLabel
 				layout="list"
 				testid="script-list"
+				none={{ icon: 'script', text: t('none.scripts') }}
 				value={scriptOptions.some((o) => o.value === value) ? value : ''}
 				options={scriptOptions}
 				onChange={(v) => {

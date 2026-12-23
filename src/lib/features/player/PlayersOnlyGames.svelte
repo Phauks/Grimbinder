@@ -60,7 +60,7 @@
 	count={rows.length}
 >
 	{#if rows.length === 0}
-		<NoneState />
+		<NoneState icon="grimoire" text={t('none.games')} />
 	{:else}
 		<ul class="games" data-testid="players-only-games">
 			{#each rows as row ('town' in row ? key(row.town.visit) : `table:${row.play.game}`)}

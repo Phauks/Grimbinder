@@ -182,6 +182,7 @@
 			/>
 		</div>
 		<DataTable
+			none={{ icon: 'data', text: t('none.items') }}
 			label={t('settings.storageTable')}
 			{columns}
 			{rows}

@@ -5,8 +5,8 @@ import { firstNight } from './first-night.ts';
 import { openPane } from './players.ts';
 
 // Trevor, 2026-11-19: "Character specific none is bad. We should unify all empty null ones
-// into single format, as decided by previous None for announcements" (muted italic, left
-// aligned, inset to where a row's text starts; 2026-11-18). Every empty state is NoneState.
+// into single format, as decided by previous None for announcements". Every empty state is
+// NoneState: an icon and what is missing, inset to where a row's text starts (2026-12-23).
 
 test('an empty Fabled section shows the shared None, not a dashed slot', async ({ page }) => {
 	await page.goto('/new');
@@ -19,8 +19,8 @@ test('an empty Fabled section shows the shared None, not a dashed slot', async (
 	await expect(fabled).toHaveAttribute('aria-expanded', 'true');
 	const section = page.locator(`[id="${await fabled.getAttribute('aria-controls')}"]`);
 	const none = section.locator('.none-state');
-	await expect(none).toHaveText('None');
-	await expect(none).toBeVisible();
+	await expect(none).toHaveText('No characters');
+	await expect(none.locator('svg')).toBeVisible();
 	const look = await none.evaluate((el) => {
 		const s = getComputedStyle(el);
 		return {
@@ -31,7 +31,7 @@ test('an empty Fabled section shows the shared None, not a dashed slot', async (
 			height: el.getBoundingClientRect().height
 		};
 	});
-	expect(look.italic).toBe('italic');
+	expect(look.italic).toBe('normal');
 	expect(['start', 'left']).toContain(look.align);
 	expect(look.border).toBe('none');
 	expect(look.inset).toBeGreaterThan(0);
