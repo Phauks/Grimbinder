@@ -6,7 +6,8 @@
 	import { reportError } from '#lib/features/errors/report.svelte.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import type { ScheduleStart } from '#lib/features/schedule/ScheduleDialog.svelte';
-	import { dayText, gameNames, whenText } from '#lib/features/schedule/schedule-text.ts';
+	import { gameNames } from '#lib/features/schedule/game-names.ts';
+	import { dayText, whenText } from '#lib/features/schedule/schedule-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
