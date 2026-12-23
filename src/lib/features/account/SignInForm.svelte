@@ -148,11 +148,10 @@
 			return;
 		}
 		void run(async () => {
-			const session = creating
-				? await accountApi.verifyCode(address, typed, remember, undefined, PRIVACY_VERSION)
-				: await withPrivacyConsent((ok) =>
-						accountApi.verifyCode(address, typed, remember, undefined, ok)
-					);
+			const session = await withPrivacyConsent(
+				(ok) => accountApi.verifyCode(address, typed, remember, undefined, ok),
+				creating ? PRIVACY_VERSION : undefined
+			);
 			account.signedIn(session);
 			// Free when the code was sent, and someone else's by now.
 			if (creating && session.user?.username === null) toast(t('account.signIn.usernameGone'));
