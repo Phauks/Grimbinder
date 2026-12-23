@@ -154,7 +154,14 @@
 						{#if status}<td>{status(seatId)}</td>{/if}
 					</tr>
 				{:else}
-					<tr><NoneState as="td" colspan={status ? 2 : 1} /></tr>
+					<tr
+						><NoneState
+							as="td"
+							colspan={status ? 2 : 1}
+							icon="players"
+							text={t('none.players')}
+						/></tr
+					>
 				{/each}
 			</tbody>
 			<tfoot>

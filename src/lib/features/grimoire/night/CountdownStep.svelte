@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { rulesOf } from '#lib/core/data/rules-of.ts';
 	import { countdownMoves } from '#lib/core/rules/reminders/countdown.ts';
@@ -59,7 +60,7 @@
 				{#if m.to}<BoardReminder label={m.to} {character} {alignment} />{/if}
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="reminder" text={t('none.reminders')} />
 		{/each}
 	</ul>
 	<Button variant="quiet" disabled={moves.length === 0} onclick={countDown}>Count down</Button>

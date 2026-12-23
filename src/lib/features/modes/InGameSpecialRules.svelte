@@ -119,7 +119,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<NoneState />
+		<NoneState icon="warning" text={t('none.conflicts')} />
 	{/if}
 </Collapsible>
 

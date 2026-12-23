@@ -130,7 +130,7 @@
 				</ol>
 			</Collapsible>
 		{:else}
-			<NoneState />
+			<NoneState icon="history" text={t('none.changes')} fill />
 		{/each}
 	</div>
 {/snippet}
