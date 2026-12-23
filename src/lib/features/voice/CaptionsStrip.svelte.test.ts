@@ -52,8 +52,9 @@ describe('captions, each person for themselves', () => {
 			new DOMException('Permission denied', 'NotAllowedError')
 		);
 		callSettings.update({ ready: true, captions: false, captionMe: false, signs: false });
-		// Old enough for a call, as said on this device before.
-		deviceAge.say(AGES.call);
+		// Old enough for a call, as said on this device before. Only told so, never stored: files
+		// running at once share this browser's storage, and CallSetup's starts with no age said.
+		vi.spyOn(deviceAge, 'atLeast').mockImplementation((age) => age <= AGES.call);
 	});
 
 	it('shows no strip, and tells the room nothing, until this device turns them on', async () => {
