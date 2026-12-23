@@ -39,7 +39,7 @@ export const nominationVote = {
 	'nomination-vote.log.result.short': 'Not enough',
 	'nomination-vote.log.result.passed': 'Passed over',
 	'nomination-vote.log.result.executed': '{Eliminated}',
-	'nomination-vote.setting': 'Votes on players’ phones',
+	'nomination-vote.setting': 'Votes on players’ devices',
 	'nomination-vote.settingHelp':
 		'A nomination opens a vote players raise their hands in, and in some games players nominate for themselves. On by itself while the game has a call.'
 } as const;

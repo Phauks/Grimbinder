@@ -1,10 +1,10 @@
 /** What a chosen script brings to Modes and rules (Trevor, 2026-12-22, "On with the script"). */
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { describe, expect, it } from 'vitest';
 import { BOTC } from '#lib/core/data/ruleset/botc.ts';
 import {
 	defaultsOf,
 	SPECIAL_RULE_FORMAT,
-	SPECIAL_RULES,
 	withDefaults,
 	type SpecialRule
 } from '#lib/core/modes/index.ts';
@@ -40,7 +40,7 @@ describe('rulesFromScripts', () => {
 
 	it('is the script’s copy of a rule the app has too, its switches as the script set them', () => {
 		const rule = SPECIAL_RULES.find((r) => r.switches);
-		if (!rule?.switches) throw new Error('a built-in rule has a switch');
+		if (!rule?.switches) throw new Error('a rule has a switch');
 		const key = `${rule.id}:${rule.switches[0].id}`;
 		const carried = withDefaults(rule, { [key]: true });
 		const metas = [{ name: 'x', specialRules: scriptRuleFiles([carried]) }];
