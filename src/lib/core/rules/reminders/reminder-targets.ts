@@ -29,6 +29,7 @@ import {
 } from '#lib/core/model/selectors.ts';
 import type { Game, Reminder, ReminderInstance, SeatId } from '#lib/core/model/types.ts';
 import type { PastPicks, Pick } from '#lib/core/model/picks.ts';
+import { chosenToken } from '#lib/core/rules/abilities/chosen-count.ts';
 import { abilityState } from '#lib/core/rules/abilities/ability.ts';
 import { registrations } from '#lib/core/rules/abilities/registration.ts';
 import { heldAbilitiesOf } from '#lib/core/rules/abilities/gained-abilities.ts';
@@ -89,13 +90,22 @@ export interface TargetFit {
 	misses: TargetMiss[];
 }
 
-/** The rule for a token, or undefined for a token whose character's rules give none. */
+/**
+ * The rule for a token, or undefined for a token whose character's rules give none. The token
+ * marking whom a character chose (`chooses`) goes where the choice says unless it has a rule.
+ */
 export function targetRule(
 	game: Game,
 	reminder: Reminder,
 	characters: CharacterLookup
 ): TargetRule | undefined {
-	return rulesFor(game, reminder.characterId, characters)?.reminderTargets?.[reminder.label];
+	const rules = rulesFor(game, reminder.characterId, characters);
+	const own = rules?.reminderTargets?.[reminder.label];
+	const character = characters.get(reminder.characterId);
+	if (own || !rules?.chooses || !character) return own;
+	if (chosenToken(character, rules) !== reminder.label) return undefined;
+	const { who, notSelf } = rules.chooses;
+	return { ...(who !== 'players' && { life: who }), ...(notSelf && { seat: 'other' }) };
 }
 
 /**

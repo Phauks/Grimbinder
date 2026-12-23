@@ -220,8 +220,18 @@ test('an ability gets who it chooses and what happens from drop-downs', async ({
 	await ability.fill('Each night*, you learn a number.');
 	await expect(page.getByRole('combobox', { name: 'Then' })).toContainText('you learn');
 
-	await page.getByRole('combobox', { name: 'Chooses' }).tap();
-	await page.getByRole('option', { name: 'choose a player (not yourself)', exact: true }).tap();
+	const chooses = page.getByRole('combobox', { name: 'Chooses' });
+	const howMany = page.getByRole('combobox', { name: 'How many' });
+	const rounded = page.getByRole('combobox', { name: 'Rounded' });
+	const notSelf = page.getByRole('checkbox', {
+		name: 'Can’t choose themselves',
+		includeHidden: true
+	});
+	// Always there, and usable once it chooses someone.
+	await expect(howMany).toBeDisabled();
+	await expect(rounded).toBeDisabled();
+	await pickOption(page, chooses, 'Players');
+	await page.getByText('Can’t choose themselves', { exact: true }).tap();
 	await expect(ability).toHaveValue(
 		'Each night*, choose a player (not yourself): you learn a number.'
 	);
@@ -232,13 +242,26 @@ test('an ability gets who it chooses and what happens from drop-downs', async ({
 		'Each night*, choose a player (not yourself): they are poisoned a number.'
 	);
 
-	// "A living player" is the same choice as "an alive player" (Trevor, 2026-12-23): one option,
-	// and an ability written the other way shows it.
+	// Any number or a share of the players, rounded up unless changed (Trevor, 2026-12-23).
 	await ability.fill('Each night*, choose a living player: they are drunk.');
-	const chooses = page.getByRole('combobox', { name: 'Chooses' });
-	await expect(chooses).toContainText('choose an alive player');
-	await chooses.tap();
-	await expect(page.getByRole('option', { name: /living/ })).toHaveCount(0);
+	await expect(chooses).toHaveText('Alive players');
+	await expect(notSelf).not.toBeChecked();
+	await pickOption(page, howMany, '5');
+	await expect(ability).toHaveValue('Each night*, choose 5 alive players: they are drunk.');
+	await expect(rounded).toBeDisabled();
+	await pickOption(page, howMany, 'Half');
+	await expect(ability).toHaveValue(
+		'Each night*, choose half the alive players (rounded up): they are drunk.'
+	);
+	await pickOption(page, rounded, 'Down');
+	await expect(ability).toHaveValue(
+		'Each night*, choose half the alive players (rounded down): they are drunk.'
+	);
+	// Its rules say so too, for the night step's reminders.
+	await expect(page.getByRole('tab', { name: 'Rules · 1' })).toBeVisible();
+	await pickOption(page, chooses, 'None of these');
+	await expect(ability).toHaveValue('Each night*, they are drunk.');
+	await expect(page.getByRole('tab', { name: 'Rules · 0' })).toBeVisible();
 });
 
 // Character collections from the builder (Trevor, 2026-10-18: "in character builder, allow

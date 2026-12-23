@@ -77,7 +77,7 @@ export function reviewSummary(reviews: WorkshopReviews): string {
 			});
 }
 
-/** What an item says about AI: "No AI used", "AI used: words, pictures" or "Not stated". */
+/** What an item says about AI: "No AI used", "AI helped create it: words, pictures" or "Not stated". */
 export function aiText(ai: AiStatement | undefined): string {
 	const use = aiUse(ai);
 	if (!ai || use !== 'used') return t(`workshop.ai.${use}`);

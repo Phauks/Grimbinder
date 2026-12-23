@@ -108,5 +108,9 @@
 			"stage": "minions",
 			"after": "fearmonger"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Mad", "2nd"],
+		"other": ["Mad", "2nd"]
 	}
 }

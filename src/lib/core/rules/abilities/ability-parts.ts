@@ -13,6 +13,7 @@
  * Changing a part rewrites only that part of the text; anything typed by hand stays.
  */
 import { SORT_ORDER_PHRASES } from '#lib/core/data/sort-order.ts';
+import type { Chooses } from '#lib/core/data/parts/chooses.ts';
 import type { CharacterId, CharacterName } from '#lib/core/data/types.ts';
 import { SEATED_TYPES, type SeatedType } from '#lib/core/data/types.ts';
 
@@ -191,32 +192,105 @@ export function withSetup(ability: string, setup: SetupPart[], self: string): st
 	return writeAbility({ ...readAbility(ability, self), setup }, self);
 }
 
-/*
- * What the ability does after its opening, from the clauses TPI's official abilities use most
- * (Trevor, 2026-10-18: "ability to be upgraded in character builder for common parts"). Counts
- * across the 156 official abilities in static/data/roles.json: "choose a player" 25,
- * "(not yourself)" 5, "choose 2 players" 4, "an alive player" 3, "a dead player" and
- * "a character" 2 each; "you learn" 19, "they are poisoned" 4, "they are drunk" 3, "they are
- * safe from the Demon" 1. "A living player" (2) means the same as "an alive player" (Trevor,
- * 2026-12-23), so it is read (`SAME_CHOICES`) but not offered.
+/** Who an ability chooses: players, only those alive or dead, or characters. */
+export type ChoiceWho = Chooses['who'] | 'characters';
+
+/**
+ * Who an ability chooses and how many (Trevor, 2026-12-23: "should allow for more than pick one
+ * or two, could be any number, or fractional (half rounded up)"). A share is of `who`. Only
+ * players come in shares.
  */
-export const CHOICE_PHRASES: readonly string[] = [
-	'choose a player',
-	'choose a player (not yourself)',
-	'choose 2 players',
-	'choose an alive player',
-	'choose a dead player',
-	'choose a character'
-];
-/** Other official wordings of a choice, and the CHOICE_PHRASES one each means. */
-const SAME_CHOICES: Readonly<Record<string, string>> = {
-	'choose a living player': 'choose an alive player'
+export interface Choice {
+	who: ChoiceWho;
+	count: Chooses['count'];
+	/** Which way a share that isn't whole goes. */
+	rounded: 'up' | 'down';
+	/** "(not yourself)". */
+	notSelf: boolean;
+}
+
+/** The most players the Character builder offers by number; a typed ability may say more. */
+export const MOST_CHOSEN = 20;
+
+const SHARE_WORDS: Readonly<Record<Exclude<Chooses['count'], number>, string>> = {
+	half: 'half the',
+	third: 'a third of the',
+	quarter: 'a quarter of the',
+	any: 'any number of'
 };
-const READ_CHOICES: readonly string[] = [...CHOICE_PHRASES, ...Object.keys(SAME_CHOICES)];
 
-/** The CHOICE_PHRASES entry a choice as written stands for; '' stays ''. */
-export const offeredChoice = (choice: string): string => SAME_CHOICES[choice] ?? choice;
+const SHARES = Object.keys(SHARE_WORDS) as (keyof typeof SHARE_WORDS)[];
 
+/** "a player", "2 alive players (not yourself)", "half the alive players (rounded up)". */
+const CHOICE = new RegExp(
+	`^choose (an?|[1-9]\\d?|${SHARES.map((share) => SHARE_WORDS[share]).join('|')}) ` +
+		'(?:(alive|living|dead) )?(player|character)s?' +
+		'(?: \\((?:rounded (up|down)(, not yourself)?|(not yourself))\\))?(?![A-Za-z0-9])',
+	'i'
+);
+
+/** Reads "choose 2 alive players" at the start of `text`; undefined when it says no such thing. */
+export function readChoice(text: string): (Choice & { text: string }) | undefined {
+	const m = CHOICE.exec(text);
+	if (!m) return undefined;
+	const [said, many, state, noun, rounded, notSelfToo, notSelf] = m.map((g) => g?.toLowerCase());
+	const share = SHARES.find((s) => SHARE_WORDS[s] === many);
+	const characters = noun === 'character';
+	// "An alive character", "half the characters": not a choice the builder can write.
+	if (characters && (state || (share && share !== 'any'))) return undefined;
+	return {
+		text: text.slice(0, said.length),
+		// "A living player" means "an alive player" (Trevor, 2026-12-23: "are the same").
+		who: characters ? 'characters' : state === 'dead' ? 'dead' : state ? 'alive' : 'players',
+		count: share ?? (/^\d/.test(many) ? Number(many) : 1),
+		rounded: rounded === 'down' ? 'down' : 'up',
+		notSelf: !!(notSelfToo || notSelf)
+	};
+}
+
+/** Whether the choice is a share of the players, which may need rounding. */
+export const isShare = (count: Chooses['count']): boolean =>
+	typeof count === 'string' && count !== 'any';
+
+/** The choice as an ability says it, in TPI's words where it has them. */
+export function choiceText({ who, count, rounded, notSelf }: Choice): string {
+	const noun = {
+		players: 'player',
+		alive: 'alive player',
+		dead: 'dead player',
+		characters: 'character'
+	}[who];
+	const many =
+		count === 1
+			? `${who === 'alive' ? 'an' : 'a'} ${noun}`
+			: `${typeof count === 'number' ? count : SHARE_WORDS[count]} ${noun}s`;
+	const notes = [
+		...(isShare(count) ? [`rounded ${rounded}`] : []),
+		...(notSelf ? ['not yourself'] : [])
+	];
+	return `choose ${many}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+}
+
+/**
+ * What a character's rules say of the choice (`chooses`): undefined for characters, who have no
+ * reminders to place, and for one player of any kind, which every step does already.
+ */
+export function choiceRule({ who, count, rounded, notSelf }: Choice): Chooses | undefined {
+	if (who === 'characters' || (who === 'players' && count === 1 && !notSelf)) return undefined;
+	return {
+		who,
+		count,
+		...(isShare(count) && rounded === 'down' ? { rounded } : {}),
+		...(notSelf ? { notSelf } : {})
+	};
+}
+
+/*
+ * What the ability does after its choice, from the clauses TPI's official abilities use most
+ * (Trevor, 2026-10-18: "ability to be upgraded in character builder for common parts"). Counts
+ * across the 156 official abilities in static/data/roles.json: "you learn" 19, "they are
+ * poisoned" 4, "they are drunk" 3, "they are safe from the Demon" 1.
+ */
 export const RESULT_PHRASES: readonly string[] = [
 	'you learn',
 	'they are poisoned',
@@ -226,7 +300,7 @@ export const RESULT_PHRASES: readonly string[] = [
 
 /** The part of an ability after its opening: who is chosen, what happens, and the rest. */
 export interface AbilityAction {
-	/** The choice as written, a CHOICE_PHRASES entry or one meaning the same, or ''. */
+	/** The choice as written (`readChoice` reads it), or ''. */
 	choice: string;
 	/** One of RESULT_PHRASES, or ''. */
 	result: string;
@@ -253,7 +327,7 @@ export function readAction(rest: string, hasOpening: boolean): AbilityAction {
 	const lead = hasOpening ? /^,\s*/.exec(rest) : /^/.exec(rest);
 	if (!lead) return { choice: '', result: '', tail: rest };
 	let s = rest.slice(lead[0].length);
-	const choice = longestPhrase(s, READ_CHOICES);
+	const choice = readChoice(s)?.text ?? '';
 	if (choice) {
 		s = s.slice(choice.length);
 		const colon = /^:\s*/.exec(s);
@@ -295,4 +369,11 @@ export function withChoice(ability: string, choice: string, self: string): strin
 /** The ability with a new result ('' removes it), everything else kept. */
 export function withResult(ability: string, result: string, self: string): string {
 	return withAction(ability, { result }, self);
+}
+
+/** The choice an ability makes after its opening, if it reads as one. */
+export function abilityChoice(ability: string, self: string): Choice | undefined {
+	const { rest, opening } = readAbility(ability, self);
+	const { choice } = readAction(rest, !!opening);
+	return choice ? readChoice(choice) : undefined;
 }

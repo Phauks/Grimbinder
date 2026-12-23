@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
-import avalon from '../src/lib/core/data/ruleset/avalon.json' with { type: 'json' };
+import dryCounty from '../src/lib/core/data/ruleset/dry-county.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 
 /**
@@ -9,8 +9,8 @@ import { addPlayers, chooseGame } from './new-game.ts';
  */
 const PLAYERS = ['Ana', 'Ben', 'Cara', 'Dev', 'Eli'];
 
-const { setup, election } = avalon;
-const types = avalon.types.map((type) => ({ ...type, one: `Court ${type.one}` }));
+const { setup, election } = dryCounty;
+const types = dryCounty.types.map((type) => ({ ...type, one: `Court ${type.one}` }));
 const FILE = {
 	kind: 'game',
 	format: 2,
@@ -20,8 +20,8 @@ const FILE = {
 	sources: [],
 	game: {
 		alignments: [
-			{ id: 'good', name: 'Royals', colour: 'blue' },
-			{ id: 'evil', name: 'Rebels', colour: 'red' }
+			{ id: 'bootlegger', name: 'Royals', colour: 'blue' },
+			{ id: 'informant', name: 'Rebels', colour: 'red' }
 		],
 		types,
 		setup,

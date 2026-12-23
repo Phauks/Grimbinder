@@ -7,15 +7,9 @@
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { ownScriptText } from '#lib/core/data/script-rules.ts';
 import type { ScriptMeta } from '#lib/core/data/types.ts';
-import {
-	currentGame,
-	SPECIAL_RULE_FORMAT,
-	specialRuleById,
-	type SpecialRule
-} from '#lib/core/modes/index.ts';
+import { currentGame, SPECIAL_RULE_FORMAT, type SpecialRule } from '#lib/core/modes/index.ts';
 import { scriptSpecialRules } from '#lib/core/modes/script-files.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
-import { choicesOf, type SwitchChoices } from './rule-switches.ts';
 
 /** The row for the script's own lines, which are the script's and never a rule file. */
 export const SCRIPT_TEXT = 'script-text';
@@ -46,14 +40,10 @@ export function rulesFromScripts(
 		metas
 			.flatMap(scriptSpecialRules)
 			.filter((rule) => rule.id !== SCRIPT_TEXT)
-			.map((rule) => [rule.id, specialRuleById(rule.id) ?? rule])
+			.map((rule) => [rule.id, rule])
 	);
 	return [...(lines.length ? [scriptTextRule(lines, ruleset)] : []), ...files.values()];
 }
-
-/** How the scripts set the switches of the built-in rules they bring. */
-export const scriptSwitches = (metas: readonly (ScriptMeta | undefined)[]): SwitchChoices =>
-	choicesOf(metas.flatMap(scriptSpecialRules), specialRuleById);
 
 /** The rules of one script (or set of scripts) that were switched off. */
 export interface RulesOff {

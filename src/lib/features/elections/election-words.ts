@@ -36,6 +36,10 @@ export function roundName(rules: ElectionRules, table: TableView): string {
 	return rules.election.words.round.replace('{number}', String(number));
 }
 
+/** What the game calls its quests together, over their track, or the app's word. */
+export const questsName = ({ election: { words } }: ElectionParts): string =>
+	words.quests || t('elections.quests');
+
 /** The game's word for each power, where it has one. */
 const POWER_WORDS = {
 	investigate: 'investigate',

@@ -80,5 +80,8 @@
 	},
 	"tokenFlow": {
 		"tokens": ["Dead", "Alive"]
+	},
+	"asksPlayers": {
+		"other": ["Dead", "Dead"]
 	}
 }
