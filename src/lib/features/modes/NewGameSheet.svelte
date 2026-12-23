@@ -3,11 +3,11 @@
 	import type { Game } from '#lib/core/model/index.ts';
 	import { carryFrom, clearNextGame, setNextGame } from '#lib/features/game/next-game.ts';
 	import type NewGame from '#lib/features/grimoire/NewGame.svelte';
-	import RoomVoteSheet from '#lib/features/room/RoomVoteSheet.svelte';
 	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { notBegun } from './new-game-draft.ts';
 
 	/**
@@ -15,7 +15,8 @@
 	 * to Start A New Game", as "a tiny modal version of the new game screen" so the game mode,
 	 * special rules and the room's vote can change too; the vote runs over the board too. The room, seat count and names carry
 	 * over (next-game.ts); the current game ends when the new one starts, so closing the sheet
-	 * changes nothing. A game not yet begun is dropped without asking.
+	 * changes nothing. A game not yet begun is dropped without asking. New game's own code, and
+	 * the vote's, download when first asked for: the board opens without them.
 	 */
 	interface Props {
 		game: Game;
@@ -31,6 +32,7 @@
 	let open = $state(false);
 	let voting = $state(false);
 	let newGame = $state<NewGame>();
+	let Setup = $state.raw<typeof NewGame>();
 
 	/** Game info's New game: asks first when there is a game to end. */
 	export function begin() {
@@ -53,7 +55,8 @@
 			begin();
 		}
 	}
-	function show(drop: boolean) {
+	async function show(drop: boolean) {
+		Setup ??= (await import('#lib/features/grimoire/NewGame.svelte')).default;
 		setNextGame(carryFrom(game, drop));
 		open = true;
 	}
@@ -74,12 +77,11 @@
 />
 
 <Dialog bind:open title={t('setup.newGame')} size="max">
-	<!-- Its code downloads the first time it opens, so a game doesn't load New game first. -->
-	{#if open}
-		{#await import('#lib/features/grimoire/NewGame.svelte') then { default: NewGame }}
-			<NewGame bind:this={newGame} compact onRoomVote={vote} />
-		{/await}
-	{/if}
+	{#if open && Setup}<Setup bind:this={newGame} compact onRoomVote={vote} />{/if}
 </Dialog>
 
-<RoomVoteSheet bind:open={voting} onPlay={play} />
+<LazyDialog
+	load={() => import('#lib/features/room/RoomVoteSheet.svelte')}
+	bind:open={voting}
+	onPlay={play}
+/>
