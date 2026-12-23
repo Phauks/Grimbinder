@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
+import type { ChatCard, ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
+import type { CardTarget } from '../../src/lib/features/messages/cards-protocol.ts';
 import {
 	CHAT_BURST,
 	CHAT_WINDOW_MS,
@@ -125,6 +126,12 @@ export class AccountChatRoom extends DurableObject {
 				at INTEGER NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS version_line ON version (line);
+			-- What a line that is a script, an invite or a Workshop item leads to.
+			CREATE TABLE IF NOT EXISTS card (
+				line INTEGER PRIMARY KEY,
+				kind TEXT NOT NULL,
+				target TEXT NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS reaction (
 				line INTEGER NOT NULL,
 				who TEXT NOT NULL,
@@ -308,6 +315,14 @@ export class AccountChatRoom extends DurableObject {
 			const of = lines.get(line);
 			if (of) of.history = [...(of.history ?? []), { text, at }];
 		}
+		for (const { line, kind } of this.sql.exec<{ line: number; kind: ChatCard }>(
+			'SELECT line, kind FROM card WHERE line BETWEEN ? AND ?',
+			low,
+			high
+		)) {
+			const of = lines.get(line);
+			if (of) of.card = kind;
+		}
 		for (const { line, who, emoji } of this.sql.exec<{
 			line: number;
 			who: string;
@@ -461,13 +476,14 @@ export class AccountChatRoom extends DurableObject {
 			.map((row) => row.id);
 	}
 
-	/** Adds a line; undefined when its sender has just sent too many. */
+	/** Adds a line, with what it leads to if it is a card; undefined when its sender has just sent too many. */
 	async send(
 		me: string,
 		channel: number,
 		text: string,
 		replyTo: number | undefined,
-		now: number
+		now: number,
+		card?: CardTarget
 	): Promise<ChatLine | undefined> {
 		const { n } = this.sql
 			.exec<{ n: number }>(
@@ -488,6 +504,14 @@ export class AccountChatRoom extends DurableObject {
 				channel
 			)
 			.one();
+		if (card) {
+			this.sql.exec(
+				'INSERT INTO card (line, kind, target) VALUES (?, ?, ?)',
+				id,
+				card.kind,
+				card.target
+			);
+		}
 		await this.read(me, channel, now);
 		if ((await this.ctx.storage.getAlarm()) === null) {
 			await this.ctx.storage.setAlarm(now + MESSAGE_TTL_MS);
@@ -495,7 +519,7 @@ export class AccountChatRoom extends DurableObject {
 		return this.line(channel, id);
 	}
 
-	/** Changes `me`'s own line, keeping what it said; undefined when it isn't theirs. */
+	/** Changes `me`'s own words, keeping what they said; undefined for anyone else's, and for a card. */
 	async edit(
 		me: string,
 		channel: number,
@@ -504,11 +528,28 @@ export class AccountChatRoom extends DurableObject {
 		now: number
 	): Promise<ChatLine | undefined> {
 		const line = this.line(channel, id);
-		if (line?.from !== me) return undefined;
+		if (line?.from !== me || line.card) return undefined;
 		if (line.text === text) return line;
 		this.sql.exec('INSERT INTO version (line, text, at) VALUES (?, ?, ?)', id, line.text, now);
 		this.sql.exec('UPDATE line SET text = ? WHERE id = ?', text, id);
 		return this.line(channel, id);
+	}
+
+	/** What a card sent from `since` on leads to. */
+	async card(
+		channel: number,
+		id: number,
+		since: number
+	): Promise<(CardTarget & { at: number }) | undefined> {
+		return this.sql
+			.exec<{ kind: ChatCard; target: string; at: number }>(
+				`SELECT kind, target, at FROM card JOIN line ON line.id = card.line
+				WHERE line.id = ? AND channel = ? AND at >= ?`,
+				id,
+				channel,
+				since
+			)
+			.toArray()[0];
 	}
 
 	/** Who wrote a line sent from `since` on, and what it says. */
@@ -557,7 +598,7 @@ export class AccountChatRoom extends DurableObject {
 
 	/** Deletes the lines `where` holds for, with everything kept about them. */
 	private dropLines(where: string, value: SqlStorageValue): void {
-		for (const table of ['version', 'reaction']) {
+		for (const table of ['version', 'reaction', 'card']) {
 			this.sql.exec(
 				`DELETE FROM ${table} WHERE line IN (SELECT id FROM line WHERE ${where})`,
 				value
@@ -568,19 +609,21 @@ export class AccountChatRoom extends DurableObject {
 
 	/** What `me` wrote and reacted, for "Download my data". */
 	async sentBy(me: string): Promise<{
-		lines: (ChatLine & { channel: string })[];
+		lines: (ChatLine & { channel: string; target?: string })[];
 		reactions: { to: number; emoji: string }[];
 	}> {
 		const rows = this.sql
-			.exec<Row & { channel: string }>(
-				`SELECT line.id, sender, text, at, reply_to, COALESCE(channel.name, '') AS channel
-				FROM line LEFT JOIN channel ON channel.id = line.channel WHERE sender = ? ORDER BY line.id`,
+			.exec<Row & { channel: string; target: string | null }>(
+				`SELECT line.id, sender, text, at, reply_to, COALESCE(channel.name, '') AS channel, target
+				FROM line LEFT JOIN channel ON channel.id = line.channel
+				LEFT JOIN card ON card.line = line.id WHERE sender = ? ORDER BY line.id`,
 				me
 			)
 			.toArray();
 		const lines = this.withDetails(rows).map(({ reactions, ...line }, i) => {
 			void reactions;
-			return { ...line, channel: rows[i].channel };
+			const { channel, target } = rows[i];
+			return { ...line, channel, ...(target === null ? {} : { target }) };
 		});
 		const reactions = this.sql
 			.exec<{ to: number; emoji: string }>(

@@ -206,6 +206,13 @@ export const voice = {
 	'voice.chat.history': 'Edit history',
 	'voice.chat.historyNow': '{time}, now',
 	'voice.chat.historySent': '{time}, sent',
+	'voice.chat.attach': 'Send something else',
+	'voice.chat.card.script': 'Script',
+	'voice.chat.card.invite': 'Game invite',
+	'voice.chat.card.workshop': 'Workshop item',
+	'voice.chat.card.words': '{kind}: {name}',
+	'voice.chat.card.open': 'Open',
+	'voice.chat.card.join': 'Join',
 	'voice.chat.mention': 'Mention someone',
 	'voice.chat.mentionsYou': 'Mentions you'
 } as const;

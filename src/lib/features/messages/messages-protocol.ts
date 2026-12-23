@@ -21,9 +21,11 @@ export const MESSAGE_ACTIONS = [
 	'start',
 	/** `{ chat, before? }`: its newest lines, or those before a line. -> OpenedChat */
 	'open',
-	/** `{ chat, text, replyTo? }` -> SentLine */
+	/** `{ chat, text, replyTo? }`, or `{ chat, card }` with a NewCard (cards-protocol.ts). -> SentLine */
 	'send',
-	/** `{ chat, line, text }`: your own line. */
+	/** `{ chat, line }`: where a card leads. -> OpenedCard */
+	'open-card',
+	/** `{ chat, line, text }`: your own words; a card stays as it was sent. */
 	'edit',
 	/** `{ chat, line }`: your own line, for everyone; a group's owner, any line in its chat. */
 	'delete',

@@ -20,6 +20,11 @@ import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
+	inviteOver,
+	readCard,
+	type OpenedCard
+} from '../../src/lib/features/messages/cards-protocol.ts';
+import {
 	channelId,
 	chatAndChannel,
 	groupChatId,
@@ -416,6 +421,15 @@ export async function runMessages(
 			);
 			return { ok: true, body: { lines, people, more: page.more } satisfies OpenedChat };
 		}
+		case 'open-card': {
+			const line = lineIn(body.line);
+			const card =
+				line === undefined ? undefined : await chat.card(place.channel, line, place.since);
+			if (!card) return NOT_FOUND;
+			const { kind, target, at } = card;
+			const over = kind === 'invite' && inviteOver(at, now);
+			return { ok: true, body: (over ? { closed: true } : { kind, target }) satisfies OpenedCard };
+		}
 		case 'read': {
 			if (typeof body.at !== 'number' || !Number.isFinite(body.at)) return NOT_FOUND;
 			await chat.read(me, place.channel, Math.min(body.at, now));
@@ -549,12 +563,14 @@ async function changeLine(
 		if (!emoji || line === undefined || typeof body.on !== 'boolean') return undefined;
 		return chat.react(me, channel, line, emoji, body.on, place.since);
 	}
-	const text = cleanChatText(body.text);
+	const card = action === 'send' && body.card !== undefined ? readCard(body.card) : undefined;
+	if (action === 'send' && body.card !== undefined && !card) return undefined;
+	const text = card?.title ?? cleanChatText(body.text);
 	if (!text) return undefined;
 	if (action === 'edit')
 		return line === undefined ? undefined : chat.edit(me, channel, line, text, now);
 	if (place.kind === 'pair') await noteFor(env, othersIn(place, me), place.id, now);
-	return (await chat.send(me, channel, text, lineIn(body.replyTo), now)) ?? 'slow';
+	return (await chat.send(me, channel, text, lineIn(body.replyTo), now, card)) ?? 'slow';
 }
 
 /** A group's owner adds, renames or deletes a channel, in its chat or before joining it. */
@@ -754,10 +770,11 @@ export async function exportMessages(env: MessagesEnv, me: string): Promise<obje
 						}
 					: {}),
 				...(chat?.notify ? { notifies: true } : {}),
-				messages: sent.lines.map(({ text, at, channel, history }) => ({
+				messages: sent.lines.map(({ text, at, channel, history, card, target }) => ({
 					text,
 					at,
 					...(channel && { channel }),
+					...(card && { card, target }),
 					...(history && { history })
 				})),
 				reactions: sent.reactions

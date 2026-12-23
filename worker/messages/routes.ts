@@ -5,18 +5,23 @@
  */
 import { MESSAGE_PUSH_TTL_SECONDS } from '../../src/lib/core/sync/message-push.ts';
 import {
+	MAX_CARD_REQUEST,
+	readCard,
+	type OpenedCard
+} from '../../src/lib/features/messages/cards-protocol.ts';
+import {
 	isMessageAction,
 	MESSAGES_API,
 	MESSAGES_LIVE_API
 } from '../../src/lib/features/messages/messages-protocol.ts';
 import { getUser, readBody, sameOriginJson } from '../account/routes.ts';
 import type { AccountEnv } from '../account/objects.ts';
-import { fail, json } from '../friends/routes.ts';
+import { fail, json, type FriendsEnv } from '../friends/routes.ts';
 import { pushToPhones, type PushEnv } from '../push.ts';
 import type { AccountLine } from './line.ts';
 import type { NewLine, Tell } from './messages.ts';
 
-export interface MessagesRoutesEnv extends AccountEnv, PushEnv {
+export interface MessagesRoutesEnv extends AccountEnv, PushEnv, Pick<FriendsEnv, 'ROOMS'> {
 	ACCOUNT_LINES: DurableObjectNamespace<AccountLine>;
 }
 
@@ -58,6 +63,20 @@ async function tellAndPush(env: MessagesRoutesEnv, tell: Tell, line: NewLine): P
 	);
 }
 
+const roomOf = (env: MessagesRoutesEnv, code: string) => env.ROOMS.get(env.ROOMS.idFromName(code));
+
+/** An invite is to a live room, from its own Storyteller, as one on Friends is (friends/invites.ts). */
+async function mayInvite(env: MessagesRoutesEnv, me: string, sent: unknown): Promise<boolean> {
+	const card = readCard(sent);
+	return card?.kind !== 'invite' || !!(await roomOf(env, card.target).friendsRoom(me));
+}
+
+/** Where a card leads, or that the room it invites to has closed. */
+async function whileOpen(env: MessagesRoutesEnv, card: OpenedCard): Promise<OpenedCard> {
+	if (!('kind' in card) || card.kind !== 'invite') return card;
+	return (await roomOf(env, card.target).friendsView()) ? card : { closed: true };
+}
+
 /** Handles `/api/messages` and below. Undefined for any other path. */
 export async function handleMessages(
 	request: Request,
@@ -88,7 +107,11 @@ export async function handleMessages(
 	if (!env.DATA) return unavailable();
 	try {
 		if (!isMessageAction(action)) return json(await env.DATA.listChats(auth.userId));
-		const body = (await readBody(request, 8192)) ?? {};
+		const sending = action === 'send';
+		const body = (await readBody(request, sending ? MAX_CARD_REQUEST : 8192)) ?? {};
+		if (sending && !(await mayInvite(env, auth.userId, body.card))) {
+			return fail(409, 'Your game has no open room.');
+		}
 		const answer = await env.DATA.runMessages(auth.userId, action, body);
 		if (!answer.ok) return fail(answer.status, answer.error);
 		const { tell, push } = answer;
@@ -96,6 +119,7 @@ export async function handleMessages(
 			// The message itself was sent: only the notification is missed.
 			later(tellAndPush(env, tell, push).catch((e) => console.error('Message push', e)));
 		} else if (tell) later(tellAll(env, tell));
+		if (action === 'open-card') return json(await whileOpen(env, answer.body as OpenedCard));
 		return json(answer.body);
 	} catch (e) {
 		// Also while the shared data Worker is older than this app.

@@ -35,6 +35,14 @@ export const messages = {
 	'messages.leave.text': 'Your messages stay. A friend in the chat can ask you back.',
 	'messages.leave.groupText':
 		'Your messages stay, and so do you in the group. You can join its chat again.',
+	'messages.card.invite': 'Invite to your game',
+	'messages.card.script': 'A script',
+	'messages.card.workshop': 'A Workshop item',
+	'messages.card.pickWorkshop': 'Workshop items',
+	'messages.card.findWorkshop': 'Find an item',
+	'messages.card.game': 'My game',
+	'messages.card.noGame': 'Open Share in your game first, so people can join it.',
+	'messages.card.over': 'This game has ended.',
 	'messages.notify': 'Notify me of new messages',
 	// The service worker words the notification with these.
 	'messages.push.title': 'New message',
