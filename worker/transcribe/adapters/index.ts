@@ -2,8 +2,8 @@
  * Picks the transcriber adapters from the Worker's settings: `TRANSCRIBERS` is a comma list
  * (several at once and each clip is heard by every model, to compare them on the test page). When
  * it is unset, captions use Whisper wherever the Worker has the `AI` binding: the most accurate
- * and the cheapest we measured (https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW). Production
- * has no such binding, so no captions.
+ * and the cheapest we measured (https://claude.ai/artifact/KeqpeeMEXyex3uJ39H2LgW). Without the
+ * binding there are no captions.
  */
 import type { LineTranscriber } from '../../../src/lib/core/transcribe/transcriber.ts';
 import { OpenAiCompatible } from './openai-compatible.ts';
