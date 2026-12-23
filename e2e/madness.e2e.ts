@@ -1,3 +1,4 @@
+import { toDayOne } from './execution.ts';
 import { paneDay, closePane, paneButton } from './players.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME } from '../src/lib/core/brand.ts';
@@ -105,6 +106,8 @@ async function trackNominations(page: Page) {
 	await settings.getByText('Track nominations', { exact: true }).tap();
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(settings).toBeHidden();
+	// Nobody nominates before the first day (Trevor, 2026-12-23).
+	await toDayOne(page);
 }
 
 test('the Big Wig asks whom a nominee chose, who might die for breaking madness (M11)', async ({

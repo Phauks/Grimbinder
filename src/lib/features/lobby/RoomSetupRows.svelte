@@ -114,6 +114,7 @@
 
 <style>
 	.rows {
+		container-type: inline-size;
 		display: grid;
 		gap: var(--space-3);
 	}
@@ -128,6 +129,17 @@
 		grid-column: 2;
 		grid-row: 1 / span 2;
 		min-inline-size: calc(13 * var(--u));
+	}
+	/* A narrow pane (an upright tablet): the button under its line, across the pane. */
+	@container (max-width: 18rem) {
+		.row {
+			row-gap: var(--space-1);
+		}
+		.row > :global(:last-child) {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			min-inline-size: 0;
+		}
 	}
 	.what {
 		color: var(--on-surface-muted);
