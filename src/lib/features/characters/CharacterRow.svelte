@@ -341,6 +341,8 @@
 		color: inherit;
 		font: inherit;
 		touch-action: manipulation;
+		/* The icon's corners run under the team colour, never over it (Trevor, 2026-12-23). */
+		overflow: hidden;
 	}
 	button.ring {
 		cursor: pointer;
