@@ -13,9 +13,19 @@
 		onReset: () => void;
 		/** Low-contrast pairs this colour is part of, said in full; empty when fine. */
 		warnings?: string[];
+		/** What it colours isn't there. */
+		disabled?: boolean;
 	}
 
-	let { label, value, custom, onChange, onReset, warnings = [] }: Props = $props();
+	let {
+		label,
+		value,
+		custom,
+		onChange,
+		onReset,
+		warnings = [],
+		disabled = false
+	}: Props = $props();
 	const id = $props.id();
 </script>
 
@@ -29,7 +39,7 @@
 		aria-label={t('settings.resetToDefault')}
 		title={t('settings.resetToDefault')}
 		aria-describedby="{id}-input"
-		disabled={!custom}
+		disabled={disabled || !custom}
 		onclick={onReset}><Icon name="reset" /></button
 	>
 	<button
@@ -45,6 +55,7 @@
 		id="{id}-input"
 		type="color"
 		{value}
+		{disabled}
 		oninput={(event) => onChange(event.currentTarget.value)}
 	/>
 </div>
@@ -98,6 +109,10 @@
 		border-radius: var(--card-radius);
 		background: var(--choice-background);
 		cursor: pointer;
+	}
+	input:disabled {
+		opacity: 0.35;
+		cursor: default;
 	}
 	.reset:focus-visible,
 	.warning:focus-visible,

@@ -8,6 +8,12 @@
 		onDelete: (line: ChatLine) => void;
 		/** Blocks who wrote it; asks first. */
 		onBlock: (line: ChatLine) => void;
+		/** What the + beside the field sends: a script, a game invite or a Workshop item. */
+		attach: MenuEntry[];
+		/** Goes where a card leads. */
+		onCard: (line: ChatLine) => void;
+		/** A card that leads nowhere now, or for this device: an old invite, or its own. */
+		cardOver: (line: ChatLine) => boolean;
 		/** The line, for the admins to delete, in a report of it. */
 		refOf: (line: ChatLine) => MessageRef;
 	}
@@ -27,6 +33,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
+	import type { MenuEntry } from '#lib/ui/primitives/Menu.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import Popover from '#lib/ui/primitives/Popover.svelte';
 	import ChatBubble from './ChatBubble.svelte';
@@ -34,7 +41,13 @@
 	import ChatReport from './ChatReport.svelte';
 	import ChatHead, { type ChatSwitcher } from './ChatHead.svelte';
 	import ChatHistory from './ChatHistory.svelte';
-	import { chatTime, speakerName, type ChatHost, type Conversation } from './conversations.ts';
+	import {
+		chatTime,
+		lineWords,
+		speakerName,
+		type ChatHost,
+		type Conversation
+	} from './conversations.ts';
 	import ReactionRow from './ReactionRow.svelte';
 
 	/**
@@ -110,7 +123,7 @@
 				? {
 						icon: 'reply' as const,
 						title: t('voice.chat.replyingTo', { name: nameOf(replyTo.from) }),
-						text: replyTo.text,
+						text: lineWords(replyTo),
 						cancel: t('voice.chat.stopReplying')
 					}
 				: undefined
@@ -216,7 +229,7 @@
 		reportDialog.show({
 			kind: 'removal',
 			title: t('reports.about.message', { name: nameOf(line.from) }),
-			body: t('reports.about.messageText', { text: line.text }),
+			body: t('reports.about.messageText', { text: lineWords(line) }),
 			...(kept
 				? { message: kept.refOf(line) }
 				: call.code
@@ -296,6 +309,8 @@
 					onBlock={kept ? block : undefined}
 					onDelete={kept?.mayDelete(line) ? remove : undefined}
 					onQuote={toOriginal}
+					onCard={kept?.onCard}
+					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
 			<NoneState as="li" />
@@ -310,6 +325,7 @@
 		{about}
 		{problem}
 		editing={!!editing}
+		attach={kept?.attach}
 		bind:consult
 		{consultable}
 		onSend={send}
@@ -324,7 +340,7 @@
 		title={line.from === call.you
 			? t('voice.chat.ownLine', { time: chatTime(line.at) })
 			: t('voice.chat.line', { name: nameOf(line.from), time: chatTime(line.at) })}
-		description={line.text}
+		description={lineWords(line)}
 	>
 		<div class="actions" data-testid="chat-line-actions">
 			<ReactionRow mine={mine(line)} onPick={(emoji, on) => react(line, emoji, on)} />
@@ -333,7 +349,7 @@
 					>{t('voice.chat.reply')}</Button
 				>
 			{/if}
-			{#if line.from === call.you}
+			{#if line.from === call.you && !line.card}
 				<Button icon="edit" align="start" onclick={() => edit(line)}>{t('voice.chat.edit')}</Button>
 			{/if}
 			<Button
