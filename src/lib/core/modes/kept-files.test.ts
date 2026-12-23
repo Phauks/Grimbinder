@@ -108,7 +108,36 @@ describe('files kept readable across revisions', () => {
 		const night = { kind: 'host', narrated, bluffs: true };
 		expect(upgradeFile({ id: 'x', revision: 35, game: { night } })).toMatchObject({
 			ok: true,
-			file: { game: { host: { by }, night: { kind: 'host', bluffs: true } } }
+			file: { game: { host: { by }, night: { kind: 'host', bluffs: 3 } } }
+		});
+	});
+
+	it('takes "standard" out of the setup sections, and gives bluffs a number (revision 48)', () => {
+		const setup = {
+			counts: { kind: 'standard' },
+			setupModifiers: { kind: 'standard' },
+			duplicates: { kind: 'standard', cite: 'https://x.example' },
+			winConditions: { kind: 'standard' },
+			bluffs: { kind: 'none', instructions: 'None.' },
+			deaths: { kind: 'private' }
+		};
+		const read = (file: object) => {
+			const up = upgradeFile({ id: 'x', revision: 47, ...file });
+			return up.ok ? up.file : up.issues;
+		};
+		// `counts` makes the file a game mode, so it stays, by the setup table's own name.
+		expect(read({ setup })).toEqual({
+			id: 'x',
+			revision: 48,
+			setup: {
+				counts: { kind: 'table' },
+				bluffs: { count: 0, instructions: 'None.' },
+				deaths: { kind: 'private' }
+			}
+		});
+		expect(read({ setup: { bluffs: { kind: 'standard' } } })).toMatchObject({ setup: {} });
+		expect(read({ game: { night: { kind: 'host', bluffs: false } } })).toMatchObject({
+			game: { night: { kind: 'host', bluffs: 0 } }
 		});
 	});
 
