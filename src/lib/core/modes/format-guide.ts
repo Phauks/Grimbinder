@@ -15,4 +15,5 @@ export * from './word-guide.ts';
 export * from './ask-guide.ts';
 export * from './place-guide.ts';
 export * from './bluff-guide.ts';
+export * from './rooms-guide.ts';
 export * from './quick-guide.ts';

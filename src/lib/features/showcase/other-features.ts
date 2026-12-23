@@ -315,8 +315,8 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="designer-nav"] [data-section="details"]'
 			},
 			{
-				// Games of questions, places, quick guesses and made-up answers, changed on the
-				// screens of a round in the Game designer.
+				// Games of questions, places, quick guesses, made-up answers and two rooms, changed on
+				// the screens of a round in the Game designer.
 				id: 'round-designer',
 				icon: 'timer',
 				title: 'showcase.roundDesigner',

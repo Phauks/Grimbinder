@@ -13,6 +13,7 @@ import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { AskParts } from '#lib/core/data/ruleset/read-ask.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
+import type { RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
@@ -316,9 +317,14 @@ export interface QuickFile extends GameFileHeader {
 	game: QuickParts;
 }
 
+/** A whole game of two rooms: as the others, with the parts one has. */
+export interface RoomsFile extends GameFileHeader {
+	game: RoomsParts;
+}
+
 /** A game the app runs itself, on a screen of its own, with nothing for a Storyteller to run. */
 export type TableFile =
-	ElectionFile | NightFile | WordFile | AskFile | PlaceFile | BluffFile | QuickFile;
+	ElectionFile | NightFile | WordFile | AskFile | PlaceFile | BluffFile | QuickFile | RoomsFile;
 
 /** A whole game's file, whichever way it is played. */
 export type AnyGameFile = GameFile | TableFile;

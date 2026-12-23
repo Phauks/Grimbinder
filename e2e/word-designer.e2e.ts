@@ -144,3 +144,17 @@ test('writes a test of the game from its own roles, clues and vote', async ({ pa
 	await expect(status).toHaveText('1 of 1 pass on this version');
 	expect(await readJson(page)).toContain('"id": "my-game"');
 });
+
+test('a step of How it plays opens its own page, whose details go to their settings', async ({
+	page
+}) => {
+	await openDesigner(page, 'Secret word', 'Crossed Wires');
+	const plays = page.getByRole('tab', { name: 'How it plays' });
+	if (await plays.isVisible()) await plays.tap();
+	await page.getByTestId('flow-vote').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByTestId('flow-step-guess')).toContainText('Dead Line');
+	await opened.getByRole('tab', { name: 'Clues' }).tap();
+	await opened.getByRole('button', { name: 'Each player gives a clue' }).tap();
+	await expect(page.locator('[data-path="game.clues.by"]').first()).toBeVisible();
+});

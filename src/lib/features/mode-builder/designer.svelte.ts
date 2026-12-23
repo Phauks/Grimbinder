@@ -46,6 +46,7 @@ import { ANSWERER } from '#lib/core/item-tests/ask-games.ts';
 import { GUESSER } from '#lib/core/item-tests/bluff-games.ts';
 import { PLAYER } from '#lib/core/item-tests/quick-games.ts';
 import { askDraft } from '#lib/core/word-games/ask-edit.ts';
+import { roomsDraft } from '#lib/core/two-rooms/edit.ts';
 import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
 import { placeDraft } from '#lib/core/word-games/place-edit.ts';
 import { isRoundKind, roundGame } from './rounds/round-games.ts';
@@ -131,6 +132,8 @@ export class Designer {
 	testAt = $state(0);
 	/** Which screen of a round is being changed, in a game played a round at a time. */
 	screen = $state<string>();
+	/** Which choice of rounds is being changed, in a game that has several. */
+	plan = $state(0);
 	/** The app's game each way of playing was last started from, which choosing it goes back to. */
 	private lastStart = $state.raw<Partial<Record<TableKind['id'], string>>>({});
 
@@ -245,7 +248,9 @@ export class Designer {
 	/** A game played a round at a time, the same way; none for any other. */
 	readonly round = $derived.by(() => {
 		const id = this.tableKind?.id;
-		return isRoundKind(id) ? roundGame(id, this.gameParts) : undefined;
+		return isRoundKind(id)
+			? roundGame(id, this.gameParts, { plan: this.plan, chosen: this.players })
+			: undefined;
 	});
 	/**
 	 * How the game is played: `board`, or the id of the app's own game whose rounds are shaped
@@ -612,6 +617,8 @@ export class Designer {
 				const roles = [...types, { id: GUESSER, one, many: one }];
 				return { game: { alignments: [], types }, round: id, roles };
 			}
+			case 'rooms':
+				return { game: roomsDraft(this.gameParts), round: id };
 		}
 	}
 

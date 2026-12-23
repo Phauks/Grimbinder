@@ -21,10 +21,10 @@
 		/** What one space shows. */
 		slot: Snippet<[number]>;
 		/**
-		 * Quests are round; cards take as many lines as they need, faces show a whole card, screens
-		 * a player's phone, and names are words alone.
+		 * Quests are round; cards take as many lines as they need, faces show a whole card and
+		 * tokens a small one, screens a player's phone, and names are words alone.
 		 */
-		shape?: 'track' | 'round' | 'cards' | 'faces' | 'screens' | 'names';
+		shape?: 'track' | 'round' | 'cards' | 'faces' | 'tokens' | 'screens' | 'names';
 		testid: string;
 	}
 	let { title, tone, count, picked, onPick, head, slot, shape = 'track', testid }: Props = $props();
@@ -122,6 +122,9 @@
 	}
 	[data-shape='faces'] .slots {
 		grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+	}
+	[data-shape='tokens'] .slots {
+		grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
 	}
 	[data-shape='screens'] .slots {
 		grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));

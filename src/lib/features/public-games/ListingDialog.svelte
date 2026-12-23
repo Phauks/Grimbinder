@@ -9,6 +9,7 @@
 	} from '#lib/core/sync/public-games.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
 	import { AGES } from '#lib/core/ages.ts';
+	import SignInSheet from '#lib/features/account/SignInSheet.svelte';
 	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -28,7 +29,6 @@
 		type StartsIn
 	} from './listing-draft.ts';
 	import { languageOptions, startText, tagText } from './public-game-text.ts';
-	import SignInDialog from './SignInDialog.svelte';
 	import JoinRulesEditor from '#lib/features/join-rules/JoinRulesEditor.svelte';
 	import type { JoinRulesText } from '#lib/core/join-rules/join-rules.ts';
 
@@ -195,7 +195,7 @@
 		/>
 	{/snippet}
 </Dialog>
-<SignInDialog bind:open={signIn} />
+<SignInSheet bind:open={signIn} reason={t('public-games.signInBody')} onSignedIn={save} />
 
 <style>
 	.listed {

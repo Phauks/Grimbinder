@@ -26,6 +26,8 @@ import { PLACE_FORMS, placePartOf } from '#lib/core/item-tests/place-forms.ts';
 import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
 import { QUICK_FORMS, quickPartOf } from '#lib/core/item-tests/quick-forms.ts';
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
+import { ROOMS_FORMS, roomsPartOf } from '#lib/core/item-tests/rooms-forms.ts';
+import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { WORD_FORMS, wordPartOf } from '#lib/core/item-tests/word-forms.ts';
@@ -36,6 +38,7 @@ import {
 	NIGHT_GUIDE,
 	PLACE_GUIDE,
 	QUICK_GUIDE,
+	ROOMS_GUIDE,
 	WORD_GUIDE
 } from '#lib/core/modes/format-guide.ts';
 import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
@@ -46,12 +49,15 @@ import {
 	isNightFile,
 	isPlaceFile,
 	isQuickFile,
+	isRoomsFile,
 	isWordFile,
 	tableFileRules,
 	type AnyGameFile
 } from '#lib/core/modes/index.ts';
 import * as nights from '#lib/core/one-night/edit.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
+import { roomsDraft, roomsStart } from '#lib/core/two-rooms/edit.ts';
+import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
 import { askDraft, askStart } from '#lib/core/word-games/ask-edit.ts';
 import { ASK_GAMES, dealtOf } from '#lib/core/word-games/ask-rules.ts';
 import { bluffDraft, bluffStart } from '#lib/core/word-games/bluff-edit.ts';
@@ -249,6 +255,25 @@ const MADE_UP: TableKind = {
 	}
 };
 
+const TWO_ROOMS: TableKind = {
+	id: 'rooms',
+	games: ROOMS_GAMES,
+	is: isRoomsFile,
+	like: () => ROOMS_GAMES[0]!.id,
+	startingParts: roomsStart,
+	guide: ROOMS_GUIDE,
+	kit: ROOMS_KIT,
+	formsOf: () => ROOMS_FORMS,
+	firstCheck: (game) =>
+		ROOMS_FORMS.checks.canPlay!.write({ players: roomsDraft(game).setup.min, can: true }),
+	partOf: roomsPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, ROOMS_KIT);
+		if (!file || !isRoomsFile(built)) return undefined;
+		return () => runRoomsTests(tableFileRules(built), file);
+	}
+};
+
 export const TABLE_KINDS: readonly TableKind[] = [
 	ELECTION,
 	ONE_NIGHT,
@@ -256,7 +281,8 @@ export const TABLE_KINDS: readonly TableKind[] = [
 	QUESTIONS,
 	PLACES,
 	QUICK,
-	MADE_UP
+	MADE_UP,
+	TWO_ROOMS
 ];
 
 /** How many of its first role the smallest table is dealt. */

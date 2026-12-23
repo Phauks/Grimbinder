@@ -14,6 +14,8 @@ import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE } from './place-guide.ts';
 import { BLUFF_EXAMPLE, BLUFF_GUIDE } from './bluff-guide.ts';
 import { QUICK_EXAMPLE, QUICK_GUIDE } from './quick-guide.ts';
+import { ROOMS_EXAMPLE, ROOMS_GUIDE } from './rooms-guide.ts';
+import twoRooms from '#lib/core/data/ruleset/two-rooms.json' with { type: 'json' };
 import headsUp from '#lib/core/data/ruleset/heads-up.json' with { type: 'json' };
 import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
@@ -63,7 +65,8 @@ const GUIDES: Written[] = [
 	{ of: 'questions', guide: ASK_GUIDE, example: ASK_EXAMPLE, games: [insider, werewords] },
 	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] },
 	{ of: 'made-up answers', guide: BLUFF_GUIDE, example: BLUFF_EXAMPLE, games: [foolsGold] },
-	{ of: 'quick guessing', guide: QUICK_GUIDE, example: QUICK_EXAMPLE, games: [headsUp] }
+	{ of: 'quick guessing', guide: QUICK_GUIDE, example: QUICK_EXAMPLE, games: [headsUp] },
+	{ of: 'two rooms', guide: ROOMS_GUIDE, example: ROOMS_EXAMPLE, games: [twoRooms] }
 ];
 
 describe.each(GUIDES)('the guide to writing a game of $of', ({ guide, example, games }) => {

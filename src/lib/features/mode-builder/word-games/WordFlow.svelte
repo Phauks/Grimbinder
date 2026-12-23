@@ -5,13 +5,17 @@
 	import { oddRoles } from '#lib/core/word-games/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
+	import FlowOpened from '../FlowOpened.svelte';
 	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
+	import { setUpStep } from '../table/page-steps.ts';
 	import { dealLine, holders, winLine } from './word-lines.ts';
+	import { wordPages } from './word-pages.ts';
 
 	/**
 	 * How a secret word game plays, on the Game designer's flowchart: its sides and roles, then
 	 * the cards, the clues and the vote, round again until a side has won when it votes that way.
-	 * Every step comes from the file, and tapping one goes to its settings.
+	 * Every step comes from the file, and tapping one opens its
+	 * own page (`word-pages.ts`), whose details go to their settings.
 	 */
 	interface Props {
 		game: WordParts;
@@ -19,14 +23,30 @@
 		/** The number of players it is shown at, a usual table's until one is picked. */
 		chosen?: number;
 		onPlayers: (players: number) => void;
-		onPick: (part: string) => void;
+		/** Goes to an editor section (`game.vote`). */
+		onPick: (path: string) => void;
+		/** The editor's sections. */
+		places: ReadonlySet<string>;
+		/** The step whose page is open; none, the chart. */
+		open?: string;
 		/** The parts the test in view plays through, and those where a test fails (M100). */
 		tested?: ReadonlySet<string>;
 		failed?: ReadonlySet<string>;
 		/** How the game's tests went, over the chart. */
 		lines?: readonly FlowLine[];
 	}
-	let { game, current, chosen, onPlayers, onPick, tested, failed, lines }: Props = $props();
+	let {
+		game,
+		current,
+		chosen,
+		onPlayers,
+		onPick,
+		places,
+		open = $bindable(),
+		tested,
+		failed,
+		lines
+	}: Props = $props();
 
 	const { setup, clues, vote } = $derived(game);
 	const players = $derived(tableShown(game, chosen));
@@ -75,27 +95,40 @@
 			return line ? [{ id: `team-${id}`, name, line }] : [];
 		})
 	);
+	const pages = $derived(wordPages(game, wins));
+	const picker = $derived({
+		min: setup.min,
+		max: setup.max,
+		shown: players,
+		onchange: onPlayers
+	});
 </script>
 
-<FlowChart
-	players={{ min: setup.min, max: setup.max, shown: players, onchange: onPlayers }}
-	dealt={players}
-	{teams}
-	deal={{
-		part: 'cards',
-		id: 'deal',
-		icon: 'deal',
-		title: t('word-designer.cards'),
-		line: dealLine(game)
-	}}
-	{round}
-	winPart="vote"
-	won={vote.until === 'won' ? t('word-designer.flow.hasWon') : undefined}
-	next={t('word-designer.clues')}
-	{wins}
-	{current}
-	{onPick}
-	{tested}
-	{failed}
-	{lines}
-/>
+<FlowOpened {pages} bind:open players={picker} {onPick} {places} {failed}>
+	{#snippet chart(onOpen)}
+		<FlowChart
+			players={picker}
+			dealt={players}
+			{teams}
+			before={setUpStep(pages[0]!)}
+			deal={{
+				part: 'cards',
+				id: 'deal',
+				icon: 'deal',
+				title: t('word-designer.cards'),
+				line: dealLine(game)
+			}}
+			{round}
+			winPart="vote"
+			won={vote.until === 'won' ? t('word-designer.flow.hasWon') : undefined}
+			next={t('word-designer.clues')}
+			{wins}
+			{current}
+			onPick={(part) => onPick(`game.${part}`)}
+			{onOpen}
+			{tested}
+			{failed}
+			{lines}
+		/>
+	{/snippet}
+</FlowOpened>

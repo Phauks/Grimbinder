@@ -6,6 +6,7 @@ import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
 import { bluffFileValue } from '#lib/core/modes/bluff-file.test-support.ts';
 import { quickFileValue } from '#lib/core/modes/quick-file.test-support.ts';
 import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
+import { roomsFileValue } from '#lib/core/modes/rooms-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { PARTY_RULES } from '#lib/core/party/registry.ts';
@@ -19,6 +20,7 @@ import {
 	bluffGame,
 	placeGame,
 	quickGame,
+	roomsGame,
 	TABLE_GAMES,
 	tableGame,
 	wordGame
@@ -228,6 +230,28 @@ describe('a game someone made that everyone plays for themselves', () => {
 		const words = { ...quickGame('heads-up')!, id: 'quick-quick' };
 		expect(await partyHref({ kind: 'quick-quick', file: words }, '123456')).toMatch(
 			/\/quick-games\/quick-quick#\d{6}$/
+		);
+	});
+});
+
+describe('a game of two rooms someone made', () => {
+	afterEach(() => customGames.remove('upstairs-downstairs'));
+
+	it('is in New game and has its own screen', () => {
+		expect(customGames.add(roomsFileValue()).ok).toBe(true);
+		const value = 'own:upstairs-downstairs';
+		expect(gameOptions()).toContainEqual({ value, label: 'Upstairs, Downstairs (Custom)' });
+		expect(isScriptless(value)).toBe(true);
+		expect(tableGame(value)).toMatchObject({ family: 'party', teams: [] });
+		expect(tableGame(value)?.screen()).toMatch(/\/two-rooms\/upstairs-downstairs$/);
+		expect(roomsGame('upstairs-downstairs')?.version).toBe(2);
+		expect(nightGame('upstairs-downstairs')).toBeUndefined();
+	});
+
+	it('takes a phone to its screen by the file the room sent', async () => {
+		const file = { ...roomsGame('two-rooms')!, id: 'upstairs-downstairs' };
+		expect(await partyHref({ kind: 'upstairs-downstairs', file }, '123456')).toMatch(
+			/\/two-rooms\/upstairs-downstairs#\d{6}$/
 		);
 	});
 });

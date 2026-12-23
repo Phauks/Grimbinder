@@ -14,12 +14,14 @@ import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
+import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import {
 	isAskFile,
 	isBluffFile,
 	isPlaceFile,
 	isQuickFile,
+	isRoomsFile,
 	isElectionFile,
 	isNightFile,
 	isTableFile,
@@ -72,6 +74,8 @@ function tableTests(file: unknown, tests: unknown): PublishTests {
 		return kitTests(tests, BLUFF_KIT, (read) => runBluffTests(tableFileRules(game), read));
 	if (isQuickFile(game))
 		return kitTests(tests, QUICK_KIT, (read) => runQuickTests(tableFileRules(game), read));
+	if (isRoomsFile(game))
+		return kitTests(tests, ROOMS_KIT, (read) => runRoomsTests(tableFileRules(game), read));
 	return { state: 'none' };
 }
 

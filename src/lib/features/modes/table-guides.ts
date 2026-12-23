@@ -6,6 +6,7 @@ import { ASK_EXAMPLE, ASK_GUIDE, ASK_GUIDE_INTRO } from '#lib/core/modes/ask-gui
 import { BLUFF_EXAMPLE, BLUFF_GUIDE, BLUFF_GUIDE_INTRO } from '#lib/core/modes/bluff-guide.ts';
 import { QUICK_EXAMPLE, QUICK_GUIDE, QUICK_GUIDE_INTRO } from '#lib/core/modes/quick-guide.ts';
 import { PLACE_EXAMPLE, PLACE_GUIDE, PLACE_GUIDE_INTRO } from '#lib/core/modes/place-guide.ts';
+import { ROOMS_EXAMPLE, ROOMS_GUIDE, ROOMS_GUIDE_INTRO } from '#lib/core/modes/rooms-guide.ts';
 import {
 	ELECTION_EXAMPLE,
 	ELECTION_GUIDE,
@@ -74,5 +75,13 @@ export const TABLE_GUIDES = [
 		objects: QUICK_GUIDE,
 		exampleTitle: 'modes.guide.quickExample',
 		example: QUICK_EXAMPLE
+	},
+	{
+		id: 'rooms',
+		title: 'modes.guide.rooms',
+		intro: ROOMS_GUIDE_INTRO,
+		objects: ROOMS_GUIDE,
+		exampleTitle: 'modes.guide.roomsExample',
+		example: ROOMS_EXAMPLE
 	}
 ] as const;

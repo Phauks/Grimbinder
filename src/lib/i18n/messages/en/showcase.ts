@@ -251,7 +251,7 @@ export const showcase = {
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
-		'In the Game designer, choose a screen of the round to change it, for games like Werewords and Spyfall.',
+		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
 		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
@@ -274,7 +274,7 @@ export const showcase = {
 	'showcase.pins': 'Pinned messages',
 	'showcase.pinsLine': 'Pin a message in any chat, and everyone in it finds it at the top.',
 	'showcase.profileLine':
-		'Your laurel, picture, pronouns and words at every table, with your account.',
+		'Your laurel, picture, pronouns and words at every table, and links to your channel for friends.',
 	'showcase.friendsLine': 'Friends to play with again.',
 	'showcase.achievements': 'Achievements',
 	'showcase.achievementsLine':

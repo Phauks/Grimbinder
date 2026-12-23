@@ -1,5 +1,5 @@
 /**
- * A round of a game of questions, places, quick guesses or made-up answers as the screens its
+ * A round of a game the app runs with cards and a clock as the screens its
  * players see, in order (Trevor picked "The round, screen by screen", 2026-12-23): the Game
  * designer draws them to be tapped and changed, and How it plays lists them.
  */
@@ -15,6 +15,7 @@ import { WORD_LISTS, type WordList } from '#lib/core/word-games/word-lists.ts';
 import { formatClock } from '#lib/features/word-games/clock-text.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
+import { roomsRound } from './rooms-screens.ts';
 import type { RoundGame } from './round-games.ts';
 
 export interface RoundScreen {
@@ -31,11 +32,17 @@ export interface RoundScreen {
 	clock?: string;
 	heading?: string;
 	keys?: readonly string[];
+	/** Or two rooms: how many go over each way, or the two cards that meet in one or don't. */
+	rooms?: { over: number } | { meet: readonly string[] };
+	/** What else its tests call it, as with one name for every round. */
+	also?: readonly string[];
 	/** The settings on it, as the file keeps them. */
 	holds: RegExp;
 }
 
 export interface Round {
+	/** What comes before the screens, where the cards have a section of their own. */
+	deal?: RoundScreen;
 	screens: readonly RoundScreen[];
 	/** Where the way a round is won is set: a screen, or a part with a section of its own. */
 	winPart: string;
@@ -311,5 +318,7 @@ export function roundOf(round: RoundGame): Round {
 			return quickRound(round.game);
 		case 'bluff':
 			return bluffRound(round.game);
+		case 'rooms':
+			return roomsRound(round);
 	}
 }

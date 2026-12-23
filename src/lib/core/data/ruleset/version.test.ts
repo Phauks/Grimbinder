@@ -15,6 +15,7 @@ import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
 import { BLUFF_GAMES } from '#lib/core/word-games/bluff-rules.ts';
 import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
 import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
+import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
 import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import { ALL_RULESETS } from './index.ts';
 
@@ -84,7 +85,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 	werewords: { 1: '2c90b6497384886e' },
 	spyfall: { 1: 'd399b23fc72f6c9d' },
 	'fools-gold': { 1: 'e8ac2990b0a5e804' },
-	'heads-up': { 1: 'd205e24dd6717038' }
+	'heads-up': { 1: 'd205e24dd6717038' },
+	'two-rooms': { 1: 'c6a3be61c2c362be' }
 };
 
 function fileHash(id: string): string {
@@ -105,7 +107,8 @@ describe('ruleset versions', () => {
 			...ASK_GAMES,
 			...PLACE_GAMES,
 			...BLUFF_GAMES,
-			...QUICK_GAMES
+			...QUICK_GAMES,
+			...ROOMS_GAMES
 		].map((r) => [r.id, r] as const)
 	)('%s goes up a version whenever its file changes', (id, ruleset) => {
 		expect(Number.isInteger(ruleset.version) && ruleset.version >= 1).toBe(true);

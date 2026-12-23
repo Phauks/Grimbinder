@@ -27,6 +27,9 @@ export const tableDesigner = {
 	'table-designer.played.bluff': 'Made-up answers',
 	'table-designer.played.bluffAbout':
 		'The app runs it: pick out the fake answers, as Fool’s Gold plays',
+	'table-designer.played.rooms': 'Two rooms',
+	'table-designer.played.roomsAbout':
+		'The app runs it: two rooms trade players each round, as Two Rooms and a Boom plays',
 	'table-designer.startFrom': 'Start from',
 	'table-designer.teams': 'Teams',
 	'table-designer.roles': 'Roles',

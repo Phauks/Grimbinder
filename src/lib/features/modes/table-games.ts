@@ -6,8 +6,8 @@
  * play is cleared. A new game of this kind is an entry here and nowhere else (code-health review
  * C2, 2026-12-19: the same games were listed by name in six files).
  *
- * All but Two Rooms are data (core/elections, core/one-night, core/word-games), so their names and
- * teams come from their files; only their screens are named here.
+ * All are data (core/elections, core/one-night, core/word-games, core/two-rooms), so their names
+ * and teams come from their files; only their screens are named here.
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
@@ -17,6 +17,7 @@ import { ASK_GAMES, askRules, type AskRules } from '#lib/core/word-games/ask-rul
 import { BLUFF_GAMES, bluffRules, type BluffRules } from '#lib/core/word-games/bluff-rules.ts';
 import { QUICK_GAMES, quickRules, type QuickRules } from '#lib/core/word-games/quick-rules.ts';
 import { PLACE_GAMES, placeRules, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
+import { ROOMS_GAMES, roomsRules, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
 import { WORD_GAMES, wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import {
@@ -26,6 +27,7 @@ import {
 	isNightFile,
 	isPlaceFile,
 	isQuickFile,
+	isRoomsFile,
 	isWordFile,
 	tableFileRules,
 	type TableFile
@@ -33,7 +35,6 @@ import {
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
-import { TABLE_GAME_NAMES, type NamedTableGame } from './table-game-names.ts';
 
 /** Which kind of game it is, and so which category New game lists it under. */
 export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
@@ -89,26 +90,6 @@ export interface KeptSeats {
 	forgetPlayers(): void;
 }
 
-type TeamOf = [id: string, key: PlainMessageKey];
-
-/** The parts of an entry written by hand; `make` adds its name (table-game-names.ts) and teams. */
-interface Written extends Omit<TableGame, 'id' | 'name' | 'teams'> {
-	id: NamedTableGame;
-	teams?: readonly TeamOf[];
-}
-
-function make({ teams = [], ...rest }: Written): TableGame {
-	return {
-		...rest,
-		get name() {
-			return t(TABLE_GAME_NAMES[rest.id]);
-		},
-		get teams() {
-			return teams.map(([id, key]) => ({ id, name: t(key) }));
-		}
-	};
-}
-
 /** The rules of an election game this device can start: a bundled one, or one in its Library. */
 export const electionGame = (id: string): ElectionRules | undefined =>
 	electionRules(id) ?? ownRules(id, isElectionFile);
@@ -136,6 +117,10 @@ export const bluffGame = (id: string): BluffRules | undefined =>
 /** The rules of a quick guessing game this device can start: a bundled one, or its Library's. */
 export const quickGame = (id: string): QuickRules | undefined =>
 	QUICK_GAMES.find((game) => game.id === id) ?? ownRules(id, isQuickFile);
+
+/** The rules of a game of two rooms this device can start: a bundled one, or its Library's. */
+export const roomsGame = (id: string): RoomsRules | undefined =>
+	ROOMS_GAMES.find((game) => game.id === id) ?? ownRules(id, isRoomsFile);
 
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
 
@@ -297,6 +282,18 @@ const quick = (rules: QuickRules, screen: () => string): TableGame =>
 		screen
 	);
 
+/**
+ * The entry of a game of two rooms, its name read from its file. It keeps no game on this device
+ * (the room server holds it), so there is none to clear, and History keeps none.
+ */
+const twoRooms = ({ id, name }: RoomsRules, screen: () => string): TableGame => ({
+	id,
+	family: 'party',
+	name,
+	teams: [],
+	screen
+});
+
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
 	secretWord(wordRules('imposter'), () => resolve('/imposter')),
@@ -311,12 +308,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 	election('dry-county', () => resolve('/dry-county')),
 	oneNight(nightRules('one-night'), () => resolve('/one-night')),
 	oneNight(nightRules('cheese-thief'), () => resolve('/cheese-thief')),
-	// Two Rooms keeps no game on this device (the room server holds it), so there is none to clear.
-	make({
-		id: 'two-rooms',
-		family: 'party',
-		screen: () => resolve('/two-rooms')
-	})
+	twoRooms(roomsRules('two-rooms'), () => resolve('/two-rooms'))
 ];
 
 const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
@@ -329,7 +321,8 @@ const OWN_PAGES: Readonly<Record<TableKindId, (id: string) => string>> = {
 	ask: (game) => resolve('/question-games/[game]', { game }),
 	place: (game) => resolve('/place-games/[game]', { game }),
 	bluff: (game) => resolve('/bluff-games/[game]', { game }),
-	quick: (game) => resolve('/quick-games/[game]', { game })
+	quick: (game) => resolve('/quick-games/[game]', { game }),
+	rooms: (game) => resolve('/two-rooms/[game]', { game })
 };
 
 /** The page of the game `id` with these parts; none for one played on the board. */
@@ -347,6 +340,7 @@ function ownEntry(own: TableFile): TableGame {
 	if (isPlaceFile(own)) return places(tableFileRules(own), () => OWN_PAGES.place(id));
 	if (isBluffFile(own)) return madeUp(tableFileRules(own), () => OWN_PAGES.bluff(id));
 	if (isQuickFile(own)) return quick(tableFileRules(own), () => OWN_PAGES.quick(id));
+	if (isRoomsFile(own)) return twoRooms(tableFileRules(own), () => OWN_PAGES.rooms(id));
 	return oneNight(tableFileRules(own), () => OWN_PAGES['one-night'](id));
 }
 

@@ -17,6 +17,8 @@ import { PLACE_FORMS, placePartOf, type PlaceFormId } from '#lib/core/item-tests
 import { PLACE_KIT, runPlaceTests } from '#lib/core/item-tests/place-games.ts';
 import { QUICK_FORMS, quickPartOf, type QuickFormId } from '#lib/core/item-tests/quick-forms.ts';
 import { QUICK_KIT, runQuickTests } from '#lib/core/item-tests/quick-games.ts';
+import { ROOMS_FORMS, roomsPartOf, type RoomsFormId } from '#lib/core/item-tests/rooms-forms.ts';
+import { ROOMS_KIT, runRoomsTests } from '#lib/core/item-tests/rooms-games.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
 import {
 	ASK_TESTS,
@@ -26,10 +28,12 @@ import {
 	PLACE_TESTS,
 	placeOf,
 	QUICK_TESTS,
-	quickOf
+	quickOf,
+	ROOMS_TESTS,
+	roomsOf
 } from './bundled.ts';
 
-/** Every bundled tests file of the four kinds, with its forms and what runs it. */
+/** Every bundled tests file of the five kinds, with its forms and what runs it. */
 type Run = (json: unknown) => { problems: readonly string[]; results?: TestResult[] };
 const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 	...Object.entries(ASK_TESTS).map(([path, file]): (typeof FILES)[number] => [
@@ -66,6 +70,15 @@ const FILES: [path: string, file: unknown, forms: FormKit, run: Run][] = [
 		(json) => {
 			const { file: read, problems } = parseItemTests(json, BLUFF_KIT);
 			return { problems, results: read && runBluffTests(bluffOf(path)!, read) };
+		}
+	]),
+	...Object.entries(ROOMS_TESTS).map(([path, file]): (typeof FILES)[number] => [
+		path,
+		file,
+		ROOMS_FORMS,
+		(json) => {
+			const { file: read, problems } = parseItemTests(json, ROOMS_KIT);
+			return { problems, results: read && runRoomsTests(roomsOf(path)!, read) };
 		}
 	])
 ];
@@ -140,13 +153,22 @@ describe("a word game's entries as forms", () => {
 		['usualTurns', { players: 5, count: 2 }, { probe: 'bluff.turns', players: 5, is: 2 }],
 		['ends', { outcome: 'stopped' }, { probe: 'bluff.table', at: 'outcome', is: 'stopped' }]
 	];
+	const ROOMS: Case<RoomsFormId>[] = [
+		['points', { seat: 0, pointsTo: 2 }, { points: { seat: 0, at: 2 } }],
+		['predicts', { seat: 1, team: 'a' }, { predicts: { seat: 1, side: 'a' } }],
+		['inRoom', { seat: 1, room: 2 }, { probe: 'rooms.table', at: 'rooms.@1', is: 1 }],
+		['isRound', { round: 1 }, { probe: 'rooms.table', at: 'round', is: 0 }],
+		['leadsRoom2', { seat: 3 }, { probe: 'rooms.table', at: 'leaders.1', is: '@3' }],
+		['sideWins', { team: 'a' }, { probe: 'rooms.table', at: 'winner', is: 'a' }]
+	];
 	const all = <Id extends string>(forms: FormKit, cases: Case<Id>[]) =>
 		cases.map(([id, values, raw]) => [id, values, raw, forms] as const);
 	it.each([
 		...all(ASK_FORMS, ASK),
 		...all(PLACE_FORMS, PLACE),
 		...all(QUICK_FORMS, QUICK),
-		...all(BLUFF_FORMS, BLUFF)
+		...all(BLUFF_FORMS, BLUFF),
+		...all(ROOMS_FORMS, ROOMS)
 	])('%s %o', (id, values, raw, forms) => {
 		expect(entryForm(id, forms).write(values)).toEqual(raw);
 		expect(formOf(raw, forms)).toEqual({ id, values });
@@ -194,6 +216,9 @@ describe('where a step or check is', () => {
 		);
 		expect(parts(BLUFF_TESTS, BLUFF_KIT, bluffPartOf)).toEqual(
 			new Set(['answers', 'guess', 'points', undefined])
+		);
+		expect(parts(ROOMS_TESTS, ROOMS_KIT, roomsPartOf)).toEqual(
+			new Set(['types', 'round', 'end', undefined])
 		);
 	});
 });

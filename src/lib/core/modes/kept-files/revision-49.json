@@ -2992,5 +2992,123 @@
 			},
 			"revision": 49
 		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-two-rooms",
+			"name": "My Two Rooms and a Boom",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "blue", "name": "Blue team", "colour": "blue", "winLine": "Blue team wins" },
+					{ "id": "red", "name": "Red team", "colour": "red", "winLine": "Red team wins" },
+					{ "id": "grey", "name": "Grey" }
+				],
+				"types": [
+					{
+						"id": "president",
+						"one": "President",
+						"many": "Presidents",
+						"alignment": "blue",
+						"ability": "Stay away from the Bomber"
+					},
+					{
+						"id": "bomber",
+						"one": "Bomber",
+						"many": "Bombers",
+						"alignment": "red",
+						"ability": "End in the President’s room"
+					},
+					{
+						"id": "blue",
+						"one": "Blue team",
+						"many": "Blue team",
+						"alignment": "blue",
+						"ability": "Keep the President away from the Bomber",
+						"dealt": "rest"
+					},
+					{
+						"id": "red",
+						"one": "Red team",
+						"many": "Red team",
+						"alignment": "red",
+						"ability": "Get the Bomber into the President’s room",
+						"dealt": "rest"
+					},
+					{
+						"id": "gambler",
+						"one": "Gambler",
+						"many": "Gamblers",
+						"alignment": "grey",
+						"ability": "Say which team wins before the cards are shown",
+						"dealt": "odd",
+						"wins": { "predicts": true }
+					},
+					{
+						"id": "intern",
+						"one": "Intern",
+						"many": "Interns",
+						"alignment": "grey",
+						"ability": "End in the President’s room",
+						"wins": { "with": "president" }
+					},
+					{
+						"id": "rival",
+						"one": "Rival",
+						"many": "Rivals",
+						"alignment": "grey",
+						"ability": "End away from the President",
+						"wins": { "away": "president" }
+					},
+					{
+						"id": "survivor",
+						"one": "Survivor",
+						"many": "Survivors",
+						"alignment": "grey",
+						"ability": "End away from the Bomber",
+						"wins": { "away": "bomber" }
+					},
+					{
+						"id": "victim",
+						"one": "Victim",
+						"many": "Victims",
+						"alignment": "grey",
+						"ability": "End in the Bomber’s room",
+						"wins": { "with": "bomber" }
+					}
+				],
+				"setup": { "min": 6, "max": 30 },
+				"rooms": {
+					"meet": { "seek": "bomber", "hide": "president" },
+					"plans": [
+						{
+							"seconds": [180, 120, 60],
+							"hostages": [
+								{ "from": 6, "each": [1, 1, 1] },
+								{ "from": 11, "each": [2, 1, 1] },
+								{ "from": 22, "each": [3, 2, 1] }
+							]
+						},
+						{
+							"from": 11,
+							"seconds": [300, 240, 180, 120, 60],
+							"hostages": [
+								{ "from": 11, "each": [2, 2, 1, 1, 1] },
+								{ "from": 14, "each": [3, 2, 2, 1, 1] },
+								{ "from": 18, "each": [4, 3, 2, 1, 1] },
+								{ "from": 22, "each": [5, 4, 3, 2, 1] },
+								{ "from": 30, "each": [6, 4, 3, 2, 1] }
+							]
+						}
+					],
+					"colourFrom": 11
+				}
+			},
+			"revision": 49
+		}
 	}
 ]

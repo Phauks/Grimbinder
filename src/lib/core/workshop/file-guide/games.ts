@@ -10,6 +10,7 @@ import { NIGHT_GUIDE } from '#lib/core/modes/night-guide.ts';
 import { WORD_GUIDE } from '#lib/core/modes/word-guide.ts';
 import { PLACE_GUIDE } from '#lib/core/modes/place-guide.ts';
 import { QUICK_GUIDE } from '#lib/core/modes/quick-guide.ts';
+import { ROOMS_GUIDE } from '#lib/core/modes/rooms-guide.ts';
 import { currentGame } from '#lib/core/modes/games.ts';
 import {
 	CITE,
@@ -145,7 +146,7 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'The app runs seven kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, a secret word game of clues, which sets game.clues, one of questions, which sets game.ending, one of places, which sets game.places, a game of made-up answers, which sets game.answers, and a quick guessing game, which sets game.words. Parts marked (elections), (one night), (secret word), (questions), (places), (made-up answers) or (quick guessing) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
+		'The app runs eight kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, a secret word game of clues, which sets game.clues, one of questions, which sets game.ending, one of places, which sets game.places, a game of made-up answers, which sets game.answers, a quick guessing game, which sets game.words, and a game of two rooms, which sets game.rooms. Parts marked (elections), (one night), (secret word), (questions), (places), (made-up answers), (quick guessing) or (two rooms) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
 		SECTION_NOTE,
 		KEPT
@@ -162,7 +163,8 @@ export const GAME_GUIDE: FileGuide = {
 		...written(ASK_GUIDE, 'questions'),
 		...written(PLACE_GUIDE, 'places'),
 		...written(BLUFF_GUIDE, 'made-up answers'),
-		...written(QUICK_GUIDE, 'quick guessing')
+		...written(QUICK_GUIDE, 'quick guessing'),
+		...written(ROOMS_GUIDE, 'two rooms')
 	],
 	example: {
 		kind: 'game',

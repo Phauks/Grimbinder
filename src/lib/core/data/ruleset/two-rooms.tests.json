@@ -1,0 +1,496 @@
+{
+	"tests": [
+		{
+			"name": "plays with 6 to 30 players",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: 6 to 30 players.",
+			"steps": [
+				{
+					"probe": "rooms.starts",
+					"players": 5,
+					"is": false
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 30,
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 31,
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "deals the President, the Bomber and even teams, with the Gambler for a player over",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: as many Blue Team cards as Red Team cards, and the Gambler for an odd number of players.",
+			"steps": [
+				{
+					"probe": "rooms.deck",
+					"players": 8,
+					"is": {
+						"president": 1,
+						"bomber": 1,
+						"blue": 3,
+						"red": 3
+					}
+				},
+				{
+					"probe": "rooms.deck",
+					"players": 9,
+					"is": {
+						"president": 1,
+						"bomber": 1,
+						"blue": 3,
+						"red": 3,
+						"gambler": 1
+					}
+				},
+				{
+					"probe": "rooms.deck",
+					"players": 9,
+					"extras": ["intern"],
+					"is": {
+						"president": 1,
+						"bomber": 1,
+						"blue": 3,
+						"red": 3,
+						"intern": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "keeps one of each team besides the President and the Bomber, whatever is added",
+			"source": "Our own: each team needs someone besides the one who decides the game.",
+			"steps": [
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"extras": ["intern", "rival"],
+					"is": true
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 6,
+					"extras": ["intern", "rival", "victim"],
+					"is": false
+				}
+			]
+		},
+		{
+			"name": "three rounds send hostages by the rulebook’s chart",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: the chart of rounds and hostages by player count.",
+			"steps": [
+				{
+					"probe": "rooms.hostages",
+					"players": 8,
+					"rounds": 3,
+					"is": [1, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 11,
+					"rounds": 3,
+					"is": [2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 22,
+					"rounds": 3,
+					"is": [3, 2, 1]
+				}
+			]
+		},
+		{
+			"name": "five rounds are for more than ten players",
+			"source": "https://docs.google.com/document/d/1ApcrdBTKKeoRwkLQTQB_2oviyv8dRTou: the 2025 teaching script’s chart for the longer game.",
+			"steps": [
+				{
+					"probe": "rooms.rounds",
+					"players": 10,
+					"is": [3]
+				},
+				{
+					"probe": "rooms.rounds",
+					"players": 11,
+					"is": [3, 5]
+				},
+				{
+					"probe": "rooms.starts",
+					"players": 10,
+					"rounds": 5,
+					"is": false
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 12,
+					"rounds": 5,
+					"is": [2, 2, 1, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 14,
+					"rounds": 5,
+					"is": [3, 2, 2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 18,
+					"rounds": 5,
+					"is": [4, 3, 2, 1, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 22,
+					"rounds": 5,
+					"is": [5, 4, 3, 2, 1]
+				},
+				{
+					"probe": "rooms.hostages",
+					"players": 30,
+					"rounds": 5,
+					"is": [6, 4, 3, 2, 1]
+				}
+			]
+		},
+		{
+			"name": "each player sees their own card, and the table sees none until the end",
+			"source": "Our own: the app holds the deal in place of the cards in people’s hands.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"probe": "rooms.seat",
+					"seat": "bomber",
+					"at": "card",
+					"is": "bomber"
+				},
+				{
+					"probe": "rooms.seat",
+					"seat": "bomber",
+					"at": "team",
+					"is": "red"
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": null
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": ["president", "bomber", "blue", "red", "blue", "red"]
+				}
+			]
+		},
+		{
+			"name": "another player names a room’s first leader, never themselves",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: in each room, a player appoints another as leader.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "appoint",
+						"seat": "@0"
+					},
+					"is": "target"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "appoint",
+						"seat": "@3"
+					},
+					"is": "target"
+				},
+				{
+					"leads": 1
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@1"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 2,
+					"action": {
+						"type": "appoint",
+						"seat": "@0"
+					},
+					"is": "led"
+				}
+			]
+		},
+		{
+			"name": "more than half the room pointing at one player makes them its leader",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: a leader is usurped when a majority of the room votes for someone else.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"begins": true
+				},
+				{
+					"leads": 1
+				},
+				{
+					"points": {
+						"seat": 0,
+						"at": 2
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@1"
+				},
+				{
+					"points": {
+						"seat": 2,
+						"at": 2
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "leaders.0",
+					"is": "@2"
+				}
+			]
+		},
+		{
+			"name": "the leaders trade hostages once time is up, never themselves",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: when the round ends, each leader picks hostages, and may not pick themselves.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"leads": 0
+				},
+				{
+					"leads": 3
+				},
+				{
+					"begins": true
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "hostages",
+						"seats": ["@1"]
+					},
+					"is": "phase"
+				},
+				{
+					"timeUp": true
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 0,
+					"action": {
+						"type": "hostages",
+						"seats": ["@0"]
+					},
+					"is": "target"
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": 1,
+					"action": {
+						"type": "hostages",
+						"seats": ["@2"]
+					},
+					"is": "leader"
+				},
+				{
+					"hostages": [1]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "picks",
+					"is": null
+				},
+				{
+					"hostages": [4]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "picks",
+					"is": [[1], [4]]
+				},
+				{
+					"swaps": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "rooms",
+					"is": [0, 1, 0, 1, 0, 1]
+				},
+				{
+					"probe": "rooms.table",
+					"at": "round",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "Red wins when the Bomber ends in the President’s room",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: the Red Team wins if the President is in the same room as the Bomber at the end of the game.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"inRoom1": ["president", "bomber", 2]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "winner",
+					"is": "red"
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@bomber", 3, 5]
+				}
+			]
+		},
+		{
+			"name": "Blue wins when they end apart",
+			"source": "https://rulespal.com/two-rooms-and-a-boom/rulebook: the Blue Team wins if the President does not end in the Bomber’s room.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red"],
+			"steps": [
+				{
+					"inRoom1": ["president", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "winner",
+					"is": "blue"
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@president", 2, 4]
+				}
+			]
+		},
+		{
+			"name": "the Gambler says which team won before the cards are shown, and wins if right",
+			"source": "https://ultraboardgames.com/two-rooms-and-a-boom/grey-character-cards.php: Gambler.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red", "gambler"],
+			"steps": [
+				{
+					"inRoom1": ["president", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.table",
+					"at": "phase",
+					"is": "predict"
+				},
+				{
+					"probe": "rooms.table",
+					"at": "cards",
+					"is": null
+				},
+				{
+					"probe": "rooms.refused",
+					"seat": "president",
+					"action": {
+						"type": "predict",
+						"team": "blue"
+					},
+					"is": "card"
+				},
+				{
+					"predicts": {
+						"seat": "gambler",
+						"side": "blue"
+					}
+				},
+				{
+					"probe": "rooms.table",
+					"at": "phase",
+					"is": "done"
+				},
+				{
+					"probe": "rooms.winners",
+					"includes": "@gambler"
+				}
+			]
+		},
+		{
+			"name": "the Gambler who is wrong loses",
+			"source": "https://ultraboardgames.com/two-rooms-and-a-boom/grey-character-cards.php: Gambler.",
+			"cast": ["president", "bomber", "blue", "red", "blue", "red", "gambler"],
+			"steps": [
+				{
+					"inRoom1": ["president", 3, 5]
+				},
+				{
+					"ends": true
+				},
+				{
+					"predicts": {
+						"seat": "gambler",
+						"side": "red"
+					}
+				},
+				{
+					"probe": "rooms.winners",
+					"includes": "@gambler",
+					"not": true
+				}
+			]
+		},
+		{
+			"name": "the Intern and the Survivor win with the President, away from the Bomber",
+			"source": "https://ultraboardgames.com/two-rooms-and-a-boom/grey-character-cards.php: Intern, Rival, Survivor and Victim.",
+			"cast": ["president", "bomber", "blue", "red", "intern", "rival", "survivor", "victim"],
+			"steps": [
+				{
+					"inRoom1": ["president", "intern", "rival", "survivor", "victim"]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@president", "@blue", "@intern", "@survivor"]
+				}
+			]
+		},
+		{
+			"name": "the Rival and the Victim win with the Bomber, away from the President",
+			"source": "https://ultraboardgames.com/two-rooms-and-a-boom/grey-character-cards.php: Intern, Rival, Survivor and Victim.",
+			"cast": ["president", "bomber", "blue", "red", "intern", "rival", "survivor", "victim"],
+			"steps": [
+				{
+					"inRoom1": ["president"]
+				},
+				{
+					"ends": true
+				},
+				{
+					"probe": "rooms.winners",
+					"is": ["@president", "@blue", "@rival", "@victim"]
+				}
+			]
+		}
+	]
+}

@@ -53,7 +53,8 @@
 	});
 
 	/** From the flowchart of a game played a round at a time: a screen of it, or its teams. */
-	function pickRound(part: string) {
+	function pickRound(path: string) {
+		let part = path.replace(/^game\./, '');
 		if (designer.round && roundOf(designer.round).screens.some((s) => s.id === part)) {
 			designer.screen = part;
 			part = 'round';
@@ -67,9 +68,16 @@
 {#if designer.tableKind?.id === 'election'}
 	<ElectionFlow game={designer.electionParts} {...shared} bind:open {onPick} {places} />
 {:else if designer.tableKind?.id === 'word'}
-	<WordFlow game={designer.wordParts} {...shared} onPick={(part) => onPick(`game.${part}`)} />
+	<WordFlow game={designer.wordParts} {...shared} bind:open {onPick} {places} />
 {:else if designer.round}
-	<RoundFlow round={designer.round} screen={designer.screen} {...shared} onPick={pickRound} />
+	<RoundFlow
+		round={designer.round}
+		screen={designer.screen}
+		{...shared}
+		bind:open
+		onPick={pickRound}
+		{places}
+	/>
 {:else}
 	<NightFlow game={designer.nightParts} {...shared} bind:open {onPick} {places} />
 {/if}

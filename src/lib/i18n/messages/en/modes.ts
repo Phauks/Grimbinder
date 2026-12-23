@@ -121,6 +121,8 @@ export const modes = {
 	'modes.guide.bluffExample': 'A whole game: Fool’s Gold',
 	'modes.guide.quick': 'A quick guessing game',
 	'modes.guide.quickExample': 'A whole game: Heads Up!',
+	'modes.guide.rooms': 'A game of two rooms',
+	'modes.guide.roomsExample': 'A whole game: Two Rooms and a Boom',
 	'modes.guide.ruleTokenAbout':
 		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
 	'modes.guide.colField': 'Field',
