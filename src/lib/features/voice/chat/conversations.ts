@@ -86,6 +86,7 @@ export type ChatHost = Pick<
 	| 'edit'
 	| 'pinLine'
 	| 'sayToSpectators'
+	| 'typists'
 > & {
 	say(text: string, replyTo?: string): void | Promise<boolean>;
 	message(to: string, text: string, replyTo?: string, consult?: boolean): void | Promise<boolean>;

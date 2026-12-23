@@ -47,6 +47,16 @@ export function dropLine(opened: OpenedChat, id: string): OpenedChat {
 	return { ...opened, lines: left(opened.lines), pins: left(opened.pins) };
 }
 
+/** What came for a chat while its lines were on their way. */
+export type Came = { line: ChatLine; by: ChatPerson } | { deleted: string };
+
+/** A page the server read, with what `came` before it got here: a line sent at once isn't in it. */
+export const caughtUp = (page: OpenedChat, came: readonly Came[]): OpenedChat =>
+	came.reduce(
+		(now, one) => ('deleted' in one ? dropLine(now, one.deleted) : putLine(now, one.line, one.by)),
+		page
+	);
+
 /** `opened` with an earlier page in front. */
 export function putEarlier(opened: OpenedChat, page: OpenedChat): OpenedChat {
 	const here = new Set(opened.lines.map((line) => line.id));
