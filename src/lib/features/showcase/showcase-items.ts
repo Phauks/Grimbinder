@@ -604,6 +604,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/messages' }
 			},
 			{
+				// Kept at hand in any chat, a room's too (Trevor, 2026-12-22).
+				id: 'pinned-messages',
+				icon: 'pinFace',
+				title: 'showcase.pins',
+				line: 'showcase.pinsLine',
+				target: { page: '/messages' }
+			},
+			{
 				id: 'friends',
 				icon: 'friends',
 				title: 'showcase.friends',

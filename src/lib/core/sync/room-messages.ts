@@ -49,6 +49,8 @@ export interface PlayerMessage {
 	history?: { text: string; at: number }[];
 	/** Who reacted with each reaction: the player's member id, or `storyteller`. */
 	reactions?: Partial<Record<Reaction, string[]>>;
+	/** Pinned in the chat, by either side. */
+	pinned?: true;
 }
 
 /** A message's text, trimmed and cut to length; `null` when there is nothing to send. */

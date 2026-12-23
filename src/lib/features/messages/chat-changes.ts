@@ -13,18 +13,38 @@ import {
 
 const order = (line: ChatLine) => Number(line.id);
 
+/** The pinned lines with `line` as it is now: among them, or gone once it isn't pinned. */
+function putPin(pins: readonly ChatLine[], line: ChatLine): ChatLine[] {
+	const others = pins.filter((other) => other.id !== line.id);
+	return line.pinned ? [...others, line].sort((a, b) => order(a) - order(b)) : others;
+}
+
 /** `opened` with `line` as it is now: in its place, or at the end when it is new. */
-export function putLine(opened: OpenedChat, line: ChatLine, by: ChatPerson): OpenedChat {
+export function putLine(before: OpenedChat, line: ChatLine, by: ChatPerson): OpenedChat {
+	const opened = { ...before, pins: putPin(before.pins, line) };
 	const { lines } = opened;
 	const at = lines.findIndex((other) => other.id === line.id);
 	const last = lines.at(-1);
 	// Older than what is shown, and not in it: it comes with the earlier page it is on.
-	if (at < 0 && last && order(line) < order(last)) return opened;
+	if (at < 0 && last && order(line) < order(last)) {
+		return { ...opened, people: withPerson(opened.people, by) };
+	}
 	return {
 		...opened,
 		lines: at < 0 ? [...lines, line] : lines.with(at, line),
-		people: [...opened.people.filter((person) => person.id !== by.id), by]
+		people: withPerson(opened.people, by)
 	};
+}
+
+const withPerson = (people: readonly ChatPerson[], by: ChatPerson) => [
+	...people.filter((person) => person.id !== by.id),
+	by
+];
+
+/** `opened` without line `id`, deleted. */
+export function dropLine(opened: OpenedChat, id: string): OpenedChat {
+	const left = (lines: ChatLine[]) => lines.filter((line) => line.id !== id);
+	return { ...opened, lines: left(opened.lines), pins: left(opened.pins) };
 }
 
 /** `opened` with an earlier page in front. */
@@ -32,6 +52,7 @@ export function putEarlier(opened: OpenedChat, page: OpenedChat): OpenedChat {
 	const here = new Set(opened.lines.map((line) => line.id));
 	const known = new Set(opened.people.map((person) => person.id));
 	return {
+		...opened,
 		lines: [...page.lines.filter((line) => !here.has(line.id)), ...opened.lines],
 		people: [...opened.people, ...page.people.filter((person) => !known.has(person.id))],
 		more: page.more

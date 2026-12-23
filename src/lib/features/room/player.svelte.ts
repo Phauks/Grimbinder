@@ -557,6 +557,7 @@ export class RoomPlayer {
 		change:
 			| { type: 'message-edit'; id: string; text: string }
 			| { type: 'message-react'; id: string; emoji: Reaction; on: boolean }
+			| { type: 'message-pin'; id: string; on: boolean }
 	): boolean {
 		return !!this.view?.twoWay && this.#socket.send(change);
 	}
