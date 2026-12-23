@@ -13,7 +13,7 @@ import {
 	type LobbyPlayerMessage,
 	type RoomState
 } from '../src/lib/core/sync/room.ts';
-import { closeSocket, send, type Attachment } from './room-sockets.ts';
+import { closeSocket, presentMembers, send, type Attachment } from './room-sockets.ts';
 import type { TransferRoom } from './room-transfer.ts';
 
 export function isLobbyMessage(
@@ -38,7 +38,7 @@ export async function lobbyMessage(
 		return next === room ? undefined : host.save(next);
 	}
 	if (who.role !== 'host') return;
-	const next = lobbyHostMessage(room, message);
+	const next = lobbyHostMessage(room, message, presentMembers(host.ctx));
 	if (next === room) return;
 	// The game was put away: a phone joining now is sent nothing of it.
 	if (room.gameId && !next.gameId) await host.ctx.storage.delete(['script', 'reveal', 'grimoire']);
