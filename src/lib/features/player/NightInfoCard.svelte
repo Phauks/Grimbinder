@@ -27,7 +27,8 @@
 		picked: readonly SeatId[];
 		nameOf: (seatId: SeatId) => string | undefined;
 		characterOf: (id: CharacterId) => Character | undefined;
-		onConfirm: () => void;
+		/** Answers a question with these players; none where they may choose no one. */
+		onConfirm: (seats: readonly SeatId[]) => void;
 		onClose: () => void;
 		/** The card's size, for the grim's reminders to keep clear of it. */
 		width?: number;
@@ -94,8 +95,14 @@
 					>
 				{/each}
 			</span>
-			<Button variant="accent" disabled={picked.length < info.count} onclick={onConfirm}
-				>{t('common.confirm')}</Button
+			<span class="answers"
+				>{#if info.orNoOne}<Button variant="quiet" onclick={() => onConfirm([])}
+						>{t('show.send.noOne')}</Button
+					>{/if}<Button
+					variant="accent"
+					disabled={picked.length < info.count}
+					onclick={() => onConfirm(picked)}>{t('common.confirm')}</Button
+				></span
 			>
 		</div>
 	{:else}
@@ -194,12 +201,15 @@
 		line-height: 1;
 		overflow-wrap: normal;
 	}
-	.players {
+	.players,
+	.answers {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
 		gap: var(--space-2);
 		max-width: 100%;
+	}
+	.players {
 		font-size: 1.1rem;
 	}
 	.slot {
