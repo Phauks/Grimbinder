@@ -6,6 +6,8 @@ import { sha256Hex } from '#lib/core/codes/hash.ts';
 import { clockText, readClockFile, type ClockFile } from '#lib/core/nomination-clock/clock-file.ts';
 import { roomClockPath } from '#lib/core/sync/room-clock.ts';
 import { loadRoomFile, uploadRoomFile } from '#lib/features/room/room-file.ts';
+import { soundPacks } from '#lib/features/sound/sound-packs.svelte.ts';
+import { clockSoundPack } from './clock-sounds.ts';
 
 let sent: { code: string; hash: string } | undefined;
 
@@ -37,8 +39,10 @@ class RoomClock {
 		if (this.#fetching !== hash) {
 			this.#fetching = hash;
 			void load(code, hash).then((clock) => {
-				if (clock) this.#loaded = { hash, clock };
-				else if (this.#fetching === hash) this.#fetching = undefined;
+				if (clock) {
+					this.#loaded = { hash, clock };
+					soundPacks.clock = clockSoundPack(clock);
+				} else if (this.#fetching === hash) this.#fetching = undefined;
 			});
 		}
 		return undefined;

@@ -210,7 +210,7 @@
 			value: watcherCount > 0 ? String(watcherCount) : undefined
 		},
 		// What the numbers on the tokens mean, while Theme shows any (Trevor, 2026-12-22).
-		...(tokenLook.nightBadges || tokenLook.reminderCount
+		...(tokenLook.nightBadges
 			? [
 					{
 						key: 'tokens',

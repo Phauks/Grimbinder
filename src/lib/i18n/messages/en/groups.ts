@@ -55,7 +55,6 @@ export const groups = {
 	'groups.backToList': 'Groups',
 	// Each member's own switch, per group, off until turned on (plan M119).
 	'groups.notify': 'Notify me of new games',
-	'groups.notifyFailed': 'Couldn’t turn on notifications. Check the connection and try again.',
 	// The push a member gets (plan M119): its title is the group's name.
 	'groups.push.body': '{name} started a game',
 	'groups.push.bodyWithScript': '{name} started {title}',
