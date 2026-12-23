@@ -4,11 +4,13 @@
 	import ArtPane from './ArtPane.svelte';
 	import BundlePane from './BundlePane.svelte';
 	import CardsPane from './CardsPane.svelte';
+	import ClockPane from './ClockPane.svelte';
 	import {
 		achievementsAt,
 		artAt,
 		bundleAt,
 		cardSetAt,
+		clockAt,
 		laurelAt,
 		modeAt,
 		themeAt
@@ -19,8 +21,8 @@
 
 	/**
 	 * The pane for a Library item kept in its own store: a game, game mode or special rule, an art
-	 * pack, an achievements set, a laurel, an info token set, a theme or a collection, whichever
-	 * `itemKey` names.
+	 * pack, an achievements set, a laurel, an info token set, a theme, a nomination clock or a
+	 * collection, whichever `itemKey` names.
 	 */
 	interface Props {
 		open?: boolean;
@@ -37,6 +39,7 @@
 	const cards = $derived(cardSetAt(itemKey));
 	const bundle = $derived(bundleAt(itemKey));
 	const theme = $derived(themeAt(itemKey));
+	const clock = $derived(clockAt(itemKey));
 </script>
 
 {#if mode}
@@ -53,4 +56,6 @@
 	<BundlePane bind:open {bundle} {inline} />
 {:else if theme}
 	<ThemePane bind:open {theme} {inline} />
+{:else if clock}
+	<ClockPane bind:open {clock} {inline} />
 {/if}
