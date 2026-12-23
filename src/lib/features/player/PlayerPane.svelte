@@ -312,7 +312,7 @@
 						{:else if view === 'chat'}
 							{@render chat?.()}
 						{:else if view === 'call'}
-							<CallView />
+							<CallView nominations />
 						{:else}
 							<PlayerSheet
 								{view}
