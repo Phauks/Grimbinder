@@ -1,5 +1,6 @@
 /** A value's shape (`FieldSpec`) written in one line, as the Helper's model is told it. */
 import type { FieldSpec } from '#lib/core/data/field-spec.ts';
+import { aboutOf } from '#lib/core/data/guide-texts.ts';
 
 /** Deeper than any part goes, but for one that holds itself (a condition's `not`). */
 const DEEPEST = 7;
@@ -12,13 +13,16 @@ const choices = (spec: { names?: Readonly<Record<string, string>> }, values: rea
 		})
 		.join('|');
 
+/** What a setting means: its help line, or else what the guide says of it. */
+export const meaningOf = (spec: FieldSpec): string => spec.about || aboutOf(spec);
+
 /** `?` marks a setting that may be left out, and a comment says what a setting means. */
 export function shapeText(spec: FieldSpec, inside: readonly FieldSpec[] = []): string {
 	if (inside.includes(spec) || inside.length > DEEPEST) return '…';
 	const within = [...inside, spec];
 	const of = (sub: FieldSpec) => shapeText(sub, within);
-	const about = spec.about && inside.length > 0 ? ` /*${spec.about}*/` : '';
-	return shape() + about;
+	const about = inside.length > 0 && meaningOf(spec);
+	return shape() + (about ? ` /*${about}*/` : '');
 
 	function shape(): string {
 		switch (spec.kind) {

@@ -13,7 +13,7 @@ import { canonical } from '#lib/core/data/script-collections.ts';
 import { GAME_MODE_FORMAT } from '#lib/core/modes/types.ts';
 import { builderRules } from '#lib/core/rules/character-builder-rules.ts';
 import type { HelperKind } from './helper.ts';
-import { shapeText } from './shape-text.ts';
+import { meaningOf, shapeText } from './shape-text.ts';
 
 /** A rule about two characters at once, which a draft of one can't write. */
 const LEFT_OUT: ReadonlySet<string> = new Set(['jinxes']);
@@ -150,7 +150,7 @@ ${(Object.keys(GAME_PARTS) as GamePartKey[])
 	.map((part) => {
 		const spec: FieldSpec = GAME_PARTS[part].spec;
 		const needed = 'fallback' in GAME_PARTS[part] ? '' : ' (required)';
-		return `${part}${needed}: ${spec.about ?? ''}\n  ${shapeText(spec)}`;
+		return `${part}${needed}: ${meaningOf(spec)}\n  ${shapeText(spec)}`;
 	})
 	.join('\n')}
 

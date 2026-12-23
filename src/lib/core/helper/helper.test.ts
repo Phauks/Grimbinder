@@ -5,8 +5,10 @@ import { HELPER_LIMITS, type HelperModel, type ModelMessage } from './helper.ts'
 import { helperInstructions, helperRules, NEW_GAME_FILE } from './instructions.ts';
 import { readAnswer } from './read-answer.ts';
 import { builderRuleset } from '#lib/core/data/game-characters.ts';
+import { aboutOf } from '#lib/core/data/guide-texts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
+import { COUNT_RULE } from '#lib/core/data/ruleset/parts/setup.ts';
 import { parseGame } from '#lib/core/modes/validate.ts';
 import { fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
 
@@ -63,6 +65,15 @@ describe('what the model is told', () => {
 		}
 		const text = helperInstructions('game', game);
 		for (const part of Object.keys(GAME_PARTS)) expect(text).toMatch(new RegExp(`\n${part}[ :]`));
+	});
+
+	it('says what each game part and its settings mean, as the File guide does', () => {
+		const text = helperInstructions('game', game);
+		for (const { spec } of Object.values(GAME_PARTS)) {
+			expect(aboutOf(spec)).not.toBe('');
+			expect(text).toContain(aboutOf(spec));
+		}
+		expect(text).toContain(`/*${aboutOf(COUNT_RULE)}*/`);
 	});
 
 	it('shows only examples the reader takes', () => {
