@@ -6,9 +6,9 @@
 </script>
 
 <svelte:head>
-	<title>{electionRules('avalon')?.name} · {APP_NAME}</title>
+	<title>{electionRules('dry-county')?.name} · {APP_NAME}</title>
 </svelte:head>
 
 <ErrorBoundary area="grimoire">
-	<ElectionPage game="avalon" />
+	<ElectionPage game="dry-county" />
 </ErrorBoundary>

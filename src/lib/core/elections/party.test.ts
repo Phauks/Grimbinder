@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partyRules } from '#lib/core/party/registry.ts';
-import { AVALON, parseAction, CROOKED_COUNCIL } from './party.ts';
+import { DRY_COUNTY, parseAction, CROOKED_COUNCIL } from './party.ts';
 
 const NAMES = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve', 'Fay', 'Gus'];
 
@@ -19,7 +19,7 @@ describe('party entry', () => {
 		expect(party.minPlayers).toBe(5);
 		expect(party.maxPlayers).toBe(10);
 		expect(party.parseSetup({}, 4)).toBeNull();
-		expect(party.parseSetup({ game: 'avalon' }, 6)).toBeNull();
+		expect(party.parseSetup({ game: 'dry-county' }, 6)).toBeNull();
 		expect(party.parseSetup({}, 6)).toEqual({ game: 'crooked-council' });
 	});
 
@@ -54,19 +54,19 @@ it("is in the room's registry", () => {
 	expect(partyRules('crooked-council')).toBe(CROOKED_COUNCIL);
 });
 
-describe('Avalon party entry', () => {
+describe('Dry County party entry', () => {
 	it('reads a team, a quest card and a named seat', () => {
 		expect(parseAction({ kind: 'nominate', seats: [0, 2] })).toEqual({
 			kind: 'nominate',
 			seats: [0, 2]
 		});
-		expect(parseAction({ kind: 'play', card: 'fail' })).toEqual({ kind: 'play', card: 'fail' });
+		expect(parseAction({ kind: 'play', card: 'busted' })).toEqual({ kind: 'play', card: 'busted' });
 		expect(parseAction({ kind: 'play', card: 3 })).toBeNull();
 		expect(parseAction({ kind: 'name', seat: 2 })).toEqual({ kind: 'name', seat: 2 });
 	});
 
 	it('is in the room registry', () => {
-		expect(partyRules('avalon')).toBe(AVALON);
-		expect(AVALON.parseSetup({}, 5)).toEqual({ game: 'avalon' });
+		expect(partyRules('dry-county')).toBe(DRY_COUNTY);
+		expect(DRY_COUNTY.parseSetup({}, 5)).toEqual({ game: 'dry-county' });
 	});
 });

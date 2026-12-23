@@ -83,6 +83,6 @@ export function electionParty(rules: ElectionRules): ElectionParty {
 	};
 }
 
-/** Crooked Council and Avalon in the room (core/party/registry.ts). */
+/** Crooked Council and Dry County in the room (core/party/registry.ts). */
 export const CROOKED_COUNCIL: ElectionParty = electionParty(electionRules('crooked-council')!);
-export const AVALON: ElectionParty = electionParty(electionRules('avalon')!);
+export const DRY_COUNTY: ElectionParty = electionParty(electionRules('dry-county')!);

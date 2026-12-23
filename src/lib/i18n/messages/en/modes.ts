@@ -108,7 +108,7 @@ export const modes = {
 	'modes.guide.full': 'A whole mode: Whale Buffet',
 	'modes.guide.ruleToken': 'A Fabled: the Angel',
 	'modes.guide.election': 'A game of elections',
-	'modes.guide.electionExample': 'A whole game: Avalon',
+	'modes.guide.electionExample': 'A whole game: Dry County',
 	'modes.guide.oneNight': 'A one night game',
 	'modes.guide.oneNightExample': 'A whole game: One Night',
 	'modes.guide.ruleTokenAbout':
@@ -685,6 +685,7 @@ export const modes = {
 	'modes.field.words.yes': 'A vote for',
 	'modes.field.words.no': 'A vote against',
 	'modes.field.words.round': 'A round',
+	'modes.field.words.quests': 'Its quests',
 	'modes.field.words.failTrack': 'Failed votes in a row',
 	'modes.field.words.failShort': 'Failed votes, in short',
 	'modes.field.words.investigate': 'Power: see a team',

@@ -2,6 +2,7 @@
 	import { withMoreFails, withQuestSize, type Quests } from '#lib/core/elections/edit.ts';
 	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { questsAt } from '#lib/core/elections/rules.ts';
+	import { questsName } from '#lib/features/elections/election-words.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NumberSelect from '#lib/ui/primitives/NumberSelect.svelte';
@@ -44,7 +45,7 @@
 >
 	<div class="board">
 		<SlotTrack
-			title={t('election-designer.quests')}
+			title={questsName(game)}
 			count={board.length}
 			picked={at}
 			onPick={(i) => (picked = i)}

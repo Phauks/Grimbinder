@@ -2,7 +2,7 @@
 	import type { TableView } from '#lib/core/elections/game.ts';
 	import { cardsOf, roleOf, trackPowers, type ElectionRules } from '#lib/core/elections/rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { cardName, powerName, sideOfCard, teamName } from './election-words.ts';
+	import { cardName, powerName, questsName, sideOfCard, teamName } from './election-words.ts';
 
 	/**
 	 * The board's tracks, as on the table (Trevor, 2026-12-18, picked "A: on the board"): each
@@ -35,7 +35,7 @@
 <div class="tracks" data-testid="election-tracks">
 	{#if table.quests.length}
 		<div class="track" data-testid="election-quests">
-			<span class="name">{t('elections.quests')}</span>
+			<span class="name">{questsName(rules)}</span>
 			<div class="slots" style:--slots={table.quests.length}>
 				{#each table.quests as quest, i (i)}
 					<span
