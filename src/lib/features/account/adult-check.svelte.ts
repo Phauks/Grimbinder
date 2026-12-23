@@ -44,7 +44,7 @@ export async function saveAdult(adult: boolean): Promise<boolean> {
 /**
  * True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet.
  * Untracked: an effect that asks (a room that turned this phone away) must not run again because
- * of the question it just put up, which froze Join game (2026-12-23).
+ * of what is read here; the question it had just put up froze Join game (2026-12-23).
  */
 export function ensureAdult(feature: AdultFeature): Promise<boolean> {
 	return untrack(() => askAdult(feature));
