@@ -16,7 +16,7 @@
 	let { designer }: PieceProps = $props();
 
 	/** Fields only a game of one's own has. */
-	const GAME_ONLY = new Set(['version', 'categories']);
+	const GAME_ONLY = new Set(['version', 'fitsFrom', 'categories']);
 	// A rule's group and token make it a Fabled or Loric (M103), and its switches are its own
 	// choices on New game; a mode or game has none of them.
 	const RULE_ONLY = new Set(['group', 'token', 'switches']);

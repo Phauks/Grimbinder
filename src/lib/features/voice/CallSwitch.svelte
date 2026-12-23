@@ -3,6 +3,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import WhoCanTalk from '#lib/features/nomination-vote/WhoCanTalk.svelte';
 	import NightSwitches from './NightSwitches.svelte';
 	import type { NightTalk } from './night-talk.ts';
 	import type { VoiceCall } from './voice-call.svelte.ts';
@@ -14,9 +15,8 @@
 	 * ends it for everyone. Typed chat is a third switch (Trevor, 2026-12-17: "even if voice and
 	 * video is on, having chat on is still a storyteller decision"), and works with both off.
 	 * Record is a fourth: each person still says yes for themselves (RecordYou).
-	 * Under them, who is heard in a nomination (Trevor, 2026-12-22: "Storyteller should allow
-	 * setting to mute non nominators or nominated"); off by default. Last, what players may do at
-	 * night (NightSwitches).
+	 * Then who can talk in each part of a nomination (WhoCanTalk); everyone by default. Last,
+	 * what players may do at night (NightSwitches).
 	 *
 	 * Everyone else sees them as they are set, and can't change them (Trevor, 2026-12-23:
 	 * "Players should be allowed to see this, but not edit"); the room refuses it too
@@ -81,14 +81,6 @@
 		disabled={off || !call?.recording.available}
 		onChange={(on) => call?.control({ type: 'voice-record', on })}
 	/>
-	{#if nominations !== undefined}
-		<Toggle
-			label={t('voice.call.muteOthers')}
-			checked={call?.moderation.quietNominations ?? false}
-			disabled={off || !nominations || !call?.room.voice}
-			onChange={(on) => call?.control({ type: 'voice-quiet-nominations', on })}
-		/>
-	{/if}
 	<span class="place"
 		><Button
 			variant="quiet"
@@ -98,6 +90,14 @@
 			data-testid="call-place-open">{t('voice.discord.change')}</Button
 		></span
 	>
+	{#if nominations !== undefined}<div class="talk">
+			<WhoCanTalk
+				talk={call?.moderation.talk}
+				disabled={off || !nominations || !call?.room.voice}
+				onChange={(part, choice) =>
+					call?.control({ type: 'voice-nomination-talk', part, ...(choice && { choice }) })}
+			/>
+		</div>{/if}
 	{#if night}<NightSwitches {call} {night} disabled={off} />{/if}
 </span>
 {#if call}<LazyDialog load={() => import('./CallPlace.svelte')} {call} bind:open={placing} />{/if}
@@ -111,7 +111,8 @@
 		color: var(--on-surface-muted);
 		font-size: 0.9rem;
 	}
-	.place {
+	.place,
+	.talk {
 		display: grid;
 		grid-column: 1 / -1;
 	}

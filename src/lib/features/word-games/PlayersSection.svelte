@@ -77,7 +77,7 @@
 				{/each}
 			</div>
 		{:else}
-			<NoneState />
+			<NoneState icon="players" text={t('none.players')} />
 		{/if}
 		<TextField
 			label={t('word-games.addPlayer')}

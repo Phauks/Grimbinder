@@ -1,19 +1,9 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { withNightChoices } from '#lib/core/sync/night-talk.ts';
-	import { gameSettings } from '#lib/features/game-settings/game-settings.svelte.ts';
-	import type { Communication } from '#lib/core/sync/room-voice.ts';
 	import { swapPlaces, withPlaced } from '#lib/ui/seating/seat-layout.ts';
-	import { attachRoom, roomHost } from '#lib/features/room/host.svelte.ts';
+	import { attachRoom } from '#lib/features/room/host.svelte.ts';
+	import { followHostCall } from '#lib/features/room/host-call.svelte.ts';
 	import CallAudio from '#lib/features/voice/CallAudio.svelte';
 	import CallSetup from '#lib/features/voice/CallSetup.svelte';
-	import { followGameCall } from '#lib/features/voice/game-call.svelte.ts';
-	import { keepRecordingTimeline } from '#lib/features/voice/recording-timeline.svelte.ts';
-	import { HostDesk } from '#lib/features/voice/chat/storyteller-desk.svelte.ts';
-	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
-	import { keptFromSpeaking } from '#lib/core/rules/day/kept-from.ts';
-	import { twoWay } from '#lib/core/sync/storyteller-chat.ts';
-	import { watchModeration } from '#lib/features/voice/moderation/moderation-notices.svelte.ts';
 	import { openBoardPlaces } from '#lib/features/room/host-seating.ts';
 	import { resolve } from '$app/paths';
 	import type { GameId } from '#lib/core/model/index.ts';
@@ -42,78 +32,8 @@
 	// the Storyteller PIN (Trevor, 2026-10-19).
 	const locked = $derived(drawLock.isLocked(gameId));
 	let pinOpen = $state(false);
-	// Online play's call rides the room's own socket (features/voice); none in an app frame,
-	// which never opens a room.
-	const host = roomHost();
-	const desk = new HostDesk(
-		host.inbox,
-		() => host.members.map((m) => m.memberId),
-		() => host.code
-	);
-	const gameCall = followGameCall(
-		() => {
-			const socket = host.framed ? undefined : host.voiceSocket;
-			return socket && host.code ? { socket, code: host.code, desk } : undefined;
-		},
-		'host',
-		() => host.listing.current?.rules && { rules: host.listing.current.rules }
-	);
-	// The Storyteller chat goes one way or both as the game says, at a table or online (with
-	// voice, video or chat on); the room is told whenever that changes or it reconnects.
-	$effect(() => {
-		const rules = rulesetOf(grimoire?.open.game.script).communication;
-		desk.twoWay = twoWay(rules, !!gameCall.call?.view);
-		if (host.status === 'open') host.inbox.setTwoWay(desk.twoWay);
-	});
-	// The room's call talks as the game says (its communication part), and keeps a game's dead
-	// silent when its death part says they may not speak (Werewolf), and a player a reminder keeps
-	// from speaking today. The Storyteller's choices for the night go over the game's (Room
-	// Settings, Trevor 2026-12-23). The room holds them with only chat on, and with no call service.
-	const callRules = $derived.by(() => {
-		const call = gameCall.call;
-		if (!call || !(call.on || call.chatOn) || call.status === 'connecting') return '';
-		const ruleset = rulesetOf(grimoire?.open.game.script);
-		const silentSeats = grimoire
-			? keptFromSpeaking(grimoire.open.game, grimoire.open.characters)
-			: [];
-		return JSON.stringify({
-			rules: withNightChoices(ruleset.communication, gameSettings.of(gameId).atNight),
-			deadSpeak: ruleset.death.speak,
-			silentSeats
-		});
-	});
-	$effect(() => {
-		if (!callRules) return;
-		const { rules, deadSpeak, silentSeats } = JSON.parse(callRules) as {
-			rules: Communication;
-			deadSpeak: boolean;
-			silentSeats: string[];
-		};
-		untrack(() =>
-			gameCall.call?.control({
-				type: 'voice-communication',
-				rules,
-				...(deadSpeak ? {} : { deadSpeak: false }),
-				...(silentSeats.length > 0 ? { silentSeats } : {})
-			})
-		);
-	});
-	// The captions' models spell the script's characters right (call-captions.svelte.ts).
-	const captionWords = $derived.by(() => {
-		const call = gameCall.call;
-		if (!call?.on || call.status !== 'in' || !call.captions.state.available) return '';
-		return JSON.stringify([...(grimoire?.open.characters.values() ?? [])].map((c) => c.name));
-	});
-	$effect(() => {
-		if (!captionWords) return;
-		untrack(() => gameCall.call?.captions.spell(JSON.parse(captionWords) as string[]));
-	});
-	watchModeration(() => gameCall.call);
-	// A recording of the call (test builds) gets the game's timeline beside its voices.
-	keepRecordingTimeline(
-		() => gameCall.call,
-		() => grimoire?.open.session.log.entries
-	);
+	// Online play's call (features/room/host-call.svelte.ts).
+	const gameCall = followHostCall(() => grimoire?.open);
 	// Badges on the board, night and day name the script's homebrew characters, not their ids.
 	provideCharacters(() => grimoire?.open.characters);
 
