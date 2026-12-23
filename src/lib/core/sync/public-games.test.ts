@@ -197,6 +197,11 @@ describe('filter and sort', () => {
 			'333333'
 		]);
 		expect(filterPublicGames(games, { tags: ['casual'] }).map((g) => g.code)).toEqual(['333333']);
+		// Any ticked tag keeps a game, as the laptop's table filter does.
+		expect(
+			filterPublicGames(games, { tags: ['casual', 'experienced'] }).map((g) => g.code)
+		).toEqual(['333333']);
+		expect(filterPublicGames(games, { tags: [] })).toHaveLength(games.length);
 	});
 
 	it('puts games starting now first, then later starts, then games in play', () => {

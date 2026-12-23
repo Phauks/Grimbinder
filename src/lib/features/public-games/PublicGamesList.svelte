@@ -71,7 +71,7 @@
 			game: (!wide.current && game) || undefined,
 			language: (!wide.current && language) || undefined,
 			freeSeat,
-			tags
+			tags: wide.current ? undefined : tags
 		})
 	);
 
@@ -185,7 +185,8 @@
 			wide: true,
 			wider: true,
 			width: 'minmax(4rem, 1.5fr)',
-			value: (g) => g.listing.tags.map(tagText).join(', ')
+			// Each tag once in the Filters popover, not each combination of them.
+			value: (g) => g.listing.tags.map(tagText)
 		},
 		{
 			id: 'ping',

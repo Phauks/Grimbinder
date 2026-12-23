@@ -223,6 +223,7 @@ export interface PublicGameFilter {
 	game?: string;
 	language?: PublicLanguage;
 	freeSeat?: boolean;
+	/** Keeps a game with any of these, as every table filter does (DataTable). */
 	tags?: readonly PublicTag[];
 }
 
@@ -236,7 +237,7 @@ export function filterPublicGames(
 		if (filter.game && g.game.id !== filter.game) return false;
 		if (filter.language && g.listing.language !== filter.language) return false;
 		if (filter.freeSeat && !hasFreeSeat(g)) return false;
-		if (filter.tags?.some((t) => !g.listing.tags.includes(t))) return false;
+		if (filter.tags?.length && !filter.tags.some((t) => g.listing.tags.includes(t))) return false;
 		const text = [g.listing.name, g.code, g.script, g.host, g.listing.description, g.game.name]
 			.join(' ')
 			.toLowerCase();
