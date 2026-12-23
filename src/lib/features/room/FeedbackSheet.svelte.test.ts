@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { RoomPlayer } from './player.svelte.ts';
+import { rateGame } from './rate-game.svelte.ts';
 import FeedbackSheet from './FeedbackSheet.svelte';
 
 describe('FeedbackSheet', () => {
@@ -17,5 +18,19 @@ describe('FeedbackSheet', () => {
 		await expect.element(screen.getByTestId('feedback-sheet')).not.toBeInTheDocument();
 		await screen.rerender({ player, open: true });
 		await expect.element(screen.getByTestId('feedback-rating')).toHaveTextContent('4 of 5');
+	});
+
+	it('opens with the star tapped over the board, and asks no more once sent', async () => {
+		const player = {
+			status: 'open',
+			view: { endedGameId: 'game-2' },
+			sendFeedback: () => true
+		} as unknown as RoomPlayer;
+		rateGame.start(5);
+		const screen = render(FeedbackSheet, { player, open: true });
+		await expect.element(screen.getByTestId('feedback-rating')).toHaveTextContent('5 of 5');
+		expect(rateGame.wasAsked('game-2')).toBe(false);
+		await screen.getByRole('button', { name: 'Send' }).click();
+		expect(rateGame.wasAsked('game-2')).toBe(true);
 	});
 });

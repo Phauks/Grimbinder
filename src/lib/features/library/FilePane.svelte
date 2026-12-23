@@ -11,7 +11,7 @@
 	import LabelRows from './LabelRows.svelte';
 
 	/**
-	 * A Library item kept as one file (an art pack, achievements set, laurel, info token set) in
+	 * A Library item kept as one file (an art pack, theme, sound pack, background, ...) in
 	 * the Library's pane: its facts (author, labels), about, what the kind shows of it, and
 	 * Download, Publish to the Workshop and Delete in the pane's header.
 	 */
@@ -25,12 +25,12 @@
 		testid: string;
 		/** The label beside the author's name. */
 		authorLabel: string;
-		/** The file's text, as Download saves it. */
-		text: () => string;
+		/** The file's text, as Download saves it; left out, the item has no Download. */
+		text?: () => string;
 		/** What Publish sends: the Workshop kind, the file as the Library saves it, its game. */
 		publish: { kind: WorkshopKind; file: unknown; game?: string };
 		/** Delete's label and question; left out, the item has no Delete. */
-		remove?: { label: string; confirm: string; onConfirm: () => void };
+		remove?: { label: string; confirm: string; body?: string; onConfirm: () => void };
 		/** Buttons before Download (Edit). */
 		actions?: Snippet;
 		/** Fact rows before the author (`dt` and `dd`, such as the game). */
@@ -38,7 +38,7 @@
 		/** Controls between the facts and the about. */
 		controls?: Snippet;
 		/** What the kind shows of the file, under the about. */
-		children: Snippet;
+		children?: Snippet;
 	}
 
 	let {
@@ -63,11 +63,13 @@
 <ItemPane bind:open title={file.name} {inline}>
 	{#snippet headActions()}
 		{@render actions?.()}
-		<IconButton
-			icon="download"
-			label={t('library.download')}
-			onclick={() => downloadFile(fileNameFor(file.name, file.id), text())}
-		/>
+		{#if text}
+			<IconButton
+				icon="download"
+				label={t('library.download')}
+				onclick={() => downloadFile(fileNameFor(file.name, file.id), text())}
+			/>
+		{/if}
 		<IconButton
 			icon="publish"
 			label={t('workshop.publish.button')}
@@ -88,7 +90,7 @@
 		</dl>
 		{@render controls?.()}
 		{#if file.about}<p class="about">{file.about}</p>{/if}
-		{@render children()}
+		{@render children?.()}
 	</div>
 </ItemPane>
 
@@ -113,7 +115,9 @@
 			remove.onConfirm();
 			open = false;
 		}}
-	/>
+	>
+		{#if remove.body}<p>{remove.body}</p>{/if}
+	</ConfirmDialog>
 {/if}
 
 <style>
@@ -133,7 +137,10 @@
 		gap: var(--space-2) var(--space-3);
 		align-items: center;
 	}
-	dd {
+	dl > :global(dt) {
+		color: var(--on-surface-muted);
+	}
+	dl > :global(dd) {
 		margin: 0;
 	}
 </style>

@@ -8,6 +8,8 @@
 		icon?: IconSlot;
 		/** Shown but not usable now (Grim view before the room has a password). */
 		disabled?: boolean;
+		/** How many it holds, in a badge after its label; none for 0. */
+		count?: number;
 		onSelect: () => void;
 	}
 </script>
@@ -18,6 +20,7 @@
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import CountBadge from './CountBadge.svelte';
 	import { onLayerOpen } from './layers.ts';
 
 	/**
@@ -85,7 +88,9 @@
 			<Menu.Content>
 				{#each items as item (item.value)}
 					<Menu.Item value={item.value} disabled={item.disabled}
-						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}</Menu.Item
+						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
+								count={item.count}
+							/>{/if}</Menu.Item
 					>
 				{/each}
 			</Menu.Content>
