@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
@@ -52,12 +53,10 @@
 	import { findRule } from './custom-rules.svelte.ts';
 	import { firstChoiceOf, mainScript, playedAs } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
-	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ModeValue from './ModeValue.svelte';
 	import ScriptPicker from './ScriptPicker.svelte';
-	import RestrictedDialog from './RestrictedDialog.svelte';
 	import {
 		loadLinkedScript,
 		loadScriptChoice,
@@ -682,7 +681,9 @@
 	</div>
 {/snippet}
 
-<SpecialRulesDialog
+<LazyDialog
+	load={() => import('./SpecialRulesDialog.svelte')}
+	soon
 	bind:open={picking}
 	{mode}
 	modes={stacked}
@@ -705,7 +706,8 @@
 	}}
 	onadded={use}
 />
-<RestrictedDialog
+<LazyDialog
+	load={() => import('./RestrictedDialog.svelte')}
 	bind:open={restricting}
 	{mode}
 	characters={restrictPool}

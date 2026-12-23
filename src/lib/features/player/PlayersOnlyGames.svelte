@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { scriptLogo } from '#lib/core/data/script-logo.ts';
 	import ResumeGameRow from '#lib/features/room/ResumeGameRow.svelte';
@@ -6,7 +7,6 @@
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import type { LocalTownVisit } from './local-town.svelte.ts';
 	import { openPlayersOnly } from './open-players-only.ts';
-	import { tablePlayCard, tablePlayHref } from '#lib/features/history/table-play-links.ts';
 	import { tablePlays, type TablePlay } from '#lib/features/history/table-plays.ts';
 	import {
 		playersOnlyGames,
@@ -29,9 +29,21 @@
 	/** Each town with seats whose script this phone can still load. */
 	const games = $derived(playersOnlyGames());
 	const key = (visit: LocalTownVisit) => visit.key;
-	/** Read once, as Join game opens: these change only on the games' own screens. */
-	const plays = tablePlays().filter((p) => tablePlayHref(p.game));
-	type Row = { at: number; town: PlayersOnlyGame } | { at: number; play: TablePlay };
+	type Play = TablePlay & { name?: string; href?: string };
+	/**
+	 * Read once, as Join game opens: these change only on the games' own screens. Each has its row
+	 * from the start, and its name once the app's games are here, so nothing moves.
+	 */
+	let plays = $state.raw<readonly Play[]>(tablePlays());
+	onMount(async () => {
+		if (!plays.length) return;
+		const { tablePlayRow } = await import('#lib/features/history/table-play-links.ts');
+		plays = plays.flatMap((play) => {
+			const row = tablePlayRow(play);
+			return row ? [{ ...play, ...row }] : [];
+		});
+	});
+	type Row = { at: number; town: PlayersOnlyGame } | { at: number; play: Play };
 	const rows = $derived<Row[]>(
 		[
 			...games.map((town) => ({ at: town.visit.at, town })),
@@ -64,9 +76,11 @@
 						/>
 					{:else}
 						<ResumeGameRow
-							{...tablePlayCard(row.play)}
+							name={row.play.name}
+							empty="&nbsp;"
+							line={t('common.players', { count: row.play.players })}
 							when={lastSeen.format(row.play.at)}
-							href={tablePlayHref(row.play.game)}
+							href={row.play.href}
 						/>
 					{/if}
 				</li>

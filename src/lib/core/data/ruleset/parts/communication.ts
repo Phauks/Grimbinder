@@ -5,8 +5,12 @@
  * when people move "is something designed into the game", not a choice for a Storyteller). A game
  * that leaves it out plays as Blood on the Clocktower does online.
  */
-import { about, B, obj, oneOf, opt, worded } from '#lib/core/data/field-spec.ts';
+import { about, anyOf, B, obj, oneOf, opt, worded } from '#lib/core/data/field-spec.ts';
 import { gamePart } from './part.ts';
+
+/** The ways of talking a Storyteller may change at night, one switch each (Trevor, 2026-12-23). */
+export const NIGHT_WAYS = ['voice', 'video', 'chat', 'private', 'talks'] as const;
+export type NightWay = (typeof NIGHT_WAYS)[number];
 
 const channel = (what: string) =>
 	about(
@@ -45,6 +49,23 @@ export const COMMUNICATION = gamePart(
 			night: phase('at night'),
 			talksDay: opt(talks('by day')),
 			talksNight: opt(talks('at night')),
+			nightChoices: opt(
+				about(
+					'What the Storyteller may change about talking at night, from what `night` and `talksNight` say: any of `voice`, `video`, `chat`, `private` (private messages) and `talks` (private talks). Left out, all of them; an empty list keeps the night as the game has it. Something the game has neither by day nor at night can never be turned on.',
+					worded(
+						{
+							names: {
+								voice: 'Talking aloud',
+								video: 'Cameras',
+								chat: 'Typed chat',
+								private: 'Private messages',
+								talks: 'Private talks'
+							}
+						},
+						anyOf(NIGHT_WAYS)
+					)
+				)
+			),
 			chatOnMove: about(
 				'When a player moves to another room: `forget` clears their typed chat, `keep` keeps it.',
 				oneOf(['forget', 'keep'])

@@ -366,7 +366,7 @@ test('settings are one list by topic, with no audience groups or Applies to line
 		'Bag draw',
 		'Day',
 		// What only changes players' screens (Trevor, 2026-12-22).
-		'Players’ phones',
+		'Players’ devices',
 		'Reminders'
 	]);
 	const back = dialog.getByRole('button', { name: 'All settings' });
