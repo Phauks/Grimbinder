@@ -8,6 +8,8 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
+	import { RECORDING_CHAT } from '#lib/features/reports/reports-protocol.ts';
 	import {
 		clipPath,
 		keptKeys,
@@ -85,6 +87,16 @@
 		video?.pause();
 	}
 
+	/** Something in it that shouldn't be kept: an admin can delete the whole recording. */
+	function report(): void {
+		stop();
+		reportDialog.show({
+			kind: 'removal',
+			title: t('reports.about.recording'),
+			message: { chat: RECORDING_CHAT, line: id }
+		});
+	}
+
 	const current = $derived(listing?.lines[at]);
 	const now = $derived(current && listing ? current.startedAt - listing.startedAt : 0);
 </script>
@@ -114,6 +126,14 @@
 				at: sinceStart(now),
 				length: sinceStart(listing ? lengthOf(listing) : 0)
 			})}
+		</span>
+		<span class="end">
+			<IconButton
+				icon="report"
+				label={t('voice.recordings.report')}
+				disabled={!listing}
+				onclick={report}
+			/>
 		</span>
 	</div>
 	<audio bind:this={audio} onended={() => play(at + 1)}></audio>
@@ -182,6 +202,9 @@
 		gap: var(--space-2);
 		margin-block: var(--space-2);
 		font-variant-numeric: tabular-nums;
+	}
+	.end {
+		margin-inline-start: auto;
 	}
 	.rows {
 		list-style: none;

@@ -5,6 +5,7 @@ import { reportBox } from '../report-box.ts';
 import { forgetSchedule } from '../schedule-routes.ts';
 import { forum } from '../forum/api.ts';
 import { forgetOwned } from '../record/space.ts';
+import { forgetRecorded, recordingRooms } from '../record/recorded.ts';
 import { workshop } from '../workshop-api.ts';
 import { emailStub, nameStub, userStub } from './objects.ts';
 import type { Env } from './routes.ts';
@@ -34,8 +35,15 @@ export async function deleteAccount(env: Env, url: URL, userId: string): Promise
 	await workshop(env)?.forget(userId);
 	// What it wrote in the forum; others' replies stay, under a deleted post.
 	await forum(env)?.forget(userId);
+	// A game still recording it stops: its yes goes, and a recording it owns ends.
+	for (const room of await recordingRooms(env.RECORDINGS, userId))
+		await env.ROOMS.get(env.ROOMS.idFromString(room))
+			.recordTakenDown({ account: userId })
+			.catch((error: unknown) => console.error('recording room', String(error)));
 	// The call recordings it owned as a Pro member, everyone's part of them too.
 	await forgetOwned(env.RECORDINGS, userId);
+	// And what was recorded of it in others' recordings, by the keys it held.
+	await forgetRecorded(env.RECORDINGS, userId);
 	const { email, usernames } = await userStub(env, userId).deleteAccount();
 	if (email) {
 		await emailStub(env, email).forget(userId);

@@ -15,8 +15,7 @@
 		deleteRecording,
 		keptKeys,
 		listRecording,
-		recordingsHere,
-		SIGNED_IN
+		recordingsHere
 	} from '../recordings.ts';
 
 	/**
@@ -82,8 +81,7 @@
 		return !!listing?.owner && listing.endedAt !== undefined;
 	};
 	const mayDelete = (recording: KeptKeys) =>
-		!!listingOf(recording.id) &&
-		(whole(recording.id) || recording.keys.some((key) => key !== SIGNED_IN));
+		whole(recording.id) || !!listingOf(recording.id)?.yours;
 
 	let deleting = $state<KeptKeys | undefined>();
 	const deletingWhole = $derived(!!deleting && whole(deleting.id));
