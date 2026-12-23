@@ -17,6 +17,8 @@ import {
 describe('precached', () => {
 	it('keeps what a game needs at install', () => {
 		expect(precached('/_app/immutable/chunks/abc.js')).toBe(true);
+		expect(precached('/_app/immutable/assets/gtcrn.CEZja-vj.wasm')).toBe(false);
+		expect(precached('/_app/immutable/assets/workletProcessor.CNYDzuyz.js')).toBe(false);
 		expect(precached('/_app/immutable/assets/0.css')).toBe(true);
 		expect(precached('/data/roles.json')).toBe(true);
 		expect(precached('/data/icons/generic/character.svg')).toBe(true);

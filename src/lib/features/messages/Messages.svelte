@@ -11,8 +11,10 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import AskedChat from './AskedChat.svelte';
+	import CardPickers from './CardPickers.svelte';
 	import ChannelName from './ChannelName.svelte';
 	import ChannelsNotice from './ChannelsNotice.svelte';
+	import { ChatCards } from './chat-cards.svelte.ts';
 	import { chatOf } from './chat-changes.ts';
 	import ChatDetails from './ChatDetails.svelte';
 	import { chatTitle, conversationOf, nameOf, openConversation, switchable } from './chat-view.ts';
@@ -138,6 +140,7 @@
 		message: (_to: string, text: string, replyTo?: string) => send(text, replyTo),
 		sayToSpectators: () => {}
 	});
+	const cards = new ChatCards(() => currentId, failed);
 	const kept = $derived<KeptChat>({
 		profileOf: (id) => byId.get(id) ?? null,
 		earlier: opened?.more ? () => messages.earlier(currentId!).catch(failed) : undefined,
@@ -150,6 +153,9 @@
 			blocking = line;
 			confirmBlock = true;
 		},
+		attach: cards.items,
+		onCard: (line) => void cards.follow(line),
+		cardOver: (line) => cards.isOver(line),
 		refOf: (line) => ({ chat: currentId ?? '', line: line.id })
 	});
 </script>
@@ -194,6 +200,7 @@
 </div>
 
 <NewChat bind:open={composing} {wide} />
+<CardPickers {cards} {wide} />
 {#if current && currentId && (joined || current.owner)}
 	{@const chat = current}
 	{@const thread = currentId}
