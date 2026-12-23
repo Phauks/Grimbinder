@@ -101,6 +101,7 @@
 	import { boardTrayPlaces } from './board-tray-places.ts';
 	import BoardCorner from './BoardCorner.svelte';
 	import BoardPane from './hosting/BoardPane.svelte';
+	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import type { BesidePlacement } from '#lib/ui/layout/beside.ts';
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
@@ -810,130 +811,134 @@
 					/>
 				{/snippet}
 			</BoardToolbar>{/if}
-		{#if !watching}<TownPreview source={playerView} />{/if}
-
-		<div
-			class="board"
-			class:arranging={seatArr.arranging}
-			class:loose
-			class:holding={heldSeat !== undefined}
-			class:walking={stripShown}
-			class:ended={!!ended}
-			class:showing={showingGrim}
-			inert={showingGrim}
-			style:--tray-h="{chip + 30}px"
-			style:--strip-h={stripShown ? STRIP_H : undefined}
-			style:--name-scale={boardLooks.current.nameSize}
-			style:--name-offset={boardLooks.current.nameOffset}
-			bind:this={board}
-		>
-			<!-- The script's logo, or its name, faint behind the seats (Trevor, 2026-10-18, 10-27). -->
-			{#if lookNow.logoOpacity !== undefined}
-				<BoardLogo
-					src={boardLogo || undefined}
-					name={showTitle ? game.script.meta?.name : undefined}
-					opacity={lookNow.logoOpacity}
-					height={sizing.sizingHeight > 0
-						? `${Math.round(0.42 * sizing.sizingHeight)}px`
-						: undefined}
-				/>
-			{/if}
-			{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
-			<BoardSeats
-				{grimoire}
-				{shown}
-				{fan}
-				{size}
-				{chip}
-				{boardSize}
-				{seatArr}
-				{remDrag}
-				{hints}
-				{nw}
-				{watching}
-				{offScriptOk}
-				{nightNumbers}
-				nominations={nominations.marks}
-				{heldSeat}
-				{heldDrag}
-				heldReminder={hand.placed}
-				{placeSpots}
-				onPlace={(p) => placing.place(p)}
-				onSeat={tapSeat}
-				onReminder={(seatId, id) => holdReminder(id, seatId)}
-				onLooseReminder={(id) => holdReminder(id)}
-				pick={asks.pick}
-			/>
-			<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
-			{#if nw.walk && !ended && !paneAt}
-				<NightStrip
-					{grimoire}
-					steps={nw.steps}
-					night={nw.walk.night}
-					index={nw.walk.index}
-					onIndex={(index) => nw.walk && (nw.walk = { ...nw.walk, index })}
-					onPastEnd={() => flow.endHint++}
-					asleepBy={nw.asleepRule}
-					emptySeatBy={nw.emptySeatRule}
-					attack={nw.attack}
-					onOpen={(step) => nw.openStep(step)}
-					onClose={() => (nw.walk = undefined)}
-				/>
-			{/if}
-			{#if ended}
-				<HistoryStrip {grimoire} />
-			{:else}
-				<ReminderBank
-					bind:this={bank}
-					{gestures}
-					{grimoire}
-					{board}
-					size={chip}
-					focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
-					focusMode={stepFocus.current.mode}
-					onHints={(h) => (hints.tray = h)}
-					run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
-					disabled={watching}
-				>
-					{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
-					{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
-				</ReminderBank>
-				{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
-			{/if}
-			<!-- Measures the tap target, the height every reminder takes on the board. -->
-			<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
-			{#if boardRuleCount(game) > 0}
-				{@const tokenSize = Math.max(sizing.tapPx, Math.round(size * 0.5))}
-				<div class="rules-edge" bind:clientWidth={sizing.edgeW} bind:clientHeight={sizing.edgeH}>
-					{@render ruleTokens(tokenSize)}
-				</div>
-			{/if}
-			<BoardCorner
-				{game}
-				{watching}
-				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
-				gamePhase={phase}
-				fitRoom={sizing.fitCorner}
-				{width}
-				{rootFont}
-				{startedAt}
-				endedAt={ended?.endedAt}
-				editable
-				onShare={() => (phonesOpen = true)}
-				bind:titleW={sizing.titleW}
-				bind:titleH={sizing.titleH}
-				bind:room={corner}
-			></BoardCorner>
-			<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
-			{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
-			<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
-					class="board-timer"
-					bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}
-					bind:clientHeight={() => sizing.timerH, (h) => keepTimer() && (sizing.timerH = h)}
-				>
-					{@render toolbarTimer()}
-				</div>{/if}
+		<div class="under-bar">
+			{#if toolbar}<CallBeside>{@render table()}</CallBeside>{:else}{@render table()}{/if}
 		</div>
+	</div>
+{/snippet}
+
+<!-- The board under its toolbar, or the town in its place, with the call's faces beside it. -->
+{#snippet table()}
+	{#if !watching}<TownPreview source={playerView} />{/if}
+	<div
+		class="board"
+		class:arranging={seatArr.arranging}
+		class:loose
+		class:holding={heldSeat !== undefined}
+		class:walking={stripShown}
+		class:ended={!!ended}
+		class:showing={showingGrim}
+		inert={showingGrim}
+		style:--tray-h="{chip + 30}px"
+		style:--strip-h={stripShown ? STRIP_H : undefined}
+		style:--name-scale={boardLooks.current.nameSize}
+		style:--name-offset={boardLooks.current.nameOffset}
+		bind:this={board}
+	>
+		<!-- The script's logo, or its name, faint behind the seats (Trevor, 2026-10-18, 10-27). -->
+		{#if lookNow.logoOpacity !== undefined}
+			<BoardLogo
+				src={boardLogo || undefined}
+				name={showTitle ? game.script.meta?.name : undefined}
+				opacity={lookNow.logoOpacity}
+				height={sizing.sizingHeight > 0 ? `${Math.round(0.42 * sizing.sizingHeight)}px` : undefined}
+			/>
+		{/if}
+		{#if !watching}<BoardMiddle {game} {votes} points={shown} {size} board={boardSize} />{/if}
+		<BoardSeats
+			{grimoire}
+			{shown}
+			{fan}
+			{size}
+			{chip}
+			{boardSize}
+			{seatArr}
+			{remDrag}
+			{hints}
+			{nw}
+			{watching}
+			{offScriptOk}
+			{nightNumbers}
+			nominations={nominations.marks}
+			{heldSeat}
+			{heldDrag}
+			heldReminder={hand.placed}
+			{placeSpots}
+			onPlace={(p) => placing.place(p)}
+			onSeat={tapSeat}
+			onReminder={(seatId, id) => holdReminder(id, seatId)}
+			onLooseReminder={(id) => holdReminder(id)}
+			pick={asks.pick}
+		/>
+		<!-- On a phone, tonight's step under the board; beside the board the pane has it. -->
+		{#if nw.walk && !ended && !paneAt}
+			<NightStrip
+				{grimoire}
+				steps={nw.steps}
+				night={nw.walk.night}
+				index={nw.walk.index}
+				onIndex={(index) => nw.walk && (nw.walk = { ...nw.walk, index })}
+				onPastEnd={() => flow.endHint++}
+				asleepBy={nw.asleepRule}
+				emptySeatBy={nw.emptySeatRule}
+				attack={nw.attack}
+				onOpen={(step) => nw.openStep(step)}
+				onClose={() => (nw.walk = undefined)}
+			/>
+		{/if}
+		{#if ended}
+			<HistoryStrip {grimoire} />
+		{:else}
+			<ReminderBank
+				bind:this={bank}
+				{gestures}
+				{grimoire}
+				{board}
+				size={chip}
+				focus={nw.walk && nw.step ? stepFocusOf(nw.step, nw.walk.night, characters) : undefined}
+				focusMode={stepFocus.current.mode}
+				onHints={(h) => (hints.tray = h)}
+				run={votes.vote && asks.run ? { ...asks.run, disabled: true } : asks.run}
+				disabled={watching}
+			>
+				{#if flow.picking}<ExecutionPickBar {flow} {game} {characters} />
+				{:else if asks.checkingDeal}<DealCheckBar {grimoire} />{/if}
+			</ReminderBank>
+			{#if showingGrim}<ShownBluffs {grimoire} size={chip} />{/if}
+		{/if}
+		<!-- Measures the tap target, the height every reminder takes on the board. -->
+		<span class="tap-probe" aria-hidden="true" bind:clientHeight={sizing.tapPx}></span>
+		{#if boardRuleCount(game) > 0}
+			{@const tokenSize = Math.max(sizing.tapPx, Math.round(size * 0.5))}
+			<div class="rules-edge" bind:clientWidth={sizing.edgeW} bind:clientHeight={sizing.edgeH}>
+				{@render ruleTokens(tokenSize)}
+			</div>
+		{/if}
+		<BoardCorner
+			{game}
+			{watching}
+			corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
+			gamePhase={phase}
+			fitRoom={sizing.fitCorner}
+			{width}
+			{rootFont}
+			{startedAt}
+			endedAt={ended?.endedAt}
+			editable
+			onShare={() => (phonesOpen = true)}
+			bind:titleW={sizing.titleW}
+			bind:titleH={sizing.titleH}
+			bind:room={corner}
+		></BoardCorner>
+		<!-- A spectator is reminded the whole time they watch (Trevor, 2026-10-28). -->
+		{#if secret}<div class="fair-play"><FairPlayNotice kind="secret" short /></div>{/if}
+		<!-- A phone's timer in the board's corner (Trevor, 2026-11-19: "closest to A"). -->{#if toolbar && !paneAt}<div
+				class="board-timer"
+				bind:clientWidth={() => sizing.timerW, (w) => keepTimer() && (sizing.timerW = w)}
+				bind:clientHeight={() => sizing.timerH, (h) => keepTimer() && (sizing.timerH = h)}
+			>
+				{@render toolbarTimer()}
+			</div>{/if}
 	</div>
 {/snippet}
 
@@ -1199,6 +1204,13 @@
 		z-index: var(--z-above);
 		max-width: 40%;
 		pointer-events: none;
+	}
+	.under-bar {
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 	}
 	.strip-measure {
 		position: absolute;

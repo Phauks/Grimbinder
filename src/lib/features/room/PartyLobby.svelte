@@ -35,7 +35,7 @@
 			{#each room.joined as name, i (i)}<li><PlayerBadge {name} /></li>{/each}
 		</ul>
 	{:else}
-		<NoneState />
+		<NoneState icon="players" text={t('none.players')} />
 	{/if}
 	<TableCall />
 	{#if room.code && !room.named}

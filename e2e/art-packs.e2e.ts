@@ -1,3 +1,4 @@
+import { libraryItem } from './library-actions.ts';
 import { openTab } from './tabs.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
@@ -67,7 +68,7 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 		mimeType: 'application/json',
 		buffer: Buffer.from(JSON.stringify([{ id: '_meta', name: 'Art Test' }, 'chef', 'imp']))
 	});
-	await expect(page.getByTestId('script-details-name')).toHaveText('Art Test');
+	await expect(libraryItem(page, 'Art Test')).toBeVisible();
 	await page.goto('/play');
 	await expect(impIcon(page)).toHaveAttribute('src', /\/data\/icons\/.*imp/);
 
@@ -87,7 +88,6 @@ test('a pack made from pictures shows its art, and is kept in the Library', asyn
 	const row = page.getByTestId('library-table').getByRole('button', { name: /^Inked/ });
 	await expect(row).toHaveAttribute('data-kind', 'art');
 	await expect(row).toContainText('2 characters');
-	await row.tap();
 	await row.tap();
 	const pane = page
 		.getByRole('dialog', { name: 'Inked' })

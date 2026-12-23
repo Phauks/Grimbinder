@@ -183,25 +183,29 @@ test(
 
 // Trevor, 2026-12-22: "Clocktower should allow nominations and view without storyteller. But
 // storyteller initiates vote count. Storyteller should allow setting to mute non nominators or
-// nominated"; from the sheet of the player they tap (his pick the same day, "B").
-test('a player nominates from their phone, everyone sees it, and the others are muted', async ({
+// nominated", per part since 2026-12-23 ("B: Accusation, defence and vote apart"); from the sheet of the player they tap (his pick the same day, "B").
+test('a player nominates from their phone, everyone sees it, and each part says who can talk', async ({
 	page,
 	browser
 }, info) => {
 	test.slow();
 	const code = await demoRoom(page);
 	const session = await openPane(page, 'Call');
-	const mute = session.getByRole('checkbox', {
-		name: 'Mute others in nominations',
-		includeHidden: true
-	});
-	await expect(mute).toBeDisabled();
+	const part = (name: string) =>
+		session.getByTestId('who-can-talk').getByRole('combobox', { name, exact: true });
+	await expect(part('Accusation')).toBeDisabled();
 	// A call turns votes on phones on by itself (no SFU in CI: the call is on, not set up).
 	await session.getByText('Voice', { exact: true }).tap();
-	await expect(mute).toBeEnabled();
-	await expect(mute).not.toBeChecked();
-	await session.getByText('Mute others in nominations', { exact: true }).tap();
-	await expect(mute).toBeChecked();
+	for (const [name, choice] of [
+		['Accusation', 'Only the nominator'],
+		['Defence', 'Only the nominated player'],
+		['Vote', 'Only the Storyteller']
+	]) {
+		await expect(part(name)).toHaveText('Everyone');
+		await part(name).tap();
+		await page.getByRole('option', { name: choice, exact: true }).tap();
+		await expect(part(name)).toHaveText(choice);
+	}
 	await closePane(page);
 
 	const [cat, dev] = await Promise.all(
@@ -222,11 +226,22 @@ test('a player nominates from their phone, everyone sees it, and the others are 
 	await expect(nominate).toBeHidden();
 	for (const screen of [cat, dev, page])
 		await expect(screen.getByTestId('nomination-vote')).toContainText('Gus');
-	await expect(dev.getByText('You are muted during this nomination')).toBeVisible();
-	await expect(cat.getByText('You are muted during this nomination')).toHaveCount(0);
-	await dev.getByRole('button', { name: 'Raise hand' }).tap();
+	// Each part names who can talk on every board, and tells the ones who can't.
 	const clock = page.getByTestId('nomination-vote');
+	const talking = async (words: string) => {
+		for (const screen of [cat, dev, page])
+			await expect(screen.getByTestId('talking-now')).toHaveText(words);
+	};
+	await talking('Accusation Cat');
+	await expect(dev.getByText('Accusation: only Cat can talk')).toBeVisible();
+	await expect(cat.getByText('Accusation: only Cat can talk')).toHaveCount(0);
+	await page.screenshot({ path: `test-results/who-can-talk-${info.project.name}.png` });
+	await clock.getByRole('button', { name: 'On to the defence' }).tap();
+	await talking('Defence Gus');
+	await expect(cat.getByText('Defence: only Gus can talk')).toBeVisible();
+	await dev.getByRole('button', { name: 'Raise hand' }).tap();
 	await clock.getByRole('button', { name: 'Start the count' }).tap();
+	await talking('Vote The Storyteller');
 	const save = clock.getByRole('button', { name: 'Save the votes' });
 	await expect(save).toBeVisible({ timeout: 20_000 });
 	await save.tap();

@@ -59,7 +59,7 @@ test('the room votes between games, and Play opens New game on the winner', asyn
 	).toBeDisabled();
 	await expect(imposter.getByRole('combobox', { name: 'Game mode' })).toBeDisabled();
 	await expect(imposter.getByRole('group', { name: 'Special rules' })).toHaveText(
-		/Special rules\s*None/
+		/Special rules\s*No special rules/
 	);
 	await expect(imposter.getByTestId('vote-choice-label')).toHaveText(/Imposter/);
 	await imposter.getByRole('button', { name: 'Confirm', exact: true }).tap();

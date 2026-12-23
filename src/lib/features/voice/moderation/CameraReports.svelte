@@ -57,7 +57,7 @@
 {/snippet}
 
 {#if reports.length === 0}
-	<NoneState />
+	<NoneState icon="reportCamera" text={t('none.reports')} />
 {:else}
 	<ul class="items" data-testid="camera-reports" aria-label={t('voice.report.list')}>
 		{#each reports as report (report.memberId)}
@@ -94,7 +94,7 @@
 						{@attach attach(live)}
 					></video>
 				{:else}
-					<NoneState as="div" />
+					<NoneState as="div" icon="cameraOff" text={t('none.picture')} />
 				{/if}
 			</figure>
 			<p class="count">{t('voice.report.count', { count: opened.count })}</p>
