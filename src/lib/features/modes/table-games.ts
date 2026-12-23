@@ -6,13 +6,15 @@
  * play is cleared. A new game of this kind is an entry here and nowhere else (code-health review
  * C2, 2026-12-19: the same games were listed by name in six files).
  *
- * Election and one night games are data (core/elections, core/one-night), so their names and
- * teams come from their files; only their screens are named here.
+ * Election, one night and some secret word games are data (core/elections, core/one-night,
+ * core/word-games/rules.ts), so their names and teams come from their files; only their screens
+ * are named here.
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
+import { wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
 import { isElectionFile, tableFileRules } from '#lib/core/modes/index.ts';
 import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
@@ -177,33 +179,31 @@ function oneNight(rules: NightRules, screen: () => string): TableGame {
 	};
 }
 
+/** A secret word game's entry, its name and teams read from its file. */
+function wordGame(rules: WordRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	// Where votes go on until a side has won, players go out and the clue rounds count.
+	const goesOn = rules.vote.until === 'won';
+	const store = async () =>
+		(await import('#lib/features/word-games/clue-games.svelte.ts')).clueGame(id);
+	return {
+		id,
+		family: 'word',
+		name,
+		teams: teamsOf(rules),
+		rounds: goesOn,
+		deaths: goesOn,
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
+		onOwnDevices: ownDevices(id)
+	};
+}
+
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
-	make({
-		id: 'imposter',
-		family: 'word',
-		teams: [
-			['players', 'history.team.players', 'good'],
-			['imposter', 'history.team.imposter', 'evil']
-		],
-		screen: () => resolve('/imposter'),
-		...stored(() => import('#lib/features/word-games/imposter-game.svelte.ts'), 'imposter'),
-		onOwnDevices: ownDevices('imposter')
-	}),
-	make({
-		id: 'undercover',
-		family: 'word',
-		teams: [
-			['civilians', 'history.team.civilians', 'good'],
-			['undercover', 'history.team.undercover', 'evil'],
-			['mr-white', 'history.team.mrWhite']
-		],
-		rounds: true,
-		deaths: true,
-		screen: () => resolve('/undercover'),
-		...stored(() => import('#lib/features/word-games/undercover-game.svelte.ts'), 'undercover'),
-		onOwnDevices: ownDevices('undercover')
-	}),
+	wordGame(wordRules('imposter'), () => resolve('/imposter')),
+	wordGame(wordRules('undercover'), () => resolve('/undercover')),
 	make({
 		id: 'spyfall',
 		family: 'word',
@@ -238,17 +238,7 @@ export const TABLE_GAMES: readonly TableGame[] = [
 		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords'),
 		onOwnDevices: ownDevices('werewords')
 	}),
-	make({
-		id: 'fake-artist',
-		family: 'word',
-		teams: [
-			['artists', 'history.team.artists', 'good'],
-			['fake', 'history.team.fake', 'evil']
-		],
-		screen: () => resolve('/fake-artist'),
-		...stored(() => import('#lib/features/word-games/fake-artist-game.svelte.ts'), 'fakeArtist'),
-		onOwnDevices: ownDevices('fake-artist')
-	}),
+	wordGame(wordRules('fake-artist'), () => resolve('/fake-artist')),
 	make({
 		id: 'heads-up',
 		family: 'word',

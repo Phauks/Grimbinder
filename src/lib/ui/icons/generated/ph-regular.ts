@@ -56,6 +56,7 @@ import ph_eraser from '~icons/ph/eraser';
 import ph_export from '~icons/ph/export';
 import ph_eye from '~icons/ph/eye';
 import ph_eye_slash from '~icons/ph/eye-slash';
+import ph_file_text from '~icons/ph/file-text';
 import ph_flag from '~icons/ph/flag';
 import ph_flask from '~icons/ph/flask';
 import ph_flower_lotus from '~icons/ph/flower-lotus';
@@ -233,6 +234,7 @@ const icons: IconMap = {
 	'ph:export': ph_export,
 	'ph:eye': ph_eye,
 	'ph:eye-slash': ph_eye_slash,
+	'ph:file-text': ph_file_text,
 	'ph:flag': ph_flag,
 	'ph:flask': ph_flask,
 	'ph:flower-lotus': ph_flower_lotus,

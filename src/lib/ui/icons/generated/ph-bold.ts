@@ -100,6 +100,8 @@ import ph_eye_slash_bold from '~icons/ph/eye-slash-bold';
 import ph_feather_bold from '~icons/ph/feather-bold';
 import ph_file_arrow_down_bold from '~icons/ph/file-arrow-down-bold';
 import ph_file_arrow_up_bold from '~icons/ph/file-arrow-up-bold';
+import ph_file_code_bold from '~icons/ph/file-code-bold';
+import ph_file_text_bold from '~icons/ph/file-text-bold';
 import ph_fire_bold from '~icons/ph/fire-bold';
 import ph_fish_bold from '~icons/ph/fish-bold';
 import ph_flag_bold from '~icons/ph/flag-bold';
@@ -393,6 +395,8 @@ const icons: IconMap = {
 	'ph:feather-bold': ph_feather_bold,
 	'ph:file-arrow-down-bold': ph_file_arrow_down_bold,
 	'ph:file-arrow-up-bold': ph_file_arrow_up_bold,
+	'ph:file-code-bold': ph_file_code_bold,
+	'ph:file-text-bold': ph_file_text_bold,
 	'ph:fire-bold': ph_fire_bold,
 	'ph:fish-bold': ph_fish_bold,
 	'ph:flag-bold': ph_flag_bold,
