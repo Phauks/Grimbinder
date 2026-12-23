@@ -44,6 +44,11 @@ export interface PlayerSettings {
 	 */
 	publicProfile: boolean;
 	/**
+	 * Anyone sees what players rate this person as a Storyteller, once enough have (Trevor,
+	 * 2026-12-23): on their profile page and beside their name on their public games.
+	 */
+	shareRating: boolean;
+	/**
 	 * A line of the player's own about themselves (Trevor, 2026-10-28: "I don't really know how
 	 * we're going to use it yet, but I wanted it there"). Shown as "Tag-line" (Trevor,
 	 * 2026-11-01) and sent with the avatar, on the player's profile. One line.
@@ -279,6 +284,7 @@ const DEFAULTS: PlayerSettings = {
 	avatar: 'initials',
 	sharePronouns: false,
 	publicProfile: false,
+	shareRating: false,
 	hideGuesses: false,
 	matchShape: false,
 	townMatchShape: true,
@@ -297,6 +303,7 @@ export function parsePlayerSettings(stored: unknown): PlayerSettings {
 		pronouns: parsePronouns(raw.pronouns),
 		sharePronouns: raw.sharePronouns === true,
 		publicProfile: raw.publicProfile === true,
+		shareRating: raw.shareRating === true,
 		flavour: parseTagline(raw.flavour),
 		details: parseDetails(raw.details),
 		links: parseLinks(raw.links),

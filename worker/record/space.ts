@@ -37,11 +37,17 @@ export async function ownedRecordings(bucket: R2Bucket, owner: string): Promise<
 	return ids;
 }
 
+/** Bytes held by one recording's files. */
+export async function recordingBytes(bucket: R2Bucket, id: string): Promise<number> {
+	let bytes = 0;
+	await eachObject(bucket, `rec/${id}/`, (object) => (bytes += object.size ?? 0));
+	return bytes;
+}
+
 /** Bytes held by every recording this account owns. */
 export async function ownerUsed(bucket: R2Bucket, owner: string): Promise<number> {
 	let used = 0;
-	for (const id of await ownedRecordings(bucket, owner))
-		await eachObject(bucket, `rec/${id}/`, (object) => (used += object.size ?? 0));
+	for (const id of await ownedRecordings(bucket, owner)) used += await recordingBytes(bucket, id);
 	return used;
 }
 

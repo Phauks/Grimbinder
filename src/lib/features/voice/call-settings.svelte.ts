@@ -67,6 +67,8 @@ export interface CallSettings {
 	ready: boolean;
 	/** Shows captions of what this device hears (Trevor, 2026-12-22: "enabled per user"). */
 	captions: boolean;
+	/** Lists what this device hears in the Transcript (Trevor, 2026-12-23), captions shown or not. */
+	transcript: boolean;
 	/** Agrees to its owner's voice being captioned for the people who hear them. */
 	captionMe: boolean;
 	/** Its owner signs, so their picture never slows while their microphone is quiet. */
@@ -92,6 +94,7 @@ const DEFAULTS: CallSettings = {
 	camera: false,
 	ready: false,
 	captions: false,
+	transcript: false,
 	captionMe: false,
 	signs: false,
 	noise: 'standard',
@@ -124,6 +127,7 @@ function parse(raw: unknown): CallSettings {
 		camera: stored.camera === true,
 		ready: stored.ready === true,
 		captions: stored.captions === true,
+		transcript: stored.transcript === true,
 		captionMe: stored.captionMe === true,
 		signs: stored.signs === true,
 		noise: NOISE_REMOVALS.find((noise) => noise === stored.noise) ?? DEFAULTS.noise,

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { APP_NAME } from '../src/lib/core/brand.ts';
-import { menuButton } from './shell.ts';
+import { goTo } from './shell.ts';
 
 /** A character's row in the Character Lab's table (plan M47). */
 const rowOf = (page: Page, id: string) =>
@@ -18,11 +17,7 @@ async function select(page: Page, id: string) {
 
 test('the menu opens the character reference', async ({ page }) => {
 	await page.goto('/');
-	await menuButton(page).tap();
-	await page
-		.getByRole('dialog', { name: APP_NAME })
-		.getByRole('link', { name: 'Character Analyzer' })
-		.tap();
+	await goTo(page, 'Create', 'Character Analyzer');
 	await expect(page).toHaveURL(/\/character-analyzer$/);
 	await expect(
 		page.getByRole('heading', { name: 'Character Analyzer', level: 1, exact: true })

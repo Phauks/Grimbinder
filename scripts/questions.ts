@@ -1,6 +1,6 @@
 /**
- * Builds the questions for Sounds Fishy from open data (Trevor, 2026-12-17: "same thing for
- * facts", "sounds fishy will have to link to it's sources"), by the recipe in
+ * Builds the questions for Fool's Gold from open data (Trevor, 2026-12-17: "same thing for
+ * facts", and each links to its sources), by the recipe in
  * `scripts/questions/recipe.json`: facts with one answer from Wikidata (CC0), about things
  * well known by their English Wikipedia page views, kept only when the article the game links
  * to says the answer.

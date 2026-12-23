@@ -88,6 +88,8 @@ describe('being recorded, each person for themselves', () => {
 		await expect.element(screen.getByTestId('recording-mark')).toHaveTextContent('Recording');
 		const ask = screen.getByRole('dialog', { name: 'Record you in this game?' });
 		await expect.element(ask).toBeVisible();
+		// Anyone near them is picked up too, even someone who said no.
+		await expect.element(ask).toHaveTextContent(/also picks up people near you/);
 		const voice = ask.getByRole('checkbox', { name: 'Record my voice' });
 		await expect.element(voice).not.toBeChecked();
 		// This browser can film its own camera, so that switch can be turned on too.

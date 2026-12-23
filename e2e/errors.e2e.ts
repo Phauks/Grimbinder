@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APP_NAME, BRAND, REPOSITORY_URL } from '../src/lib/core/brand.ts';
 import { notAutomated } from './not-automated.ts';
-import { theMenu } from './shell.ts';
+import { openFeedback } from './shell.ts';
 
 const CHOOSER = `${REPOSITORY_URL}/issues/new/choose`;
 
@@ -374,7 +374,7 @@ test('Diagnostics gathers build, device and problems on the device, without game
 	// About has no Submit feedback of its own (2026-10-24): the menu's, reachable everywhere,
 	// attaches the same diagnostics.
 	await expect(about.getByRole('button', { name: 'Submit feedback' })).toHaveCount(0);
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	const sent = await sendReport(page);
 	expect(sent.details).toContain('diagnostics test at example.com/room');
 	expect(JSON.stringify(sent)).not.toContain('SECRET');

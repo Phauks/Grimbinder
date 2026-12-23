@@ -4,13 +4,13 @@
  * reader checks (`data/ruleset/bluff-parts.ts`).
  */
 import { BLUFF_PARTS } from '#lib/core/data/ruleset/bluff-parts.ts';
-import soundsFishy from '#lib/core/data/ruleset/sounds-fishy.json' with { type: 'json' };
+import foolsGold from '#lib/core/data/ruleset/fools-gold.json' with { type: 'json' };
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { partObjects, type GuideObject } from './guide-objects.ts';
 import { GAME_MODE_FORMAT } from './types.ts';
 
 export const BLUFF_GUIDE_INTRO = [
-	'Sounds Fishy is a game of made-up answers: each turn asks a strange question, everyone but one player answers it, one of them truly, and the player guessing picks out the made-up answers. The app asks the questions, so nobody hosts it.',
+	'Fool’s Gold is a game of made-up answers: each turn asks a strange question, everyone but one player answers it, one of them truly, and the player guessing picks out the made-up answers. The app asks the questions, so nobody hosts it.',
 	'Write your own as one JSON object with "kind": "game", the fields of The file, and a game with the five parts below: types, setup, answers, turns and points.',
 	'Everyone plays for themselves, so there are no alignments. There are two roles: one is the rest, everyone who makes an answer up, and one player has the other. setup is free and says how many can play.',
 	'The questions come from the app’s own lists. The file only says which kind setup starts with, and every kind when it names none.',
@@ -22,16 +22,16 @@ export const BLUFF_GUIDE_INTRO = [
 /** Every object of a game of made-up answers, outermost first, in the order a file is written. */
 export const BLUFF_GUIDE: GuideObject[] = partObjects(BLUFF_PARTS);
 
-const { types, setup, answers, turns, points, source } = soundsFishy;
+const { types, setup, answers, turns, points } = foolsGold;
 
-/** A whole file to start from: Sounds Fishy's own parts. */
+/** A whole file to start from: Fool's Gold's own parts. */
 export const BLUFF_EXAMPLE = {
 	kind: 'game',
 	format: GAME_MODE_FORMAT,
 	revision: GAME_MODE_REVISION,
-	id: 'my-sounds-fishy',
-	name: 'My Sounds Fishy',
+	id: 'my-fools-gold',
+	name: 'My Fool’s Gold',
 	version: 1,
-	sources: [{ title: 'Sounds Fishy’s rules', url: source }],
+	sources: [],
 	game: { types, setup, answers, turns, points }
 };

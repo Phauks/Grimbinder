@@ -20,6 +20,7 @@
 	import LinksRow from './LinksRow.svelte';
 	import PronounsRow from './PronounsRow.svelte';
 	import PlayerProfileDialog from './PlayerProfileDialog.svelte';
+	import StorytellerRatingRow from './StorytellerRatingRow.svelte';
 	import ProfileDetailsRows from './ProfileDetailsRows.svelte';
 	import { playerSettings } from './player-settings.svelte.ts';
 	import { account } from '#lib/features/account/account.svelte.ts';
@@ -193,6 +194,7 @@
 				else if (playerSettings.current.flags?.everyone) void ensureAdult('profile-flags');
 			}}
 		/>
+		<StorytellerRatingRow />
 		<!-- Their own details, such as "Favorite script", all optional (Trevor, 2026-11-01).
 		     Last, so adding one moves nothing above it. -->
 		<ProfileDetailsRows />

@@ -46,6 +46,13 @@ test('a player picks flags for their name or picture, and only the people playin
 	const tile = (name: string) => dialog.getByRole('button', { name, exact: true });
 	const box = (await tile('Bisexual').boundingBox())!;
 	expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
+	await dialog.getByRole('button', { name: 'Countries and territories' }).tap();
+	await expect(dialog.locator('[aria-pressed]')).toHaveCount(18 + 262);
+	const search = dialog.getByRole('searchbox', { name: 'Search countries and territories' });
+	await search.fill("cote d'");
+	await expect(dialog.locator('[aria-pressed]')).toHaveCount(18 + 1);
+	await expect(tile('Côte d’Ivoire').locator('img')).toHaveJSProperty('complete', true);
+	await search.fill('');
 	await tile('Pride').tap();
 	await tile('Transgender').tap();
 	// A third takes the first one's place.
@@ -91,9 +98,18 @@ test('a player picks flags for their name or picture, and only the people playin
 	await expect(about.getByTestId('flag-ring')).toHaveAttribute('data-flag', 'trans');
 	await expect(about.getByTestId('name-flags')).toHaveCount(0);
 
+	// A country's flag is one of the choices, and comes first once chosen.
+	dialog = await editFlags(ana);
+	await dialog.getByRole('button', { name: 'Countries and territories' }).tap();
+	await search.fill('wales');
+	await tile('Wales').tap();
+	await dialog.getByRole('button', { name: 'Show this flag' }).tap();
+	await expect(about.getByRole('img', { name: 'Wales flag' })).toBeVisible();
+
 	// Cleared, it leaves every screen at once.
 	dialog = await editFlags(ana);
-	await tile('Transgender').tap();
+	await expect(dialog.locator('[aria-pressed]').nth(18)).toHaveText('Wales');
+	await tile('Wales').tap();
 	await dialog.getByRole('button', { name: 'Show no flags' }).tap();
 	await expect(about.locator('[data-flag]')).toHaveCount(0);
 	await expect(seat.locator('[data-flag]')).toHaveCount(0);

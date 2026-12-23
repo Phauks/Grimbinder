@@ -30,6 +30,7 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
@@ -39,6 +40,7 @@
 	import ChatHere from '#lib/features/voice/ChatHere.svelte';
 	import { unreadCount } from '#lib/features/voice/chat/conversations.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import SeatCamera from '#lib/features/voice/SeatCamera.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { besidePlacement, rootRem } from '#lib/ui/layout/beside.ts';
@@ -111,7 +113,7 @@
 	// A game's views never change while it is played.
 	const choice = new PaneChoice<Subject, string>({
 		game: ['turn', ...untrack(() => views).map((v) => v.value)],
-		players: ['people', 'chat', 'call'],
+		players: ['people', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	});
 
@@ -156,6 +158,11 @@
 						{ value: 'chat', label: t('voice.chat.title'), icon: 'messages', count: unread },
 						...(gameCall
 							? [
+									{
+										value: 'transcript',
+										label: t('voice.transcript.title'),
+										icon: 'transcript' as const
+									},
 									{
 										value: 'call',
 										label: t('voice.call.title'),
@@ -218,8 +225,8 @@
 				<div
 					class="view"
 					{@attach moreGlow}
-					class:fills={view === 'chat'}
-					class:words={!['theme', 'people', 'chat', 'call'].includes(view)}
+					class:fills={view === 'chat' || view === 'transcript'}
+					class:words={!['theme', 'people', 'chat', 'transcript', 'call'].includes(view)}
 					data-testid="{testid}-view-{view}"
 				>
 					{#if view === 'turn'}
@@ -236,6 +243,8 @@
 						{#if people}{@render people()}{:else}<TablePeople />{/if}
 					{:else if view === 'chat'}
 						<ChatHere />
+					{:else if view === 'transcript'}
+						<TranscriptView />
 					{:else if view === 'call'}
 						<CallView />
 					{:else}
@@ -268,10 +277,13 @@
 		<div class="table">
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				<div class="title">
+				{#if wide}<GameLogo fixed />{/if}
+				<div class="title" class:wide>
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
+				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
+				{#if !wide}<GameLogo end />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
@@ -302,9 +314,11 @@
 		min-height: var(--panel-room, var(--screen-height));
 	}
 	.title {
-		flex: 1;
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
+	}
+	.title.wide {
+		flex: 1;
 	}
 	.title > * {
 		overflow: hidden;
@@ -419,7 +433,7 @@
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;
 	}
-	/* The chat scrolls its own lines, from edge to edge (PlayerPane). */
+	/* The chat and the Transcript scroll their own lines, from edge to edge (PlayerPane). */
 	.view.fills {
 		padding: 0;
 		overflow: hidden;

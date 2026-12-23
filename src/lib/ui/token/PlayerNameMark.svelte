@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { countryFlagPath, isCountryFlag } from '#lib/core/profile/country-flags.ts';
 	import { nameFlags, type ShownFlags } from '#lib/core/profile/flags.ts';
 
 	/**
@@ -38,17 +39,20 @@
 		textLength={length}
 		lengthAdjust="spacingAndGlyphs">{name}</text
 	>
-	{#each shown as id, i (id)}<svg
-			x={left + width - 3 + i * FLAG_ROOM}
-			y="93.2"
-			width={FLAG}
-			height={(FLAG * 2) / 3}
-			viewBox="0 0 30 20"
-			data-flag={id}
-			>{#await import('#lib/ui/flags/FlagShapes.svelte') then { default: FlagShapes }}<FlagShapes
-					{id}
-				/>{/await}</svg
-		>{/each}
+	{#each shown as id, i (id)}
+		{@const box = {
+			x: left + width - 3 + i * FLAG_ROOM,
+			y: 93.2,
+			width: FLAG,
+			height: (FLAG * 2) / 3
+		}}
+		{#if isCountryFlag(id)}<image {...box} href={countryFlagPath(id)} data-flag={id} />
+		{:else}<svg {...box} viewBox="0 0 30 20" data-flag={id}
+				>{#await import('#lib/ui/flags/FlagShapes.svelte') then { default: FlagShapes }}<FlagShapes
+						{id}
+					/>{/await}</svg
+			>{/if}
+	{/each}
 </svg>
 
 <style>
