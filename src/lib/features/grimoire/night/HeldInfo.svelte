@@ -85,7 +85,11 @@
 							{#if item.impaired}<span class="tag" data-testid="held-impaired"
 									>Drunk or poisoned now: may be false</span
 								>{/if}
-							<ShowToPlayerButton onclick={() => onShowAnswer(item.shows)} />
+							<ShowToPlayerButton
+								what="held:{item.entryId}"
+								to={[seatId]}
+								onclick={() => onShowAnswer(item.shows)}
+							/>
 						</li>
 					{/each}
 				</ul>

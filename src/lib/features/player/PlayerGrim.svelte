@@ -13,6 +13,8 @@
 		type PlayerGrimTown
 	} from './player-grim-town.ts';
 	import PlayerGrimMiddle from './PlayerGrimMiddle.svelte';
+	import { objectUrl } from './object-url.svelte.ts';
+	import { NightPick } from './night-pick.svelte.ts';
 	import CharacterPicker from '#lib/features/characters/CharacterPicker.svelte';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
@@ -164,6 +166,7 @@
 	const reminders = new PlayerReminderState();
 	let bin = $state<ReturnType<typeof PlayerReminderBin>>();
 	let seating = $state<ReturnType<typeof PlayerSeating>>(); // Seating on the grim (plan J38).
+	const asked = new NightPick(() => player); // A night step's question, answered on the seats.
 	let townEl = $state<HTMLElement>();
 	/**
 	 * What a finger does with the tray and the tokens on seats: the Storyteller bank's own
@@ -290,14 +293,7 @@
 	const look = $derived(drawnLook(parsePublicLook(table?.look)));
 	// The room's picture (Trevor, 2026-10-26), or the board's own on the Storyteller's device.
 	const pictureRoom = $derived(town ? (town.pictureRoom ?? town.roomCode) : code);
-	let pictureUrl = $state<string>();
-	$effect(() => {
-		const picture = town?.picture;
-		pictureUrl = picture && URL.createObjectURL(picture);
-		return () => {
-			if (picture) URL.revokeObjectURL(pictureUrl!);
-		};
-	});
+	const pictureUrl = objectUrl(() => town?.picture);
 	const scriptImage = $derived(
 		/^https:\/\//.test(script.meta?.background ?? '') ? script.meta?.background : undefined
 	);
@@ -321,6 +317,7 @@
 		current ? `${t('common.seat', { number: current.seatNumber })} · ${nameOf(current)}` : ''
 	);
 	function choose(seat: PublicSeat, event?: MouseEvent) {
+		if (asked.tap(seat.seatId)) return;
 		const target = event?.target instanceof Element ? event.target : null;
 		// The dead badge is the ghost vote's own switch, as on the board (SeatToken).
 		if (local && seat.dead && target?.closest('[data-testid="dead-mark"]'))
@@ -465,7 +462,7 @@
 		>
 			<BoardBackdrop
 				contained
-				url={pictureUrl ??
+				url={pictureUrl.current ??
 					(look.image && pictureRoom
 						? roomImagePath(pictureRoom, look.image)
 						: look.script
@@ -490,12 +487,14 @@
 				{display}
 				{town}
 				{player}
+				pick={asked}
+				{characterOf}
 				clock={{ room: pictureRoom, hash: look.clock }}
 				bind:box={vote}
 			/>
 			{#each seats as seat, i (seat.seatId)}
 				{@const point = arrange.shown[i]}
-				{@const hand = seatMarks(inHandMarks, gestures, seat.seatId)}
+				{@const hand = asked.marks(seat.seatId) ?? seatMarks(inHandMarks, gestures, seat.seatId)}
 				{@const known = characterOf(seat.traveller ?? seat.revealed)}
 				<!-- A Traveller's seat takes only an alignment, shown in its icon's colour. -->
 				{@const team = known && !hiding ? travellerTeam(guesses, seat.seatId)?.team : undefined}

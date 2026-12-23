@@ -1,3 +1,5 @@
+import { screenHeight } from '#lib/ui/screen-height.ts';
+
 /**
  * For bottom-bar tabs (`root`, Tabs placement="bottom"): stretches them to the bottom edge of
  * whatever scrolls them, the page or a dialog's scrolling box, so their bar starts at the
@@ -12,7 +14,7 @@ export function fillToBottom(root: HTMLElement) {
 		const { padding, following } = under(root, box);
 		root.style.marginBottom = `${-padding}px`;
 		const view = box ? box.getBoundingClientRect() : { top: 0 };
-		const height = box ? box.clientHeight : window.innerHeight;
+		const height = box ? box.clientHeight : screenHeight();
 		const scrolled = box ? box.scrollTop : window.scrollY;
 		const rect = root.getBoundingClientRect();
 		const top = rect.top - view.top + scrolled;

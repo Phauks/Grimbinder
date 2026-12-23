@@ -155,6 +155,8 @@
 		 * nothing to share or change, and leaving needs no asking.
 		 */
 		watching?: boolean;
+		/** Drawn as Show the Grimoire shows it to a player: clean, with the bluffs (NightGrimoire). */
+		showing?: boolean;
 		toolbar?: boolean; // False: none, filling its box (the final grimoire's dialog, 2026-11-15).
 		/** The Storyteller's day timer, on a spectator's board. */
 		watchedTimer?: WatchedTimer;
@@ -176,6 +178,7 @@
 	let {
 		grimoire,
 		watching = false,
+		showing = false,
 		toolbar = true,
 		watchedTimer,
 		over,
@@ -215,6 +218,7 @@
 		walking: stripShown,
 		shown: () => shown,
 		drag: seatArr.drag,
+		nominations: nominations.tracked,
 		rootFont
 	}));
 	const width = $derived(sizing.width);
@@ -646,7 +650,8 @@
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
 	/** The board shown to a player who looks at the Grimoire, from their night step. */
-	let showingGrim = $state(false);
+	// svelte-ignore state_referenced_locally
+	let showingGrim = $state(showing);
 	/** ⋯'s New game, which asks to end this game first (Trevor, 2026-10-26). */
 	let newGameSheet = $state<NewGameSheet>();
 	// ── Info tokens: the cards shown to players, one tap from the toolbar ──
@@ -901,7 +906,7 @@
 			<BoardCorner
 				{game}
 				{watching}
-				corner={cornerInfo}
+				corner={showing ? { ...cornerInfo, phase: undefined } : cornerInfo}
 				gamePhase={phase}
 				fitRoom={sizing.fitCorner}
 				{width}
@@ -1107,9 +1112,9 @@
 		ended={!!ended}
 		setup={phaseNow.kind === 'setup'}
 		onDrag={tokens.drag}
-		onInfoTokens={(token, filled) => {
+		onInfoTokens={(token, filled, send) => {
 			// A card the step's text names opens over the step, which stays as it is.
-			if (token && infoSheet) return infoSheet.openWith(token, filled);
+			if (token && infoSheet) return infoSheet.openWith(token, filled, send);
 			infoReturn = undefined;
 			infoOpen = true;
 		}}

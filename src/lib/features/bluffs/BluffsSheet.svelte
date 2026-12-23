@@ -431,6 +431,7 @@
 		flex: 1;
 		min-height: 0;
 		padding-inline: var(--pane-gutter, 0rem);
+		padding-block-end: var(--space-3);
 		overflow-y: auto;
 		scrollbar-gutter: stable;
 		overscroll-behavior: contain;

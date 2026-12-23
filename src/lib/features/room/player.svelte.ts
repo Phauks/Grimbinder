@@ -220,6 +220,8 @@ export class RoomPlayer {
 	revealed = $state.raw<{ gameId: string; grimoire: SharedGrimoire }>();
 	/** The whole grimoire, live, while the Storyteller gives this phone Grim view (2026-11-16). */
 	grimView = $state.raw<SharedGrimoire>();
+	/** The Grimoire this player looks at for their night step (`view.nightInfo`), and which it is. */
+	nightGrimoire = $state.raw<{ id: string; grimoire: SharedGrimoire }>();
 	/**
 	 * Times the Storyteller handed this phone's account the room (plan F14): each one opens
 	 * Room transfer with no code (JoinPanel).
@@ -298,6 +300,8 @@ export class RoomPlayer {
 					if (!m.ended) this.revealed = undefined;
 					// Grim view taken away: the grimoire goes at once.
 					if (!m.grimView) this.grimView = undefined;
+					// Closed, taken back or dawn: the night step's Grimoire goes at once.
+					if (m.nightInfo?.id !== this.nightGrimoire?.id) this.nightGrimoire = undefined;
 					const storyteller = m.public?.storytellerName?.trim();
 					const storytellerLook = m.public?.storyteller;
 					const travellers = travellersInPlay(m.public?.seats ?? []);
@@ -316,6 +320,8 @@ export class RoomPlayer {
 				} else if (m.type === 'script') this.#script = m;
 				else if (m.type === 'grimoire') {
 					if (this.view?.grimView) this.grimView = m.grimoire;
+				} else if (m.type === 'night-grimoire') {
+					this.nightGrimoire = { id: m.id, grimoire: m.grimoire };
 				} else if (m.type === 'reveal') {
 					this.revealed = { gameId: m.gameId, grimoire: m.grimoire };
 				} else if (m.type === 'unreveal') {
