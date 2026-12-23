@@ -78,7 +78,7 @@
 
 <svelte:window bind:innerHeight={windowHeight} />
 
-{#snippet lab()}<LabPanel {session} frame />{/snippet}
+{#snippet beside()}<LabPanel {session} frame />{/snippet}
 
 <!-- The whole window (Trevor, 2026-11-05: "you can expand to use more space"). -->
 <Page title={t('reference.title')} wide>
@@ -95,7 +95,7 @@
 			<Columns
 				template="minmax(0, 1fr) min(50%, 60dvh)"
 				on={computer.current}
-				end={computer.current ? lab : undefined}
+				end={computer.current ? beside : undefined}
 				endLabel={t('lab.title')}
 			>
 				<div class="table-area">
