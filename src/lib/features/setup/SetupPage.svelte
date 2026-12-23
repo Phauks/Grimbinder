@@ -48,7 +48,8 @@
 	import { BluffSets } from './bluff-sets.svelte.ts';
 	import SetupSteps from './SetupSteps.svelte';
 	import { BagSteps } from './bag-steps.svelte.ts';
-	import { backToNewGame, notBegun, startedInRoom } from '#lib/features/modes/new-game-draft.ts';
+	import { notBegun } from '#lib/features/modes/new-game-draft.ts';
+	import { firstStepBack } from './first-step-back.ts';
 	import GameAndScript from './GameAndScript.svelte';
 	import { dealStep } from '#lib/features/modes/deal-title.ts';
 	import SetupOffScript from './SetupOffScript.svelte';
@@ -345,22 +346,11 @@
 		noBag: dealt !== undefined
 	}));
 	/** The step before the first one: the town before, or where the game was chosen. */
-	const startedFrom = $derived.by(() => {
-		if (!game || !unbegun) return undefined;
-		if (towns?.before) {
-			const { label, href } = towns.before;
-			return { label, open: () => void goto(href, { replaceState: true }) };
-		}
-		const { gameId } = game;
-		return {
-			label: startedInRoom(gameId) ? t('room.lobby.title') : t('setup.newGame'),
-			open: () => void leave(gameId)
-		};
-	});
-	async function leave(gameId: string) {
-		await port.flush();
-		await backToNewGame(gameId, s.players);
-	}
+	const startedFrom = $derived(
+		game && unbegun
+			? firstStepBack(game.gameId, towns, () => port.flush().then(() => s.players))
+			: undefined
+	);
 	/** The script's own characters in play, each with the Storyteller's check (M85). */
 	const own = $derived(
 		ownCharacters(inPlay).map((character) => ({
