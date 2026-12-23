@@ -34,6 +34,7 @@ export const none = {
 	'none.items': 'No items',
 	'none.jinxes': 'No jinxes',
 	'none.keys': 'No API keys',
+	'none.lines': 'Nothing recorded',
 	'none.marks': 'No marks',
 	'none.matches': 'No matches',
 	'none.messages': 'No messages',

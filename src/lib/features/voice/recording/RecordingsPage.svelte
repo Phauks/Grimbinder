@@ -96,7 +96,7 @@
 				{/snippet}
 			</ItemRow>
 		{:else}
-			<NoneState as="li" icon="recording" text={t('none.recordings')} />
+			<NoneState as="li" icon="recording" text={t('none.recordings')} fill />
 		{/each}
 	</ul>
 </Page>
