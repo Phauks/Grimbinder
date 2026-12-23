@@ -84,7 +84,7 @@
 			count={game.types.length}
 			picked={at}
 			onPick={(i) => (chosen = i)}
-			shape="faces"
+			shape="tokens"
 			testid="rooms-cards"
 		>
 			{#snippet slot(i)}

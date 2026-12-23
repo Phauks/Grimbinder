@@ -33,7 +33,6 @@ export const roomsDesigner = {
 	'rooms-designer.hostages': 'Hostages each room sends',
 	'rooms-designer.from': 'From',
 	'rooms-designer.sends': 'Sends',
-	'rooms-designer.people': { one: '{count} hostage', other: '{count} hostages' },
 	'rooms-designer.addSize': 'Add a table size',
 	'rooms-designer.removeSize': 'Remove this table size',
 	'rooms-designer.seek': 'Wins in the same room',

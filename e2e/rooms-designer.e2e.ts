@@ -28,7 +28,7 @@ test('the rounds of a game of two rooms are changed on their rooms', async ({ pa
 		.filter({ has: page.getByTestId('rooms-from-0') });
 	await panel.getByRole('textbox', { name: 'Minutes' }).fill('4');
 	await expect(second).toContainText('4:00');
-	await pickOption(page, page.getByTestId('rooms-sends-0'), '2 hostages');
+	await pickOption(page, page.getByTestId('rooms-sends-0'), '2');
 	// The smallest table's row starts with the fewest who can play, so it stays.
 	await expect(page.getByTestId('rooms-from-0')).toBeDisabled();
 
@@ -86,13 +86,14 @@ test('writes a test of a game of two rooms', async ({ page }) => {
 	const form = page.getByTestId('test-entry').getByTestId('test-entry-form');
 	const confirm = page.getByRole('button', { name: 'Confirm' });
 	await tests.getByRole('button', { name: 'Add a check' }).tap();
-	await pickOption(page, form, 'What happens now');
+	await pickOption(page, form, 'Whether a table can play');
 	await pickOption(
 		page,
-		page.getByTestId('test-entry').getByRole('combobox', { name: 'Now' }),
-		'Players look at their cards'
+		page.getByTestId('test-entry').getByRole('combobox', { name: 'Players' }),
+		'6'
 	);
 	await confirm.tap();
+	await expect(tests).toContainText('6 players can play');
 	await tests.getByTestId('tests-run').tap();
 	await expect(tests.getByTestId('tests-status')).toHaveText('1 of 1 pass on this version');
 });

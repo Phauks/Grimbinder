@@ -37,7 +37,7 @@
 	import SlotTrack from '../table/SlotTrack.svelte';
 	import SpacePanel from '../table/SpacePanel.svelte';
 	import { changeRooms } from './round-games.ts';
-	import { planShown, playersShown, rowShown, type RoomsShown } from './rooms-screens.ts';
+	import { planShown, playersShown, type RoomsShown } from './rooms-screens.ts';
 	import { roundOf } from './round-screens.ts';
 
 	/**
@@ -196,7 +196,7 @@
 			{#if now}
 				<SpacePanel title={now.title}>
 					{#if isRound}
-						<div class="line">
+						<div class="clocks">
 							<ClockInputs
 								seconds={plan.seconds[picked] ?? 0}
 								onChange={(seconds) => change((g) => withRoundSeconds(g, at, picked, seconds))}
@@ -210,7 +210,7 @@
 						<div class="sizes" role="group" aria-label={t('rooms-designer.hostages')}>
 							<b>{t('rooms-designer.hostages')}</b>
 							{#each plan.hostages as row, n (n)}
-								<div class="line" data-shown={n === rowShown(shown) || undefined}>
+								<div class="size">
 									<NumberSelect
 										label={t('rooms-designer.from')}
 										{...rowRange(game, at, n)}
@@ -225,7 +225,6 @@
 										min={1}
 										max={HOSTAGES_MOST}
 										value={row.each[picked] ?? 1}
-										format={(count) => t('rooms-designer.people', { count })}
 										onchange={(count) => change((g) => withHostages(g, at, n, picked, count))}
 										testid="rooms-sends-{n}"
 									/>
@@ -291,6 +290,21 @@
 	.line {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-2);
+	}
+	/* The bin keeps to the row's end, so every size lines up. */
+	.size {
+		display: grid;
+		grid-template-columns: minmax(8.6rem, 11rem) minmax(4.5rem, 11rem) auto;
+		justify-content: start;
+		align-items: end;
+		gap: var(--space-2);
+	}
+	.clocks {
+		display: grid;
+		grid-template-columns: minmax(0, 22.5rem) auto;
+		justify-content: start;
 		align-items: end;
 		gap: var(--space-2);
 	}

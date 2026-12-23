@@ -97,4 +97,16 @@
 	.small .goal {
 		font-size: 0.72rem;
 	}
+	/* Three to a line on a phone leaves room for its name alone. */
+	@container (max-width: 24rem) {
+		.small {
+			padding: 0.2rem;
+		}
+		.small strong {
+			font-size: 0.85rem;
+		}
+		.small .goal {
+			display: none;
+		}
+	}
 </style>
