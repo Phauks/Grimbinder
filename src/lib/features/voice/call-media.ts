@@ -85,7 +85,6 @@ async function open(wanted: MediaWanted): Promise<MediaStream> {
 	try {
 		return await navigator.mediaDevices.getUserMedia({
 			audio: wanted.audio ? await audioConstraints(wanted.mic) : false,
-			video: wanted.video ? videoConstraints(wanted.camera) : false
 			video: wanted.video ? videoConstraints(wanted.camera, wanted.pro) : false
 		});
 	} catch (error) {

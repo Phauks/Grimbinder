@@ -157,7 +157,7 @@ export class CallKeeper {
 
 	/** Noise removal changed: the microphone opens again with it, while there is one. */
 	async noiseChanged(): Promise<void> {
-		if (this.#call.local?.getAudioTracks().length) await this.#reopen('audio');
+		if (this.#call.local?.getAudioTracks().length) await this.reopen('audio');
 	}
 
 	/**
