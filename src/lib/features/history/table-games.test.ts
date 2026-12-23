@@ -4,26 +4,23 @@ import { electionRules } from '#lib/core/elections/rules.ts';
 import { startCards, type CardGame } from '#lib/core/one-night/cards.ts';
 import { startDice, type DiceGame } from '#lib/core/one-night/dice.ts';
 import { nightRules } from '#lib/core/one-night/rules.ts';
-import { startFakeArtist } from '#lib/core/word-games/fake-artist.ts';
+import { guessed, startClues, voted } from '#lib/core/word-games/clues.ts';
+import { wordRules } from '#lib/core/word-games/rules.ts';
 import { nextTurn, startHeadsUp } from '#lib/core/word-games/heads-up.ts';
 import { startSoundsFishy } from '#lib/core/word-games/sounds-fishy.ts';
-import { lastGuess, startImposter, voted } from '#lib/core/word-games/imposter.ts';
 import { startInsider } from '#lib/core/word-games/insider.ts';
 import { startSpyfall } from '#lib/core/word-games/spyfall.ts';
-import { startUndercover } from '#lib/core/word-games/undercover.ts';
 import { startWerewords } from '#lib/core/word-games/werewords.ts';
 import { gameName, teamName, teamSide, winningTeams } from './history-games.ts';
 import {
 	cardNightResult,
 	diceNightResult,
 	electionResult,
-	fakeArtistResult,
+	clueResult,
 	headsUpResult,
 	soundsFishyResult,
-	imposterResult,
 	insiderResult,
 	spyfallResult,
-	undercoverResult,
 	werewordsResult
 } from './table-games.ts';
 import { keepOnEnd, tableRecords } from './table-records.ts';
@@ -31,6 +28,7 @@ import { tableGame } from '#lib/features/modes/table-games.ts';
 
 const players = ['Ana', 'Ben', 'Cy', 'Dee', 'Eve'];
 const first = () => 0;
+const places = { players, rounds: 1, counts: {}, list: 'places' };
 const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i] : []));
 
 describe('the games played without a board, as History counts them', () => {
@@ -47,15 +45,15 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Imposter: a caught Imposter who misses the word loses to the players', () => {
-		const game = startImposter({ players, rounds: 1, list: 'places' }, first);
-		expect(imposterResult(game)).toBeUndefined();
-		const { imposter } = game.round;
-		const ended = imposterResult(lastGuess(voted(game, imposter), false));
+		const game = startClues(wordRules('imposter'), places, first);
+		expect(clueResult(game)).toBeUndefined();
+		const imposter = game.round.roles.indexOf('imposter');
+		const ended = clueResult(guessed(voted(game, imposter), false));
 		expect(ended?.winner).toBe('players');
 		expect(ended?.seats[imposter]).toMatchObject({ team: 'imposter', won: false });
 		expect(wonBy(ended?.seats ?? [])).toHaveLength(players.length - 1);
 		// A missed Imposter escapes and wins alone.
-		expect(imposterResult(voted(game, null))?.winner).toBe('imposter');
+		expect(clueResult(voted(game, null))?.winner).toBe('imposter');
 	});
 
 	it('Spyfall: the Spy wins on a framed player or a named place, and loses when caught', () => {
@@ -92,28 +90,36 @@ describe('the games played without a board, as History counts them', () => {
 	});
 
 	it('Undercover: Mr. White wins with the Undercover side, or alone', () => {
-		const game = startUndercover({ players, list: 'places', undercovers: 1, mrWhite: true }, first);
-		const end = (winner: 'civilians' | 'undercover' | 'mr-white') =>
-			undercoverResult({
-				...game,
-				round: { ...game.round, winner, out: [0], clueRound: 2, phase: 'done' }
-			});
+		const game = startClues(
+			wordRules('undercover'),
+			{ ...places, counts: { undercover: 1, 'mr-white': 1 } },
+			first
+		);
 		const white = game.round.roles.indexOf('mr-white');
-		expect(end('undercover')?.seats[white]).toMatchObject({ team: 'mr-white', won: true });
-		expect(wonBy(end('mr-white')?.seats ?? [])).toEqual([white]);
-		expect(end('civilians')).toMatchObject({ winner: 'civilians', rounds: 2 });
-		expect(end('civilians')?.seats[0].dead).toBe(true);
+		const end = (outcome: 'caught' | 'escaped' | 'guessed') =>
+			clueResult({
+				...game,
+				round: { ...game.round, outcome, out: [0, white], voted: white, turn: 2, phase: 'done' }
+			});
+		expect(end('escaped')?.winner).toBe('undercover');
+		expect(end('escaped')?.seats[white]).toMatchObject({ team: 'mr-white', won: true });
+		expect(end('guessed')?.winner).toBe('mr-white');
+		expect(wonBy(end('guessed')?.seats ?? [])).toEqual([white]);
+		expect(end('caught')).toMatchObject({ winner: 'civilians', rounds: 2 });
+		expect(end('caught')?.seats[0].dead).toBe(true);
 	});
 
 	it('A Fake Artist: the Question Master wins with the Fake Artist', () => {
-		const game = startFakeArtist({ players, laps: 2, list: 'master' }, first);
-		const { fake, master } = game.round;
-		const ended = fakeArtistResult({
+		const game = startClues(wordRules('fake-artist'), { ...places, list: 'master' }, first);
+		const { roles, master = -1 } = game.round;
+		const fake = roles.indexOf('fake');
+		const ended = clueResult({
 			...game,
 			round: { ...game.round, outcome: 'escaped', phase: 'done' }
 		});
 		expect(ended?.winner).toBe('fake');
 		expect(wonBy(ended?.seats ?? []).sort()).toEqual([fake, master].sort());
+		expect(ended?.seats[master]).toMatchObject({ role: 'master', roleName: 'Question Master' });
 	});
 
 	it('Heads Up!: whoever has the most points wins, on no side', () => {
@@ -201,12 +207,12 @@ describe('keeping their records on this device', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it('keeps a record once, as the game ends', () => {
-		const game = startImposter({ players, rounds: 1, list: 'places' }, first);
+		const game = startClues(wordRules('imposter'), places, first);
 		const ended = voted(game, null);
-		keepOnEnd(undefined, game, imposterResult);
+		keepOnEnd(undefined, game, clueResult);
 		expect(tableRecords()).toEqual([]);
-		keepOnEnd(game, ended, imposterResult);
-		keepOnEnd(ended, ended, imposterResult);
+		keepOnEnd(game, ended, clueResult);
+		keepOnEnd(ended, ended, clueResult);
 		const records = tableRecords();
 		expect(records).toHaveLength(1);
 		expect(records[0]).toMatchObject({ game: 'imposter', winner: 'imposter' });
