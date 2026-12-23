@@ -20,6 +20,12 @@
  *       "marks": { "raised": "data:…", "counted": "…", "nominator": "…", "nominated": "…" },
  *       "sounds": { "vote": "data:audio/mpeg;…", "enough": "…" }
  *
+ * Or it is a scene instead of a clock (his "B", the second half): a picture for each stage of the
+ * vote in place of its face, hand and colours, such as scales that tip. It takes only marks and
+ * sounds besides, and a stage left out shows the one before it:
+ *
+ *       "scene": { "none": "data:…", "third": "…", "twoThirds": "…", "enough": "…" }
+ *
  * The hand points right. Between its first `base` and last `tip` pixels it stretches to reach
  * each seat, so its ends keep their shape. A part added to the format later is optional, and a
  * build that doesn't know it leaves it out.
@@ -57,6 +63,14 @@ export type ClockMark = (typeof CLOCK_MARKS)[number];
 export const CLOCK_SOUNDS = ['vote', 'enough'] as const;
 export type ClockSound = (typeof CLOCK_SOUNDS)[number];
 
+/** How far a vote has come, from none to enough, each with its picture in a scene. */
+export const SCENE_STAGES = ['none', 'third', 'twoThirds', 'enough'] as const;
+export type SceneStage = (typeof SCENE_STAGES)[number];
+/** The stages every scene has a picture for. */
+export const SCENE_NEEDS = ['none', 'enough'] as const satisfies readonly SceneStage[];
+export type ClockScene = Record<(typeof SCENE_NEEDS)[number], string> &
+	Partial<Record<SceneStage, string>>;
+
 /** A picture whose middle stretches. */
 export interface StretchedPicture {
 	picture: string;
@@ -90,9 +104,11 @@ export interface ClockFile extends ClockExtras {
 	name: string;
 	author?: string;
 	about?: string;
-	face: string;
-	hand: ClockHandPicture;
-	colors: Record<ClockColor, string>;
+	/** A clock has its face, hand and colours; a scene has none of them. */
+	face?: string;
+	hand?: ClockHandPicture;
+	colors?: Record<ClockColor, string>;
+	scene?: ClockScene;
 	/** The hand snaps from seat to seat; it glides when left out. */
 	ticks?: true;
 }
@@ -189,7 +205,8 @@ export const isClockSound = (value: unknown): value is string =>
 
 function readExtras(raw: Record<string, unknown>): ClockExtras {
 	const extras: ClockExtras = {};
-	const { behind, enough, plate } = raw;
+	// A scene has none of a clock's own parts.
+	const { behind, enough, plate } = raw.scene === undefined ? raw : {};
 	if (behind !== undefined) {
 		if (!isPicture(behind)) throw new Fault('bad-picture', 'behind');
 		extras.behind = behind;
@@ -223,6 +240,36 @@ function readExtras(raw: Record<string, unknown>): ClockExtras {
 	return extras;
 }
 
+function readScene(raw: unknown): ClockScene {
+	const scene = readSome(
+		raw,
+		SCENE_STAGES,
+		isPicture,
+		(stage) => new Fault('bad-picture', `scene.${stage}`)
+	);
+	for (const stage of SCENE_NEEDS)
+		if (!scene?.[stage]) throw new Fault('bad-picture', `scene.${stage}`);
+	return scene as ClockScene;
+}
+
+/** What a clock is drawn from: its face, hand and colours, or the pictures of its scene. */
+function readDrawn(
+	raw: Record<string, unknown>
+): Pick<ClockFile, 'face' | 'hand' | 'colors' | 'scene' | 'ticks'> {
+	if (raw.scene !== undefined) return { scene: readScene(raw.scene) };
+	if (!isPicture(raw.face)) throw new Fault('bad-picture', 'face');
+	const hand = readHand(raw.hand);
+	if (typeof hand === 'string') throw new Fault(hand, 'hand');
+	const given = isObject(raw.colors) ? raw.colors : {};
+	const colors = {} as Record<ClockColor, string>;
+	for (const color of CLOCK_COLORS) {
+		const value = given[color];
+		if (!isColor(value)) throw new Fault('bad-color', `colors.${color}`);
+		colors[color] = value.toLowerCase();
+	}
+	return { face: raw.face, hand, colors, ...(raw.ticks === true ? { ticks: true as const } : {}) };
+}
+
 /**
  * A clock from parsed JSON, cleaned up (anything it doesn't know is left out), or what is wrong
  * with it. `size` is the file's length, if known.
@@ -245,38 +292,23 @@ export function readClockFile(raw: unknown, size?: number): ClockRead {
 		if (typeof value !== 'string' || value.trim().length > max) return fail('too-long', field);
 		if (value.trim()) words[field] = value.trim();
 	}
-	if (!isPicture(raw.face)) return fail('bad-picture', 'face');
-	const hand = readHand(raw.hand);
-	if (typeof hand === 'string') return fail(hand, 'hand');
-	const given = isObject(raw.colors) ? raw.colors : {};
-	const colors = {} as ClockFile['colors'];
-	for (const color of CLOCK_COLORS) {
-		const value = given[color];
-		if (!isColor(value)) return fail('bad-color', `colors.${color}`);
-		colors[color] = value.toLowerCase();
-	}
-	let extras: ClockExtras;
 	try {
-		extras = readExtras(raw);
+		return {
+			ok: true,
+			clock: {
+				kind: CLOCK_KIND,
+				format: CLOCK_FORMAT,
+				id: raw.id,
+				name,
+				...words,
+				...readDrawn(raw),
+				...readExtras(raw)
+			}
+		};
 	} catch (error) {
 		if (error instanceof Fault) return fail(error.problem, error.where);
 		throw error;
 	}
-	return {
-		ok: true,
-		clock: {
-			kind: CLOCK_KIND,
-			format: CLOCK_FORMAT,
-			id: raw.id,
-			name,
-			...words,
-			face: raw.face,
-			hand,
-			colors,
-			...(raw.ticks === true ? { ticks: true as const } : {}),
-			...extras
-		}
-	};
 }
 
 /** The clock as file text, as Download saves it and a room or the Workshop stores it. */
