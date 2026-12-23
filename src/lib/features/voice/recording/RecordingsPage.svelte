@@ -129,7 +129,7 @@
 				{/snippet}
 			</ItemRow>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="recording" text={t('none.recordings')} fill />
 		{/each}
 	</ul>
 	<p class="progress" role="status" data-testid="recordings-progress">{progress}</p>
