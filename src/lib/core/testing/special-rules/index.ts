@@ -1,10 +1,9 @@
 /**
- * The special rules the app ships, A to Z by name: each one is its file beside this, the very
- * file the Workshop holds (Trevor, 2026-12-23: special rules as Workshop items), with its
- * credits in `sources` and `authors` and its own switches in `switches`. Nothing else in the app
- * knows a rule by its id. Every wording in them is one Trevor approved (approved-about.ts).
+ * The special rules our Wildheart account has in the Workshop, as the tests play them: each is
+ * the file as it was published (Trevor, 2026-12-23: "Workshop only, once published"). The app
+ * ships none and knows none by its id; e2e tests add them to a device with `addSpecialRules`.
  */
-import type { SpecialRule } from '../types.ts';
+import type { SpecialRule } from '#lib/core/modes/types.ts';
 import binarySupernovae from './binary-supernovae.json' with { type: 'json' };
 import councilOfTheDead from './council-of-the-dead.json' with { type: 'json' };
 import djinnsBargain from './djinns-bargain.json' with { type: 'json' };

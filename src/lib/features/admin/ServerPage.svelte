@@ -13,9 +13,10 @@
 
 	// Server, at /server (the Dec 22 app review, points 6 and 8), for admins: the anonymous
 	// counts of errors by version, and the nightly copies with a way to put back what is gone; the
-	// call data used this month and a warning when a copy fails came with the Dec 22 admin review.
+	// call data used and a warning when a copy fails came with the Dec 22 admin review, and the
+	// charts that look back with Trevor's ask for "historic data" (2026-12-23).
 	// The Worker decides who may (worker/counts.ts, worker/admin-copies.ts).
-	type Tab = 'usage' | 'copies' | 'errors';
+	type Tab = 'usage' | 'copies' | 'activity';
 	let tab = $state<Tab>('usage');
 	/** Goes up on Refresh, which reads the open tab again. */
 	let round = $state(0);
@@ -55,7 +56,7 @@
 					count: adminStatus.serverCount,
 					warn: true
 				},
-				{ value: 'errors', label: t('server.errors') }
+				{ value: 'activity', label: t('server.activity') }
 			]}
 		>
 			{#snippet panel(shown: Tab)}

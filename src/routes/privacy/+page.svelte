@@ -617,7 +617,11 @@
 			</li>
 			<li>Nothing is counted while you are offline, and nothing is kept to send later.</li>
 			<li>You can turn this off in Settings, Data.</li>
-			<li>Only the site's admins see the numbers, and each day's are deleted after 90 days.</li>
+			<li>
+				Only the site's admins see the numbers. Which error it was and which version of the app it
+				happened in is deleted after 90 days. How many games were started, phones joined and errors
+				met each day is kept for good, with nothing about who.
+			</li>
 		</ul>
 	</PageSection>
 	<PageSection title="Copies of our server's data">
