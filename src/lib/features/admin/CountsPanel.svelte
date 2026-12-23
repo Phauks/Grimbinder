@@ -9,31 +9,44 @@
 	} from '#lib/features/errors/counts-protocol.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import StatCards from '#lib/ui/layout/StatCards.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import DataTable, { type DataColumn } from '#lib/ui/table/DataTable.svelte';
+	import BarChart from './BarChart.svelte';
+	import { periodBars, utcDay } from './chart-bars.ts';
 
-	/** Errors by version, beside the games started and joined with it, to tell a bad release. */
+	/**
+	 * Games started, phones joined and errors over time, and the last 90 days by version, to tell
+	 * a bad release.
+	 */
 
 	let days = $state<CountPeriod>(30);
-	let counts = $state.raw<AppCounts>({ versions: [], errors: [] });
+	let counts = $state.raw<AppCounts>({ days: [], versions: [], errors: [] });
 
-	const periods = COUNT_PERIODS.map((n) => ({
-		value: String(n),
-		label: t(`room.gameHistory.days${n}`)
-	}));
+	const names = {
+		7: 'room.gameHistory.days7',
+		30: 'room.gameHistory.days30',
+		90: 'room.gameHistory.days90',
+		365: 'server.counts.year',
+		all: 'room.gameHistory.allTime'
+	} as const;
+	const periods = COUNT_PERIODS.map((n) => ({ value: String(n), label: t(names[n]) }));
 	const number = (n: number) => intl.number(n);
 	const day = (key: string) =>
 		intl.date(new Date(`${key}T12:00:00Z`), { day: 'numeric', month: 'short' });
 
-	const total = (key: 'started' | 'joined' | 'errors') =>
-		counts.versions.reduce((sum, version) => sum + version[key], 0);
-	const cards = $derived([
-		{ label: t('server.counts.started'), value: number(total('started')) },
-		{ label: t('server.counts.joined'), value: number(total('joined')) },
-		{ label: t('server.counts.errors'), value: number(total('errors')) }
-	]);
+	const today = utcDay(Date.now());
+	const charts = $derived(
+		(['started', 'joined', 'errors'] as const).map((key) => {
+			const { span, bars } = periodBars(
+				counts.days.map((d) => [d.day, d[key]] as const),
+				days,
+				today
+			);
+			const total = bars.reduce((sum, bar) => sum + bar.value, 0);
+			return { key, label: t(`server.counts.${key}`), span, bars, total };
+		})
+	);
 
 	// A phone shows the three numbers beside the version, with no room for a filter on each.
 	const noFilter = 'Four columns share a phone, and the versions are few and newest first.';
@@ -134,8 +147,16 @@
 		onChange={(value) => (days = COUNT_PERIODS.find((n) => String(n) === value) ?? days)}
 	/>
 </div>
-<StatCards stats={cards} testid="count-totals" />
+<div class="charts" data-testid="count-totals">
+	{#each charts as { key, label, span, bars, total } (key)}
+		<section>
+			<h3>{label} <b>{number(total)}</b></h3>
+			<BarChart {label} {bars} {span} say={number} />
+		</section>
+	{/each}
+</div>
 <PageSection title={t('server.counts.versions')}>
+	<p>{t('server.counts.kept')}</p>
 	<DataTable
 		label={t('server.counts.versions')}
 		columns={versionColumns}
@@ -177,6 +198,27 @@
 <style>
 	.period {
 		justify-self: start;
+	}
+	.charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-3) var(--space-4);
+	}
+	h3 {
+		margin: 0;
+		font-size: 1rem;
+		font-weight: inherit;
+		color: var(--on-surface-muted);
+	}
+	b {
+		font-family: var(--font-heading);
+		font-size: 1.3rem;
+		font-weight: inherit;
+		color: var(--heading);
+	}
+	p {
+		margin: 0 0 var(--space-2);
+		color: var(--on-surface-muted);
 	}
 	.area {
 		color: var(--on-surface-muted);
