@@ -105,12 +105,13 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 
 	// They write to each other and to the Storyteller, who reads it from the Room.
 	await openView(bob, 'waiting', 'Chat');
-	const phoneChat = bob.getByTestId('chat-list-item').filter({ hasText: 'Waiting room' });
-	if (await phoneChat.count()) await phoneChat.tap();
 	await say(bob, 'waiting', 'Is this the beginners game?');
 	await openView(page, 'room', 'Chat');
-	const waitingChat = page.locator('[data-testid="chat-list-item"][data-chat="waiting"]');
-	await expect(waitingChat).toContainText('Bob: Is this the beginners game?');
+	// The waiting room's chat is one of the Room's: a face along the top, a row where there is room.
+	const waitingChat = (on: Page | Locator) => on.locator('nav [data-chat="waiting"]');
+	await expect(waitingChat(page).getByTestId('chat-unread')).toHaveText('1');
+	await waitingChat(page).tap();
+	await expect(page.getByTestId('chat-panel')).toContainText('Is this the beginners game?');
 
 	// Into the waiting room, and an answer there.
 	await openView(page, 'room', 'Players');
@@ -130,7 +131,7 @@ test('people wait until the Storyteller, who can go in and chat with them, lets 
 	await expect(bob.getByTestId('waiting').getByText('The Storyteller is here')).toBeVisible();
 	await openView(page, 'waiting-room', 'Chat');
 	const inside = page.getByTestId('waiting-room');
-	await inside.locator('[data-testid="chat-list-item"][data-chat="waiting"]').tap();
+	await waitingChat(inside).tap();
 	await say(page, 'waiting-room', 'It is, welcome');
 	await expect(bob.getByTestId('chat-panel')).toContainText('It is, welcome');
 

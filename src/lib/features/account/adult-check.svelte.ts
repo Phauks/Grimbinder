@@ -42,6 +42,9 @@ export async function saveAdult(adult: boolean): Promise<boolean> {
 
 /** True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet. */
 export async function ensureAdult(feature: AdultFeature): Promise<boolean> {
+	// Known first: a yes said before the account is there would stay on this device alone, and the
+	// room would ask for it again.
+	if (account.status === 'checking') await account.refresh();
 	if (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)) return true;
 	adultCheck.answer(false);
 	if (!(await new Promise<boolean>((answer) => (question = { feature, answer })))) return false;
