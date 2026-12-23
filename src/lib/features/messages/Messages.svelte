@@ -52,7 +52,7 @@
 	const list = $derived(chats.map((chat) => conversationOf(chat, me)));
 	const opened = $derived(currentId ? messages.lines(currentId) : undefined);
 	const shown = $derived(
-		current && currentId ? openConversation(current, currentId, me, opened?.lines ?? []) : undefined
+		current && currentId ? openConversation(current, currentId, me, opened) : undefined
 	);
 	const people = $derived<ChatPerson[]>([
 		...chats.flatMap((chat) => [...chat.people, ...(chat.lastFrom ? [chat.lastFrom] : [])]),
@@ -136,6 +136,7 @@
 		react: (line: string, emoji: Reaction, on: boolean) =>
 			change(messages.react(currentId!, line, emoji, on)),
 		edit: (line: string, text: string) => change(messages.edit(currentId!, line, text)),
+		pinLine: (line: string, on: boolean) => void messages.pin(currentId!, line, on).catch(failed),
 		say: send,
 		message: (_to: string, text: string, replyTo?: string) => send(text, replyTo),
 		sayToSpectators: () => {}

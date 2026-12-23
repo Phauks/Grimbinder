@@ -6,6 +6,7 @@
  * holds now. Two-way, the Storyteller writes too, each phone sees its own chat, and both sides
  * reply to, react to and edit lines. One-way, it is as before (room-messages.ts).
  */
+import { pinnedLine } from './chat-lines.ts';
 import { cleanReaction } from './room-chat.ts';
 import { addMessage, cleanMessage, readMessages, type PlayerMessage } from './room-messages.ts';
 import type { ClientMessage } from './room-protocol.ts';
@@ -101,6 +102,14 @@ export function reactMessage(
 	});
 }
 
+/** `by` pins (`on`) or unpins message `id`: two-way only. */
+export function pinMessage(room: RoomState, by: string, id: unknown, on: unknown): RoomState {
+	if (typeof on !== 'boolean' || !room.storytellerTwoWay) return room;
+	return changed(room, id, (message) =>
+		sees(room, message, by) && !!message.pinned !== on ? pinnedLine(message, on) : undefined
+	);
+}
+
 /** What a player's phone gets of their own chat: all of it two-way, nothing one-way. */
 export function ownChat(room: RoomState, memberId: string): PlayerMessage[] {
 	if (!room.storytellerTwoWay) return [];
@@ -129,6 +138,8 @@ export function deskMessage(
 			return editMessage(room, by, message.id, message.text, at);
 		case 'message-react':
 			return reactMessage(room, by, message.id, message.emoji, message.on);
+		case 'message-pin':
+			return pinMessage(room, by, message.id, message.on);
 	}
 	if (by !== STORYTELLER) return undefined;
 	switch (message.type) {
