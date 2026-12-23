@@ -41,6 +41,8 @@ test('a kind with many parts opens as a list of them', async ({ page }) => {
 	await expect(phases).toBeHidden();
 	await main.getByRole('button', { name: /^game\.rounds/ }).tap();
 	await expect(phases).toBeVisible();
+	// What it means, which the built app downloads apart from its spec (`guide-texts.ts`).
+	await expect(phases).toContainText('Each round’s phases, in');
 });
 
 test('Import in the Library links to the File guide', async ({ page }) => {
