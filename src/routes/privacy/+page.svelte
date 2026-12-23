@@ -326,9 +326,9 @@
 				rel="noreferrer">Workers AI data usage</a
 			>). Each line of text goes only to the people who heard you say it and have Show captions or
 			Transcript on, you too if you have, and only if they heard all of it. Our server keeps no
-			audio and no text. Your device lists the lines in the Transcript tab, if you turned Transcript
-			on, until you leave the game, a new game starts or you close the app. Anyone using your device
-			can read them there.
+			audio and no text. Your device keeps the lines, in the captions or the Transcript tab, until
+			you leave the game, a new game starts or you close the app. Anyone using your device can read
+			them there.
 		</p>
 		<p>
 			Recording is a test, offered only on test copies of the app and not on this site. It is off

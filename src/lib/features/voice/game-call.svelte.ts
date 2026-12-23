@@ -105,7 +105,10 @@ function writeTranscript(held: GameCall, table: () => TableNow): void {
 		if (!call?.code) return;
 		const { code } = call;
 		const playing = game;
-		untrack(() => heardLines.follow(code, playing));
+		untrack(() => {
+			// The captions strip starts a new game empty too, as the privacy page says of both.
+			if (heardLines.follow(code, playing)) call.captions.lines = [];
+		});
 		call.captions.onLine = (line) => {
 			if (!callSettings.current.transcript) return;
 			heardLines.add(code, heardLine(line, call.names[line.speaker] ?? '', moments, Date.now()));

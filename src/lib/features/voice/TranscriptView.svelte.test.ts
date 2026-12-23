@@ -136,13 +136,18 @@ describe('the Transcript', () => {
 		await expect.element(list().getByRole('listitem').nth(1)).toBeVisible();
 	});
 
-	it('goes when a new game starts, but not with a new day', async () => {
+	it('goes when a new game starts, as the captions do, but not with a new day', async () => {
+		callSettings.update({ captions: true });
 		const { table } = await opened();
+		const strip = page.getByTestId('call-captions');
 		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(strip).toHaveTextContent('I am the Chef.');
 		table.now = day(2);
-		await expect.element(list()).toHaveTextContent('I am the Chef.');
+		await expect.element(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
+		await expect.element(strip).toHaveTextContent('I am the Chef.');
 		table.now = { game: 'g2' };
 		await expect.element(list()).toHaveTextContent('None');
+		await expect.element(strip).not.toHaveTextContent('I am the Chef.');
 	});
 
 	it('stays from one game screen to the next, and goes on leaving the room', async () => {

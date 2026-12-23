@@ -14,12 +14,14 @@ class HeardLines {
 	#room: string | undefined;
 	#game: string | undefined;
 
-	/** This device is in `room`, with `game` on its table: another of either starts afresh. */
-	follow(room: string, game: string | undefined): void {
+	/** This device is in `room`, with `game` on its table: whether another of either starts afresh. */
+	follow(room: string, game: string | undefined): boolean {
 		const newRoom = room !== this.#room;
-		if (newRoom || (game && game !== this.#game)) this.lines = [];
+		const afresh = newRoom || (!!game && game !== this.#game);
+		if (afresh) this.lines = [];
 		this.#game = game ?? (newRoom ? undefined : this.#game);
 		this.#room = room;
+		return afresh;
 	}
 
 	/** A line heard in `room`; not one that comes just after leaving it. */
