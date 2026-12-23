@@ -4,6 +4,18 @@ import { callSettings } from '../call-settings.svelte.ts';
 import type { VoiceSocket } from '../voice-call.svelte.ts';
 import RecordYouTest from './RecordYou.test-support.svelte';
 
+// The age said here stays in this file: the browser's storage is shared with test files that
+// run beside it (CallSetup's asks for 13 or over).
+vi.mock('#lib/features/account/device-age.svelte.ts', () => {
+	let said = 0;
+	return {
+		deviceAge: {
+			atLeast: (age: number) => said >= age,
+			say: (age: number) => void (said = Math.max(said, age))
+		}
+	};
+});
+
 type Listener = Parameters<VoiceSocket['listenForVoice']>[0];
 
 /** A room whose call can record, or not; what this device sends is kept. */
