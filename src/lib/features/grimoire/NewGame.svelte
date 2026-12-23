@@ -679,7 +679,7 @@
 {/snippet}
 
 <!-- The page's title is the route's (Page); this is its content. -->
-<section>
+<section class:filled={!table}>
 	<!-- Over a game's board too, so a game the room voted for can start from there. -->
 	{#if table}
 		<!-- The game's own details come on its own screen (Trevor, 2026-12-18: "select what game
@@ -791,5 +791,11 @@
 	section {
 		display: grid;
 		gap: var(--space-4);
+	}
+	/* Side by side, each column scrolls in the room the page or dialog gives (Columns). */
+	.filled:has(> :global([data-side-by-side])) {
+		flex: 1;
+		grid-template-rows: minmax(0, 1fr);
+		min-height: calc(16 * var(--u));
 	}
 </style>

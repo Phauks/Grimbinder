@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { createListCollection, Select } from '@ark-ui/svelte/select';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -239,7 +240,7 @@
 	</Select.Control>
 	<Portal container={portalTarget()}
 		><Select.Positioner>
-			<Select.Content>
+			<Select.Content {@attach moreGlow}>
 				{#each groups as group, i (i)}
 					{#if group.title}
 						<Select.ItemGroup>

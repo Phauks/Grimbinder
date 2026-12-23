@@ -13,6 +13,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import RailTabs from '#lib/ui/primitives/RailTabs.svelte';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import NavActions from './NavActions.svelte';
 	import {
 		FRIENDS_ITEM,
@@ -93,7 +94,7 @@
 		{#snippet panel(id: NavSection['id'])}
 			{@const shown = sections.find((each) => each.id === id)}
 			{#if shown}
-				<div class="places" data-own-scroll>
+				<div class="places" data-own-scroll {@attach moreGlow}>
 					<ul aria-label={label(shown.label)}>
 						{#each shown.items as item (item.id)}
 							{@const here = waiting[item.id]}

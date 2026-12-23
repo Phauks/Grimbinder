@@ -65,6 +65,14 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await expect(bob.page).toHaveURL(/\/messages$/);
 	await chatRow(bob.page, new RegExp(ann.username)).first().tap();
 	await expect(lines(bob.page)).toContainText('Good game last night!');
+	// Ann sees that he types, not what, until he empties the field or sends it.
+	const field = bob.page.getByRole('textbox', { name: `Message ${ann.username}` });
+	const typing = ann.page.getByTestId('chat-typing');
+	await field.fill('Same');
+	await expect(typing).toContainText(`${bob.username} is typing`);
+	await expect(bob.page.getByTestId('chat-typing')).toHaveCount(0);
+	await field.fill('');
+	await expect(typing).toHaveCount(0);
 	await write(bob.page, ann.username, 'Same time Friday?');
 	// Ann's open page gets it without a reload.
 	await expect(lines(ann.page)).toContainText('Same time Friday?');
@@ -86,6 +94,32 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 	await expect(lines(bob.page)).not.toContainText('Same time Friday?');
 	await expect(lines(ann.page)).not.toContainText('Same time Friday?');
 });
+
+test(
+	'a message sent before the chat has loaded stays',
+	{ tag: '@data-check' },
+	async ({ browser }) => {
+		const [ann, bob] = await Promise.all([signedIn(browser, 'ann'), signedIn(browser, 'bob')]);
+		await befriend(ann, bob);
+		// The page the server read before the message was sent comes only after it.
+		let sent = () => {};
+		const once = new Promise<void>((done) => (sent = done));
+		await ann.page.route('**/api/messages/open', async (route) => {
+			const response = await route.fetch();
+			await once;
+			await route.fulfill({ response });
+		});
+		await newChat(ann.page, [bob.username]);
+		await ann.page.getByRole('textbox', { name: `Message ${bob.username}` }).fill('First!');
+		const answered = ann.page.waitForResponse('**/api/messages/send');
+		await ann.page.getByRole('button', { name: 'Send', exact: true }).tap();
+		await answered;
+		const opened = ann.page.waitForResponse('**/api/messages/open');
+		sent();
+		await opened;
+		await expect(lines(ann.page)).toContainText('First!');
+	}
+);
 
 test('a friend joins a chat with several people only by saying yes, and can block and leave', async ({
 	browser

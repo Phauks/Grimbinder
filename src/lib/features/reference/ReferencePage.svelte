@@ -14,6 +14,7 @@
 	import { provideCharacters } from '#lib/features/characters/character-context.ts';
 	import LabFrame from '#lib/features/character-lab/LabFrame.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import Columns from '#lib/ui/layout/Columns.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import CharacterReference from './CharacterReference.svelte';
 
@@ -77,6 +78,8 @@
 
 <svelte:window bind:innerHeight={windowHeight} />
 
+{#snippet beside()}<LabPanel {session} frame />{/snippet}
+
 <!-- The whole window (Trevor, 2026-11-05: "you can expand to use more space"). -->
 <Page title={t('reference.title')} wide>
 	<ErrorBoundary area="reference">
@@ -86,7 +89,15 @@
 			<!-- Reserved space while the data loads, so nothing below jumps. -->
 			<div class="loading" aria-busy="true">{t('reference.loading')}</div>
 		{:else}
-			<div class="characters" class:with-lab={computer.current}>
+			<!-- The table on the left, the lab and its game on the right. The game square stays short
+			     enough to leave room under it for its settings, and the table takes the rest of a
+			     wide window (Trevor, 2026-11-05: "expand to use more space"). -->
+			<Columns
+				template="minmax(0, 1fr) min(50%, 60dvh)"
+				on={computer.current}
+				end={computer.current ? beside : undefined}
+				endLabel={t('lab.title')}
+			>
 				<div class="table-area">
 					<LabSelect {session} />
 					{#if session.core}<CharacterReference {entries} core={session.core} />{/if}
@@ -98,28 +109,13 @@
 						</div>
 					{/if}
 				</div>
-				{#if computer.current}
-					<aside class="lab-side"><LabPanel {session} frame /></aside>
-				{/if}
-			</div>
+			</Columns>
 			{#if !computer.current}<LabDock {session} bind:height={dockHeight} />{/if}
 		{/if}
 	</ErrorBoundary>
 </Page>
 
 <style>
-	.characters {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-4);
-	}
-	/* The table on the left, the lab and its game on the right, in view while the table scrolls. */
-	.characters.with-lab {
-		/* The game square stays short enough to leave room under it for its settings, and the
-		   table takes the rest of a wide window (Trevor, 2026-11-05: "expand to use more space"). */
-		grid-template-columns: minmax(0, 1fr) min(50%, 60dvh);
-		align-items: start;
-	}
 	.table-area {
 		display: grid;
 		/* Its width comes from the page, never from the game frame under the table. */
@@ -131,13 +127,6 @@
 	.phone-game {
 		min-width: 0;
 		contain: inline-size;
-	}
-	.lab-side {
-		position: sticky;
-		top: calc(var(--app-top) + var(--space-2));
-		max-height: calc(100dvh - var(--app-top) - var(--space-4));
-		overflow-y: auto;
-		min-width: 0;
 	}
 	.loading {
 		min-height: 100dvh;

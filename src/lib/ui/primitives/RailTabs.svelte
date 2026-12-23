@@ -3,7 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
-	import { fadeMore } from '#lib/ui/fade-more.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import CountBadge from './CountBadge.svelte';
 	import { useLook } from '#lib/ui/themes/look.ts';
 
@@ -11,7 +11,7 @@
 	 * Every view of a pane in one rail, an icon over its name, one tap each (Trevor, 2026-12-22,
 	 * picked "A: one side rail" over two rows of tabs). It runs down the pane's left; in a wide,
 	 * short pane (under the board on an upright tablet) it runs along the top instead. A line
-	 * parts each group from the next. On a window too short for them all it scrolls, fading at the
+	 * parts each group from the next. On a window too short for them all it scrolls, glowing at the
 	 * edge that has more. The panels keep their place once shown, as Tabs' do. The app's menu is
 	 * the same rail, on the other side of the screen (NavList; Trevor, 2026-12-23).
 	 */
@@ -58,7 +58,7 @@
 		orientation={along === 'left' ? 'vertical' : 'horizontal'}
 		lazyMount
 	>
-		<Tabs.List aria-label={label} {@attach fadeMore('y')} {@attach followChosen}>
+		<Tabs.List aria-label={label} {@attach moreGlow} {@attach followChosen}>
 			{#each groups as group, i (i)}
 				{#each group as view, j (view.value)}
 					<Tabs.Trigger value={view.value} data-group-start={(i > 0 && j === 0) || undefined}>
