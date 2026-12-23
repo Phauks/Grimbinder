@@ -112,7 +112,7 @@ describe('a one night game someone made', () => {
 		const value = 'own:long-night';
 		expect(gameOptions()).toContainEqual({ value, label: 'Long Night (Custom)' });
 		expect(isScriptless(value)).toBe(true);
-		expect(tableGame(value)).toMatchObject({ family: 'one-night', deaths: played === 'cards' });
+		expect(tableGame(value)).toMatchObject({ deaths: played === 'cards' });
 		expect(tableGame(value)?.screen()).toMatch(/\/one-night\/long-night$/);
 		expect(nightGame('long-night')?.version).toBe(2);
 		expect(electionGame('long-night')).toBeUndefined();
@@ -137,7 +137,7 @@ describe('a secret word game someone made', () => {
 		expect(gameOptions()).toContainEqual({ value, label: 'Odd One (Custom)' });
 		expect(isScriptless(value)).toBe(true);
 		// Votes go on until a side has won, so players go out.
-		expect(tableGame(value)).toMatchObject({ family: 'word', deaths: true, rounds: true });
+		expect(tableGame(value)).toMatchObject({ deaths: true, rounds: true });
 		expect(tableGame(value)?.screen()).toMatch(/\/word-games\/odd-one$/);
 		expect(wordGame('odd-one')?.version).toBe(2);
 		expect(nightGame('odd-one')).toBeUndefined();
@@ -160,7 +160,7 @@ describe('a secret word game of questions someone made', () => {
 		expect(gameOptions()).toContainEqual({ value, label: 'Who Knew (Custom)' });
 		expect(isScriptless(value)).toBe(true);
 		// With no one to look for once the word is missed, everyone loses.
-		expect(tableGame(value)).toMatchObject({ family: 'word', nobody: true });
+		expect(tableGame(value)).toMatchObject({ nobody: true });
 		customGames.add(askFileValue('moonword'));
 		expect(tableGame(value)?.nobody).toBe(false);
 		expect(tableGame(value)?.screen()).toMatch(/\/question-games\/who-knew$/);
@@ -184,7 +184,6 @@ describe('a secret word game of places someone made', () => {
 		const value = 'own:where-are-we';
 		expect(gameOptions()).toContainEqual({ value, label: 'Where Are We (Custom)' });
 		expect(isScriptless(value)).toBe(true);
-		expect(tableGame(value)?.family).toBe('word');
 		expect(tableGame(value)?.screen()).toMatch(/\/place-games\/where-are-we$/);
 		expect(placeGame('where-are-we')?.version).toBe(2);
 		expect(askGame('where-are-we')).toBeUndefined();
@@ -209,7 +208,6 @@ describe('a game someone made that everyone plays for themselves', () => {
 		expect(customGames.add(quickFileValue()).ok).toBe(true);
 		expect(gameOptions()).toContainEqual({ value: 'own:tall-tales', label: 'Tall Tales (Custom)' });
 		expect(tableGame('own:tall-tales')).toMatchObject({
-			family: 'word',
 			teams: [{ id: 'players' }]
 		});
 		expect(tableGame('own:tall-tales')?.screen()).toMatch(/\/bluff-games\/tall-tales$/);
@@ -239,7 +237,7 @@ describe('a game of two rooms someone made', () => {
 		const value = 'own:upstairs-downstairs';
 		expect(gameOptions()).toContainEqual({ value, label: 'Upstairs, Downstairs (Custom)' });
 		expect(isScriptless(value)).toBe(true);
-		expect(tableGame(value)).toMatchObject({ family: 'party', teams: [] });
+		expect(tableGame(value)).toMatchObject({ teams: [] });
 		expect(tableGame(value)?.screen()).toMatch(/\/two-rooms\/upstairs-downstairs$/);
 		expect(roomsGame('upstairs-downstairs')?.version).toBe(2);
 		expect(nightGame('upstairs-downstairs')).toBeUndefined();

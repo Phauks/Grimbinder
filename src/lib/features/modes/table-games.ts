@@ -2,10 +2,9 @@
  * The games played on their own screen, with no board or script (History's table games): the
  * secret word games, the election games, the one night games and those of two rooms. All come from
  * this device's Library (Trevor, 2026-12-23: "All games are workshop items"). One entry each says
- * everything the rest of the app asks of such a game: its name, which family New game lists it
- * under, its teams as History counts them, its own screen, and how a game of it left in play is
- * cleared. A new kind of game is an entry here and nowhere else (code-health review C2,
- * 2026-12-19).
+ * everything the rest of the app asks of such a game: its name, its teams as History counts them,
+ * its own screen, and how a game of it left in play is cleared. A new kind of game is an entry
+ * here and nowhere else (code-health review C2, 2026-12-19).
  *
  * All are data (core/elections, core/one-night, core/word-games, core/two-rooms), so names and
  * teams come from each game's file; only the screen of each kind is named here.
@@ -34,20 +33,8 @@ import {
 	tableFileRules,
 	type TableFile
 } from '#lib/core/modes/index.ts';
-import type { PlainMessageKey } from '#lib/i18n/catalog.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
-
-/** Which kind of game it is, and so which category New game lists it under. */
-export type TableFamily = 'word' | 'election' | 'one-night' | 'party';
-
-/** Each family's category in New game's Category drop-down. */
-export const FAMILY_CATEGORY: Readonly<Record<TableFamily, PlainMessageKey>> = {
-	word: 'modes.game.wordGames',
-	election: 'modes.game.electionGames',
-	'one-night': 'modes.game.oneNightGames',
-	party: 'modes.game.partyGames'
-};
 
 /** A team in its game's words, in its colour when it has one. */
 export interface TableTeam {
@@ -58,7 +45,6 @@ export interface TableTeam {
 
 export interface TableGame {
 	id: string;
-	family: TableFamily;
 	/** Its name, in the app's language. */
 	readonly name: string;
 	/** Its teams as History counts them; none for a game History doesn't keep. */
@@ -122,7 +108,6 @@ function election(rules: ElectionRules): TableGame {
 		(await import('#lib/features/elections/shared-election.svelte.ts')).sharedElection(id);
 	return {
 		id,
-		family: 'election',
 		name,
 		teams: teamsOf(rules),
 		rounds: true,
@@ -149,7 +134,6 @@ function oneNight(rules: NightRules): TableGame {
 	};
 	return {
 		id,
-		family: 'one-night',
 		name,
 		teams: teamsOf(rules),
 		// With cards, no one can win, and anyone can be voted out; dice always leave a winner.
@@ -171,7 +155,6 @@ function secretWord(rules: WordRules): TableGame {
 		(await import('#lib/features/word-games/clue-games.svelte.ts')).clueGame(id);
 	return {
 		id,
-		family: 'word',
 		name,
 		teams: teamsOf(rules),
 		rounds: goesOn,
@@ -190,7 +173,6 @@ function questions(rules: AskRules): TableGame {
 		(await import('#lib/features/word-games/ask-games.svelte.ts')).askGameStore(id);
 	return {
 		id,
-		family: 'word',
 		name,
 		teams: teamsOf(rules),
 		// Where no one is looked for once the word is missed, everyone loses.
@@ -209,7 +191,6 @@ function places(rules: PlaceRules): TableGame {
 		(await import('#lib/features/word-games/place-games.svelte.ts')).placeGameStore(id);
 	return {
 		id,
-		family: 'word',
 		name,
 		teams: teamsOf(rules),
 		screen: () => OWN_PAGES.place(id),
@@ -229,7 +210,6 @@ const forPoints = (
 	screen: () => string
 ): TableGame => ({
 	id,
-	family: 'word',
 	name,
 	get teams() {
 		return forThemselves();
@@ -264,7 +244,6 @@ const quick = (rules: QuickRules): TableGame =>
  */
 const twoRooms = ({ id, name }: RoomsRules): TableGame => ({
 	id,
-	family: 'party',
 	name,
 	teams: [],
 	screen: () => OWN_PAGES.rooms(id)
