@@ -1,17 +1,18 @@
 <script lang="ts">
-	import type { WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
+	import type { WorkshopAge, WorkshopChart } from '#lib/core/workshop/workshop-charts.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import type { SearchKind } from './search-kind.ts';
-	import { chartOptions, gameOptions, kindOptions } from './workshop-options.ts';
+	import { ageOptions, chartOptions, gameOptions, kindOptions } from './workshop-options.ts';
 	import WorkshopTable from './WorkshopTable.svelte';
 
 	/**
 	 * Charts (Trevor, 2026-12-18, menu option A): the Workshop's items ranked one way, narrowed
-	 * by kind and game, in Search's own table.
+	 * by how long they have been in it, kind and game, in Search's own table.
 	 */
-	let chart = $state<WorkshopChart>('trending-week');
+	let chart = $state<WorkshopChart>('trending');
+	let age = $state<WorkshopAge>('any');
 	let kind = $state<SearchKind>('all');
 	let game = $state('all');
 
@@ -34,6 +35,13 @@
 				onChange={(value) => (chart = value)}
 			/>
 			<Select
+				label={t('workshop.charts.age')}
+				hideLabel
+				value={age}
+				options={ageOptions()}
+				onChange={(value) => (age = value)}
+			/>
+			<Select
 				label={t('workshop.filter.kind')}
 				hideLabel
 				value={kind}
@@ -49,23 +57,20 @@
 			/>
 		</div>
 	{/snippet}
-	<WorkshopTable {filter} {chart} />
+	<WorkshopTable {filter} {chart} {age} />
 </Page>
 
 <style>
-	/* Three drop-downs in a row; on a phone the chart takes its own row. */
+	/* Four drop-downs in a row; on a phone two rows of two. */
 	.filters {
 		flex: 1 1 100%;
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 16rem));
+		grid-template-columns: repeat(4, minmax(0, 16rem));
 		gap: var(--space-2);
 	}
 	@media (max-width: 44rem) {
 		.filters {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.filters > :global(:first-child) {
-			grid-column: 1 / -1;
 		}
 	}
 </style>
