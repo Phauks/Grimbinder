@@ -75,7 +75,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(page.getByTestId('join-rules')).toContainText('No phones at the table');
 	// Joining asks for an account first.
 	await page.getByTestId('public-game-join').tap();
-	await expect(page.getByRole('dialog', { name: 'Sign in to play' })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: 'Sign in or sign up' })).toBeVisible();
 	await page.goto('/join');
 	await expect(page.getByRole('tab', { name: 'Public' })).toHaveAttribute('aria-selected', 'true');
 	await expect(row).toBeVisible();
@@ -234,6 +234,7 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await expect(rules.filter({ hasText: 'Make an account' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Join a call' })).toContainText('13');
 	await expect(rules.filter({ hasText: 'Public games' })).toContainText('18');
+	await expect(rules.filter({ hasText: 'Show your links to everyone' })).toContainText('18');
 	const answer = page.getByTestId('account-adult');
 	await expect(answer).toHaveText('Not said yet');
 	await page.getByRole('button', { name: 'I am 18 or over' }).tap();

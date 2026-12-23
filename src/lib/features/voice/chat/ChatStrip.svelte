@@ -49,7 +49,7 @@
 </script>
 
 <div class="strip">
-	<nav class="chats" aria-label={t('voice.chat.list')} bind:this={row} {@attach fadeMore('x')}>
+	<nav class="chats" aria-label={t('voice.chat.list')} bind:this={row} {@attach fadeMore}>
 		{#each chats as chat (chat.id)}
 			<button
 				type="button"

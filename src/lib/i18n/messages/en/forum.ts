@@ -1,7 +1,6 @@
 /** The forum (Trevor, 2026-12-23): posts everyone signed in can read and answer. */
 export const forum = {
 	'forum.title': 'Forum',
-	'forum.signIn': 'Sign in',
 	'forum.signedOut': 'Sign in to read and write in the forum.',
 	'forum.notOpen': 'The forum isn’t open yet.',
 	'forum.loading': 'Loading…',

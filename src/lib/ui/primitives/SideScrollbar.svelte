@@ -7,6 +7,7 @@
 		thumb,
 		type SideScroll
 	} from '#lib/ui/side-scroll.ts';
+	import { watchScroll } from '#lib/ui/watch-scroll.ts';
 	import { usingMouse } from '#lib/ui/using-mouse.svelte.ts';
 
 	/**
@@ -42,22 +43,7 @@
 			now = { at: box.scrollLeft, room: box.clientWidth, all: box.scrollWidth };
 			left = box.offsetLeft;
 		};
-		const resized = new ResizeObserver(measure);
-		const watch = () => {
-			resized.disconnect();
-			resized.observe(box);
-			for (const child of box.children) resized.observe(child);
-			measure();
-		};
-		const changed = new MutationObserver(watch);
-		changed.observe(box, { childList: true });
-		box.addEventListener('scroll', measure, { passive: true });
-		watch();
-		return () => {
-			resized.disconnect();
-			changed.disconnect();
-			box.removeEventListener('scroll', measure);
-		};
+		return watchScroll(box, measure);
 	});
 
 	function go(to: number) {

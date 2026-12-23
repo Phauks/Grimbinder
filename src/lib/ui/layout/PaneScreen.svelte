@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import type { Snippet } from 'svelte';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -130,7 +131,12 @@
 	style:--foot-height={foot ? `${footHeight}px` : undefined}
 	style:--over-top={overTop}
 >
-	<div class="content" inert={over && !overTop} data-scroll={(!placement && scroll) || undefined}>
+	<div
+		class="content"
+		{@attach moreGlow}
+		inert={over && !overTop}
+		data-scroll={(!placement && scroll) || undefined}
+	>
 		<BesidePane
 			{placement}
 			{label}
