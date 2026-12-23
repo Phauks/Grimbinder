@@ -1,7 +1,7 @@
 {
 	"id": "imposter",
 	"name": "Imposter",
-	"version": 1,
+	"version": 2,
 	"source": "https://play.gameonfamily.com/imposter/how-to-play/",
 	"alignments": [
 		{
@@ -36,7 +36,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 3,
 		"max": 20
 	},

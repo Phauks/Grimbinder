@@ -1,7 +1,7 @@
 {
 	"id": "undercover",
 	"name": "Undercover",
-	"version": 1,
+	"version": 2,
 	"source": "https://yanstarstudio.com/undercover-how-to-play",
 	"alignments": [
 		{
@@ -61,7 +61,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 3,
 		"max": 20
 	},

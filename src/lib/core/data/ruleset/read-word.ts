@@ -72,7 +72,7 @@ function checkSize({ setup, types, word, clues }: WordParts, add: Add): void {
 function checkRoles(game: WordParts, add: Add): void {
 	// Everyone votes for someone else, and one player's word is no one else's.
 	if (game.setup.min < 3) add('setup.min', 'must be at least 3');
-	if (game.setup.kind !== 'free') add('setup.kind', 'must be free: the host picks the roles');
+	if (game.setup.counts) add('setup.counts', 'must be left out: the host picks the roles');
 	const once = game.vote.until === 'once';
 	const others = game.types.filter((type) => !type.rest);
 	if (game.types.length - others.length !== 1) add('types', 'exactly one must be the rest');

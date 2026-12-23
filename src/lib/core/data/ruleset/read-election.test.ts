@@ -56,8 +56,8 @@ describe('an election game file', () => {
 		[
 			'a sheet that deals too few',
 			avalon,
-			{ 'setup.counts.5.merlin': 0 },
-			'setup.counts.5: deals 4 characters to 5 players'
+			{ 'setup.counts.servant': { kind: 'same', count: 1 } },
+			'setup.counts: deals 4 characters to 5 players'
 		],
 		[
 			'a role with no side',

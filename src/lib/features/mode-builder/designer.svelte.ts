@@ -121,6 +121,9 @@ export class Designer {
 	/** The app's game each way of playing was last started from, which choosing it goes back to. */
 	private lastStart = $state.raw<Partial<Record<TableKind['id'], string>>>({});
 
+	/** The number of players the deal is shown at, a usual table's until one is picked. */
+	players = $state<number>();
+
 	/** The ids of a game's modes and rules being tried in How it plays, in the order tried. */
 	triedIds = $state.raw<readonly string[]>([]);
 

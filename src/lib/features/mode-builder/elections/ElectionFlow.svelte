@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { spansAt } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { teamTone } from '#lib/core/data/character-type.ts';
 	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { cardsOf, roleOf, tracksOf } from '#lib/core/elections/rules.ts';
 	import { cardName, roleName, teamName } from '#lib/features/elections/election-words.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
+	import { ruleWords } from '../dealing/rule-words.ts';
+	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
 
 	/**
 	 * How a game of elections plays, on the Game designer's flowchart: its teams and roles at a
@@ -15,6 +18,9 @@
 	interface Props {
 		game: ElectionParts;
 		current?: string;
+		/** The number of players it is shown at, a usual table's until one is picked. */
+		chosen?: number;
+		onPlayers: (players: number) => void;
 		onPick: (part: string) => void;
 		/** The parts the test in view plays through, and those where a test fails (M100). */
 		tested?: ReadonlySet<string>;
@@ -22,12 +28,11 @@
 		/** How the game's tests went, over the chart. */
 		lines?: readonly FlowLine[];
 	}
-	let { game, current, onPick, tested, failed, lines }: Props = $props();
+	let { game, current, chosen, onPlayers, onPick, tested, failed, lines }: Props = $props();
 
 	const { min, max } = $derived(game.setup);
-	let chosen = $state<number>();
 	const players = $derived(tableShown(game, chosen));
-	const counts = $derived(game.setup.counts[players] ?? {});
+	const spans = $derived(spansAt(game.setup, players) ?? {});
 	const election = $derived(game.election);
 	const { leader, partner } = $derived(election.words);
 	const { policies, quests } = $derived(election);
@@ -42,11 +47,15 @@
 				informed: roles.some((role) =>
 					role.sees?.some((id) => roleOf(game, id)?.alignment === team.id)
 				),
-				roles: roles.map((role) => ({
-					id: role.id,
-					name: counts[role.id] === 1 ? role.one : role.many,
-					count: counts[role.id] ?? 0
-				}))
+				roles: roles.map((role) => {
+					const count = spans[role.id] ?? { least: 0, most: 0 };
+					return {
+						id: role.id,
+						name: count.most === 1 ? role.one : role.many,
+						count,
+						why: ruleWords(game.setup.counts?.[role.id], '')
+					};
+				})
 			};
 		})
 	);
@@ -151,8 +160,9 @@
 </script>
 
 <FlowChart
-	players={{ min, max, shown: players, onchange: (n) => (chosen = n) }}
+	players={{ min, max, shown: players, onchange: onPlayers }}
 	{teams}
+	dealt={players}
 	deal={{
 		part: 'setup',
 		id: 'deal',

@@ -12,6 +12,8 @@
 		type GameMode,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
+	import { gameSource } from '#lib/core/modes/game-copy.ts';
+	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -141,6 +143,19 @@
 			baseGame?.parts
 		)
 	);
+	const showPlayers = (players: number) => (designer.players = players);
+	/** The game's characters, or its game's, that change how many of each type are dealt. */
+	const gameCast = $derived(
+		baseGame && !designer.holder && designer.data
+			? gameSource(baseGame.id, designer.data).map((source) => source.character)
+			: designer.cast
+	);
+	const countChanges = $derived(
+		gameCast.flatMap((character) => {
+			const modifier = setupModifierFor(character);
+			return modifier?.ops.length ? [{ character, summary: modifier.summary }] : [];
+		})
+	);
 	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
 	const triedNotes = $derived(
 		kind === 'game' ? flowNotes(designer.tried, designer.triedTogether.conflicts) : {}
@@ -220,6 +235,8 @@
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
 	/** What the flowchart of a game the app runs needs besides the game. */
 	const tableFlow = $derived({
+		chosen: designer.players,
+		onPlayers: showPlayers,
 		current: currentPart,
 		onPick: (part: string) => void go(`game.${part}`),
 		tested: testedParts,
@@ -538,6 +555,9 @@
 						<GameFlow
 							parts={flowParts}
 							cast={designer.cast}
+							chosen={designer.players}
+							onPlayers={showPlayers}
+							changes={countChanges}
 							changed={changedParts}
 							current={currentPart}
 							onPick={(part) => go(`game.${part}`)}

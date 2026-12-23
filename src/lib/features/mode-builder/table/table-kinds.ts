@@ -3,6 +3,7 @@
  * start from, what a file of each holds, and how its tests are written and run. A new kind is an
  * entry here and a piece for its settings (`designer-pieces.ts`).
  */
+import { rowAt, type DealSetup } from '#lib/core/data/ruleset/deal-counts.ts';
 import * as elections from '#lib/core/elections/edit.ts';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import {
@@ -63,7 +64,7 @@ const ELECTION: TableKind = {
 	formsOf: () => ELECTION_FORMS,
 	firstCheck(game) {
 		const { setup, types } = elections.draftParts(game);
-		return dealsCheck(ELECTION_FORMS, setup.min, types[0]?.id, setup.counts);
+		return dealsCheck(ELECTION_FORMS, setup, types[0]?.id);
 	},
 	partOf: electionPartOf,
 	runner(built, tests) {
@@ -88,8 +89,7 @@ const ONE_NIGHT: TableKind = {
 	firstCheck(game) {
 		const parts = nights.draftParts(game);
 		const { setup, types } = parts;
-		if (setup.kind === 'table')
-			return dealsCheck(DICE_FORMS, setup.min, types[0]?.id, setup.counts);
+		if (setup.counts) return dealsCheck(DICE_FORMS, setup, types[0]?.id);
 		const counts = nights.handFor(parts, setup.min);
 		return CARD_FORMS.checks.canDeal!.write({ players: setup.min, counts });
 	},
@@ -104,11 +104,7 @@ const ONE_NIGHT: TableKind = {
 export const TABLE_KINDS: readonly TableKind[] = [ELECTION, ONE_NIGHT];
 
 /** How many of its first role the smallest table is dealt. */
-function dealsCheck(
-	forms: FormKit,
-	players: number,
-	type = '',
-	counts: Readonly<Record<string, Readonly<Record<string, number>>>>
-): RawEntry {
-	return forms.checks.deals!.write({ players, type, count: counts[players]?.[type] ?? 0 });
+function dealsCheck(forms: FormKit, setup: DealSetup, type = ''): RawEntry {
+	const count = rowAt(setup, setup.min)?.[type] ?? 0;
+	return forms.checks.deals!.write({ players: setup.min, type, count });
 }

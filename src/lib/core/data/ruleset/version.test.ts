@@ -33,13 +33,15 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		9: '9eb777356e6af725',
 		10: 'b2e7cb8e1dc30277',
 		11: '6e4ccbdbbdced836',
-		12: '604ed07182100c06'
+		12: '604ed07182100c06',
+		13: '792e5d2ccd9bfa67'
 	},
 	mafia: {
 		1: 'c8b8eeca4d667638',
 		2: '90d035ad43668a64',
 		3: 'fb38667267e3a5c9',
-		4: '0d41bf4fd2d4b7c9'
+		4: '0d41bf4fd2d4b7c9',
+		5: 'b94675642a3104dd'
 	},
 	werewolf: {
 		1: '0321d63db9492992',
@@ -47,7 +49,8 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		3: '886d3ad2f7b66076',
 		4: '407ac9f02b57a1e6',
 		5: 'fbc5e8a58886ee2b',
-		6: '25ead868ffce345d'
+		6: '25ead868ffce345d',
+		7: 'fff0a46b8208daf1'
 	},
 	'ultimate-werewolf': {
 		1: 'db12839613788bd6',
@@ -59,15 +62,16 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		7: 'c38abb121eb598b2',
 		8: '0e07372225c01a68',
 		9: 'd062977b492abd3e',
-		10: '8a04334ac91944e3'
+		10: '8a04334ac91944e3',
+		11: '83c33306d32dbc4c'
 	},
-	'crooked-council': { 1: '344e12ee6000253c' },
-	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71' },
-	'one-night': { 1: '6c3760f7b6c73e91' },
-	'cheese-thief': { 1: '2ed343b8998e51b0' },
-	imposter: { 1: 'e26971ba4da4d165' },
-	undercover: { 1: '7028f07776838052' },
-	'fake-artist': { 1: '440985708ce4e92a' }
+	'crooked-council': { 1: '344e12ee6000253c', 2: 'a548c2468e41caf4' },
+	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71', 3: '98cf2c1393e93304' },
+	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
+	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
+	imposter: { 1: 'e26971ba4da4d165', 2: '89147254fae2c455' },
+	undercover: { 1: '7028f07776838052', 2: '334d90f92112a912' },
+	'fake-artist': { 1: '440985708ce4e92a', 2: 'f7a9aba81afc049c' }
 };
 
 function fileHash(id: string): string {

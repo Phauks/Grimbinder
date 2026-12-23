@@ -1,7 +1,7 @@
 {
 	"id": "avalon",
 	"name": "Avalon",
-	"version": 2,
+	"version": 3,
 	"source": "https://rulespal.com/resistance-avalon/rulebook",
 	"alignments": [
 		{
@@ -48,46 +48,13 @@
 		}
 	],
 	"setup": {
-		"kind": "table",
 		"min": 5,
 		"max": 10,
 		"counts": {
-			"5": {
-				"merlin": 1,
-				"servant": 2,
-				"assassin": 1,
-				"minion": 1
-			},
-			"6": {
-				"merlin": 1,
-				"servant": 3,
-				"assassin": 1,
-				"minion": 1
-			},
-			"7": {
-				"merlin": 1,
-				"servant": 3,
-				"assassin": 1,
-				"minion": 2
-			},
-			"8": {
-				"merlin": 1,
-				"servant": 4,
-				"assassin": 1,
-				"minion": 2
-			},
-			"9": {
-				"merlin": 1,
-				"servant": 5,
-				"assassin": 1,
-				"minion": 2
-			},
-			"10": {
-				"merlin": 1,
-				"servant": 5,
-				"assassin": 1,
-				"minion": 3
-			}
+			"merlin": { "kind": "same", "count": 1 },
+			"servant": { "kind": "rest" },
+			"assassin": { "kind": "same", "count": 1 },
+			"minion": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
 		}
 	},
 	"election": {

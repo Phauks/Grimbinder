@@ -1,7 +1,7 @@
 {
 	"id": "cheese-thief",
 	"name": "Cheese Thief",
-	"version": 1,
+	"version": 2,
 	"source": "https://rulespal.com/cheese-thief/rulebook",
 	"alignments": [
 		{
@@ -76,30 +76,11 @@
 		}
 	],
 	"setup": {
-		"kind": "table",
 		"min": 4,
 		"max": 8,
 		"counts": {
-			"4": {
-				"thief": 1,
-				"sleepyhead": 3
-			},
-			"5": {
-				"thief": 1,
-				"sleepyhead": 4
-			},
-			"6": {
-				"thief": 1,
-				"sleepyhead": 5
-			},
-			"7": {
-				"thief": 1,
-				"sleepyhead": 6
-			},
-			"8": {
-				"thief": 1,
-				"sleepyhead": 7
-			}
+			"thief": { "kind": "same", "count": 1 },
+			"sleepyhead": { "kind": "rest" }
 		}
 	},
 	"night": {
