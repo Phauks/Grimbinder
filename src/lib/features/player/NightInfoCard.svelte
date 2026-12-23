@@ -8,6 +8,7 @@
 	import CharacterToken from '#lib/features/characters/CharacterToken.svelte';
 	import InfoTokenText from '#lib/features/info-tokens/InfoTokenText.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { fontVariables, loadFont } from '#lib/ui/fonts/catalogue.ts';
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -106,7 +107,7 @@
 			>
 		</div>
 	{:else}
-		<div class="cards">
+		<div class="cards" {@attach moreGlow}>
 			{#each info.cards as card, i (i)}
 				<div class="card" data-nowrap={card.nowrap} style={fontStyle(card.font)}>
 					{#if card.title}<strong class="title"><InfoTokenText text={card.title} /></strong>{/if}

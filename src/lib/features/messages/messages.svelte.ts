@@ -8,15 +8,26 @@ import { AccountApiError, call } from '#lib/features/account/account-api.ts';
 import { account } from '#lib/features/account/account.svelte.ts';
 import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
+import { Typists } from '#lib/features/voice/chat/typists.svelte.ts';
 import { withoutBlocked } from './blocked.ts';
 import type { NewCard, OpenedCard } from './cards-protocol.ts';
-import { dropLine, chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
+import {
+	caughtUp,
+	type Came,
+	dropLine,
+	chatOf,
+	listLine,
+	listRead,
+	putEarlier,
+	putLine
+} from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
 import {
 	chatAndChannel,
 	messageActionApi,
 	MESSAGES_API,
 	type AccountChat,
+	type ChatPerson,
 	type LiveEvent,
 	type MessageAction,
 	type MessagesResponse,
@@ -32,6 +43,8 @@ let shown = $state<string>();
 let error = $state('');
 /** The newest line the Worker was told is read, by chat. */
 let readTo: Record<string, number> = {};
+/** What came for each chat being opened now, for when its page is here. */
+let opening: readonly { chat: string; came: Came[] }[] = [];
 /** Bumped when the account changes, so an answer for the previous one is dropped. */
 let generation = 0;
 
@@ -42,6 +55,11 @@ const live = new LiveMessages(onEvent, () => {
 
 const act = <T>(action: MessageAction, body: object): Promise<T> =>
 	call<T>(messageActionApi(action), 'POST', body);
+
+/** Only a hint: one that can't go is let go. */
+const typists = new Typists((chat, stop) => void act('typing', { chat, stop }).catch(() => {}));
+/** Those who typed lately, by id: someone may type before they ever wrote. */
+let typing = $state.raw<Readonly<Record<string, ChatPerson>>>({});
 
 const visible = () => typeof document !== 'undefined' && document.visibilityState === 'visible';
 
@@ -71,7 +89,11 @@ async function forNow<T>(task: Promise<T>, then: (answer: T) => void): Promise<T
 function onEvent(event: LiveEvent): void {
 	if (event.type === 'list') return void messages.load();
 	const open = opened[event.chat];
+	const came = (one: Came) => {
+		for (const page of opening) if (page.chat === event.chat) page.came.push(one);
+	};
 	if (event.type === 'deleted') {
+		came({ deleted: event.line });
 		if (open) {
 			opened = { ...opened, [event.chat]: dropLine(open, event.line) };
 		}
@@ -81,8 +103,20 @@ function onEvent(event: LiveEvent): void {
 		return;
 	}
 	const blocked = new Set(friends.data?.blocked.map((other) => other.id));
+	if (event.type === 'typing') {
+		const { by } = event;
+		if (blocked.has(by.id) || by.id === account.user?.id) return;
+		if (event.stop) return typists.remove(event.chat, by.id);
+		typing = { ...typing, [by.id]: by };
+		return typists.add(event.chat, by.id);
+	}
+	// A line new here is what they typed; an edit, a reaction or a pin of an older one isn't.
+	if (!open?.lines.some((line) => line.id === event.line.id)) {
+		typists.remove(event.chat, event.line.from);
+	}
 	const [line] = withoutBlocked([event.line], blocked);
 	if (!line) return;
+	came({ line, by: event.by });
 	if (open) opened = { ...opened, [event.chat]: putLine(open, line, event.by) };
 	if (!chats || !chatOf(chats, event.chat)) return void messages.load();
 	chats = listLine(chats, event.chat, line, event.by, {
@@ -103,6 +137,12 @@ export const messages = {
 	/** Chats with something unread, and those this account was asked into. */
 	get waiting(): number {
 		return chats?.filter((chat) => chat.unread > 0 || chat.askedBy).length ?? 0;
+	},
+	/** Who types in each chat now. */
+	typists,
+	/** Those who typed lately, for their names and avatars. */
+	get typing(): readonly ChatPerson[] {
+		return Object.values(typing);
 	},
 	/** The lines of a chat opened since the app started. */
 	lines(chat: string): OpenedChat | undefined {
@@ -133,11 +173,17 @@ export const messages = {
 	},
 	/** Its newest lines, which reads it. */
 	async open(chat: string): Promise<void> {
-		await forNow(act<OpenedChat>('open', { chat }), (page) => {
-			opened = { ...opened, [chat]: page };
-			readTo[chat] = page.lines.at(-1)?.at ?? 0;
-			chats = chats && listRead(chats, chat);
-		});
+		const here = { chat, came: [] as Came[] };
+		opening = [...opening, here];
+		try {
+			await forNow(act<OpenedChat>('open', { chat }), (page) => {
+				opened = { ...opened, [chat]: caughtUp(page, here.came) };
+				readTo[chat] = page.lines.at(-1)?.at ?? 0;
+				chats = chats && listRead(chats, chat);
+			});
+		} finally {
+			opening = opening.filter((other) => other !== here);
+		}
 	},
 	async earlier(chat: string): Promise<void> {
 		const before = opened[chat]?.lines[0]?.id;
@@ -253,6 +299,8 @@ account.onChange((user) => {
 	chats = undefined;
 	opened = {};
 	readTo = {};
+	typists.clear();
+	typing = {};
 	shown = undefined;
 	error = '';
 	live.stop();

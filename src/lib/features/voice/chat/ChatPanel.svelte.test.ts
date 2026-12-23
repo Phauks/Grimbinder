@@ -4,6 +4,7 @@ import '#lib/ui/base.css';
 import type { ChatLine } from '#lib/core/sync/chat-lines.ts';
 import type { VoiceCall } from '../voice-call.svelte.ts';
 import ChatPanel from './ChatPanel.svelte';
+import { Typists } from './typists.svelte.ts';
 
 const said = (from: string, text: string): ChatLine =>
 	({ id: text, from, text, at: 1 }) as ChatLine;
@@ -20,6 +21,7 @@ class Call {
 	privateChats = { ann: [said('ann', 'Psst')] };
 	privateTo = ['ann', 'ben'];
 	chatRead = {};
+	typists = new Typists(() => {});
 	openChat = $state<string>();
 	markRead(): void {}
 }
