@@ -149,11 +149,16 @@
 		<PageSection title={t('public-games.about')}>
 			{#if game.listing.description}<p class="about">{game.listing.description}</p>{/if}
 			{#if game.listing.tags.length}<ListingTags tags={game.listing.tags} />{/if}
-			{#if !game.listing.description && !game.listing.tags.length}<NoneState />{/if}
+			{#if !game.listing.description && !game.listing.tags.length}<NoneState
+					icon="info"
+					text={t('none.about')}
+				/>{/if}
 		</PageSection>
 		<PageSection title={t('join-rules.title')}>
 			{#if game.listing.rules}<JoinRulesView rules={game.listing.rules} />{:else}<NoneState
 					testid="public-game-rules-none"
+					icon="conduct"
+					text={t('none.rules')}
 				/>{/if}
 		</PageSection>
 		<PageSection title={t('room.needs.title')}>
@@ -167,7 +172,10 @@
 						seats: game!.seats.length
 					})}</span
 				>{/snippet}
-			{#if game.seats.length}<ListingSeats seats={game.seats} />{:else}<NoneState />{/if}
+			{#if game.seats.length}<ListingSeats seats={game.seats} />{:else}<NoneState
+					icon="players"
+					text={t('none.seats')}
+				/>{/if}
 		</PageSection>
 	{/if}
 </Page>

@@ -76,5 +76,5 @@ export const schedule = {
 	'schedule.refused.not-member': 'You are not in one of those groups.',
 	// The notification when the host opens it.
 	'schedule.push.title': '{name} is open',
-	'schedule.push.body': 'The host opened the game. Tap to join.'
+	'schedule.push.body': 'The host opened the game. Open this to join.'
 } as const;

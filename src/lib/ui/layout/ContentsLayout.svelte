@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -108,12 +109,14 @@
 							>
 						</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="search" text={t('none.matches')} />
 					{/each}
 				</ul>
 			</nav>
 		{/if}
-		<div class="pane" bind:this={paneEl}>
+		<!-- It scrolls, so the arrow keys need a way in. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="pane" bind:this={paneEl} tabindex="0">
 			{#key current}
 				<div
 					class="view"

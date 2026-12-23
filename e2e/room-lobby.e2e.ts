@@ -325,7 +325,7 @@ test('in person the Room has no call, and a party game starts from it', async ({
 	const bob = await joins(browser, testInfo, code, 'Bob');
 	const place = page.getByTestId('room-place');
 	await place.tap();
-	await page.getByRole('option', { name: 'In person with phones' }).tap();
+	await page.getByRole('option', { name: 'In person with devices' }).tap();
 	// Off for everyone, and Random seats with it: people sit where they sit.
 	await expect(page.getByRole('checkbox', { name: 'Random seats' })).toBeDisabled();
 	// A phone's Call is under Players; beside the table the rail holds every view.
