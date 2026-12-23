@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
+	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import { openAccount } from '#lib/features/shell/shell.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -36,8 +37,6 @@
 
 	const none = t('common.none');
 	const date = (ms: number | undefined) => (ms === undefined ? none : intl.date(ms));
-	const type = (account: AdminAccount) =>
-		t(account.admin ? 'account.you.typeAdmin' : 'account.you.typeUser');
 	const rows = $derived(orderAdminAccounts(accounts ?? [], sort.column, sort.direction));
 
 	const columns = $derived<DataColumn<Column, AdminAccount>[]>([
@@ -65,10 +64,10 @@
 			id: 'type',
 			flush: true,
 			label: t('account.admin.typeColumn'),
-			width: 'max(9%, 7rem)',
+			width: 'max(12%, 9rem)',
 			wide: true,
 			sortable: true,
-			value: type
+			value: accountType
 		},
 		{
 			id: 'devices',
@@ -232,7 +231,7 @@
 					{:else if column.id === 'username'}
 						{account.username ?? none}
 					{:else if column.id === 'type'}
-						{type(account)}
+						{accountType(account)}
 					{:else if column.id === 'devices'}
 						{account.devices}
 					{:else if column.id === 'lastUsed'}
@@ -268,7 +267,7 @@
 			disabled={busy || !shown?.hasProfile}
 		/>
 		<dt>{t('account.you.type')}</dt>
-		<dd>{shown ? type(shown) : none}</dd>
+		<dd>{shown ? accountType(shown) : none}</dd>
 		<span></span>
 		<dt>{t('account.you.password')}</dt>
 		<dd>{shown?.hasPassword ? t('account.you.passwordSet') : none}</dd>

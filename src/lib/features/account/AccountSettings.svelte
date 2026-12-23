@@ -13,6 +13,7 @@
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
 	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
@@ -311,7 +312,7 @@
 							     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 							<SettingRow
 								label={t('account.you.type')}
-								description={account.admin ? t('account.you.typeAdmin') : t('account.you.typeUser')}
+								description={accountType(account)}
 								descriptionTestid="account-type"
 							>
 								{#snippet control()}<IconButton

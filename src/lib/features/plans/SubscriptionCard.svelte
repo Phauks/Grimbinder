@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { PAID_HASH, type PaymentsStatus } from '#lib/core/payments/payments-api.ts';
 	import type { RefundQuote } from '#lib/core/payments/refunds.ts';
+	import { account } from '#lib/features/account/account.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -19,6 +20,12 @@
 	let busy = $state(false);
 	let canceling = $state(false);
 	let quote = $state.raw<RefundQuote | null>(null);
+
+	/** The account's type follows the plan, beside this card and wherever else it shows. */
+	function take(newest: PaymentsStatus | undefined): void {
+		status = newest;
+		account.planIs(newest?.subscribed ?? false);
+	}
 
 	const mine = $derived(status?.subscribed ? status.subscription : undefined);
 	const offer = $derived(status?.plans.find(({ plan }) => plan === mine?.plan));
@@ -46,7 +53,7 @@
 		if (paid) history.replaceState(history.state, '', location.pathname);
 		async function load(waits: readonly number[]): Promise<void> {
 			try {
-				status = await payments.status();
+				take(await payments.status());
 				const waiting = !status?.subscribed && waits.length > 0;
 				line = waiting ? t('plans.mine.waiting') : t('plans.mine.free');
 				if (!waiting) return;
@@ -80,7 +87,7 @@
 		});
 	const cover = (covers: boolean) =>
 		act(async () => {
-			status = await payments.coverFees(covers);
+			take(await payments.coverFees(covers));
 		});
 	const manage = () =>
 		act(async () => {
@@ -139,12 +146,7 @@
 
 {#if mine}
 	{#key quote}
-		<CancelPlanSheet
-			bind:open={canceling}
-			subscription={mine}
-			{quote}
-			onDone={(newest) => (status = newest)}
-		/>
+		<CancelPlanSheet bind:open={canceling} subscription={mine} {quote} onDone={take} />
 	{/key}
 {/if}
 

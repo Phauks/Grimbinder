@@ -41,7 +41,8 @@ describe('the admins’ list of accounts (plan S27)', () => {
 		hasProfile: false,
 		createdAt: 0,
 		devices: 0,
-		admin: false
+		admin: false,
+		pro: false
 	});
 	const ann = account('ann@example.com', 'Annie', 'amber-brook-cedar-dawn-ember');
 	const bob = account('bob@example.com', null, 'b'.repeat(64));
@@ -65,6 +66,12 @@ describe('the admins’ list of accounts (plan S27)', () => {
 		// No username sorts first, as "None" leads a table's filter list.
 		expect(orderAdminAccounts([used, cy, idle], 'username', 'ascending')).toEqual([idle, used, cy]);
 		expect(orderAdminAccounts([cy, idle, used], 'email', 'descending')).toEqual([cy, idle, used]);
+	});
+
+	it('orders types admins first, then who has Pro', () => {
+		const admin = { ...ann, admin: true };
+		const pro = { ...account('dee@example.com', 'Dee', 'd'.repeat(64)), pro: true };
+		expect(orderAdminAccounts([bob, pro, admin], 'type', 'descending')).toEqual([admin, pro, bob]);
 	});
 
 	it('starts dates and counts at the newest and busiest, text at A', () => {

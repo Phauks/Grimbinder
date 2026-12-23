@@ -12,6 +12,7 @@ let status = $state<AccountStatus>('checking');
 let user = $state.raw<AccountUser | undefined>(undefined);
 let delivery = $state<EmailDelivery | undefined>(undefined);
 let admin = $state(false);
+let pro = $state(false);
 let checking: Promise<void> | undefined;
 /** Bumped by every sign-in or sign-out, so an older session check can't undo it. */
 let generation = 0;
@@ -24,6 +25,7 @@ function apply(info: SessionInfo): void {
 	user = info.user ?? undefined;
 	delivery = info.delivery;
 	admin = user !== undefined && info.admin === true;
+	pro = user !== undefined && info.pro === true;
 	status = user ? 'signed-in' : 'signed-out';
 	if (before !== user?.id) for (const listener of listeners) listener(user);
 }
@@ -38,6 +40,10 @@ export const account = {
 	/** Whether the signed-in account is an admin (it can open the reports inbox). */
 	get admin(): boolean {
 		return admin;
+	},
+	/** Whether the signed-in account has Pro. */
+	get pro(): boolean {
+		return pro;
 	},
 	/** How sign-in codes are delivered here; undefined until the first check. */
 	get delivery(): EmailDelivery | undefined {
@@ -73,6 +79,10 @@ export const account = {
 	/** After the user's email or username changed: the same account, new details. */
 	updated(next: AccountUser): void {
 		if (user?.id === next.id) user = next;
+	},
+	/** After its plan changed, or was asked for again. */
+	planIs(paid: boolean): void {
+		pro = user !== undefined && paid;
 	},
 	/** After the account was deleted. */
 	forget(): void {

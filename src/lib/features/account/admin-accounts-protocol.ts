@@ -32,6 +32,8 @@ export interface AdminAccount {
 	lastSeenAt?: number;
 	/** Named in ADMIN_EMAILS. */
 	admin: boolean;
+	/** Has Pro now. */
+	pro: boolean;
 }
 
 export interface AdminAccountList {
@@ -77,7 +79,7 @@ function sortValue(account: AdminAccount, column: AdminAccountColumn): string | 
 		case 'username':
 			return account.username ?? '';
 		case 'type':
-			return account.admin ? 1 : 0;
+			return (account.admin ? 2 : 0) + (account.pro ? 1 : 0);
 		case 'devices':
 			return account.devices;
 		case 'lastUsed':

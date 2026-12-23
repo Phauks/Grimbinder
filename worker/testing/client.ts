@@ -125,8 +125,9 @@ export async function signedIn(email: string, username?: string): Promise<Device
 	return Object.assign(device, { id });
 }
 
-/** Buys a plan from the pretend provider. Returns the subscription's id. */
+/** Says the account's owner is 18 or over, and buys a plan from the pretend provider. Returns the subscription's id. */
 export async function goPro(device: Device): Promise<string> {
+	await device.put('/api/account/adult', { adult: true });
 	const bought = await device.post(CHECKOUT_API, { plan: 'monthly' });
 	const id = ((await bought.json()) as PaymentsPage).url.split('#paid/')[1];
 	await device.post(

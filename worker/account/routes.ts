@@ -64,6 +64,7 @@ import {
 } from './email.ts';
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
 import { isAdmin, type AdminsEnv } from '../admins.ts';
+import { paysNow } from '../payments/providers.ts';
 import { passwordHash } from './crypto.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
@@ -140,6 +141,20 @@ function privacyRequired(creating: boolean): Response {
 	);
 }
 
+/** What the account is, beside its details: an admin or not, with Pro or not. */
+async function accountType(
+	env: Env,
+	url: URL,
+	userId: string,
+	email: string
+): Promise<Pick<SessionInfo, 'admin' | 'pro'>> {
+	const [admin, pro] = await Promise.all([
+		isAdmin(env, url, email),
+		paysNow(env, url, userStub(env, userId))
+	]);
+	return { admin, pro };
+}
+
 /** Starts a session for `userId` and answers with the signed-in user and its cookie. */
 async function signIn(
 	request: Request,
@@ -157,11 +172,12 @@ async function signIn(
 		readPlace(request.cf)
 	);
 	const signedIn = await user.authenticate(cookie.split('.')[1], now);
+	const type = signedIn ? await accountType(env, url, userId, signedIn.user.email) : {};
 	return json(
 		{
 			user: signedIn?.user ?? null,
 			delivery: emailSender(env, url).delivery,
-			admin: signedIn ? await isAdmin(env, url, signedIn.user.email) : false
+			...type
 		} satisfies SessionInfo,
 		200,
 		{ 'Set-Cookie': signedInCookie(cookie, remember) }
@@ -674,11 +690,12 @@ export async function handleAccount(
 
 	const auth = await getUser(request, env);
 	if (path === '/api/auth/session' && method === 'GET') {
+		const type = auth ? await accountType(env, url, auth.userId, auth.user.email) : {};
 		return json(
 			{
 				user: auth?.user ?? null,
 				delivery: emailSender(env, url).delivery,
-				admin: auth ? await isAdmin(env, url, auth.user.email) : false
+				...type
 			} satisfies SessionInfo,
 			200,
 			// A live session's cookie is renewed, so it ends after 180 days unused (not 180 days

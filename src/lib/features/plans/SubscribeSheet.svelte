@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PlanOffer } from '#lib/core/payments/payment-provider.ts';
+	import { ensureAdult } from '#lib/features/account/adult-check.svelte.ts';
 	import { intl, t } from '#lib/i18n/locale.svelte.ts';
 	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -22,6 +23,7 @@
 	const cents = (amount: number) => money(amount, offer.currency);
 
 	async function pay(): Promise<void> {
+		if (!(await ensureAdult('pro'))) return;
 		busy = true;
 		try {
 			const { url } = await payments.checkout(offer.plan, covers && Boolean(offer.covering));
