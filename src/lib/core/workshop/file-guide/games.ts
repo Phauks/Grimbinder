@@ -159,7 +159,7 @@ export const GAME_MODE_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		`A file is a game mode when it sets ${WHOLE_GAME_SECTIONS.join(', ')}, a pool of its own or parts of its game. A game has one mode.`,
-		'A setup section left out is played as standard. One the app can’t run yet needs instructions, which the host reads.',
+		'A setup section left out leaves the game’s own rule. One the app can’t run yet needs instructions, which the host reads.',
 		SECTION_NOTE,
 		KEPT
 	],

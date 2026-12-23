@@ -9,14 +9,12 @@ import {
 	heldAlone,
 	heldGameNames,
 	heldIn,
-	isElectionFile,
 	isTableFile,
 	knownIn,
 	parseModeOrRule,
 	parseTableGame,
 	scriptsWithout,
 	STANDARD,
-	tableFileRules,
 	type AnyGameFile,
 	type ContentField,
 	type GameMode,
@@ -26,15 +24,13 @@ import {
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
 import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-import { draftParts, startingParts } from '#lib/core/elections/edit.ts';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
+import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
+import { draftParts as electionDraft } from '#lib/core/elections/edit.ts';
 import type { CharacterId, GameData } from '#lib/core/data/index.ts';
 import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
 import type { Json } from '#lib/core/data/validate.ts';
 import { fileContext, runFileTests, type TestedFile } from '#lib/core/item-tests/file-tests.ts';
-import { ELECTION_FORMS, electionPartOf } from '#lib/core/item-tests/election-forms.ts';
-import { ELECTION_KIT, runElectionTests } from '#lib/core/item-tests/elections.ts';
 import { flowPartOf } from '#lib/core/item-tests/flow-parts.ts';
 import {
 	BOARD_KIT,
@@ -44,8 +40,12 @@ import {
 	type TestScript
 } from '#lib/core/item-tests/format.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
+import { draftParts as nightDraft } from '#lib/core/one-night/edit.ts';
+import { cardsOf } from '#lib/core/elections/rules.ts';
 import { modeDraft } from './draft.svelte.ts';
 import type { GuideAt } from './guide-at.ts';
+import { roleChoices } from './table/table-fields.ts';
+import { TABLE_KINDS, type TableKind } from './table/table-kinds.ts';
 import { NO_CHARACTERS, testTable, type TestTable } from './test-table.ts';
 
 /** A game the app plays, which a file may be written for. */
@@ -118,8 +118,8 @@ export class Designer {
 	ran = $state.raw<{ on: string; results: TestResult[] }>();
 	/** The test in view in the Tests piece, by its place in the tests file. */
 	testAt = $state(0);
-	/** The app's game of elections last started from, which choosing Elections goes back to. */
-	lastElection = $state(ELECTION_GAMES[0]!.id);
+	/** The app's game each way of playing was last started from, which choosing it goes back to. */
+	private lastStart = $state.raw<Partial<Record<TableKind['id'], string>>>({});
 
 	/** The ids of a game's modes and rules being tried in How it plays, in the order tried. */
 	triedIds = $state.raw<readonly string[]>([]);
@@ -128,8 +128,10 @@ export class Designer {
 	/** The file on the designer, which Save keeps: a game, mode or rule. */
 	readonly whole = $derived(this.draft.file);
 	private readonly wholeKind = $derived(fileKind(this.whole));
-	/** Whether it is a game of elections, which the app runs, rather than one on the board. */
-	readonly election = $derived(this.wholeKind === 'game' && isElectionFile(this.whole));
+	/** The kind of game the app runs that it is; none for one on the board, a mode or a rule. */
+	readonly tableKind = $derived(
+		this.wholeKind === 'game' ? TABLE_KINDS.find((kind) => kind.is(this.whole)) : undefined
+	);
 	private readonly wholeParsed = $derived<ReadFile>(
 		this.wholeKind === 'game' && isTableFile(this.whole)
 			? parseTableGame(this.whole)
@@ -146,7 +148,7 @@ export class Designer {
 		parts: objectOf(this.whole.game)
 	});
 	private readonly heldFiles = $derived(
-		this.wholeKind === 'game' && !this.election && Array.isArray(this.whole.modesAndRules)
+		this.wholeKind === 'game' && !this.tableKind && Array.isArray(this.whole.modesAndRules)
 			? this.whole.modesAndRules.map(objectOf)
 			: []
 	);
@@ -219,16 +221,14 @@ export class Designer {
 	/** The game parts the file sets itself. */
 	readonly gameParts = $derived(objectOf(this.file.game));
 	/** A game of elections' parts as far as they are written, the rest blank. */
-	readonly electionParts = $derived<ElectionParts>(draftParts(this.gameParts));
+	readonly electionParts = $derived<ElectionParts>(electionDraft(this.gameParts));
+	/** A one night game's, the same way. */
+	readonly nightParts = $derived<NightParts>(nightDraft(this.gameParts));
 	/**
-	 * How the game is played: `board`, or the id of the app's game of elections whose rounds are
-	 * shaped like its own (cards on tracks, or quests).
+	 * How the game is played: `board`, or the id of the app's own game whose rounds are shaped
+	 * like its own (cards on tracks or quests, a night of cards or of dice).
 	 */
-	readonly playedAs = $derived.by(() => {
-		if (!this.election) return BOARD;
-		const quests = this.electionParts.election.quests !== undefined;
-		return ELECTION_GAMES.find((g) => (g.election.quests !== undefined) === quests)?.id ?? BOARD;
-	});
+	readonly playedAs = $derived(this.tableKind?.like(this.gameParts) ?? BOARD);
 	/** The setup parts the file sets. */
 	readonly setupParts = $derived(objectOf(this.file.setup));
 
@@ -296,6 +296,11 @@ export class Designer {
 	);
 
 	constructor(readonly guide: (at: GuideAt) => void) {}
+
+	/** Opens the format guide at a setting of a game the app runs. */
+	guideTo(field: string) {
+		if (this.tableKind) this.guide({ section: this.tableKind.id, field });
+	}
 
 	/** Checks a mode or rule the game holds, against the game as it is now. */
 	private readHeld(file: Record<string, unknown>): ReadFile {
@@ -395,24 +400,36 @@ export class Designer {
 		this.set(['game'], change(this.electionParts));
 	}
 
+	/** Changes a one night game, the same way (`core/one-night/edit.ts`). */
+	changeNight(change: (game: NightParts) => NightParts) {
+		this.set(['game'], change(this.nightParts));
+	}
+
+	/** Where playing it a way starts: on the board, or as the app's game last started from. */
+	startOf(way: typeof BOARD | TableKind['id']): string {
+		if (way === BOARD) return BOARD;
+		if (way === this.tableKind?.id) return this.playedAs;
+		return this.lastStart[way] ?? TABLE_KINDS.find((kind) => kind.id === way)!.games[0]!.id;
+	}
+
 	/**
-	 * Plays the game on the board, or as one of the app's games of elections, starting from its
-	 * parts. What the file had is put aside, and comes back when it is played that way again.
+	 * Plays the game on the board, or as one of the games the app runs, starting from its parts. What the file had is put aside, and comes back when it is played that way again.
 	 */
 	playAs(way: string) {
 		if (way === this.playedAs) return;
-		if (this.election) this.lastElection = this.playedAs;
+		if (this.tableKind) this.lastStart = { ...this.lastStart, [this.tableKind.id]: this.playedAs };
 		const own = Object.entries(this.whole);
 		modeDraft.park(this.playedAs, {
 			parts: Object.fromEntries(own.filter(([key]) => PLAY_FIELDS.includes(key))),
 			tests: this.testsJson
 		});
 		const back = modeDraft.parked(way);
+		const kind = TABLE_KINDS.find(({ games }) => games.some((g) => g.id === way));
 		// Another way of playing has steps of its own, so its tests go with it.
 		modeDraft.setTests(back?.tests);
 		modeDraft.setFile({
 			...Object.fromEntries(own.filter(([key]) => !PLAY_FIELDS.includes(key))),
-			...(back?.parts ?? (way === BOARD ? { game: {}, setup: {} } : { game: startingParts(way) }))
+			...(back?.parts ?? (kind ? { game: kind.startingParts(way) } : { game: {}, setup: {} }))
 		});
 	}
 
@@ -420,7 +437,7 @@ export class Designer {
 	chooseGame(id: string) {
 		// A mode or rule in a game is for that game alone.
 		if (this.holder) return;
-		// A game of elections changes no other game: its parts stay behind.
+		// A game the app runs changes no other game: its parts stay behind.
 		if (id !== NEW_GAME) this.playAs(BOARD);
 		let next: Record<string, unknown> = { ...this.file };
 		if (id === NEW_GAME) {
@@ -457,18 +474,16 @@ export class Designer {
 	private partsOf(test: AnyItemTest | undefined, step?: number): string[] {
 		const steps = test?.steps ?? [];
 		const asked = step === undefined ? steps : steps.slice(step, step + 1);
-		return asked.flatMap((e) => (this.election ? electionPartOf(e) : flowPartOf(e)) ?? []);
+		return asked.flatMap((e) => (this.tableKind?.partOf ?? flowPartOf)(e) ?? []);
 	}
 
 	/** Every test on the file as it is now; nothing while they can't run. */
 	private readonly runner = $derived.by((): (() => TestResult[]) | undefined => {
 		const { built, data, testsJson } = this;
 		if (testsJson === undefined) return undefined;
-		if (this.election) {
-			const { file } = parseItemTests(testsJson, ELECTION_KIT);
-			// A game of elections is played only by a file that reads: there is none to lay it over.
-			if (!file || !built || !isElectionFile(built)) return undefined;
-			return () => runElectionTests(tableFileRules(built), file);
+		if (this.tableKind) {
+			// It is played only by a file that reads: there is none to lay it over.
+			return built && isTableFile(built) ? this.tableKind.runner(built, testsJson) : undefined;
 		}
 		const { file } = parseItemTests(testsJson);
 		return file && data && (() => runFileTests(this.tested, file, data));
@@ -485,12 +500,25 @@ export class Designer {
 
 	/** What a test on `script` is written with, the tests file's own script when it names none. */
 	tableOf(script: TestScript | undefined): TestTable | undefined {
-		if (this.election) {
-			const { alignments, types } = this.electionParts;
+		const kind = this.tableKind;
+		if (kind) {
+			const rounds =
+				kind.id === 'election' ? { election: this.electionParts } : { night: this.nightParts };
+			const game = rounds.election ?? rounds.night;
 			return {
-				forms: ELECTION_FORMS,
-				ruleset: { id: OWN_RULESET, name: this.name, alignments, types },
-				election: this.electionParts,
+				forms: kind.formsOf(this.gameParts),
+				ruleset: {
+					id: OWN_RULESET,
+					name: this.name,
+					alignments: game.alignments,
+					types: game.types
+				},
+				...rounds,
+				roles: game,
+				// A one night game's cards are its roles.
+				cards: rounds.election
+					? cardsOf(rounds.election).map((c) => ({ value: c.id, label: c.name }))
+					: roleChoices(game),
 				characters: NO_CHARACTERS,
 				choices: []
 			};
@@ -511,7 +539,7 @@ export class Designer {
 		return next === undefined || this.readTests(next).file !== undefined;
 	}
 	private readTests(json: unknown) {
-		return parseItemTests<string, string>(json, this.election ? ELECTION_KIT : BOARD_KIT);
+		return parseItemTests<string, string>(json, this.tableKind?.kit ?? BOARD_KIT);
 	}
 
 	/** How many problems are in a part, `setup.<part>` or `game.<part>`. */

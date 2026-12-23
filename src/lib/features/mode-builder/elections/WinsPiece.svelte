@@ -7,7 +7,7 @@
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import BuilderRow from '../BuilderRow.svelte';
 	import type { Designer } from '../designer.svelte.ts';
-	import { roleChoices } from './election-sections.ts';
+	import { roleChoices } from '../table/table-fields.ts';
 
 	/**
 	 * Every way a team wins a game of elections: a full track or enough quests, a role elected or
@@ -25,7 +25,7 @@
 	const none = { value: NONE, label: t('common.none') };
 	const roles = $derived([none, ...roleChoices(game)]);
 	const set = (path: string, value: unknown) => designer.set(path.split('.'), value);
-	const guide = (field: string) => () => designer.guide({ section: 'election', field });
+	const guide = (field: string) => () => designer.guideTo(field);
 
 	/** Each role killed, for every team but its own. */
 	const kills = $derived(
