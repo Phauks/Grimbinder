@@ -407,6 +407,7 @@ export const room = {
 	'room.roles.show': 'Show characters',
 	'room.roles.hideLeft': 'Hide characters, {time} left',
 	'room.roles.noPhoneTitle': 'Players with no phone',
+	'room.roles.onThisDevice': 'Show theirs on this device',
 	'room.roles.gapsTitle': 'Not every player will see a character',
 	'room.roles.timeLeft': 'Players can see theirs for {time} more',
 	'room.roles.seen': 'Seen',
