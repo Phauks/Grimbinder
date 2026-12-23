@@ -88,6 +88,9 @@
 		text-align: start;
 	}
 	.end {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
 		flex: none;
 		margin-inline-start: auto;
 	}

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
+	import type { TeamsAndRoles } from './table-fields.ts';
 
-	/** The roles a player of a game of elections' test can have, with how many the test has. */
+	/** The roles a player can have in the test of a game the app runs, with how many the test has. */
 	interface Props {
-		game: ElectionParts;
+		game: TeamsAndRoles;
 		/** The role of the player being changed. */
 		selected?: string;
 		countOf: (role: string) => number;
@@ -16,7 +16,7 @@
 	let { game, selected, countOf, disabled = false, onPick }: Props = $props();
 </script>
 
-<div class="roles" role="group" aria-label={t('election-designer.roles')} data-testid="test-roles">
+<div class="roles" role="group" aria-label={t('table-designer.roles')} data-testid="test-roles">
 	{#each game.types as role (role.id)}
 		<Button
 			variant="field"

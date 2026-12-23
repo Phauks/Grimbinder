@@ -482,9 +482,10 @@
 		</p>
 		<ul>
 			<li>
-				Each message: who wrote it, its words, when, what it said before each edit, and who reacted
-				to it. They are deleted a year after they were sent. Deleting your own message deletes it
-				for everyone at once, and from Cloudflare's own history of our storage within 30 days.
+				Each message: who wrote it, its words, when, what it said before each edit, who reacted to
+				it, and whether it is pinned. We don't keep who pinned it. Messages are deleted a year after
+				they were sent. Deleting your own message deletes it for everyone at once, and from
+				Cloudflare's own history of our storage within 30 days.
 			</li>
 			<li>
 				Who is in each chat, who asked them, the name you gave it, and when you last opened it, to

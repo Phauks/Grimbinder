@@ -29,7 +29,10 @@ export type GivesAbilityTo = (typeof GIVES_ABILITY_TO)[number];
  *   were in play (the Boffin's How to Run: the Demon's two abilities change setup);
  * - `standIns`: this character's own reminders that stand in for the given abilities' tokens
  *   (the Hermit's 1, 2 and 3). The app gives each holder its own copies of the real tokens
- *   instead (M68, Trevor 2026-11-06), so it never offers these.
+ *   instead (M68, Trevor 2026-11-06), so it never offers these;
+ * - `known`: whoever holds the ability knows which it is, so information from it may name that
+ *   character on their own device (`sync/info-source.ts`): the Boffin's Demon ("You both know
+ *   which") and the Hermit. Left out, it is never named (the Amnesiac).
  */
 export const givesAbility = partWords(
 	specPart(
@@ -44,7 +47,8 @@ export const givesAbility = partWords(
 			token: opt(TOKEN),
 			whileWorks: opt(T),
 			setup: opt(T),
-			standIns: opt(TOKENS)
+			standIns: opt(TOKENS),
+			known: opt(T)
 		}),
 		(value, path, issues) => {
 			if (value.types.length === 0) {
@@ -89,6 +93,10 @@ export const givesAbility = partWords(
 		standIns: {
 			label: 'Stand-in reminders',
 			about: 'Never offered: each holder gets copies of the real reminders.'
+		},
+		known: {
+			label: 'The holder knows which',
+			about: 'Information from it may name that character.'
 		}
 	}
 );

@@ -473,13 +473,15 @@ export function actsTonight(character: Character, night: Night): boolean {
 /**
  * `noTeamInfo` for a script's game: set when none of its alignments learns its own players at
  * the start (`informed`), so the first night has no Minion or Demon info. Otherwise the fewest
- * players at which they do (`teamInfoFrom`).
+ * players at which they do (`teamInfoFrom`). `bluffs`: the Demon's, when a mode or rule sets its
+ * own number.
  */
 export function noTeamInfo(
-	script: { meta?: { ruleset?: string } } | undefined
+	script: { meta?: { ruleset?: string } } | undefined,
+	bluffs?: number
 ): Pick<NightOrderInput, 'noTeamInfo' | 'teamInfoFrom' | 'teamInfo'> {
 	const ruleset = rulesetOf(script);
-	const teamInfo = teamInfoSteps(ruleset);
+	const teamInfo = teamInfoSteps(ruleset, bluffs);
 	return teamLearnsItself(ruleset) && teamInfo.length > 0
 		? { teamInfoFrom: teamInfoFrom(ruleset), teamInfo }
 		: { noTeamInfo: { game: ruleset.name }, teamInfo };

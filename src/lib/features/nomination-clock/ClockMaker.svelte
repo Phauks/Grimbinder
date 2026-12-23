@@ -9,15 +9,19 @@
 		DEFAULT_CLOCK_COLORS,
 		HAND_WIDTH,
 		MAX_CLOCK_NAME,
+		SCENE_NEEDS,
+		SCENE_STAGES,
 		isClockSound,
 		readClockFile,
 		type ClockFile,
+		type ClockScene,
 		type ClockSound,
 		type StretchedPicture
 	} from '#lib/core/nomination-clock/clock-file.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { recordingOf } from '#lib/features/sound/pack-recording.ts';
 	import { PackPlayer } from '#lib/features/sound/pack-player.svelte.ts';
+	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
@@ -25,6 +29,7 @@
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import SettingColor from '#lib/ui/settings/SettingColor.svelte';
 	import SettingHeading from '#lib/ui/settings/SettingHeading.svelte';
+	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingSlider from '#lib/ui/settings/SettingSlider.svelte';
 	import SettingToggle from '#lib/ui/settings/SettingToggle.svelte';
 	import type { ClockLook } from './clock-look.ts';
@@ -34,7 +39,8 @@
 		facePicture,
 		handPicture,
 		markPicture,
-		platePicture
+		platePicture,
+		stagePicture
 	} from './clock-pictures.ts';
 	import ClockPartRow from './ClockPartRow.svelte';
 	import ClockPreview from './ClockPreview.svelte';
@@ -44,7 +50,8 @@
 	 * Makes a nomination clock from a creator's own pictures (Trevor's pick, 2026-12-22: "A"), or
 	 * changes one: its face and hand, the colours of what the app writes on them, how the hand
 	 * moves, and the parts it may leave to the app ("Both, A first": what is behind it, the name
-	 * plate, a face for enough votes, the seats' marks, two sounds), beside the clock at work.
+	 * plate, a face for enough votes, the seats' marks, two sounds), beside the clock at work. Or
+	 * a scene in the clock's place, with a picture for each stage of the vote.
 	 * Mount it only while open.
 	 */
 	interface Props {
@@ -61,8 +68,10 @@
 	const COLORS = [...CLOCK_COLORS, 'plate', 'enough'] as const;
 	const defaultColor = (color: (typeof COLORS)[number]) =>
 		DEFAULT_CLOCK_COLORS[color === 'plate' || color === 'enough' ? 'numbers' : color];
-	/** How far the preview's count is when it has enough votes. */
-	const ENOUGH_IN_PREVIEW = 6;
+	const STYLES = ['clock', 'scene'] as const;
+	/** How far the preview's count is at each stage of a scene (SCENE_STAGES). */
+	const STAGE_IN_PREVIEW = [0, 3, 4, 6];
+	const ENOUGH_IN_PREVIEW = STAGE_IN_PREVIEW[3];
 
 	// The clock as it was when the dialog opened: it is mounted afresh for each.
 	// svelte-ignore state_referenced_locally
@@ -74,8 +83,10 @@
 		plate: start?.plate?.text ?? DEFAULT_CLOCK_COLORS.numbers,
 		enough: start?.enough?.numbers ?? DEFAULT_CLOCK_COLORS.numbers
 	});
+	let style = $state<'clock' | 'scene'>(start?.scene ? 'scene' : 'clock');
+	let scene = $state.raw<Partial<ClockScene>>(start?.scene ?? {});
 	let ticks = $state(start?.ticks ?? false);
-	let width = $state<number>(start?.hand.width ?? HAND_WIDTH.default);
+	let width = $state<number>(start?.hand?.width ?? HAND_WIDTH.default);
 	let face = $state.raw(start?.face);
 	let hand = $state.raw<StretchedPicture | undefined>(start?.hand);
 	let behind = $state.raw(start?.behind);
@@ -89,19 +100,21 @@
 	const player = new PackPlayer();
 	$effect(() => () => player.stop());
 
-	const look = $derived<ClockLook>({
+	const parts = $derived<ClockLook>({
 		colors: { numbers: colors.numbers, marks: colors.marks, counted: colors.counted },
 		...(ticks ? { ticks: true } : {}),
 		...(face ? { face } : {}),
 		...(hand ? { hand: { ...hand, width } } : {}),
 		...(behind ? { behind } : {}),
 		...(plate ? { plate: { ...plate, text: colors.plate } } : {}),
-		...(enough ? { enough: { face: enough, numbers: colors.enough } } : {}),
-		marks,
-		sounds
+		...(enough ? { enough: { face: enough, numbers: colors.enough } } : {})
 	});
+	const look = $derived<ClockLook>({ ...(style === 'scene' ? { scene } : parts), marks, sounds });
 	const clean = $derived(name.trim().replace(/\s+/g, ' '));
-	const ready = $derived(!!clean && !!face && !!hand && !busy);
+	const drawn = $derived(
+		style === 'scene' ? SCENE_NEEDS.every((stage) => scene[stage]) : !!face && !!hand
+	);
+	const ready = $derived(!!clean && drawn && !busy);
 
 	/** Reads a picked file, and says so when it can't be used. */
 	async function take(read: () => Promise<void>) {
@@ -135,7 +148,6 @@
 			...$state.snapshot(look),
 			kind: CLOCK_KIND,
 			format: CLOCK_FORMAT,
-			ticks,
 			id,
 			name: clean
 		});
@@ -165,83 +177,116 @@
 	{#snippet aside()}<div class="preview"><ClockPreview clock={look} bind:counted /></div>{/snippet}
 	<div class="rows" data-testid="clock-maker">
 		<TextField label={t('nomination-clock.name')} bind:value={name} maxlength={MAX_CLOCK_NAME} />
-		<SettingHeading title={t('nomination-clock.part.clock')} />
-		<ClockPartRow
-			part="face"
-			label={t('nomination-clock.face')}
-			description={t('nomination-clock.faceHelp')}
-			picture={face}
-			round
-			disabled={busy}
-			onpick={(file) => take(async () => void (face = await facePicture(file)))}
-		/>
-		<ClockPartRow
-			part="hand"
-			label={t('nomination-clock.hand')}
-			description={t('nomination-clock.handHelp')}
-			picture={hand?.picture}
-			disabled={busy}
-			onpick={(file) => take(async () => void (hand = await handPicture(file)))}
-		/>
-		<SettingSlider
-			label={t('nomination-clock.handSize')}
-			value={width}
-			min={HAND_WIDTH.min}
-			max={HAND_WIDTH.max}
-			step={HAND_WIDTH.step}
-			defaultValue={HAND_WIDTH.default}
-			disabled={!hand}
-			onChange={(next) => (width = next)}
-		/>
-		<SettingToggle
-			label={t('nomination-clock.ticks')}
-			checked={ticks}
-			onChange={(on) => (ticks = on)}
-		/>
-		<ClockPartRow
-			part="behind"
-			label={t('nomination-clock.behind')}
-			description={t('nomination-clock.behindHelp')}
-			picture={behind}
-			disabled={busy}
-			onpick={(file) => take(async () => void (behind = await behindPicture(file)))}
-			onremove={() => (behind = undefined)}
-		/>
-		<ClockPartRow
-			part="plate"
-			label={t('nomination-clock.plate')}
-			description={t('nomination-clock.plateHelp')}
-			picture={plate?.picture}
-			disabled={busy}
-			onpick={(file) => take(async () => void (plate = await platePicture(file)))}
-			onremove={() => (plate = undefined)}
-		/>
-		<ClockPartRow
-			part="enough"
-			label={t('nomination-clock.enough')}
-			description={t('nomination-clock.enoughHelp')}
-			picture={enough}
-			round
-			disabled={busy}
-			onpick={(file) =>
-				take(async () => {
-					enough = await enoughPicture(file);
-					// The preview goes to where it shows.
-					counted = ENOUGH_IN_PREVIEW;
-				})}
-			onremove={() => (enough = undefined)}
-		/>
-		<SettingHeading title={t('nomination-clock.part.colors')} />
-		{#each COLORS as color (color)}
-			<SettingColor
-				label={t(`nomination-clock.color.${color}`)}
-				value={colors[color]}
-				custom={colors[color] !== defaultColor(color)}
-				disabled={(color === 'plate' && !plate) || (color === 'enough' && !enough)}
-				onChange={(value) => (colors[color] = value)}
-				onReset={() => (colors[color] = defaultColor(color))}
+		<SettingRow label={t('nomination-clock.style')} layout="stacked">
+			{#snippet control(labelId)}
+				<ChoiceGroup
+					label={t('nomination-clock.style')}
+					labelledBy={labelId}
+					layout="joined"
+					value={style}
+					options={STYLES.map((value) => ({ value, label: t(`nomination-clock.style.${value}`) }))}
+					onChange={(next) => (style = next)}
+				/>
+			{/snippet}
+		</SettingRow>
+		{#if style === 'scene'}
+			<SettingHeading title={t('nomination-clock.part.scene')} />
+			{#each SCENE_STAGES as stage, i (stage)}
+				<ClockPartRow
+					part={stage === 'enough' ? 'enough-stage' : stage}
+					label={t(`nomination-clock.stage.${stage}`)}
+					picture={scene[stage]}
+					disabled={busy}
+					onpick={(file) =>
+						take(async () => {
+							const picture = await stagePicture(file);
+							scene = { ...scene, [stage]: picture };
+							counted = STAGE_IN_PREVIEW[i];
+						})}
+					onremove={(SCENE_NEEDS as readonly string[]).includes(stage)
+						? undefined
+						: () => (scene = without(scene, stage))}
+				/>
+			{/each}
+		{:else}
+			<SettingHeading title={t('nomination-clock.part.clock')} />
+			<ClockPartRow
+				part="face"
+				label={t('nomination-clock.face')}
+				description={t('nomination-clock.faceHelp')}
+				picture={face}
+				round
+				disabled={busy}
+				onpick={(file) => take(async () => void (face = await facePicture(file)))}
 			/>
-		{/each}
+			<ClockPartRow
+				part="hand"
+				label={t('nomination-clock.hand')}
+				description={t('nomination-clock.handHelp')}
+				picture={hand?.picture}
+				disabled={busy}
+				onpick={(file) => take(async () => void (hand = await handPicture(file)))}
+			/>
+			<SettingSlider
+				label={t('nomination-clock.handSize')}
+				value={width}
+				min={HAND_WIDTH.min}
+				max={HAND_WIDTH.max}
+				step={HAND_WIDTH.step}
+				defaultValue={HAND_WIDTH.default}
+				disabled={!hand}
+				onChange={(next) => (width = next)}
+			/>
+			<SettingToggle
+				label={t('nomination-clock.ticks')}
+				checked={ticks}
+				onChange={(on) => (ticks = on)}
+			/>
+			<ClockPartRow
+				part="behind"
+				label={t('nomination-clock.behind')}
+				description={t('nomination-clock.behindHelp')}
+				picture={behind}
+				disabled={busy}
+				onpick={(file) => take(async () => void (behind = await behindPicture(file)))}
+				onremove={() => (behind = undefined)}
+			/>
+			<ClockPartRow
+				part="plate"
+				label={t('nomination-clock.plate')}
+				description={t('nomination-clock.plateHelp')}
+				picture={plate?.picture}
+				disabled={busy}
+				onpick={(file) => take(async () => void (plate = await platePicture(file)))}
+				onremove={() => (plate = undefined)}
+			/>
+			<ClockPartRow
+				part="enough"
+				label={t('nomination-clock.enough')}
+				description={t('nomination-clock.enoughHelp')}
+				picture={enough}
+				round
+				disabled={busy}
+				onpick={(file) =>
+					take(async () => {
+						enough = await enoughPicture(file);
+						// The preview goes to where it shows.
+						counted = ENOUGH_IN_PREVIEW;
+					})}
+				onremove={() => (enough = undefined)}
+			/>
+			<SettingHeading title={t('nomination-clock.part.colors')} />
+			{#each COLORS as color (color)}
+				<SettingColor
+					label={t(`nomination-clock.color.${color}`)}
+					value={colors[color]}
+					custom={colors[color] !== defaultColor(color)}
+					disabled={(color === 'plate' && !plate) || (color === 'enough' && !enough)}
+					onChange={(value) => (colors[color] = value)}
+					onReset={() => (colors[color] = defaultColor(color))}
+				/>
+			{/each}
+		{/if}
 		<SettingHeading title={t('nomination-clock.part.seats')} />
 		{#each CLOCK_MARKS as mark (mark)}
 			<ClockPartRow

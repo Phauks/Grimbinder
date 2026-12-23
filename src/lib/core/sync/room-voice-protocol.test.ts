@@ -101,6 +101,13 @@ describe('voice protocol: private messages, replies, edits and reactions', () =>
 		);
 	});
 
+	it('reads a pin, which any phone may send', () => {
+		const pin = { type: 'voice-chat-pin', id: 'abc', on: true } as const;
+		expect(parseVoiceMessage(pin)).toEqual(pin);
+		expect(parseVoiceMessage({ ...pin, on: 'yes' })).toBeNull();
+		expect(storytellerOnly(pin)).toBe(false);
+	});
+
 	it("reads the game's communication part, from the Storyteller only", () => {
 		const message = { type: 'voice-communication', rules: DEFAULT_COMMUNICATION } as const;
 		expect(parseVoiceMessage(message)).toEqual(message);
