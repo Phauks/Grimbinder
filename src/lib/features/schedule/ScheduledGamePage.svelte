@@ -295,7 +295,7 @@
 					value={String(game.remind)}
 					options={SCHEDULE_REMINDERS.map((minutes) => ({
 						value: String(minutes),
-						label: t(`schedule.remind.${minutes}`),
+						label: t(`schedule.remind.min${minutes}`),
 						disabled: minutes > 0 && !reminderAhead(minutes, game!.at, now)
 					}))}
 					disabled={checking ||
