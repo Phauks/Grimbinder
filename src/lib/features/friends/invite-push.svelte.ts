@@ -1,15 +1,20 @@
 /**
- * "Notify me of game invites" on Friends (plan F8), and a group's "Notify me of new games"
- * (plan M119): this device's push address, kept on the signed-in account, so a friend's invite
- * or a group's new game reaches the phone with the app closed. Off until turned on, per
- * account and device, and each kind on its own (Trevor: friends must not be spammy).
+ * "Notify me of game invites" on Friends (plan F8), a group's "Notify me of new games" (plan
+ * M119), a chat's "Notify me of new messages" and Rulings' own switch (plan M159): this device's push address, kept on the
+ * signed-in account, so what it asked for reaches the phone with the app closed. Off until turned
+ * on, per account and device, and each kind on its own (Trevor: friends must not be spammy).
  */
 import { account } from '#lib/features/account/account.svelte.ts';
 import { call } from '#lib/features/account/account-api.ts';
 import { devicePush, type PushBlocked } from '#lib/features/push/device-push.svelte.ts';
-import { FRIEND_PUSH_API, type InvitePushState, type PushKind } from './friends-protocol.ts';
+import {
+	FRIEND_PUSH_API,
+	PUSH_KINDS,
+	type InvitePushState,
+	type PushKind
+} from './friends-protocol.ts';
 
-class AccountPush {
+export class AccountPush {
 	/** Whether the signed-in account notifies this device of this kind. */
 	on = $state(false);
 	readonly #kind: PushKind;
@@ -18,18 +23,9 @@ class AccountPush {
 	/** Bumped when the account changes, so an answer for the previous one is dropped. */
 	#generation = 0;
 
-	/** The account signed in when last seen. */
-	#user: string | undefined;
-
 	constructor(kind: PushKind) {
 		this.#kind = kind;
-		account.onChange((user) => {
-			// Signed out, or another account: the device's address stops working, so the account
-			// that turned this on reaches this device no more (it forgets the address then).
-			if (this.#user && this.#user !== user?.id && devicePush.has(this.#kind)) {
-				void devicePush.release(this.#kind);
-			}
-			this.#user = user?.id;
+		account.onChange(() => {
 			this.#generation++;
 			this.on = false;
 			this.#endpoint = undefined;
@@ -122,5 +118,16 @@ class AccountPush {
 export const invitePush = new AccountPush('invites');
 /** This device for the account's groups' new games (plan M119), apart from invites. */
 export const groupPush = new AccountPush('groups');
-/** This device for questions about rulings (plan M159), apart from both. */
+/** This device for questions about rulings (plan M159), apart from the rest. */
 export const rulingPush = new AccountPush('rulings');
+/** This device for new messages in the chats the account turned that on for. */
+export const messagePush = new AccountPush('messages');
+
+/**
+ * Signed out, or another account: the device's address stops working, so the account that
+ * turned any of these on reaches this device no more (it forgets the address then). Called from
+ * friends.svelte.ts, which every screen has, as this file may not be loaded yet.
+ */
+export function releaseAccountPush(): Promise<void> {
+	return devicePush.release([...PUSH_KINDS]);
+}

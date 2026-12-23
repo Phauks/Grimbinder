@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { SeatId } from '#lib/core/model/index.ts';
+	import { countedHands } from '#lib/core/sync/room-nomination-vote.ts';
 	import type { ShownVote } from '#lib/features/nomination-vote/vote-clock.ts';
 	import VoteOnBoard from '#lib/features/nomination-vote/VoteOnBoard.svelte';
+	import { PackPlayer } from '#lib/features/sound/pack-player.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 	import { DEFAULT_SEAT_LAYOUT, seatPoints } from '#lib/ui/seating/seat-layout.ts';
@@ -10,11 +12,18 @@
 	/**
 	 * A nomination clock at work: the board's own vote over a small ring of seats, on the
 	 * clock's Workshop and Library pages and beside its maker. A tap counts the next player, so
-	 * the hand can be seen moving.
+	 * the hand can be seen moving, and plays the clock's sound for that vote here.
 	 */
-	let { clock }: { clock: ClockLook } = $props();
+	interface Props {
+		clock: ClockLook;
+		/** How many players the count has passed. */
+		counted?: number;
+	}
+
+	let { clock, counted = $bindable(5) }: Props = $props();
 
 	const COUNT = 8;
+	const NEEDED = 4;
 	const ids = Array.from({ length: COUNT }, (_, i) => `preview-${i}` as SeatId);
 	const seats = ids.map((seatId, i) => ({ seatId, name: String(i + 1) }));
 	/** The count goes round from the seat after the nominated player's, who is last. */
@@ -23,7 +32,6 @@
 
 	let width = $state(0);
 	let height = $state(0);
-	let counted = $state(5);
 	const size = $derived(Math.min(width, height) * 0.145);
 	/** Drawn in a little from the board's edge, so no seat is cut off. */
 	const points = $derived(
@@ -38,9 +46,22 @@
 		order,
 		counted,
 		hands,
-		needed: 4,
+		needed: NEEDED,
 		counting: 'sequence'
 	});
+
+	const player = new PackPlayer();
+	$effect(() => () => player.stop());
+
+	function next() {
+		const had = countedHands(vote).length;
+		counted = (counted + 1) % (COUNT + 1);
+		const now = countedHands(vote).length;
+		const sound = now === NEEDED && clock.sounds?.enough ? 'enough' : 'vote';
+		const audio = clock.sounds?.[sound];
+		player.stop();
+		if (now > had && audio) player.hear({ id: sound, name: sound, audio });
+	}
 </script>
 
 <div class="room">
@@ -62,10 +83,11 @@
 				{size}
 				board={{ width, height }}
 				{clock}
+				pair
 				press={{
 					icon: 'timerStart',
 					label: t('nomination-clock.next'),
-					act: () => (counted = (counted + 1) % (COUNT + 1))
+					act: next
 				}}
 			/>{/if}
 	</div>

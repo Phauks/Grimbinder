@@ -47,7 +47,7 @@
 	/** The lines between the slices, from the middle to the rim. */
 	const lines = $derived(SLICES[kind].map((mid) => mid + (thirds ? 60 : 90)));
 	const icon = $derived(size * ICON[kind]);
-	const blank = { firstNight: false, otherNight: false, reminders: 0 };
+	const blank = { firstNight: false, otherNight: false };
 </script>
 
 <span class="split" style:--token-size="{size}px" data-testid="split-guesses">

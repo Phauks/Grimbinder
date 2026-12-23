@@ -21,9 +21,11 @@ export const MESSAGE_ACTIONS = [
 	'start',
 	/** `{ chat, before? }`: its newest lines, or those before a line. -> OpenedChat */
 	'open',
-	/** `{ chat, text, replyTo? }` -> SentLine */
+	/** `{ chat, text, replyTo? }`, or `{ chat, card }` with a NewCard (cards-protocol.ts). -> SentLine */
 	'send',
-	/** `{ chat, line, text }`: your own line. */
+	/** `{ chat, line }`: where a card leads. -> OpenedCard */
+	'open-card',
+	/** `{ chat, line, text }`: your own words; a card stays as it was sent. */
 	'edit',
 	/** `{ chat, line }`: your own line, for everyone; a group's owner, any line in its chat. */
 	'delete',
@@ -49,6 +51,8 @@ export const MESSAGE_ACTIONS = [
 	'delete-channel',
 	/** `{ chat, on }`: whether a channel is left out of what you haven't read. Nobody else is told. */
 	'mute',
+	/** `{ chat, on }`: whether you are notified of new lines in it with the app closed. */
+	'notify',
 	/** `{ chat }`: you know that your yes to a group's chat covers its channels (`tellOfChannels`). */
 	'know-channels'
 ] as const;
@@ -136,6 +140,8 @@ export interface AccountChat {
 	channels?: ChatChannel[];
 	/** You said yes before the chat had channels, and haven't been told that it covers them. */
 	tellOfChannels?: true;
+	/** You are notified of its new lines with the app closed. */
+	notify?: true;
 	closed?: ChatClosed;
 	/** You started the group, so you may delete any line and turn the chat off. */
 	owner?: true;

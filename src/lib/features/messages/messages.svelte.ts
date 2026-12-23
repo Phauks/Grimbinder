@@ -10,6 +10,7 @@ import { reportError } from '#lib/features/errors/report.svelte.ts';
 import { friends } from '#lib/features/friends/friends.svelte.ts';
 import { rulingsChanged } from '#lib/features/rulings/rulings-changed.ts';
 import { withoutBlocked } from './blocked.ts';
+import type { NewCard, OpenedCard } from './cards-protocol.ts';
 import { chatOf, listLine, listRead, putEarlier, putLine } from './chat-changes.ts';
 import { LiveMessages } from './live.ts';
 import {
@@ -152,6 +153,13 @@ export const messages = {
 	async send(chat: string, text: string, replyTo?: string): Promise<void> {
 		await change('send', { chat, text, ...(replyTo ? { replyTo } : {}) });
 	},
+	async sendCard(chat: string, card: NewCard): Promise<void> {
+		await change('send', { chat, card });
+	},
+	/** Where a card leads. */
+	openCard(chat: string, line: string): Promise<OpenedCard> {
+		return act<OpenedCard>('open-card', { chat, line });
+	},
 	async edit(chat: string, line: string, text: string): Promise<void> {
 		await change('edit', { chat, line, text });
 	},
@@ -206,6 +214,9 @@ export const messages = {
 	},
 	async mute(channel: string, on: boolean): Promise<void> {
 		await forNow(act<MessagesResponse>('mute', { chat: channel, on }), keep);
+	},
+	async notify(chat: string, on: boolean): Promise<void> {
+		await forNow(act<MessagesResponse>('notify', { chat, on }), keep);
 	},
 	async knowChannels(chat: string): Promise<void> {
 		await forNow(act<MessagesResponse>('know-channels', { chat }), keep);
