@@ -3,13 +3,13 @@
 	/**
 	 * The player's pane: Game holds the Script, the Night and the Day as the town saw it (in a
 	 * room), Players the player's own Notes
-	 * and, in online play, the game's Chat and Call after them, so Players still opens on the notes;
+	 * and, in online play, the game's Chat, Transcript and Call after them, so Players still opens on the notes;
 	 * More the board's looks and the session (the one game screen's plan, Dec 17 2026: "Script,
 	 * Night ... Notes, Guesses ... Theme, Session"), as the Storyteller's More has them.
 	 */
 	export const PLAYER_PANE = {
 		game: ['script', 'night', 'day'],
-		players: ['notes', 'chat', 'call'],
+		players: ['notes', 'chat', 'transcript', 'call'],
 		more: ['theme', 'session']
 	} as const;
 	type Subject = keyof typeof PLAYER_PANE;
@@ -30,6 +30,7 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
 	import CallView from '#lib/features/voice/CallView.svelte';
+	import TranscriptView from '#lib/features/voice/TranscriptView.svelte';
 	import { callTrouble } from '#lib/features/voice/call-state.ts';
 	import { nightTalkSeen } from '#lib/features/voice/night-talk.ts';
 	import { gameCallOf } from '#lib/features/voice/game-call.svelte.ts';
@@ -190,18 +191,21 @@
 		night: { label: phaseTab('night'), icon: 'night' },
 		day: { label: phaseTab('day'), icon: 'day' },
 		chat: { label: t('voice.chat.title'), icon: 'messages' },
+		transcript: { label: t('voice.transcript.title'), icon: 'transcript' },
 		call: { label: t('voice.call.title'), icon: 'callOpen' },
 		notes: { label: t('player.tab.notes'), icon: 'notes' },
 		theme: { label: t('settings.theme.title'), icon: 'appearance' },
 		session: { label: t('room.pane.session'), icon: 'settings' }
 	});
-	// Chat and Call only in a room with one, Day only where the room tells the day, Session only where
+	// Chat, Transcript and Call only in a room with one (the Storyteller's look at a player's screen
+	// has no Transcript: a player's own lines are only on their device), Day only where the room tells the day, Session only where
 	// there is a way out of the game, Night only in a game that has nights.
 	const views = (subject: Subject) =>
 		PLAYER_PANE[subject]
 			.filter(
 				(view) =>
 					(view !== 'chat' || chat) &&
+					(view !== 'transcript' || (gameCall?.call && !inDialog)) &&
 					(view !== 'call' || gameCall?.call) &&
 					(view !== 'session' || session) &&
 					(view !== 'day' || day) &&
@@ -292,7 +296,7 @@
 				<div
 					class="view"
 					{@attach moreGlow}
-					class:fills={view === 'chat'}
+					class:fills={view === 'chat' || view === 'transcript'}
 					data-testid="player-pane-{view}"
 				>
 					<ErrorBoundary area="play">
@@ -322,6 +326,8 @@
 							{@render day?.()}
 						{:else if view === 'chat'}
 							{@render chat?.()}
+						{:else if view === 'transcript'}
+							<TranscriptView />
 						{:else if view === 'call'}
 							<CallView nominations night={nightTalkSeen(gameCall?.call?.view?.communication)} />
 						{:else}
@@ -424,8 +430,8 @@
 		   townsfolk"). */
 		--sheet-top: 0rem;
 	}
-	/* The chat scrolls its own lines, with its box below them, from edge to edge, as the
-	   Storyteller's does. */
+	/* The chat and the Transcript scroll their own lines, with their own parts above and below
+	   them, from edge to edge, as the Storyteller's do. */
 	.view.fills {
 		display: flex;
 		flex-direction: column;

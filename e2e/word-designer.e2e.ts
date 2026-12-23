@@ -20,14 +20,14 @@ interface WordFile {
 test('a card is changed as its player sees it, and the game is saved and picked', async ({
 	page
 }) => {
-	await openDesigner(page, 'Secret word', 'Undercover');
+	await openDesigner(page, 'Secret word', 'Crossed Wires');
 	const cards = page.getByTestId('word-cards').getByRole('button');
 	const panel = page.getByTestId('designer-space');
 	await expect(cards).toHaveCount(3);
 	await expect(cards.nth(0)).toContainText('Everyone else');
 	await expect(cards.nth(1)).toHaveAttribute('aria-pressed', 'true');
 
-	// Mr. White gets a near word, so their card no longer says who they are.
+	// The Dead Line gets a near word, so their card no longer says who they are.
 	await cards.nth(2).tap();
 	await expect(cards.nth(2)).toContainText('You are');
 	const holds = page.getByTestId('word-holds');
@@ -41,7 +41,7 @@ test('a card is changed as its player sees it, and the game is saved and picked'
 	await expect(page.getByTestId('word-least')).toBeDisabled();
 	await expect(panel.getByRole('checkbox', { name: 'Voted for, guesses the word' })).toBeDisabled();
 
-	// The Undercover gets the word: the Civilians take the near one in its place.
+	// The Crossed Wire gets the word: the Operators take the near one in its place.
 	await cards.nth(1).tap();
 	await pickOption(page, holds, 'The word');
 	await expect(cards.nth(1)).toContainText('Everyone else');
@@ -148,12 +148,12 @@ test('writes a test of the game from its own roles, clues and vote', async ({ pa
 test('a step of How it plays opens its own page, whose details go to their settings', async ({
 	page
 }) => {
-	await openDesigner(page, 'Secret word', 'Undercover');
+	await openDesigner(page, 'Secret word', 'Crossed Wires');
 	const plays = page.getByRole('tab', { name: 'How it plays' });
 	if (await plays.isVisible()) await plays.tap();
 	await page.getByTestId('flow-vote').tap();
 	const opened = page.getByTestId('flow-page');
-	await expect(opened.getByTestId('flow-step-guess')).toContainText('Mr. White');
+	await expect(opened.getByTestId('flow-step-guess')).toContainText('Dead Line');
 	await opened.getByRole('tab', { name: 'Clues' }).tap();
 	await opened.getByRole('button', { name: 'Each player gives a clue' }).tap();
 	await expect(page.locator('[data-path="game.clues.by"]').first()).toBeVisible();

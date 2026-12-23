@@ -57,7 +57,7 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(page.getByTestId('word-game-secret')).toHaveText(
-			seat === round.imposter ? /You are\s*Imposter\s*Places/ : new RegExp(round.word)
+			seat === round.imposter ? /You are\s*the Imposter\s*Places/ : new RegExp(round.word)
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });
 		await page

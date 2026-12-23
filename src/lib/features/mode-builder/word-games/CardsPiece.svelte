@@ -8,6 +8,7 @@
 		withRest,
 		type Holds
 	} from '#lib/core/word-games/edit.ts';
+	import { called } from '#lib/core/word-games/rules.ts';
 	import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
 	import { fieldLabel } from '#lib/features/modes/labels.ts';
 	import CardFace from '#lib/features/word-games/CardFace.svelte';
@@ -86,7 +87,7 @@
 					<b class="role" data-team={teamTone(r.alignment, game)}>{r.one || r.id}</b>
 					<CardFace>
 						<WordCard
-							odd={r.card === 'none' ? r.one || r.id : undefined}
+							odd={r.card === 'none' ? called(r) || r.id : undefined}
 							word={list.words[r.card === 'near' ? 1 : 0]}
 							category={list.name}
 						/>
