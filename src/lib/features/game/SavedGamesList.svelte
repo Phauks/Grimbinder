@@ -146,7 +146,7 @@
 <!-- Join game's As Storyteller heading is SavedGamesSection's; History keeps its own "Games" heading. -->
 {#if !words}<section aria-label="Saved games">
 		{#if loaded && games.length === 0 && unreadable.length === 0}
-			<NoneState />
+			<NoneState icon="grimoire" text={t('none.games')} />
 		{/if}
 		<ul class="games">
 			{#each games as game (game.gameId)}
@@ -219,7 +219,7 @@
 	<section aria-labelledby="past-games">
 		<h2 id="past-games">Games</h2>
 		{#if loaded && pastRows.length === 0}
-			<NoneState />
+			<NoneState icon="history" text={t('none.games')} />
 		{/if}
 		<ul class="games">
 			{#each pastRows as row (row.kind === 'board' ? row.saved.gameId : row.record.gameId)}
