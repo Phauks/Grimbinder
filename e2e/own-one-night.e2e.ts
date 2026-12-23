@@ -39,10 +39,9 @@ async function addToLibrary(page: Page, file: ReturnType<typeof fileOf>): Promis
 	});
 	const pane = page.getByRole('dialog', { name: file.name });
 	await expect(pane.getByTestId('library-mode')).toBeVisible();
-	// The Game designer has no parts for a one night game yet.
 	await expect(
 		pane.getByRole('button', { name: `Edit ${file.name} in the Game designer` })
-	).toBeDisabled();
+	).toBeEnabled();
 }
 
 async function pickInNewGame(page: Page, id: string, name: string): Promise<void> {
