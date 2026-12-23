@@ -97,7 +97,9 @@ test('a nomination opens a vote on the phones, counted round the table and recor
 	await expect(clock).toBeHidden();
 	await expect(vote).toBeHidden();
 	await expect(page.getByTestId('day-timer')).toBeVisible();
-	await expect((await openPane(page, 'History')).getByText(', 2 voted').first()).toBeVisible();
+	await expect(
+		(await openPane(page, 'History')).getByText(/: 2 votes, \d needed/).first()
+	).toBeVisible();
 	// The log says who (Trevor, 2026-12-22).
 	const row = logged(await openPane(page, 'Votes')).nth(2);
 	await expect(row.getByTestId('player-badge')).toHaveText(['Gus', /./, 'Cat', 'Hal']);
@@ -251,7 +253,7 @@ test('a player nominates from their phone, everyone sees it, and each part says 
 
 	// Recorded once, as if the Storyteller had: Cat has had today's nomination.
 	const history = await openPane(page, 'History');
-	await expect(history.getByText(', 1 voted')).toHaveCount(1);
+	await expect(history.getByText(/: 1 vote, \d needed/)).toHaveCount(1);
 	await cat.getByTestId('grim-seat').nth(0).tap();
 	await expect(nominate).toBeDisabled();
 });
