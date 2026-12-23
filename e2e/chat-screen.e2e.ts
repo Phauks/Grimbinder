@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
 import { openTab } from './tabs.ts';
 import { escapeFrom } from './overlays.ts';
@@ -40,14 +40,7 @@ async function joinSeated(
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
 	await openTab(phone, 'Grim');
-	await phone
-		.getByTestId('grim-seat')
-		.nth(seat - 1)
-		.tap();
-	await phone
-		.getByRole('alertdialog', { name: `Sit in Seat ${seat}?` })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await sitInSeat(phone, seat);
 	await expect(phone.getByTestId('grim-seat').nth(seat - 1)).toHaveAttribute(
 		'aria-label',
 		new RegExp(`^Seat ${seat}: ${name}`)
