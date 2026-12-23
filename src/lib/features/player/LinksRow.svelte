@@ -99,7 +99,7 @@
 			<TextField
 				label={t('player.links.paste')}
 				inputmode="url"
-				placeholder="https://"
+				placeholder={t('player.links.example')}
 				spellcheck={false}
 				bind:value={typed}
 				disabled={full}

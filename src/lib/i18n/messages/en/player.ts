@@ -135,6 +135,7 @@ export const player = {
 	'player.pronouns.share': 'Also show to friends and on my profile page',
 	'player.links': 'Links',
 	'player.links.edit': 'Edit links',
+	'player.links.example': 'https://',
 	'player.links.paste': 'Paste a link',
 	'player.links.add': 'Add',
 	'player.links.remove': 'Remove {address}',
