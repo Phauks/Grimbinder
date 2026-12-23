@@ -579,6 +579,11 @@ export interface NominationVotes {
 	count?: number;
 	/** The votes the first nominee needed as they were counted; the living change later. */
 	needed?: number;
+	/**
+	 * Cast while votes were secret (`votesSecret`), so players looking back never read them. Kept
+	 * with the vote: whoever made votes secret may be dead by then.
+	 */
+	secret?: true;
 }
 
 /**

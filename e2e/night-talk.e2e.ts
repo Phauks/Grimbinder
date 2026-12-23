@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import { firstNight, seat } from './first-night.ts';
 import { checklistRow, nightChecklist, nightStep } from './night-step.ts';
-import { openProfile, setPlayerName } from './player-name.ts';
+import { openProfile, setPlayerName, sitInSeat } from './player-name.ts';
 import { closePane, openPane, paneIsSheet } from './players.ts';
 import { phoneChat, words } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
@@ -28,14 +28,7 @@ async function roomWithPhone(page: Page, browser: Browser, testInfo: TestInfo, n
 	await setPlayerName(phone, 'Ann');
 	await phone.keyboard.press('Escape');
 	await openTab(phone, 'Grim');
-	await phone
-		.getByTestId('grim-seat')
-		.nth(number - 1)
-		.tap();
-	await phone
-		.getByRole('alertdialog', { name: `Sit in Seat ${number}?` })
-		.getByRole('button', { name: 'Confirm' })
-		.tap();
+	await sitInSeat(phone, number);
 	await expect(phone.getByRole('alertdialog')).toHaveCount(0);
 	return phone;
 }

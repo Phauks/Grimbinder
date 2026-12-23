@@ -123,7 +123,7 @@
 		font-family: var(--font-control);
 		font-weight: var(--font-control-weight);
 		font-size: 0.75rem;
-		line-height: 1.2;
+		line-height: calc(1.2 * var(--line-spacing));
 		cursor: pointer;
 	}
 	/* Tall while the pane is, down to a tap target each on a short laptop. */

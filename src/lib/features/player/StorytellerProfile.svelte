@@ -27,7 +27,7 @@
 </script>
 
 <!-- Downloads when first opened: every screen with a script's byline can open it. -->
-<!-- eslint-disable-next-line grim/names-as-badges -- handed to PlayerProfileDialog, which draws the badge -->
+<!-- eslint-disable grim/names-as-badges -- handed to PlayerProfileDialog, which draws the badge -->
 <LazyDialog
 	load={() => import('./PlayerProfileDialog.svelte')}
 	bind:open
