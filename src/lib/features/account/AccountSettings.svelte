@@ -14,6 +14,7 @@
 	import { downloadJson } from '#lib/ui/download.ts';
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import { PLANS_OPEN } from '#lib/core/payments/plans.ts';
+	import { accountType } from '#lib/features/plans/plan-names.ts';
 	import SubscriptionCard from '#lib/features/plans/SubscriptionCard.svelte';
 	import HandOverList from '#lib/features/workshop/HandOverList.svelte';
 	import TeamCard from '#lib/features/workshop/TeamCard.svelte';
@@ -38,7 +39,6 @@
 	// scripts to the profile, which this module does when the user changes.
 	import './profile-scripts.svelte.ts';
 	import SignInPanel from './SignInPanel.svelte';
-	import PrivacyConsent from './PrivacyConsent.svelte';
 	import { withPrivacyConsent } from './privacy-consent.svelte.ts';
 	import { startAccount } from './start.ts';
 	import UsernameDialog from './UsernameDialog.svelte';
@@ -316,9 +316,10 @@
 						     here (Trevor, 2026-10-19); admins also have them in the menu. -->
 						<SettingRow
 							label={t('account.you.type')}
-							description={account.admin || account.secondStep
-								? t('account.you.typeAdmin')
-								: t('account.you.typeUser')}
+							description={accountType({
+								admin: account.admin || account.secondStep !== undefined,
+								pro: account.pro
+							})}
 							descriptionTestid="account-type"
 						>
 							{#snippet control()}<IconButton
@@ -442,8 +443,6 @@
 		{/if}
 	</ErrorBoundary>
 </div>
-
-<PrivacyConsent />
 
 <ConfirmDialog
 	bind:open={confirmImport}

@@ -55,9 +55,11 @@ test('an account buys, keeps and cancels a subscription @data-check', async ({
 		subscription: null
 	});
 
-	// Only our own pages can buy, and only what is on sale.
+	// Only people who said they are 18 or over can buy, from our own pages, what is on sale.
 	const buy = (plan: string, headers = json) =>
 		session.post(CHECKOUT_API, { headers, data: { plan } });
+	expect((await buy('monthly')).status()).toBe(403);
+	await session.put('/api/account/adult', { headers: json, data: { adult: true } });
 	expect((await buy('monthly', { ...json, Origin: 'https://example.com' })).status()).toBe(403);
 	expect((await buy('golden')).status()).toBe(400);
 	const bought = await buy('monthly');
@@ -121,6 +123,7 @@ test('an account ends its plan and gets its money back @data-check', async ({
 
 	expect((await session.get(REFUND_API)).status()).toBe(401);
 	await newAccount(session, headers);
+	await session.put('/api/account/adult', { headers, data: { adult: true } });
 	expect((await session.get(REFUND_API)).status()).toBe(404);
 	expect((await giveBack(0)).status()).toBe(404);
 	const bought = await session.post(CHECKOUT_API, {
