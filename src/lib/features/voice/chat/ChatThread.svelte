@@ -53,6 +53,7 @@
 	} from './conversations.ts';
 	import PinnedLines from './PinnedLines.svelte';
 	import ReactionRow from './ReactionRow.svelte';
+	import TypingBubble from './TypingBubble.svelte';
 
 	/**
 	 * One chat (Trevor picked "A: list of chats, then one chat", 2026-12-17): its lines, grouped
@@ -163,6 +164,29 @@
 		});
 	});
 
+	// The others see that you type, not what (core/sync/chat-typing.ts): not while you change an
+	// earlier line, and no longer once you empty the field or leave the chat.
+	$effect(() => {
+		const words = editing || !chat.canSend ? '' : text;
+		untrack(() => call.typists.typed(chat.id, words));
+	});
+	$effect(() => {
+		const left = chatId;
+		return () => call.typists.stopped(left);
+	});
+	const typing = $derived(call.typists.in(chatId));
+	/** Whether the end of the chat is in view, so what comes there is followed. */
+	const nearEnd = (box: HTMLElement) =>
+		box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
+	let followed = true;
+	$effect.pre(() => {
+		void typing;
+		followed = untrack(() => !list || nearEnd(list));
+	});
+	$effect(() => {
+		if (typing.length && followed) list?.scrollTo({ top: list.scrollHeight });
+	});
+
 	/**
 	 * A chat at its newest line stays there as its room changes: the on-screen keyboard opening
 	 * takes half of it, which left the lines just written under it (Trevor, 2026-12-23).
@@ -173,7 +197,7 @@
 		const look = () => {
 			// A scroll told only once the room has changed: where it was before that counts.
 			if (box.clientHeight !== height) return;
-			atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < box.clientHeight * 0.1;
+			atEnd = nearEnd(box);
 		};
 		const resized = new ResizeObserver(() => {
 			height = box.clientHeight;
@@ -191,6 +215,7 @@
 		const words = text.trim();
 		const asks = consultable && consult && !editing;
 		if (!words && !asks) return;
+		call.typists.sent();
 		if (editing) call.edit(editing.id, words);
 		else if (chat.kind === 'spectators') call.sayToSpectators(words, replyTo?.id);
 		else {
@@ -320,7 +345,7 @@
 		/>{/if}
 	<ol
 		class="lines"
-		class:started={chat.lines.length}
+		class:started={chat.lines.length || typing.length}
 		bind:this={list}
 		data-testid="chat-lines"
 		{@attach keepEnd}
@@ -374,8 +399,17 @@
 					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
-			<NoneState as="li" icon="messages" text={t('none.messages')} fill />
+			{#if !typing.length}
+				<NoneState as="li" icon="messages" text={t('none.messages')} fill />
+			{/if}
 		{/each}
+		{#if typing.length}
+			<TypingBubble
+				names={typing.map(nameOf)}
+				picture={call.pictures[typing[0]]}
+				profile={kept?.profileOf(typing[0])}
+			/>
+		{/if}
 	</ol>
 	<ChatComposer
 		bind:value={text}

@@ -16,8 +16,6 @@
  */
 import { cleanChatText, cleanReaction } from '../../src/lib/core/sync/room-chat.ts';
 import type { ChatLine } from '../../src/lib/core/sync/chat-lines.ts';
-import type { MessagePushMessage } from '../../src/lib/core/sync/message-push.ts';
-import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import { sha256Hex } from '../../src/lib/core/codes/hash.ts';
 import {
 	inviteOver,
@@ -53,6 +51,7 @@ import type { FriendGroup } from '../friends/group.ts';
 import { friendGroup } from '../friends/groups.ts';
 import { blockAccount, eitherBlocks, friendBook } from '../friends/routes.ts';
 import type { AccountChatRoom, Channel, ChatMember } from './chat.ts';
+import type { NewLine } from './push.ts';
 
 export interface MessagesEnv extends AccountEnv {
 	ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
@@ -65,15 +64,6 @@ export interface Tell {
 	to: string[];
 	event: LiveEvent;
 }
-
-/** A new line to push to those whose app is closed (pushDevices). */
-export interface NewLine {
-	from: string;
-	message: MessagePushMessage;
-}
-
-/** An account and the devices it gets new messages on. */
-export type AccountDevices = [account: string, devices: PushAddress[]];
 
 export type MessagesAnswer =
 	| { ok: true; body: unknown; tell?: Tell; push?: NewLine }
@@ -483,6 +473,24 @@ export async function runMessages(
 		}
 	}
 	if (await closedFor(env, me, place)) return CLOSED;
+	if (action === 'typing') {
+		const stop = body.stop === true;
+		if (!(await chat.typing(me, now, stop))) return { ok: true, body: { ok: true } };
+		const others = (await readersOf(place, now)).filter((other) => other !== me);
+		return {
+			ok: true,
+			body: { ok: true },
+			tell: {
+				to: others,
+				event: {
+					type: 'typing',
+					chat: place.thread,
+					by: await person(env, me),
+					...(stop && { stop })
+				}
+			}
+		};
+	}
 	const line = await changeLine(env, me, place, action, body, now);
 	if (line === 'slow') {
 		return { ok: false, status: 429, error: 'Too many messages. Wait a moment.' };
@@ -514,50 +522,6 @@ export async function runMessages(
 			}
 		})
 	};
-}
-
-/**
- * The devices a new line is pushed to: of those who turned that on for the chat, the ones with
- * no app open (`open` were told there) who don't block who wrote it. They count as told.
- */
-export async function pushDevices(
-	env: MessagesEnv,
-	{ from, message }: NewLine,
-	open: string[]
-): Promise<AccountDevices[]> {
-	const { chat: id, channel } = chatAndChannel(message.chat);
-	const chat = chatRoom(env, id);
-	const now = Date.now();
-	const skip = new Set([from, ...open]);
-	const asked = (await chat.toNotify(channel, now)).filter((other) => !skip.has(other));
-	const found = await Promise.all(
-		asked.map(async (other): Promise<AccountDevices> => {
-			const book = friendBook(env, other);
-			const blocks = (await book.relationTo(from)).blocked;
-			return [other, blocks ? [] : await book.invitePushTargets(now, 'messages')];
-		})
-	);
-	const told = found.filter(([, devices]) => devices.length);
-	if (told.length) {
-		await chat.notified(
-			channel,
-			told.map(([other]) => other),
-			now
-		);
-	}
-	return told;
-}
-
-/** Devices the push service says are gone are forgotten. */
-export async function dropPushDevices(
-	env: MessagesEnv,
-	gone: [account: string, endpoints: string[]][]
-): Promise<void> {
-	await Promise.all(
-		gone.map(([account, endpoints]) =>
-			friendBook(env, account).dropPushDevices(endpoints, 'messages')
-		)
-	);
 }
 
 /** A new line, an edit, a reaction or a pin, in a chat `me` may write in. */

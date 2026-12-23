@@ -69,7 +69,8 @@ describe('admin routes', () => {
 		const words = {
 			pronouns: 'they/them',
 			flavour: 'Something cruel',
-			details: [{ label: 'Playing since', text: '2023' }]
+			details: [{ label: 'Playing since', text: '2023' }],
+			links: ['https://cruel.example/']
 		};
 		await profile({ ...words, avatar: 'initials', publicProfile: true }, 0);
 		const picture = { ref: 'picture:player', type: 'application/json', text: '{"picture":""}' };

@@ -38,6 +38,7 @@ import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
 import * as messages from './messages/messages.ts';
 import * as reported from './messages/reported.ts';
+import * as messagesPush from './messages/push.ts';
 import type { MessageAction } from '../src/lib/features/messages/messages-protocol.ts';
 
 export {
@@ -163,12 +164,12 @@ export default class DataService extends WorkerEntrypoint<DataEnv> {
 		return messages.runMessages(this.env, account, action, body);
 	}
 
-	messagePushDevices(line: messages.NewLine, open: string[]) {
-		return messages.pushDevices(this.env, line, open);
+	messagePushDevices(line: messagesPush.NewLine, open: string[]) {
+		return messagesPush.pushDevices(this.env, line, open);
 	}
 
 	dropMessagePushDevices(gone: [account: string, endpoints: string[]][]) {
-		return messages.dropPushDevices(this.env, gone);
+		return messagesPush.dropPushDevices(this.env, gone);
 	}
 
 	forgetMessages(account: string) {

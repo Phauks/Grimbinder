@@ -28,6 +28,10 @@
 	 */
 	--card-background: color-mix(in srgb, var(--surface-raised) 80%, transparent);
 
+	/* The line on an edge with more past it, and the light it throws (ui/more-glow.ts). */
+	--glow-line: var(--heading);
+	--glow-light: color-mix(in srgb, var(--glow-line) 45%, transparent);
+
 	--button-background: var(--button);
 	--button-color: var(--on-button);
 	/* Every button's 1px edge, at 3:1 against any surface (Trevor, 2026-10-22). */
@@ -186,6 +190,10 @@
 	--panel-background: color-mix(in srgb, var(--surface) 85%, transparent);
 	/* The glow round a seat token being picked or dragged. */
 	--focus-glow: color-mix(in srgb, var(--focus) 55%, transparent);
+	/* The ring round the feature shown on the Features page: its glow, and the dark line that
+	   parts it from whatever it is drawn over. */
+	--feature-glow: color-mix(in srgb, var(--accent) 55%, transparent);
+	--feature-line: rgb(0 0 0 / 0.55);
 	/* A pale wash of a colour behind a pressed or chosen control. */
 	--accent-wash: color-mix(in srgb, var(--accent) 20%, transparent);
 	--good-wash: color-mix(in srgb, var(--good) 20%, transparent);

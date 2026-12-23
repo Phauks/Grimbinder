@@ -44,6 +44,10 @@
 			account is deleted.
 		</li>
 		<li>
+			When you report someone's profile page, a copy of the links to other sites you see on it, only
+			if you leave them in, so an admin can judge links that only friends see.
+		</li>
+		<li>
 			Otherwise a report never holds player names, notes, games or room codes, and web addresses are
 			shortened.
 		</li>
