@@ -1,9 +1,10 @@
 /**
- * A quick guessing game by the bundled Heads Up! file, as its App Store page
+ * A quick guessing game by the bundled Under Your Hat file, as its App Store page
  * (https://apps.apple.com/us/app/id623592465) tells it: guess the word from the others' clues
  * before the clock runs out, each word got or passed. The points, the rounds and going over the
  * words are our own.
  */
+import { quickRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import {
 	category,
@@ -21,10 +22,9 @@ import {
 	type QuickGame,
 	type QuickSetup
 } from './quick.ts';
-import { quickRules } from './quick-rules.ts';
 import { OWN_WORDS } from './table.ts';
 
-const HEADS_UP = quickRules('heads-up');
+const HEADS_UP = quickRules();
 
 const setup: QuickSetup = { players: ['Alex', 'Bea'], seconds: 60, list: 'movies' };
 const own = (...ownWords: string[]) => ({ ...setup, list: OWN_WORDS, ownWords });
@@ -101,10 +101,10 @@ describe('a quick guessing game', () => {
 	it('reads back only a game of its own format and id', () => {
 		const game = startQuick(HEADS_UP, setup);
 		const saved = JSON.parse(JSON.stringify(game));
-		expect(readQuickGame(saved, 'heads-up')).toEqual(game);
+		expect(readQuickGame(saved, 'under-your-hat')).toEqual(game);
 		expect(readQuickGame(saved, 'other')).toBeUndefined();
-		expect(readQuickGame({ ...game, format: 1 }, 'heads-up')).toBeUndefined();
-		expect(readQuickGame(null, 'heads-up')).toBeUndefined();
+		expect(readQuickGame({ ...game, format: 1 }, 'under-your-hat')).toBeUndefined();
+		expect(readQuickGame(null, 'under-your-hat')).toBeUndefined();
 	});
 
 	it('keeps the file with a game the app doesn’t bring, and plays by its size', () => {

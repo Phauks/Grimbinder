@@ -3,9 +3,12 @@
  * by those of its own word, clues and vote: each problem that would leave a table stuck is named
  * by its path.
  */
-import { CROSSED_WIRES, IMPOSTER } from '#lib/core/testing/games/game-files.test-support.ts';
+import {
+	CROSSED_WIRES,
+	IMPOSTER,
+	SKETCHY_CHARACTER
+} from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import fakeArtist from './fake-artist.json' with { type: 'json' };
 import { readWord } from './read-word.ts';
 import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
@@ -17,7 +20,8 @@ function issues(file: unknown): readonly string[] {
 
 describe('a secret word game file', () => {
 	it('reads the bundled games', () => {
-		for (const game of [IMPOSTER, CROSSED_WIRES, fakeArtist]) expect(issues(game)).toEqual([]);
+		for (const game of [IMPOSTER, CROSSED_WIRES, SKETCHY_CHARACTER])
+			expect(issues(game)).toEqual([]);
 	});
 
 	it('is not a game for the board', () => {
@@ -39,9 +43,15 @@ describe('a secret word game file', () => {
 		],
 		[
 			'two roles for one vote to find',
-			fakeArtist,
+			SKETCHY_CHARACTER,
 			{
-				'types.2': { id: 'critic', one: 'Critic', many: 'Critics', alignment: 'fake', card: 'none' }
+				'types.2': {
+					id: 'critic',
+					one: 'Critic',
+					many: 'Critics',
+					alignment: 'phony',
+					card: 'none'
+				}
 			},
 			'types: one vote finds one role, so only one beside the rest'
 		],
@@ -83,7 +93,7 @@ describe('a secret word game file', () => {
 		],
 		[
 			'a near word for a player who writes only one',
-			fakeArtist,
+			SKETCHY_CHARACTER,
 			{ 'types.1.card': 'near' },
 			'word.master: writes one word, so no role may hold a near one'
 		],

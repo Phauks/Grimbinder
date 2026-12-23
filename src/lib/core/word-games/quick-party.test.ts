@@ -2,6 +2,7 @@
  * A quick guessing game on each player's own device (Trevor, 2026-12-22: "the player didn't see the word but
  * other ppl did"): who may make each move, and that the guesser is never sent the word.
  */
+import { quickRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import {
@@ -12,10 +13,9 @@ import {
 	parseQuickSetup,
 	type QuickAction
 } from './quick-party.ts';
-import { quickRules } from './quick-rules.ts';
 import type { QuickGame } from './quick.ts';
 
-const HEADS_UP = quickRules('heads-up');
+const HEADS_UP = quickRules();
 const PARTY = quickParty(HEADS_UP);
 
 const none = () => 0;

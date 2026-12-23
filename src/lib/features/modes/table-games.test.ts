@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+	askRules,
 	electionRules,
 	goldRules,
+	nightRules,
+	placeRules,
+	quickRules,
+	roomsRules,
 	wordRules
 } from '#lib/core/testing/games/game-files.test-support.ts';
 import { askFileValue } from '#lib/core/modes/ask-file.test-support.ts';
@@ -12,8 +17,6 @@ import { quickFileValue } from '#lib/core/modes/quick-file.test-support.ts';
 import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
 import { roomsFileValue } from '#lib/core/modes/rooms-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
-import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
-import { PARTY_RULES } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
@@ -25,50 +28,9 @@ import {
 	placeGame,
 	quickGame,
 	roomsGame,
-	TABLE_GAMES,
 	tableGame,
 	wordGame
 } from './table-games.ts';
-
-describe('the games played on their own screen', () => {
-	it('lists each game once, with a name and its own screen', () => {
-		const ids = TABLE_GAMES.map((game) => game.id);
-		expect(new Set(ids).size).toBe(ids.length);
-		for (const game of TABLE_GAMES) {
-			expect(game.name).not.toBe(game.id);
-			expect(game.screen()).toMatch(new RegExp(`/${game.id}$`));
-		}
-	});
-
-	it('lists every one night and party game the room server plays', () => {
-		for (const { id } of NIGHT_GAMES) expect(tableGame(id)?.family).toBe('one-night');
-		for (const kind of Object.keys(PARTY_RULES)) expect(tableGame(kind)).toBeDefined();
-	});
-
-	it('sets every party game with two ways to play to own devices, as the Room does', () => {
-		for (const kind of Object.keys(PARTY_RULES).filter((k) => k !== 'two-rooms'))
-			expect(tableGame(kind)?.onOwnDevices, kind).toBeDefined();
-	});
-
-	it('is in New game, under its family, with no script', () => {
-		const offered = gameOptions().map((o) => o.value);
-		for (const game of TABLE_GAMES) {
-			expect(offered).toContain(game.id);
-			expect(isScriptless(game.id)).toBe(true);
-		}
-		expect(categoryOfGame('spyfall')).toBe('word games');
-		expect(categoryOfGame('cheese-thief')).toBe('one-night games');
-		expect(isScriptless('botc')).toBe(false);
-		expect(tableGame('botc')).toBeUndefined();
-	});
-
-	it('gives History the teams of every game but Two Rooms, one where nobody has a side', () => {
-		for (const game of TABLE_GAMES) {
-			const teams = game.id === 'two-rooms' ? 0 : game.id === 'heads-up' ? 1 : 2;
-			expect(Math.min(2, game.teams.length)).toBe(teams);
-		}
-	});
-});
 
 describe('a game of elections someone made', () => {
 	afterEach(() => customGames.remove('round-table'));
@@ -96,13 +58,11 @@ describe('a game of elections someone made', () => {
 	});
 
 	it('can’t take the id of a game the app brings', () => {
-		for (const id of ['one-night', 'werewolf', 'two-rooms'])
-			expect(customGames.add(electionFileValue(id)).ok).toBe(false);
+		expect(customGames.add(electionFileValue('werewolf')).ok).toBe(false);
 		expect(customGames.all).toEqual([]);
 	});
 
 	it('takes a phone to its screen by the file the room sent, with no copy in its Library', async () => {
-		expect(await partyHref({ kind: 'round-table' }, '123456')).toBeUndefined();
 		const file = electionRules('dry-county');
 		expect(await partyHref({ kind: 'round-table', file }, '123456')).toMatch(
 			/\/elections\/round-table#\d{6}$/
@@ -127,7 +87,7 @@ describe('a one night game someone made', () => {
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const file = { ...nightGame('one-night')!, id: 'long-night' };
+		const file = { ...nightRules('before-sunup'), id: 'long-night' };
 		expect(await partyHref({ kind: 'long-night', file }, '123456')).toMatch(
 			/\/one-night\/long-night#\d{6}$/
 		);
@@ -167,14 +127,15 @@ describe('a secret word game of questions someone made', () => {
 		expect(isScriptless(value)).toBe(true);
 		// With no one to look for once the word is missed, everyone loses.
 		expect(tableGame(value)).toMatchObject({ family: 'word', nobody: true });
-		expect(tableGame('werewords')?.nobody).toBe(false);
+		customGames.add(askFileValue('moonword'));
+		expect(tableGame(value)?.nobody).toBe(false);
 		expect(tableGame(value)?.screen()).toMatch(/\/question-games\/who-knew$/);
 		expect(askGame('who-knew')?.version).toBe(2);
 		expect(wordGame('who-knew')).toBeUndefined();
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const file = { ...askGame('insider')!, id: 'who-knew' };
+		const file = { ...askRules('leading-question'), id: 'who-knew' };
 		expect(await partyHref({ kind: 'who-knew', file }, '123456')).toMatch(
 			/\/question-games\/who-knew#\d{6}$/
 		);
@@ -196,7 +157,7 @@ describe('a secret word game of places someone made', () => {
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const file = { ...placeGame('spyfall')!, id: 'where-are-we' };
+		const file = { ...placeRules(), id: 'where-are-we' };
 		expect(await partyHref({ kind: 'where-are-we', file }, '123456')).toMatch(
 			/\/place-games\/where-are-we#\d{6}$/
 		);
@@ -229,7 +190,7 @@ describe('a game someone made that everyone plays for themselves', () => {
 		expect(await partyHref({ kind: 'tall-tales', file: answers }, '123456')).toMatch(
 			/\/bluff-games\/tall-tales#\d{6}$/
 		);
-		const words = { ...quickGame('heads-up')!, id: 'quick-quick' };
+		const words = { ...quickRules(), id: 'quick-quick' };
 		expect(await partyHref({ kind: 'quick-quick', file: words }, '123456')).toMatch(
 			/\/quick-games\/quick-quick#\d{6}$/
 		);
@@ -251,7 +212,7 @@ describe('a game of two rooms someone made', () => {
 	});
 
 	it('takes a phone to its screen by the file the room sent', async () => {
-		const file = { ...roomsGame('two-rooms')!, id: 'upstairs-downstairs' };
+		const file = { ...roomsRules(), id: 'upstairs-downstairs' };
 		expect(await partyHref({ kind: 'upstairs-downstairs', file }, '123456')).toMatch(
 			/\/two-rooms\/upstairs-downstairs#\d{6}$/
 		);

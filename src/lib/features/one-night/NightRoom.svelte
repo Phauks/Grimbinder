@@ -2,7 +2,6 @@
 	import { untrack } from 'svelte';
 	import type { CardSeatView, CardTableView } from '#lib/core/one-night/cards-party.ts';
 	import type { DiceSeatView, DiceTableView } from '#lib/core/one-night/dice-party.ts';
-	import { isNightGame } from '#lib/core/one-night/rules.ts';
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
 	import { nightGame } from '#lib/features/modes/table-games.ts';
 	import { partyRoom, type PartyRoom } from '#lib/features/room/party-room.svelte.ts';
@@ -31,7 +30,7 @@
 	const room = partyRoom<CardTableView | DiceTableView, CardSeatView | DiceSeatView>(
 		untrack(() => game),
 		() => joined,
-		() => (isNightGame(game) ? undefined : nightGame(game))
+		() => nightGame(game)
 	);
 	const rules = $derived(room.file && 'night' in room.file ? room.file : nightGame(game));
 	const table = $derived(room.table);

@@ -3,8 +3,9 @@
  * fresh place each round, and what is saved. The rules themselves are in each game's own tests
  * file (`data/ruleset/spyfall.tests.json`).
  */
+import { placeRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { placeRules, type PlaceRules } from './place-rules.ts';
+import type { PlaceRules } from './place-rules.ts';
 import {
 	allSeen,
 	canAccuse,
@@ -23,7 +24,7 @@ import {
 import { clockLeft } from './table.ts';
 
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee'];
-const SPYFALL = placeRules('spyfall');
+const SPYFALL = placeRules();
 const first = () => 0;
 const game = (rules: PlaceRules = SPYFALL, players = PLAYERS) =>
 	startPlaces(rules, { players, seconds: 480 }, first);
@@ -87,7 +88,7 @@ describe('a secret word game of places', () => {
 	});
 
 	it('reads back a saved game, and none of another game or format', () => {
-		const read = (value: unknown, id = 'spyfall') =>
+		const read = (value: unknown, id = 'out-of-place') =>
 			readPlaceGame(JSON.parse(JSON.stringify(value)), id);
 		expect(read(game())).toEqual(game());
 		expect(read(game(), 'ours')).toBeUndefined();

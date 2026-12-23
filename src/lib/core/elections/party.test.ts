@@ -53,7 +53,7 @@ describe('party entry', () => {
 
 it('is played by a room from its own file', () => {
 	const file = electionRules('crooked-council');
-	expect(rulesOfParty({ kind: file.id, file })?.kind).toBe('crooked-council');
+	expect(rulesOfParty({ file })?.kind).toBe('crooked-council');
 });
 
 describe('Dry County party entry', () => {

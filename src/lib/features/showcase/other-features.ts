@@ -22,62 +22,6 @@ export const OTHER_FEATURES: readonly ShowcaseGroup[] = [
 				line: 'showcase.howToWinLine',
 				target: { page: '/new' },
 				spot: '[data-testid="how-to-win"]'
-			},
-			{
-				id: 'one-night',
-				icon: 'players',
-				title: 'showcase.oneNight',
-				line: 'showcase.oneNightLine',
-				target: { page: '/one-night' }
-			},
-			{
-				id: 'cheese-thief',
-				icon: 'players',
-				title: 'showcase.cheeseThief',
-				line: 'showcase.cheeseThiefLine',
-				target: { page: '/cheese-thief' }
-			},
-			{
-				id: 'spyfall',
-				icon: 'players',
-				title: 'showcase.spyfall',
-				line: 'showcase.spyfallLine',
-				target: { page: '/spyfall' }
-			},
-			{
-				id: 'insider',
-				icon: 'players',
-				title: 'showcase.insider',
-				line: 'showcase.insiderLine',
-				target: { page: '/insider' }
-			},
-			{
-				id: 'werewords',
-				icon: 'players',
-				title: 'showcase.werewords',
-				line: 'showcase.werewordsLine',
-				target: { page: '/werewords' }
-			},
-			{
-				id: 'fake-artist',
-				icon: 'players',
-				title: 'showcase.fakeArtist',
-				line: 'showcase.fakeArtistLine',
-				target: { page: '/fake-artist' }
-			},
-			{
-				id: 'heads-up',
-				icon: 'players',
-				title: 'showcase.headsUp',
-				line: 'showcase.headsUpLine',
-				target: { page: '/heads-up' }
-			},
-			{
-				id: 'two-rooms',
-				icon: 'players',
-				title: 'showcase.twoRooms',
-				line: 'showcase.twoRoomsLine',
-				target: { page: '/two-rooms' }
 			}
 		]
 	},

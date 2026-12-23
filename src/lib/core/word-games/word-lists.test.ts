@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORD_GAMES } from './rules.ts';
+import { CROSSED_WIRES, IMPOSTER, SKETCHY_CHARACTER } from '#lib/core/testing/games/game-files.test-support.ts';
 import { mergeLists, WORD_LISTS } from './word-lists.ts';
 
 describe('word lists', () => {
@@ -28,7 +28,7 @@ describe('word lists', () => {
 	});
 
 	it('has the list each game’s setup starts with', () => {
-		for (const { id, word } of WORD_GAMES)
+		for (const { id, word } of [IMPOSTER, CROSSED_WIRES, SKETCHY_CHARACTER])
 			expect(
 				WORD_LISTS.map((l) => l.id),
 				id

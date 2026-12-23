@@ -9,7 +9,7 @@
  */
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { RoundClock } from '../word-games/table.ts';
-import { isNightGame, NIGHT_GAMES, nightRules, roleOf, teamOf, type NightRules } from './rules.ts';
+import { roleOf, teamOf, type NightRules } from './rules.ts';
 
 /** `takes`: someone voted out says whom they take with them (One Night's Hunter). */
 export type NightPhase = 'night' | 'learn' | 'day' | 'takes' | 'done';
@@ -17,11 +17,8 @@ export type NightPhase = 'night' | 'learn' | 'day' | 'takes' | 'done';
 export interface NightGame {
 	/** The game, by its file's id. */
 	game: string;
-	/**
-	 * The file it is played from, when the app doesn't bring the game: a game in play keeps the
-	 * file it started with, so an edit or a download never changes it.
-	 */
-	rules?: NightRules;
+	/** The file it is played from: a game keeps the one it began with. */
+	rules: NightRules;
 	/** The day clock, when the host set one. */
 	clock?: RoundClock;
 	players: string[];
@@ -35,15 +32,6 @@ export interface NightGame {
 	/** On each player's own device, whom each seat votes for; none until they vote. */
 	votes?: (number | null)[];
 }
-
-export const rulesOf = (game: Pick<NightGame, 'game' | 'rules'>): NightRules =>
-	game.rules ?? nightRules(game.game);
-
-/** A new game of `rules`: its file kept with it only when the app doesn't bring the game. */
-export const gameOf = (rules: NightRules): Pick<NightGame, 'game' | 'rules'> => ({
-	game: rules.id,
-	...(NIGHT_GAMES.includes(rules) ? {} : { rules })
-});
 
 export const seatsOf = (game: Pick<NightGame, 'players'>): number[] =>
 	game.players.map((_, seat) => seat);
@@ -76,7 +64,7 @@ export function roundFinished<G extends NightGame>(game: G, seat: number): G {
 export type RoleAt = (seat: number) => string;
 
 const takersAmong = (game: NightGame, seats: readonly number[], roleAt: RoleAt) =>
-	seats.filter((seat) => roleOf(rulesOf(game), roleAt(seat)).takesOne);
+	seats.filter((seat) => roleOf(game.rules, roleAt(seat)).takesOne);
 
 const inOrder = (seats: readonly number[]) => [...new Set(seats)].sort((a, b) => a - b);
 
@@ -175,7 +163,7 @@ export function readShared(
 	const game = raw as Record<string, unknown>;
 	const read =
 		game.format === format &&
-		(isNightGame(game.game) || !!game.rules) &&
+		!!game.rules &&
 		['players', 'done', ...lists].every((key) => Array.isArray(game[key]));
 	return read ? game : undefined;
 }

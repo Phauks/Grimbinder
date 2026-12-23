@@ -7,7 +7,7 @@
 		type DiceAction
 	} from '#lib/core/one-night/dice-party.ts';
 	import type { DiceGame } from '#lib/core/one-night/dice.ts';
-	import { nextTurn, rulesOf } from '#lib/core/one-night/night.ts';
+	import { nextTurn } from '#lib/core/one-night/night.ts';
 	import { diceOf, roleOf } from '#lib/core/one-night/rules.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -34,7 +34,7 @@
 	}
 
 	let { game }: Props = $props();
-	const rules = $derived(rulesOf(game));
+	const rules = $derived(game.rules);
 	const store = $derived(diceNight(game.game));
 	/** Whose turn it is in the night. */
 	const seat = $derived(

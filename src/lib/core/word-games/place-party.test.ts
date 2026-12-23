@@ -3,6 +3,7 @@
  * by the room, and each device sent only its own card. The rules themselves are in each game's
  * own tests file (`data/ruleset/spyfall.tests.json`).
  */
+import { placeRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import {
@@ -16,9 +17,8 @@ import {
 	type PlaceAction,
 	type PlaceTable
 } from './place-party.ts';
-import { placeRules } from './place-rules.ts';
 
-const SPYFALL = placeRules('spyfall');
+const SPYFALL = placeRules();
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee'];
 const PLACE = SPYFALL.places[0].name;
 const sequence = (...values: number[]) => {
@@ -27,7 +27,7 @@ const sequence = (...values: number[]) => {
 };
 const none = () => 0;
 
-/** The first place, Cal (seat 2) the Spy, Alex (seat 0) asking first; 8 minutes. */
+/** The first place, Cal (seat 2) the Stranger, Alex (seat 0) asking first; 8 minutes. */
 const table = () =>
 	placeParty(SPYFALL).start({ seconds: 480 }, NAMES, sequence(0, 0.5, 0, 0, 0, 0), 0);
 
@@ -47,7 +47,7 @@ const refused = (t: PlaceTable, by: Actor, action: PlaceAction, now = 0) =>
 	placeAct(t, by, action, none, now);
 
 describe('a game of places on own devices', () => {
-	it('sends each device only its own card, and the table nothing about the Spy', () => {
+	it('sends each device only its own card, and the table nothing about the Stranger', () => {
 		const t = looked();
 		expect(placeSeatView(t, 2).card).toEqual({ odd: true });
 		expect(placeSeatView(t, 0).card).toMatchObject({ odd: false, place: PLACE });
@@ -104,7 +104,7 @@ describe('a game of places on own devices', () => {
 		expect(refused(t, 0, { type: 'accuse', seat: 3 })).toBe('used');
 	});
 
-	it('lets only the Spy stop the clock to name the place', () => {
+	it('lets only the Stranger stop the clock to name the place', () => {
 		expect(refused(looked(), 0, { type: 'know' })).toBe('seat');
 		const t = play(looked(), [[2, { type: 'know' }]]);
 		expect(placeTableView(t, 0)).toMatchObject({ phase: 'guess', odd: 2 });
@@ -113,7 +113,7 @@ describe('a game of places on own devices', () => {
 		expect(placeTableView(right, 0).end).toMatchObject({ outcome: 'named', guess: PLACE });
 	});
 
-	it('takes the turns to accuse once the clock is out, and the Spy gets away', () => {
+	it('takes the turns to accuse once the clock is out, and the Stranger gets away', () => {
 		const t = looked();
 		expect(refused(t, 0, { type: 'time' }, 400_000)).toBe('time');
 		let late = play(t, [[3, { type: 'time' }]], 479_500);

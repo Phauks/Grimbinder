@@ -135,30 +135,6 @@ export const showcase = {
 	'showcase.howToWin': 'How to win',
 	'showcase.howToWinLine':
 		'Beside the script in New game: how each team wins, and the characters and game mode rules that can change it.',
-	'showcase.spyfall': 'Spyfall',
-	'showcase.spyfallLine':
-		'Everyone knows the place but the Spy: questions on a clock, accusations and the Spy’s guess.',
-	'showcase.twoRooms': 'Two Rooms and a Boom',
-	'showcase.twoRoomsLine':
-		'Two rooms, one Bomber, one President: everyone holds their card on their own device, and leaders trade hostages between rounds.',
-	'showcase.insider': 'Insider',
-	'showcase.insiderLine':
-		'Twenty questions against the clock, with one player secretly knowing the word all along.',
-	'showcase.werewords': 'Werewords',
-	'showcase.werewordsLine':
-		'Yes or no questions to the Mayor, with a werewolf hiding the word and a Seer helping in secret.',
-	'showcase.oneNight': 'One Night',
-	'showcase.oneNightLine':
-		'One night, one vote: cards swap in the dark, then the table has to find a Werewolf.',
-	'showcase.cheeseThief': 'Cheese Thief',
-	'showcase.cheeseThiefLine':
-		'Each player’s die says when they wake. Someone took the cheese, and the table has one vote to find them.',
-	'showcase.fakeArtist': 'A Fake Artist Goes to New York',
-	'showcase.fakeArtistLine':
-		'One shared drawing, a line each, and one artist who never knew what it was meant to be.',
-	'showcase.headsUp': 'Heads Up!',
-	'showcase.headsUpLine':
-		'Guess the word on your forehead from everyone’s clues before the clock runs out, on one phone or each player’s own device.',
 	'showcase.groups': 'Groups',
 	'showcase.groupsLine': 'Groups whose owner approves who joins, with their games to join.',
 	'showcase.polls': 'Polls in groups',

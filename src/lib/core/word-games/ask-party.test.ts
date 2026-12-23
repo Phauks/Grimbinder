@@ -3,9 +3,9 @@
  * word sent only to those who know it, and what the host may do. The rules themselves are in each
  * game's own tests file (`data/ruleset/insider.tests.json`, `werewords.tests.json`).
  */
+import { askRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
-import { askRules } from './ask-rules.ts';
 import {
 	askAct,
 	askParty,
@@ -24,16 +24,16 @@ const SETUP = { list: OWN_WORDS, ownWords: ['Piano'], seconds: 240 };
 const none = () => 0;
 
 /** `id` with these roles dealt and Alex (seat 0) the one who answers. */
-function table(id: string, roles: (string | null)[]): AskTable {
+function table(id: Parameters<typeof askRules>[0], roles: (string | null)[]): AskTable {
 	const start = askParty(askRules(id)).start(SETUP, NAMES.slice(0, roles.length), none, 0);
 	const { game } = start;
 	return { ...start, game: { ...game, round: { ...game.round, roles, answerer: 0 } } };
 }
-/** Cal (seat 2) the Insider. */
-const insider = () => table('insider', [null, 'common', 'insider', 'common', 'common']);
+/** Cal (seat 2) the Tipster. */
+const leading = () => table('leading-question', [null, 'regular', 'tipster', 'regular', 'regular']);
 /** Bea (seat 1) the Seer, Cal and Dee (2 and 3) the Werewolves. */
-const werewords = () =>
-	table('werewords', [
+const moonword = () =>
+	table('moonword', [
 		'villager',
 		'seer',
 		'werewolf',
@@ -60,21 +60,21 @@ const refused = (t: AskTable, by: Actor, action: AskAction, now = 0) =>
 
 describe('a secret word game of questions on own devices', () => {
 	it('never sends the word or a role to the table while they are secret', () => {
-		const t = looked(insider());
+		const t = looked(leading());
 		expect(askSeatView(t, 0).card).toEqual({ answers: true, word: 'Piano' });
-		expect(askSeatView(t, 2).card).toEqual({ role: 'insider', word: 'Piano' });
-		expect(askSeatView(t, 1).card).toEqual({ role: 'common' });
-		expect(JSON.stringify(askTableView(t, 0))).not.toMatch(/Piano|insider/);
-		expect(JSON.stringify(askTableView(looked(werewords()), 0))).not.toMatch(/Piano|seer|werewolf/);
+		expect(askSeatView(t, 2).card).toEqual({ role: 'tipster', word: 'Piano' });
+		expect(askSeatView(t, 1).card).toEqual({ role: 'regular' });
+		expect(JSON.stringify(askTableView(t, 0))).not.toMatch(/Piano|tipster/);
+		expect(JSON.stringify(askTableView(looked(moonword()), 0))).not.toMatch(/Piano|seer|werewolf/);
 		// Time up, the table is told whom to look for but not the word, or who.
-		const up = play(looked(werewords()), [[1, { type: 'time' }]], 240_000);
+		const up = play(looked(moonword()), [[1, { type: 'time' }]], 240_000);
 		expect(askTableView(up, 0)).toMatchObject({ phase: 'name', search: { seek: 'werewolf' } });
 		expect(JSON.stringify(askTableView(up, 0))).not.toMatch(/Piano|roles/);
 	});
 
 	it('runs the clock once everyone has looked, and takes a device’s word only when it is out', () => {
-		expect(askWaitingOn(insider())).toEqual([0, 1, 2, 3, 4]);
-		const t = looked(insider());
+		expect(askWaitingOn(leading())).toEqual([0, 1, 2, 3, 4]);
+		const t = looked(leading());
 		expect(askTableView(t, 100_000).clock).toEqual({ left: 140_000, running: true });
 		expect(refused(t, 1, { type: 'time' }, 200_000)).toBe('time');
 		const lost = play(t, [[1, { type: 'time' }]], 240_000);
@@ -82,7 +82,7 @@ describe('a secret word game of questions on own devices', () => {
 	});
 
 	it('waits on everyone but the finder, then on whoever has not pointed', () => {
-		let t = play(looked(insider()), [[0, { type: 'found', seat: 1 }]], 60_000);
+		let t = play(looked(leading()), [[0, { type: 'found', seat: 1 }]], 60_000);
 		expect(askTableView(t, 90_000).clock).toEqual({ left: 180_000, running: false });
 		expect(askWaitingOn(t)).toEqual([0, 2, 3, 4]);
 		t = play(
@@ -96,7 +96,7 @@ describe('a secret word game of questions on own devices', () => {
 	});
 
 	it('shows the role that names someone, on its own clock', () => {
-		const t = play(looked(werewords()), [[0, { type: 'found' }]]);
+		const t = play(looked(moonword()), [[0, { type: 'found' }]]);
 		expect(askTableView(t, 5000)).toMatchObject({
 			namers: [2, 3],
 			talk: { left: 10_000, running: true },
@@ -107,7 +107,7 @@ describe('a secret word game of questions on own devices', () => {
 	});
 
 	it('lets the host go on without someone, and deal the next round', () => {
-		let t = play(insider(), [['host', { type: 'skip' }]]);
+		let t = play(leading(), [['host', { type: 'skip' }]]);
 		expect(askTableView(t, 0).phase).toBe('ask');
 		expect(refused(t, 'host', { type: 'skip' })).toBe('phase');
 		expect(refused(t, 1, { type: 'skip' })).toBe('host');
@@ -124,7 +124,7 @@ describe('a secret word game of questions on own devices', () => {
 		]);
 		expect(askTableView(t, 0)).toMatchObject({ phase: 'deal', answerer: 1, seen: [], cast: 0 });
 		// No Werewolf named anyone, so they miss the Seer.
-		const none = play(looked(werewords()), [
+		const none = play(looked(moonword()), [
 			[0, { type: 'found' }],
 			['host', { type: 'skip' }]
 		]);
@@ -149,7 +149,7 @@ describe('a secret word game of questions on own devices', () => {
 			null
 		])
 			expect(parseAskAction(raw)).toBeNull();
-		const rules = askRules('werewords');
+		const rules = askRules('moonword');
 		expect(parseAskSetup(rules, SETUP, 7)).toEqual(SETUP);
 		expect(parseAskSetup(rules, SETUP, 11)).toBeNull();
 		expect(parseAskSetup(rules, { ...SETUP, list: 'nope' }, 7)).toBeNull();

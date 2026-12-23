@@ -31,28 +31,31 @@ import { WORD_FORMS, type WordFormId } from '#lib/core/item-tests/word-forms.ts'
 import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
 import { parseItemTests, type TestScript } from '#lib/core/item-tests/format.ts';
 import { runTestsFile } from '#lib/core/item-tests/run.ts';
-import { BOARD_TESTS, bundledContext, NIGHT_TESTS, nightOf, WORD_TESTS } from './bundled.ts';
+import { BUNDLED_TESTS, bundledContext } from './bundled.ts';
 import councilTests from '../games/crooked-council.tests.json' with { type: 'json' };
 import countyTests from '../games/dry-county.tests.json' with { type: 'json' };
 import crossedTests from '../games/crossed-wires.tests.json' with { type: 'json' };
+import pieTests from '../games/pie-thief.tests.json' with { type: 'json' };
+import sketchyTests from '../games/sketchy-character.tests.json' with { type: 'json' };
+import sunupTests from '../games/before-sunup.tests.json' with { type: 'json' };
 import imposterTests from '../games/imposter.tests.json' with { type: 'json' };
-import { electionRules, wordRules } from '../games/game-files.test-support.ts';
+import { electionRules, nightRules, wordRules } from '../games/game-files.test-support.ts';
 
-const FILES = Object.entries(BOARD_TESTS);
+const FILES = Object.entries(BUNDLED_TESTS);
 /** The election games' own tests, by their game. */
 const ELECTION_FILES = [
 	['crooked-council', councilTests],
 	['dry-county', countyTests]
 ] as const;
-const NIGHT_FILES = Object.entries(NIGHT_TESTS);
-const WORD_FILES: [string, unknown][] = [
-	...Object.entries(WORD_TESTS).map(([path, file]): [string, unknown] => [
-		/([^/]+)\.tests\.json$/.exec(path)![1],
-		file
-	]),
+const NIGHT_FILES = [
+	['before-sunup', sunupTests],
+	['pie-thief', pieTests]
+] as const;
+const WORD_FILES = [
 	['imposter', imposterTests],
-	['crossed-wires', crossedTests]
-];
+	['crossed-wires', crossedTests],
+	['sketchy-character', sketchyTests]
+] as const;
 
 describe("a test's entries as forms", () => {
 	it('reads every bundled step and check into a form that writes it back the same', () => {
@@ -68,7 +71,7 @@ describe("a test's entries as forms", () => {
 	});
 
 	it('writes the entry a parsed file holds as the file had it', () => {
-		const file = BOARD_TESTS['/src/lib/core/data/ruleset/werewolf.tests.json'];
+		const file = BUNDLED_TESTS['/src/lib/core/data/ruleset/werewolf.tests.json'];
 		const parsed = parseItemTests(file).file!;
 		expect(parsed.tests.map((test) => test.steps.map(rawEntry))).toEqual(
 			rawTests(file).map((test) => test.steps)
@@ -294,7 +297,7 @@ describe("a secret word game's entries as forms", () => {
 	);
 
 	it('gives a new player a vote and points, and the one who writes the word no vote', () => {
-		const test = { cast: ['artist', 'fake'], steps: [{ votes: [1, 0] }, { points: [2, 1] }] };
+		const test = { cast: ['artist', 'phony'], steps: [{ votes: [1, 0] }, { points: [2, 1] }] };
 		const three = withPlayer(test, 'artist', WORD_FORMS);
 		expect(three.steps).toEqual([{ votes: [1, 0, 0] }, { points: [2, 1, 0] }]);
 		expect(withPlayer(test, 'master', WORD_FORMS).steps).toEqual([

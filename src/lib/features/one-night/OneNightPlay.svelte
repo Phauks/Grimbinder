@@ -7,7 +7,7 @@
 		type CardAction
 	} from '#lib/core/one-night/cards-party.ts';
 	import type { CardGame } from '#lib/core/one-night/cards.ts';
-	import { nextTurn, rulesOf } from '#lib/core/one-night/night.ts';
+	import { nextTurn } from '#lib/core/one-night/night.ts';
 	import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -34,7 +34,7 @@
 	}
 
 	let { game }: Props = $props();
-	const rules = $derived(rulesOf(game));
+	const rules = $derived(game.rules);
 	const store = $derived(cardNight(game.game));
 	const name = (seat: number) => game.players[seat] ?? '';
 	/** Whose turn it is in the night. */

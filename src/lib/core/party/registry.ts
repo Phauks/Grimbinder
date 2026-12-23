@@ -1,35 +1,17 @@
 /**
- * Every party game the app runs (types.ts), by its kind: the room server looks a game up here
- * for each message, so a game is added by adding its rules to this list.
+ * The party games the app runs (types.ts): each is played from the file its host sent, which says
+ * what kind it is. The room server looks its rules up here for each message.
  */
 import { electionParty } from '#lib/core/elections/party.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
-import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
-import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
 import { roomsParty } from '#lib/core/two-rooms/two-rooms.ts';
 import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
 import { askParty } from '#lib/core/word-games/ask-party.ts';
-import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
 import { bluffParty } from '#lib/core/word-games/bluff-party.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
 import { placeParty } from '#lib/core/word-games/place-party.ts';
-import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
 import { quickParty } from '#lib/core/word-games/quick-party.ts';
-import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
-import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
 import type { AnyPartyRules } from './types.ts';
-
-export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
-	...Object.fromEntries(NIGHT_GAMES.map((rules) => [rules.id, nightParty(rules)])),
-	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
-	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),
-	...Object.fromEntries(PLACE_GAMES.map((rules) => [rules.id, placeParty(rules)])),
-	...Object.fromEntries(QUICK_GAMES.map((rules) => [rules.id, quickParty(rules)])),
-	...Object.fromEntries(ROOMS_GAMES.map((rules) => [rules.id, roomsParty(rules)]))
-};
-
-export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
-	typeof kind === 'string' && Object.hasOwn(PARTY_RULES, kind) ? PARTY_RULES[kind] : undefined;
 
 /** A game a room plays from its own file: one the app runs, of any kind. */
 export type PartyFile = TableRules;
@@ -44,22 +26,20 @@ function partyOf(file: PartyFile): AnyPartyRules {
 	return 'word' in file ? clueParty(file) : nightParty(file);
 }
 
-/** The longest a game's file may be, written as JSON: the bundled ones are under 6 KB. */
+/** The longest a game's file may be, written as JSON: the ones on the Workshop are under 6 KB. */
 const MAX_FILE_LENGTH = 32 * 1024;
 
 /**
  * The game a host sent to be played from its own file, read again here since the room server
- * trusts no device's check; undefined when it doesn't read, is too long, or takes the id of a
- * game the app brings.
+ * trusts no device's check; undefined when it doesn't read or is too long.
  */
 export function readPartyFile(raw: unknown): PartyFile | undefined {
-	if (JSON.stringify(raw).length > MAX_FILE_LENGTH) return undefined;
 	const kind = tableKindOf(raw);
-	const read = kind && TABLE_READERS[kind].rules(raw);
-	return read?.ok && !partyRules(read.rules.id) ? read.rules : undefined;
+	if (!kind || JSON.stringify(raw).length > MAX_FILE_LENGTH) return undefined;
+	const read = TABLE_READERS[kind].rules(raw);
+	return read.ok ? read.rules : undefined;
 }
 
-/** The rules a room's game plays by: its own file's, or those of a game the app brings. */
-export const rulesOfParty = (
-	party: { kind: string; file?: PartyFile } | undefined
-): AnyPartyRules | undefined => (party?.file ? partyOf(party.file) : partyRules(party?.kind));
+/** The rules a room's game plays by: its own file's. */
+export const rulesOfParty = (party: { file?: PartyFile } | undefined): AnyPartyRules | undefined =>
+	party?.file && partyOf(party.file);

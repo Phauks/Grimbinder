@@ -1,8 +1,8 @@
 /**
  * New game's Game drop-down (Trevor, 2026-12-17: picked "New Game drop-down first", placed as
- * the first row, above Host): the bundled games, then the games played on their own screen with
- * no script (`table-games.ts`), then the games made on this device in the Mode builder (Trevor,
- * 2026-12-17: one builder makes games and modes). A game's scripts are the collections whose scripts play it
+ * the first row, above Host): the bundled games, then the games in this device's Library,
+ * made in the Mode builder (Trevor, 2026-12-17: one builder makes games and modes) or added from
+ * the Workshop. A game's scripts are the collections whose scripts play it
  * (`collectionGame`); a game of one's own has those in its file, and plays a saved script too.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
@@ -26,7 +26,7 @@ import {
 	ownGameScripts,
 	type ScriptChoice
 } from './script-choices.svelte.ts';
-import { FAMILY_CATEGORY, TABLE_GAMES, tableGame } from './table-games.ts';
+import { tableGame } from './table-games.ts';
 
 /** A game with no script, game mode or special rules: one played on its own screen. */
 export const isScriptless = (game: string): boolean => tableGame(game) !== undefined;
@@ -42,11 +42,6 @@ interface ListedGame {
 function listedGames(): ListedGame[] {
 	return [
 		...ALL_RULESETS.map((r) => ({ value: r.id, label: r.name, categories: r.categories })),
-		...TABLE_GAMES.map((game) => ({
-			value: game.id,
-			label: t('modes.beta', { name: game.name }),
-			categories: [t(FAMILY_CATEGORY[game.family])]
-		})),
 		...customGames.all.map((g) => ({
 			value: ownGameValue(g.id),
 			label: t('modes.game.own', { name: g.name }),

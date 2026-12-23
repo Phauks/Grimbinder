@@ -5,13 +5,7 @@
  * words again. A record in another format reads as none (never migrated, Trevor 2026-11-10).
  */
 import type { AskRules } from '#lib/core/word-games/ask-rules.ts';
-import {
-	askRulesOf,
-	readAskGame,
-	startAsk,
-	type AskGame,
-	type AskSetup
-} from '#lib/core/word-games/ask.ts';
+import { readAskGame, startAsk, type AskGame, type AskSetup } from '#lib/core/word-games/ask.ts';
 import { sourceWords } from '#lib/core/word-games/table.ts';
 import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
 import { askResult } from '#lib/features/history/table-games.ts';
@@ -25,7 +19,7 @@ const texts = (raw: unknown): string[] =>
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: AskGame | undefined): AskRules {
-	const rules = askGame(id) ?? (inPlay && askRulesOf(inPlay));
+	const rules = askGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no game of questions ${id}`);
 	return rules;
 }

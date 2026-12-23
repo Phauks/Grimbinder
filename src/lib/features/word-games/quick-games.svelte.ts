@@ -4,9 +4,8 @@
  * on where it was, the clock included, and its setup screen offers the same players and words
  * again. A record in another format reads as none (never migrated, Trevor 2026-11-10).
  */
-import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 import {
-	quickRulesOf,
 	readQuickGame,
 	startQuick,
 	type QuickGame,
@@ -25,7 +24,7 @@ const texts = (raw: unknown): string[] =>
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: QuickGame | undefined): QuickRules {
-	const rules = quickGame(id) ?? (inPlay && quickRulesOf(inPlay));
+	const rules = quickGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no quick guessing game ${id}`);
 	return rules;
 }

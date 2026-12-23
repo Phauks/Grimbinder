@@ -3,8 +3,9 @@
  * (`data/ruleset/insider.tests.json`, `werewords.tests.json`) encode: the clocks, the deal, the
  * setup and the saved game.
  */
+import { askRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
-import { askRules, type AskRules } from './ask-rules.ts';
+import type { AskRules } from './ask-rules.ts';
 import {
 	allLooked,
 	answered,
@@ -23,15 +24,15 @@ import {
 import { clockLeft, OWN_WORDS } from './table.ts';
 
 const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli'];
-const insider = askRules('insider');
-const werewords = askRules('werewords');
+const tipster = askRules('leading-question');
+const werewords = askRules('moonword');
 
 const game = (rules: AskRules, players = PLAYERS): AskGame =>
 	allLooked(startAsk(rules, { players, list: OWN_WORDS, ownWords: ['Pancake'], seconds: 240 }));
 
 describe('a secret word game of questions', () => {
 	it('is looked at in turn on one phone, and then the questions begin', () => {
-		let g = startAsk(insider, { players: PLAYERS, list: 'food', seconds: 300 });
+		let g = startAsk(tipster, { players: PLAYERS, list: 'food', seconds: 300 });
 		for (const seat of PLAYERS.keys()) {
 			expect(nextToLook(g)).toBe(seat);
 			g = looked(g);
@@ -47,12 +48,12 @@ describe('a secret word game of questions', () => {
 			expect(seatsWith(g, 'seer')).toHaveLength(1);
 			expect(seatsWith(g, 'seer')).not.toContain(g.round.answerer);
 			expect(seatsWith(g, 'werewolf')).toHaveLength(2);
-			expect(game(insider).round.roles[game(insider).round.answerer]).toBeDefined();
+			expect(game(tipster).round.roles[game(tipster).round.answerer]).toBeDefined();
 		}
 	});
 
 	it('stops the clock when the word is found, and starts that of a role’s talk', () => {
-		const found = foundWord(runClock(game(insider), true, 0), 60_000, 3);
+		const found = foundWord(runClock(game(tipster), true, 0), 60_000, 3);
 		expect(clockLeft(found.round.clock, 999_999)).toBe(180_000);
 		expect(found.round.talk).toBeUndefined();
 		const hunt = foundWord(runClock(game(werewords), true, 0), 30_000);
@@ -76,10 +77,10 @@ describe('a secret word game of questions', () => {
 		expect(askProblem(werewords, setup)).toBeUndefined();
 		expect(askProblem(werewords, { ...setup, players: [...'ABC'] })).toBe('players');
 		expect(askProblem(werewords, { ...setup, players: [...'ABCDEFGHIJK'] })).toBe('players');
-		expect(askProblem(insider, { ...setup, players: ['A', 'A', 'B', 'C'] })).toBe('names');
-		expect(askProblem(insider, { ...setup, list: 'nope' })).toBe('list');
-		expect(askProblem(insider, { ...setup, list: OWN_WORDS, ownWords: [] })).toBe('words');
-		expect(askProblem(insider, { ...setup, seconds: 0 })).toBe('clock');
+		expect(askProblem(tipster, { ...setup, players: ['A', 'A', 'B', 'C'] })).toBe('names');
+		expect(askProblem(tipster, { ...setup, list: 'nope' })).toBe('list');
+		expect(askProblem(tipster, { ...setup, list: OWN_WORDS, ownWords: [] })).toBe('words');
+		expect(askProblem(tipster, { ...setup, seconds: 0 })).toBe('clock');
 	});
 
 	it('passes the answering on round the table, with every answer back', () => {
@@ -90,18 +91,18 @@ describe('a secret word game of questions', () => {
 	});
 
 	it('reads back a saved game, and no game from another format or of another name', () => {
-		const g = game(insider);
-		expect(readAskGame(JSON.parse(JSON.stringify(g)), 'insider')).toEqual(g);
-		expect(readAskGame({ ...g, format: 1 }, 'insider')).toBeUndefined();
-		expect(readAskGame(g, 'werewords')).toBeUndefined();
+		const g = game(tipster);
+		expect(readAskGame(JSON.parse(JSON.stringify(g)), 'tipster')).toEqual(g);
+		expect(readAskGame({ ...g, format: 1 }, 'tipster')).toBeUndefined();
+		expect(readAskGame(g, 'moonword')).toBeUndefined();
 	});
 
 	it('keeps the file of a game the app doesn’t bring', () => {
-		const own = { ...insider, id: 'who-knew' };
+		const own = { ...tipster, id: 'who-knew' };
 		const g = game(own);
 		expect(g.rules).toBe(own);
 		expect(readAskGame(g, 'who-knew')).toEqual(g);
 		expect(readAskGame({ ...g, rules: undefined }, 'who-knew')).toBeUndefined();
-		expect(game(insider).rules).toBeUndefined();
+		expect(game(tipster).rules).toBeUndefined();
 	});
 });

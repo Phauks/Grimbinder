@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { QuickTableSetup } from '#lib/core/word-games/quick-party.ts';
-	import type { QuickRules } from '#lib/core/word-games/quick-rules.ts';
+	import type { QuickRules } from '#lib/core/data/ruleset/read-quick.ts';
 	import { quickProblem, type QuickSetup } from '#lib/core/word-games/quick.ts';
 	import ClockField from '#lib/features/one-night/ClockField.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';

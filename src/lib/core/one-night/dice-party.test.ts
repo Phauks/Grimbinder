@@ -1,9 +1,10 @@
 /**
- * Cheese Thief on each player's own device: every move checked, each phone seeing only its own
+ * Pie Thief on each player's own device: every move checked, each phone seeing only its own
  * seat. Rules as https://rulespal.com/cheese-thief/rulebook gives them: "everyone points
  * simultaneously to another player of their choice", and "If more than one player receives
  * the highest number of votes, all their cards are revealed".
  */
+import { nightRules } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { Actor } from '../party/types.ts';
 import { DICE_FORMAT, type DiceGame } from './dice.ts';
@@ -15,17 +16,17 @@ import {
 	parseDiceSetup,
 	type DiceAction
 } from './dice-party.ts';
-import { nightRules } from './rules.ts';
 import { nightWaitingOn } from './table-day.ts';
 
-const RULES = nightRules('cheese-thief');
+const RULES = nightRules('pie-thief');
 const NAMES = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 const NOW = 1_000_000;
 
 function table(roles: string[], dice: (number | number[])[]): DiceGame {
 	return {
 		format: DICE_FORMAT,
-		game: 'cheese-thief',
+		game: 'pie-thief',
+		rules: RULES,
 		players: NAMES.slice(0, roles.length),
 		roles,
 		dice: dice.map((d) => (Array.isArray(d) ? d : [d])),
@@ -58,14 +59,14 @@ const learn = (game: DiceGame) =>
 describe('the night, each on their own device', () => {
 	// 6 players: the Thief at 3 with Cal, Dee alone at 5.
 	const six = table(
-		['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
+		['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand', 'farmhand'],
 		[3, 1, 3, 5, 1, 2]
 	);
 
 	it('a phone sees its own role and die, and its own choices only', () => {
 		expect(diceSeatView(six, 3)).toEqual({
 			seat: 3,
-			role: 'sleepyhead',
+			role: 'farmhand',
 			dice: [5],
 			done: false,
 			hours: [5],
@@ -105,9 +106,9 @@ describe('the night, each on their own device', () => {
 		expect(diceSeatView(seen, 4).learned).toContainEqual({ kind: 'follower', knows: [0] });
 	});
 
-	it('at 4 players a Sleepyhead chooses which die’s hour to wake at', () => {
+	it('at 4 players a Farmhand chooses which die’s hour to wake at', () => {
 		const four = table(
-			['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
+			['thief', 'farmhand', 'farmhand', 'farmhand'],
 			[
 				[1, 2],
 				[3, 4],
@@ -124,10 +125,7 @@ describe('the night, each on their own device', () => {
 });
 
 describe('the day', () => {
-	const five = table(
-		['thief', 'sleepyhead', 'sleepyhead', 'sleepyhead', 'sleepyhead'],
-		[3, 3, 1, 2, 4]
-	);
+	const five = table(['thief', 'farmhand', 'farmhand', 'farmhand', 'farmhand'], [3, 3, 1, 2, 4]);
 	const day = learn(night(five));
 
 	it('starts the clock, and each votes for another player', () => {
@@ -149,7 +147,7 @@ describe('the day', () => {
 		]);
 		const view = diceTableView(end, NOW);
 		expect(view.end?.most).toEqual([0, 1, 2, 3, 4]);
-		expect(view.end?.result.sides).toEqual(['sleepyheads']);
+		expect(view.end?.result.sides).toEqual(['farmhands']);
 	});
 
 	it('the Thief and the Follower win when the Thief is not among the most votes', () => {
@@ -173,7 +171,7 @@ describe('in the room', () => {
 			optional: [],
 			clockSeconds: 120
 		});
-		expect(parseDiceSetup(RULES, { optional: ['fallmouse'] }, 5)).toBeNull();
+		expect(parseDiceSetup(RULES, { optional: ['patsy'] }, 5)).toBeNull();
 		expect(parseDiceSetup(RULES, { optional: [] }, 9)).toBeNull();
 		expect(
 			parseDiceAction(RULES, { type: 'night', followers: [1, 2, 3, 4, 5, 6, 7, 0, 1] })

@@ -1,4 +1,4 @@
-import { DRY_COUNTY } from '#lib/core/testing/games/game-files.test-support.ts';
+import { DRY_COUNTY, TWO_CABINS } from '#lib/core/testing/games/game-files.test-support.ts';
 import { describe, expect, it } from 'vitest';
 import type { SeatId } from '#lib/core/model/index.ts';
 import {
@@ -78,7 +78,7 @@ describe('the room before a game', () => {
 
 	it('closes when a game played from its own file opens', () => {
 		const file = { ...structuredClone(DRY_COUNTY), id: 'my-quests', name: 'My quests' };
-		const state = openParty(lobby(), undefined, file);
+		const state = openParty(lobby(), file);
 		expect(state.party?.kind).toBe('my-quests');
 		expect(state.lobby?.open).toBeUndefined();
 	});
@@ -86,12 +86,12 @@ describe('the room before a game', () => {
 	it('closes when a party game opens its own', () => {
 		const state = partyHostMessage(
 			lobby('Ana'),
-			{ type: 'party', kind: 'two-rooms' },
+			{ type: 'party', file: TWO_CABINS },
 			() => 'g',
 			() => 0,
 			0
 		);
-		expect(state.party?.kind).toBe('two-rooms');
+		expect(state.party?.kind).toBe('two-cabins');
 		expect(state.lobby?.open).toBeUndefined();
 		const back = lobbyHostMessage(state, { type: 'lobby', place: 'online' });
 		expect(back.party).toBeUndefined();

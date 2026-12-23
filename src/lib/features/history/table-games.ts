@@ -13,22 +13,11 @@ import {
 	result as diceResult,
 	type DiceGame
 } from '#lib/core/one-night/dice.ts';
-import { rulesOf as nightRulesOf, type NightResult } from '#lib/core/one-night/night.ts';
+import { type NightResult } from '#lib/core/one-night/night.ts';
 import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
 import type { TableResult } from '#lib/core/stats/index.ts';
-import {
-	askRoleAt,
-	askRulesOf,
-	askWinner,
-	sideAt,
-	type AskGame
-} from '#lib/core/word-games/ask.ts';
-import {
-	roleAt,
-	roundWinners,
-	rulesOf as wordRulesOf,
-	type ClueGame
-} from '#lib/core/word-games/clues.ts';
+import { askRoleAt, askWinner, sideAt, type AskGame } from '#lib/core/word-games/ask.ts';
+import { roleAt, roundWinners, type ClueGame } from '#lib/core/word-games/clues.ts';
 import { isOver, winners, type BluffGame } from '#lib/core/word-games/bluff.ts';
 import { leaders, type QuickGame } from '#lib/core/word-games/quick.ts';
 import { placeRoleAt, placeWinner, type PlaceGame } from '#lib/core/word-games/place.ts';
@@ -41,7 +30,7 @@ const PLAYER = { role: 'player', team: 'players', name: 'history.role.player' } 
 export function clueResult(game: ClueGame): TableResult | undefined {
 	const { round } = game;
 	if (round.phase !== 'done' || !round.outcome) return undefined;
-	const rules = wordRulesOf(game);
+	const rules = game.rules;
 	const [odd] = oddRoles(rules);
 	const goesOn = rules.vote.until === 'won';
 	const wonBy = {
@@ -99,7 +88,7 @@ export function askResult(game: AskGame): TableResult | undefined {
 				name,
 				// Whoever answers the questions without a role sides with those who don't know the word.
 				role: role?.id ?? 'master',
-				roleName: role?.one ?? askRulesOf(game).questions.answerer.one,
+				roleName: role?.one ?? game.rules.questions.answerer.one,
 				team,
 				won: team === winner
 			};
@@ -136,7 +125,7 @@ function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner
 
 export function cardNightResult(game: CardGame): TableResult | undefined {
 	if (game.phase !== 'done') return undefined;
-	const rules = nightRulesOf(game);
+	const rules = game.rules;
 	const result = cardResult(game);
 	const roleAt = roleAtDawn(game);
 	return {
@@ -159,7 +148,7 @@ export function cardNightResult(game: CardGame): TableResult | undefined {
 
 export function diceNightResult(game: DiceGame): TableResult | undefined {
 	if (game.phase !== 'done') return undefined;
-	const rules = nightRulesOf(game);
+	const rules = game.rules;
 	const result = diceResult(game);
 	const joined = followers(game);
 	const seats = endSeats(game);

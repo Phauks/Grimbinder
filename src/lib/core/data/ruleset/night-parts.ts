@@ -171,7 +171,7 @@ export const NIGHT_PARTS = {
 					ability: about('What it does, as its players read it.', STR),
 					image: opt(
 						about(
-							'Its picture: a link, or one of the app’s own, such as /data/icons/one-night/seer.svg. Left out, it has the plain one.',
+							'Its picture: a link, or one of the app’s own, such as /data/icons/before-sunup/tracker.svg. Left out, it has the plain one.',
 							STR
 						)
 					),

@@ -1,7 +1,7 @@
 /**
  * The table games we publish on the Workshop as Wildheart, as files (Trevor, 2026-12-23: "All
- * games are workshop items"). Each reads as a shared file, goes up with every one of its own
- * tests passing, and plays by the same rules as the app's own copy until that one is taken out.
+ * games are workshop items"). Each reads as a shared file and goes up with every one of its own
+ * tests passing.
  * Games on a board are checked in `core/testing/games/games.test.ts`.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -20,11 +20,6 @@ const tests = import.meta.glob('/src/lib/core/testing/games/*.tests.json', {
 	eager: true,
 	import: 'default'
 });
-const bundled = import.meta.glob<Record<string, unknown>>('/src/lib/core/data/ruleset/*.json', {
-	eager: true,
-	import: 'default'
-});
-
 const tableGames = Object.entries(files).filter(([, file]) => isTableFile(file));
 
 describe.each(tableGames)('%s', (path, file) => {
@@ -39,15 +34,5 @@ describe.each(tableGames)('%s', (path, file) => {
 		if (sent.state !== 'sent') return;
 		expect(sent.total).toBeGreaterThan(0);
 		expect(sent.passing).toBe(sent.total);
-	});
-});
-
-const ownCopy = (file: { id: string }) =>
-	bundled[`/src/lib/core/data/ruleset/${file.id.replace('wildheart-', '')}.json`];
-
-// A game we gave our own name has no copy under it in the app.
-describe.each(tableGames.filter(([, file]) => ownCopy(file)))('%s', (_, file) => {
-	it('plays by the same rules as the app’s own copy, while there is one', () => {
-		expect(ownCopy(file)).toMatchObject(file.game);
 	});
 });

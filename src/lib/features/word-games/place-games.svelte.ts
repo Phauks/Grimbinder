@@ -6,7 +6,6 @@
  */
 import type { PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import {
-	placeRulesOf,
 	readPlaceGame,
 	startPlaces,
 	type PlaceGame,
@@ -20,7 +19,7 @@ export type PlaceStore = TableStore<PlaceGame, PlaceSetup>;
 
 /** The file the next game plays: as it is now, or the game in play's once it is gone. */
 function rulesFor(id: string, inPlay: PlaceGame | undefined): PlaceRules {
-	const rules = placeGame(id) ?? (inPlay && placeRulesOf(inPlay));
+	const rules = placeGame(id) ?? inPlay?.rules;
 	if (!rules) throw new Error(`no game of places ${id}`);
 	return rules;
 }
