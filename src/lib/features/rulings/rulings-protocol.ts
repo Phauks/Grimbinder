@@ -12,7 +12,7 @@
  */
 import { cleanChatText } from '#lib/core/sync/room-chat.ts';
 import type { ChatPerson } from '#lib/features/messages/messages-protocol.ts';
-import type { PlayedPhase } from '#lib/core/rules/game-phase.ts';
+import type { GamePhase } from '#lib/core/rules/game-phase.ts';
 
 export const RULINGS_API = '/api/rulings';
 
@@ -61,6 +61,9 @@ export const MAX_BOARD = 256 * 1024;
 export const RULING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** The id in place of an answer's for the question itself (`block`, and a report). */
 export const QUESTION_LINE = 0;
+
+/** A night or a day, by number. */
+type PlayedPhase = Exclude<GamePhase, { kind: 'setup' }>;
 
 /** What the Storyteller writes, and what the app says about the game. */
 export interface RulingQuestion {
