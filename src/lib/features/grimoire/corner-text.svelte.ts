@@ -7,7 +7,7 @@ import type { ScriptMeta } from '#lib/core/data/index.ts';
 import * as gameClock from '#lib/core/rules/game-clock.ts';
 import type { PublicCorner } from '#lib/core/sync/public-projection.ts';
 import { formatRoomCode } from '#lib/core/sync/room-code.ts';
-import { phaseText } from '#lib/features/game/phase-text.ts';
+import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 
 /** What the words are made from, fresh on each call. */

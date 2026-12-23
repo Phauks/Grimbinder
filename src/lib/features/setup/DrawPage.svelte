@@ -385,6 +385,7 @@
 		// The app runs this game, so there is no Storyteller to check it: each player sees theirs.
 		if (gameSettings.of(current.gameId).narrated) {
 			if (port.game && lookup) showCharacters(port.game, lookup, { phones });
+			fetchVoice();
 			return;
 		}
 		dealCheck.start(
@@ -393,6 +394,16 @@
 		);
 		await port.flush();
 		await goto(remindersHref(current.gameId));
+	}
+
+	/** The narrator's lines for the characters just dealt, while the players look at theirs. */
+	function fetchVoice() {
+		const { game, lookup } = port;
+		const data = officialData.current;
+		if (!game || !lookup || !data) return;
+		void import('#lib/features/narrator/fetch-game-lines.ts').then(({ fetchGameLines }) =>
+			fetchGameLines(game, lookup, data)
+		);
 	}
 
 	function confirm(details: { playerName: string; alignment?: Alignment }) {

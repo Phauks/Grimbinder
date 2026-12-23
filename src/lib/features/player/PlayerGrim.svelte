@@ -64,15 +64,14 @@
 		GENERIC_GUESSES,
 		genericGuess,
 		guessesOf,
-		readGuesses,
 		toggleGuess,
 		travellerGuess,
 		travellerTeam,
-		writeGuesses,
 		type GenericGuess,
 		type Guesses,
 		type SeatGuess
 	} from './grim-guesses.ts';
+	import { gameGuesses, saveGuesses } from './guesses.svelte.ts';
 	import PlayerSeatFace from './PlayerSeatFace.svelte';
 	import SeatGuessChips from './SeatGuessChips.svelte';
 	import SeatNotesDialog from '#lib/ui/notes/SeatNotesDialog.svelte';
@@ -161,7 +160,9 @@
 						? localGuessKey(local)
 						: undefined
 	);
-	let guesses = $state<Guesses>({});
+	/** This player's guesses, shared with the Notes tab. */
+	let guessBook = $state<ReturnType<typeof gameGuesses>>();
+	const guesses = $derived(guessBook?.guesses ?? {});
 	/** The reminder tokens this player put on seats (Trevor, 2026-10-26), kept as guesses are. */
 	const reminders = new PlayerReminderState();
 	let bin = $state<ReturnType<typeof PlayerReminderBin>>();
@@ -182,7 +183,7 @@
 	// Set in an effect, not a derived, so the derived below follows the notes it reads.
 	let book = $state<ReturnType<typeof seatNotes>>();
 	$effect.pre(() => {
-		guesses = kept ? readGuesses(kept) : {};
+		guessBook = kept ? gameGuesses(kept) : undefined;
 		reminders.load(kept);
 		book = kept ? seatNotes(kept) : undefined;
 	});
@@ -343,9 +344,7 @@
 	};
 
 	function save(next: Guesses) {
-		if (!kept) return;
-		guesses = next;
-		writeGuesses(kept, guesses);
+		if (kept) saveGuesses(kept, next);
 	}
 	/**
 	 * A tap in the sheet adds a guess first, or takes it off (up to three a seat,
@@ -685,7 +684,7 @@
 	     its own card (2026-10-31). -->
 	<SeatNotesRow
 		notes={(chosen && notes[chosen.seatId]) || []}
-		onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note)}
+		onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
 		onDelete={(noteId) => kept && chosen && deleteSeatNote(kept, chosen.seatId, noteId)}
 	/>
 	<!-- A seat by its type alone, or only good or evil (Trevor, 2026-10-24), above the
@@ -717,7 +716,7 @@
 	bind:open={noteOpen}
 	title={chosen ? t('player.grim.notesTitle', { name: nameOf(chosen) }) : ''}
 	notes={(chosen && notes[chosen.seatId]) || []}
-	onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note)}
+	onSave={(note) => kept && chosen && saveSeatNote(kept, chosen.seatId, note, table?.now)}
 	onDelete={(noteId) => kept && chosen && deleteSeatNote(kept, chosen.seatId, noteId)}
 />
 
