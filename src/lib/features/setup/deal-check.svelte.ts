@@ -15,15 +15,20 @@ class DealCheck {
 	/** The seats tapped so far, at most two. */
 	picked = $state.raw<readonly SeatId[]>([]);
 
+	/** Show characters was tapped and some players have no phone: it says who first. */
+	asking = $state(false);
+
 	start(gameId: GameId, seats: readonly SeatId[]): void {
 		this.#gameId = gameId;
 		this.#seats = seats;
 		this.picked = [];
+		this.asking = false;
 	}
 
 	stop(): void {
 		this.#gameId = undefined;
 		this.picked = [];
+		this.asking = false;
 	}
 
 	/** Whether this game's deal is being checked: until it starts, or an undo takes the deal back. */
