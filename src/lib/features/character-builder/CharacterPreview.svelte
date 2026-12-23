@@ -49,8 +49,8 @@
 </section>
 {@render children?.()}
 <!-- Reserved room: problems come and go as the form is filled, so nothing moves. -->
-<div role="status">
-	<ul class="problems" aria-label={t('character-builder.problems')}>
+<div role="status" aria-label={t('character-builder.problems')}>
+	<ul class="problems">
 		{#each problems as problem, i (i)}
 			<li data-warn={problem.kind !== 'id-official' ? '' : undefined}>
 				{t(`character-builder.problem.${problem.kind}`, {
