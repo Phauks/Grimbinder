@@ -62,7 +62,7 @@
 					if (gameCall) gameCall.setupOpen = true;
 				}}>{t(trouble ? 'voice.setup.openTrouble' : 'voice.setup.open')}</Button
 			>
-			<OwnRecordSwitches {call} />
+			<OwnRecordSwitches {call} withRecordings />
 			<ChoiceGroup
 				label={t('voice.call.where')}
 				layout="joined"
