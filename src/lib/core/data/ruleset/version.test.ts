@@ -61,12 +61,12 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
 	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
 	imposter: { 1: 'e26971ba4da4d165', 2: '89147254fae2c455' },
-	undercover: { 1: '7028f07776838052', 2: '334d90f92112a912' },
+	'crossed-wires': { 1: '8f5e9b49679751f9' },
 	'fake-artist': { 1: '440985708ce4e92a', 2: 'f7a9aba81afc049c' },
 	insider: { 1: '5843b8c2c61fe50f' },
 	werewords: { 1: '2c90b6497384886e' },
 	spyfall: { 1: 'd399b23fc72f6c9d' },
-	'sounds-fishy': { 1: '712ce3977dd5ea3f' },
+	'fools-gold': { 1: 'e8ac2990b0a5e804' },
 	'heads-up': { 1: 'd205e24dd6717038' },
 	'two-rooms': { 1: 'c6a3be61c2c362be' }
 };

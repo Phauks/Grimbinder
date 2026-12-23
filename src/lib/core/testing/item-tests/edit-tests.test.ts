@@ -264,8 +264,8 @@ describe("a secret word game's entries as forms", () => {
 		['hasPoints', { seat: 1, count: 2 }, { probe: 'word.table', at: 'points.@1', is: 2 }],
 		[
 			'deals',
-			{ players: 7, type: 'civilian', count: 5 },
-			{ probe: 'word.deal', players: 7, matches: { civilian: 5 } }
+			{ players: 7, type: 'operator', count: 5 },
+			{ probe: 'word.deal', players: 7, matches: { operator: 5 } }
 		]
 	])('%s %o', (id, values, raw) => {
 		expect(entryForm(id, WORD_FORMS).write(values)).toEqual(raw);
