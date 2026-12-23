@@ -1,7 +1,8 @@
 /**
- * A chat model on Workers AI, for the Helper's port (src/lib/core/helper/helper.ts), one per ask. Cloudflare
- * neither keeps what is sent nor trains on it
- * (developers.cloudflare.com/workers-ai/platform/data-usage/).
+ * A chat model on Workers AI, for the Helper's port (src/lib/core/helper/helper.ts), one per ask.
+ * Cloudflare doesn't train on what is sent, nor keep it past the answer unless the law or its
+ * safety rules make it (developers.cloudflare.com/workers-ai/platform/data-usage/). Never give the
+ * call a `gateway`: AI Gateway's logs and cache store the text.
  */
 import type { HelperModel, ModelMessage } from '../../../src/lib/core/helper/helper.ts';
 

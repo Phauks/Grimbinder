@@ -2,9 +2,9 @@
 export const helper = {
 	'helper.title': 'Helper',
 	'helper.start.character':
-		'Say who you want in your own words, such as “A villager who can save one person a night”. The Helper writes the character for you to check and change.',
+		'The Helper is an AI. Say who you want in your own words, such as “A villager who can save one person a night”. It writes the character for you to check and change.',
 	'helper.start.game':
-		'Say what you want in your own words, such as “Aliens hide among a space station’s crew, 5 to 10 players”. The Helper writes the game for you to check and change.',
+		'The Helper is an AI. Say what you want in your own words, such as “Aliens hide among a space station’s crew, 5 to 10 players”. It writes the game for you to check and change.',
 	'helper.pro.character':
 		'Say who you want in your own words, and the Helper writes the character for you to check and change.',
 	'helper.pro.game':
