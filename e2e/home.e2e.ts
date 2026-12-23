@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { APP_NAME } from '../src/lib/core/brand.ts';
 import { addPlayers, chooseScript, createGame } from './new-game.ts';
+import { openMenu } from './shell.ts';
 
 // Home (plan M69, Trevor 2026-11-06: option A, with the room code typed on Home itself).
 test('Home starts a game, takes a room code and links the Workshop and Create pages', async ({
@@ -41,6 +43,25 @@ test('Home starts a game, takes a room code and links the Workshop and Create pa
 	}
 	await places.filter({ hasText: 'Library' }).tap();
 	await expect(page).toHaveURL(/\/library$/);
+});
+
+// The app's logo is Home's title on a phone; beside the sidebar, whose top is the logo, the title
+// is plain "Home", so the name never shows twice side by side (Trevor, 2026-12-23).
+test('the logo heads Home, the menu and the sidebar once each', async ({ page }) => {
+	await page.goto('/');
+	const title = page.getByRole('heading', { level: 1 });
+	await expect(title).toHaveText(APP_NAME);
+	const row = (await title.boundingBox())!;
+	const logo = (await title.locator('svg').boundingBox())!;
+	expect(logo.height).toBeLessThanOrEqual(row.height);
+	expect(logo.x + logo.width).toBeLessThanOrEqual(row.x + row.width);
+	const drawer = await openMenu(page);
+	await expect(drawer.getByRole('heading', { name: APP_NAME }).locator('svg')).toBeVisible();
+
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await page.goto('/');
+	await expect(title).toHaveText('Home');
+	await expect(page.getByRole('link', { name: APP_NAME }).locator('svg')).toBeVisible();
 });
 
 test('Home leads with the last game, one tap back into it', async ({ page }) => {

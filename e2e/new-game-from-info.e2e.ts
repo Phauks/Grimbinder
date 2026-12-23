@@ -160,8 +160,14 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	await nameSeat(page, 1, 'Ana');
 	await nameSeat(page, 3, 'Ben');
 
+	// The switch says whose names come along (Trevor, 2026-12-23), so a leftover one shows first.
+	await page.goto('/new');
+	const names = page.getByTestId('kept-names').getByTestId('player-badge');
+	await expect(names).toHaveText(['Ana', 'Ben']);
+
 	// From Home's New game, without ending the game: on by default, the same seats and names.
 	await startTroubleBrewing(page, { keepSeats: true });
+	await nameSeat(page, 4, 'Cy');
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 1: Ana"]')).toBeAttached();
 	await expect(page.locator('[data-testid="seat"][aria-label^="Seat 3: Ben"]')).toBeAttached();
 
@@ -171,6 +177,8 @@ test("Keep seats on New game keeps the last game's seats, from the board or from
 	const newGame = page.getByRole('dialog', { name: 'New game' });
 	const sheetKeep = newGame.getByRole('checkbox', { name: 'Keep seats' });
 	await expect(sheetKeep).toBeChecked();
+	// Two names fit a phone; the rest are counted.
+	await expect(newGame.getByTestId('kept-names')).toHaveText(/^Ana\s*Ben\s*\+1$/);
 	await newGame.getByText('Keep seats', { exact: true }).tap();
 	await expect(sheetKeep).not.toBeChecked();
 	await newGame.getByRole('button', { name: 'Create game' }).tap();

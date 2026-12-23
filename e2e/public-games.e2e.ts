@@ -5,7 +5,9 @@ import { chooseCustom, chooseScript, toBoard } from './new-game.ts';
 import { expectInRoom } from './player-status.ts';
 import { openPane, sessionSection } from './players.ts';
 import { openMenu } from './shell.ts';
+import { openConduct } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
+import { crampedTables } from './tables.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -31,6 +33,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	// Rules players accept before joining (plan M128; Trevor, 2026-12-18: "Also allow rules to be
 	// set for lobbies and public rooms").
 	await dialog.getByLabel('Rules', { exact: true }).fill('Be kind.\n- No phones at the table');
+	// The room's language, so people find rooms in theirs (Trevor, 2026-12-23).
+	await dialog.getByRole('combobox', { name: 'Language' }).tap();
+	await host.page.getByRole('option', { name: 'Deutsch' }).tap();
 	await dialog.getByRole('button', { name: 'Save' }).tap();
 	// Public games are for people 18 or over (Trevor, 2026-12-22): asked once, before the first.
 	await sayAdult(host.page);
@@ -44,6 +49,9 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const row = page.getByTestId('public-games').getByRole('row').filter({ hasText: name });
 	await expect(row).toBeVisible();
 	await expect(row).toContainText('0 of 8');
+	// Every language at first, each row saying which (a column, or a phone row's second line).
+	await expect(row).toContainText('Deutsch');
+	expect(await crampedTables(page)).toEqual([]);
 	await row
 		.getByRole('link', { name: new RegExp(name) })
 		.first()
@@ -90,16 +98,12 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expectInRoom(coder.page);
 	await openTab(coder.page, 'Chat');
 	const chats = coder.page.getByTestId('chat-panel');
-	const conduct = chats.getByTestId('chat-conduct-open');
+	const conduct = await openConduct(coder.page, chats);
 	await expect(conduct).toContainText('Accepted');
-	await conduct.tap();
-	await expect(chats.getByTestId('chat-conduct').getByTestId('join-rules')).toContainText(
-		'No phones at the table'
-	);
+	await expect(conduct.getByTestId('join-rules')).toContainText('No phones at the table');
 	// The Storyteller has them in the same place, as they set them.
 	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
-	await hostChats.getByTestId('chat-conduct-open').tap();
-	await expect(hostChats.getByTestId('chat-conduct')).toContainText('Be kind.');
+	await expect(await openConduct(host.page, hostChats)).toContainText('Be kind.');
 	// Opening the listing used to run its own effect for ever (2026-12-22).
 	expect(errors).toEqual([]);
 
@@ -233,4 +237,38 @@ test('Age requirements lists every age, and your yes is given and taken back the
 	await page.reload();
 	await expect(answer).toHaveText('Not said yet');
 	await page.context().close();
+});
+
+// Trevor (2026-12-23): "Allow ppl to select language of room so ppl can find rooms in their
+// language". New game's Visibility card has it under Public, off while the game is Private.
+test("New game's Visibility card sets the room's language once it is Public", async ({
+	browser
+}) => {
+	const host = await signedIn(browser, 'linguist');
+	await adult(host.page);
+	await host.page.evaluate(() =>
+		localStorage.setItem(
+			'grimbinder-public-listing',
+			JSON.stringify({
+				v: 1,
+				listing: { name: 'Stammtisch', description: '', tags: [], language: 'en', talk: 'voice' },
+				startsIn: 'now'
+			})
+		)
+	);
+	await host.page.goto('/new');
+	const language = host.page.getByRole('combobox', { name: 'Language' });
+	await expect(language).toBeDisabled();
+	await host.page.getByText('Public', { exact: true }).tap();
+	await expect(language).toBeEnabled();
+	await language.tap();
+	await host.page.getByRole('option', { name: 'Deutsch' }).tap();
+	await expect(language).toHaveText(/Deutsch/);
+	// The listing keeps it: the Public listing dialog shows the same.
+	await host.page.getByRole('button', { name: 'Public listing' }).tap();
+	await expect(
+		host.page.getByRole('dialog', { name: 'Public listing' }).getByRole('combobox', {
+			name: 'Language'
+		})
+	).toHaveText(/Deutsch/);
 });

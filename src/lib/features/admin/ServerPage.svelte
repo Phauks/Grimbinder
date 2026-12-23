@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import { openAccount } from '#lib/features/shell/shell.ts';
+	import AdminsOnly from '#lib/features/account/AdminsOnly.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -43,10 +42,7 @@
 	{#if account.status === 'checking'}
 		<p aria-busy="true">{t('reports.checking')}</p>
 	{:else if !account.admin}
-		<div class="none">
-			<p>{t('server.adminsOnly')}</p>
-			<Button onclick={openAccount}>{t('account.signIn.title')}</Button>
-		</div>
+		<AdminsOnly text={t('server.adminsOnly')} />
 	{:else}
 		<Tabs
 			bind:value={tab}
@@ -76,15 +72,9 @@
 </Page>
 
 <style>
-	.none,
 	.panel {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.none {
-		justify-items: start;
-	}
-	.panel {
 		padding-top: var(--space-3);
 	}
 </style>

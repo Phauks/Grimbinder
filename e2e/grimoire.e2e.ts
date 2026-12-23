@@ -3642,6 +3642,8 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	// History only shows the board at an earlier point; the saved game stays as it ended.
 	await menu(page, 'History');
 	const history = page.getByTestId('history');
+	// Who won, and how, is its newest line (Trevor, 2026-12-23).
+	await expect(history.getByTestId('history-ended')).toContainText('Evil won');
 	await history.getByRole('button', { name: 'Show' }).last().tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Evil won');
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(0);
@@ -4241,6 +4243,18 @@ test("the Storyteller keeps every note on Notes, each the game's or a player's",
 		'Word: Secret word: lantern',
 		'Claim'
 	]);
+	// Whose it is reads whole where the row has room for it.
+	const badge = cards.nth(1).locator('.owner').getByText('Ana', { exact: true });
+	expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+	// Notes left and opened again from the pane, a new note is the game's, not that player's.
+	await closePane(page);
+	await mark.tap();
+	await openPane(page, 'Players');
+	await openPane(page, 'Notes');
+	await notes.getByTestId('new-note').tap();
+	await expect(newNoteRow(notes)).toContainText('Game');
+	await noteTitle(newNoteRow(notes)).tap();
+	await leaveNote(page);
 	// Back to the game's, and the next new note is the game's again.
 	await assignNote(page, cards.nth(2), 'Game');
 	await expectNotes(notes, [
@@ -7734,7 +7748,7 @@ test('the walk-through shows the character as its row, its player on the band, w
 	await expect(row.locator('.band .count')).toHaveCount(0);
 	// The count is the token's leaf number, among the characters that wake (Trevor,
 	// 2026-11-04): Dusk, Minion info, Demon info and Dawn are tonight's steps too, but uncounted.
-	await expect(strip.locator('.count')).toHaveText('1 of 1');
+	await expect(strip.locator('.count')).toHaveText('1/1');
 	expect(Number(await strip.getAttribute('data-steps'))).toBeGreaterThan(1);
 	// What to do comes before any information, such as suggestions (Trevor, 2026-10-20).
 	const order = await strip.locator('.body').evaluate((body) => {

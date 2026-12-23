@@ -61,6 +61,7 @@
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import ChoiceGroup from '#lib/ui/primitives/ChoiceGroup.svelte';
 	import Toggle from '#lib/ui/primitives/Toggle.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import { EMPTY_ROOM_MAP } from '#lib/ui/seating/room-map.ts';
 	import { NEW_ROOM_SEATS, roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
@@ -332,6 +333,8 @@
 	 * off; with no named seat to keep it stays in place, off and disabled.
 	 */
 	let keepSeats = $state(true);
+	/** As many names as fit beside the switch on a phone; the rest are counted. */
+	const KEPT_SHOWN = 2;
 	/** The Storyteller's last game's seats, on this screen. */
 	let foundSeats = $state.raw<NextGame>();
 	/** Those of the game Back dropped before it began, which come first. */
@@ -342,26 +345,32 @@
 	/** Over a game's board, the names of the game it replaces. */
 	let carriedNames = $state.raw<(string | undefined)[]>();
 	/** The game on its own screen whose last players this device has, once its store says so. */
-	let tableNamed = $state<string>();
+	let tableNamed = $state.raw<{ id: string; names: readonly string[] }>();
 	/**
 	 * Reads everything each time, as canRoom does: the cards mount again when the picked game goes
 	 * to or from its own screen, and Svelte 5.57 misses what a derived first reads while they do.
 	 */
-	const canKeep = $derived.by(() => {
+	const keptNames = $derived.by(() => {
 		const from = {
-			table: tableNamed === table?.id,
-			board: !!carriedNames?.some(Boolean),
-			local: !!lastTown,
-			storyteller: !!lastSeats
+			table: tableNamed?.id === table?.id ? tableNamed?.names : undefined,
+			board: carriedNames,
+			local: lastTown?.seats.map((s) => s.name),
+			storyteller: lastSeats?.names
 		};
 		const local = host === 'local';
-		return from[table ? 'table' : compact ? 'board' : local ? 'local' : 'storyteller'];
+		const names = from[table ? 'table' : compact ? 'board' : local ? 'local' : 'storyteller'];
+		return (names ?? []).filter((name): name is string => !!name);
 	});
+	const canKeep = $derived(keptNames.length > 0);
+	/** Chosen in the Room, its people take the seats (carrySeats), so no last names come along. */
+	const roomSeats = $derived(
+		!table && host !== 'local' && !!gathered?.names(host === 'app')?.length
+	);
 	$effect(() => {
 		const picked = table;
 		void picked?.seats?.().then(
 			(seats) => {
-				if (table === picked && seats.lastPlayers().length) tableNamed = picked.id;
+				if (table === picked) tableNamed = { id: picked.id, names: [...seats.lastPlayers()] };
 			},
 			(e: unknown) => reportError(e, { area: 'grimoire', notify: false })
 		);
@@ -631,7 +640,7 @@
 			label={t('modes.newGame.keepSeats')}
 			checked={seatsKept}
 			disabled={!canKeep}
-			note={seatsOff}
+			note={!canKeep ? seatsOff : roomSeats ? undefined : keptSeats}
 			onChange={(on) => (keepSeats = on)}
 		/>
 		<Select
@@ -659,6 +668,16 @@
 		{/if}
 	</PageSection>
 	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
+{/snippet}
+
+<!-- Whose names Keep seats brings (Trevor, 2026-12-23): a leftover name shows before the game. -->
+{#snippet keptSeats()}
+	<span class="kept" data-testid="kept-names">
+		{#each keptNames.slice(0, KEPT_SHOWN) as name, i (i)}<PlayerBadge {name} />{/each}
+		{#if keptNames.length > KEPT_SHOWN}<span class="kept-more"
+				>+{keptNames.length - KEPT_SHOWN}</span
+			>{/if}
+	</span>
 {/snippet}
 
 {#snippet gameStar()}
@@ -744,6 +763,16 @@
 </section>
 
 <style>
+	.kept {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+	.kept-more {
+		flex: none;
+	}
 	.no-storyteller {
 		margin-inline-start: var(--space-1);
 		color: var(--on-surface-muted);
