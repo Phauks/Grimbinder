@@ -254,11 +254,11 @@ export const ACCOUNTS_ITEM: NavItem = {
 };
 
 /**
- * The Server or Plans page's place in the menu. Their own path type, since `resolve` checks a path against at
+ * The Server, Plans or Forum page's place in the menu. Their own path type, since `resolve` checks a path against at
  * most 25 routes and NavItem's paths are at that limit.
  */
 export interface MoreNavItem extends Omit<NavItem, 'path'> {
-	path: '/server' | '/plans';
+	path: '/server' | '/plans' | '/forum';
 }
 
 /**
@@ -270,6 +270,17 @@ export const PLANS_ITEM: MoreNavItem = {
 	path: '/plans',
 	label: 'plans.title',
 	icon: 'support'
+};
+
+/**
+ * Posts everyone signed in can answer (Trevor, 2026-12-23): in the Admin group until it opens
+ * (core/forum/forum.ts `FORUM_OPEN`), then under Play after Groups.
+ */
+export const FORUM_ITEM: MoreNavItem = {
+	id: 'forum',
+	path: '/forum',
+	label: 'shell.navForum',
+	icon: 'forum'
 };
 
 /** Error counts and copies of the server's data; in the Admin group, for admins only. */

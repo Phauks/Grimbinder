@@ -8,6 +8,8 @@
 	import ThemePanel from '#lib/features/settings/ThemePanel.svelte';
 	import type { Snippet } from 'svelte';
 	import type { Command } from '#lib/core/engine/index.ts';
+	import { stageStarts } from '#lib/features/board/device-notes.ts';
+	import { historyStage } from '../history.ts';
 	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -75,6 +77,11 @@
 		watching = false
 	}: Props = $props();
 	const live = $derived(new LiveDay(game));
+
+	/** The stage a note was written in, the same one History puts it under. */
+	function stageOf(when: { at: number; days: number }) {
+		return historyStage(when, stageStarts.read(game.game.gameId));
+	}
 
 	const host = roomHost();
 	const gameCall = gameCallOf();
@@ -169,7 +176,7 @@
 			</div>
 		{:else if view === 'notes'}
 			<!-- Each written where it sits (Trevor, 2026-11-02). -->
-			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} /></div>
+			<div class="notes" data-testid="game-notes"><StorytellerNotes {game} {run} {stageOf} /></div>
 		{:else if view === 'rulings'}
 			<!-- Its own download: most games never ask. -->
 			<div class="notes" data-testid="pane-rulings">

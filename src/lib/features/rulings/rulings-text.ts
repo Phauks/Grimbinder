@@ -3,7 +3,7 @@ import { questionBoard } from '#lib/core/rulings/question-board.ts';
 import { gamePhase, opensWithDay } from '#lib/core/rules/game-phase.ts';
 import type { SharedGrimoire } from '#lib/core/sync/room.ts';
 import { gameStarts, nightUnderway, nightViews } from '#lib/features/board/device-notes.ts';
-import { phaseText } from '#lib/features/game/phase-text.ts';
+import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { storedNotes } from '#lib/features/room/board-notes.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import { parseSeatLayout } from '#lib/ui/seating/seat-layout.ts';

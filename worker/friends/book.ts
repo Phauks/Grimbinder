@@ -24,7 +24,10 @@ import {
 import type { PushAddress } from '../../src/lib/core/sync/web-push.ts';
 import type { PushKind } from '../../src/lib/features/friends/friends-protocol.ts';
 
-/** Each kind of notification's own devices: turning one on never turns the other on. */
+/**
+ * Each kind of notification's own devices, by push address, and when each was last notified:
+ * turning one kind on never turns another on.
+ */
 const PUSH_TABLES: Record<PushKind, string> = {
 	invites: 'push_device',
 	groups: 'group_push_device',
@@ -171,40 +174,18 @@ export class FriendBook extends DurableObject {
 				games INTEGER NOT NULL,
 				last_game TEXT NOT NULL
 			);
-			-- Devices this account gets game invite notifications on (plan F8), by push address,
-			-- and when an invite was last pushed to each.
-			CREATE TABLE IF NOT EXISTS push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account gets its groups' new games on (plan M119), apart from invites.
-			CREATE TABLE IF NOT EXISTS group_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account gets new messages on, for the chats it turned that on for.
-			CREATE TABLE IF NOT EXISTS message_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account is notified of questions about a ruling on (plan M159).
-			CREATE TABLE IF NOT EXISTS ruling_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
 		`);
+		for (const table of Object.values(PUSH_TABLES)) {
+			this.sql.exec(`
+				CREATE TABLE IF NOT EXISTS ${table} (
+					endpoint TEXT PRIMARY KEY,
+					p256dh TEXT NOT NULL,
+					auth TEXT NOT NULL,
+					added_at INTEGER NOT NULL,
+					pushed_at INTEGER
+				);
+			`);
+		}
 	}
 
 	private entries(query: string, ...args: SqlStorageValue[]): BookEntry[] {
@@ -388,7 +369,18 @@ export class FriendBook extends DurableObject {
 		this.sql.exec('DELETE FROM block WHERE id = ?', id);
 	}
 
-	/** `id` blocked this account, or unblocked it: kept for `erase`, never shown to anyone. */
+	/**
+	 * Everyone this account blocks or is blocked by, for the server to leave out of what it sees
+	 * (the forum). Never sent on: nobody learns who blocked them.
+	 */
+	async apart(): Promise<string[]> {
+		return this.sql
+			.exec<{ id: string }>('SELECT id FROM block UNION SELECT id FROM blocked_by')
+			.toArray()
+			.map(({ id }) => id);
+	}
+
+	/** `id` blocked this account, or unblocked it: kept for `erase` and `apart`, never shown to anyone. */
 	async blockedBy(id: string, on: boolean): Promise<void> {
 		if (on) this.sql.exec('INSERT OR IGNORE INTO blocked_by (id) VALUES (?)', id);
 		else this.sql.exec('DELETE FROM blocked_by WHERE id = ?', id);

@@ -45,6 +45,8 @@ export interface KeptCall {
 	rejoin(): void;
 	/** Puts `track` in place of the one of its kind being sent, keeping it muted if that was. */
 	replaceTrack(track: MediaStreamTrack): Promise<void>;
+	/** Sends the voice again as the person has now set it. */
+	readonly voice: { send(): Promise<void> };
 	/** Tells the call this device's camera picture is now shown mirrored, or not. */
 	mirrorChanged(mirrored: boolean): void;
 }
@@ -162,6 +164,11 @@ export class CallKeeper {
 	/** Noise removal changed: the microphone opens again with it, while there is one. */
 	async noiseChanged(): Promise<void> {
 		if (this.#call.local?.getAudioTracks().length) await this.reopen('audio');
+	}
+
+	/** Sensitivity changed, or what decides when this device is heard: the same microphone goes on. */
+	async sensitivityChanged(): Promise<void> {
+		if (this.#call.local?.getAudioTracks().length) await this.#call.voice.send();
 	}
 
 	/**

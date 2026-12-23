@@ -40,6 +40,7 @@ import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { wordGames } from '#lib/i18n/messages/en/word-games.ts';
 import { oneNight } from '#lib/i18n/messages/en/one-night.ts';
 import { nominationVote } from '#lib/i18n/messages/en/nomination-vote.ts';
+import { none } from '#lib/i18n/messages/en/none.ts';
 import { electionDesigner } from '#lib/i18n/messages/en/election-designer.ts';
 import { gameFlow } from '#lib/i18n/messages/en/game-flow.ts';
 import { nightDesigner } from '#lib/i18n/messages/en/night-designer.ts';
@@ -49,6 +50,7 @@ import { narrator } from '#lib/i18n/messages/en/narrator.ts';
 import { voice } from '#lib/i18n/messages/en/voice.ts';
 import { messages } from '#lib/i18n/messages/en/messages.ts';
 import { rulings } from '#lib/i18n/messages/en/rulings.ts';
+import { forum } from '#lib/i18n/messages/en/forum.ts';
 import { workshop } from '#lib/i18n/messages/en/workshop.ts';
 import { art } from '#lib/i18n/messages/en/art.ts';
 import { achievements } from '#lib/i18n/messages/en/achievements.ts';
@@ -99,6 +101,7 @@ export const en = {
 	...groups,
 	...messages,
 	...rulings,
+	...forum,
 	...joinRules,
 	...scriptBuilder,
 	...characterBuilder,
@@ -119,6 +122,7 @@ export const en = {
 	...tableDesigner,
 	...elections,
 	...nominationVote,
+	...none,
 	...narrator,
 	...voice,
 	...workshop,
