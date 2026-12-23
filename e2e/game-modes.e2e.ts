@@ -184,10 +184,10 @@ test('modes and rules stack on New game, which shows their conflicts', async ({ 
 	const line = modesPanel(page).getByTestId('modes-conflicts');
 	// The line is kept, so nothing moves when a conflict shows.
 	await expect(line).toBeHidden();
-	// Measured from the top of the page: opening the dialog scrolls the button into view.
+	// Measured from the panel's own top: the cards above it may still be loading.
 	const top = async () =>
-		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y +
-		(await page.evaluate(() => scrollY));
+		(await modesPanel(page).getByTestId('mode-about').boundingBox())!.y -
+		(await modesPanel(page).boundingBox())!.y;
 	const before = await top();
 	await pickModes(page, 'Sushi Buffet (Beta)', 'Whale Buffet (Beta)');
 	await expect(modesAndRules(page)).toHaveText(/^\s*Sushi Buffet, Whale Buffet\s*2$/);
