@@ -155,6 +155,11 @@ export class CallKeeper {
 		if (this.#call.local?.getTracks().some((t) => t.kind === kind)) await this.reopen(kind);
 	}
 
+	/** Noise removal changed: the microphone opens again with it, while there is one. */
+	async noiseChanged(): Promise<void> {
+		if (this.#call.local?.getAudioTracks().length) await this.reopen('audio');
+	}
+
 	/**
 	 * Mirror my camera: everyone in the call, this device included, shows this camera's picture
 	 * with left and right swapped (for a camera that sends it the wrong way round). Kept for next

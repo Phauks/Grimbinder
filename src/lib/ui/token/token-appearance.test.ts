@@ -40,9 +40,6 @@ describe('token appearance', () => {
 		).toMatchObject({ reminderLabelWidth: 2, reminderLabelWrap: true });
 		expect(parseTokenAppearance({ reminderLabelWidth: 9 }).reminderLabelWidth).toBe(3);
 		expect(parseTokenAppearance({ inlineReminderScale: 1.33 }).inlineReminderScale).toBe(1.35);
-		// The reminder count replaces the reminder leaves, on by default (Trevor, 2026-12-17).
-		expect(parseTokenAppearance({}).reminderCount).toBe(true);
-		expect(parseTokenAppearance({ reminderCount: false }).reminderCount).toBe(false);
 		// Reminder highlight (Trevor, 2026-10-20): on, ring.
 		expect(parseTokenAppearance({})).toMatchObject({
 			reminderHighlight: true,

@@ -12,9 +12,10 @@ describe('wording no module of the screen names', () => {
 		expect(t('common.cancel')).toBe('');
 		expect(say({ key: 'common.none' })).toBe('');
 		expect(warn.mock.calls[0][0]).toContain('common.cancel');
-		await vi.waitFor(() => expect(t('common.cancel')).toBe('Cancel'));
+		// Every word loads here, which takes longer than the usual second beside the other tests.
+		await vi.waitFor(() => expect(t('common.cancel')).toBe('Cancel'), { timeout: 20_000 });
 		expect(say({ key: 'common.none' })).toBe('None');
-	});
+	}, 30_000);
 
 	it('shows the words a module brought at once', async () => {
 		const { addEnglish } = await import('#lib/i18n/english.ts');

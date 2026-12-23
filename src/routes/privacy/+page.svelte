@@ -64,8 +64,9 @@
 				if you sign in, and the ones your game uses go to a live room you share, below.
 			</li>
 			<li>
-				Nomination clocks you add or make, with their pictures (IndexedDB). They also go to your
-				account if you sign in, and the one your board shows goes to a live room you share, below.
+				Nomination clocks you add or make, with their pictures and sounds (IndexedDB). They also go
+				to your account if you sign in, and the one your board shows goes to a live room you share,
+				below.
 			</li>
 			<li>Your 20 most recently loaded scripts (IndexedDB).</li>
 			<li>
@@ -266,7 +267,8 @@
 		<p>
 			Online play is off until the Storyteller turns it on for their live room. Then you choose
 			whether to join the call with your microphone, with your camera too, or to listen only. You
-			can turn your microphone or camera off at any time.
+			can turn your microphone or camera off at any time. Strong noise removal, if you pick it, runs
+			on your device; no sound is sent anywhere for it.
 		</p>
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes

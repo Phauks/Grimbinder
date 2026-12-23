@@ -11,6 +11,7 @@ import {
 import type { MediaKind } from '#lib/core/sync/room-voice.ts';
 import type { VoiceServerMessage } from '#lib/core/sync/room-voice-protocol.ts';
 import { cameraSize } from './call-pictures.ts';
+import { browserCleans } from './voice-cleaner.ts';
 import { thisBrowser } from '#lib/features/settings/data/keep-data.ts';
 
 /** Why voice can't be used, in words. */
@@ -54,13 +55,13 @@ export interface MediaWanted {
 
 /**
  * Speech settings for a call: echo cancellation so a phone on speaker doesn't send the room back
- * to itself, noise suppression and automatic gain, which browsers apply to calls
- * (w3.org/TR/mediacapture-streams constrainable properties).
+ * to itself, automatic gain, and noise suppression unless Noise removal is our own or off, which
+ * browsers apply to calls (w3.org/TR/mediacapture-streams constrainable properties).
  */
-function audioConstraints(mic: string | undefined): MediaTrackConstraints {
+async function audioConstraints(mic: string | undefined): Promise<MediaTrackConstraints> {
 	return {
 		echoCancellation: true,
-		noiseSuppression: true,
+		noiseSuppression: await browserCleans(),
 		autoGainControl: true,
 		...(mic ? { deviceId: { exact: mic } } : {})
 	};
@@ -83,7 +84,7 @@ async function open(wanted: MediaWanted): Promise<MediaStream> {
 	if (!navigator.mediaDevices?.getUserMedia) throw new MediaOpenError('insecure', kinds);
 	try {
 		return await navigator.mediaDevices.getUserMedia({
-			audio: wanted.audio ? audioConstraints(wanted.mic) : false,
+			audio: wanted.audio ? await audioConstraints(wanted.mic) : false,
 			video: wanted.video ? videoConstraints(wanted.camera, wanted.pro) : false
 		});
 	} catch (error) {
