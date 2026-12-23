@@ -18,7 +18,8 @@
 	const WAYS = {
 		board: ['table-designer.played.board', 'table-designer.played.boardAbout'],
 		election: ['table-designer.played.election', 'table-designer.played.electionAbout'],
-		'one-night': ['table-designer.played.oneNight', 'table-designer.played.oneNightAbout']
+		'one-night': ['table-designer.played.oneNight', 'table-designer.played.oneNightAbout'],
+		word: ['table-designer.played.word', 'table-designer.played.wordAbout']
 	} as const satisfies Record<Way, readonly [string, string]>;
 	const options = ([BOARD, ...TABLE_KINDS.map(({ id }) => id)] as Way[]).map((value) => ({
 		value,

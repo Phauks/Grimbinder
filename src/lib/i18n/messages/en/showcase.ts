@@ -188,6 +188,9 @@ export const showcase = {
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
 		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+	'showcase.wordDesigner': 'Make a secret word game',
+	'showcase.wordDesignerLine':
+		'Start from Imposter, Undercover or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',

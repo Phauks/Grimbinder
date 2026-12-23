@@ -5,6 +5,7 @@ import {
 	type EntryValues
 } from '#lib/core/item-tests/entry-forms.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
+import { MASTER } from '#lib/core/word-games/clues.ts';
 import type { TestTable } from './test-table.ts';
 
 /** A form's fields as its answers stand: `Any question` asks for its probe's arguments too. */
@@ -48,7 +49,16 @@ function startOf(field: EntryField, i: number, test: AnyItemTest, table: TestTab
 			);
 		case 'pointsAt':
 			// Everyone at the next player round.
-			return Array.from({ length: seats }, (_, seat) => (seat + 1) % seats);
+			return Array.from({ length: seats }, (_, seat) => {
+				const others = Array.from({ length: seats }, (_, i) => (seat + 1 + i) % seats);
+				const votes = (at: number) => test.cast?.[at] !== MASTER;
+				// The player who writes the word has no vote, and gets none.
+				return votes(seat) ? others.find(votes) : null;
+			});
+		case 'points':
+			return Array.from({ length: seats }, () => 0);
+		case 'texts':
+			return [''];
 		case 'cardCounts':
 			return {};
 		case 'choice':

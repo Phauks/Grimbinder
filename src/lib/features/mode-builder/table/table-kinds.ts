@@ -17,20 +17,25 @@ import type { FormKit, RawEntry } from '#lib/core/item-tests/entry-forms.ts';
 import { parseItemTests, type AnyKit, type Check, type Step } from '#lib/core/item-tests/format.ts';
 import { NIGHT_KIT, runNightTests } from '#lib/core/item-tests/one-night.ts';
 import type { TestResult } from '#lib/core/item-tests/run.ts';
-import { ELECTION_GUIDE, NIGHT_GUIDE } from '#lib/core/modes/format-guide.ts';
+import { runWordTests, WORD_KIT } from '#lib/core/item-tests/word-games.ts';
+import { WORD_FORMS, wordPartOf } from '#lib/core/item-tests/word-forms.ts';
+import { ELECTION_GUIDE, NIGHT_GUIDE, WORD_GUIDE } from '#lib/core/modes/format-guide.ts';
 import type { GuideObject } from '#lib/core/modes/guide-objects.ts';
 import {
 	isElectionFile,
 	isNightFile,
+	isWordFile,
 	tableFileRules,
 	type AnyGameFile
 } from '#lib/core/modes/index.ts';
 import * as nights from '#lib/core/one-night/edit.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
+import * as words from '#lib/core/word-games/edit.ts';
+import { oddRoles, WORD_GAMES } from '#lib/core/word-games/rules.ts';
 
 export interface TableKind {
 	/** The format guide's section on it too (`table-guides.ts`). */
-	id: 'election' | 'one-night';
+	id: 'election' | 'one-night' | 'word';
 	/** The app's own games of it. */
 	games: readonly { readonly id: string; readonly name: string }[];
 	is(file: object): boolean;
@@ -101,7 +106,35 @@ const ONE_NIGHT: TableKind = {
 	}
 };
 
-export const TABLE_KINDS: readonly TableKind[] = [ELECTION, ONE_NIGHT];
+const SECRET_WORD: TableKind = {
+	id: 'word',
+	games: WORD_GAMES,
+	is: isWordFile,
+	like(game) {
+		const { clues, vote } = words.draftParts(game);
+		const same = WORD_GAMES.filter((g) => g.vote.until === vote.until);
+		return (same.find((g) => g.clues.by === clues.by) ?? same[0]!).id;
+	},
+	startingParts: words.startingParts,
+	guide: WORD_GUIDE,
+	kit: WORD_KIT,
+	formsOf: () => WORD_FORMS,
+	firstCheck(game) {
+		const parts = words.draftParts(game);
+		const players = parts.setup.min;
+		const others = oddRoles(parts).reduce((sum, r) => sum + (r.count?.first ?? 1), 0);
+		const type = parts.types.find((role) => role.rest)?.id ?? '';
+		return WORD_FORMS.checks.deals!.write({ players, type, count: players - others });
+	},
+	partOf: wordPartOf,
+	runner(built, tests) {
+		const { file } = parseItemTests(tests, WORD_KIT);
+		if (!file || !isWordFile(built)) return undefined;
+		return () => runWordTests(tableFileRules(built), file);
+	}
+};
+
+export const TABLE_KINDS: readonly TableKind[] = [ELECTION, ONE_NIGHT, SECRET_WORD];
 
 /** How many of its first role the smallest table is dealt. */
 function dealsCheck(

@@ -62,6 +62,11 @@ export const NIGHT_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(([path]) => nightOf(path))
 );
 
+/** The tests files of secret word games. */
+export const WORD_TESTS: Record<string, unknown> = Object.fromEntries(
+	Object.entries(BUNDLED_TESTS).filter(([path]) => wordOf(path))
+);
+
 const contexts = new Map<string, ItemTestContext>();
 
 /**

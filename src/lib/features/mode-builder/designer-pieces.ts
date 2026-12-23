@@ -14,6 +14,8 @@ import ElectionPiece from './elections/ElectionPiece.svelte';
 import { electionSections, sectionOf as electionSectionOf } from './elections/election-sections.ts';
 import NightPiece from './one-night/NightPiece.svelte';
 import { nightSections, sectionOf as nightSectionOf } from './one-night/night-sections.ts';
+import WordPiece from './word-games/WordPiece.svelte';
+import { sectionOf as wordSectionOf, wordSections } from './word-games/word-sections.ts';
 import type { TableKind } from './table/table-kinds.ts';
 import GameCardsPiece from './contents/GameCardsPiece.svelte';
 import GameCharactersPiece from './contents/GameCharactersPiece.svelte';
@@ -123,7 +125,8 @@ function partSections(
 /** The section of a game the app runs that shows each of its file's problems. */
 const SECTION_OF: Record<TableKind['id'], (path: string) => string | undefined> = {
 	election: electionSectionOf,
-	'one-night': nightSectionOf
+	'one-night': nightSectionOf,
+	word: wordSectionOf
 };
 
 /** The problems with a game the app runs that none of its own sections shows. */
@@ -223,6 +226,12 @@ export const DESIGNER_PIECES: readonly DesignerPiece[] = [
 		heading: (d) => (d.tableKind?.id === 'one-night' ? t('modes.builder.parts.game') : undefined),
 		sections: (d) => (d.tableKind?.id === 'one-night' ? nightSections(d) : []),
 		component: NightPiece
+	},
+	{
+		id: 'word',
+		heading: (d) => (d.tableKind?.id === 'word' ? t('modes.builder.parts.game') : undefined),
+		sections: (d) => (d.tableKind?.id === 'word' ? wordSections(d) : []),
+		component: WordPiece
 	},
 	{
 		id: 'game',

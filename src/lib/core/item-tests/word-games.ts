@@ -171,16 +171,20 @@ const WORD_STEPS = {
 		}
 	},
 	votes: {
-		about: 'Everyone still in votes at once: whom each votes for, in seat order.',
+		about:
+			'Everyone votes at once: whom each votes for, in seat order, null for a seat with no vote (out, or writing the word).',
 		check: (value, seats) =>
-			Array.isArray(value) && value.length > 0
-				? value.map((v) => seatProblem(v, seats)).find(Boolean)
-				: 'a list of seats',
-		run(at, votes: SeatRef[]) {
-			const voters = stillIn(at.table.game).sort((a, b) => a - b);
-			if (votes.length !== voters.length) throw new Error(`${voters.length} seats vote`);
-			return voters.reduce(
-				(now, by, i) => does(now, by, { type: 'vote', seat: seatOf(at, votes[i]) }),
+			Array.isArray(value) && value.length === seats
+				? value.map((v) => (v === null ? undefined : seatProblem(v, seats))).find(Boolean)
+				: 'a seat or null for each seat',
+		run(at, votes: (SeatRef | null)[]) {
+			const voters = stillIn(at.table.game);
+			const wrong = votes.findIndex((vote, seat) => (vote !== null) !== voters.includes(seat));
+			if (wrong >= 0)
+				throw new Error(`seat ${wrong} ${votes[wrong] === null ? 'has a vote' : 'has no vote'}`);
+			return votes.reduce<Table>(
+				(now, vote, by) =>
+					vote === null ? now : does(now, by, { type: 'vote', seat: seatOf(at, vote) }),
 				at
 			);
 		}
@@ -306,7 +310,7 @@ const WORD_PROBES = {
 	}
 } satisfies Record<string, WordProbe>;
 
-type WordStepId = keyof typeof WORD_STEPS;
+export type WordStepId = keyof typeof WORD_STEPS;
 type WordProbeId = keyof typeof WORD_PROBES;
 
 /** What `parseItemTests` reads a secret word game's tests with. */

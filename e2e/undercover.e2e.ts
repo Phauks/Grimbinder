@@ -40,7 +40,7 @@ async function deal(page: Page): Promise<void> {
 		const role = round.roles[seat];
 		await expect(page.getByTestId('word-game-secret')).toHaveText(
 			role === 'mr-white'
-				? /You are the\s*Mr\. White/
+				? /You are\s*Mr\. White/
 				: new RegExp(`Your secret word\\s*${role === 'undercover' ? round.near : round.word}`)
 		);
 		await hold.dispatchEvent('pointerup', { pointerId: 1, isPrimary: true });

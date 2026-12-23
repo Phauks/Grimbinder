@@ -30,6 +30,8 @@ export const wordGames = {
 	'word-games.holdToSee': '{name}, hold to see your card',
 	'word-games.yourWord': 'Your secret word',
 	'word-games.youAre': 'You are the',
+	// A role may be a name, as Mr. White is.
+	'word-games.youAreNamed': 'You are',
 	'word-games.seen': 'Seen, pass it on',
 	'word-games.seenLast': 'Seen, start the clues',
 	'word-games.clues': 'Clues, one word each',

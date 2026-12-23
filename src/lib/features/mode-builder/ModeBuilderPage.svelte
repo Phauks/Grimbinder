@@ -9,7 +9,6 @@
 		STANDARD,
 		isAskFile,
 		isPlaceFile,
-		isWordFile,
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
@@ -47,6 +46,7 @@
 	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import NightFlow from './one-night/NightFlow.svelte';
+	import WordFlow from './word-games/WordFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
@@ -371,10 +371,8 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		// The designer has no parts for a secret word game yet.
-		...customGames.all.filter(
-			(game) => !isWordFile(game) && !isAskFile(game) && !isPlaceFile(game)
-		),
+		// The designer has no parts for a game of questions or of places yet.
+		...customGames.all.filter((game) => !isAskFile(game) && !isPlaceFile(game)),
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,
@@ -538,6 +536,8 @@
 					</div>
 					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
 						<ElectionFlow game={designer.electionParts} {...tableFlow} />
+					{:else if sideTab === 'plays' && designer.tableKind?.id === 'word'}
+						<WordFlow game={designer.wordParts} {...tableFlow} />
 					{:else if sideTab === 'plays' && designer.tableKind}
 						<NightFlow game={designer.nightParts} {...tableFlow} />
 					{:else if sideTab === 'plays'}

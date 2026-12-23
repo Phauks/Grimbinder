@@ -529,6 +529,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/build-mode' }
 			},
 			{
+				// A secret word game, made from the cards its players are dealt in the Game designer.
+				id: 'word-designer',
+				icon: 'glossary',
+				title: 'showcase.wordDesigner',
+				line: 'showcase.wordDesignerLine',
+				target: { page: '/build-mode' }
+			},
+			{
 				// A game's own tests, run in the Game designer (M100).
 				id: 'game-tests',
 				icon: 'check',

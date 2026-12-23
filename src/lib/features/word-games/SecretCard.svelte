@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
+	import CardFace from './CardFace.svelte';
 	import HoldToSee from '#lib/ui/primitives/HoldToSee.svelte';
 
 	/**
@@ -25,30 +26,6 @@
 		onhold={(on) => on && onseen?.()}
 		testid="word-game-card"
 	>
-		<span class="secret" data-testid="word-game-secret">{@render children()}</span>
+		<CardFace testid="word-game-secret">{@render children()}</CardFace>
 	</HoldToSee>
 {/key}
-
-<style>
-	.secret {
-		display: grid;
-		place-items: center;
-		align-content: center;
-		box-sizing: border-box;
-		width: calc(10 * var(--u));
-		height: calc(10 * var(--u));
-		padding: var(--space-3);
-		border-radius: 50%;
-		background: var(--token-face);
-		color: var(--on-token);
-		text-align: center;
-		overflow-wrap: anywhere;
-	}
-	.secret :global(strong) {
-		font-size: 1.5rem;
-		line-height: 1.1;
-	}
-	.secret :global(.kind) {
-		font-size: 0.85rem;
-	}
-</style>

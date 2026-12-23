@@ -52,7 +52,10 @@ export function withEntry(
 }
 
 export function withPlayer(test: RawTest, characterId: string, forms = BOARD_FORMS): RawTest {
-	const grown = eachSeat(byPlace(test, forms), forms, (list, added) => [...list, added(list)]);
+	const grown = eachSeat(byPlace(test, forms), forms, (list, added) => [
+		...list,
+		added(list, characterId)
+	]);
 	return { ...grown, cast: [...castOf(test), characterId] };
 }
 
@@ -60,7 +63,7 @@ export function withPlayer(test: RawTest, characterId: string, forms = BOARD_FOR
 function eachSeat(
 	test: RawTest,
 	forms: FormKit,
-	change: (list: unknown[], added: (others: readonly unknown[]) => unknown) => unknown[]
+	change: (list: unknown[], added: NonNullable<FormKit['perSeat']>[string]) => unknown[]
 ): RawTest {
 	const steps = stepsOf(test).map((entry) => {
 		const [step] = Object.keys(entry);

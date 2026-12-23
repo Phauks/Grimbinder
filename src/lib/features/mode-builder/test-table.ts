@@ -9,6 +9,7 @@ import type { Character, GameData, Script } from '#lib/core/data/index.ts';
 import { rulesetById, rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
+import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { BOARD_FORMS, type FormKit } from '#lib/core/item-tests/entry-forms.ts';
 import { characterLookup, type CharacterLookup } from '#lib/core/model/characters.ts';
 import type { TeamsAndRoles } from './table/table-fields.ts';
@@ -32,9 +33,10 @@ export interface TestTable {
 	forms: FormKit;
 	/** The game's name, teams and types; the types of a game the app runs are its roles. */
 	ruleset: TestGame;
-	/** A game of elections' parts, or a one night game's. */
+	/** A game of elections' parts, a one night game's, or a secret word game's. */
 	election?: ElectionParts;
 	night?: NightParts;
+	word?: WordParts;
 	/** A game the app runs, whose players have roles rather than characters. */
 	roles?: TeamsAndRoles;
 	/** The cards of one, by the id its tests name them with. */

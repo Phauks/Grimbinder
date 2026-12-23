@@ -15,6 +15,6 @@
 	let { odd, word, category }: Props = $props();
 </script>
 
-<span class="kind">{odd ? t('word-games.youAre') : t('word-games.yourWord')}</span>
+<span class="kind">{odd ? t('word-games.youAreNamed') : t('word-games.yourWord')}</span>
 <strong>{odd ?? word}</strong>
 {#if category}<span class="kind">{category}</span>{/if}
