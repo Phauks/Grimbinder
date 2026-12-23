@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { expect, test } from '@playwright/test';
 
 // The File guide (Trevor, 2026-12-22: every kind people may upload to the Workshop "has proper
@@ -45,7 +46,7 @@ test('a kind with many parts opens as a list of them', async ({ page }) => {
 
 test('Import in the Library links to the File guide', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await page
 		.getByRole('dialog', { name: 'Import' })
 		.getByRole('link', { name: 'File guide' })

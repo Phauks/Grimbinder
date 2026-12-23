@@ -34,7 +34,7 @@
 	<section aria-label={t('room.feedback.rating')}>
 		<p class="average" data-testid="feedback-average">
 			{#if summary.rating === undefined}
-				<NoneState />
+				<NoneState icon="favourite" text={t('none.ratings')} />
 			{:else}
 				<strong>{t('room.feedback.ratingValue', { rating: intl.number(summary.rating) })}</strong>
 				<RatingStars rating={summary.rating} />
@@ -56,7 +56,7 @@
 	<section aria-labelledby="{uid}-accolades">
 		<h3 id="{uid}-accolades">{t('room.feedback.accolades')}</h3>
 		{#if given.length === 0}
-			<NoneState />
+			<NoneState icon="achievement" text={t('none.accolades')} />
 		{:else}
 			<ul class="badges" data-testid="feedback-accolade-counts">
 				{#each given as { id, count } (id)}
@@ -68,7 +68,7 @@
 	<section aria-labelledby="{uid}-entries">
 		<h3 id="{uid}-entries">{t('room.feedback.entries')}</h3>
 		{#if entries.length === 0}
-			<NoneState />
+			<NoneState icon="feedback" text={t('none.feedback')} />
 		{:else}
 			<ul class="entries">
 				{#each entries as entry (entry.id)}

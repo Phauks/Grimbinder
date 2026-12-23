@@ -14,12 +14,14 @@ export const AGES = {
 	'storyteller-rating': 18,
 	/** A recording can be downloaded and shared. */
 	recording: 18,
+	/** Writing in it: anyone may read what is there. Reading asks no age beyond the account's. */
+	forum: 18,
 	/** Paying for a plan; anyone at the table may use what it brings. */
 	pro: 18
 } as const;
 
 /** What an account's one yes to "Are you 18 or over?" covers. */
-export type AdultFeature = 'public-games' | 'storyteller-rating' | 'recording' | 'pro';
+export type AdultFeature = 'public-games' | 'storyteller-rating' | 'recording' | 'forum' | 'pro';
 
 /** The age that yes is about. */
 export const ADULT_AGE = 18;

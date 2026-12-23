@@ -1,7 +1,7 @@
+import { libraryAdd, libraryItem, newFolder, openImport, rowAction } from './library-actions.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { saveTheme } from './theme.ts';
 import { openModesAndRules } from './new-game.ts';
-import { pageAction } from './page-actions.ts';
 import { BOTC_VERSION } from './shell.ts';
 import { signInWithCode } from './sign-in.ts';
 
@@ -34,16 +34,6 @@ async function answerSheet(page: Page, offered: string, add: boolean) {
 
 const row = (page: Page, name: string) =>
 	page.getByTestId('library-table').getByRole('button', { name: new RegExp(`^${name}`) });
-
-/** New folder makes "New folder" at once and selects it; Rename then names it. */
-async function newFolder(page: Page, name: string) {
-	await page.getByRole('button', { name: 'New folder', exact: true }).tap();
-	await page.getByRole('button', { name: 'Rename New folder' }).tap();
-	const dialog = page.getByRole('dialog', { name: 'Rename' });
-	await dialog.getByRole('textbox', { name: 'Name' }).fill(name);
-	await dialog.getByRole('textbox', { name: 'Name' }).press('Enter');
-	await expect(row(page, name)).toBeVisible();
-}
 
 /** Opens the Library again until another device's change has arrived. */
 async function eventually(page: Page, check: () => Promise<void>) {
@@ -84,15 +74,14 @@ test('Library folders and collections follow the account to another device', asy
 	await eventually(page, () => expect(row(page, 'Teensy')).toBeVisible({ timeout: 2000 }));
 
 	// A collection made on one device shows on the other.
-	await (await pageAction(page, 'New collection')).tap();
+	await (await libraryAdd(page, 'New collection')).tap();
 	const naming = page.getByRole('dialog', { name: 'New collection' });
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Night picks');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
 	await eventually(second, () => expect(row(second, 'Night picks')).toBeVisible({ timeout: 2000 }));
 
 	// And a folder deleted on one is gone from the other.
-	await row(second, 'Teensy').tap();
-	await second.getByRole('button', { name: 'Delete Teensy' }).tap();
+	await (await rowAction(second, 'Teensy', 'Delete')).tap();
 	await second.getByRole('alertdialog').getByRole('button', { name: 'Confirm' }).tap();
 	await eventually(page, () => expect(row(page, 'Teensy')).toHaveCount(0, { timeout: 2000 }));
 	await expect(row(page, 'Club night')).toBeVisible();
@@ -110,12 +99,12 @@ const stormFront = [
 
 async function addScript(page: Page, name = 'Storm Front') {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	const json = [{ ...(stormFront[0] as object), name }, ...stormFront.slice(1)];
 	await paste.getByLabel('Link or JSON').fill(JSON.stringify(json));
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText(name);
+	await expect(libraryItem(page, name)).toBeVisible();
 }
 
 // Library and profile scripts are one list (sync plan, Trevor 2026-10-18).
@@ -140,11 +129,7 @@ test('a script removed from the Library on one device leaves the other too', asy
 	await expect(row(second, 'Storm Front')).toBeVisible();
 
 	await page.goto('/library');
-	await row(page, 'Storm Front').dblclick();
-	const pane = page
-		.getByRole('dialog', { name: 'Storm Front' })
-		.or(page.getByRole('region', { name: 'Storm Front' }));
-	await pane.getByRole('button', { name: 'Remove script' }).tap();
+	await (await rowAction(page, 'Storm Front', 'Delete')).tap();
 	await page
 		.getByRole('alertdialog', { name: 'Remove script?' })
 		.getByRole('button', { name: 'Confirm' })

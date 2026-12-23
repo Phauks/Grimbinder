@@ -200,7 +200,11 @@
 				</li>
 			{/if}
 		{/each}
-		{#if rulesGroup.length === 0}<NoneState as="li" />{/if}
+		{#if rulesGroup.length === 0}<NoneState
+				as="li"
+				icon="fabled"
+				text={t('none.characters')}
+			/>{/if}
 	</ul>
 </Dialog>
 

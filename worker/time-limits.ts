@@ -1,8 +1,9 @@
 /**
  * The nightly job that ends what is kept with a name or a person behind it (Trevor,
  * 2026-12-22, from the GDPR review; the privacy page says the same times): closed reports a
- * year after they closed, the admins' game history after two years, and accounts nobody used
- * for two years, after an email. Ratings of a Storyteller end after two years too. An account with items in the Workshop stays, because other
+ * year after they closed, the admins' game history after two years, forum posts two
+ * years after their last reply, ratings of a Storyteller after two years, and accounts nobody
+ * used for two years, after an email. An account with items in the Workshop stays, because other
  * people use them, and so does one that is paid for.
  */
 import { SITE_URL } from '../src/lib/core/brand.ts';
@@ -12,6 +13,7 @@ import { directoryStub, userStub } from './account/objects.ts';
 import { deleteAccount } from './account/delete.ts';
 import type { Env } from './account/routes.ts';
 import { currentSubscriptions, pays } from '../src/lib/core/payments/subscriptions.ts';
+import { forum } from './forum/api.ts';
 import { gameLedger } from './game-ledger.ts';
 import { paymentProviders } from './payments/providers.ts';
 import { reportBox } from './report-box.ts';
@@ -23,6 +25,7 @@ export async function endOldData(env: Env, now: number): Promise<void> {
 	const jobs: [string, Promise<unknown> | undefined][] = [
 		['reports', reportBox(env).dropClosed(now - YEAR_MS)],
 		['game history', gameLedger(env)?.dropBefore(now - 2 * YEAR_MS)],
+		['forum', forum(env)?.dropBefore(now - 2 * YEAR_MS)],
 		['accounts', endUnusedAccounts(env, now)]
 	];
 	const done = await Promise.allSettled(jobs.map(([, job]) => job));

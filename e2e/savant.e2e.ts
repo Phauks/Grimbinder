@@ -266,7 +266,7 @@ test('earlier days’ Savant information sits beside today’s, which is edited 
 	await tapStartGame(page, bank.getByRole('button', { name: 'Start game', exact: true }));
 	await endNight();
 	// Day 1: nothing earlier yet. Today's lines are written in the shared text field.
-	await expect(earlier).toContainText('None');
+	await expect(earlier).toContainText('No information');
 	await savant.getByRole('button', { name: 'Write statement 1 yourself' }).tap();
 	await savant.getByRole('textbox', { name: 'Statement 1, your words' }).fill('Seat 4 is good.');
 	await savant.getByRole('button', { name: 'Write statement 2 yourself' }).tap();

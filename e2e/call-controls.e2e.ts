@@ -100,3 +100,44 @@ test('your microphone and camera are on every tab, and your face on your own sea
 	}
 	await context.close();
 });
+
+test('on a laptop, the top bar runs to the pane over the faces beside the board', async ({
+	page
+}, testInfo) => {
+	// Its own screen size, so once is enough.
+	test.skip(testInfo.project.name !== 'phone');
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await withCallService(page);
+	await page.goto('/new');
+	await chooseScript(page, 'Trouble Brewing');
+	await page.getByRole('button', { name: 'Create game' }).tap();
+	await toBoard(page);
+	const board = new URL(page.url()).pathname;
+	await page.goto(`${board}/room`);
+	await expect(page.getByRole('status').filter({ hasText: 'Connected' })).toBeVisible();
+	await page.goto(board);
+	const bar = page.getByRole('toolbar', { name: 'Grimoire' });
+	const timer = bar.getByTestId('day-timer');
+	const pane = await openPane(page, 'Call');
+	const before = { timer: await timer.boundingBox(), bar: await bar.boundingBox() };
+
+	await pane.getByText('Voice', { exact: true }).tap();
+	await joinCall(page);
+	await pane.getByText('Beside the board', { exact: true }).tap();
+	const faces = page.getByTestId('call-panel');
+	await expect(faces).toBeVisible();
+	// The bar keeps its width and the clock its place, next to the pane; the faces start under it.
+	expect(await bar.boundingBox()).toEqual(before.bar);
+	expect(await timer.boundingBox()).toEqual(before.timer);
+	expect((await faces.boundingBox())!.y).toBeGreaterThanOrEqual(before.bar!.y + before.bar!.height);
+	// Every button's words are on one line, and none reaches the next.
+	const words = bar.locator('.tool-label');
+	await expect(words).toHaveText(['Script', 'Info tokens', 'Share']);
+	for (const word of await words.all())
+		expect(await word.evaluate((el) => el.getClientRects().length)).toBe(1);
+	const edges = await bar
+		.getByRole('button')
+		.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+	for (const [i, edge] of edges.slice(1).entries())
+		expect(edge.left).toBeGreaterThanOrEqual(edges[i].right - 1);
+});

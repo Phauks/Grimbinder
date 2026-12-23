@@ -83,7 +83,7 @@
 				</button>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="arrange" text={t('none.seats')} />
 		{/each}
 	</ul>
 </Dialog>
