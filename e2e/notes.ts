@@ -49,13 +49,13 @@ export function noteSummaries(scope: Scope): () => Promise<string[]> {
 		);
 }
 
-/** The kept notes in `scope` are these, in order (see `noteSummaries`). */
+/** The kept notes in `scope` are these, the newest first (see `noteSummaries`). */
 export async function expectNotes(scope: Scope, expected: string[]): Promise<void> {
 	await expect.poll(noteSummaries(scope)).toEqual(expected);
 }
 
 /**
- * Gives one of the Storyteller's notes to the game or a player from its ⋯ (Trevor, 2026-11-19),
+ * Gives a note to the game or a player from its ⋯ (Trevor, 2026-11-19),
  * where each player shows as their character and name: `to` is "Game" or the player's name.
  */
 export async function assignNote(page: Page, row: Locator, to: string): Promise<void> {
@@ -65,7 +65,7 @@ export async function assignNote(page: Page, row: Locator, to: string): Promise<
 		.tap();
 }
 
-/** Deletes one of the Storyteller's notes from its ⋯, after asking. */
+/** Deletes a note from its ⋯, after asking. */
 export async function deleteNoteFromMenu(page: Page, row: Locator): Promise<void> {
 	await row.getByRole('combobox', { name: 'Whose note' }).tap();
 	await page.getByRole('option', { name: 'Delete note' }).tap();
@@ -73,4 +73,35 @@ export async function deleteNoteFromMenu(page: Page, row: Locator): Promise<void
 		.getByRole('alertdialog', { name: 'Delete this note?' })
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
+}
+
+/**
+ * Notes save a moment after typing (a debounce, then IndexedDB). A test waits for what is
+ * actually stored before it reloads, never a fixed time, which a busy machine can outrun.
+ */
+export async function storedNotes(page: Page): Promise<{ title: string; hidden: boolean }[]> {
+	return page.evaluate(
+		() =>
+			new Promise((resolve, reject) => {
+				const req = indexedDB.open('grim-games-player');
+				req.onerror = () => reject(req.error);
+				req.onsuccess = () => {
+					const db = req.result;
+					if (!db.objectStoreNames.contains('notebooks')) {
+						db.close();
+						resolve([]);
+						return;
+					}
+					const all = db.transaction('notebooks').objectStore('notebooks').getAll();
+					all.onsuccess = () => {
+						db.close();
+						resolve(
+							(all.result as { notes: { title: string; hidden: boolean }[] }[]).flatMap((b) =>
+								b.notes.map(({ title, hidden }) => ({ title, hidden }))
+							)
+						);
+					};
+				};
+			})
+	);
 }

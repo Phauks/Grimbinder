@@ -43,23 +43,19 @@ export async function saveAdult(adult: boolean): Promise<boolean> {
 
 /**
  * True when this person said they are 18 or over, asking now, for `feature`, if they haven't yet.
- * It waits for the session check, so a page opened by link asks once, with the account known,
- * and keeps the answer on the account. Untracked, so an effect may ask (Join game, when a listed
- * room turns them away): the question reads and replaces its own state, which in an effect ran
- * it again until Svelte stopped it.
+ * Untracked: an effect that asks (a room that turned this phone away) must not run again because
+ * of what is read here; the question it had just put up froze Join game (2026-12-23).
  */
-export async function ensureAdult(feature: AdultFeature): Promise<boolean> {
-	if (untrack(() => account.status) === 'checking') await account.refresh();
-	const said = untrack(() => (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)));
-	if (said) return true;
-	const asked = new Promise<boolean>((answer) =>
-		untrack(() => {
-			adultCheck.answer(false);
-			question = { feature, answer };
-		})
-	);
-	if (!(await asked)) return false;
-	if (untrack(() => account.user)) return saveAdult(true);
+export function ensureAdult(feature: AdultFeature): Promise<boolean> {
+	return untrack(() => askAdult(feature));
+}
+
+async function askAdult(feature: AdultFeature): Promise<boolean> {
+	await account.checked();
+	if (account.user ? account.user.adult : deviceAge.atLeast(ADULT_AGE)) return true;
+	adultCheck.answer(false);
+	if (!(await new Promise<boolean>((answer) => (question = { feature, answer })))) return false;
+	if (account.user) return saveAdult(true);
 	deviceAge.say(ADULT_AGE);
 	return true;
 }

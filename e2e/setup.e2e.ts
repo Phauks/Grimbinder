@@ -1,3 +1,4 @@
+import { libraryItem, openImport } from './library-actions.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { withMotion } from './motion.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
@@ -15,6 +16,7 @@ import { pickNumber } from './number-select.ts';
 import { nameSeat } from './seat-name.ts';
 import { buildBag, openStep, setPlayers } from './bag-steps.ts';
 import { takenFocus } from './overlays.ts';
+import { addSpecialRules } from './special-rules.ts';
 
 // Character selection, the bag and the draw (ROADMAP Phase 2 Setup).
 
@@ -303,6 +305,7 @@ test(
 	'Stowed Away: up to 2 Travellers count in the bag, the rest for fewer players',
 	{ tag: '@rule-check' },
 	async ({ page }) => {
+		await addSpecialRules(page);
 		await page.goto('/new');
 		await pickScript(page, 'Trouble Brewing');
 		await page.getByRole('button', { name: 'Create game' }).tap();
@@ -1183,7 +1186,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -1199,7 +1202,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Jinx Check');
+		await expect(libraryItem(page, 'Jinx Check')).toBeVisible();
 
 		await page.goto('/new');
 		await pickScript(page, 'Jinx Check');
@@ -1245,7 +1248,7 @@ test(
 	{ tag: '@rule-check' },
 	async ({ page }) => {
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste.getByLabel('Link or JSON').fill(
 			JSON.stringify([
@@ -1265,7 +1268,7 @@ test(
 			])
 		);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('Custom Check');
+		await expect(libraryItem(page, 'Custom Check')).toBeVisible();
 
 		await page.goto('/new');
 		await pickScript(page, 'Custom Check');
@@ -1587,7 +1590,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 	page
 }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 	await paste
 		.getByLabel('Link or JSON')
@@ -1599,7 +1602,7 @@ test('a Teensyville script greys out player counts above 6 but still allows them
 			])
 		);
 	await paste.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(page.getByTestId('script-details-name')).toHaveText('Tiny Town');
+	await expect(libraryItem(page, 'Tiny Town')).toBeVisible();
 
 	await page.goto('/new');
 	await pickScript(page, 'Tiny Town');
@@ -2189,7 +2192,7 @@ test(
 		await expect(choice(page, 'Harlot')).toHaveCount(0);
 
 		await page.goto('/library');
-		await page.getByRole('button', { name: 'Import', exact: true }).tap();
+		await openImport(page);
 		const paste = page.getByRole('dialog', { name: 'Import', exact: true });
 		await paste
 			.getByLabel('Link or JSON')
@@ -2202,7 +2205,7 @@ test(
 				])
 			);
 		await paste.getByRole('button', { name: 'Confirm' }).tap();
-		await expect(page.getByTestId('script-details-name')).toHaveText('No Travellers');
+		await expect(libraryItem(page, 'No Travellers')).toBeVisible();
 		await selectionFor(page, 16, 'No Travellers');
 		await expect(header).toHaveAttribute('aria-expanded', 'true');
 		await expect(page.locator('li', { has: choice(page, 'Harlot') })).toContainText(

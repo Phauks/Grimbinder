@@ -300,7 +300,6 @@ export const modes = {
 	'modes.scriptText': 'Script rules',
 	/** Trevor, 2026-10-31: the app's own rules, then a Custom section with the ones added here. */
 	'modes.allRules': 'This game’s special rules',
-	'modes.customRules': 'Custom special rules',
 	'modes.shareFile': 'Share {name}',
 	'modes.share.title': 'Share {name}',
 	'modes.share.qr': 'QR code for {name}',
@@ -886,6 +885,7 @@ export const modes = {
 	'modes.field.name': 'Name',
 	'modes.field.games': 'Games',
 	'modes.field.version': 'Version',
+	'modes.field.fitsFrom': 'Oldest version that fits',
 	'modes.field.categories': 'Categories',
 	'modes.field.aliases': 'Other names',
 	'modes.field.about': 'About',

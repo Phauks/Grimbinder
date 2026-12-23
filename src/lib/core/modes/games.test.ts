@@ -9,7 +9,7 @@ import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { checkGames, currentGame, gameFit } from './games.ts';
 import { GAME_MODES, STANDARD } from './registry.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { MINIMAL_EXAMPLE } from './mode-guide.ts';
 import { parseGameMode } from './validate.ts';
 
@@ -22,13 +22,24 @@ const issues = (games: unknown): string[] => {
 describe('gameFit', () => {
 	const file = { games: [{ id: 'botc', version: 1 }] };
 
+	// A game that says nothing of its older versions.
+	const plain = { ...BOTC, fitsFrom: undefined };
+
 	it('fits the game and version it names', () => {
-		expect(gameFit(file, { ...BOTC, version: 1 })).toBe('fits');
+		expect(gameFit(file, { ...plain, version: 1 })).toBe('fits');
 	});
 
 	it('is for older or newer rules when the game has another version', () => {
-		expect(gameFit(file, { ...BOTC, version: 2 })).toBe('older');
-		expect(gameFit({ games: [{ id: 'botc', version: 3 }] }, { ...BOTC, version: 2 })).toBe('newer');
+		expect(gameFit(file, { ...plain, version: 2 })).toBe('older');
+		expect(gameFit({ games: [{ id: 'botc', version: 3 }] }, { ...plain, version: 2 })).toBe(
+			'newer'
+		);
+	});
+
+	it('fits every version from the oldest the game says still fits', () => {
+		const game = { ...BOTC, version: 5, fitsFrom: 3 };
+		const at = (version: number) => gameFit({ games: [{ id: 'botc', version }] }, game);
+		expect([2, 3, 4, 5, 6].map(at)).toEqual(['older', 'fits', 'fits', 'fits', 'newer']);
 	});
 
 	it('is for another game when it does not name this one', () => {
@@ -74,7 +85,7 @@ describe('checkGames', () => {
 });
 
 describe('the app’s own modes and rules', () => {
-	it('are written for the current version of Blood on the Clocktower', () => {
+	it('are written for a version of Blood on the Clocktower that still fits', () => {
 		for (const file of [...GAME_MODES, ...SPECIAL_RULES])
 			expect(gameFit(file, BOTC), file.id).toBe('fits');
 	});

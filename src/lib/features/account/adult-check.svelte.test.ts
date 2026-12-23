@@ -1,53 +1,55 @@
 import { flushSync } from 'svelte';
-import { describe, expect, it, vi } from 'vitest';
-import type { AccountUser } from './account-protocol.ts';
-
-const api = vi.hoisted(() => ({ session: vi.fn(), setAdult: vi.fn() }));
-vi.mock('./account-api.ts', () => ({ accountApi: api, AccountApiError: class extends Error {} }));
-
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accountApi } from './account-api.ts';
 import { account } from './account.svelte.ts';
 import { adultCheck, ensureAdult } from './adult-check.svelte.ts';
+import type { AccountUser } from './account-protocol.ts';
 
-const user = (adult: boolean) => ({ id: 'u1', adult, adultAt: null }) as unknown as AccountUser;
+// Signed in, so the answer is the account's: one kept on the device would reach other test files.
+const reader: AccountUser = {
+	id: 'a',
+	email: 'a@example.com',
+	username: 'reader',
+	icon: null,
+	hasPassword: false,
+	adult: false,
+	adultAt: null,
+	createdAt: 0
+};
 
-// In this order: the first test needs the account as a page finds it, still being checked.
-describe('asking whether someone is 18 or over', () => {
-	// A page opened by a room's link asks before the session check is back: it waits for it,
-	// so the yes is kept on the account, which the room checks.
-	it('waits for the account, then keeps the yes on it', async () => {
-		expect(account.status).toBe('checking');
-		let known!: (info: unknown) => void;
-		api.session.mockReturnValue(new Promise((resolve) => (known = resolve)));
-		api.setAdult.mockResolvedValue(user(true));
-
-		const adult = ensureAdult('public-games');
-		await Promise.resolve();
-		expect(adultCheck.asking).toBeUndefined();
-
-		known({ user: user(false), delivery: 'unavailable' });
-		await vi.waitFor(() => expect(adultCheck.asking).toBe('public-games'));
-		adultCheck.answer(true);
-		expect(await adult).toBe(true);
-		expect(api.setAdult).toHaveBeenCalledWith(true);
-		expect(account.user?.adult).toBe(true);
+describe('ensureAdult', () => {
+	beforeEach(() => {
+		vi.spyOn(accountApi, 'session').mockResolvedValue({ user: reader, delivery: 'email' });
+		vi.spyOn(accountApi, 'setAdult').mockResolvedValue({ ...reader, adult: true, adultAt: 1 });
+	});
+	afterEach(() => {
+		adultCheck.answer(false);
+		vi.restoreAllMocks();
 	});
 
-	// Join game asks from an effect when a listed room turns them away for age; the question
-	// once read and wrote its own state there, and the effect ran until Svelte stopped it
-	// (effect_update_depth_exceeded, 2026-12-23).
-	it('asks once from an effect, without running it again', () => {
-		account.forget();
+	// A room that turns a phone away for its age asks from an effect. That effect read the
+	// question it had just put up, so it ran until Svelte stopped it (2026-12-23). Nor does it run
+	// again as the page learns who is signed in, or as they answer.
+	it('asks once from an effect, on a page still checking who is signed in', async () => {
+		expect(account.status).toBe('checking');
 		let runs = 0;
-		const cleanup = $effect.root(() => {
+		const answers: boolean[] = [];
+		const stop = $effect.root(() => {
 			$effect(() => {
 				runs++;
-				void ensureAdult('public-games');
+				void ensureAdult('public-games').then((adult) => answers.push(adult));
 			});
 		});
-		expect(() => flushSync()).not.toThrow();
+		flushSync();
+		await expect.poll(() => adultCheck.asking).toBe('public-games');
 		expect(runs).toBe(1);
-		expect(adultCheck.asking).toBe('public-games');
-		adultCheck.answer(false);
-		cleanup();
+
+		adultCheck.answer(true);
+		flushSync();
+		await expect.poll(() => answers).toEqual([true]);
+		expect(runs).toBe(1);
+		expect(adultCheck.asking).toBeUndefined();
+		expect(account.user?.adult).toBe(true);
+		stop();
 	});
 });

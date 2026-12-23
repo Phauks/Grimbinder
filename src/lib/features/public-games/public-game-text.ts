@@ -6,7 +6,7 @@ import {
 	type PublicLanguage,
 	type ShownTag
 } from '#lib/core/sync/public-games.ts';
-import { phaseText } from '#lib/features/game/phase-text.ts';
+import { phaseText } from '#lib/features/reference/phase-text.ts';
 import { locale, t } from '#lib/i18n/locale.svelte.ts';
 
 /** Words for a game's tags, the same on every listing. */

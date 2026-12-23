@@ -86,6 +86,7 @@
 	const tags = $derived(game ? shownTags(game) : []);
 
 	async function join() {
+		await account.checked();
 		if (account.status !== 'signed-in') signIn = true;
 		else if (!(await ensureAdult('public-games'))) return;
 		else if (rules && acceptedRoomRules(code)?.rules.at !== rules.at) accepting = true;
