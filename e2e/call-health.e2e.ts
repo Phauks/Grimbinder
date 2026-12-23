@@ -99,6 +99,57 @@ test.describe('with a working microphone', () => {
 		expect(blocked).toEqual([]);
 	});
 
+	// Trevor, 2026-12-23: "allow setting microphone sensitivity". What it lets through is in
+	// voice/voice-cleaner.svelte.test.ts; this is the slider, and that the built app may run it.
+	test('Sensitivity is set on the level, or by itself, and is kept for next time', async ({
+		page,
+		context
+	}) => {
+		await context.grantPermissions(['microphone', 'camera']);
+		const blocked: string[] = [];
+		page.on('console', (message) => {
+			if (/sensitivity|Content Security/i.test(message.text())) blocked.push(message.text());
+		});
+		await page.addInitScript(() => {
+			const worklets: string[] = [];
+			Object.assign(window, { worklets });
+			const add = AudioWorklet.prototype.addModule;
+			AudioWorklet.prototype.addModule = async function (url, options) {
+				await add.call(this, url, options);
+				worklets.push(String(url));
+			};
+		});
+		await withCallService(page);
+		const setup = await openCall(page);
+		const slider = setup.getByRole('slider', { name: 'Sensitivity' });
+		await expect(slider).toHaveAttribute('aria-valuetext', 'Everything is sent');
+		const level = page.getByTestId('call-level');
+		await page.getByTestId('call-check').tap();
+		await expect(level).toHaveAttribute('data-sent', 'true');
+		// Tapped near its end: only something very loud is sent now, and the fake beep isn't.
+		const box = (await slider.boundingBox())!;
+		await slider.tap({ position: { x: box.width * 0.95, y: box.height / 2 } });
+		await expect(slider).toHaveAttribute('aria-valuetext', /^9\d%$/);
+		await expect(level).toHaveAttribute('data-sent', 'false');
+		await joinCall(page);
+		// The voice being sent goes through it, on the audio thread, whose files no request shows.
+		await expect
+			.poll(() => page.evaluate(() => (window as unknown as { worklets: string[] }).worklets))
+			.toContainEqual(expect.stringMatching(/voice-gate.*\.js$/));
+		const again = await openSetup(page);
+		await expect(slider).toHaveAttribute('aria-valuetext', /^9\d%$/);
+		await again.getByText('Automatic', { exact: true }).tap();
+		await expect(slider).toBeDisabled();
+		// Push to talk decides by itself.
+		await again.getByText('Push to talk', { exact: true }).tap();
+		await expect(slider).toHaveAttribute('aria-valuetext', 'Everything is sent');
+		await again.getByText('Open microphone', { exact: true }).tap();
+		await page.reload();
+		await openSetup(page);
+		await expect(setup.getByLabel('Automatic')).toBeChecked();
+		expect(blocked).toEqual([]);
+	});
+
 	test('Check microphone shows the level, and the drop-down lists and keeps the microphones', async ({
 		page,
 		context

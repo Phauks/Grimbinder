@@ -3,6 +3,7 @@
  * show, how big and in what frame, whether its microphone and camera start on, and whether it
  * is heard all the time or only while a key or button is held.
  */
+import type { GateSetting } from '#lib/core/sync/voice-gate.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
 
 const KEY = 'grim-games:call-settings:v1';
@@ -71,6 +72,11 @@ export interface CallSettings {
 	signs: boolean;
 	/** The browser's own unless picked otherwise: Strong takes more of the battery. */
 	noise: NoiseRemoval;
+	/**
+	 * How loud this device's voice must be to be sent (Trevor, 2026-12-23: "allow setting microphone
+	 * sensitivity"). Everything is, until its owner sets it, so no quiet voice is cut unasked.
+	 */
+	sensitivity: GateSetting;
 	/** Heard all the time, or only while held (push-to-talk.svelte.ts). */
 	talk: 'open' | 'push';
 	talkKey: TalkKey;
@@ -88,6 +94,7 @@ const DEFAULTS: CallSettings = {
 	captionMe: false,
 	signs: false,
 	noise: 'standard',
+	sensitivity: { level: 0, auto: false },
 	talk: 'open',
 	talkKey: { code: 'KeyV', label: 'V' }
 };
@@ -97,6 +104,12 @@ function parseKey(raw: unknown): TalkKey {
 	return typeof code === 'string' && typeof label === 'string' && code && label
 		? { code, label }
 		: DEFAULTS.talkKey;
+}
+
+function parseSensitivity(raw: unknown): GateSetting {
+	const { level, auto } = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+	const kept = typeof level === 'number' && level >= 0 && level <= 1;
+	return { level: kept ? level : DEFAULTS.sensitivity.level, auto: auto === true };
 }
 
 function parse(raw: unknown): CallSettings {
@@ -113,6 +126,7 @@ function parse(raw: unknown): CallSettings {
 		captionMe: stored.captionMe === true,
 		signs: stored.signs === true,
 		noise: NOISE_REMOVALS.find((noise) => noise === stored.noise) ?? DEFAULTS.noise,
+		sensitivity: parseSensitivity(stored.sensitivity),
 		talk: stored.talk === 'push' ? 'push' : 'open',
 		talkKey: parseKey(stored.talkKey)
 	};

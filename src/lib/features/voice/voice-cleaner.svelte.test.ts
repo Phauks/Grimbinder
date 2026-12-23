@@ -37,7 +37,11 @@ afterEach(async () => {
 	cleaner?.stop();
 	await context?.close();
 	context = undefined;
-	callSettings.update({ noise: 'standard' });
+	callSettings.update({
+		noise: 'standard',
+		talk: 'open',
+		sensitivity: { level: 0, auto: false }
+	});
 });
 
 describe('noise removal', () => {
@@ -89,5 +93,36 @@ describe('noise removal', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		cleaner = new VoiceCleaner();
 		expect(await cleaner.clean(mic)).toBe(mic);
+	});
+});
+
+describe('microphone sensitivity', () => {
+	it('sends silence while it is too quiet, the voice once it is loud enough, and follows the slider', async () => {
+		// The fan is at about 0.54 on the level bar.
+		callSettings.update({ sensitivity: { level: 0.8, auto: false } });
+		const mic = await noisyRoom();
+		cleaner = new VoiceCleaner();
+		const voice = await cleaner.clean(mic);
+		expect(voice).not.toBe(mic);
+		expect(await loudness(voice)).toBe(0);
+		callSettings.update({ sensitivity: { level: 0.3, auto: false } });
+		// Turned down while it runs: the same voice, now let through.
+		expect(await cleaner.clean(mic)).toBe(voice);
+		expect(await loudness(voice)).toBeGreaterThan(0.03);
+	});
+
+	it('leaves the microphone alone at nothing set, and with Push to talk', async () => {
+		const mic = await noisyRoom();
+		cleaner = new VoiceCleaner();
+		expect(await cleaner.clean(mic)).toBe(mic);
+		callSettings.update({ sensitivity: { level: 0.8, auto: true }, talk: 'push' });
+		expect(await cleaner.clean(mic)).toBe(mic);
+	});
+
+	it('works on what Strong noise removal leaves', async () => {
+		callSettings.update({ noise: 'strong', sensitivity: { level: 0.4, auto: false } });
+		const mic = await noisyRoom();
+		cleaner = new VoiceCleaner();
+		expect(await loudness(await cleaner.clean(mic), 700)).toBe(0);
 	});
 });
