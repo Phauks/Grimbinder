@@ -2,7 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import type { Game } from '#lib/core/model/index.ts';
 	import { carryFrom, clearNextGame, setNextGame } from '#lib/features/game/next-game.ts';
-	import NewGame from '#lib/features/grimoire/NewGame.svelte';
+	import type NewGame from '#lib/features/grimoire/NewGame.svelte';
 	import RoomVoteSheet from '#lib/features/room/RoomVoteSheet.svelte';
 	import { pickFromVote, type VotePick } from '#lib/features/room/vote-pick.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -74,7 +74,12 @@
 />
 
 <Dialog bind:open title={t('setup.newGame')} size="max">
-	{#if open}<NewGame bind:this={newGame} compact onRoomVote={vote} />{/if}
+	<!-- Its code downloads the first time it opens, so a game doesn't load New game first. -->
+	{#if open}
+		{#await import('#lib/features/grimoire/NewGame.svelte') then { default: NewGame }}
+			<NewGame bind:this={newGame} compact onRoomVote={vote} />
+		{/await}
+	{/if}
 </Dialog>
 
 <RoomVoteSheet bind:open={voting} onPlay={play} />

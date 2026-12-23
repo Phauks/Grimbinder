@@ -11,7 +11,7 @@
 	import type { PublicLanguage } from '#lib/core/sync/public-games.ts';
 	import { draftListing, readListingDraft, writeListingDraft } from './listing-draft.ts';
 	import { languageOptions } from './public-game-text.ts';
-	import ListingDialog from './ListingDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import SignInDialog from './SignInDialog.svelte';
 	import NewGameGroups from '#lib/features/groups/NewGameGroups.svelte';
 
@@ -121,7 +121,8 @@
 	/>
 	<NewGameGroups bind:this={groupSwitches} {off} />
 </PageSection>
-<ListingDialog
+<LazyDialog
+	load={() => import('./ListingDialog.svelte')}
 	bind:open={editing}
 	onSave={() => {
 		language = readListingDraft().listing.language;
