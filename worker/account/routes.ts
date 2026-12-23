@@ -57,16 +57,13 @@ import {
 	type KeysResponse
 } from '../../src/lib/features/account/account-keys.ts';
 import { readAddresses } from '../../src/lib/features/account/key-addresses.ts';
-import {
-	changeEmailCode,
-	emailChangedNotice,
-	emailSender,
-	signInEmail,
-	type EmailEnv
-} from './email.ts';
+import { emailSender, signInEmail, type EmailEnv } from './email.ts';
 import { isLegacyAccountId, isWordAccountId } from '../../src/lib/features/account/account-id.ts';
-import { isAdmin, type AdminsEnv } from '../admins.ts';
+import { isAdmin, secondStepFor, type AdminsEnv } from '../admins.ts';
 import { passwordHash } from './crypto.ts';
+import { isLeaked, isPersonal } from './password-check.ts';
+import { allowed, type LimitsEnv } from '../rate-limits.ts';
+import { logSecurity } from '../security-log.ts';
 import type { FriendsEnv } from '../friends/routes.ts';
 import type { PaymentEnv } from '../payments/providers.ts';
 import { deleteAccount, SUBSCRIPTION_KEPT } from './delete.ts';
@@ -74,6 +71,8 @@ import { accountExport } from './export.ts';
 import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { FILES_PATH, fileOfPath } from '../../src/lib/features/account/account-files.ts';
 import { roomForFiles } from '../storage-room.ts';
+import { codeRefused, handleConfirm } from './confirm-routes.ts';
+import { startEmailChange, verifyEmailChange } from './email-change-routes.ts';
 import { exportAccount, handleFile, sameOriginFile } from './file-routes.ts';
 import {
 	hashPassword,
@@ -83,7 +82,6 @@ import {
 	type AccountEnv,
 	type AccountUser,
 	type Authenticated,
-	type ChangeResult,
 	type PutResult
 } from './objects.ts';
 import { claimUsername } from './usernames.ts';
@@ -92,13 +90,35 @@ export type Env = AccountEnv &
 	EmailEnv &
 	AdminsEnv &
 	PaymentEnv &
-	FriendsEnv & { AUTH_STARTS?: RateLimit; AUTH_PASSWORDS?: RateLimit };
+	LimitsEnv &
+	FriendsEnv & {
+		AUTH_STARTS?: RateLimit;
+		AUTH_PASSWORDS?: RateLimit;
+		/** "off" only in tests: leaked passwords aren't asked about (index.ts). */
+		OTHER_SITES?: string;
+	};
 
 /** The same answer for an unknown address, an account with no password and a wrong one. */
 const WRONG_PASSWORD = 'That email and password do not match. Check them, or sign in with a code.';
 const USERNAME_RULE = `A username is ${USERNAME_MIN} to ${USERNAME_MAX} letters A-Z, digits, dots, dashes or underscores.`;
 const USERNAME_TAKEN = 'That username is taken.';
 const PASSWORD_RULE = `A password is ${PASSWORD_MIN} to ${PASSWORD_MAX} characters.`;
+
+/** Why this password can't be set, for the person typing it; undefined when it can. */
+async function passwordProblem(
+	env: Env,
+	password: string,
+	email: string,
+	username?: string | null
+): Promise<string | undefined> {
+	if (isPersonal(password, [email, email.split('@')[0], username])) {
+		return 'That password is too close to your name, your email or the name of the app. Pick another.';
+	}
+	if (env.OTHER_SITES !== 'off' && (await isLeaked(password))) {
+		return 'That password has leaked from another site, so it is easy to guess. Pick another.';
+	}
+	return undefined;
+}
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
 	return Response.json(body, {
@@ -149,9 +169,11 @@ async function signIn(
 	url: URL,
 	userId: string,
 	remember: boolean,
-	now: number
+	now: number,
+	by: 'code' | 'link' | 'password'
 ): Promise<Response> {
 	const user = userStub(env, userId);
+	const before = await getUser(request, env);
 	const cookie = await user.createSession(
 		describeDevice(request.headers.get('User-Agent')),
 		now,
@@ -159,15 +181,27 @@ async function signIn(
 		readPlace(request.cf)
 	);
 	const signedIn = await user.authenticate(cookie.split('.')[1], now);
+	// The session this browser had until now would otherwise stay open with nobody using it.
+	if (before) await userStub(env, before.userId).endSession(before.sessionId);
+	logSecurity('sign-in', { account: userId, by });
 	return json(
 		{
 			user: signedIn?.user ?? null,
 			delivery: emailSender(env, url).delivery,
-			admin: signedIn ? await isAdmin(env, url, signedIn.user.email) : false
+			...(signedIn && (await adminFacts(env, url, signedIn)))
 		} satisfies SessionInfo,
 		200,
 		{ 'Set-Cookie': signedInCookie(cookie, remember) }
 	);
+}
+
+/** What a session's answer says of admin rights. */
+async function adminFacts(env: Env, url: URL, auth: Authenticated) {
+	const [admin, secondStep] = await Promise.all([
+		isAdmin(env, url, auth),
+		secondStepFor(env, url, auth)
+	]);
+	return { admin, ...(secondStep && { secondStep }) };
 }
 
 function readCookie(request: Request): string | undefined {
@@ -394,7 +428,8 @@ const BAD_KEY =
 async function handleKeys(
 	request: Request,
 	user: DurableObjectStub<AccountUser>,
-	path: string
+	path: string,
+	account: string
 ): Promise<Response | undefined> {
 	const method = request.method;
 	const now = Date.now();
@@ -406,17 +441,22 @@ async function handleKeys(
 		if (!asked) return fail(400, BAD_KEY);
 		const made = await user.createKey(asked, now);
 		if (!made) return fail(409, 'You have as many API keys as you can. Revoke one first.');
+		logSecurity('key-made', { account, key: made.info.id });
 		return json(made satisfies CreateKeyResponse);
 	}
 	const one = /^\/api\/account\/keys\/([\w-]{1,32})(\/revoke)?$/.exec(path);
 	if (one && one[2] && method === 'POST') {
-		return (await user.revokeKey(one[1])) ? json({ ok: true }) : fail(404, 'No such key.');
+		if (!(await user.revokeKey(one[1]))) return fail(404, 'No such key.');
+		logSecurity('key-revoked', { account, key: one[1] });
+		return json({ ok: true });
 	}
 	if (one && !one[2] && method === 'PUT') {
 		const asked = readKeyRequest(await readBody(request, 10_000), now);
 		if (!asked) return fail(400, BAD_KEY);
 		const changed = await user.updateKey(one[1], asked, now);
-		return changed ? json({ info: changed }) : fail(404, 'No such key.');
+		if (!changed) return fail(404, 'No such key.');
+		logSecurity('key-changed', { account, key: one[1] });
+		return json({ info: changed });
 	}
 	return undefined;
 }
@@ -451,7 +491,7 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 	}
 	// Per network address, on top of the per-email limit in AccountEmail.
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
+	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
 		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
 	}
 	const body = await readBody(request);
@@ -489,7 +529,7 @@ async function lookup(request: Request, env: Env, url: URL): Promise<Response> {
 		return fail(503, 'Signing in is not available yet on this site.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
+	if (env.AUTH_STARTS && !(await allowed(env, env.AUTH_STARTS, caller))) {
 		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
 	}
 	const email = cleanEmail((await readBody(request))?.email);
@@ -511,6 +551,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	const token =
 		typeof body?.token === 'string' && /^[\w-]{20,100}$/.test(body.token) ? body.token : undefined;
 	if (!email || (!code && !token)) return fail(400, 'Enter the code from the email.');
+	const problem = password && (await passwordProblem(env, password, email));
+	if (problem) return fail(400, problem);
 	const now = Date.now();
 	const result = await emailStub(env, email).verify(
 		email,
@@ -520,12 +562,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	);
 	if (!result.ok && result.reason === 'privacy') return privacyRequired(result.creating);
 	if (!result.ok) {
-		const message = {
-			expired: 'This code has expired. Send a new one.',
-			wrong: 'That code is not right. Check the email and try again.',
-			'too-many': 'Too many wrong codes. Send a new one.'
-		}[result.reason];
-		return fail(result.reason === 'wrong' ? 401 : 410, message);
+		logSecurity('sign-in-refused', { by: code ? 'code' : 'link', reason: result.reason });
+		return codeRefused(result.reason, 'Open the link in the email, or use your password.');
 	}
 	if (password) {
 		const user = userStub(env, result.userId);
@@ -537,7 +575,8 @@ async function verify(request: Request, env: Env, url: URL): Promise<Response> {
 	if (result.created && result.username) {
 		await claimUsername(env, result.userId, result.username, null);
 	}
-	return signIn(request, env, url, result.userId, body?.remember !== false, now);
+	const by = code ? 'code' : 'link';
+	return signIn(request, env, url, result.userId, body?.remember !== false, now, by);
 }
 
 /**
@@ -550,7 +589,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 		return fail(503, 'Signing in is not available yet on this site.');
 	}
 	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-	if (env.AUTH_PASSWORDS && !(await env.AUTH_PASSWORDS.limit({ key: caller })).success) {
+	if (env.AUTH_PASSWORDS && !(await allowed(env, env.AUTH_PASSWORDS, caller))) {
 		return fail(429, 'Too many sign-in attempts. Wait a minute and try again.');
 	}
 	const body = await readBody(request);
@@ -561,6 +600,7 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 	const record = emailStub(env, email);
 	const { limited, userId } = await record.passwordOwner(now);
 	if (limited) {
+		logSecurity('sign-in-refused', { by: 'password', reason: 'limited' });
 		return fail(429, 'Too many wrong passwords for this address. Sign in with a code instead.');
 	}
 	const matches = userId
@@ -569,13 +609,15 @@ async function passwordSignIn(request: Request, env: Env, url: URL): Promise<Res
 			(await passwordHash(password, 'no-account'), false);
 	if (!userId || !matches) {
 		await record.passwordFailed(now);
+		// Not whether the address has an account, which the answer keeps to itself too.
+		logSecurity('sign-in-refused', { by: 'password', reason: 'wrong' });
 		return fail(401, WRONG_PASSWORD);
 	}
 	const user = userStub(env, userId);
 	const accepted = acceptedPrivacy(body);
 	if (accepted) await user.acceptPrivacy(accepted, now);
 	else if ((await user.privacyVersion()) !== PRIVACY_VERSION) return privacyRequired(false);
-	return signIn(request, env, url, userId, body?.remember !== false, now);
+	return signIn(request, env, url, userId, body?.remember !== false, now, 'password');
 }
 
 /** `PUT /api/account/password`: sets or replaces the password, signing out other devices. */
@@ -586,88 +628,13 @@ async function setPassword(
 ): Promise<Response> {
 	const password = checkPassword((await readBody(request))?.password);
 	if (!password) return fail(400, PASSWORD_RULE);
+	const problem = await passwordProblem(env, password, auth.user.email, auth.user.username);
+	if (problem) return fail(400, problem);
 	const user = userStub(env, auth.userId);
 	const changed = await user.setPasswordHash(await hashPassword(password), Date.now());
 	await user.endOtherSessions(auth.sessionId);
+	logSecurity('password-changed', { account: auth.userId });
 	return json({ user: changed! } satisfies UserResponse);
-}
-
-/** `POST /api/account/email/start`: sends a code to the new address. */
-async function startEmailChange(
-	request: Request,
-	env: Env,
-	url: URL,
-	auth: Authenticated & { userId: string }
-): Promise<Response> {
-	const sender = emailSender(env, url);
-	if (sender.delivery === 'unavailable') {
-		return fail(503, 'Email is not available yet on this site.');
-	}
-	const caller = request.headers.get('CF-Connecting-IP') ?? 'unknown';
-	if (env.AUTH_STARTS && !(await env.AUTH_STARTS.limit({ key: caller })).success) {
-		return fail(429, 'Too many codes asked for. Wait a minute and try again.');
-	}
-	const email = cleanEmail((await readBody(request))?.email);
-	if (!email) return fail(400, 'Enter a valid email address.');
-	if (email === auth.user.email) return fail(400, 'That is already your email address.');
-	const result = await emailStub(env, email).startChange(auth.userId, Date.now());
-	if (!result.ok) {
-		return fail(429, 'Too many codes for this address. Wait an hour and try again.');
-	}
-	try {
-		await sender.send(changeEmailCode(email, result.code));
-	} catch (e) {
-		console.error('Change-email code failed', e);
-		return fail(502, 'The email could not be sent. Try again later.');
-	}
-	const response: StartResponse =
-		sender.delivery === 'preview'
-			? { delivery: 'preview', preview: { code: result.code, link: '' } }
-			: { delivery: sender.delivery };
-	return json(response);
-}
-
-/**
- * `POST /api/account/email/verify`: the new address now points at this account, the
- * account's email is the new one, the old address is released and told.
- */
-async function verifyEmailChange(
-	request: Request,
-	env: Env,
-	url: URL,
-	auth: Authenticated & { userId: string }
-): Promise<Response> {
-	const body = await readBody(request);
-	const email = cleanEmail(body?.email);
-	const code = normaliseCode(body?.code);
-	if (!email || !code) return fail(400, 'Enter the code from the email.');
-	const result = (await emailStub(env, email).confirmChange(
-		auth.userId,
-		code,
-		Date.now()
-	)) as ChangeResult;
-	if (!result.ok) {
-		const message = {
-			expired: 'This code has expired. Send a new one.',
-			wrong: 'That code is not right. Check the email and try again.',
-			'too-many': 'Too many wrong codes. Send a new one.',
-			taken: 'That address already has an account. Delete that account first to use it here.'
-		}[result.reason];
-		return fail(result.reason === 'wrong' ? 401 : result.reason === 'taken' ? 409 : 410, message);
-	}
-	const user = userStub(env, auth.userId);
-	const changed = await user.setEmail(email);
-	// The same address with different capitals stays this account's; only its spelling changes.
-	if (changed.old && normaliseEmail(changed.old) !== normaliseEmail(email)) {
-		await emailStub(env, changed.old).forget(auth.userId);
-		try {
-			await emailSender(env, url).send(emailChangedNotice(changed.old, email));
-		} catch (e) {
-			// The change is done; a lost notice shouldn't undo or fail it.
-			console.error('Email-changed notice failed', e);
-		}
-	}
-	return json({ user: changed.user! } satisfies UserResponse);
 }
 
 /** `PUT /api/account/username`. */
@@ -710,7 +677,7 @@ export async function handleAccount(
 			{
 				user: auth?.user ?? null,
 				delivery: emailSender(env, url).delivery,
-				admin: auth ? await isAdmin(env, url, auth.user.email) : false
+				...(auth && (await adminFacts(env, url, auth)))
 			} satisfies SessionInfo,
 			200,
 			// A live session's cookie is renewed, so it ends after 180 days unused (not 180 days
@@ -725,6 +692,7 @@ export async function handleAccount(
 	if (path === '/api/auth/sign-out' && method === 'POST') {
 		if (auth) {
 			await userStub(env, auth.userId).endSession(auth.sessionId);
+			logSecurity('sign-out', { account: auth.userId });
 		}
 		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
 	}
@@ -732,6 +700,8 @@ export async function handleAccount(
 	if (!auth) return fail(401, 'Sign in first.');
 	const user = userStub(env, auth.userId);
 
+	const confirming = await handleConfirm(request, env, url, auth);
+	if (confirming) return confirming;
 	if (path === '/api/account/email/start' && method === 'POST') {
 		return startEmailChange(request, env, url, auth);
 	}
@@ -756,13 +726,15 @@ export async function handleAccount(
 	const session = /^\/api\/account\/sessions\/([\w-]{1,32})$/.exec(path);
 	if (session && method === 'DELETE') {
 		await user.endSession(session[1]);
+		logSecurity('sessions-ended', { account: auth.userId });
 		return json({ ok: true });
 	}
 	if (path === '/api/account/sessions/others' && method === 'POST') {
 		await user.endOtherSessions(auth.sessionId);
+		logSecurity('sessions-ended', { account: auth.userId });
 		return json({ ok: true });
 	}
-	const keys = await handleKeys(request, user, path);
+	const keys = await handleKeys(request, user, path, auth.userId);
 	if (keys) return keys;
 	if (path === '/api/account/export' && method === 'GET') {
 		return exportAccount(user, await accountExport(env, auth.userId));
@@ -774,6 +746,7 @@ export async function handleAccount(
 	}
 	if (path === '/api/account' && method === 'DELETE') {
 		if (!(await deleteAccount(env, url, auth.userId))) return fail(502, SUBSCRIPTION_KEPT);
+		logSecurity('account-deleted', { account: auth.userId });
 		return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
 	}
 

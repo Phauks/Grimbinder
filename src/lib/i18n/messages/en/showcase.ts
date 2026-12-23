@@ -123,6 +123,9 @@ export const showcase = {
 	'showcase.noise': 'Noise removal',
 	'showcase.noiseLine':
 		'Strong keeps typing, fans and eating out of your voice. It runs on your own device.',
+	'showcase.sensitivity': 'Microphone sensitivity',
+	'showcase.sensitivityLine':
+		'Set how loud you must be before the call hears you, or let Automatic follow the noise around you.',
 	'showcase.newGame': 'New game',
 	'showcase.newGameLine':
 		'Pick a game and a script, who runs it, and any game modes and special rules, with their conflicts shown.',

@@ -125,8 +125,12 @@
 
 <GameCallSound />
 {#snippet tools()}
-	<Button variant="quiet" icon="share" disabled={!room.code} onclick={() => (sharing = true)}
-		><span class="tool-label">{t('room.share')}</span></Button
+	<Button
+		variant="quiet"
+		icon="share"
+		aria-label={t('room.share')}
+		disabled={!room.code}
+		onclick={() => (sharing = true)}><span class="tool-label">{t('room.share')}</span></Button
 	>
 {/snippet}
 {#snippet centre(wide: boolean)}

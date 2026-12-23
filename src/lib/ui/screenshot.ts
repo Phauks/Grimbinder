@@ -25,9 +25,11 @@ function pageBackground(): string {
 	return clear ? getComputedStyle(document.documentElement).backgroundColor : body;
 }
 
-/** A part of the element, in CSS pixels from its top. */
+/** A part of the element, in CSS pixels from its top left corner. */
 export interface Band {
 	top: number;
+	left: number;
+	width: number;
 	height: number;
 }
 
@@ -70,7 +72,8 @@ export async function screenshot(
 
 /**
  * A picture of `part` (inside `element`) with its own top margin all round: the board without
- * the toolbar's row above it or the room below it for the reminder bank or History's strip.
+ * the toolbar's row above it, the room below it for the reminder bank or History's strip, or a
+ * call's faces beside it.
  */
 export function screenshotPart(
 	element: HTMLElement,
@@ -78,21 +81,28 @@ export function screenshotPart(
 	type?: 'image/png' | 'image/jpeg'
 ): Promise<Blob> {
 	const margin = parseFloat(getComputedStyle(part).marginTop) || 0;
-	const top = part.getBoundingClientRect().top - element.getBoundingClientRect().top;
+	const [at, from] = [part.getBoundingClientRect(), element.getBoundingClientRect()];
 	return screenshot(element, type, {
-		band: { top: top - margin, height: part.offsetHeight + 2 * margin }
+		band: {
+			top: at.top - from.top - margin,
+			left: at.left - from.left - margin,
+			width: part.offsetWidth + 2 * margin,
+			height: part.offsetHeight + 2 * margin
+		}
 	});
 }
 
 /** The band of the canvas, kept within it. */
 function cut(canvas: HTMLCanvasElement, band: Band, scale: number): HTMLCanvasElement {
 	const top = Math.max(0, Math.round(band.top * scale));
+	const left = Math.max(0, Math.round(band.left * scale));
 	const height = Math.min(canvas.height - top, Math.round(band.height * scale));
-	if (height <= 0 || (top === 0 && height === canvas.height)) return canvas;
+	const width = Math.min(canvas.width - left, Math.round(band.width * scale));
+	if (height <= 0 || width <= 0) return canvas;
 	const out = document.createElement('canvas');
-	out.width = canvas.width;
+	out.width = width;
 	out.height = height;
-	out.getContext('2d')?.drawImage(canvas, 0, -top);
+	out.getContext('2d')?.drawImage(canvas, -left, -top);
 	return out;
 }
 

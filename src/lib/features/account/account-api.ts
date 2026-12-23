@@ -12,6 +12,9 @@ import type {
 	LookupResponse,
 	ProfileDoc,
 	PutDocRequest,
+	ConfirmRequest,
+	SecondStepKey,
+	SecondStepSetUp,
 	SessionInfo,
 	SetAdultRequest,
 	StartResponse,
@@ -125,6 +128,16 @@ export const accountApi = {
 	endSession: (id: string) =>
 		call<{ ok: true }>(`/api/account/sessions/${encodeURIComponent(id)}`, 'DELETE'),
 	endOtherSessions: () => call<{ ok: true }>('/api/account/sessions/others', 'POST'),
+	/** Whether a big change would go through now; a 403 with `ConfirmRequired` when it wouldn't. */
+	checkConfirmed: () => call<{ ok: true }>('/api/account/confirm'),
+	startConfirm: () => call<StartResponse>('/api/account/confirm/start', 'POST'),
+	confirm: (proof: ConfirmRequest) => call<{ ok: true }>('/api/account/confirm', 'POST', proof),
+	/** A new key for an authenticator app; the one in use stays until `finishSecondStep`. */
+	startSecondStep: () => call<SecondStepKey>('/api/account/second-step/start', 'POST'),
+	finishSecondStep: (code: string) =>
+		call<SecondStepSetUp>('/api/account/second-step/finish', 'POST', { code }),
+	enterSecondStep: (code: string) =>
+		call<{ ok: true }>('/api/account/second-step/enter', 'POST', { code }),
 	startEmailChange: (email: string) =>
 		call<StartResponse>('/api/account/email/start', 'POST', { email }),
 	verifyEmailChange: (email: string, code: string) =>

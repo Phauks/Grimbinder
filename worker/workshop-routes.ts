@@ -116,7 +116,7 @@ export async function handleWorkshop(
 		// A hidden item's page is its author's and the admins'; admin is only asked when it matters.
 		const page =
 			(await store.page(target.id, reader)) ??
-			(auth && (await isAdmin(env, url, auth.user.email))
+			(auth && (await isAdmin(env, url, auth))
 				? await store.page(target.id, { ...reader, admin: true })
 				: undefined);
 		return page ? json(page) : fail(404, 'This is no longer in the Workshop.');
@@ -163,7 +163,7 @@ export async function handleWorkshop(
 		const auth = await getUser(request, env);
 		const opens =
 			(await store.opens(id, { account: auth?.userId, code })) ||
-			(auth !== undefined && (await isAdmin(env, url, auth.user.email)));
+			(auth !== undefined && (await isAdmin(env, url, auth)));
 		if (!opens) return fail(404, 'This is no longer in the Workshop.');
 	}
 	if (issue) return handleIssue(request, env, url, store, issue);
@@ -291,7 +291,7 @@ export async function handleWorkshop(
 
 	if (target && isItemChange(target.action) && method === 'POST') {
 		return changeItem(request, store, target.id, target.action, accountId, () =>
-			isAdmin(env, url, auth.user.email)
+			isAdmin(env, url, auth)
 		);
 	}
 
@@ -320,7 +320,7 @@ export async function handleWorkshop(
 		if (typeof review !== 'string') return fail(400, 'Bad request.');
 		const after =
 			(await store.removeReview(accountId, target.id, review)) ??
-			((await isAdmin(env, url, auth.user.email))
+			((await isAdmin(env, url, auth))
 				? await store.removeReview(accountId, target.id, review, true)
 				: undefined);
 		return after ? json(after) : fail(404, 'This review is gone.');
@@ -330,13 +330,12 @@ export async function handleWorkshop(
 		// Its owner or their team takes it down; an admin may take down any item (Trevor, 2026-12-18).
 		const removed =
 			(await store.remove(accountId, target.id)) ||
-			((await isAdmin(env, url, auth.user.email)) &&
-				(await store.remove(accountId, target.id, true)));
+			((await isAdmin(env, url, auth)) && (await store.remove(accountId, target.id, true)));
 		return removed ? json({ ok: true }) : fail(404, 'This is no longer in the Workshop.');
 	}
 
 	if (target?.action === 'hide' && method === 'POST') {
-		if (!(await isAdmin(env, url, auth.user.email))) return fail(404, 'Not found');
+		if (!(await isAdmin(env, url, auth))) return fail(404, 'Not found');
 		const hidden = (await readBody(request))?.hidden;
 		if (typeof hidden !== 'boolean') return fail(400, 'Bad request.');
 		return (await store.hide(target.id, hidden))
@@ -430,7 +429,7 @@ async function handleIssue(
 	const body = await readBody(request);
 	/** Tries as this account, then again as an admin if it is one. */
 	const orAdmin = async (change: (admin: boolean) => Promise<boolean>) =>
-		(await change(false)) || ((await isAdmin(env, url, user.email)) && (await change(true)));
+		(await change(false)) || ((await isAdmin(env, url, auth)) && (await change(true)));
 	const answer = async (number: number) => {
 		const thread = await store.issue(id, number, userId);
 		return thread ? json(thread) : gone();

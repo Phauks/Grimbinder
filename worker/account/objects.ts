@@ -111,6 +111,8 @@ export {
 	AccountEmail,
 	type ChangeResult,
 	type ChangeStartResult,
+	type CodeRefusal,
+	type ConfirmResult,
 	type StartResult,
 	type VerifyResult
 } from './objects/email.ts';

@@ -8,6 +8,7 @@ import { parseRoomScriptPath } from '../src/lib/core/sync/own-files.ts';
 import { parseRoomArtPath } from '../src/lib/core/sync/room-art.ts';
 import { parseRoomClockPath } from '../src/lib/core/sync/room-clock.ts';
 import { parseRoomSoundPackPath } from '../src/lib/core/sync/room-sound-packs.ts';
+import { readCappedJson } from '../src/lib/core/sync/request-body.ts';
 import type { AccountEnv } from './account/objects.ts';
 import { clientAddress } from './http.ts';
 import { withAccount } from './room-accounts.ts';
@@ -32,7 +33,7 @@ export async function handleRoom(
 		if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 		if (!(await allowed(env, env.ROOM_CREATES, clientAddress(request))))
 			return new Response('Too many rooms', { status: 429 });
-		const body = (await request.json().catch(() => null)) as { hostKeyHash?: unknown } | null;
+		const body = (await readCappedJson(request, 1000)) as { hostKeyHash?: unknown } | undefined;
 		const hash = body?.hostKeyHash;
 		if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash)) {
 			return new Response('Bad request', { status: 400 });

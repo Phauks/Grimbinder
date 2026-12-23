@@ -279,6 +279,14 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="call-setup-open"]'
 			},
 			{
+				id: 'microphone-sensitivity',
+				icon: 'mic',
+				title: 'showcase.sensitivity',
+				line: 'showcase.sensitivityLine',
+				target: { demo: 'day', view: 'call' },
+				spot: '[data-testid="call-setup-open"]'
+			},
+			{
 				id: 'push-to-talk',
 				icon: 'mic',
 				title: 'showcase.pushToTalk',
