@@ -161,7 +161,7 @@
 						><CharacterPiece template="badge" characterId={opponent.id} interactive={false} /></Chip
 					>
 				{:else}
-					<NoneState />
+					<NoneState icon="yourCharacter" text={t('none.characters')} />
 				{/each}
 			</div>
 			<div class="nav" data-testid="lab-opponent">

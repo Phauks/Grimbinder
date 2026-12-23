@@ -21,7 +21,7 @@ export async function readJson(page: Page): Promise<string> {
 	const output = page.getByRole('tab', { name: /^Output/ });
 	await output.tap();
 	const text = (await page.getByTestId('mode-builder-json').textContent()) ?? '';
-	await expect(page.getByTestId('mode-builder-problems')).toHaveText('None');
+	await expect(page.getByTestId('mode-builder-problems')).toHaveText('No problems');
 	// Narrow screens have the settings under a tab of their own.
 	const settings = page.getByRole('tab', { name: 'Settings', exact: true });
 	if (await settings.isVisible()) await settings.tap();

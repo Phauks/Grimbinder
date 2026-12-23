@@ -47,7 +47,7 @@ test('an admin sees which errors people meet, and puts back an account that was 
 	await expect(admin.getByRole('combobox', { name: 'Month' })).toContainText(month);
 	await expect(admin.getByRole('figure', { name: 'Each month' })).toBeVisible();
 	await admin.getByRole('tab', { name: 'Activity' }).tap();
-	const joined = admin.getByRole('figure', { name: 'Phones joined' });
+	const joined = admin.getByRole('figure', { name: 'Devices joined' });
 	await expect(joined.getByRole('listitem')).toHaveCount(30);
 	await admin.getByRole('combobox', { name: 'Period' }).tap();
 	await admin.getByRole('option', { name: 'All time' }).tap();

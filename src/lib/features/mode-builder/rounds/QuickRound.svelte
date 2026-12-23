@@ -2,6 +2,7 @@
 	import type { QuickParts } from '#lib/core/data/ruleset/read-quick.ts';
 	import { quickDraft, withQuickList } from '#lib/core/word-games/quick-edit.ts';
 	import ClockInputs from '#lib/features/one-night/ClockInputs.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Designer } from '../designer.svelte.ts';
 	import DealingPiece from '../dealing/DealingPiece.svelte';
@@ -40,7 +41,7 @@
 				onChange={(seconds) => change((g) => ({ ...g, turns: { ...g.turns, seconds } }))}
 			/>
 		{:else}
-			<NoneState />
+			<NoneState icon="settings" text={t('none.settings')} />
 		{/if}
 	{/snippet}
 </RoundScreens>

@@ -61,7 +61,7 @@
 			</div>
 		</figure>
 	{:else}
-		<NoneState />
+		<NoneState icon="scanPictures" text={t('none.picture')} />
 	{/each}
 </Dialog>
 
