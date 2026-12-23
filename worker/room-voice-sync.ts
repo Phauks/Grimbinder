@@ -14,6 +14,7 @@ import {
 	onlySending,
 	pullChanges,
 	replacedBy,
+	shownBig,
 	unclosedAgain,
 	wantedTracks,
 	type Publication,
@@ -42,6 +43,8 @@ export interface SfuState {
 	unseen?: Record<string, Unseen>;
 	/** Speakers whose camera picture everyone shows mirrored (`voice-mirror`). */
 	mirrored?: Record<string, true>;
+	/** Speakers asked to send their large picture in HD (`voice-hd`). */
+	hd?: Record<string, true>;
 }
 
 /** Who is synced, and what decides what they may receive. */
@@ -95,6 +98,26 @@ async function stopSending(sfu: Sfu, sessionId: string, mids: string[]): Promise
 		console.error('voice close', String(error));
 		return { closed: [], failed: mids };
 	}
+}
+
+/**
+ * Asks for HD from exactly those whose face someone shows big, while the game has `pro`: a phone
+ * nobody enlarges is spared the work of making it.
+ */
+export function syncHd(
+	state: SfuState,
+	pro: boolean,
+	tell: (speaker: string, message: VoiceServerMessage) => void
+): void {
+	const sent = [...Object.values(state.pulls), ...Object.values(state.pending)];
+	const big = pro ? shownBig(sent) : new Set<string>();
+	const hd: Record<string, true> = {};
+	for (const speaker of Object.keys(state.pubs)) {
+		const on = big.has(speaker);
+		if (on) hd[speaker] = true;
+		if (on !== (state.hd?.[speaker] ?? false)) tell(speaker, { type: 'voice-hd', on });
+	}
+	state.hd = hd;
 }
 
 /**
