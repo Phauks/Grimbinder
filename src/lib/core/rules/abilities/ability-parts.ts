@@ -195,19 +195,28 @@ export function withSetup(ability: string, setup: SetupPart[], self: string): st
  * What the ability does after its opening, from the clauses TPI's official abilities use most
  * (Trevor, 2026-10-18: "ability to be upgraded in character builder for common parts"). Counts
  * across the 156 official abilities in static/data/roles.json: "choose a player" 25,
- * "(not yourself)" 5, "choose 2 players" 4, "an alive player" 3, "a living player",
- * "a dead player" and "a character" 2 each; "you learn" 19, "they are poisoned" 4,
- * "they are drunk" 3, "they are safe from the Demon" 1.
+ * "(not yourself)" 5, "choose 2 players" 4, "an alive player" 3, "a dead player" and
+ * "a character" 2 each; "you learn" 19, "they are poisoned" 4, "they are drunk" 3, "they are
+ * safe from the Demon" 1. "A living player" (2) means the same as "an alive player" (Trevor,
+ * 2026-12-23), so it is read (`SAME_CHOICES`) but not offered.
  */
 export const CHOICE_PHRASES: readonly string[] = [
 	'choose a player',
 	'choose a player (not yourself)',
 	'choose 2 players',
 	'choose an alive player',
-	'choose a living player',
 	'choose a dead player',
 	'choose a character'
 ];
+/** Other official wordings of a choice, and the CHOICE_PHRASES one each means. */
+const SAME_CHOICES: Readonly<Record<string, string>> = {
+	'choose a living player': 'choose an alive player'
+};
+const READ_CHOICES: readonly string[] = [...CHOICE_PHRASES, ...Object.keys(SAME_CHOICES)];
+
+/** The CHOICE_PHRASES entry a choice as written stands for; '' stays ''. */
+export const offeredChoice = (choice: string): string => SAME_CHOICES[choice] ?? choice;
+
 export const RESULT_PHRASES: readonly string[] = [
 	'you learn',
 	'they are poisoned',
@@ -217,7 +226,7 @@ export const RESULT_PHRASES: readonly string[] = [
 
 /** The part of an ability after its opening: who is chosen, what happens, and the rest. */
 export interface AbilityAction {
-	/** One of CHOICE_PHRASES, or ''. */
+	/** The choice as written, a CHOICE_PHRASES entry or one meaning the same, or ''. */
 	choice: string;
 	/** One of RESULT_PHRASES, or ''. */
 	result: string;
@@ -244,7 +253,7 @@ export function readAction(rest: string, hasOpening: boolean): AbilityAction {
 	const lead = hasOpening ? /^,\s*/.exec(rest) : /^/.exec(rest);
 	if (!lead) return { choice: '', result: '', tail: rest };
 	let s = rest.slice(lead[0].length);
-	const choice = longestPhrase(s, CHOICE_PHRASES);
+	const choice = longestPhrase(s, READ_CHOICES);
 	if (choice) {
 		s = s.slice(choice.length);
 		const colon = /^:\s*/.exec(s);
