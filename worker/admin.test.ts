@@ -240,10 +240,11 @@ describe('reports', () => {
 		const box = localReports(testEnv, 'emails');
 		const draft = { kind: 'removal', title: 'Harm', body: 'Words' } as const;
 		const now = Date.now();
+		const admins = testEnv.ADMIN_EMAILS!.split(',');
 		const add = async (at: number, kind: ReportKind = 'removal', sendId?: string) =>
 			(await box.add({ ...draft, kind, ...(sendId ? { sendId } : {}) }, at))!;
 		const sent = await add(now, 'removal', 'send-id-1');
-		expect(await box.adminsToTell(sent, now)).toEqual([ADMIN_EMAIL]);
+		expect(await box.adminsToTell(sent, now)).toEqual(admins);
 		// The same report again after a lost answer, and one everyone reads.
 		expect(await add(now + 1, 'removal', 'send-id-1')).toBe(sent);
 		expect(await box.adminsToTell(sent, now + 1)).toEqual([]);
@@ -253,7 +254,7 @@ describe('reports', () => {
 		const flood = now + 30;
 		expect(await box.adminsToTell(await add(flood), flood)).toEqual([]);
 		const later = flood + 2 * 60 * 60 * 1000;
-		expect(await box.adminsToTell(await add(later), later)).toEqual([ADMIN_EMAIL]);
+		expect(await box.adminsToTell(await add(later), later)).toEqual(admins);
 		// The email says which report, and nothing of what is in it.
 		const { subject, text } = reportEmail(ADMIN_EMAIL, sent);
 		expect(text).toContain(`/reports#${sent}`);
