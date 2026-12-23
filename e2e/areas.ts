@@ -305,6 +305,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'features-page.e2e.ts',
 			'home.e2e.ts',
 			'install-app.e2e.ts',
+			'launch-update.e2e.ts',
 			'offline.e2e.ts',
 			'report-offline.e2e.ts',
 			'stale-build.e2e.ts',

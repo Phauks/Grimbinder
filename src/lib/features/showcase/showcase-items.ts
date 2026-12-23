@@ -626,6 +626,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// A screen as the app opens, 5 seconds at most, and the menu's button (Trevor, 2026-12-23).
+				id: 'app-updates',
+				icon: 'refresh',
+				title: 'showcase.appUpdates',
+				line: 'showcase.appUpdatesLine',
+				target: { page: '/about' }
+			},
+			{
 				// Chats with friends and groups, outside a game (Trevor, 2026-12-22).
 				id: 'messages',
 				icon: 'messages',
