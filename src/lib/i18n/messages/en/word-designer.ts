@@ -27,7 +27,7 @@ export const wordDesigner = {
 	'word-designer.until.won': 'Until a side has won',
 	'word-designer.keepPoints': 'Keep points',
 	'word-designer.neverEnds': 'Never ends',
-	'word-designer.reads': 'Line for a {team} win',
+	'word-designer.reads': 'Win line for {team}',
 	'word-designer.winLine': '{team} win.',
 
 	'word-designer.win': 'win when {ways}',
