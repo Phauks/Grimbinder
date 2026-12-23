@@ -6,7 +6,7 @@
 		type HeardLine,
 		type TranscriptPart
 	} from '#lib/core/transcribe/transcript.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
