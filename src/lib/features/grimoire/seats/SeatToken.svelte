@@ -17,6 +17,8 @@
 	import AvatarFace from '#lib/ui/seating/AvatarFace.svelte';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
 	import { boardLooks } from '#lib/features/board/board-looks.svelte.ts';
+	import { flagLabels } from '#lib/ui/flags/flag-label.ts';
+	import { seatFlagsOf } from './seat-flags.svelte.ts';
 	import { seatPictureOf } from './seat-picture.ts';
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import type { TrueCharacterMark } from './true-character-marks.ts';
@@ -133,6 +135,9 @@
 	/** The seated player's own picture in the room (2026-10-27), in place of their initials. */
 	const pictureOf = seatPictureOf();
 	const picture = $derived(seat.avatar ? pictureOf(seat.seatId) : undefined);
+	/** The flags they show the people they play with, in their name's pill or round the picture. */
+	const flagsOf = seatFlagsOf();
+	const flags = $derived(flagsOf(seat.seatId));
 	/** The call's faces on the seats (online play, the On the seats view). */
 	const gameCall = gameCallOf();
 	/** What the seated player has sent that the Storyteller hasn't read (plan M86). */
@@ -176,7 +181,8 @@
 			seat.notes?.length ? 'has a note' : '',
 			seat.reminders.length
 				? `${seat.reminders.length} reminder${seat.reminders.length === 1 ? '' : 's'}`
-				: ''
+				: '',
+			...flagLabels(flags)
 		]
 			.filter(Boolean)
 			.join(', ')
@@ -274,7 +280,7 @@
 	     their guesses, while a character covers the face. A tap opens the player's profile
 	     (Trevor, 2026-10-28). -->
 	{#if character && seat.avatar}<span class="mark avatar" data-testid="avatar-mark"
-			><AvatarFace avatar={seat.avatar} {name} {picture} /></span
+			><AvatarFace avatar={seat.avatar} {name} {picture} {flags} /></span
 		>{/if}
 	<!-- Today's nominations: two marks side by side in one pill over the top-left rim, each
 	     greyed until it happens (Trevor, 2026-10-23), clear of the first-night number on the
@@ -351,6 +357,7 @@
 		frame={seatFrame(seat.frame)}
 		avatar={seat.avatar}
 		{picture}
+		{flags}
 		{role}
 		{misfit}
 		drop={dropTarget}

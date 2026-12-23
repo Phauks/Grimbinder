@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { chooseScript, toBoard } from './new-game.ts';
 import { takeFirstSeat } from './player-name.ts';
 import { closePane, openPane } from './players.ts';
+import { openChat } from './storyteller-chat.ts';
 import { openTab } from './tabs.ts';
 
 // The call in a game (online play, Trevor 2026-12-17: video is part of the game, no Join or
@@ -183,15 +184,14 @@ test("the Storyteller's Chat switch: chat with no call, and none once it is off"
 	// No call: no faces on the board, but Town's chat works.
 	await expect(phone.getByTestId('board-centre-call')).toHaveCount(0);
 	await openTab(phone, 'Chat');
-	// Town is the chat it opens on.
-	const town = phone.getByTestId('chat-thread');
+	const town = await openChat(phone.getByTestId('chat-panel'), 'Town');
 	await town.getByRole('textbox').fill('Anyone there?');
 	await town.getByRole('button', { name: 'Send', exact: true }).tap();
 	await expect(
 		town.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
 	).toBeVisible();
 
-	const chat = await openPane(page, 'Chat');
+	const chat = await openChat(await openPane(page, 'Chat'), 'Town');
 	await expect(
 		chat.getByTestId('chat-line-text').filter({ hasText: 'Anyone there?' })
 	).toBeVisible();

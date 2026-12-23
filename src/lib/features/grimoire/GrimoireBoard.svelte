@@ -2,7 +2,6 @@
 	import { gameHasNights, winnerText } from '#lib/features/reference/game-words.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 	import { offerScriptToReports } from '#lib/features/reports/report-script.svelte.ts';
-	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
 	import NightStrip from '#lib/features/grimoire/night/NightStrip.svelte';
 	import HistoryStrip from './HistoryStrip.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -24,7 +23,6 @@
 	import { REMINDERS_HASH } from '#lib/features/setup/setup-steps.ts';
 	import LateSeatOnBoard from '#lib/features/late-player/LateSeatOnBoard.svelte';
 	import { resolve } from '$app/paths';
-	import type { CharacterId } from '#lib/core/data/index.ts';
 	import {
 		boardRuleCount,
 		charactersInPlay,
@@ -35,12 +33,11 @@
 	import GameFeedbackSheet from '#lib/features/grimoire/hosting/GameFeedbackSheet.svelte';
 	import type InfoTokensSheet from '#lib/features/info-tokens/InfoTokensSheet.svelte';
 	import { infoSheetCharacters } from '#lib/features/info-tokens/character-cards.ts';
-	import { dayNumber } from '#lib/core/rules/night/night-order.ts';
+	import { dayNumber, type NightStep } from '#lib/core/rules/night/night-order.ts';
 	import { livingByTeam } from '#lib/core/rules/day/voting.ts';
 	import { setupComplete } from '#lib/core/rules/setup/bag-plan.ts';
 	import { stepNightNumbers } from '#lib/core/rules/night/night-numbers.ts';
-	import { playedRules } from '#lib/features/modes/game-mode.ts';
-	import { allowedOffScriptIn } from '#lib/features/modes/game-mode.ts';
+	import { allowedOffScriptIn, playedRules } from '#lib/features/modes/game-mode.ts';
 	import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 	import { gameBluffs } from '#lib/features/modes/bluffs.ts';
 	import { deadKeepRule, ruleSources } from '#lib/core/rules/rule-sources.ts';
@@ -66,14 +63,15 @@
 	import { SeatArranging } from '#lib/features/board/seat-arranging.svelte.ts';
 	import { SeatPlacing } from '#lib/features/grimoire/seats/seat-placing.svelte.ts';
 	import {
-		enterSeating,
-		seatingRequested
+		enterFromSetup,
+		seatingRequested,
+		seatsBeside
 	} from '#lib/features/grimoire/seats/seating-mode.svelte.ts';
 	import { BoardSizing, type BoardSizingContext } from './board-sizing.svelte.ts';
 	import { ReminderDragging } from '#lib/features/board/reminder-drag.svelte.ts';
 	import { markBoardShown } from '#lib/ui/board-cover.ts';
 	import type { Grimoire } from './grimoire.svelte.ts';
-	import { fromScript, scriptLogo } from '#lib/core/data/index.ts';
+	import { fromScript, scriptLogo, type CharacterId } from '#lib/core/data/index.ts';
 	import { officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { sidePane } from '#lib/features/room/side-pane.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
@@ -83,6 +81,7 @@
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
+	import { provideSeatFlags } from './seats/seat-flags.svelte.ts';
 	import { provideSeatPictures } from './seats/seat-picture.ts';
 	import { ShownLook } from './shown-look.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
@@ -114,7 +113,6 @@
 	import { storytellerName } from '#lib/features/game/storyteller-name.svelte.ts';
 	import ModeMenu from '#lib/features/modes/ModeMenu.svelte';
 	import NewGameSheet from '#lib/features/modes/NewGameSheet.svelte';
-	import AlignmentAsk from '#lib/features/grimoire/night/AlignmentAsk.svelte';
 	import type { WatchedTimer } from '#lib/features/day/watched-timer.svelte.ts';
 	import { gameResult } from '#lib/features/room/game-result.ts';
 	import { screenshotPart } from '#lib/ui/screenshot.ts';
@@ -123,13 +121,6 @@
 	import { gameAt } from '#lib/features/history/recap.ts';
 	import EndGameDialogs from './EndGameDialogs.svelte';
 	import GameOverMenu from './GameOverMenu.svelte';
-	import StarPassPrompt from '#lib/features/grimoire/night/StarPassPrompt.svelte';
-	import FirstDeathAsk from '#lib/features/grimoire/night/FirstDeathAsk.svelte';
-	import DawnDuskAsks from '#lib/features/grimoire/night/DawnDuskAsks.svelte';
-	import ExplosionAsk from '#lib/features/grimoire/night/ExplosionAsk.svelte';
-	import ReincarnateAsk from '#lib/features/grimoire/night/ReincarnateAsk.svelte';
-	import LinkedDeathAsk from '#lib/features/grimoire/night/LinkedDeathAsk.svelte';
-	import ReminderAsk from '#lib/features/grimoire/reminders/ReminderAsk.svelte';
 	import {
 		NightWalk,
 		type NightWalkContext
@@ -141,6 +132,7 @@
 	import type { BoardPlayerSource } from './board-player-source.ts';
 	import { BoardStatus } from './board-status.svelte.ts';
 	import PhaseDialogs from './PhaseDialogs.svelte';
+	import RuleAsks from './RuleAsks.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import DealCheckBar from './DealCheckBar.svelte';
 	import { SeatAsks } from './seat-asks.svelte.ts';
@@ -198,6 +190,8 @@
 	const characters = $derived(grimoire.open.characters);
 
 	let board = $state<HTMLElement>();
+	/** The pane's Seats is open: a seat drags on the board at once (Trevor, 2026-12-23). */
+	const loose = $derived(!watching && seatsBeside());
 	const seatArr: SeatArranging = new SeatArranging(() => ({
 		table: grimoire,
 		seating: game.seating,
@@ -205,7 +199,8 @@
 		points,
 		size,
 		board: boardSize,
-		element: board
+		element: board,
+		loose
 	}));
 	// ── Where everything sits on the board (board-sizing.svelte.ts) ──
 	const root = watchRootFont();
@@ -324,13 +319,13 @@
 	// ── Arranging seats (seat-arranging.svelte.ts) ──
 	const shown = $derived(seatArr.shown);
 	onMount(() => {
-		if (seatingRequested(game.gameId)) enterSeating(seatArr); // From Character selection.
+		if (seatingRequested(game.gameId)) enterFromSetup(seatArr); // From Character selection.
 	});
 	/**
 	 * The seat picked up by a hold (Trevor, 2026-10-26): it lifts and the rest of the board
 	 * darkens, so it is plain the seat can now be dragged.
 	 */
-	const heldSeat = $derived(seatArr.arranging ? undefined : seatArr.drag?.seatId);
+	const heldSeat = $derived(seatArr.arranging || loose ? undefined : seatArr.drag?.seatId);
 
 	// Rotating moves the players, not the places: a hand-placed spot or a gap stays where it
 	// is and whoever now sits there takes it. Also after History restores a rotation.
@@ -431,7 +426,7 @@
 	/** The seat just appears (Trevor, 2026-10-16); with a room open, Travellers choose follows. */
 	// The seat just appears; a mid-game one is not in play, and its empty token asks whether it
 	// is a Traveller once someone sits there (Trevor, 2026-11-02).
-	const onAddSeat = () => placing.startInSeating((p) => void grimoire.addSeat(p));
+	const onAddSeat = () => placing.start((p) => void grimoire.addSeat(p), [], seatArr.arranging);
 
 	// ── The reminder bank under the board (Trevor, 2026-10-16): setup suggestions until they
 	// are all placed (or the first day starts), then every reminder left; the seats it marks. ──
@@ -565,7 +560,7 @@
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
-		return screenshotPart(grimoireEl, board, type);
+		return seatFlags.without(() => screenshotPart(grimoireEl!, board!, type));
 	};
 	const exportGame = async () => {
 		const session = grimoire.open.session;
@@ -631,6 +626,7 @@
 	offerScriptToReports(() => loadedScript);
 	const boardLogo = $derived(loadedScript && scriptLogo(loadedScript));
 	provideSeatPictures(() => (watching ? grimoire : undefined));
+	const seatFlags = provideSeatFlags(() => !!watching);
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);
@@ -805,6 +801,7 @@
 	<div
 		class="board"
 		class:arranging={seatArr.arranging}
+		class:loose
 		class:holding={heldSeat !== undefined}
 		class:walking={stripShown}
 		class:ended={!!ended}
@@ -937,7 +934,7 @@
 {/if}
 
 {#snippet seatsView()}
-	<PaneSeats {grimoire} {seatArr} {onAddSeat} onAddRule={() => rules?.add()} />
+	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
 {/snippet}
 {#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
 {#snippet sessionView()}
@@ -946,6 +943,9 @@
 		gameInfo={cornerHidden}
 		ended={!!ended}
 		onGameInfo={() => (modeMenuOpen = true)}
+		{grimoire}
+		{seatArr}
+		onAddRule={() => rules?.add()}
 		onCharacterSelection={startedAt === undefined && !setUp && !ended
 			? () => goto(resolve('/game/[gameId]/setup', { gameId: game.gameId }))
 			: undefined}
@@ -982,13 +982,7 @@
 	{watching}
 	onRemove={(id) => moveConfirm?.requestReturn(id)}
 />
-<AlignmentAsk {grimoire} />
-<StarPassPrompt {grimoire} active={!ended && !grimoire.open.viewOnly} />
-<FirstDeathAsk {grimoire} />
-<DawnDuskAsks {grimoire} />
-<ExplosionAsk {grimoire} />
-<ReincarnateAsk {grimoire} />
-<LinkedDeathAsk {grimoire} />
+<RuleAsks {grimoire} over={!!ended} />
 <NominationAsk {grimoire} bind:asks={nominations.asks} />
 <EndGameDialogs
 	{grimoire}
@@ -1020,7 +1014,6 @@
 	}}
 />
 
-<ReminderAsk {grimoire} />
 <PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
@@ -1234,6 +1227,9 @@
 		outline: 1px dashed var(--border);
 		outline-offset: var(--space-1);
 		border-radius: var(--radius-md);
+	}
+	.loose {
+		touch-action: none;
 	}
 	/* Everything but a held seat and its reminders darkens (Trevor, 2026-10-26; BoardSeats). */
 	.holding :global(.chip-slot:not(.on-held-seat)) {

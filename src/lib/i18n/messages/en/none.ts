@@ -68,6 +68,7 @@ export const none = {
 	'none.rules': 'No rules',
 	'none.scripts': 'No scripts',
 	'none.seats': 'No seats',
+	'none.settings': 'No settings',
 	'none.setupChanges': 'No setup changes',
 	'none.sounds': 'No sounds',
 	'none.specialRules': 'No special rules',

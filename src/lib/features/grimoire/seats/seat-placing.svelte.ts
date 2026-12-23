@@ -29,19 +29,17 @@ export class SeatPlacing {
 		return this.#adds !== undefined;
 	}
 
-	/** Waits for a place, then calls `add` with it. */
-	start(add: (position: number) => void, pending: readonly PendingSeat[] = []): void {
+	/** Waits for a place, then calls `add` with it; `inSeating` has Seating's Done end it too. */
+	start(
+		add: (position: number) => void,
+		pending: readonly PendingSeat[] = [],
+		inSeating = false
+	): void {
 		this.#adds = add;
-		this.#fromSeating = false;
+		this.#fromSeating = inSeating;
 		// No hint over the board: it covers where the Storyteller is about to tap (Trevor,
 		// 2026-11-02); the spots between neighbours show where a seat can go.
 		this.pending = pending;
-	}
-
-	/** Seating's Add seat: as `start`, ended by Seating's Done too. */
-	startInSeating(add: (position: number) => void): void {
-		this.start(add);
-		this.#fromSeating = true;
 	}
 
 	cancel(): void {

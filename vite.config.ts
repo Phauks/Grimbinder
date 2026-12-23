@@ -15,6 +15,7 @@ import {
 } from './src/lib/features/offline/chunk-renames.ts';
 import { HASHES_BUILD_KEY } from './src/lib/features/offline/cache-rules.ts';
 import { chromiumPath } from './scripts/lib/chromium-path.ts';
+import { guideTexts } from './guide-texts.ts';
 import { wordingByModule } from './wording-by-module.ts';
 import { svelteNestedFlush } from './svelte-nested-flush.ts';
 import { workerTests } from './worker/testing/vitest-project.ts';
@@ -271,6 +272,7 @@ export default defineConfig({
 		// are bundled and work offline (src/lib/ui/icons, scripts/generate-icons.ts).
 		Icons({ compiler: 'svelte' }),
 		wordingByModule(),
+		guideTexts(),
 		buildNotes(),
 		ocrFiles(),
 		precacheSizes(),
