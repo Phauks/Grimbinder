@@ -1,16 +1,15 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { avatarCharacter, type AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import { seatFrame, type FrameId } from '#lib/core/frames/index.ts';
 	import type { ShownFlags } from '#lib/core/profile/flags.ts';
-	import type { ProfileLink } from '#lib/core/profile/links.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import AchievementMedallion from '#lib/features/achievements/AchievementMedallion.svelte';
 	import { setCharacters } from '#lib/features/achievements/set-characters.ts';
 	import CharacterPiece from '#lib/features/characters/CharacterPiece.svelte';
 	import { loadOfficialData, officialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import ProfileLinks from './ProfileLinks.svelte';
 	import SeatDisc from '#lib/ui/seating/SeatDisc.svelte';
 
 	/**
@@ -27,8 +26,8 @@
 		frame?: FrameId;
 		flags?: ShownFlags;
 		words?: ProfileWords;
-		/** Their pages on other sites: on their profile page only, never in a game. */
-		links?: readonly ProfileLink[];
+		/** Their pages on other sites: only their profile page gives them, so a game never loads them. */
+		links?: Snippet;
 	}
 
 	let { name, avatar, picture, frame, flags, words, links }: Props = $props();
@@ -65,7 +64,7 @@
 				{words.tagline}
 			</p>{/if}
 	</div>
-	{#if links?.length}<ProfileLinks {links} />{/if}
+	{@render links?.()}
 	<dl class="rows">
 		{#if token && character}
 			<div class="row" data-testid="player-profile-token">
