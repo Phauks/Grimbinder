@@ -4,12 +4,14 @@
  * file names its kind.
  */
 import { isObject, type Issues } from '#lib/core/data/validate.ts';
+import { readAsk, readAskParts, type AskRules } from './read-ask.ts';
 import { readElection, readElectionParts, type ElectionRules } from './read-election.ts';
 import { readNight, readNightParts, type NightRules } from './read-night.ts';
+import { readPlace, readPlaceParts, type PlaceRules } from './read-place.ts';
 import { readWord, readWordParts, type WordRules } from './read-word.ts';
 
 /** A game the app runs itself, whichever kind: its header and every part. */
-export type TableRules = ElectionRules | NightRules | WordRules;
+export type TableRules = ElectionRules | NightRules | WordRules | AskRules | PlaceRules;
 
 interface KindReader {
 	/** Its parts, read under `path`. */
@@ -21,7 +23,9 @@ interface KindReader {
 export const TABLE_READERS = {
 	election: { parts: readElectionParts, rules: readElection },
 	'one-night': { parts: readNightParts, rules: readNight },
-	word: { parts: readWordParts, rules: readWord }
+	word: { parts: readWordParts, rules: readWord },
+	ask: { parts: readAskParts, rules: readAsk },
+	place: { parts: readPlaceParts, rules: readPlace }
 } as const satisfies Record<string, KindReader>;
 
 export type TableKindId = keyof typeof TABLE_READERS;
@@ -32,8 +36,12 @@ export type TableKindId = keyof typeof TABLE_READERS;
  */
 export function tableKindOf(parts: unknown): TableKindId | undefined {
 	if (!isObject(parts)) return undefined;
-	const { election, word, clues, vote, night } = parts;
+	const { election, word, clues, places, accusations, questions, ending, vote, night } = parts;
 	if (election !== undefined) return 'election';
+	// A game of places asks questions as well, and a game of questions has a word, so each one's
+	// own parts are looked for first.
+	if (places !== undefined || accusations !== undefined) return 'place';
+	if (questions !== undefined || ending !== undefined) return 'ask';
 	if (word !== undefined || clues !== undefined) return 'word';
 	const oneNight = isObject(night) && ('cards' in night || 'dice' in night);
 	return vote !== undefined || oneNight ? 'one-night' : undefined;

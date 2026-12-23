@@ -5,6 +5,10 @@ import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
+import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
+import type { AskTable } from '#lib/core/word-games/ask-party.ts';
+import type { PlaceTable } from '#lib/core/word-games/place-party.ts';
 import type { ClueTable } from '#lib/core/word-games/clues-party.ts';
 import { hostView, join, newRoom, playerView, setName, type RoomState } from './room.ts';
 import {
@@ -175,6 +179,36 @@ describe('a game played from its own file', () => {
 		const seen = partyAct(started, { memberId: 'm0' }, { type: 'seen' }, random, 0);
 		expect(playerView(seen, 'm0').party?.mine).toMatchObject({ seen: true });
 		expect(seen.party?.file?.id).toBe('odd-one');
+	});
+
+	it('plays a game of questions, the word only on the phones that have it', () => {
+		const r = open({ ...werewords, id: 'who-knew', name: 'Who Knew' });
+		const setup = { list: 'animals', seconds: 240 };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		const { word, roles, answerer } = (started.party?.game?.state as AskTable).game.round;
+		IDS.forEach((id, seat) => {
+			const view = playerView(started, id).party;
+			expect(view).toMatchObject({ kind: 'who-knew', file: { name: 'Who Knew' }, seat });
+			const knows = seat === answerer || roles[seat] !== 'villager';
+			const told = JSON.stringify({ ...view, file: undefined });
+			expect(told.includes(word)).toBe(knows);
+			for (const role of ['seer', 'werewolf'])
+				expect(told.includes(role)).toBe(roles[seat] === role);
+		});
+	});
+
+	it('plays a game of places, the place on every phone but one', () => {
+		const r = open({ ...spyfall, id: 'where-are-we', name: 'Where Are We' });
+		const started = startParty(r, { setup: { seconds: 480 }, members: IDS }, 'g1', random, 0);
+		const { place, odd } = (started.party?.game?.state as PlaceTable).game.round;
+		IDS.forEach((id, seat) => {
+			const view = playerView(started, id).party;
+			expect(view).toMatchObject({ kind: 'where-are-we', file: { name: 'Where Are We' }, seat });
+			expect(view?.mine).toMatchObject({ card: { odd: seat === odd } });
+			// The file lists every place; the rest of what the phone is told names none but its own.
+			expect(JSON.stringify({ ...view, file: undefined }).includes(place)).toBe(seat !== odd);
+			expect(view?.table).not.toHaveProperty('odd');
+		});
 	});
 
 	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {

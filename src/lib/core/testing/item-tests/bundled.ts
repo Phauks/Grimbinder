@@ -4,6 +4,8 @@
  * so no tests file reaches the app's build.
  */
 import { NIGHT_GAMES, type NightRules } from '#lib/core/one-night/rules.ts';
+import { ASK_GAMES, type AskRules } from '#lib/core/word-games/ask-rules.ts';
+import { PLACE_GAMES, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import { WORD_GAMES, type WordRules } from '#lib/core/word-games/rules.ts';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
@@ -31,14 +33,22 @@ export const nightOf = (path: string): NightRules | undefined =>
 export const wordOf = (path: string): WordRules | undefined =>
 	WORD_GAMES.find((game) => game.id === gameId(path));
 
+/** The rules of the game of questions a tests file is beside; nothing for any other file. */
+export const askOf = (path: string): AskRules | undefined =>
+	ASK_GAMES.find((game) => game.id === gameId(path));
+
+/** The rules of the game of places a tests file is beside; nothing for any other file. */
+export const placeOf = (path: string): PlaceRules | undefined =>
+	PLACE_GAMES.find((game) => game.id === gameId(path));
+
 /**
  * The tests files of characters and of games played on the board. The games the
- * app runs itself have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`, `WORD_KIT`),
- * so their files are apart.
+ * app runs itself have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`, `WORD_KIT`,
+ * `ASK_KIT`, `PLACE_KIT`), so their files are apart.
  */
 export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(
-		([path]) => !electionOf(path) && !nightOf(path) && !wordOf(path)
+		([path]) => ![electionOf, nightOf, wordOf, askOf, placeOf].some((rulesOf) => rulesOf(path))
 	)
 );
 

@@ -10,6 +10,11 @@ import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'j
 import imposter from '#lib/core/data/ruleset/imposter.json' with { type: 'json' };
 import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
 import { WORD_EXAMPLE, WORD_GUIDE } from './word-guide.ts';
+import { ASK_EXAMPLE, ASK_GUIDE } from './ask-guide.ts';
+import { PLACE_EXAMPLE, PLACE_GUIDE } from './place-guide.ts';
+import spyfall from '#lib/core/data/ruleset/spyfall.json' with { type: 'json' };
+import insider from '#lib/core/data/ruleset/insider.json' with { type: 'json' };
+import werewords from '#lib/core/data/ruleset/werewords.json' with { type: 'json' };
 import { NIGHT_EXAMPLE, NIGHT_GUIDE } from './night-guide.ts';
 import { parseTableGame } from './validate.ts';
 
@@ -50,7 +55,9 @@ const GUIDES: Written[] = [
 		guide: WORD_GUIDE,
 		example: WORD_EXAMPLE,
 		games: [imposter, undercover, fakeArtist]
-	}
+	},
+	{ of: 'questions', guide: ASK_GUIDE, example: ASK_EXAMPLE, games: [insider, werewords] },
+	{ of: 'places', guide: PLACE_GUIDE, example: PLACE_EXAMPLE, games: [spyfall] }
 ];
 
 describe.each(GUIDES)('the guide to writing a game of $of', ({ guide, example, games }) => {

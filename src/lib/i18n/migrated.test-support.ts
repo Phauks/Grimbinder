@@ -16,6 +16,8 @@ export const MIGRATED_PATHS: readonly string[] = [
 	'src/routes/spyfall/',
 	'src/routes/insider/',
 	'src/routes/werewords/',
+	'src/routes/question-games/',
+	'src/routes/place-games/',
 	'src/lib/features/elections/',
 	'src/routes/crooked-council/',
 	'src/routes/avalon/',

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { isWordFile } from '#lib/core/modes/index.ts';
+	import { isAskFile, isPlaceFile, isWordFile } from '#lib/core/modes/index.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
@@ -67,7 +67,7 @@
 		<IconButton
 			icon="edit"
 			label={t('library.editMode', { name: mode.name })}
-			disabled={isWordFile(mode)}
+			disabled={isWordFile(mode) || isAskFile(mode) || isPlaceFile(mode)}
 			onclick={edit}
 		/>
 		<IconButton

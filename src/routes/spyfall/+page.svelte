@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { APP_NAME } from '#lib/core/brand.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
-	import SpyfallPage from '#lib/features/word-games/SpyfallPage.svelte';
+	import PlaceGamePage from '#lib/features/word-games/PlaceGamePage.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 </script>
 
@@ -10,5 +10,5 @@
 </svelte:head>
 
 <ErrorBoundary area="grimoire">
-	<SpyfallPage />
+	<PlaceGamePage game="spyfall" />
 </ErrorBoundary>

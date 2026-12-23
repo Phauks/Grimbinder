@@ -30,11 +30,6 @@ export const history = {
 	'history.nobodyWon': 'Nobody won',
 	// The teams of the games played without a board, as History names them.
 	'history.team.players': 'Players',
-	'history.team.spy': 'Spy',
-	'history.team.commons': 'Commons',
-	'history.team.insider': 'Insider',
-	'history.team.village': 'Village',
-	'history.team.werewolves': 'Werewolves',
 	'history.role': 'Role',
 	'history.roles': 'Roles',
 	'history.team': 'Team',

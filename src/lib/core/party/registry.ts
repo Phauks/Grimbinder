@@ -8,13 +8,14 @@ import { ONE_NIGHT_PARTY } from '#lib/core/one-night/cards-party.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
 import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
 import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
+import { askParty } from '#lib/core/word-games/ask-party.ts';
+import { ASK_GAMES } from '#lib/core/word-games/ask-rules.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
 import { HEADS_UP_PARTY } from '#lib/core/word-games/heads-up-party.ts';
-import { INSIDER_PARTY } from '#lib/core/word-games/insider-party.ts';
 import { SOUNDS_FISHY_PARTY } from '#lib/core/word-games/sounds-fishy-party.ts';
-import { SPYFALL_PARTY } from '#lib/core/word-games/spyfall-party.ts';
+import { placeParty } from '#lib/core/word-games/place-party.ts';
+import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
 import { WORD_GAMES } from '#lib/core/word-games/rules.ts';
-import { WEREWORDS_PARTY } from '#lib/core/word-games/werewords-party.ts';
 import type { AnyPartyRules } from './types.ts';
 
 export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
@@ -24,11 +25,10 @@ export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
 	[ONE_NIGHT_PARTY.kind]: ONE_NIGHT_PARTY,
 	[CHEESE_PARTY.kind]: CHEESE_PARTY,
 	...Object.fromEntries(WORD_GAMES.map((rules) => [rules.id, clueParty(rules)])),
+	...Object.fromEntries(ASK_GAMES.map((rules) => [rules.id, askParty(rules)])),
+	...Object.fromEntries(PLACE_GAMES.map((rules) => [rules.id, placeParty(rules)])),
 	[HEADS_UP_PARTY.kind]: HEADS_UP_PARTY,
-	[INSIDER_PARTY.kind]: INSIDER_PARTY,
-	[SOUNDS_FISHY_PARTY.kind]: SOUNDS_FISHY_PARTY,
-	[SPYFALL_PARTY.kind]: SPYFALL_PARTY,
-	[WEREWORDS_PARTY.kind]: WEREWORDS_PARTY
+	[SOUNDS_FISHY_PARTY.kind]: SOUNDS_FISHY_PARTY
 };
 
 export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
@@ -39,6 +39,8 @@ export type PartyFile = TableRules;
 
 function partyOf(file: PartyFile): AnyPartyRules {
 	if ('election' in file) return electionParty(file);
+	if ('places' in file) return placeParty(file);
+	if ('questions' in file) return askParty(file);
 	return 'word' in file ? clueParty(file) : nightParty(file);
 }
 

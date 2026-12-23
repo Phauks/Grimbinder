@@ -2,10 +2,12 @@
 import werewolf from '#lib/core/data/ruleset/werewolf.json' with { type: 'json' };
 import { WEREWOLF } from '#lib/core/data/ruleset/werewolf.ts';
 import { GAME_PARTS } from '#lib/core/data/ruleset/parts/index.ts';
+import { ASK_GUIDE } from '#lib/core/modes/ask-guide.ts';
 import { ELECTION_GUIDE } from '#lib/core/modes/election-guide.ts';
 import { specObjects } from '#lib/core/modes/guide-objects.ts';
 import { NIGHT_GUIDE } from '#lib/core/modes/night-guide.ts';
 import { WORD_GUIDE } from '#lib/core/modes/word-guide.ts';
+import { PLACE_GUIDE } from '#lib/core/modes/place-guide.ts';
 import { currentGame } from '#lib/core/modes/games.ts';
 import {
 	CITE,
@@ -90,8 +92,8 @@ const worded = (objects: GuideObject[]): GuideObject[] =>
 		kinds: o.kinds.map((k) => ({ ...k, fields: wordedFields(k.fields) }))
 	}));
 
-/** The parts more than one kind of game writes: every board game's, and the vote. */
-const SHARED_PARTS = new Set([...Object.keys(GAME_PARTS), 'vote']);
+/** The parts more than one kind of game writes: every board game's, the vote and the word. */
+const SHARED_PARTS = new Set([...Object.keys(GAME_PARTS), 'vote', 'word', 'questions']);
 
 /** Parts a game the app runs itself writes its own way, named for it beside the others'. */
 const written = (objects: readonly GuideObject[], by: string): GuideObject[] =>
@@ -132,7 +134,7 @@ export const GAME_GUIDE: FileGuide = {
 	notes: [
 		SAME,
 		'A part that isn’t required can be left out, and then plays as its default.',
-		'The app runs three kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, and a secret word game, which sets game.word. Parts marked (elections), (one night) or (secret word) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
+		'The app runs five kinds of game itself: a game of elections, which sets game.election, a one night game, which sets night.cards or night.dice, a secret word game of clues, which sets game.clues, one of questions, which sets game.ending, and one of places, which sets game.places. Parts marked (elections), (one night), (secret word), (questions) or (places) are how those write them, and they have no setup, rules, characters, scripts or info tokens.',
 		'The Workshop also keeps a game’s own tests beside it, and Publish sends them.',
 		SECTION_NOTE,
 		KEPT
@@ -145,7 +147,9 @@ export const GAME_GUIDE: FileGuide = {
 		...rulesObjects('rules'),
 		...written(ELECTION_GUIDE, 'elections'),
 		...written(NIGHT_GUIDE, 'one night'),
-		...written(WORD_GUIDE, 'secret word')
+		...written(WORD_GUIDE, 'secret word'),
+		...written(ASK_GUIDE, 'questions'),
+		...written(PLACE_GUIDE, 'places')
 	],
 	example: {
 		kind: 'game',

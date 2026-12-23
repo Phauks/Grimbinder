@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
+import { askFileValue } from './ask-file.test-support.ts';
+import { placeFileValue } from './place-file.test-support.ts';
 import { electionFileValue } from './election-file.test-support.ts';
 import { nightFileValue } from './night-file.test-support.ts';
 import { wordFileValue } from './word-file.test-support.ts';
@@ -94,6 +96,37 @@ describe('checking a shared file', () => {
 			expect(issues({ word: undefined })).toContain('game.word');
 			expect(issues({ vote: undefined })).toContain('game.vote');
 			expect(issues({ setup: { kind: 'free', min: 3, max: 500 } })).toContain('game.setup.max');
+			expect(issues({ day: {} })).toContain('Refresh the app');
+		}
+	);
+
+	it('reads a secret word game of places by its own parts', () => {
+		const game = placeFileValue();
+		expect(checkSharedFile('game', game, data).ok).toBe(true);
+		const issues = (changes: object) => {
+			const file = { ...game, game: { ...game.game, ...changes } };
+			const check = checkSharedFile('game', file, data);
+			return check.ok ? '' : check.issues.join('\n');
+		};
+		// Without its places or its accusations, the other says which kind of game it is.
+		expect(issues({ places: undefined })).toContain('game.places');
+		expect(issues({ accusations: undefined })).toContain('game.accusations');
+		expect(issues({ day: {} })).toContain('Refresh the app');
+	});
+
+	it.each(['insider', 'werewords'] as const)(
+		'reads a secret word game of questions like %s by its own parts',
+		(like) => {
+			const game = askFileValue(like);
+			expect(checkSharedFile('game', game, data).ok).toBe(true);
+			const issues = (changes: object) => {
+				const file = { ...game, game: { ...game.game, ...changes } };
+				const check = checkSharedFile('game', file, data);
+				return check.ok ? '' : check.issues.join('\n');
+			};
+			// Without its questions or its ending, the other says which kind of game it is.
+			expect(issues({ questions: undefined })).toContain('game.questions');
+			expect(issues({ ending: undefined })).toContain('game.ending');
 			expect(issues({ day: {} })).toContain('Refresh the app');
 		}
 	);

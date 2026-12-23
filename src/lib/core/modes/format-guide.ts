@@ -12,3 +12,5 @@ export * from './game-guide.ts';
 export * from './election-guide.ts';
 export * from './night-guide.ts';
 export * from './word-guide.ts';
+export * from './ask-guide.ts';
+export * from './place-guide.ts';

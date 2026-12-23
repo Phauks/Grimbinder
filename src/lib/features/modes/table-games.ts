@@ -7,18 +7,22 @@
  * C2, 2026-12-19: the same games were listed by name in six files).
  *
  * Election, one night and some secret word games are data (core/elections, core/one-night,
- * core/word-games/rules.ts), so their names and teams come from their files; only their screens
+ * core/word-games), so their names and teams come from their files; only their screens
  * are named here.
  */
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
 import { resolve } from '$app/paths';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { NIGHT_GAMES, nightRules, type NightRules } from '#lib/core/one-night/rules.ts';
+import { ASK_GAMES, askRules, type AskRules } from '#lib/core/word-games/ask-rules.ts';
+import { PLACE_GAMES, placeRules, type PlaceRules } from '#lib/core/word-games/place-rules.ts';
 import { WORD_GAMES, wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
 import { tableKindOf, type TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import {
+	isAskFile,
 	isElectionFile,
 	isNightFile,
+	isPlaceFile,
 	isWordFile,
 	tableFileRules,
 	type TableFile
@@ -82,7 +86,7 @@ export interface KeptSeats {
 	forgetPlayers(): void;
 }
 
-type TeamOf = [id: string, key: PlainMessageKey, side?: 'good' | 'evil'];
+type TeamOf = [id: string, key: PlainMessageKey];
 
 /** The parts of an entry written by hand; `make` adds its name (table-game-names.ts) and teams. */
 interface Written extends Omit<TableGame, 'id' | 'name' | 'teams'> {
@@ -97,7 +101,7 @@ function make({ teams = [], ...rest }: Written): TableGame {
 			return t(TABLE_GAME_NAMES[rest.id]);
 		},
 		get teams() {
-			return teams.map(([id, key, side]) => ({ id, name: t(key), ...(side ? { side } : {}) }));
+			return teams.map(([id, key]) => ({ id, name: t(key) }));
 		}
 	};
 }
@@ -113,6 +117,14 @@ export const nightGame = (id: string): NightRules | undefined =>
 /** The rules of a secret word game this device can start: a bundled one, or one in its Library. */
 export const wordGame = (id: string): WordRules | undefined =>
 	WORD_GAMES.find((game) => game.id === id) ?? ownRules(id, isWordFile);
+
+/** The rules of a game of questions this device can start: a bundled one, or one in its Library. */
+export const askGame = (id: string): AskRules | undefined =>
+	ASK_GAMES.find((game) => game.id === id) ?? ownRules(id, isAskFile);
+
+/** The rules of a game of places this device can start: a bundled one, or one in its Library. */
+export const placeGame = (id: string): PlaceRules | undefined =>
+	PLACE_GAMES.find((game) => game.id === id) ?? ownRules(id, isPlaceFile);
 
 const ownTable = (id: string) => customGames.tables.find((game) => game.id === id);
 
@@ -210,44 +222,49 @@ function secretWord(rules: WordRules, screen: () => string): TableGame {
 	};
 }
 
+/** The entry of a secret word game of questions, its name and teams read from its file. */
+function questions(rules: AskRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	const store = async () =>
+		(await import('#lib/features/word-games/ask-games.svelte.ts')).askGameStore(id);
+	return {
+		id,
+		family: 'word',
+		name,
+		teams: teamsOf(rules),
+		// Where no one is looked for once the word is missed, everyone loses.
+		nobody: !rules.ending.missed,
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
+		onOwnDevices: ownDevices(id)
+	};
+}
+
+/** The entry of a secret word game of places, its name and teams read from its file. */
+function places(rules: PlaceRules, screen: () => string): TableGame {
+	const { id, name } = rules;
+	const store = async () =>
+		(await import('#lib/features/word-games/place-games.svelte.ts')).placeGameStore(id);
+	return {
+		id,
+		family: 'word',
+		name,
+		teams: teamsOf(rules),
+		screen,
+		clear: async () => (await store()).set(undefined),
+		seats: store,
+		onOwnDevices: ownDevices(id)
+	};
+}
+
 /** Every game played on its own screen, in New game's order within each family. */
 export const TABLE_GAMES: readonly TableGame[] = [
 	secretWord(wordRules('imposter'), () => resolve('/imposter')),
 	secretWord(wordRules('undercover'), () => resolve('/undercover')),
-	make({
-		id: 'spyfall',
-		family: 'word',
-		teams: [
-			['players', 'history.team.players', 'good'],
-			['spy', 'history.team.spy', 'evil']
-		],
-		screen: () => resolve('/spyfall'),
-		...stored(() => import('#lib/features/word-games/spyfall-game.svelte.ts'), 'spyfall'),
-		onOwnDevices: ownDevices('spyfall')
-	}),
-	make({
-		id: 'insider',
-		family: 'word',
-		teams: [
-			['commons', 'history.team.commons', 'good'],
-			['insider', 'history.team.insider', 'evil']
-		],
-		nobody: true,
-		screen: () => resolve('/insider'),
-		...stored(() => import('#lib/features/word-games/insider-game.svelte.ts'), 'insider'),
-		onOwnDevices: ownDevices('insider')
-	}),
-	make({
-		id: 'werewords',
-		family: 'word',
-		teams: [
-			['village', 'history.team.village', 'good'],
-			['werewolves', 'history.team.werewolves', 'evil']
-		],
-		screen: () => resolve('/werewords'),
-		...stored(() => import('#lib/features/word-games/werewords-game.svelte.ts'), 'werewords'),
-		onOwnDevices: ownDevices('werewords')
-	}),
+	places(placeRules('spyfall'), () => resolve('/spyfall')),
+	questions(askRules('insider'), () => resolve('/insider')),
+	questions(askRules('werewords'), () => resolve('/werewords')),
 	secretWord(wordRules('fake-artist'), () => resolve('/fake-artist')),
 	make({
 		id: 'heads-up',
@@ -284,7 +301,9 @@ const BY_ID = new Map(TABLE_GAMES.map((game) => [game.id, game]));
 const OWN_PAGES: Readonly<Record<TableKindId, (id: string) => string>> = {
 	election: (game) => resolve('/elections/[game]', { game }),
 	'one-night': (game) => resolve('/one-night/[game]', { game }),
-	word: (game) => resolve('/word-games/[game]', { game })
+	word: (game) => resolve('/word-games/[game]', { game }),
+	ask: (game) => resolve('/question-games/[game]', { game }),
+	place: (game) => resolve('/place-games/[game]', { game })
 };
 
 /** The page of the game `id` with these parts; none for one played on the board. */
@@ -298,6 +317,8 @@ function ownEntry(own: TableFile): TableGame {
 	const { id } = own;
 	if (isElectionFile(own)) return election(id, () => OWN_PAGES.election(id));
 	if (isWordFile(own)) return secretWord(tableFileRules(own), () => OWN_PAGES.word(id));
+	if (isAskFile(own)) return questions(tableFileRules(own), () => OWN_PAGES.ask(id));
+	if (isPlaceFile(own)) return places(tableFileRules(own), () => OWN_PAGES.place(id));
 	return oneNight(tableFileRules(own), () => OWN_PAGES['one-night'](id));
 }
 

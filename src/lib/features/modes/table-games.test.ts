@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
+import { askFileValue } from '#lib/core/modes/ask-file.test-support.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
+import { placeFileValue } from '#lib/core/modes/place-file.test-support.ts';
 import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { PARTY_RULES } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
-import { electionGame, nightGame, TABLE_GAMES, tableGame, wordGame } from './table-games.ts';
+import {
+	askGame,
+	electionGame,
+	nightGame,
+	placeGame,
+	TABLE_GAMES,
+	tableGame,
+	wordGame
+} from './table-games.ts';
 
 describe('the games played on their own screen', () => {
 	it('lists each game once, with a name and its own screen', () => {
@@ -134,5 +144,51 @@ describe('a secret word game someone made', () => {
 	it('takes a phone to its screen by the file the room sent', () => {
 		const file = { ...wordGame('imposter')!, id: 'odd-one' };
 		expect(partyHref({ kind: 'odd-one', file }, '123456')).toMatch(/\/word-games\/odd-one#\d{6}$/);
+	});
+});
+
+describe('a secret word game of questions someone made', () => {
+	afterEach(() => customGames.remove('who-knew'));
+
+	it('is in New game and has its own screen', () => {
+		expect(customGames.add(askFileValue()).ok).toBe(true);
+		const value = 'own:who-knew';
+		expect(gameOptions()).toContainEqual({ value, label: 'Who Knew (Custom)' });
+		expect(isScriptless(value)).toBe(true);
+		// With no one to look for once the word is missed, everyone loses.
+		expect(tableGame(value)).toMatchObject({ family: 'word', nobody: true });
+		expect(tableGame('werewords')?.nobody).toBe(false);
+		expect(tableGame(value)?.screen()).toMatch(/\/question-games\/who-knew$/);
+		expect(askGame('who-knew')?.version).toBe(2);
+		expect(wordGame('who-knew')).toBeUndefined();
+	});
+
+	it('takes a phone to its screen by the file the room sent', () => {
+		const file = { ...askGame('insider')!, id: 'who-knew' };
+		expect(partyHref({ kind: 'who-knew', file }, '123456')).toMatch(
+			/\/question-games\/who-knew#\d{6}$/
+		);
+	});
+});
+
+describe('a secret word game of places someone made', () => {
+	afterEach(() => customGames.remove('where-are-we'));
+
+	it('is in New game and has its own screen', () => {
+		expect(customGames.add(placeFileValue()).ok).toBe(true);
+		const value = 'own:where-are-we';
+		expect(gameOptions()).toContainEqual({ value, label: 'Where Are We (Custom)' });
+		expect(isScriptless(value)).toBe(true);
+		expect(tableGame(value)?.family).toBe('word');
+		expect(tableGame(value)?.screen()).toMatch(/\/place-games\/where-are-we$/);
+		expect(placeGame('where-are-we')?.version).toBe(2);
+		expect(askGame('where-are-we')).toBeUndefined();
+	});
+
+	it('takes a phone to its screen by the file the room sent', () => {
+		const file = { ...placeGame('spyfall')!, id: 'where-are-we' };
+		expect(partyHref({ kind: 'where-are-we', file }, '123456')).toMatch(
+			/\/place-games\/where-are-we#\d{6}$/
+		);
 	});
 });

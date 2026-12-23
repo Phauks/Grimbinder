@@ -4,7 +4,9 @@
  * with this build; `npm run format:freeze` writes the next one when the revision goes up.
  */
 import { readdirSync, readFileSync } from 'node:fs';
+import { ASK_PARTS } from '#lib/core/data/ruleset/ask-parts.ts';
 import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
+import { PLACE_PARTS } from '#lib/core/data/ruleset/place-parts.ts';
 import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
 import { WORD_PARTS } from '#lib/core/data/ruleset/word-parts.ts';
 import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
@@ -62,7 +64,13 @@ export function unstampedFile(file: Record<string, unknown>): Record<string, unk
 	return Object.fromEntries(Object.entries(file).filter(([key]) => key !== 'revision'));
 }
 
-const TABLE_PARTS = { election: ELECTION_PARTS, 'one-night': NIGHT_PARTS, word: WORD_PARTS };
+const TABLE_PARTS = {
+	election: ELECTION_PARTS,
+	'one-night': NIGHT_PARTS,
+	word: WORD_PARTS,
+	ask: ASK_PARTS,
+	place: PLACE_PARTS
+};
 
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */
 const shortened = (part: unknown): unknown => (Array.isArray(part) ? part.slice(0, 2) : part);
