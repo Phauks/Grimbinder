@@ -454,7 +454,7 @@
 		width: 0;
 		height: 0;
 	}
-	:global(.arranging) .slot {
+	:global(:is(.arranging, .loose)) .slot {
 		cursor: grab;
 	}
 	/* Above the other seats, still under the reminders (later in the page). */

@@ -1,4 +1,5 @@
 import type { SeatId } from '#lib/core/model/index.ts';
+import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { ProfileWords } from '#lib/core/profile/index.ts';
 import { roomImagePath } from '#lib/core/sync/room-images.ts';
 import { wordsOf } from '#lib/core/sync/room-look.ts';
@@ -91,14 +92,19 @@ export function seatPicture(
 	return town && !town.roomCode && !display ? roomHost().pictureOf(seatId) : undefined;
 }
 
-/** A seat's player's tag-line and details, from wherever its picture comes (2026-11-01). */
+/**
+ * What a seat's player says about themselves: their tag-line and details, from wherever their
+ * picture comes (2026-11-01), and their flags, which only the people playing have
+ * (core/sync/room-flags.ts), so none on a display or in another room's town.
+ */
 export function seatProfile(
 	{ town, player, display }: GrimSource,
 	seatId: SeatId
-): ProfileWords | undefined {
-	const words = (town ? town.profiles : player?.view?.profiles)?.[seatId];
-	if (words) return words;
-	if (!town || town.roomCode || display) return undefined;
+): { words?: ProfileWords; flags?: ShownFlags } {
+	if (!town)
+		return { words: player?.view?.profiles?.[seatId], flags: player?.view?.flags?.seats[seatId] };
+	const words = town.profiles?.[seatId];
+	if (town.roomCode || display) return { words };
 	const member = roomHost().members.find((m) => m.seatId === seatId);
-	return member ? wordsOf(member) : undefined;
+	return { words: words ?? (member && wordsOf(member)), flags: member?.flags };
 }

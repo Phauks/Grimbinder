@@ -1,20 +1,23 @@
 <script lang="ts">
-	import { CARDS, type TwoRoomsTableView } from '#lib/core/two-rooms/two-rooms.ts';
+	import { teamTone } from '#lib/core/data/character-type.ts';
+	import { cardOf, type RoomsRules } from '#lib/core/two-rooms/rules.ts';
+	import type { TwoRoomsTableView } from '#lib/core/two-rooms/two-rooms.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
-	import { cardName, predictionName } from './two-rooms-text.ts';
+	import { cardName, sideName } from './rooms-text.ts';
 
 	/**
 	 * The end of the game: every player's card, room and own result, as each card wins its own
-	 * way (cards.json). A card that predicted shows its answer.
+	 * way (the game's file). A card that predicted shows its answer.
 	 */
 	interface Props {
+		rules: RoomsRules;
 		table: TwoRoomsTableView;
 	}
 
-	let { table }: Props = $props();
+	let { rules, table }: Props = $props();
 
-	const teamOf = (id: string) => CARDS.find((c) => c.id === id)?.team ?? 'grey';
+	const toneOf = (id: string) => teamTone(cardOf(rules, id)?.alignment, rules) ?? 'neutral';
 	const rows = $derived(
 		table.names.map((name, seat) => ({
 			seat,
@@ -32,7 +35,7 @@
 		{#each rows as row (row.seat)}
 			<tr>
 				<td><PlayerBadge name={row.name} /></td>
-				<td><span class="dot {teamOf(row.card)}"></span>{cardName(row.card)}</td>
+				<td><span class="dot" data-team={toneOf(row.card)}></span>{cardName(rules, row.card)}</td>
 				<td class="muted">{t('two-rooms.room', { number: row.room })}</td>
 				<td class:muted={!row.won} class:won={row.won}
 					>{row.won ? t('two-rooms.won') : t('two-rooms.lost')}</td
@@ -43,7 +46,7 @@
 </table>
 {#each rows as row (row.seat)}
 	{#if row.answer}
-		<p class="lead">{t('two-rooms.said', { name: row.name, team: predictionName(row.answer) })}</p>
+		<p class="lead">{t('two-rooms.said', { name: row.name, team: sideName(rules, row.answer) })}</p>
 	{/if}
 {/each}
 
@@ -69,15 +72,18 @@
 		border-radius: 50%;
 		margin-inline-end: var(--space-1);
 	}
-	.blue {
+	.dot[data-team='good'] {
 		background: var(--good);
 		forced-color-adjust: none;
 	}
-	.red {
+	.dot[data-team='evil'] {
 		background: var(--evil);
 		forced-color-adjust: none;
 	}
-	.grey {
+	.dot[data-team^='team-'] {
+		background: var(--team);
+	}
+	.dot[data-team='neutral'] {
 		background: var(--on-surface-muted);
 	}
 </style>

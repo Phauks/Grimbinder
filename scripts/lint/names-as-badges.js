@@ -209,13 +209,25 @@ export const namesAsBadges = {
 			for (const statement of statements) {
 				if (statement.type !== 'ImportDeclaration') continue;
 				if (!statement.specifiers.some((s) => s.local.name === local)) continue;
-				const source = String(statement.source.value);
-				if (!source.endsWith('.svelte')) return undefined;
-				if (source.startsWith('#lib/')) return join(LIB, source.slice('#lib/'.length));
-				if (source.startsWith('.')) return resolve(dirname(context.filename), source);
-				return undefined;
+				return svelteFile(String(statement.source.value));
 			}
 			return undefined;
+		}
+
+		/** The file an import of a component names. */
+		function svelteFile(source) {
+			if (!source.endsWith('.svelte')) return undefined;
+			if (source.startsWith('#lib/')) return join(LIB, source.slice('#lib/'.length));
+			if (source.startsWith('.')) return resolve(dirname(context.filename), source);
+			return undefined;
+		}
+
+		/** The dialog a `LazyDialog` passes its props to: `load={() => import('./A.svelte')}`. */
+		function lazySvelteFile(element) {
+			const load = element.startTag.attributes.find((a) => a.key?.name === 'load');
+			const imported = load?.value?.[0]?.expression?.body;
+			if (imported?.type !== 'ImportExpression') return undefined;
+			return svelteFile(String(imported.source.value));
 		}
 
 		/**
@@ -227,7 +239,7 @@ export const namesAsBadges = {
 		function propIsMarked(element, prop) {
 			const tag = element.name?.name;
 			if (typeof tag !== 'string') return false;
-			const file = importedSvelteFile(tag);
+			const file = tag === 'LazyDialog' ? lazySvelteFile(element) : importedSvelteFile(tag);
 			return Boolean(file && markedProps(file).has(prop));
 		}
 

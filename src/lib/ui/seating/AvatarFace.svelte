@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import { initialsOf, type AvatarId } from '#lib/core/avatars/index.ts';
+	import { ringFlag, type ShownFlags } from '#lib/core/profile/flags.ts';
 
 	/**
 	 * A player's avatar (plan R6) as a token face: their initials on the token's own colours
@@ -14,11 +15,14 @@
 		avatar: AvatarId;
 		name: string;
 		picture?: string;
+		/** Their flags: one they show as a ring is drawn round the picture. */
+		flags?: ShownFlags;
 	}
 
-	let { avatar, name, picture }: Props = $props();
+	let { avatar, name, picture, flags }: Props = $props();
 	let failed = $state<string>();
 	const initials = $derived(initialsOf(name));
+	const ring = $derived(ringFlag(flags));
 </script>
 
 <span
@@ -37,11 +41,14 @@
 			><text x="50" y="50" font-size="42" text-anchor="middle" dominant-baseline="central"
 				>{initials}</text
 			></svg
-		>{/if}</span
+		>{/if}{#if ring}{#await import('#lib/ui/flags/FlagRing.svelte') then { default: FlagRing }}<FlagRing
+				id={ring}
+			/>{/await}{/if}</span
 >
 
 <style>
 	.avatar-face {
+		position: relative;
 		display: block;
 		width: 100%;
 		height: 100%;
@@ -64,7 +71,7 @@
 		opacity: 0.55;
 		--icon-size: 62%;
 	}
-	svg {
+	.avatar-face > svg {
 		display: block;
 		width: 100%;
 		height: 100%;

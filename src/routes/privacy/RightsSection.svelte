@@ -15,8 +15,8 @@
 		</li>
 		<li>
 			<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-			of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
-			each off at any time, which doesn't change what was done before.
+			of your voice, being recorded, your pronouns, your flags, and showing your profile to everyone.
+			You can turn each off at any time, which doesn't change what was done before.
 		</li>
 		<li>
 			<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits

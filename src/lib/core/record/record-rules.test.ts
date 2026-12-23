@@ -47,6 +47,22 @@ describe('recording switch', () => {
 		expect(state.recording).toEqual({ id: 'r1', startedAt: 1000 });
 	});
 
+	it("starts no new recording while its owner's recordings fill their space", () => {
+		const full = switchRecording(newRecordState(), true, 'r1', 1000, 'pro', 15_000_000_000);
+		expect(full).toMatchObject({ on: false, full: 1000 });
+		expect(full.recording).toBeUndefined();
+		const started = switchRecording(full, true, 'r2', 2000, 'pro', 14_999_999_999);
+		expect(started.recording).toEqual({ id: 'r2', startedAt: 2000, owner: 'pro' });
+		expect(started.full).toBeUndefined();
+	});
+
+	it("carries on this game's recording whatever its owner's space holds", () => {
+		let state = switchRecording(newRecordState(), true, 'r1', 1000, 'pro', 0);
+		state = switchRecording(state, false, 'r2', 2000);
+		state = switchRecording(state, true, 'r3', 3000, 'pro', 20_000_000_000);
+		expect(state).toMatchObject({ on: true, recording: { id: 'r1' } });
+	});
+
 	it('is unchanged when already so', () => {
 		const state = newRecordState();
 		expect(switchRecording(state, false, 'r1', 1)).toBe(state);

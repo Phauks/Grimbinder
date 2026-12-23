@@ -1,7 +1,7 @@
 {
 	"id": "werewolf",
 	"name": "Werewolf",
-	"version": 7,
+	"version": 8,
 	"source": "https://www.eblong.com/zarf/werewolf.html",
 	"about": "Werewolves secretly kill a villager each night, and by day everyone votes on who to eliminate. The village wins when the Werewolves are gone, and the Werewolves win once they match the village.",
 	"categories": ["Execution games"],
@@ -40,20 +40,11 @@
 		{ "id": "evil", "name": "Werewolves", "informed": true, "win": [{ "matchesOthers": true }] }
 	],
 	"setup": {
-		"kind": "table",
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "villager": 4, "werewolf": 2 },
-			"7": { "villager": 5, "werewolf": 2 },
-			"8": { "villager": 6, "werewolf": 2 },
-			"9": { "villager": 7, "werewolf": 2 },
-			"10": { "villager": 8, "werewolf": 2 },
-			"11": { "villager": 9, "werewolf": 2 },
-			"12": { "villager": 10, "werewolf": 2 },
-			"13": { "villager": 11, "werewolf": 2 },
-			"14": { "villager": 12, "werewolf": 2 },
-			"15": { "villager": 13, "werewolf": 2 }
+			"villager": { "kind": "rest" },
+			"werewolf": { "kind": "same", "count": 2 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

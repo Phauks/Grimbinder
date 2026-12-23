@@ -44,6 +44,23 @@ function needsConfirm(path: string, method: string): boolean {
 	);
 }
 
+/** What a session must do before a request that needs its owner; undefined once it has. */
+export function proveFirst(auth: Authenticated): Response | undefined {
+	if (!auth.confirmed) {
+		return json(
+			{ error: 'Confirm it is you first.', confirm: true } satisfies ConfirmRequired,
+			403
+		);
+	}
+	if (auth.secondStep === 'asked') {
+		return json(
+			{ error: 'Enter your second step first.', secondStep: true } satisfies SecondStepRequired,
+			403
+		);
+	}
+	return undefined;
+}
+
 /** `POST /api/account/confirm/start`: emails the account's own address a code. */
 async function startConfirm(
 	request: Request,
@@ -173,18 +190,8 @@ export async function handleConfirm(
 		return startConfirm(request, env, url, auth);
 	}
 	if (path === '/api/account/confirm' && method === 'POST') return confirm(request, env, auth);
-	if (needsConfirm(path, method) && !auth.confirmed) {
-		return json(
-			{ error: 'Confirm it is you first.', confirm: true } satisfies ConfirmRequired,
-			403
-		);
-	}
-	if (needsConfirm(path, method) && auth.secondStep === 'asked') {
-		return json(
-			{ error: 'Enter your second step first.', secondStep: true } satisfies SecondStepRequired,
-			403
-		);
-	}
+	const first = needsConfirm(path, method) && proveFirst(auth);
+	if (first) return first;
 	if (path === '/api/account/confirm' && method === 'GET') return json({ ok: true });
 	const step = /^\/api\/account\/second-step\/(start|finish|enter)$/.exec(path);
 	if (step && method === 'POST') return secondStep(request, env, url, auth, step[1]);
