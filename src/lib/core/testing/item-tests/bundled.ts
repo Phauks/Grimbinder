@@ -40,6 +40,11 @@ export const ELECTION_TESTS: Record<string, unknown> = Object.fromEntries(
 	Object.entries(BUNDLED_TESTS).filter(([path]) => electionOf(path))
 );
 
+/** The tests files of one night games. */
+export const NIGHT_TESTS: Record<string, unknown> = Object.fromEntries(
+	Object.entries(BUNDLED_TESTS).filter(([path]) => nightOf(path))
+);
+
 const contexts = new Map<string, ItemTestContext>();
 
 /**
