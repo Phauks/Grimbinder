@@ -53,6 +53,7 @@
 	});
 
 	async function turn(value: boolean) {
+		if (value) await account.checked();
 		if (!value) {
 			on = false;
 		} else if (account.status !== 'signed-in') {
