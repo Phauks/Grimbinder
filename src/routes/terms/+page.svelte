@@ -42,6 +42,10 @@
 				lists every age.
 			</li>
 			<li>
+				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
+				friends see them whatever your age.
+			</li>
+			<li>
 				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used
 				your account.
 			</li>
@@ -75,6 +79,10 @@
 				violence in a game's story is fine.
 			</li>
 			<li>Share someone's private details, or record a call without telling everyone in it.</li>
+			<li>
+				Add links to your profile that aren't your own pages, that lead to anything on this list, or
+				that mislead people about where they go. An admin can remove them.
+			</li>
 			<li>Pretend to be someone else in a way that misleads people.</li>
 			<li>Share what the law forbids, or what someone else owns, without permission.</li>
 			<li>Send spam, or try to break, overload or get around the limits of the app.</li>
@@ -86,7 +94,7 @@
 			everywhere in the app. You can report any message, profile, group, public game or Workshop
 			item, and block anyone who writes to you. Only friends can send you messages directly, and you
 			join a chat with several people, or a group's chat, only if you say yes. Public games are for
-			people of 18 or over.
+			people of {AGES['public-games']} or over.
 		</p>
 	</PageSection>
 	<PageSection title="Ask for something to be removed">

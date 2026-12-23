@@ -106,7 +106,11 @@
 			onSelect: () =>
 				reportDialog.show({
 					kind: 'removal',
-					title: t('reports.about.profile', { name: profile?.username ?? username })
+					title: t('reports.about.profile', { name: profile?.username ?? username }),
+					// An admin can't see links that only friends do, so the ones on screen go along.
+					...(look?.links?.length
+						? { details: t('reports.about.links', { links: look.links.join('\n') }) }
+						: {})
 				})
 		}
 	]}
@@ -145,6 +149,7 @@
 						picture={look.picture}
 						frame={look.frame}
 						words={look}
+						links={look.links}
 					/>
 				</div>
 			{/if}

@@ -300,6 +300,20 @@ export const ICON_SLOTS = {
 	room: { label: 'Room', choices: ['ph:door-open', 'ph:armchair'] },
 	/** Room transfer: the room goes to another Storyteller's device (Trevor, 2026-10-28). */
 	transfer: { label: 'Room transfer', choices: ['ph:hand-arrow-up', 'ph:arrow-square-out'] },
+	/** Sites a profile's links lead to (Trevor, 2026-12-23), each by its own mark. */
+	siteYoutube: { label: 'YouTube', choices: ['ph:youtube-logo'] },
+	siteTwitch: { label: 'Twitch', choices: ['ph:twitch-logo'] },
+	siteTiktok: { label: 'TikTok', choices: ['ph:tiktok-logo'] },
+	siteInstagram: { label: 'Instagram', choices: ['ph:instagram-logo'] },
+	siteX: { label: 'X', choices: ['ph:x-logo'] },
+	siteBluesky: { label: 'Bluesky', choices: ['ph:butterfly'] },
+	siteDiscord: { label: 'Discord', choices: ['ph:discord-logo'] },
+	siteFacebook: { label: 'Facebook', choices: ['ph:facebook-logo'] },
+	siteReddit: { label: 'Reddit', choices: ['ph:reddit-logo'] },
+	sitePatreon: { label: 'Patreon', choices: ['ph:patreon-logo'] },
+	siteGithub: { label: 'GitHub', choices: ['ph:github-logo'] },
+	/** A link to any other site. */
+	website: { label: 'Website', choices: ['ph:globe-simple'] },
 	/** Marks an opened message unread again (Trevor, 2026-10-28: "an eyeball next to the x"). */
 	markUnread: { label: 'Mark as unread', choices: ['ph:eye', 'ph:eye-closed'] },
 	/** What an info token asks for when shown, on its tile (Trevor, 2026-10-18). */
