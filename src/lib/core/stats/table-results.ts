@@ -1,8 +1,8 @@
 /**
  * How each game played without a board ended, as History keeps it (Trevor, 2026-12-18: History
- * should "better reflect multi-faceted nature of games that can be played"): a finished round or
- * game as a `TableResult` (`table-records.ts`). Each game's name and teams are its entry in
- * `modes/table-games.ts`.
+ * should "better reflect multi-faceted nature of games that can be played"): who won a finished
+ * round or game, and what everyone was, as a `TableResult`. Not in `index.ts`: it reads every
+ * family of game, which most screens don't need.
  */
 import { roleOf } from '#lib/core/elections/rules.ts';
 import { rulesOf, type ElectionGame } from '#lib/core/elections/game.ts';
@@ -15,7 +15,7 @@ import {
 } from '#lib/core/one-night/dice.ts';
 import { rulesOf as nightRulesOf, type NightResult } from '#lib/core/one-night/night.ts';
 import { diceOf, roleOf as nightRole, teamOf, type NightRules } from '#lib/core/one-night/rules.ts';
-import type { TableResult } from '#lib/core/stats/index.ts';
+import type { TableResult } from './table-record.ts';
 import {
 	askRoleAt,
 	askRulesOf,
@@ -33,9 +33,6 @@ import { isOver, winners, type BluffGame } from '#lib/core/word-games/bluff.ts';
 import { leaders, type QuickGame } from '#lib/core/word-games/quick.ts';
 import { placeRoleAt, placeWinner, type PlaceGame } from '#lib/core/word-games/place.ts';
 import { oddRoles, restOf } from '#lib/core/word-games/rules.ts';
-import { t } from '#lib/i18n/locale.svelte.ts';
-
-const PLAYER = { role: 'player', team: 'players', name: 'history.role.player' } as const;
 
 /** A secret word game's round, by its file: which side won it, and what everyone was. */
 export function clueResult(game: ClueGame): TableResult | undefined {
@@ -107,26 +104,33 @@ export function askResult(game: AskGame): TableResult | undefined {
 	};
 }
 
-/** Everyone for themselves: `won` has the most points, and no side wins. */
-const mostPoints = (game: string, players: readonly string[], won: number[]): TableResult => ({
-	game,
+/**
+ * Everyone for themselves: `won` has the most points, and no side wins. `player` is what each of
+ * them was, in the app's language.
+ */
+const mostPoints = (
+	game: { game: string; players: readonly string[] },
+	won: number[],
+	player: string
+): TableResult => ({
+	game: game.game,
 	rounds: 0,
-	seats: players.map((name, seat) => ({
+	seats: game.players.map((name, seat) => ({
 		name,
-		role: PLAYER.role,
-		roleName: t(PLAYER.name),
-		team: PLAYER.team,
+		role: 'player',
+		roleName: player,
+		team: 'players',
 		won: won.includes(seat)
 	}))
 });
 
 /** Whoever leads once the round is over won. */
-export const quickResult = (game: QuickGame): TableResult | undefined =>
-	game.turn.phase === 'done' ? mostPoints(game.game, game.players, leaders(game)) : undefined;
+export const quickResult = (game: QuickGame, player: string): TableResult | undefined =>
+	game.turn.phase === 'done' ? mostPoints(game, leaders(game), player) : undefined;
 
 /** Whoever has the most points once everyone has guessed as often as agreed won. */
-export const bluffResult = (game: BluffGame): TableResult | undefined =>
-	isOver(game) ? mostPoints(game.game, game.players, winners(game)) : undefined;
+export const bluffResult = (game: BluffGame, player: string): TableResult | undefined =>
+	isOver(game) ? mostPoints(game, winners(game), player) : undefined;
 
 /** The side that won a one night game; none when several did, or no one. */
 function nightWinner(rules: NightRules, { sides, roles }: NightResult): { winner?: string } {
