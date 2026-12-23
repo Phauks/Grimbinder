@@ -29,7 +29,7 @@ async function startAndDeal(page: Page): Promise<Saved['round']> {
 	const { round } = await saved(page);
 	for (const [seat, name] of PLAYERS.entries()) {
 		await expect(page.getByTestId('spyfall')).toContainText(
-			new RegExp(`Pass the phone to\\s*${name}`)
+			new RegExp(`Pass the device to\\s*${name}`)
 		);
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
@@ -68,7 +68,7 @@ test('the clock runs, whoever answered asks next, and a carried accusation catch
 	const spy = PLAYERS[round.odd];
 	const accuser = PLAYERS.find((p) => p !== spy)!;
 	await seat(page, PLAYERS.indexOf(accuser)).tap();
-	await expect(page.getByText(`Tap who ${accuser} accuses.`)).toBeVisible();
+	await expect(page.getByText(`Choose who ${accuser} accuses.`)).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled();
 	await seat(page, round.odd).tap();
 	await page.getByRole('button', { name: 'Yes', exact: true }).tap();
