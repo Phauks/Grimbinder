@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { nightLabel, nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -20,11 +21,13 @@
 		onShow?: () => void;
 		/** Tonight's number, on tonight's walk-through: the heading, and Character reminders is offered. */
 		tonight?: number;
+		/** What the checklist shows, before the ⋯ (NightListButton). */
+		list?: Snippet;
 		/** Back to tonight's checklist. */
 		onList?: () => void;
 	}
 
-	let { night, noShow = false, onShow, tonight, onList }: Props = $props();
+	let { night, noShow = false, onShow, list, tonight, onList }: Props = $props();
 	let focusOpen = $state(false);
 	let focusButton = $state<HTMLElement>();
 </script>
@@ -38,6 +41,7 @@
 				disabled={noShow}
 				onclick={onShow}
 			/>{/if}
+		{@render list?.()}
 		{#if tonight !== undefined}<span bind:this={focusButton}
 				><IconButton
 					icon="more"
