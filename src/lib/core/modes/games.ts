@@ -30,16 +30,16 @@ export const currentGame = (ruleset: Ruleset): GameVersion => ({
 export const everyGame = (): GameVersion[] => ALL_RULESETS.map(currentGame);
 
 /**
- * How a file fits a game: written for this version (`fits`), for an older or newer version of
- * it, or not for this game at all.
+ * How a file fits a game: written for a version whose files still play right (`fits`, from the
+ * game's `fitsFrom` on), for an older one or a newer one, or not for this game at all.
  */
 export type GameFit = 'fits' | 'older' | 'newer' | 'other-game';
 
 export function gameFit(file: { games: readonly GameVersion[] }, ruleset: Ruleset): GameFit {
 	const named = file.games.find((g) => g.id === ruleset.id);
 	if (!named) return 'other-game';
-	if (named.version === ruleset.version) return 'fits';
-	return named.version < ruleset.version ? 'older' : 'newer';
+	if (named.version > ruleset.version) return 'newer';
+	return named.version < (ruleset.fitsFrom ?? ruleset.version) ? 'older' : 'fits';
 }
 
 /**
@@ -110,6 +110,7 @@ const headerOf = (file: AnyGameFile) => ({
 	id: file.id,
 	name: file.name,
 	version: file.version,
+	...(file.fitsFrom === undefined ? {} : { fitsFrom: file.fitsFrom }),
 	source: file.sources[0]?.url ?? '',
 	categories: file.categories ?? []
 });

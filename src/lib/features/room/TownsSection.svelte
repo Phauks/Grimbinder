@@ -61,7 +61,7 @@
 >
 	<div data-testid="room-towns">
 		{#if towns.length === 0}
-			<NoneState />
+			<NoneState icon="publicTown" text={t('none.towns')} />
 		{:else}
 			<ul class="list" aria-label={t('room.town.title')}>
 				{#each towns as town (town.id)}

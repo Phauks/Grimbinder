@@ -27,7 +27,7 @@
 </script>
 
 {#if entries.length === 0}
-	<NoneState />
+	<NoneState icon="history" text={t('none.rounds')} fill />
 {:else}
 	<ol class="history" data-testid="election-history">
 		{#each entries as entry, i (i)}
