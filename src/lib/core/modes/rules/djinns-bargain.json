@@ -1,0 +1,55 @@
+{
+	"kind": "special-rule",
+	"format": 2,
+	"id": "djinns-bargain",
+	"name": "The Djinn’s Bargain",
+	"games": [
+		{
+			"id": "botc",
+			"version": 14
+		}
+	],
+	"about": "A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.",
+	"sources": [
+		{
+			"title": "The Djinn’s Bargain (Beardy on the Clocktower)",
+			"url": "https://beardytas.com/garden-of-djinn/the-djinns-bargain/"
+		}
+	],
+	"setup": {
+		"text": [
+			"A player who nominates may choose to die.",
+			"If they do, their nominee’s ability works twice until dusk tomorrow."
+		],
+		"ruleChanges": [
+			{
+				"instructions": "A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used."
+			}
+		]
+	},
+	"rules": {
+		"onNominated": {
+			"effect": "nominator-may-die"
+		}
+	},
+	"switches": [
+		{
+			"id": "three-alive",
+			"name": "3-player limit",
+			"set": {
+				"setup": {
+					"ruleChanges": [
+						{
+							"instructions": "A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used. While only 3 players are alive, no one may choose to die this way."
+						}
+					]
+				},
+				"rules": {
+					"onNominated": {
+						"minAlive": 4
+					}
+				}
+			}
+		}
+	]
+}

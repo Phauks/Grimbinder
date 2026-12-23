@@ -28,7 +28,7 @@ const partsOf = (id: string): ElectionParts => {
 	return { alignments, types, setup, election };
 };
 const council = partsOf('crooked-council');
-const avalon = partsOf('avalon');
+const dryCounty = partsOf('dry-county');
 
 /** What the checker finds in the game. */
 function problems(game: ElectionParts): readonly string[] {
@@ -42,7 +42,7 @@ const powers = (game: ElectionParts, players: number) =>
 describe('a game of elections as far as it is written', () => {
 	it('is a whole game unchanged', () => {
 		expect(draftParts(council)).toEqual(council);
-		expect(draftParts(avalon)).toEqual(avalon);
+		expect(draftParts(dryCounty)).toEqual(dryCounty);
 	});
 
 	it('is blank where nothing is written, so it can still be drawn', () => {
@@ -67,7 +67,7 @@ describe('teams and roles', () => {
 		expect(game.election.policies).not.toHaveProperty('electedWin');
 		expect(game.election.policies).not.toHaveProperty('killedWin');
 		expect(problems(game)).toEqual([]);
-		expect(withoutRole(avalon, 'merlin').election.quests).not.toHaveProperty('lastChance');
+		expect(withoutRole(dryCounty, 'lookout').election.quests).not.toHaveProperty('lastChance');
 	});
 
 	it('knows a team something is still on', () => {
@@ -78,7 +78,7 @@ describe('teams and roles', () => {
 
 describe('the tables it deals for', () => {
 	it('deals and plays at every new player count', () => {
-		for (const game of [council, avalon]) {
+		for (const game of [council, dryCounty]) {
 			const wider = withPlayers(game, 5, 12);
 			expect(rowAt(wider.setup, 12)).toBeDefined();
 			expect(problems(wider)).toEqual([]);
@@ -181,21 +181,21 @@ describe('tracks', () => {
 
 describe('quests', () => {
 	const quests = (game: ElectionParts, players: number) =>
-		questsAt({ ...electionRules('avalon')!, ...game }, players);
+		questsAt({ ...electionRules('dry-county')!, ...game }, players);
 
 	it('has twice the wins less one at every table', () => {
-		const game = withQuestWins(avalon, 4);
+		const game = withQuestWins(dryCounty, 4);
 		expect(quests(game, 5).map((q) => q.size)).toEqual([2, 3, 2, 3, 3, 3, 3]);
 		expect(problems(game)).toEqual([]);
-		expect(withQuestWins(avalon, 2).election.quests).not.toHaveProperty('moreFails');
+		expect(withQuestWins(dryCounty, 2).election.quests).not.toHaveProperty('moreFails');
 	});
 
 	it('changes one team’s size, and the quest that needs more fails', () => {
-		const game = withQuestSize(avalon, 7, 1, 4);
+		const game = withQuestSize(dryCounty, 7, 1, 4);
 		expect(quests(game, 7)[1]).toEqual({ size: 4, fails: 1 });
-		expect(quests(game, 8)).toEqual(quests(avalon, 8));
-		const more = withMoreFails(avalon, { quest: 2, from: 9, fails: 2 });
+		expect(quests(game, 8)).toEqual(quests(dryCounty, 8));
+		const more = withMoreFails(dryCounty, { quest: 2, from: 9, fails: 2 });
 		expect(quests(more, 9).map((q) => q.fails)).toEqual([1, 2, 1, 1, 1]);
-		expect(quests(withMoreFails(avalon, undefined), 9)[3]?.fails).toBe(1);
+		expect(quests(withMoreFails(dryCounty, undefined), 9)[3]?.fails).toBe(1);
 	});
 });

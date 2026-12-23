@@ -1,7 +1,7 @@
 /**
  * The rounds of an election game: a leader nominates, everyone votes at once, and the chosen
  * seats play secret cards onto public tracks (`core/elections/`). A government enacts cards
- * from a deck (`policies`, as Crooked Council does) or a team goes on quests (`quests`, as Avalon
+ * from a deck (`policies`, as Crooked Council does) or a team goes on quests (`quests`, as Dry County
  * does); a game sets one of them. The rest of the file is what every game has: its teams
  * (`alignments`), roles (`types`) and setup sheet (`setup`).
  */
@@ -142,6 +142,12 @@ const ELECTION = about(
 				yes: about('A vote for.', STR),
 				no: about('A vote against.', STR),
 				round: about('A round’s name, with {number} where its number goes.', STR),
+				quests: opt(
+					about(
+						'What its rounds are together, over their track. The app’s own word when left out.',
+						STR
+					)
+				),
 				failTrack: about('The count of failed votes in a row.', STR),
 				failShort: about('The same where room is short.', STR),
 				investigate: opt(

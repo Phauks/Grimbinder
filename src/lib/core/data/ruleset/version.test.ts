@@ -70,7 +70,7 @@ const FILE_HASH: Record<string, Record<number, string>> = {
 		12: '296d07d9bd30ed08'
 	},
 	'crooked-council': { 1: '344e12ee6000253c', 2: 'a548c2468e41caf4' },
-	avalon: { 1: 'f1b295eb6a3ce8b6', 2: 'f0faafc7536d4f71', 3: '98cf2c1393e93304' },
+	'dry-county': { 1: 'ac14badefbddff63', 2: 'ee2feb3c2481dcbb' },
 	'one-night': { 1: '6c3760f7b6c73e91', 2: '0c5c703a2c6ab0d3' },
 	'cheese-thief': { 1: '2ed343b8998e51b0', 2: '8e0e9694827571e3' },
 	imposter: { 1: 'e26971ba4da4d165', 2: '89147254fae2c455' },

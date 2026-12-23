@@ -53,7 +53,7 @@ const NOT_FEATURES: Record<string, string> = {
 	'/one-night/[game]':
 		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
 	'/elections/[game]':
-		'an election game from the Workshop; Crooked Council, Avalon and the Workshop are shown',
+		'an election game from the Workshop; Crooked Council, Dry County and the Workshop are shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",
 	'/groups/[code]': "one group's page, opened from Groups; Groups is shown",
 	'/u/[username]': "someone's profile; Account is shown",

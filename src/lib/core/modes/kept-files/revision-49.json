@@ -5,10 +5,10 @@
 			"id": "standard",
 			"name": "Standard",
 			"games": [
-				{ "id": "botc", "version": 13 },
-				{ "id": "werewolf", "version": 7 },
-				{ "id": "ultimate-werewolf", "version": 11 },
-				{ "id": "mafia", "version": 5 }
+				{ "id": "botc", "version": 14 },
+				{ "id": "werewolf", "version": 8 },
+				{ "id": "ultimate-werewolf", "version": 12 },
+				{ "id": "mafia", "version": 6 }
 			],
 			"about": "Normal rules for Blood on the Clocktower",
 			"sources": [
@@ -25,10 +25,10 @@
 			"id": "standard",
 			"name": "Standard",
 			"games": [
-				{ "id": "botc", "version": 13 },
-				{ "id": "werewolf", "version": 7 },
-				{ "id": "ultimate-werewolf", "version": 11 },
-				{ "id": "mafia", "version": 5 }
+				{ "id": "botc", "version": 14 },
+				{ "id": "werewolf", "version": 8 },
+				{ "id": "ultimate-werewolf", "version": 12 },
+				{ "id": "mafia", "version": 6 }
 			],
 			"about": "Normal rules for Blood on the Clocktower",
 			"sources": [
@@ -46,7 +46,7 @@
 			"format": 2,
 			"id": "flesh-and-bone",
 			"name": "Flesh and Bone",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "A campaign of games with the Flesh and Bone Fabled. Characters executed in one game are out for the rest of the campaign and replaced on the next script.",
 			"aliases": ["Living Scripts", "Skull and Bones"],
 			"sources": [
@@ -84,7 +84,7 @@
 			"format": 2,
 			"id": "sushi-buffet",
 			"name": "Sushi Buffet",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.",
 			"aliases": ["Draft Buffet"],
 			"sources": [
@@ -117,7 +117,7 @@
 			"format": 2,
 			"id": "teensyville",
 			"name": "Teensyville",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
 			"sources": [
 				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
@@ -162,7 +162,7 @@
 			"format": 2,
 			"id": "two-games-at-once",
 			"name": "Two games at once",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "The same players play two scripts at the same time, with a character in each game. No one may be the Demon in both.",
 			"sources": [],
 			"unconfirmed": ["pool", "counts", "winConditions"],
@@ -178,7 +178,7 @@
 			"format": 2,
 			"id": "two-towns-and-a-boomdandy",
 			"name": "Two Towns and a Boomdandy",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Two towns play side by side, each with its own Storyteller and script. Each day some players move to the other town. The game ends if both demons are killed, or 5 days pass. If both demons have been killed, good wins; if both demons are alive, evil wins; if one demon is dead and one is alive, the evil team wins if the boomdandy is alive and in the same town as the living mayor.",
 			"sources": [
 				{
@@ -238,7 +238,7 @@
 			"format": 2,
 			"id": "whale-buffet",
 			"name": "Whale Buffet",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.",
 			"aliases": ["Whalebuffet", "Whale Bucket", "Whalebucket"],
 			"sources": [
@@ -285,7 +285,7 @@
 			"format": 2,
 			"id": "plus-one",
 			"name": "+1",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "1 Character not on the script is added to the bag. This character may or may not be announced.",
 			"aliases": ["Plus One"],
 			"sources": [],
@@ -300,6 +300,33 @@
 					{ "instructions": "Tell the table that one character from off the script is in play." }
 				]
 			},
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": {
+						"setup": {
+							"pool": { "count": { "min": 0 } },
+							"information": [
+								{
+									"instructions": "Tell the table that one character from off the script may be in play."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "named",
+					"name": "Storyteller announces character",
+					"set": {
+						"setup": {
+							"information": [
+								{ "instructions": "Tell the table which character from off the script is in play." }
+							]
+						}
+					}
+				}
+			],
 			"revision": 49
 		}
 	},
@@ -309,7 +336,7 @@
 			"format": 2,
 			"id": "binary-supernovae",
 			"name": "Binary Supernovae",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.",
 			"sources": [
 				{
@@ -341,7 +368,7 @@
 			"format": 2,
 			"id": "council-of-the-dead",
 			"name": "Council of the Dead",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "On night 4 the dead wake together for 2 minutes, then secretly vote for a living player, who receives a boon.",
 			"sources": [
 				{
@@ -369,7 +396,7 @@
 			"format": 2,
 			"id": "duplicate-characters",
 			"name": "Duplicate Characters",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "There can be multiple copies of characters in the bag.",
 			"sources": [],
 			"setup": {
@@ -380,6 +407,20 @@
 					"instructions": "You may put more than one copy of any character but a Demon in the bag."
 				}
 			},
+			"switches": [
+				{
+					"id": "demons",
+					"name": "Duplicate Demons",
+					"set": {
+						"setup": {
+							"duplicates": {
+								"notTypes": [],
+								"instructions": "You may put more than one copy of a character in the bag."
+							}
+						}
+					}
+				}
+			],
 			"revision": 49
 		}
 	},
@@ -389,7 +430,7 @@
 			"format": 2,
 			"id": "infinite-possibilities",
 			"name": "A Script of Infinite Possibilities",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Any script, with 1-4 hidden extra characters from off the script that only their players know about. The Storyteller may tell the table a range of how many custom characters are in play.",
 			"aliases": ["Trouble Bucket", "Infinite Impossibilities"],
 			"sources": [
@@ -418,6 +459,27 @@
 					}
 				]
 			},
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": { "setup": { "pool": { "count": { "min": 0 } } } }
+				},
+				{
+					"id": "named",
+					"name": "Storyteller announces characters",
+					"set": {
+						"setup": {
+							"pool": { "announceRange": false },
+							"information": [
+								{
+									"instructions": "Tell the table which characters from off the script are in play."
+								}
+							]
+						}
+					}
+				}
+			],
 			"revision": 49
 		}
 	},
@@ -427,7 +489,7 @@
 			"format": 2,
 			"id": "i-see-dead-people",
 			"name": "I See Dead People",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Characters die as normal, but the Storyteller doesn’t announce deaths. Dead players can still nominate, and poisoned players don’t wake.",
 			"sources": [
 				{
@@ -454,7 +516,7 @@
 			"format": 2,
 			"id": "specters",
 			"name": "Specters",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Spectators share one ability and vote during the game on how it is used.",
 			"sources": [
 				{
@@ -488,7 +550,7 @@
 			"format": 2,
 			"id": "stowed-away",
 			"name": "Stowed Away",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Up to 2 Travellers may be in the bag, with the other counts set for that many fewer players. No one is told who the Travellers are, and exiling one counts as an execution.",
 			"sources": [
 				{
@@ -516,7 +578,7 @@
 			"format": 2,
 			"id": "seat-7",
 			"name": "The Ballad of Seat 7",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "One seat is dealt a character as usual, but no one plays it. Its choices are arbitrary, and once per game the Storyteller may speak for it.",
 			"aliases": ["Seat 7"],
 			"sources": [
@@ -536,6 +598,70 @@
 					"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. Once per game you may speak for it."
 				}
 			},
+			"switches": [
+				{
+					"id": "terrifying-whisper",
+					"name": "A Terrifying Whisper",
+					"set": {
+						"setup": {
+							"seats": {
+								"speaks": "private-and-public",
+								"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. You may speak for it twice: once privately and once publicly."
+							}
+						}
+					}
+				},
+				{
+					"id": "seats-rise-up",
+					"name": "Seats Rise Up",
+					"set": { "setup": { "seats": { "votes": "once-per-day" } } },
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "Once per day, while the seat still has a vote, you may add its vote to one nomination, before the next nomination is made. Announce it before the players vote."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "amnesiac-at-home",
+					"name": "Amnesiac at Home",
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "If a new player sits in the seat during the game, you may let them stay and speak for it. Don’t tell them its character or anything it learned."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "grandmother-principle",
+					"name": "The Grandmother Principle",
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
+								}
+							]
+						},
+						"rules": {
+							"nightWakes": [
+								{
+									"when": "one-night",
+									"night": 1,
+									"chosen": true,
+									"text": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
+								}
+							]
+						}
+					}
+				}
+			],
 			"revision": 49
 		}
 	},
@@ -545,7 +671,7 @@
 			"format": 2,
 			"id": "djinns-bargain",
 			"name": "The Djinn’s Bargain",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.",
 			"sources": [
 				{
@@ -565,6 +691,22 @@
 				]
 			},
 			"rules": { "onNominated": { "effect": "nominator-may-die" } },
+			"switches": [
+				{
+					"id": "three-alive",
+					"name": "3-player limit",
+					"set": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used. While only 3 players are alive, no one may choose to die this way."
+								}
+							]
+						},
+						"rules": { "onNominated": { "minAlive": 4 } }
+					}
+				}
+			],
 			"revision": 49
 		}
 	},
@@ -574,7 +716,7 @@
 			"format": 2,
 			"id": "one-day-more",
 			"name": "One Day More",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.",
 			"aliases": ["Signal Failure"],
 			"sources": [
@@ -606,7 +748,7 @@
 			"format": 2,
 			"id": "phantom-detectives",
 			"name": "The Phantom Detectives",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"aliases": ["Phantom Detectives"],
 			"about": "Townsfolk have no ability while alive and gain it when they die. Every other dead player keeps their ability, except the Demon.",
 			"sources": [
@@ -636,7 +778,7 @@
 			"format": 2,
 			"id": "warrens",
 			"name": "The Warrens",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.",
 			"sources": [
 				{
@@ -664,7 +806,7 @@
 			"format": 2,
 			"id": "trained-killer",
 			"name": "Trained Killer",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.",
 			"sources": [
 				{
@@ -692,7 +834,7 @@
 			"revision": 49,
 			"id": "no-pit-hag",
 			"name": "No Pit-Hag",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
 			"setup": { "restricted": { "banned": ["pithag"] } }
 		},
@@ -700,7 +842,7 @@
 			"format": 2,
 			"id": "no-pit-hag",
 			"name": "No Pit-Hag",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
 			"setup": { "restricted": { "banned": ["pithag"] } },
 			"kind": "special-rule"
@@ -712,7 +854,7 @@
 			"revision": 49,
 			"id": "open-vote",
 			"name": "Open vote",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
 			"setup": {},
 			"game": { "day": { "kind": "none" }, "nominations": { "perDay": 2 } }
@@ -724,7 +866,7 @@
 			"format": 2,
 			"id": "my-fabled",
 			"name": "My Fabled",
-			"games": [{ "id": "botc", "version": 13 }],
+			"games": [{ "id": "botc", "version": 14 }],
 			"about": "1 Character not on the script is added to the bag. This character may or may not be announced.",
 			"aliases": ["Plus One"],
 			"sources": [],
@@ -739,105 +881,35 @@
 					{ "instructions": "Tell the table that one character from off the script is in play." }
 				]
 			},
-			"group": "fabled",
-			"token": { "ability": "One more player than usual.", "reminders": ["Used"], "firstNight": 3 },
-			"revision": 49
-		}
-	},
-	{
-		"file": {
-			"kind": "game",
-			"format": 2,
-			"id": "my-avalon",
-			"name": "My Avalon",
-			"version": 1,
-			"categories": ["Our games"],
-			"sources": [],
-			"game": {
-				"alignments": [
-					{ "id": "good", "name": "Good", "colour": "blue" },
-					{ "id": "evil", "name": "Evil", "colour": "red" }
-				],
-				"types": [
-					{
-						"id": "merlin",
-						"one": "Merlin",
-						"many": "Merlins",
-						"alignment": "good",
-						"sees": ["assassin", "minion"],
-						"seesAs": "team"
-					},
-					{
-						"id": "servant",
-						"one": "Loyal Servant of Arthur",
-						"many": "Loyal Servants of Arthur",
-						"alignment": "good"
-					},
-					{
-						"id": "assassin",
-						"one": "Assassin",
-						"many": "Assassins",
-						"alignment": "evil",
-						"sees": ["assassin", "minion"],
-						"seesAs": "team"
-					},
-					{
-						"id": "minion",
-						"one": "Minion of Mordred",
-						"many": "Minions of Mordred",
-						"alignment": "evil",
-						"sees": ["assassin", "minion"],
-						"seesAs": "team"
-					}
-				],
-				"setup": {
-					"min": 5,
-					"max": 10,
-					"counts": {
-						"merlin": { "kind": "same", "count": 1 },
-						"servant": { "kind": "rest" },
-						"assassin": { "kind": "same", "count": 1 },
-						"minion": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": {
+						"setup": {
+							"pool": { "count": { "min": 0 } },
+							"information": [
+								{
+									"instructions": "Tell the table that one character from off the script may be in play."
+								}
+							]
+						}
 					}
 				},
-				"election": {
-					"words": {
-						"leader": "Leader",
-						"partner": "On the team",
-						"partnerShort": "Team",
-						"yes": "Approve",
-						"no": "Reject",
-						"round": "Quest {number}",
-						"failTrack": "Rejected teams",
-						"failShort": "Rejected"
-					},
-					"failLimit": 5,
-					"failLimitWins": "evil",
-					"quests": {
-						"cards": [
-							{ "id": "success", "name": "Success", "alignment": "good" },
-							{
-								"id": "fail",
-								"name": "Fail",
-								"playedBy": ["evil"],
-								"fails": true,
-								"alignment": "evil"
-							}
-						],
-						"sizes": {
-							"5": [2, 3, 2, 3, 3],
-							"6": [2, 3, 4, 3, 4],
-							"7": [2, 3, 3, 4, 4],
-							"8": [3, 4, 4, 5, 5],
-							"9": [3, 4, 4, 5, 5],
-							"10": [3, 4, 4, 5, 5]
-						},
-						"moreFails": { "quest": 4, "from": 7, "fails": 2 },
-						"wins": 3,
-						"lastChance": { "role": "assassin", "target": "merlin" }
+				{
+					"id": "named",
+					"name": "Storyteller announces character",
+					"set": {
+						"setup": {
+							"information": [
+								{ "instructions": "Tell the table which character from off the script is in play." }
+							]
+						}
 					}
 				}
-			},
+			],
+			"group": "fabled",
+			"token": { "ability": "One more player than usual.", "reminders": ["Used"], "firstNight": 3 },
 			"revision": 49
 		}
 	},
@@ -875,7 +947,13 @@
 					},
 					{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
 					{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
-					{ "id": "loric", "one": "Loric", "many": "Loric", "role": "rule" }
+					{
+						"id": "loric",
+						"one": "Loric",
+						"many": "Loric",
+						"about": "Characters the Storyteller adds to the game to change its rules, not held by any player.",
+						"role": "rule"
+					}
 				],
 				"alignments": [
 					{
@@ -979,7 +1057,13 @@
 					},
 					{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
 					{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
-					{ "id": "loric", "one": "Loric", "many": "Loric", "role": "rule" }
+					{
+						"id": "loric",
+						"one": "Loric",
+						"many": "Loric",
+						"about": "Characters the Storyteller adds to the game to change its rules, not held by any player.",
+						"role": "rule"
+					}
 				],
 				"alignments": [
 					{
@@ -1249,6 +1333,104 @@
 		"file": {
 			"kind": "game",
 			"format": 2,
+			"id": "my-dry-county",
+			"name": "My Dry County",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "bootlegger", "name": "Bootleggers", "colour": "blue" },
+					{ "id": "informant", "name": "Informants", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "lookout",
+						"one": "The Lookout",
+						"many": "Lookouts",
+						"alignment": "bootlegger",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					},
+					{
+						"id": "bootlegger",
+						"one": "Bootlegger",
+						"many": "Bootleggers",
+						"alignment": "bootlegger"
+					},
+					{
+						"id": "marshal",
+						"one": "The Marshal",
+						"many": "Marshals",
+						"alignment": "informant",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					},
+					{
+						"id": "informant",
+						"one": "Informant",
+						"many": "Informants",
+						"alignment": "informant",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"lookout": { "kind": "same", "count": 1 },
+						"bootlegger": { "kind": "rest" },
+						"marshal": { "kind": "same", "count": 1 },
+						"informant": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "Boss",
+						"partner": "On the truck",
+						"partnerShort": "Truck",
+						"yes": "Go",
+						"no": "Wait",
+						"round": "Delivery {number}",
+						"quests": "Deliveries",
+						"failTrack": "Called off",
+						"failShort": "Called off"
+					},
+					"failLimit": 5,
+					"failLimitWins": "informant",
+					"quests": {
+						"cards": [
+							{ "id": "delivered", "name": "Delivered", "alignment": "bootlegger" },
+							{
+								"id": "busted",
+								"name": "Busted",
+								"playedBy": ["informant"],
+								"fails": true,
+								"alignment": "informant"
+							}
+						],
+						"sizes": {
+							"5": [2, 3, 2, 3, 3],
+							"6": [2, 3, 4, 3, 4],
+							"7": [2, 3, 3, 4, 4],
+							"8": [3, 4, 4, 5, 5],
+							"9": [3, 4, 4, 5, 5],
+							"10": [3, 4, 4, 5, 5]
+						},
+						"moreFails": { "quest": 4, "from": 7, "fails": 2 },
+						"wins": 3,
+						"lastChance": { "role": "marshal", "target": "lookout" }
+					}
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
 			"id": "my-mafia",
 			"name": "My Mafia",
 			"version": 1,
@@ -1263,11 +1445,18 @@
 					"board": "Grimoire"
 				},
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the town. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
 					{
 						"id": "mafioso",
 						"one": "Mafioso",
 						"many": "Mafiosi",
+						"about": "Know each other, and kill a player together each night.",
 						"alignment": "evil",
 						"nightKill": true
 					}
@@ -1320,12 +1509,19 @@
 				},
 				"host": { "by": "person" },
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the town. Most have no power, and a few learn or protect."
+					},
 					{
 						"id": "mafioso",
 						"one": "Mafioso",
 						"many": "Mafiosi",
 						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
 						"nightKill": true
 					}
 				],
@@ -1540,11 +1736,18 @@
 					"board": "Grimoire"
 				},
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village, many with a power that helps find the Werewolves.",
+						"alignment": "good"
+					},
 					{
 						"id": "werewolf-team",
 						"one": "Werewolf team",
 						"many": "Werewolf team",
+						"about": "Win with the Werewolves without being one.",
 						"alignment": "evil",
 						"shownWith": "werewolf"
 					},
@@ -1552,11 +1755,24 @@
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
 						"alignment": "evil",
 						"nightKill": true
 					},
-					{ "id": "vampire", "one": "Vampire", "many": "Vampires", "alignment": "vampires" },
-					{ "id": "other-team", "one": "Other team", "many": "Other teams", "alignment": "other" }
+					{
+						"id": "vampire",
+						"one": "Vampire",
+						"many": "Vampires",
+						"about": "A team of their own, against both the village and the Werewolves. They choose a victim together each night.",
+						"alignment": "vampires"
+					},
+					{
+						"id": "other-team",
+						"one": "Other team",
+						"many": "Other teams",
+						"about": "On nobody else’s side: each wins by a rule of their own.",
+						"alignment": "other"
+					}
 				],
 				"alignments": [
 					{
@@ -1626,12 +1842,19 @@
 				},
 				"host": { "by": "either" },
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village, many with a power that helps find the Werewolves."
+					},
 					{
 						"id": "werewolf-team",
 						"one": "Werewolf team",
 						"many": "Werewolf team",
 						"alignment": "evil",
+						"about": "Win with the Werewolves without being one.",
 						"shownWith": "werewolf"
 					},
 					{
@@ -1639,10 +1862,23 @@
 						"one": "Werewolf",
 						"many": "Werewolves",
 						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
 						"nightKill": true
 					},
-					{ "id": "vampire", "one": "Vampire", "many": "Vampires", "alignment": "vampires" },
-					{ "id": "other-team", "one": "Other team", "many": "Other teams", "alignment": "other" }
+					{
+						"id": "vampire",
+						"one": "Vampire",
+						"many": "Vampires",
+						"alignment": "vampires",
+						"about": "A team of their own, against both the village and the Werewolves. They choose a victim together each night."
+					},
+					{
+						"id": "other-team",
+						"one": "Other team",
+						"many": "Other teams",
+						"alignment": "other",
+						"about": "On nobody else’s side: each wins by a rule of their own."
+					}
 				],
 				"alignments": [
 					{
@@ -1731,11 +1967,18 @@
 					"board": "Grimoire"
 				},
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
 						"alignment": "evil",
 						"nightKill": true
 					}
@@ -1792,12 +2035,19 @@
 				},
 				"host": { "by": "either" },
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
 						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
 						"nightKill": true
 					}
 				],
@@ -1872,11 +2122,18 @@
 					"board": "Grimoire"
 				},
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
 						"alignment": "evil",
 						"nightKill": true
 					}
@@ -1918,12 +2175,19 @@
 				},
 				"host": { "by": "person" },
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
 						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
 						"nightKill": true
 					}
 				],
@@ -1989,11 +2253,18 @@
 					"board": "Grimoire"
 				},
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
 						"alignment": "evil",
 						"nightKill": true
 					}
@@ -2060,12 +2331,19 @@
 				},
 				"host": { "by": "either" },
 				"types": [
-					{ "id": "villager", "one": "Villager", "many": "Villagers", "alignment": "good" },
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
 					{
 						"id": "werewolf",
 						"one": "Werewolf",
 						"many": "Werewolves",
 						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
 						"nightKill": true
 					}
 				],

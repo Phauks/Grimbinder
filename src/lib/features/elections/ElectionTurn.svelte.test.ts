@@ -5,7 +5,7 @@ import { electionRules } from '#lib/core/elections/rules.ts';
 import { SeatPicks } from '#lib/features/table-game/seat-picks.svelte.ts';
 import ElectionTurn from './ElectionTurn.svelte';
 
-const rules = electionRules('avalon')!;
+const rules = electionRules('dry-county')!;
 const picks = new SeatPicks();
 
 /** What seat 0's phone shows of a game. */

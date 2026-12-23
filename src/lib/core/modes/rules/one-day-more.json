@@ -1,0 +1,41 @@
+{
+	"kind": "special-rule",
+	"format": 2,
+	"id": "one-day-more",
+	"name": "One Day More",
+	"games": [
+		{
+			"id": "botc",
+			"version": 14
+		}
+	],
+	"about": "Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.",
+	"aliases": ["Signal Failure"],
+	"sources": [
+		{
+			"title": "One Day More (Beardy on the Clocktower)",
+			"url": "https://beardytas.com/garden-of-djinn/one-day-more/"
+		}
+	],
+	"authors": [
+		{
+			"title": "Robe",
+			"url": "https://beardytas.com/garden-of-djinn/one-day-more/"
+		}
+	],
+	"setup": {
+		"text": [
+			"Signal Failure: There is a 24 hour delay impacting all characters with abilities that know or learn information."
+		],
+		"ruleChanges": [
+			{
+				"instructions": "Work out each player’s information when their ability is used, as things stand then, and give it to them the next night instead. Whether they are drunk or poisoned counts when they receive it. Evil learning each other, the Demon’s bluffs and the Artist are not delayed."
+			}
+		]
+	},
+	"rules": {
+		"infoDelay": {
+			"except": ["artist"]
+		}
+	}
+}
