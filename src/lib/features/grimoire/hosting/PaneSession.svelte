@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { untrack, type Snippet } from 'svelte';
@@ -112,7 +113,7 @@
 
 {#if !watching && mapInPane(seatArr)}
 	<div class="session" data-testid="pane-session">
-		<div class="scroll">
+		<div class="scroll" {@attach moreGlow}>
 			<h3 class="heading">{t('room.map.title')}</h3>
 			<RoomMapTools room={seatArr.room} />
 		</div>
@@ -128,7 +129,7 @@
 	</div>
 {:else}
 	<div class="session" data-testid="pane-session">
-		<div class="scroll">
+		<div class="scroll" {@attach moreGlow}>
 			{#if watching}
 				{#if gameInfo}
 					<div class="now">{@render info()}</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
@@ -45,7 +46,7 @@
 </script>
 
 <div class="seats" data-testid="pane-seats">
-	<div class="items">
+	<div class="items" {@attach moreGlow}>
 		{#if sidePane.beside}
 			<p class="hint">{t('room.seating.dragHint')}</p>
 		{:else}

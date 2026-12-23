@@ -17,6 +17,7 @@ import ph_binoculars from '~icons/ph/binoculars';
 import ph_bird from '~icons/ph/bird';
 import ph_book_bookmark from '~icons/ph/book-bookmark';
 import ph_book_open from '~icons/ph/book-open';
+import ph_butterfly from '~icons/ph/butterfly';
 import ph_calculator from '~icons/ph/calculator';
 import ph_campfire from '~icons/ph/campfire';
 import ph_cards from '~icons/ph/cards';
@@ -37,10 +38,12 @@ import ph_cross from '~icons/ph/cross';
 import ph_crown from '~icons/ph/crown';
 import ph_diamond from '~icons/ph/diamond';
 import ph_dice_five from '~icons/ph/dice-five';
+import ph_discord_logo from '~icons/ph/discord-logo';
 import ph_dots_three_circle from '~icons/ph/dots-three-circle';
 import ph_drop from '~icons/ph/drop';
 import ph_envelope_simple from '~icons/ph/envelope-simple';
 import ph_eye_closed from '~icons/ph/eye-closed';
+import ph_facebook_logo from '~icons/ph/facebook-logo';
 import ph_feather from '~icons/ph/feather';
 import ph_file_arrow_down from '~icons/ph/file-arrow-down';
 import ph_file_arrow_up from '~icons/ph/file-arrow-up';
@@ -53,7 +56,9 @@ import ph_flower from '~icons/ph/flower';
 import ph_folder_simple from '~icons/ph/folder-simple';
 import ph_frame_corners from '~icons/ph/frame-corners';
 import ph_gear_six from '~icons/ph/gear-six';
+import ph_github_logo from '~icons/ph/github-logo';
 import ph_globe from '~icons/ph/globe';
+import ph_globe_simple from '~icons/ph/globe-simple';
 import ph_hand_coins from '~icons/ph/hand-coins';
 import ph_hand_fist from '~icons/ph/hand-fist';
 import ph_hand_grabbing from '~icons/ph/hand-grabbing';
@@ -64,6 +69,7 @@ import ph_hexagon from '~icons/ph/hexagon';
 import ph_hourglass from '~icons/ph/hourglass';
 import ph_house_simple from '~icons/ph/house-simple';
 import ph_images from '~icons/ph/images';
+import ph_instagram_logo from '~icons/ph/instagram-logo';
 import ph_key from '~icons/ph/key';
 import ph_leaf from '~icons/ph/leaf';
 import ph_link_simple from '~icons/ph/link-simple';
@@ -77,6 +83,7 @@ import ph_monitor from '~icons/ph/monitor';
 import ph_notebook from '~icons/ph/notebook';
 import ph_notepad from '~icons/ph/notepad';
 import ph_paint_brush from '~icons/ph/paint-brush';
+import ph_patreon_logo from '~icons/ph/patreon-logo';
 import ph_pause_circle from '~icons/ph/pause-circle';
 import ph_pencil_simple_line from '~icons/ph/pencil-simple-line';
 import ph_phone from '~icons/ph/phone';
@@ -85,6 +92,7 @@ import ph_plus_circle from '~icons/ph/plus-circle';
 import ph_prohibit_inset from '~icons/ph/prohibit-inset';
 import ph_qr_code from '~icons/ph/qr-code';
 import ph_rectangle from '~icons/ph/rectangle';
+import ph_reddit_logo from '~icons/ph/reddit-logo';
 import ph_scales from '~icons/ph/scales';
 import ph_scan from '~icons/ph/scan';
 import ph_seal_check from '~icons/ph/seal-check';
@@ -103,11 +111,13 @@ import ph_sun_horizon from '~icons/ph/sun-horizon';
 import ph_tag_simple from '~icons/ph/tag-simple';
 import ph_text_align_left from '~icons/ph/text-align-left';
 import ph_textbox from '~icons/ph/textbox';
+import ph_tiktok_logo from '~icons/ph/tiktok-logo';
 import ph_tote from '~icons/ph/tote';
 import ph_trash_simple from '~icons/ph/trash-simple';
 import ph_tree from '~icons/ph/tree';
 import ph_triangle from '~icons/ph/triangle';
 import ph_trophy from '~icons/ph/trophy';
+import ph_twitch_logo from '~icons/ph/twitch-logo';
 import ph_umbrella from '~icons/ph/umbrella';
 import ph_user from '~icons/ph/user';
 import ph_user_circle_plus from '~icons/ph/user-circle-plus';
@@ -118,6 +128,8 @@ import ph_warning_circle from '~icons/ph/warning-circle';
 import ph_wine from '~icons/ph/wine';
 import ph_wrench from '~icons/ph/wrench';
 import ph_x_circle from '~icons/ph/x-circle';
+import ph_x_logo from '~icons/ph/x-logo';
+import ph_youtube_logo from '~icons/ph/youtube-logo';
 
 const icons: IconMap = {
 	'ph:address-book': ph_address_book,
@@ -137,6 +149,7 @@ const icons: IconMap = {
 	'ph:bird': ph_bird,
 	'ph:book-bookmark': ph_book_bookmark,
 	'ph:book-open': ph_book_open,
+	'ph:butterfly': ph_butterfly,
 	'ph:calculator': ph_calculator,
 	'ph:campfire': ph_campfire,
 	'ph:cards': ph_cards,
@@ -157,10 +170,12 @@ const icons: IconMap = {
 	'ph:crown': ph_crown,
 	'ph:diamond': ph_diamond,
 	'ph:dice-five': ph_dice_five,
+	'ph:discord-logo': ph_discord_logo,
 	'ph:dots-three-circle': ph_dots_three_circle,
 	'ph:drop': ph_drop,
 	'ph:envelope-simple': ph_envelope_simple,
 	'ph:eye-closed': ph_eye_closed,
+	'ph:facebook-logo': ph_facebook_logo,
 	'ph:feather': ph_feather,
 	'ph:file-arrow-down': ph_file_arrow_down,
 	'ph:file-arrow-up': ph_file_arrow_up,
@@ -173,7 +188,9 @@ const icons: IconMap = {
 	'ph:folder-simple': ph_folder_simple,
 	'ph:frame-corners': ph_frame_corners,
 	'ph:gear-six': ph_gear_six,
+	'ph:github-logo': ph_github_logo,
 	'ph:globe': ph_globe,
+	'ph:globe-simple': ph_globe_simple,
 	'ph:hand-coins': ph_hand_coins,
 	'ph:hand-fist': ph_hand_fist,
 	'ph:hand-grabbing': ph_hand_grabbing,
@@ -184,6 +201,7 @@ const icons: IconMap = {
 	'ph:hourglass': ph_hourglass,
 	'ph:house-simple': ph_house_simple,
 	'ph:images': ph_images,
+	'ph:instagram-logo': ph_instagram_logo,
 	'ph:key': ph_key,
 	'ph:leaf': ph_leaf,
 	'ph:link-simple': ph_link_simple,
@@ -197,6 +215,7 @@ const icons: IconMap = {
 	'ph:notebook': ph_notebook,
 	'ph:notepad': ph_notepad,
 	'ph:paint-brush': ph_paint_brush,
+	'ph:patreon-logo': ph_patreon_logo,
 	'ph:pause-circle': ph_pause_circle,
 	'ph:pencil-simple-line': ph_pencil_simple_line,
 	'ph:phone': ph_phone,
@@ -205,6 +224,7 @@ const icons: IconMap = {
 	'ph:prohibit-inset': ph_prohibit_inset,
 	'ph:qr-code': ph_qr_code,
 	'ph:rectangle': ph_rectangle,
+	'ph:reddit-logo': ph_reddit_logo,
 	'ph:scales': ph_scales,
 	'ph:scan': ph_scan,
 	'ph:seal-check': ph_seal_check,
@@ -223,11 +243,13 @@ const icons: IconMap = {
 	'ph:tag-simple': ph_tag_simple,
 	'ph:text-align-left': ph_text_align_left,
 	'ph:textbox': ph_textbox,
+	'ph:tiktok-logo': ph_tiktok_logo,
 	'ph:tote': ph_tote,
 	'ph:trash-simple': ph_trash_simple,
 	'ph:tree': ph_tree,
 	'ph:triangle': ph_triangle,
 	'ph:trophy': ph_trophy,
+	'ph:twitch-logo': ph_twitch_logo,
 	'ph:umbrella': ph_umbrella,
 	'ph:user': ph_user,
 	'ph:user-circle-plus': ph_user_circle_plus,
@@ -237,7 +259,9 @@ const icons: IconMap = {
 	'ph:warning-circle': ph_warning_circle,
 	'ph:wine': ph_wine,
 	'ph:wrench': ph_wrench,
-	'ph:x-circle': ph_x_circle
+	'ph:x-circle': ph_x_circle,
+	'ph:x-logo': ph_x_logo,
+	'ph:youtube-logo': ph_youtube_logo
 };
 
 export default icons;
