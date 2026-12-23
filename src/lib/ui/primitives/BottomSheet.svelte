@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { Drawer } from '@ark-ui/svelte/drawer';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
@@ -149,7 +150,7 @@
 						><Icon name="close" /></Drawer.CloseTrigger
 					>
 				</header>
-				<div class="body">{@render children()}</div>
+				<div class="body" {@attach moreGlow}>{@render children()}</div>
 			</Drawer.Content>
 		</Drawer.Positioner>
 	</Portal>

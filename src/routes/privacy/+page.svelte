@@ -10,6 +10,7 @@
 	import { PRIVACY_VERSION } from '#lib/features/account/account-protocol.ts';
 	import SupportEmail from '#lib/features/about/SupportEmail.svelte';
 	import AccountsSection from './AccountsSection.svelte';
+	import ProfileItems from './ProfileItems.svelte';
 	import RightsSection from './RightsSection.svelte';
 
 	const updated = new Date(`${PRIVACY_VERSION}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -407,16 +408,7 @@
 				profile and how many games you've played; never your email address. Your friends also see
 				the picture, laurel, tag-line and details in your Profile.
 			</li>
-			<li>
-				Your pronouns, if you add them, show to the people in your games. Your friends and your
-				profile page show them only if you turn on "Also show to friends and on my profile page".
-				Clearing them takes them away from your profile and your friends at once, and from a game
-				you are in as soon as your device is connected to it. We never use them for anything else.
-			</li>
-			<li>
-				If someone reports a profile, an admin can clear its picture, pronouns, tag-line and
-				details, on the account and on its devices.
-			</li>
+			<ProfileItems />
 			<li>
 				Your profile page shows your username, profile icon, the scripts you chose to show on it and
 				how many games you've finished in a live room with someone else signed in, to anyone with
@@ -588,6 +580,10 @@
 				leave them in. A report of a message between accounts always goes with that message's words,
 				one of a channel's name with that name, and one of a group's poll with its question and
 				answers, so an admin can check it and delete it.
+			</li>
+			<li>
+				When you report someone's profile page, a copy of the links to other sites you see on it,
+				only if you leave them in, so an admin can judge links that only friends see.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
