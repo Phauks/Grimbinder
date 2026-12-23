@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { formatRoomCode } from '#lib/core/sync/room-code.ts';
 	import type { LiveGame } from '#lib/core/sync/live-games.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 	import { adminAccess } from '#lib/features/account/admin-access.svelte.ts';
 	import AdminGate from '#lib/features/account/AdminGate.svelte';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';

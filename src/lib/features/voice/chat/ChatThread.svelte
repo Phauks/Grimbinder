@@ -374,7 +374,7 @@
 					cardOver={kept?.cardOver(line)}
 				/>{/if}
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="messages" text={t('none.messages')} fill />
 		{/each}
 	</ol>
 	<ChatComposer

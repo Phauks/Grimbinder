@@ -211,7 +211,7 @@
 		aside={show}
 	>
 		{#if players.length === 0}
-			<NoneState />
+			<NoneState icon="players" text={t('none.players')} />
 		{:else}
 			<ul class="list" aria-label={t('room.players.title')} bind:this={list}>
 				{#each players as entry (entry.key)}{@render row(entry)}{/each}
@@ -230,7 +230,7 @@
 	>
 		<div data-testid="room-spectators">
 			{#if spectators.length === 0}
-				<NoneState />
+				<NoneState icon="watchers" text={t('none.spectators')} />
 			{:else}
 				<ul class="list" aria-label={t('room.spectators')}>
 					{#each spectators as entry (entry.key)}{@render row(entry)}{/each}

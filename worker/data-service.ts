@@ -1,8 +1,8 @@
 /**
  * The shared data Worker, `grim-games-data` (wrangler.data.jsonc): accounts, script share
  * codes, reports with their admins, friends and groups (worker/friends/), and the admins' game
- * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts) and messages between
- * accounts (worker/messages/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
+ * history (worker/game-ledger.ts) the Workshop (worker/workshop.ts), scheduled games (worker/schedule.ts), messages between
+ * accounts (worker/messages/) and the forum (worker/forum/), for production and every preview of the app (worker/shared-data.ts). Live rooms and
  * the script mirror stay in each build: a room only lasts one game and its protocol can
  * differ between builds, and the mirror is a cache.
  *
@@ -32,6 +32,7 @@ import { FriendGroup } from './friends/group.ts';
 import { friendGroup } from './friends/groups.ts';
 import { reportedPoll } from '../src/lib/features/groups/groups-protocol.ts';
 import { GameLedger } from './game-ledger.ts';
+import { Forum } from './forum/forum.ts';
 import { Workshop } from './workshop.ts';
 import { ScheduledGame, ScheduleList } from './schedule.ts';
 import { AccountChatRoom } from './messages/chat.ts';
@@ -45,6 +46,7 @@ export {
 	AccountEmail,
 	AccountName,
 	AccountUser,
+	Forum,
 	FriendBook,
 	FriendGroup,
 	GameLedger,
@@ -65,6 +67,7 @@ export type DataEnv = Omit<AccountEnv, 'DATA'> &
 		SCHEDULED_GAMES: DurableObjectNamespace<ScheduledGame>;
 		SCHEDULE_LISTS: DurableObjectNamespace<ScheduleList>;
 		ACCOUNT_CHATS: DurableObjectNamespace<AccountChatRoom>;
+		FORUMS: DurableObjectNamespace<Forum>;
 		WORKSHOP_FILES: R2Bucket;
 		COPIES: R2Bucket;
 	};
@@ -91,7 +94,8 @@ const kinds: Record<DataKind, [{ prototype: object }, (env: DataEnv, key: string
 	'schedule-list': [
 		ScheduleList,
 		(env, key) => env.SCHEDULE_LISTS.get(env.SCHEDULE_LISTS.idFromName(key))
-	]
+	],
+	forum: [Forum, (env, key) => env.FORUMS.get(env.FORUMS.idFromName(key))]
 };
 
 /** The methods the app may call on each kind of object: its own, not the runtime's. */

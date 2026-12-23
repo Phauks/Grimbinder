@@ -1,6 +1,7 @@
 /**
- * The Worker the server tests run in (worker/testing/vitest-project.ts): the app's Worker and
- * the shared data Worker in one, joined by the same `DATA` binding as on Cloudflare, so a test
+ * The Worker the server tests run in (worker/testing/vitest-project.ts): the app's Worker, the
+ * shared data Worker and the voice Worker in one, joined by the same `DATA` and `VOICE` bindings
+ * as on Cloudflare, so a test
  * goes through the real routes, the binding's list of callable methods and the real objects.
  */
 export { default } from '../index.ts';
@@ -20,6 +21,7 @@ export {
 	AccountName,
 	AccountUser,
 	default as DataService,
+	Forum,
 	FriendBook,
 	FriendGroup,
 	GameLedger,
@@ -29,3 +31,6 @@ export {
 	SharedScript,
 	Workshop
 } from '../data-service.ts';
+export { default as VoiceService } from '../voice/service.ts';
+// No container runs here, so a stand-in says each phrase (worker/voice/voice.test.ts).
+export { SpokenByTests as VoiceMaker } from './voice.ts';

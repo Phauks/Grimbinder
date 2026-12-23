@@ -11,7 +11,7 @@
 	import type { GameLog } from '#lib/core/engine/log.ts';
 	import TokenHistoryDialog from './TokenHistoryDialog.svelte';
 	import { seatName } from '#lib/features/game/seat-label.ts';
-	import { phaseText } from '#lib/features/game/phase-text.ts';
+	import { phaseText } from '#lib/features/reference/phase-text.ts';
 
 	/**
 	 * One copy of a night step's reminder token (`GuidedStep`): the token, where it is, and back
