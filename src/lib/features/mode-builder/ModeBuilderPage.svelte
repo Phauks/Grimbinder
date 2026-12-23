@@ -34,7 +34,11 @@
 	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Page from '#lib/ui/layout/Page.svelte';
+	import { gameTalk, helperOn } from '#lib/features/helper/helper-talk.svelte.ts';
+	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import IconButton from '#lib/ui/primitives/IconButton.svelte';
+	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import Tabs from '#lib/ui/primitives/Tabs.svelte';
@@ -43,6 +47,7 @@
 	import DesignerNav from './DesignerNav.svelte';
 	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
+	import GameHelper from './GameHelper.svelte';
 	import NightFlow from './one-night/NightFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
@@ -207,7 +212,19 @@
 	 * plays or the output beside it.
 	 */
 	let tab = $state<'settings' | 'plays' | 'output'>('settings');
-	const sideTab = $derived(tab === 'output' ? 'output' : 'plays');
+	/** The Helper is a tab of the side column where there is one, else a sheet. */
+	let width = $state(0);
+	const rootFont = watchRootFont();
+	const sided = $derived(width > 64 * rootFont.current);
+	let helperTab = $state(false);
+	let helperOpen = $state(false);
+	const sideTab = $derived(
+		helperTab && sided && helperOn() ? 'helper' : tab === 'output' ? 'output' : 'plays'
+	);
+	function showSide(next: 'plays' | 'helper' | 'output' = 'plays') {
+		helperTab = next === 'helper';
+		if (next !== 'helper') tab = next;
+	}
 	let settingsEl = $state<HTMLElement>();
 	/** Whether the editor is hidden behind a tab (a narrow window). */
 	const editorHidden = () => !settingsEl || settingsEl.offsetParent === null;
@@ -338,7 +355,7 @@
 			// They are the game's, so they are shown on it.
 			designer.open(undefined);
 			designer.saveIssues = result.issues;
-			tab = 'output';
+			showSide('output');
 			return;
 		}
 		designer.saveIssues = [];
@@ -388,6 +405,7 @@
 		}
 	}
 	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
+		gameTalk.clear();
 		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
 		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
 		if (isOwn(m))
@@ -455,11 +473,17 @@
 					onSelect: () => (shareOpen = true)
 				}
 			]}
-		/>
+		>
+			{#if helperOn() && !sided}<IconButton
+					icon="assistance"
+					label={t('helper.title')}
+					onclick={() => (helperOpen = true)}
+				/>{/if}
+		</BuilderTools>
 	{/snippet}
 
 	<ErrorBoundary area="modes">
-		<div class="designer" data-testid="mode-builder" data-tab={tab}>
+		<div class="designer" data-testid="mode-builder" data-tab={tab} bind:clientWidth={width}>
 			<div class="tabs">
 				<Tabs
 					bind:value={tab}
@@ -495,7 +519,7 @@
 						{current}
 						onGo={go}
 						problems={shownIssues.length}
-						onProblems={() => (tab = 'output')}
+						onProblems={() => showSide('output')}
 					/>
 				</div>
 				<div class="settings" bind:this={settingsEl}>
@@ -520,17 +544,21 @@
 				<aside class="side" aria-label={t('modes.designer.plays')}>
 					<div class="side-tabs">
 						<Tabs
-							bind:value={() => sideTab, (v) => (tab = v ?? 'plays')}
+							dense
+							bind:value={() => sideTab, showSide}
 							label={t('modes.designer.plays')}
 							tabs={[
 								{ value: 'plays', label: t('modes.designer.plays') },
+								...(helperOn() ? [{ value: 'helper' as const, label: t('helper.title') }] : []),
 								{ value: 'output', label: outputLabel }
 							]}
 						>
 							{#snippet panel()}{/snippet}
 						</Tabs>
 					</div>
-					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
+					{#if sideTab === 'helper'}
+						<GameHelper />
+					{:else if sideTab === 'plays' && designer.tableKind?.id === 'election'}
 						<ElectionFlow game={designer.electionParts} {...tableFlow} />
 					{:else if sideTab === 'plays' && designer.tableKind}
 						<NightFlow game={designer.nightParts} {...tableFlow} />
@@ -581,6 +609,12 @@
 	</ErrorBoundary>
 </Page>
 
+{#if helperOn() && !sided}
+	<BottomSheet bind:open={helperOpen} title={t('helper.title')}>
+		<GameHelper onUsed={() => (helperOpen = false)} />
+	</BottomSheet>
+{/if}
+
 <ModeFormatGuide bind:open={guideOpen} at={guideAt} />
 
 {#if built && built.kind !== 'game'}
@@ -628,7 +662,10 @@
 	bind:open={clearOpen}
 	title={t('modes.builder.clearTitle')}
 	danger
-	onConfirm={() => modeDraft.clear()}
+	onConfirm={() => {
+		gameTalk.clear();
+		modeDraft.clear();
+	}}
 />
 
 <ConfirmDialog
@@ -673,6 +710,8 @@
 		border: 1px solid var(--border); /* px-ok: hairline */
 		border-radius: var(--radius-sm);
 		background: var(--surface);
+		/* Behind the Helper's field, pinned to its foot. */
+		--helper-backdrop: var(--surface);
 	}
 	.settings {
 		display: grid;

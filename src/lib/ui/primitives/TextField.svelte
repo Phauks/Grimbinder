@@ -3,6 +3,7 @@
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { afterLineBreak, type TextEdit } from '#lib/core/text/lists.ts';
+	import { usingMouse } from '#lib/ui/using-mouse.svelte.ts';
 	import ClearableField from './ClearableField.svelte';
 	import IconButton from './IconButton.svelte';
 
@@ -54,7 +55,11 @@
 		invalid?: boolean;
 		/** The label is read out but not shown (the field's purpose is clear from where it is). */
 		hideLabel?: boolean;
-		/** Enter in a single-line field; it blurs the field afterwards unless this returns false. */
+		/**
+		 * Enter in a single-line field; it blurs the field afterwards unless this returns false.
+		 * In a multi-line one, Enter while a mouse is in use, Shift+Enter being the new line; a
+		 * phone's Enter stays a new line.
+		 */
 		oncommit?: () => boolean | void;
 		oninput?: (value: string) => void;
 		/** A paste into a single-line field, which strips line breaks from what it keeps. */
@@ -163,6 +168,13 @@
 		}
 	}
 
+	function onAreaKeydown(event: KeyboardEvent) {
+		if (!oncommit || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+		if (!usingMouse()) return;
+		event.preventDefault();
+		oncommit();
+	}
+
 	function onkeydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
 		if (event.key !== 'Enter' || event.isComposing) return;
 		event.preventDefault();
@@ -192,6 +204,7 @@
 			{disabled}
 			aria-invalid={invalid || undefined}
 			data-testid={testid}
+			onkeydown={onAreaKeydown}
 			oninput={onAreaInput}></textarea>
 	{:else}
 		<ClearableField

@@ -26,6 +26,7 @@ import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
 import { handleReports, ReportBox, type ReportsEnv } from './reports.ts';
+import { handleHelper, type HelperEnv } from './helper/routes.ts';
 import { handleRecap, SharedRecap, type RecapEnv } from './recap.ts';
 import { handleShare, SharedScript, type ShareEnv } from './share.ts';
 import {
@@ -69,6 +70,7 @@ export interface Env
 		MirrorEnv,
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
+		HelperEnv,
 		RecordEnv,
 		MessagesRoutesEnv {
 	ASSETS: Fetcher;
@@ -187,6 +189,8 @@ export default {
 		if (messages) return messages;
 		const payments = await handlePayments(request, env, url);
 		if (payments) return payments;
+		const helper = await handleHelper(request, env, url);
+		if (helper) return helper;
 		const account = await handleAccount(request, env, url);
 		if (account) return account;
 		if (url.pathname.startsWith('/api/')) {
