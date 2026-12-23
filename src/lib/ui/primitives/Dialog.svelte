@@ -347,8 +347,7 @@
 	}
 	/*
 	 * The side drawer scrolls its body, not itself, so its top padding (the status bar and
-	 * --menu-inset) stays put and a pinned section heading stops under the header with no rows
-	 * showing above it (Trevor, 2026-11-06: Live games showed above a pinned Admin).
+	 * --menu-inset) stays put; the menu in it scrolls its own columns.
 	 */
 	:global([data-scope='dialog'][data-part='content'][data-size='side']) {
 		display: flex;
@@ -363,6 +362,7 @@
 		/* Its hamburger in the spot every screen's is (--menu-inset), so it closes where it opened. */
 		padding-top: calc(var(--menu-inset) + env(safe-area-inset-top));
 		padding-left: calc(var(--menu-inset) + env(safe-area-inset-left));
+		padding-right: var(--menu-inset);
 	}
 	:global([data-scope='dialog'][data-part='content'][data-size='side'][data-state='open']) {
 		animation: side-in var(--duration-normal) var(--ease-out);

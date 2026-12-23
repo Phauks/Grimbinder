@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { befriend, liveRoom, signedIn } from './friends.ts';
-import { theMenu } from './shell.ts';
+import { menuAt } from './shell.ts';
 
 // Asking for a ruling during a game (plan M159, Trevor 2026-12-23: "make sure people sign off, and
 // storytellers should choose who it goes out to"). Who may be asked and who sees what is in
@@ -56,7 +56,7 @@ test('a Storyteller asks a friend who said yes, and rules on the answer', async 
 
 	// Bob sees it counted in the menu, and the board with its seats numbered.
 	await bob.page.goto('/');
-	const menu = await theMenu(bob.page);
+	const menu = await menuAt(bob.page, 'You');
 	await expect(menu.getByTestId('rulings-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Rulings/ }).tap();
 	const inbox = bob.page.getByTestId('rulings-inbox');

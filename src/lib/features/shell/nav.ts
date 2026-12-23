@@ -56,18 +56,20 @@ export interface NavItem {
  * A destination's link. `resolve` takes one route at a time, and TypeScript checks a union of
  * routes against it only up to 25 of them, so the union is resolved here as one.
  */
-export function navHref(path: NavItem['path']): ResolvedPathname {
-	return (resolve as (route: NavItem['path']) => ResolvedPathname)(path);
+export function navHref(path: MenuItem['path']): ResolvedPathname {
+	return (resolve as (route: MenuItem['path']) => ResolvedPathname)(path);
 }
 
 /** A labelled group of destinations (Trevor, 2026-10-16: games, then pre-game preparation). */
 export interface NavSection {
-	id: 'games' | 'workshop' | 'build' | 'you';
+	id: 'games' | 'workshop' | 'build' | 'you' | 'app' | 'admin';
 	label: MessageKey;
-	items: readonly NavItem[];
+	/** Its icon on the menu's rail. */
+	icon: IconSlot;
+	items: readonly MenuItem[];
 }
 
-/** The landing page, reachable without Back; first, outside any group (Trevor, 2026-10-16). */
+/** The landing page, first under Play (Trevor, 2026-12-23: "A: Rail and list"). */
 export const HOME_ITEM: NavItem = { id: 'home', path: '/', label: 'shell.navHome', icon: 'home' };
 
 /**
@@ -85,7 +87,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 	{
 		id: 'games',
 		label: 'shell.navSectionGames',
+		icon: 'resume',
 		items: [
+			HOME_ITEM,
 			// The Room, where people gather before the game is chosen (Trevor, 2026-12-22).
 			{ id: 'new', path: '/room', label: 'shell.navNewGame', icon: 'add' },
 			// Typing a room code, and the games this device is in: rooms joined as a player above games
@@ -101,6 +105,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		// each for Search, Charts, Updates and My items, then the Library).
 		id: 'workshop',
 		label: 'shell.navSectionWorkshop',
+		icon: 'publish',
 		items: [
 			{ id: 'scripts', path: '/scripts', label: 'shell.navScripts', icon: 'search' },
 			{
@@ -124,6 +129,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
 		// (Trevor, 2026-11-01).
 		id: 'build',
 		label: 'shell.navSectionCreate',
+		icon: 'buildScript',
 		items: [
 			{
 				id: 'build-script',
@@ -261,6 +267,9 @@ export interface MoreNavItem extends Omit<NavItem, 'path'> {
 	path: '/server' | '/plans' | '/forum';
 }
 
+/** Any place in the menu. */
+export type MenuItem = NavItem | MoreNavItem;
+
 /**
  * Free Forever beside Pro (Trevor, 2026-12-22): in the Admin group until everyone may see it
  * (core/payments/plans.ts `PLANS_OPEN`), then in the App group.
@@ -293,7 +302,7 @@ export const SERVER_ITEM: MoreNavItem = {
 
 /**
  * The app's own pages, under "App" after You: what the footer held before it went (2026-10-23).
- * Submit feedback follows them as a button (NavList), and the build line under that.
+ * Install app and the build line follow them (NavList).
  */
 export const APP_ITEMS: readonly NavItem[] = [
 	// Every part of the app, shown in a demo game (plan M95, Trevor 2026-12-16).
@@ -313,8 +322,67 @@ export const APP_ITEMS: readonly NavItem[] = [
 	{ id: 'security', path: '/security', label: 'shell.security', icon: 'protected' }
 ];
 
+/**
+ * The menu's rail, a line between its groups: where you play and make things, then you, the app
+ * and, for admins, Admin. A page not `open` to everyone yet is under Admin: Plans moves to App
+ * once it opens, and Forum to Play, after Groups.
+ */
+export function menuGroups(
+	admin: boolean,
+	open: { plans: boolean; forum: boolean }
+): NavSection[][] {
+	return [
+		NAV_SECTIONS.map((section) =>
+			open.forum && section.id === 'games'
+				? { ...section, items: [...section.items, FORUM_ITEM] }
+				: section
+		),
+		[
+			{
+				id: 'you',
+				label: 'shell.navSectionYou',
+				icon: 'profile',
+				items: [PROFILE_ITEM, MESSAGES_ITEM, RULINGS_ITEM, FRIENDS_ITEM, HISTORY_ITEM]
+			},
+			{
+				id: 'app',
+				label: 'shell.navSectionApp',
+				icon: 'info',
+				items: open.plans ? [PLANS_ITEM, ...APP_ITEMS] : APP_ITEMS
+			},
+			...(admin
+				? [
+						{
+							id: 'admin' as const,
+							label: 'shell.navSectionAdmin' as const,
+							icon: 'protected' as const,
+							items: [
+								REPORTS_ITEM,
+								LIVE_GAMES_ITEM,
+								GAME_HISTORY_ITEM,
+								TEST_ROOM_ITEM,
+								ACCOUNTS_ITEM,
+								SERVER_ITEM,
+								...(open.plans ? [] : [PLANS_ITEM]),
+								...(open.forum ? [] : [FORUM_ITEM])
+							]
+						}
+					]
+				: [])
+		]
+	];
+}
+
+/** The section a page is in; Play for one the menu doesn't list (a game, a shared link). */
+export function sectionOf(groups: readonly NavSection[][], pathname: string): NavSection['id'] {
+	const section = groups
+		.flat()
+		.find((each) => each.items.some((item) => isCurrent(item, pathname)));
+	return section?.id ?? 'games';
+}
+
 /** The item a page belongs to: its own path or anything under it. */
-export function isCurrent(item: Pick<NavItem | MoreNavItem, 'path'>, pathname: string): boolean {
+export function isCurrent(item: Pick<MenuItem, 'path'>, pathname: string): boolean {
 	if (item.path === '/') return pathname === '/';
 	return pathname === item.path || pathname.startsWith(`${item.path}/`);
 }

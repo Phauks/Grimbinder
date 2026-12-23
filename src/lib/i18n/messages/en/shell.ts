@@ -25,6 +25,7 @@ export const shell = {
 	'shell.leave.room': 'You stay in the room',
 	'shell.leave.roomGone': 'You leave the room',
 	'shell.leave.roomToggle': 'Leave the room',
+	'shell.navSections': 'Menu sections',
 	'shell.leave.town': 'Your town stays on this device',
 	'shell.leave.notes': 'Your notes stay on this device',
 	'shell.navSectionGames': 'Play',
@@ -72,11 +73,14 @@ export const shell = {
 	'shell.about': 'About',
 	'shell.credits': 'Credits',
 	'shell.submitFeedback': 'Submit feedback',
+	'shell.feedback': 'Feedback',
 	'shell.fullScreen': 'Full screen',
 	'shell.aboutIntro': BRAND.tagline,
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.flagCredit':
+		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
 	'shell.voiceCredit':
 		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
 	'shell.noiseCredit':
@@ -85,6 +89,7 @@ export const shell = {
 	'shell.fontCredits': 'Font credits',
 	'shell.aboutAdvanced': 'Advanced',
 	'shell.checkUpdates': 'Check for updates',
+	'shell.appUpdates': 'Updates',
 	'shell.updateCheckedAt': 'Checked {time}',
 	'shell.updateChecking': 'Checking…',
 	'shell.updateDownloading': 'Downloading update…',
