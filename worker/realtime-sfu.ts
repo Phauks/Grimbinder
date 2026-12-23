@@ -109,6 +109,18 @@ export class Sfu {
 	}
 
 	/**
+	 * Tells the SFU of tracks a device's offer already had a place for, as they start sending: no
+	 * new offer. Telling it of one it knows changes nothing (measured 2026-12-23).
+	 */
+	async start(sessionId: string, tracks: { mid: string; trackName: string }[]): Promise<void> {
+		const json = await this.#call<TracksResponse>('POST', `/sessions/${sessionId}/tracks/new`, {
+			tracks: tracks.map((t) => ({ location: 'local', ...t }))
+		});
+		const failed = json.tracks?.find((track) => track.errorCode);
+		if (failed) throw new SfuError(`SFU start: ${failed.trackName} ${failed.errorCode}`);
+	}
+
+	/**
 	 * Adds other sessions' tracks to `sessionId`. Returns the SFU's offer for the device to
 	 * answer, and each track's result (its `mid` on the device's connection, or an error).
 	 */

@@ -5,6 +5,7 @@
  * voice from a recording. A recording past its keeping time answers as gone (the bucket's own
  * lifecycle rule deletes it).
  */
+import { readCappedText } from '../../src/lib/core/sync/request-body.ts';
 import { STORYTELLER } from '../../src/lib/core/sync/room-voice.ts';
 import {
 	expired,
@@ -141,8 +142,8 @@ async function timeline(
 		});
 	}
 	if (request.method !== 'PUT') return text('Method not allowed', 405);
-	const body = await request.text();
-	if (body.length > MAX_TIMELINE) return text('Too large', 413);
+	const body = await readCappedText(request, MAX_TIMELINE);
+	if (body === undefined) return text('Too large', 413);
 	try {
 		JSON.parse(body);
 	} catch {
