@@ -90,6 +90,27 @@ export class BoardSizing {
 		this.#context = context;
 	}
 
+	/**
+	 * Keeps the size of the board's element; returns how to stop. Measured on the next frame
+	 * rather than with bind:clientWidth, so resizing the tokens never re-enters the
+	 * ResizeObserver callback (a "ResizeObserver loop" error).
+	 */
+	follow(board: HTMLElement): () => void {
+		let frame = 0;
+		const observer = new ResizeObserver(([entry]) => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				this.width = entry.contentRect.width;
+				this.height = entry.contentRect.height;
+			});
+		});
+		observer.observe(board);
+		return () => {
+			cancelAnimationFrame(frame);
+			observer.disconnect();
+		};
+	}
+
 	readonly board = $derived.by(() => ({ width: this.width, height: this.height }));
 
 	/**

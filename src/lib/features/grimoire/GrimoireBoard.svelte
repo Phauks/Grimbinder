@@ -230,24 +230,7 @@
 	const points = $derived(sizing.points);
 	const boardSize = $derived(sizing.board);
 	const fan = $derived(sizing.fan);
-	// Measured on the next frame rather than with bind:clientWidth, so resizing the tokens
-	// never re-enters the ResizeObserver callback (a "ResizeObserver loop" error).
-	$effect(() => {
-		if (!board) return;
-		let frame = 0;
-		const observer = new ResizeObserver(([entry]) => {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				sizing.width = entry.contentRect.width;
-				sizing.height = entry.contentRect.height;
-			});
-		});
-		observer.observe(board);
-		return () => {
-			cancelAnimationFrame(frame);
-			observer.disconnect();
-		};
-	});
+	$effect(() => (board ? sizing.follow(board) : undefined));
 	const layout = $derived(seatArr.room.shown(grimoire.layout));
 	/**
 	 * The walk-through strip under the board takes this much of its height (measured, as it
@@ -677,8 +660,10 @@
 	const phaseNow = $derived(status.now);
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
-	followGame(nw, () => phaseNow.kind === 'night');
-	callFollowsNight(nw, () => phaseNow.kind === 'night' && !ended && !watching);
+	const atNight = $derived(phaseNow.kind === 'night');
+	const gameId = untrack(() => game.gameId);
+	followGame(gameId, nw, () => atNight);
+	callFollowsNight(nw, () => atNight && !ended && !watching);
 	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);
 	let startTimer: (() => void) | undefined;
