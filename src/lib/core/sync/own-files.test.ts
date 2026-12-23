@@ -125,6 +125,9 @@ describe("a script with the Storyteller's own files", () => {
 		]);
 		const fromWorkshop = [{ id: 'w1', kind: 'script', name: 'Mine', version: 1 }] as never;
 		expect(ownFilesOf(undefined, { name: 'Mine', file }, fromWorkshop)).toEqual([]);
+		// So is one that comes with a Workshop game (Trevor, 2026-12-23: games are Workshop items).
+		const withGame = [{ id: 'w2', kind: 'game', name: 'Mine', version: 1 }] as never;
+		expect(ownFilesOf(undefined, { name: 'Mine', file }, withGame)).toEqual([]);
 		expect(ownFilesOf(undefined, { name: 'Plain', file: { hash: HASH } }, [])).toEqual([]);
 	});
 });
