@@ -5,6 +5,7 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
+	import { shownEmail } from '#lib/ui/streamer-mode.ts';
 	import { accountApi } from './account-api.ts';
 	import { account } from './account.svelte.ts';
 	import { withIdentity } from './identity.svelte.ts';
@@ -69,7 +70,7 @@
 		void run(async () => {
 			account.updated(await withIdentity(() => accountApi.verifyEmailChange(sentTo, typed)));
 			open = false;
-			toast(t('account.changeEmail.done', { email: sentTo }));
+			toast(t('account.changeEmail.done', { email: shownEmail(sentTo) }));
 		});
 	}
 </script>
@@ -98,7 +99,7 @@
 		<TextField
 			plain
 			label={sentTo
-				? t('account.signIn.codeSentTo', { email: sentTo })
+				? t('account.signIn.codeSentTo', { email: shownEmail(sentTo) })
 				: t('account.changeEmail.code')}
 			bind:value={code}
 			inputmode="numeric"

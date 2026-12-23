@@ -391,6 +391,7 @@
 	   every caret keeps one indent (e2e/caret-dividers.e2e.ts). */
 	.head[data-type-band] {
 		position: relative;
+		forced-color-adjust: none;
 		isolation: isolate;
 		/* Padding, not margin, so a pinned band's fill covers the room round it too and no row
 		   shows above or under it as it passes (Trevor, 2026-11-18). */

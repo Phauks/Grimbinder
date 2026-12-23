@@ -5,6 +5,7 @@
 	import { rootRem } from '#lib/ui/layout/beside.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import QrCode from '#lib/ui/primitives/QrCode.svelte';
+	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import ShareCode from '#lib/ui/share/ShareCode.svelte';
 	import { roomJoinLink } from '#lib/features/room/join-link.ts';
 
@@ -26,11 +27,20 @@
 	/** Under this many rem a QR code is too small to scan. */
 	const SCANNABLE = 4.5;
 	let height = $state<number>();
-	const fits = $derived(height === undefined || height > SCANNABLE * rootRem());
+	/** Streamer mode has no QR code here, as on a full table. */
+	const fits = $derived(
+		!streamerMode() && (height === undefined || height > SCANNABLE * rootRem())
+	);
 </script>
 
 <!-- Under a phone's ring there is more to scroll to, so the ring may be taller for the QR code. -->
-<div class="join" class:wide class:full={!fits} data-tall-middle={!wide || undefined}>
+<div
+	class="join"
+	class:wide
+	class:full={!fits}
+	class:covered={streamerMode()}
+	data-tall-middle={!wide || undefined}
+>
 	<div class="room" bind:clientHeight={height}>
 		{#if code && fits}<button
 				type="button"
@@ -115,6 +125,10 @@
 		place-items: center;
 		inline-size: 100%;
 		block-size: clamp(0rem, calc(var(--core-height) - var(--code-room)), 14rem);
+	}
+	/* Streamer mode: no room kept for a QR code that isn't there, so the code is in the middle. */
+	.covered .room {
+		display: none;
 	}
 	.qr {
 		inline-size: min(100cqi, 100cqb);

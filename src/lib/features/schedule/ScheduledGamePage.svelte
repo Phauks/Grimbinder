@@ -334,7 +334,7 @@
 	{#if missing}
 		<NoneState text={t(missing === 'gone' ? 'schedule.gone' : 'schedule.loadFailed')} />
 	{:else if game}
-		<PageSection title={t('schedule.going')} level={3}>
+		<PageSection title={t('schedule.going')}>
 			{#snippet aside()}<span class="muted" data-testid="scheduled-count"
 					>{nearly
 						? t('schedule.hereGoing', { here, going: game!.going })
@@ -352,7 +352,7 @@
 			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
 		{#if game.waiting.length}
-			<PageSection title={t('schedule.waiting')} level={3} count={game.waiting.length}>
+			<PageSection title={t('schedule.waiting')} count={game.waiting.length}>
 				<FriendRows
 					items={game.waiting}
 					key={(p) => p.id}
@@ -363,7 +363,7 @@
 				/>
 			</PageSection>
 		{/if}
-		<PageSection title={t('schedule.about')} level={3}>
+		<PageSection title={t('schedule.about')}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
 			{#if game.tags.length}<ListingTags tags={game.tags} />{/if}
 			{#if !game.about && !game.tags.length}<NoneState icon="info" text={t('none.about')} />{/if}

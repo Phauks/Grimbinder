@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -178,7 +179,7 @@
 				<div class="side" data-testid="showcase-list">
 					{@render search()}
 					{#if searching}
-						<div class="scroll">{@render rows(found)}</div>
+						<div class="scroll" {@attach moreGlow}>{@render rows(found)}</div>
 					{:else}
 						<RailTabs
 							label={t('showcase.title')}
@@ -188,7 +189,7 @@
 							]}
 						>
 							{#snippet panel(id)}
-								<div class="scroll">
+								<div class="scroll" {@attach moreGlow}>
 									{@render rows(SHOWCASE_GROUPS.find((g) => g.id === id)?.items ?? [])}
 								</div>
 							{/snippet}
@@ -219,7 +220,7 @@
 					onChange={(id) => (group = id)}
 					testid="showcase-group"
 				/>
-				<div class="scroll" data-testid="showcase-list">
+				<div class="scroll" {@attach moreGlow} data-testid="showcase-list">
 					{@render rows(
 						searching ? found : (SHOWCASE_GROUPS.find((g) => g.id === group)?.items ?? [])
 					)}

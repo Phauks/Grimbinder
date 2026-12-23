@@ -137,6 +137,7 @@
 	name={rulesetOf(game.script).name}
 	{status}
 	{phase}
+	night={phase === 'night'}
 	seats={game.seating.map((seatId) => ({
 		seat: seatId,
 		name: seatName(game, seatId),

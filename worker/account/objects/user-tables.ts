@@ -106,6 +106,12 @@ export const USER_TABLES = `
 	-- Settings profiles were removed (Trevor, 2026-11-09); one 'settings' document replaced them.
 	DELETE FROM doc_seq WHERE kind = 'settings-profile';
 	DELETE FROM doc WHERE kind = 'settings-profile';
+	-- How many times it asked the Helper in its last month of use: a count, never the words.
+	CREATE TABLE IF NOT EXISTS helper_asks (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		month TEXT NOT NULL,
+		asked INTEGER NOT NULL
+	);
 `;
 
 /** When the person said they are 18 or over; undefined while they haven't. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import { resolve } from '$app/paths';
 	import { fromScript, scriptToJson, type GameData, type Script } from '#lib/core/data/index.ts';
@@ -157,7 +158,7 @@
 {/snippet}
 
 <Dialog bind:open title={opened ? title(opened) : t('common.none')} size="full">
-	<div class="dialog-scroll" data-testid="campaign-script-scroll">
+	<div class="dialog-scroll" {@attach moreGlow} data-testid="campaign-script-scroll">
 		<div class="bar">
 			<Select
 				label={t('library.campaignVersion')}

@@ -74,10 +74,12 @@
 	}
 	.generic[data-team='good'] .word {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.generic[data-team='evil'] .word {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 </style>

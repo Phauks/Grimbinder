@@ -89,3 +89,36 @@ test('changed Terms are accepted wherever someone signs in', async ({ page }) =>
 	await expect(page.getByTestId('sign-in')).toBeHidden();
 	await expect(page.getByRole('button', { name: 'Add a group' })).toBeEnabled();
 });
+
+test(
+	'an account can be made while the app and the server have different policy versions',
+	{
+		tag: '@data-check'
+	},
+	async ({ page }) => {
+		await ownNetwork(page);
+		// A server updated before this app: it names a newer version than the form's own.
+		const newer = '2999-01-01';
+		const sent: unknown[] = [];
+		await page.route('**/api/auth/verify', async (route) => {
+			const body = route.request().postDataJSON();
+			sent.push(body.acceptPrivacy);
+			if (body.acceptPrivacy === newer)
+				return route.continue({ postData: { ...body, acceptPrivacy: PRIVACY_VERSION } });
+			return route.fulfill({
+				status: 403,
+				json: { error: 'Privacy', privacy: { version: newer, creating: true } }
+			});
+		});
+		await page.goto('/groups');
+		const signingIn = signInWithCode(page, email());
+		const asks = page.getByRole('alertdialog');
+		await asks
+			.getByText('I am 13 or over and accept the Terms and Privacy policy', { exact: true })
+			.tap();
+		await asks.getByRole('button', { name: 'Confirm' }).tap();
+		expect(await signingIn).toBe('created');
+		expect(sent).toEqual([PRIVACY_VERSION, newer]);
+		await expect(page.getByTestId('sign-in')).toBeHidden();
+	}
+);
