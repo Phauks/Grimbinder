@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { CharacterId } from '#lib/core/data/index.ts';
 	import { alignmentOf } from '#lib/core/model/index.ts';
+	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import { stepHolders } from '#lib/core/rules/night/board-steps.ts';
 	import type { NightStep } from '#lib/core/rules/night/night-order.ts';
@@ -39,8 +39,6 @@
 		grimoire: Grimoire;
 		walk: NightWalk;
 		night: Night;
-		/** The head's night, a drop-down to any other (StepHead). */
-		phase?: Snippet;
 		/** A row's token tapped: in hand, to place on a seat or move there. */
 		onPlace: (
 			step: NightStep,
@@ -54,7 +52,7 @@
 		onDrag?: PaneTokenDrag;
 	}
 
-	let { grimoire, walk, night, phase, onPlace, onDone, onEndNight, onDrag }: Props = $props();
+	let { grimoire, walk, night, onPlace, onDone, onEndNight, onDrag }: Props = $props();
 
 	const game = $derived(grimoire.game);
 	const characters = $derived(grimoire.open.characters);
@@ -87,7 +85,7 @@
 	data-testid="night-checklist"
 	data-walk
 >
-	<StepHead {night} {phase} tonight />
+	<StepHead {night} tonight={gameNightNumber(game)} />
 	<ol bind:clientWidth={width}>
 		{#each steps as step (step.id)}
 			{@const holders = stepHolders(game, step, characters)}

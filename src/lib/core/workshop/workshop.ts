@@ -279,7 +279,15 @@ export type WorkshopPublishResult =
 	| {
 			ok: false;
 			reason:
-				'not-found' | 'not-yours' | 'kind-changed' | 'full' | 'needs-missing' | 'needs-private';
+				| 'not-found'
+				| 'not-yours'
+				| 'kind-changed'
+				/** As many items as an account may have. */
+				| 'full'
+				/** No space left for its file. */
+				| 'no-room'
+				| 'needs-missing'
+				| 'needs-private';
 	  };
 
 /** The version of an item someone gets: its newest beta when they follow it and may, else Latest. */

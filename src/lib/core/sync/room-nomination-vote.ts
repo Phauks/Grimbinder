@@ -80,6 +80,15 @@ function current(room: RoomState): NominationVote | undefined {
 	return vote?.gameId === room.gameId ? vote : undefined;
 }
 
+/**
+ * Whether the room knows it isn't the day, as the board last said: nobody nominates or votes in
+ * Setup or at night (Trevor, 2026-12-23: "Game allows nomination when not in day phase").
+ */
+function outOfDay(room: RoomState): boolean {
+	const phase = room.public?.now?.kind;
+	return phase === 'setup' || phase === 'night';
+}
+
 /** The count has reached everyone. */
 export function voteCounted(vote: Pick<NominationVote, 'order' | 'counted'>): boolean {
 	return vote.counted >= vote.order.length;
@@ -120,6 +129,7 @@ export function openNominationVote(
 	raw: Extract<ClientMessage, { type: 'open-nomination-vote' }>
 ): RoomState {
 	const { voteId } = raw;
+	if (outOfDay(room)) return room;
 	if (!room.gameId || typeof voteId !== 'string' || !voteId || voteId.length > MAX_ID) return room;
 	const order = seatIds(room, raw.order);
 	const [nominator] = seatIds(room, [raw.nominator]);
@@ -152,7 +162,9 @@ export function openNominationVote(
 export function nominationsFor(room: RoomState, seatId?: SeatId): SeatId[] | undefined {
 	const { nominating } = room;
 	if (!nominating || !seatId) return undefined;
-	return !current(room) && !room.ended && nominating.by.includes(seatId) ? nominating.of : [];
+	return !current(room) && !room.ended && !outOfDay(room) && nominating.by.includes(seatId)
+		? nominating.of
+		: [];
 }
 
 /** A player nominates from their own device, which opens the vote for everyone at once. */
@@ -265,12 +277,12 @@ export function nominationVoteView(
 		: { ...shown, hands };
 }
 
-/** After the table changed: a vote on, or by, a player who left it is over. */
+/** After the table changed: a vote is over with its day, or once a player it is on or by left. */
 export function keepNominationVote(room: RoomState): RoomState {
 	const vote = room.nominationVote;
 	if (!vote) return room;
 	const seats = new Set(room.public?.seats.map((s) => s.seatId));
-	if (!current(room) || !seats.has(vote.nominator) || !seats.has(vote.nominee))
+	if (!current(room) || outOfDay(room) || !seats.has(vote.nominator) || !seats.has(vote.nominee))
 		return closeNominationVote(room);
 	if (vote.order.every((s) => seats.has(s))) return room;
 	const order = vote.order.filter((s) => seats.has(s));

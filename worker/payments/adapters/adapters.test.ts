@@ -145,7 +145,10 @@ const adapters: [string, () => { provider: PaymentProvider; idFrom: (page: strin
 			'Stripe',
 			() => ({ provider: stripe(fakeStripe().send), idFrom: (page) => page.split('/').at(-1)! })
 		],
-		['practice', () => ({ provider: new PracticePayments(), idFrom: (page) => page.split('#')[1] })]
+		[
+			'practice',
+			() => ({ provider: new PracticePayments(), idFrom: (page) => page.split('#paid/')[1] })
+		]
 	];
 
 describe.each(adapters)('the payment port: %s', (_name, make) => {
@@ -246,7 +249,7 @@ describe('Stripe', () => {
 			'line_items[0][quantity]': '1',
 			'subscription_data[metadata][account]': 'brave-otter',
 			'subscription_data[metadata][plan]': 'monthly',
-			success_url: returnTo,
+			success_url: `${returnTo}#paid`,
 			cancel_url: returnTo
 		});
 		expect(calls[0].headers.get('Authorization')).toBe('Bearer sk_test_1');

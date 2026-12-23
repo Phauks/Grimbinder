@@ -28,6 +28,7 @@ import type { WrittenIssue } from './workshop-issues.ts';
 import type { Named } from './workshop-people.ts';
 import type { reviewsBy } from './workshop-reviews.ts';
 import type { Reader } from './workshop-share.ts';
+import type { TakesRoom } from './workshop-room.ts';
 
 export interface WorkshopEnv {
 	DATA?: DataBinding;
@@ -55,8 +56,12 @@ export interface WorkshopApi {
 		author: string,
 		authorName: string,
 		item: WorkshopPublishRequest,
-		now: number
+		now: number,
+		/** The most bytes its owner's items may hold (storage-room.ts). */
+		room: number
 	): Promise<WorkshopPublishResult>;
+	bytesOf(account: string): Promise<number>;
+	whoseRoom(change: TakesRoom): Promise<string | undefined>;
 	release(account: string, id: string, version: number, now: number): Promise<boolean>;
 	share(account: string, id: string, change: ShareChange): Promise<ShareResult | undefined>;
 	stateAi(account: string, id: string, parts: AiPart[], admin?: boolean): Promise<boolean>;
@@ -115,7 +120,9 @@ export interface WorkshopApi {
 		id: string,
 		change: PeopleChange,
 		invitee: Named | undefined,
-		now: number
+		now: number,
+		/** For handing an item over: the most bytes its new owner's items may hold. */
+		room?: number
 	): Promise<PeopleResult | 'gone'>;
 	team(account: string): Promise<WorkshopPerson[]>;
 	changeTeam(

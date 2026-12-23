@@ -59,13 +59,6 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { demo: 'day', view: 'board' }
 			},
 			{
-				id: 'go-to-phase',
-				icon: 'timer',
-				title: 'showcase.goToPhase',
-				line: 'showcase.goToPhaseLine',
-				target: { demo: 'day', view: 'day' }
-			},
-			{
 				id: 'step-talk',
 				icon: 'mic',
 				title: 'showcase.stepTalk',
@@ -203,6 +196,13 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				icon: 'room',
 				title: 'showcase.room',
 				line: 'showcase.roomLine',
+				target: { page: '/room' }
+			},
+			{
+				id: 'noise-removal',
+				icon: 'mic',
+				title: 'showcase.noise',
+				line: 'showcase.noiseLine',
 				target: { page: '/room' }
 			},
 			{

@@ -53,6 +53,7 @@ import type {
 } from '#lib/core/sync/script-vote.ts';
 import type { SoundOutput } from '#lib/core/sound/soundboard.ts';
 import { liveDayTimer } from '#lib/features/day/day-timer.svelte.ts';
+import { keepTown, keptTown } from '#lib/features/day/timer-store.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { seatLayouts } from '#lib/features/board/device-notes.ts';
 import { storedNotes, type BoardNotes } from './board-notes.ts';
@@ -136,7 +137,7 @@ export class RoomHost {
 	#choosing = false;
 	/** Where the open board's game is up to (showPhase): players see it, and the day's timer. */
 	#phase = $state.raw<{ gameId: string; phase: GamePhase }>();
-	#town = $state.raw<{ gameId: string; number: number }>(); // Back to town's day, Town till over.
+	#town = $state.raw(keptTown()); // Back to town's day, Town till over, a reload included.
 	#corner = $state<{ gameId: string; corner: PublicCorner }>(); // For phones' corners (showCorner).
 	#board = new BoardLook(); // The open board's look and shape, for every shared grim.
 	#ended:
@@ -296,7 +297,9 @@ export class RoomHost {
 				// Phones sit where their name is on the board (no seat picking, Trevor 2026-10-26).
 				if (this.status !== 'open') return;
 				const seats = game.game.seating.map((id) => game.game.seats[id]);
-				for (const change of seatChanges(this.members, seats, (id) => this.isHere(id))) {
+				const here = (id: string) => this.isHere(id);
+				const atGame = (id: string) => here(id) || this.away.includes(id);
+				for (const change of seatChanges(this.members, seats, here, atGame)) {
 					this.#socket?.send(
 						change.seatId
 							? { type: 'seat', memberId: change.memberId, seatId: change.seatId }
@@ -348,6 +351,12 @@ export class RoomHost {
 	 */
 	showAspect(gameId: string, aspect: number | undefined): void {
 		this.#board.showAspect(gameId, aspect);
+	}
+
+	/** How many votes the room was told a seat's hand is worth, as every phone counts it. */
+	votesOf(gameId: string, seatId: SeatId): number {
+		const state = this.#table?.gameId === gameId ? this.#table.state : undefined;
+		return state?.seats.find((seat) => seat.seatId === seatId)?.votes ?? 1;
 	}
 
 	/** A grimoire drawn on another device: the game, its notes, look and shape, and watchedParts. */
@@ -428,7 +437,7 @@ export class RoomHost {
 		// The rest of the day is Town on players' phones (Trevor, 2026-10-26).
 		const day = this.#phase?.phase;
 		if (sent && day?.kind === 'day')
-			this.#town = { gameId: this.#phase!.gameId, number: day.number };
+			this.#town = keepTown({ gameId: this.#phase!.gameId, number: day.number });
 		return sent;
 	}
 

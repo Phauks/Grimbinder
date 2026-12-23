@@ -5,7 +5,6 @@
  */
 import type { Game } from '#lib/core/model/types.ts';
 import type { GameLog } from './log.ts';
-import { daysAfter } from '#lib/core/rules/dawns.ts';
 import { applyEvents } from './reducer.ts';
 import { appliedEntries } from './applied-entries.ts';
 
@@ -14,11 +13,7 @@ export function dawnGames(log: GameLog): Game[] {
 	let game: Game | undefined;
 	for (const entry of appliedEntries(log)) {
 		game = applyEvents(game, entry.events);
-		for (const event of entry.events) {
-			const days = daysAfter(out.length, event);
-			if (game && days > out.length) out.push(game);
-			else out.length = days;
-		}
+		if (game && entry.events.some((e) => e.type === 'DayStarted')) out.push(game);
 	}
 	return out;
 }

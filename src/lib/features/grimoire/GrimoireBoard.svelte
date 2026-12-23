@@ -139,7 +139,6 @@
 	import GrimCoverActions from './GrimCoverActions.svelte';
 	import type { BoardPlayerSource } from './board-player-source.ts';
 	import { BoardStatus } from './board-status.svelte.ts';
-	import PhaseSelect from './PhaseSelect.svelte';
 	import PhaseDialogs from './PhaseDialogs.svelte';
 	import ExecutionPickBar from './ExecutionPickBar.svelte';
 	import DealCheckBar from './DealCheckBar.svelte';
@@ -507,7 +506,12 @@
 		hand,
 		bank
 	}));
-	const nominations = new BoardNominations(() => ({ grimoire, characters, gameRules }));
+	const nominations = new BoardNominations(() => ({
+		grimoire,
+		characters,
+		gameRules,
+		day: status.now.kind === 'day'
+	}));
 	const { votes } = nominations; // From players' phones.
 
 	// ── From one phase to the next: the bank's button and what it asks (phase-flow.svelte.ts) ──
@@ -603,6 +607,7 @@
 	const showTimer = $derived(!ended);
 	// A new day resets the day timer to the time per living player (Trevor, 2026-10-19).
 	$effect(() => {
+		if (watching) return;
 		const day = `${game.gameId}:${dayNumber(game)}`;
 		untrack(() => liveDayTimer.newDay(day, livingByTeam(game).alive));
 	});
@@ -660,8 +665,6 @@
 	}));
 	const startedAt = $derived(status.startedAt);
 	const phaseNow = $derived(status.now);
-	/** The pane's drop-down to another day or night: from Start game until the game is over. */
-	const phasePicks = $derived(phaseNow.kind !== 'setup' && !ended && !grimoire.open.viewOnly);
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
 	followGame(nw, () => phaseNow.kind === 'night');
@@ -1017,7 +1020,7 @@
 />
 
 <ReminderAsk {grimoire} />
-<PhaseDialogs {flow} {game} {characters} now={phaseNow} />
+<PhaseDialogs {flow} {game} {characters} notStarted={phaseNow.kind === 'setup'} />
 
 <LeaveGuard {game} {watching} />
 
@@ -1025,6 +1028,7 @@
 	bind:open={sheetOpen}
 	{grimoire}
 	seatId={selected}
+	byDay={phaseNow.kind === 'day'}
 	onDraw={(id) => {
 		sheetOpen = false;
 		onDraw(id);
@@ -1081,15 +1085,9 @@
 
 <RuleCharacters bind:this={rules} {grimoire} {watching} onReminder={showReminder} />
 
-{#snippet phaseSelect()}{#if phaseNow.kind !== 'setup'}<PhaseSelect
-			{game}
-			{flow}
-			now={phaseNow}
-		/>{/if}{/snippet}
 {#snippet dayPane()}
 	<DayPane
 		{grimoire}
-		phase={phasePicks ? phaseSelect : undefined}
 		{tokens}
 		{town}
 		onExecute={(seatId, cause) => flow.executeForMadness(seatId, cause)}
@@ -1104,7 +1102,6 @@
 		{flow}
 		ended={!!ended}
 		setup={phaseNow.kind === 'setup'}
-		phase={phasePicks ? phaseSelect : undefined}
 		onDrag={tokens.drag}
 		onInfoTokens={(token, filled) => {
 			// A card the step's text names opens over the step, which stays as it is.

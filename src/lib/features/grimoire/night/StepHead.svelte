@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
+	import { nightLabel, nightOrderLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import type { Night } from '#lib/core/model/overrides.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -8,32 +7,30 @@
 	import StepFocusSetting from './StepFocusSetting.svelte';
 
 	/**
-	 * The top of the pane's night step: the night's name, and Show to player at the far end
+	 * The top of the pane's night step: which night it is, or on the script's night order its name, and Show to player at the far end
 	 * (Trevor, 2026-11-16); which step it is shows at the foot (StepFoot). No Info tokens: the toolbar has it. On
 	 * tonight's walk-through, the strip's Character reminders (⋯) and ✕ that closes the step to
 	 * tonight's checklist, which has the same head without the eye or the ✕ (NightChecklist).
 	 */
 	interface Props {
 		night: Night;
-		/** In place of the night's name: which night it is, and the way to another (PhaseSelect). */
-		phase?: Snippet;
 		/** No character to show for this step. */
 		noShow?: boolean;
 		/** Show to player; the checklist has none. */
 		onShow?: () => void;
-		/** Tonight's: Character reminders is offered. */
-		tonight?: boolean;
+		/** Tonight's number, on tonight's walk-through: the heading, and Character reminders is offered. */
+		tonight?: number;
 		/** Back to tonight's checklist. */
 		onList?: () => void;
 	}
 
-	let { night, phase, noShow = false, onShow, tonight = false, onList }: Props = $props();
+	let { night, noShow = false, onShow, tonight, onList }: Props = $props();
 	let focusOpen = $state(false);
 	let focusButton = $state<HTMLElement>();
 </script>
 
 <header class="head">
-	{#if phase}{@render phase()}{:else}<h2>{nightOrderLabel(night)}</h2>{/if}
+	<h2>{tonight === undefined ? nightOrderLabel(night) : nightLabel(tonight)}</h2>
 	<span class="end">
 		{#if onShow}<IconButton
 				icon="showToPlayer"
@@ -41,7 +38,7 @@
 				disabled={noShow}
 				onclick={onShow}
 			/>{/if}
-		{#if tonight}<span bind:this={focusButton}
+		{#if tonight !== undefined}<span bind:this={focusButton}
 				><IconButton
 					icon="more"
 					label="Character reminders"

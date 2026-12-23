@@ -45,7 +45,9 @@ import { nameStub, userStub } from './account/objects.ts';
 import { isAdmin, type AdminsEnv } from './admins.ts';
 import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
 import { allowed } from './rate-limits.ts';
+import type { PaymentEnv } from './payments/providers.ts';
 import type { ShareEnv } from './share.ts';
+import { roomForItems } from './storage-room.ts';
 import { workshop, type WorkshopApi } from './workshop-api.ts';
 import type { Reader } from './workshop-share.ts';
 import {
@@ -59,6 +61,7 @@ import { fileProblem } from './workshop-check.ts';
 
 export type WorkshopRoutesEnv = FriendsEnv &
 	AdminsEnv &
+	PaymentEnv &
 	Pick<ShareEnv, 'SHARE_LOOKUPS' | 'SHARE_CREATES' | 'SHARE_LIMITS'> & {
 		/** `off` in tests: a connector never asks its site. */
 		OTHER_SITES?: string;
@@ -219,7 +222,9 @@ export async function handleWorkshop(
 		// The same checks the app runs before publishing, so the API can't list what it refuses.
 		const problem = await fileProblem(env.ASSETS, url, item.kind, item.file);
 		if (problem) return fail(400, `This cannot be published: ${problem}`);
-		return json(await store.publish(accountId, auth.user.username, item, Date.now()));
+		const { id, as } = item;
+		const room = await roomForItems(env, url, { to: 'publish', account: accountId, id, as });
+		return json(await store.publish(accountId, auth.user.username, item, Date.now(), room));
 	}
 
 	// Favourites, reviews, people, taking down and hiding stay with a signed-in session, never a key.
@@ -247,10 +252,14 @@ export async function handleWorkshop(
 			}
 			invitee = await findInvitee(env, accountId, change.name);
 		}
+		const room =
+			target && change.action === 'hand-over'
+				? await roomForItems(env, url, { to: 'hand-over', id: target.id, name: change.name })
+				: undefined;
 		const changed =
 			target === undefined
 				? await store.changeTeam(by, change, invitee, Date.now())
-				: await store.changePeople(by, target.id, change, invitee, Date.now());
+				: await store.changePeople(by, target.id, change, invitee, Date.now(), room);
 		return changed === 'gone' ? fail(404, 'This is no longer in the Workshop.') : json(changed);
 	}
 
