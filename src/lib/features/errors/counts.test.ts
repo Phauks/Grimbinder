@@ -54,6 +54,12 @@ it('counts nothing offline', () => {
 	expect(fetch).not.toHaveBeenCalled();
 });
 
+it('counts nothing in a browser driven by a program', () => {
+	vi.stubGlobal('navigator', { onLine: true, webdriver: true });
+	countGame('game-started');
+	expect(fetch).not.toHaveBeenCalled();
+});
+
 it('counts nothing once turned off, until it is on again', () => {
 	countsSwitch.set(false);
 	countGame('game-started');
