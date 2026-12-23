@@ -9,7 +9,6 @@
 	import TableGameScreen, { type TableSeat } from '#lib/features/table-game/TableGameScreen.svelte';
 	import GameCallSound from '#lib/features/voice/GameCallSound.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import Button from '#lib/ui/primitives/Button.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import SharePanel from '#lib/ui/share/SharePanel.svelte';
@@ -63,8 +62,12 @@
 		}
 		const view = player.view;
 		if (!view || (view.lobby?.open && !view.party)) return;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
-		void goto(roomPlace(view, code), { replaceState: true });
+		let moved = false;
+		void roomPlace(view, code).then((to) => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- roomPlace resolves it
+			if (!moved) void goto(to, { replaceState: true });
+		});
+		return () => (moved = true);
 	});
 	// Everyone here has a name; a device with none kept is asked for it once.
 	let askedName = false;
@@ -124,15 +127,6 @@
 </script>
 
 <GameCallSound />
-{#snippet tools()}
-	<Button
-		variant="quiet"
-		icon="share"
-		aria-label={t('room.share')}
-		disabled={!room.code}
-		onclick={() => (sharing = true)}><span class="tool-label">{t('room.share')}</span></Button
-	>
-{/snippet}
 {#snippet centre(wide: boolean)}
 	{#if room.place !== 'person'}<RoomJoinCode
 			code={room.code}
@@ -162,7 +156,6 @@
 	{turn}
 	turnView={{ label: t('room.lobby.title'), icon: 'room' }}
 	{people}
-	{tools}
 	{session}
 	testid="room"
 />

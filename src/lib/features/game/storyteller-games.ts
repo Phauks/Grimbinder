@@ -15,7 +15,7 @@ import {
 	nightViews,
 	type EndedGame
 } from '#lib/features/board/device-notes.ts';
-import { phaseText } from './phase-text.ts';
+import { phaseText } from '#lib/features/reference/phase-text.ts';
 
 export interface StorytellerGames {
 	/** Every saved game, ended ones too, without those the app made for its pages (isSideGame). */

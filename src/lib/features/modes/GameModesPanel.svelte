@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import { NEW_GAME_MAX_PLAYERS } from '#lib/features/setup/selection.svelte.ts';
 	import { playerRange } from '#lib/core/data/ruleset/ports.ts';
@@ -39,9 +40,10 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import ModesAndRulesCard from './ModesAndRulesCard.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
-	import SettingSelect from '#lib/ui/settings/SettingSelect.svelte';
+	import CampaignChoice from './CampaignChoice.svelte';
 	import ImportBox from '#lib/features/scripts/ImportBox.svelte';
 	import type { ImportedForGame } from '#lib/features/scripts/imported.ts';
 	import { findMode } from './custom-modes.svelte.ts';
@@ -50,12 +52,10 @@
 	import { findRule } from './custom-rules.svelte.ts';
 	import { firstChoiceOf, mainScript, playedAs } from './game-choice.ts';
 	import ModeAbout from './ModeAbout.svelte';
-	import SpecialRulesDialog from './SpecialRulesDialog.svelte';
 	import { modeFileFromHash } from './mode-share.ts';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
 	import ModeValue from './ModeValue.svelte';
 	import ScriptPicker from './ScriptPicker.svelte';
-	import RestrictedDialog from './RestrictedDialog.svelte';
 	import {
 		loadLinkedScript,
 		loadScriptChoice,
@@ -81,17 +81,14 @@
 	 * none where it plays every character. Special rules stack on any mode, Standard too.
 	 */
 	interface Props {
+		/** Standard's own sections, given what uses an import. */
+		standard: Snippet<[(added: ImportedForGame) => void]>;
 		/**
-		 * Standard's own screen, given the chosen picks, the Start game step that restates them,
-		 * what uses an import, and the script as it is played (its own lines out while off).
+		 * Standard's Start game, given the chosen picks, the step that restates them, and the
+		 * script as it is played (its own lines out while off).
 		 */
-		standard: Snippet<
-			[
-				readonly StackedPick[],
-				(go: () => void) => void,
-				(added: ImportedForGame) => void,
-				(script: LoadedScript) => LoadedScript
-			]
+		standardStart: Snippet<
+			[readonly StackedPick[], (go: () => void) => void, (script: LoadedScript) => LoadedScript]
 		>;
 		/** A game was imported, or a script for Standard's own picker: New game plays it. */
 		onimported: (added: ImportedForGame) => void;
@@ -132,6 +129,7 @@
 
 	let {
 		standard,
+		standardStart,
 		onimported,
 		script,
 		game,
@@ -520,116 +518,113 @@
 	<!-- Game mode, About, Game mode settings and Script each sit under the one PageSection
 	header (Trevor, 2026-10-19: "should all share the common header"). -->
 	<div class="modes">
-		{@render top?.()}
-		<ModesAndRulesCard
-			names={pickedNames}
-			count={modeIds.length + picks.ids.length}
-			{conflicts}
-			{nameOf}
-			onopen={() => (picking = true)}
-		>
-			<!-- Every mode's About, Standard's too (Trevor, 2026-10-18): Standard names the game. -->
-			<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
-		</ModesAndRulesCard>
+		<Panel first>
+			{@render top?.()}
+			<ModesAndRulesCard
+				names={pickedNames}
+				count={modeIds.length + picks.ids.length}
+				{conflicts}
+				{nameOf}
+				onopen={() => (picking = true)}
+			>
+				<!-- Every mode's About, Standard's too (Trevor, 2026-10-18): Standard names the game. -->
+				<ModeAbout mode={isStandard ? standardFor(ruleset) : mode} compact />
+			</ModesAndRulesCard>
+
+			{#if isStandard}
+				{@render standard(use)}
+			{:else}
+				<div data-testid="mode-settings">
+					<PageSection title={t('modes.settings')} card>
+						<CampaignChoice
+							{ongoing}
+							bind:campaignId
+							modeName={mode.name}
+							versions={continuing ? versions : undefined}
+							version={versionValue}
+							onVersion={(v) => (version = v)}
+						/>
+						{#if draft}
+							<DraftSettings {draft} bind:choices={draftChoices} />
+						{/if}
+						<div class="setting">
+							<Button variant="field" icon="restricted" onclick={openRestricted}>
+								{t('modes.restrictedButton')}
+								<CountBadge count={restrictedCount} />
+							</Button>
+							<p class="description">{t('modes.restrictedHint')}</p>
+						</div>
+					</PageSection>
+				</div>
+
+				{#if continuing}
+					<!-- The campaign's saved version is its script. -->
+				{:else}
+					<PageSection title={t('modes.script')} card>
+						{#if scriptKind === 'one'}
+							<ScriptPicker
+								label={t('modes.script')}
+								value={script}
+								onChange={(choice) => onimported({ kind: 'script', choice })}
+								{game}
+								onimported={use}
+								list
+							/>
+						{:else if scriptKind === 'per-town'}
+							{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
+								<Select
+									label={t('modes.townScript', { number: i + 1 })}
+									value={townScripts[i] ?? mainScript()}
+									options={choices.map((c) => ({
+										value: c.value,
+										label: c.label,
+										...(c.author || c.version ? { description: byline(c) } : {})
+									}))}
+									onChange={(v) => (townScripts[i] = v)}
+								/>
+							{/each}
+						{:else if scriptKind === 'fixed' && pool?.kind === 'per-town'}
+							<dl class="fixed">
+								{#each pool.scripts as link, i (link.url)}
+									<dt>{t('modes.townScript', { number: i + 1 })}</dt>
+									<dd><ModeValue field="script" value={link} /></dd>
+								{/each}
+							</dl>
+						{:else}
+							<p class="muted">{t('modes.everyCharacter')}</p>
+						{/if}
+					</PageSection>
+				{/if}
+
+				<!-- The same count and setup sheet as Standard (Trevor, 2026-10-18), once per town
+				when the towns have their own players. -->
+				{#if sizes}
+					{#each sizes as count, i (i)}
+						<PlayerCountSheet
+							players={count}
+							min={MIN_PLAYERS}
+							max={MAX_PLAYERS}
+							title={t('modes.townSheet', { number: i + 1 })}
+							storageKey={`setup:sheet:town-${i + 1}`}
+							testid={`town-${i + 1}-player-count`}
+							onChange={(n) => (townPlayers[i] = n)}
+						/>
+					{/each}
+				{:else}
+					<PlayerCountSheet
+						players={total}
+						min={minPlayers}
+						max={maxPlayers}
+						onChange={(n) => (players = n)}
+					/>
+				{/if}
+			{/if}
+		</Panel>
 
 		{#if isStandard}
-			{@render standard(rules, startKeepingDraft, use, picks.played)}
+			{@render standardStart(rules, startKeepingDraft, picks.played)}
 		{:else}
-			<div class="settings" data-testid="mode-settings">
-				<PageSection title={t('modes.settings')} card>
-					{#if ongoing.length > 0}
-						<SettingSelect
-							label={t('modes.campaign.choose')}
-							description={t('modes.campaign.chooseHint')}
-							value={campaignId}
-							options={[
-								{ value: 'new', label: t('modes.campaign.new') },
-								...ongoing.map((c) => ({
-									value: c.campaignId,
-									label: t('modes.campaign.ongoing', {
-										name: c.games[0]?.script?.meta?.name ?? mode.name,
-										date: new Date(c.createdAt).toLocaleDateString()
-									}),
-									description: t('library.campaignVersions', { count: c.games.length })
-								}))
-							]}
-							onChange={(v) => (campaignId = v)}
-						/>
-					{/if}
-					{#if continuing}
-						<SettingSelect
-							label={t('modes.campaign.version')}
-							value={versionValue}
-							options={versions}
-							onChange={(v) => (version = v)}
-						/>
-					{/if}
-					{#if draft}
-						<DraftSettings {draft} bind:choices={draftChoices} />
-					{/if}
-					<div class="setting">
-						<Button variant="field" icon="restricted" onclick={openRestricted}>
-							{t('modes.restrictedButton')}
-							<CountBadge count={restrictedCount} />
-						</Button>
-						<p class="description">{t('modes.restrictedHint')}</p>
-					</div>
-				</PageSection>
-			</div>
-
-			{#if continuing}
-				<!-- The campaign's saved version is its script. -->
-			{:else}
-				<PageSection title={t('modes.script')} card>
-					{#if scriptKind === 'one'}
-						<ScriptPicker
-							label={t('modes.script')}
-							value={script}
-							onChange={(choice) => onimported({ kind: 'script', choice })}
-							{game}
-							onimported={use}
-							list
-						/>
-					{:else if scriptKind === 'per-town'}
-						{#each Array.from({ length: towns?.count ?? 2 }, (_, i) => i) as i (i)}
-							<Select
-								label={t('modes.townScript', { number: i + 1 })}
-								value={townScripts[i] ?? mainScript()}
-								options={choices.map((c) => ({
-									value: c.value,
-									label: c.label,
-									...(c.author || c.version ? { description: byline(c) } : {})
-								}))}
-								onChange={(v) => (townScripts[i] = v)}
-							/>
-						{/each}
-					{:else if scriptKind === 'fixed' && pool?.kind === 'per-town'}
-						<dl class="fixed">
-							{#each pool.scripts as link, i (link.url)}
-								<dt>{t('modes.townScript', { number: i + 1 })}</dt>
-								<dd><ModeValue field="script" value={link} /></dd>
-							{/each}
-						</dl>
-					{:else}
-						<p class="muted">{t('modes.everyCharacter')}</p>
-					{/if}
-				</PageSection>
-			{/if}
-
-			<!-- The same count and setup sheet as Standard (Trevor, 2026-10-18), once per town
-			when the towns have their own players. -->
 			{#if sizes}
-				{#each sizes as count, i (i)}
-					<PlayerCountSheet
-						players={count}
-						min={MIN_PLAYERS}
-						max={MAX_PLAYERS}
-						title={t('modes.townSheet', { number: i + 1 })}
-						storageKey={`setup:sheet:town-${i + 1}`}
-						testid={`town-${i + 1}-player-count`}
-						onChange={(n) => (townPlayers[i] = n)}
-					/>
-				{/each}
 				<!-- The warning's line is kept, so the page doesn't move when it shows. -->
 				<p
 					class="warn"
@@ -639,13 +634,6 @@
 				>
 					{t('modes.townsUneven', { count: uneven ?? 0 })}
 				</p>
-			{:else}
-				<PlayerCountSheet
-					players={total}
-					min={minPlayers}
-					max={maxPlayers}
-					onChange={(n) => (players = n)}
-				/>
 			{/if}
 
 			<Button
@@ -684,7 +672,9 @@
 	</aside>
 </div>
 
-<SpecialRulesDialog
+<LazyDialog
+	load={() => import('./SpecialRulesDialog.svelte')}
+	soon
 	bind:open={picking}
 	{mode}
 	modes={stacked}
@@ -707,7 +697,8 @@
 	}}
 	onadded={use}
 />
-<RestrictedDialog
+<LazyDialog
+	load={() => import('./RestrictedDialog.svelte')}
 	bind:open={restricting}
 	{mode}
 	characters={restrictPool}
@@ -738,7 +729,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
-		gap: var(--space-3);
+		gap: var(--space-4);
 	}
 	.new-game {
 		display: grid;

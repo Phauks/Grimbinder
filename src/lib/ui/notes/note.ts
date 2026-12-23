@@ -11,4 +11,11 @@ export interface TitledNote {
 	text: string;
 	/** The list shows the title only; the text shows when the note is opened. */
 	hidden: boolean;
+	/** The heading it is listed under, such as "Night 2": when it was written. */
+	under?: string;
+}
+
+/** A note among all of a game's: the game's own, or one on a player (OwnedNotes). */
+export interface OwnedNote<Owner extends string = string> extends TitledNote {
+	owner: Owner;
 }
