@@ -272,8 +272,9 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	await expect(flow.getByTestId('flow-day')).toContainText('votes go round the circle');
 	await expect(flow.getByTestId('flow-day')).toHaveAttribute('data-changed', 'true');
 
-	// A step goes to its part's settings.
+	// A step opens its own page, whose details go to their settings.
 	await flow.getByTestId('flow-death').tap();
+	await page.getByTestId('flow-page').getByRole('button', { name: 'What everyone sees' }).tap();
 	await expect(builder.locator('[data-part="death"]')).toBeInViewport();
 	await expect(nav.getByRole('button', { name: 'On death' })).toHaveAttribute(
 		'aria-current',
@@ -281,7 +282,7 @@ test('on a laptop, the nav, the settings and How it plays sit side by side', asy
 	);
 });
 
-test('on a phone or tablet, How it plays is a tab, and a step opens its settings', async ({
+test('on a phone or tablet, How it plays is a tab, and a detail opens its settings', async ({
 	page
 }) => {
 	const builder = await designWerewolf(page);
@@ -289,6 +290,7 @@ test('on a phone or tablet, How it plays is a tab, and a step opens its settings
 	const flow = page.getByTestId('game-flow');
 	await expect(flow.getByTestId('flow-deal')).toContainText('Each player gets a secret card');
 	await flow.getByTestId('flow-night').tap();
+	await page.getByTestId('flow-page').getByRole('button', { name: 'Players wake' }).tap();
 	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
 		'aria-selected',
 		'true'
@@ -302,6 +304,41 @@ test('on a phone or tablet, How it plays is a tab, and a step opens its settings
 		await page.getByRole('option', { name: 'Rounds' }).tap();
 	}
 	await expect(builder.locator('[data-part="rounds"]')).toBeInViewport();
+});
+
+// Trevor, 2026-12-23: "How it plays also needs allowing to go into specifics for executions,
+// nominations, what happens at night. Subpart navigation"; he picked "each step opens its own page".
+test('each step of How it plays opens its own page, with icons to move between them', async ({
+	page
+}) => {
+	await designWerewolf(page);
+	await page.getByRole('tab', { name: 'How it plays' }).tap();
+	const flow = page.getByTestId('game-flow');
+	await flow.getByTestId('flow-setup').tap();
+	const opened = page.getByTestId('flow-page');
+	await expect(opened.getByRole('heading', { name: 'Set up' })).toBeVisible();
+	await expect(opened.getByTestId('flow-step-script')).toContainText('Any script for Werewolf');
+	// Werewolf has no bluffs, so none are picked.
+	await expect(opened.getByTestId('flow-step-bluffs')).toHaveCount(0);
+
+	// Every step's icon is on the row, and moves to its page.
+	const steps = opened.getByRole('tablist', { name: 'Steps' });
+	await expect(steps.getByRole('tab')).toHaveCount(6);
+	await steps.getByRole('tab', { name: 'Day' }).tap();
+	await expect(opened.getByTestId('flow-step-nominations')).toContainText('The living');
+	await expect(opened.getByTestId('flow-step-vote')).toContainText('All at once');
+	await expect(opened.getByTestId('flow-step-elimination')).toContainText('Lynch');
+
+	// The votes needed follow the player count.
+	await pickOption(page, opened.getByRole('combobox', { name: 'Players' }), '12 players');
+	await expect(opened.getByTestId('flow-step-vote')).toContainText('7 votes');
+
+	await opened.getByTestId('flow-page-next').tap();
+	await expect(opened.getByRole('heading', { name: 'A player dies' })).toBeVisible();
+	await expect(opened).toBeFocused();
+	// Back returns to that step on the chart.
+	await opened.getByTestId('flow-page-back').tap();
+	await expect(flow.getByTestId('flow-death')).toBeFocused();
 });
 
 // A game's own tests in the Game designer (M100; Trevor picked A, 2026-12-18: one test at a time

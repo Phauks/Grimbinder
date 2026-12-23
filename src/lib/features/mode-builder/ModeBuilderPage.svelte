@@ -11,6 +11,7 @@
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
+		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
@@ -46,6 +47,7 @@
 	import GameFlow from './GameFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
+	import type { PlayedWith } from './flow-pages.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
@@ -154,8 +156,29 @@
 			: undefined
 	);
 	const changedParts = $derived(
-		new Set(baseGame ? Object.keys(designer.gameParts) : Object.keys(triedNotes))
+		new Set(
+			baseGame
+				? Object.keys(designer.gameParts)
+				: [...Object.keys(triedNotes), ...Object.keys(designer.triedTogether.game ?? {})]
+		)
 	);
+	/** What the game plays with, for the pages of How it plays (`flow-pages.ts`). */
+	const playedWith = $derived.by((): PlayedWith => {
+		const setup: ModeSetup =
+			kind === 'game' ? designer.triedTogether.setup : (designer.setupParts as ModeSetup);
+		const own = typeof file.name === 'string' ? file.name.trim() : '';
+		return {
+			cast: designer.cast,
+			scripts: designer.scripts.map((s) => s.name).filter(Boolean),
+			rules: kind === 'game' ? designer.held.map((h) => h.name).filter(Boolean) : [own || name],
+			...(kind === 'game' ? {} : { game: designer.holder ? designer.wholeName : baseGame?.name }),
+			assignment: setup.assignment?.kind,
+			noBluffs: setup.bluffs?.kind === 'none'
+		};
+	});
+	/** The step of How it plays whose page is open, kept while the output is shown. */
+	let openStep = $state<string>();
+	const places = $derived(new Set(groups.flatMap((g) => g.sections.map((s) => s.id))));
 
 	/**
 	 * The app's own modes and rules this file conflicts with when played together, for the same
@@ -531,10 +554,12 @@
 					{:else if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}
-							cast={designer.cast}
+							held={playedWith}
+							bind:open={openStep}
 							changed={changedParts}
 							current={currentPart}
-							onPick={(part) => go(`game.${part}`)}
+							onPick={go}
+							{places}
 							tested={testedParts}
 							failed={failedParts}
 							{testsLine}
