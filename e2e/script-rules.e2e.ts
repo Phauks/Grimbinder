@@ -156,12 +156,12 @@ test('Script builder puts rules on a script, and New game has them on', async ({
 });
 
 // Trevor (2026-12-23) picked "Workshop only, once published" for the app's own special rules.
-test('with no special rules, Modes and rules says None and finds them in the Workshop', async ({
+test('with no special rules, Modes and rules says No special rules and finds them in the Workshop', async ({
 	page
 }) => {
 	await page.goto('/new');
 	const dialog = await openModesAndRules(page);
-	await expect(dialog.getByTestId('special-rules')).toHaveText('None');
+	await expect(dialog.getByTestId('special-rules')).toHaveText('No special rules');
 	await dialog.getByRole('button', { name: 'Find in Workshop' }).tap();
 	await expect(page).toHaveURL(/\/scripts$/);
 	await expect(page.getByRole('combobox', { name: 'Kind' })).toContainText('Special rules');

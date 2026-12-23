@@ -187,7 +187,7 @@
 	bind:columnFilters={filters}
 	controls={false}
 	pageSize={50}
-	empty={t('common.none')}
+	none={{ icon: 'data', text: t('none.copies') }}
 	testid="server-copy"
 >
 	{#snippet cell(row, column)}
