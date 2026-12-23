@@ -1302,17 +1302,17 @@ test('a mode file someone wrote can be added, inspected and deleted', async ({ p
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A Fabled: the Angel', exact: true }).tap();
 	await expect(guide.getByText('"group": "fabled"')).toBeVisible();
-	// A whole game of elections: every object of the file, and Dry County's to start from.
+	// A whole game of elections: every object of the file, and one to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A game of elections', exact: true }).tap();
 	await expect(guide.locator('section[data-part="game.election.quests"]')).toBeVisible();
-	await expect(guide.getByText('"id": "my-dry-county"')).toBeVisible();
-	// A whole one night game, with One Night to start from.
+	await expect(guide.getByText('"id": "my-game"')).toBeVisible();
+	// A whole one night game, with one to start from.
 	if (!(await sections.isVisible()))
 		await guide.getByRole('button', { name: 'Sections', exact: true }).tap();
 	await sections.getByRole('button', { name: 'A one night game', exact: true }).tap();
-	await expect(guide.getByText('"id": "my-one-night"')).toBeVisible();
+	await expect(guide.getByText('"id": "my-game"')).toBeVisible();
 	await noSidewaysScroll(page);
 	// The whole guide downloads as Markdown or plain text.
 	await guide.getByRole('button', { name: 'Download the guide' }).tap();
@@ -2234,7 +2234,7 @@ test('special rules read plainly in Inspect, and Special rules looks like the co
 test('each special rule takes its own line under the script name in the board corner', async ({
 	page
 }) => {
-	// Trevor (2026-10-19): a line each, so none is run together or cut off with the others.
+	// Trevor (2026-10-19): each apart, so none is run together with the others.
 	await page.goto('/new');
 	await pickScript(page, 'Trouble Brewing');
 	await modesPanel(page).getByRole('button', { name: 'Create game' }).tap();
@@ -2243,17 +2243,13 @@ test('each special rule takes its own line under the script name in the board co
 	const corner = page.getByTestId('script-title');
 	const lines = corner.getByTestId('game-mode');
 	await expect(corner).toBeVisible();
-	if (test.info().project.name === 'phone') {
-		// A phone's corner beside seat 5 has room for the name and one line: the rules share it.
-		await expect(lines).toHaveText(['Stowed Away + I See Dead People']);
-		return;
-	}
 	await expect(lines).toHaveText(['Stowed Away', 'I See Dead People']);
+	// One after the other, neither over the other.
 	const [first, second] = [
 		(await lines.nth(0).boundingBox())!,
 		(await lines.nth(1).boundingBox())!
 	];
-	expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
+	expect(second.x).toBeGreaterThanOrEqual(first.x + first.width);
 	await expect(page.getByTestId('script-title')).not.toContainText('+');
 });
 

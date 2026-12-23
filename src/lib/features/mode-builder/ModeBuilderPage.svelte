@@ -27,13 +27,11 @@
 	import { provideBuilderGame } from './builder-game.ts';
 	import ModeInspectDialog from '#lib/features/modes/ModeInspectDialog.svelte';
 	import ShareModeDialog from '#lib/features/modes/ShareModeDialog.svelte';
-	import { modeFileText } from '#lib/features/modes/mode-share.ts';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import { REPORT_LIMITS } from '#lib/features/reports/reports-protocol.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { modeLabel } from '#lib/features/modes/labels.ts';
 	import BuilderTools from '#lib/ui/builder/BuilderTools.svelte';
-	import OpenSavedDialog from '#lib/ui/builder/OpenSavedDialog.svelte';
 	import { fileNameFor } from '#lib/ui/download.ts';
 	import Columns from '#lib/ui/layout/Columns.svelte';
 	import { watchRootFont } from '#lib/ui/root-font.svelte.ts';
@@ -46,6 +44,7 @@
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
 	import GameFlow from './GameFlow.svelte';
+	import OpenGameFile from './OpenGameFile.svelte';
 	import { roundOf } from './rounds/round-screens.ts';
 	import { ROUND, showScreen } from './rounds/round-sections.ts';
 	import TableFlow from './table/TableFlow.svelte';
@@ -86,7 +85,6 @@
 				designer.data = data;
 			})
 			.catch((e) => reportError(e, { area: 'modes' }));
-		openFromHash();
 	});
 
 	const draft = $derived(designer.draft);
@@ -244,8 +242,6 @@
 	let deleteOpen = $state(false);
 	let inspectOpen = $state(false);
 	let shareOpen = $state(false);
-	let replacing = $state.raw<GameMode | SpecialRule | AnyGameFile>();
-	let replaceOpen = $state(false);
 	/**
 	 * Narrow windows show one of these at a time; wide ones show the editor always, with How it
 	 * plays or the output beside it.
@@ -406,34 +402,6 @@
 		customGames.remove(id);
 	}
 
-	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
-	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
-		...customModes.list,
-		...customRules.list,
-		...GAME_MODES
-	]);
-	const isOwn = (m: GameMode | SpecialRule | AnyGameFile) =>
-		customModes.list.includes(m as GameMode) ||
-		customRules.list.includes(m as SpecialRule) ||
-		customGames.all.includes(m as AnyGameFile);
-
-	function choose(m: GameMode | SpecialRule | AnyGameFile) {
-		openOpen = false;
-		if (isEmptyDraft(draft)) openOne(m);
-		else {
-			replacing = m;
-			replaceOpen = true;
-		}
-	}
-	function openOne(m: GameMode | SpecialRule | AnyGameFile) {
-		const copy = JSON.parse(modeFileText(m)) as Record<string, unknown>;
-		const tests = isOwn(m) ? itemTests.of(m.id) : undefined;
-		if (isOwn(m))
-			modeDraft.replace({ file: copy, editing: m.id, ...(tests === undefined ? {} : { tests }) });
-		else modeDraft.replace({ file: { ...copy, id: `${m.id}-copy` } });
-	}
-
 	/**
 	 * Ask for something the format can't say yet (Trevor, 2026-11-01: "a button on the mode
 	 * creation screen that allows you to submit a bug report to add certain mode functionality").
@@ -448,22 +416,9 @@
 			details: text && text.length <= REPORT_LIMITS.details ? text : undefined
 		});
 	}
-
-	/** `/build-mode#edit=<id>` opens one of this device's own (Special rules' and New game's Edit). */
-	function openFromHash() {
-		const id = new URLSearchParams(location.hash.slice(1)).get('edit');
-		if (!id) return;
-		history.replaceState(history.state, '', location.pathname);
-		const own = [...customModes.list, ...customRules.list, ...customGames.all].find(
-			(m) => m.id === id
-		);
-		if (own && own.id !== draft.editing) choose(own);
-	}
 </script>
 
-<svelte:window onhashchange={openFromHash} />
-
-<Page title={t('modes.builder.heading')} wide>
+<Page title={t('modes.builder.heading')} full>
 	{#snippet actions()}
 		<BuilderTools
 			save={{
@@ -522,7 +477,8 @@
 						? '12rem minmax(0, 1fr)'
 						: 'minmax(0, 1fr)'}
 				on={two}
-				start={nav}
+				joined
+				start={three || tab === 'settings' ? nav : undefined}
 				startCard
 				end={plays}
 				endLabel={t('modes.designer.plays')}
@@ -662,38 +618,7 @@
 	mode={isSaved && savedOne?.kind !== 'game' ? savedOne : undefined}
 />
 
-<OpenSavedDialog
-	bind:open={openOpen}
-	title={t('modes.builder.openTitle')}
-	items={openable}
-	key={(m) => `${m.kind ?? 'game-mode'}:${m.id}:${isOwn(m) ? 'own' : 'built-in'}`}
-	onChoose={choose}
-	search={{
-		label: t('modes.builder.search'),
-		matches: (m, words) => words.every((w) => m.name.toLocaleLowerCase().includes(w))
-	}}
-	testid="saved-modes"
->
-	{#snippet row(m)}
-		<span class="open-row">
-			<span>{m.name}</span>
-			<span class="muted"
-				>{t(`modes.builder.makes.${m.kind ?? 'game-mode'}`)}{isOwn(m)
-					? ''
-					: ` · ${t('modes.builder.builtIn')}`}</span
-			>
-		</span>
-	{/snippet}
-</OpenSavedDialog>
-
-<ConfirmDialog
-	bind:open={replaceOpen}
-	title={t('modes.builder.openReplace', { name: replacing?.name ?? '' })}
-	danger
-	onConfirm={() => replacing && openOne(replacing)}
->
-	<p>{t('modes.builder.openReplaceBody')}</p>
-</ConfirmDialog>
+<OpenGameFile bind:open={openOpen} />
 
 <ConfirmDialog
 	bind:open={clearOpen}
@@ -731,7 +656,7 @@
 	}
 	.back {
 		display: grid;
-		margin-bottom: var(--space-2);
+		padding: var(--space-2) var(--space-2) 0;
 	}
 	.side {
 		display: flex;
@@ -739,14 +664,18 @@
 		gap: var(--space-2);
 		min-width: 0;
 		padding: var(--space-3);
-		border: 1px solid var(--border); /* px-ok: hairline */
-		border-radius: var(--radius-sm);
-		background: var(--surface);
 	}
 	.settings {
 		display: grid;
-		gap: var(--space-3);
+		align-content: start;
 		min-width: 0;
+	}
+	/* The sections follow each other down the column, each under its own header band. */
+	.section > :global(.builder-card) {
+		border: 0;
+		border-bottom: var(--card-border);
+		border-radius: 0;
+		background: none;
 	}
 	.section {
 		scroll-margin-top: var(--space-3);
@@ -759,20 +688,28 @@
 	@container designer (max-width: 64rem) {
 		.tabs {
 			display: block;
-			margin-bottom: var(--space-2);
+			padding-inline: var(--space-3);
 		}
 		.side-tabs {
 			display: none;
 		}
-		.side {
-			padding: 0;
-			border: 0;
-			background: none;
+		/* How it plays or the output has the width to itself: no line at its edge. */
+		:is([data-tab='plays'], [data-tab='output']) :global(.column) {
+			--column-line: 0 none;
 		}
 		[data-tab='settings'] :global(.column:has(> .side)),
-		[data-tab='plays'] :global(.column:has(> :is(.nav-col, .settings))),
-		[data-tab='output'] :global(.column:has(> :is(.nav-col, .settings))) {
+		[data-tab='plays'] :global(.column:has(> .settings)),
+		[data-tab='output'] :global(.column:has(> .settings)) {
 			display: none;
+		}
+	}
+	/* A phone: the nav is a Go to drop-down over the editor. */
+	@container designer (max-width: 40rem) {
+		.nav-col {
+			padding: var(--space-3);
+		}
+		.back {
+			padding: 0 0 var(--space-2);
 		}
 	}
 	/* Outlined for a moment where the output jumped to. */
@@ -781,13 +718,8 @@
 		outline-offset: 2px; /* px-ok: focus ring */
 	}
 	.group {
-		margin: var(--space-2) 0 0;
+		margin: 0;
+		padding: var(--space-4) var(--space-3) var(--space-2);
 		font-size: 1rem;
-	}
-	.open-row {
-		display: grid;
-	}
-	.muted {
-		color: var(--on-surface-muted);
 	}
 </style>

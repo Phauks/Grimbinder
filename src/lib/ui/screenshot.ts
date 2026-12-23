@@ -38,8 +38,8 @@ export interface ScreenshotOptions {
 	scale?: number;
 	/** What shows through the element; the page's own background otherwise. */
 	backgroundColor?: string;
-	/** Only this band of the element, such as the board without the room kept for its controls. */
-	band?: Band;
+	/** Only these parts of the element, one under the other (screenshotParts). */
+	bands?: readonly Band[];
 }
 
 export async function screenshot(
@@ -60,7 +60,7 @@ export async function screenshot(
 			if (skipped(node)) (node as HTMLElement).style.opacity = '0';
 		}
 	});
-	const canvas = options.band ? cut(drawn, options.band, scale) : drawn;
+	const canvas = options.bands?.length ? cut(drawn, options.bands, scale) : drawn;
 	return new Promise((resolve, reject) =>
 		canvas.toBlob(
 			(blob) => (blob ? resolve(blob) : reject(new Error('could not draw the picture'))),
@@ -71,38 +71,52 @@ export async function screenshot(
 }
 
 /**
- * A picture of `part` (inside `element`) with its own top margin all round: the board without
- * the toolbar's row above it, the room below it for the reminder bank or History's strip, or a
- * call's faces beside it.
+ * A picture of `parts` (inside `element`), one under the other, each with its own top margin
+ * all round: the board and its game info without the toolbar's row above, the reminder bank or
+ * History's strip between them, or what is beside them.
  */
-export function screenshotPart(
+export function screenshotParts(
 	element: HTMLElement,
-	part: HTMLElement,
+	parts: readonly HTMLElement[],
 	type?: 'image/png' | 'image/jpeg'
 ): Promise<Blob> {
-	const margin = parseFloat(getComputedStyle(part).marginTop) || 0;
-	const [at, from] = [part.getBoundingClientRect(), element.getBoundingClientRect()];
+	const from = element.getBoundingClientRect();
 	return screenshot(element, type, {
-		band: {
-			top: at.top - from.top - margin,
-			left: at.left - from.left - margin,
-			width: part.offsetWidth + 2 * margin,
-			height: part.offsetHeight + 2 * margin
-		}
+		bands: parts.map((part) => {
+			const margin = parseFloat(getComputedStyle(part).marginTop) || 0;
+			const at = part.getBoundingClientRect();
+			return {
+				top: at.top - from.top - margin,
+				left: at.left - from.left - margin,
+				width: part.offsetWidth + 2 * margin,
+				height: part.offsetHeight + 2 * margin
+			};
+		})
 	});
 }
 
-/** The band of the canvas, kept within it. */
-function cut(canvas: HTMLCanvasElement, band: Band, scale: number): HTMLCanvasElement {
-	const top = Math.max(0, Math.round(band.top * scale));
-	const left = Math.max(0, Math.round(band.left * scale));
-	const height = Math.min(canvas.height - top, Math.round(band.height * scale));
-	const width = Math.min(canvas.width - left, Math.round(band.width * scale));
-	if (height <= 0 || width <= 0) return canvas;
+/** The bands of the canvas, one under the other, each kept within it and at its own place. */
+function cut(canvas: HTMLCanvasElement, bands: readonly Band[], scale: number): HTMLCanvasElement {
+	const px = (length: number) => Math.round(length * scale);
+	const left = Math.max(0, Math.min(...bands.map((band) => px(band.left))));
+	const right = Math.min(canvas.width, Math.max(...bands.map((b) => px(b.left + b.width))));
+	const strips = bands.map((band) => {
+		const top = Math.max(0, px(band.top));
+		return { top, height: Math.max(0, Math.min(canvas.height, px(band.top + band.height)) - top) };
+	});
+	const width = right - left;
+	const height = strips.reduce((sum, strip) => sum + strip.height, 0);
+	if (width <= 0 || height <= 0) return canvas;
 	const out = document.createElement('canvas');
 	out.width = width;
 	out.height = height;
-	out.getContext('2d')?.drawImage(canvas, -left, -top);
+	const context = out.getContext('2d');
+	let y = 0;
+	for (const strip of strips) {
+		if (strip.height > 0)
+			context?.drawImage(canvas, left, strip.top, width, strip.height, 0, y, width, strip.height);
+		y += strip.height;
+	}
 	return out;
 }
 

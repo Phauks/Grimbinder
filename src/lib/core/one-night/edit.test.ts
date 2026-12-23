@@ -12,7 +12,6 @@ import {
 	handFor,
 	lookKind,
 	LOOKS,
-	startingParts,
 	teamUsed,
 	withAlone,
 	withCentre,
@@ -35,9 +34,10 @@ import {
 	withWays,
 	type ConditionKind
 } from './edit.ts';
+import { nightRules } from './rules.ts';
 
-const cards = startingParts('one-night');
-const dice = startingParts('cheese-thief');
+const cards = draftParts(nightRules('one-night'));
+const dice = draftParts(nightRules('cheese-thief'));
 
 function problems(game: NightParts): readonly string[] {
 	const issues = new Issues();
@@ -54,7 +54,7 @@ const teamOf = (game: NightParts, id: string) => game.alignments.find((team) => 
 const dealt = (game: NightParts, players: number) => rowAt(game.setup, players);
 
 describe('a draft', () => {
-	it('starts from one of the app’s games, whole', () => {
+	it('reads a game whole', () => {
 		expect(problems(cards)).toEqual([]);
 		expect(problems(dice)).toEqual([]);
 		expect(draftParts(cards)).toEqual(cards);

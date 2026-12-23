@@ -11,6 +11,7 @@ import {
 	type KeptRecording
 } from '#lib/core/record/kept.ts';
 import { mergeListings } from '#lib/core/record/playback.ts';
+import type { Timeline } from '#lib/core/record/timeline.ts';
 import { LISTEN_KEY_HEADER } from '#lib/core/record/recording.ts';
 import type { OwnedRecording, RecordingListing } from '#lib/core/record/recording.ts';
 import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
@@ -31,10 +32,11 @@ export function rememberRecording(recording: { id: string; key: string }): void 
 }
 
 /**
- * Asks about one recording with one key; the key `SIGNED_IN` sends none, for someone the server
- * knows by their sign-in: the owner, or someone recorded in it (recorded.ts).
+ * Asks about one recording with one key, in its header (never in the address); the key
+ * `SIGNED_IN` sends none, for someone the server knows by their sign-in: the owner, or someone
+ * recorded in it (recorded.ts).
  */
-function ask(
+export function ask(
 	kept: { id: string; key: string },
 	path = '',
 	init: RequestInit = {}
@@ -115,7 +117,7 @@ export function heardRecording(said: VoiceRecording): VoiceRecording {
 /** The Storyteller adds the game's timeline (its log) to the recording; false when refused. */
 export async function saveTimeline(
 	kept: { id: string; key: string },
-	timeline: unknown
+	timeline: Timeline
 ): Promise<boolean> {
 	const response = await ask(kept, '/timeline', {
 		method: 'PUT',

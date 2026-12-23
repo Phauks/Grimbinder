@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { pickOption } from './new-game.ts';
 
-/** A new game played one of the app's own ways, started from one of its games. */
+/** A new game played one of the app's own ways, started from one of its plain games. */
 export async function openDesigner(page: Page, way: string, startFrom: string): Promise<void> {
 	await page.goto('/build-mode');
 	const builder = page.getByTestId('mode-builder');

@@ -31,6 +31,7 @@
 	import { roomHost } from '#lib/features/room/host.svelte.ts';
 	import TablePeople from '#lib/features/room/TablePeople.svelte';
 	import GameLead from '#lib/features/shell/GameLead.svelte';
+	import GameLogo from '#lib/features/shell/GameLogo.svelte';
 	import GameToolbar from '#lib/features/shell/GameToolbar.svelte';
 	import CallBeside from '#lib/features/voice/CallBeside.svelte';
 	import CallControls from '#lib/features/voice/CallControls.svelte';
@@ -300,10 +301,13 @@
 		<div class="table">
 			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
-				<div class="title">
+				{#if wide}<GameLogo fixed />{/if}
+				<div class="title" class:wide>
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
+				<!-- A phone's bar gives the game's name its room first, and the logo what is left. -->
+				{#if !wide}<GameLogo end />{/if}
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
@@ -334,9 +338,11 @@
 		min-height: var(--panel-room, var(--screen-height));
 	}
 	.title {
-		flex: 1;
 		min-width: 0;
 		line-height: calc(1.2 * var(--line-spacing));
+	}
+	.title.wide {
+		flex: 1;
 	}
 	.title > * {
 		overflow: hidden;

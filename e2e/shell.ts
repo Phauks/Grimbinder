@@ -28,6 +28,31 @@ export async function theMenu(page: Page) {
 	return (await sidebar.count()) ? sidebar : openMenu(page);
 }
 
+/** The sections on the menu's rail; each shows its places beside it (Trevor, 2026-12-23). */
+export type MenuSection = 'Play' | 'Workshop' | 'Create' | 'You' | 'App' | 'Admin';
+
+/** The menu with one section's places showing, opened first where it is a drawer. */
+export async function menuAt(page: Page, section: MenuSection) {
+	const drawer = page.getByRole('dialog', { name: APP_NAME });
+	const menu = (await drawer.isVisible()) ? drawer : await theMenu(page);
+	const tile = menu.getByRole('tab', { name: section });
+	await tile.click();
+	await expect(tile).toHaveAttribute('aria-selected', 'true');
+	return menu;
+}
+
+/** Goes to a place in the menu, whose name may end in what waits there ("Friends 2"). */
+export async function goTo(page: Page, section: MenuSection, place: string) {
+	const menu = await menuAt(page, section);
+	await menu.getByRole('link', { name: new RegExp(`^${place}(\\s*\\d+)?$`) }).click();
+}
+
+/** Opens Submit feedback from the menu. */
+export async function openFeedback(page: Page) {
+	const menu = await theMenu(page);
+	await menu.getByRole('button', { name: 'Submit feedback' }).click();
+}
+
 /** Opens Settings from the menu. */
 export async function openSettingsDialog(page: Page) {
 	const nav = await theMenu(page);

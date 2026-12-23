@@ -20,6 +20,8 @@ import { closeSocket, send } from './room-sockets.ts';
 const LISTING_KEY = 'listing';
 /** The listing host's username, looked up when they list, for their profile link. */
 const HOST_KEY = 'listing-host';
+/** That host's account, whose Storyteller rating shows beside its name while it shares one. */
+const HOST_ACCOUNT_KEY = 'listing-host-account';
 /** The country the room was opened from (`Room.open`). */
 export const COUNTRY_KEY = 'country';
 
@@ -102,7 +104,11 @@ export async function listingMessage(
 	const profile = await userStub(env, account)
 		.profile()
 		.catch(() => undefined);
-	await ctx.storage.put({ [LISTING_KEY]: checked, [HOST_KEY]: profile?.username ?? '' });
+	await ctx.storage.put({
+		[LISTING_KEY]: checked,
+		[HOST_KEY]: profile?.username ?? '',
+		[HOST_ACCOUNT_KEY]: account
+	});
 	await liveGameIndex(env).list(code);
 	send(ws, { type: 'listing', listing: checked });
 	return true;
@@ -120,26 +126,38 @@ export async function unlist(
 	env: { LIVE_GAMES: DurableObjectNamespace<LiveGameIndex> },
 	code: string
 ): Promise<void> {
-	await storage.delete([LISTING_KEY, HOST_KEY]);
+	await storage.delete([LISTING_KEY, HOST_KEY, HOST_ACCOUNT_KEY]);
 	await liveGameIndex(env).unlist(code);
+}
+
+/** Asked each time, so a rating its Storyteller stops sharing is gone at once. */
+async function hostRating(storage: DurableObjectStorage, env: AccountEnv) {
+	const account = await storage.get<string>(HOST_ACCOUNT_KEY);
+	if (!account) return undefined;
+	return userStub(env, account)
+		.storytellerRating(Date.now())
+		.catch(() => undefined);
 }
 
 /** What Public games shows of this room; undefined when it isn't listed. */
 export async function roomPublicGame(
 	storage: DurableObjectStorage,
+	env: AccountEnv,
 	code: string,
 	room: RoomState
 ): Promise<PublicGame | undefined> {
 	const listing = await storage.get<PublicListing>(LISTING_KEY);
 	if (!listing) return undefined;
-	const [script, host, country] = await Promise.all([
+	const [script, host, country, rating] = await Promise.all([
 		storage.get<ScriptView>('script'),
 		storage.get<string>(HOST_KEY),
-		storage.get<string>(COUNTRY_KEY)
+		storage.get<string>(COUNTRY_KEY),
+		hostRating(storage, env)
 	]);
 	return publicGame(code, room, script?.script, listing, {
 		...(host ? { host } : {}),
 		...(country ? { country } : {}),
+		...(host && rating ? { hostRating: { rating: rating.rating, players: rating.players } } : {}),
 		...(script?.file ? { scriptFile: script.file } : {})
 	});
 }

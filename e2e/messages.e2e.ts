@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
 import { befriend, liveRoom, signedIn } from './friends.ts';
-import { theMenu } from './shell.ts';
+import { menuAt } from './shell.ts';
 
 // Messages between accounts, outside a game (Trevor, 2026-12-22: "Improve messaging functionality
 // between accounts outside of games. Allow multi user conversations"; he picked a page of its
@@ -59,7 +59,7 @@ test('two friends write to each other from the menu, as it happens', async ({ br
 
 	// Bob sees it counted in the menu, then reads and answers it.
 	await bob.page.goto('/');
-	const menu = await theMenu(bob.page);
+	const menu = await menuAt(bob.page, 'You');
 	await expect(menu.getByTestId('messages-count')).toHaveText('1');
 	await menu.getByRole('link', { name: /^Messages/ }).tap();
 	await expect(bob.page).toHaveURL(/\/messages$/);
@@ -271,9 +271,12 @@ test("a group's owner adds a channel, and a member mutes it", async ({ browser }
 		await route.fulfill({ json: { chats: chats.map((c) => ({ ...c, tellOfChannels: true })) } });
 	});
 	await bob.page.goto('/messages');
-	await toList(bob.page);
-	await channelRow(bob.page, 'general').tap();
 	const notice = bob.page.getByRole('dialog', { name: 'Board Game Cafe has channels now' });
+	// Beside the list the first chat is open already, so the notice is up; a phone opens the chat.
+	await expect(async () => {
+		if (!(await notice.isVisible())) await channelRow(bob.page, 'general').tap({ timeout: 1000 });
+		await expect(notice).toBeVisible({ timeout: 2000 });
+	}).toPass();
 	const known = bob.page.waitForResponse('**/api/messages/know-channels');
 	await bob.page.unroute('**/api/messages');
 	await notice.getByRole('button', { name: 'Got it' }).tap();

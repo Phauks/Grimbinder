@@ -189,7 +189,7 @@ export const showcase = {
 		'Players join on their own devices with the room code, or find a public game to join.',
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
-		'Set a game for a day and time, see who is going, and let someone else host it.',
+		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.import': 'Import',
@@ -251,16 +251,16 @@ export const showcase = {
 		'Give each character type a rule, such as everyone else, always 1 or 1 for every 4 players, and see every table it deals.',
 	'showcase.electionDesigner': 'Make an election game',
 	'showcase.electionDesignerLine':
-		'Start from Crooked Council or Dry County, then change the roles, cards, tracks and quests on the board itself.',
+		'Start from a plain game of laws or of quests, then change the roles, cards, tracks and quests on the board itself.',
 	'showcase.nightDesigner': 'Make a one night game',
 	'showcase.nightDesignerLine':
-		'Start from One Night or Cheese Thief, then change what each role does, the order they wake in and how each side wins.',
+		'Start from a plain one night game, then change what each role does, the order they wake in and how each side wins.',
 	'showcase.roundDesigner': 'Make a game of questions',
 	'showcase.roundDesignerLine':
 		'In the Game designer, choose a screen of the round to change it, for games like Werewords, Spyfall and Two Rooms and a Boom.',
 	'showcase.wordDesigner': 'Make a secret word game',
 	'showcase.wordDesignerLine':
-		'Start from Imposter, Crossed Wires or A Fake Artist, then change what each player’s card says, the clues, the vote and the points.',
+		'Start from a plain word game, then change what each player’s card says, the clues, the vote and the points.',
 	'showcase.gameTests': 'Game tests',
 	'showcase.gameTestsLine':
 		'Write tests for your game in the Game designer and run them to see where it breaks.',
@@ -293,6 +293,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.storytellerRating': 'Storyteller rating',
+	'showcase.storytellerRatingLine':
+		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Your saved games, history, scripts and settings, in step on every device.',

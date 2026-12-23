@@ -7,7 +7,6 @@ import { BLUFF_PARTS } from '#lib/core/data/ruleset/bluff-parts.ts';
 import type { BluffParts } from '#lib/core/data/ruleset/read-bluff.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { withSetting } from '#lib/core/modes/table-edit.ts';
-import { BLUFF_GAMES, bluffRules, isBluffGame } from './bluff-rules.ts';
 
 type Turns = BluffParts['turns'];
 type Small = NonNullable<Turns['small']>;
@@ -22,14 +21,6 @@ export function bluffDraft(game: unknown): BluffParts {
 		turns: filled(BLUFF_PARTS.turns.spec, own.turns),
 		points: filled(BLUFF_PARTS.points.spec, own.points)
 	};
-}
-
-/** One of the app's games of made-up answers as a new game's parts, to change from there. */
-export function bluffStart(id: string): BluffParts {
-	const { types, setup, answers, turns, points } = isBluffGame(id)
-		? bluffRules(id)
-		: BLUFF_GAMES[0]!;
-	return structuredClone({ types, setup, answers, turns, points });
 }
 
 /** The kind of question setup starts with; every kind when undefined. */

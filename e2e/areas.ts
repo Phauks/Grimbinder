@@ -40,6 +40,7 @@ export const E2E_AREAS: E2eArea[] = [
 		name: 'Grimoire board',
 		jobs: 2,
 		files: [
+			'board-info-line.e2e.ts',
 			'board-pane.e2e.ts',
 			'board-pick.e2e.ts',
 			'board-stacks.e2e.ts',
@@ -50,6 +51,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'custom-info-tokens.e2e.ts',
 			'dead-reminder-ask.e2e.ts',
 			'fixed-reminders.e2e.ts',
+			'game-logo.e2e.ts',
 			'give-seat.e2e.ts',
 			'grim-cover.e2e.ts',
 			'grim-home.e2e.ts',
@@ -367,6 +369,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'script-builder.e2e.ts',
 			'script-logo.e2e.ts',
 			'script-rating.e2e.ts',
+			'storyteller-rating.e2e.ts',
 			'server.e2e.ts',
 			'script-sheet.e2e.ts',
 			'script-travellers.e2e.ts',

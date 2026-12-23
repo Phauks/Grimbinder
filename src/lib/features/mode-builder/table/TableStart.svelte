@@ -5,10 +5,12 @@
 	import BuilderRow from '../BuilderRow.svelte';
 	import { BOARD, type Designer } from '../designer.svelte.ts';
 	import { TABLE_KINDS, type TableKind } from './table-kinds.ts';
+	import { startIds } from './table-starts.ts';
 
 	/**
 	 * How a game of one's own is played: on the board, day and night, or run by the app in one of
-	 * its ways (`table-kinds.ts`), starting from one of its own games. Changing it back finds the
+	 * its ways (`table-kinds.ts`), starting from a small game of that
+	 * shape (`table-starts.ts`). Changing it back finds the
 	 * parts as they were.
 	 */
 	let { designer }: { designer: Designer } = $props();
@@ -62,7 +64,10 @@
 		labelledBy="designer-start"
 		value={kind ? designer.playedAs : undefined}
 		placeholder={t('common.none')}
-		options={(kind ?? TABLE_KINDS[0]!).games.map((game) => ({ value: game.id, label: game.name }))}
+		options={startIds((kind ?? TABLE_KINDS[0]!).id).map((id) => ({
+			value: id,
+			label: t(`table-designer.start.${id}`)
+		}))}
 		disabled={!kind}
 		onChange={(id) => designer.playAs(id)}
 		testid="designer-start"

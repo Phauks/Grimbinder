@@ -7,7 +7,6 @@ import { PLACE_PARTS } from '#lib/core/data/ruleset/place-parts.ts';
 import type { PlaceParts } from '#lib/core/data/ruleset/read-place.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { withSetting } from '#lib/core/modes/table-edit.ts';
-import { isPlaceGame, PLACE_GAMES, placeRules } from './place-rules.ts';
 
 type Place = PlaceParts['places'][number];
 
@@ -26,14 +25,6 @@ export function placeDraft(game: unknown): PlaceParts {
 		accusations: filled(PLACE_PARTS.accusations.spec, own.accusations),
 		points: filled(PLACE_PARTS.points.spec, own.points)
 	};
-}
-
-/** One of the app's games of places as a new game's parts, to change from there. */
-export function placeStart(id: string): PlaceParts {
-	const { alignments, types, setup, places, questions, accusations, points } = isPlaceGame(id)
-		? placeRules(id)
-		: PLACE_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, places, questions, accusations, points });
 }
 
 export const placeTeamUsed = ({ types }: PlaceParts, id: string): boolean =>

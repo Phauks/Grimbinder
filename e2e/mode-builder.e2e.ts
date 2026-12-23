@@ -307,6 +307,8 @@ test('on a phone or tablet, How it plays is a tab, and a detail opens its settin
 	await page.getByRole('tab', { name: 'How it plays' }).tap();
 	const flow = page.getByTestId('game-flow');
 	await expect(flow.getByTestId('flow-deal')).toContainText('Each player gets a secret card');
+	// The nav goes with the settings, so How it plays starts under the tabs.
+	await expect(page.getByTestId('designer-nav').filter({ visible: true })).toHaveCount(0);
 	await flow.getByTestId('flow-night').tap();
 	await page.getByTestId('flow-page').getByRole('button', { name: 'Players wake' }).tap();
 	await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute(

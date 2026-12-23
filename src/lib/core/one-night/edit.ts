@@ -16,7 +16,7 @@ import {
 	withPlayerRange,
 	withSetting
 } from '#lib/core/modes/table-edit.ts';
-import { NIGHT_GAMES, isNightGame, nightRules, type RoleRule } from './rules.ts';
+import type { RoleRule } from './rules.ts';
 
 export type Wake = CardNight['wakes'][number];
 type Followers = NonNullable<DiceNight['followers']>;
@@ -32,14 +32,6 @@ export function draftParts(game: unknown): NightParts {
 		night: filled(NIGHT_PARTS.night.spec, own.night),
 		vote: filled(NIGHT_PARTS.vote.spec, own.vote)
 	};
-}
-
-/** One of the app's one night games as a new game's parts, to change from there. */
-export function startingParts(id: string): NightParts {
-	const { alignments, types, setup, night, vote } = isNightGame(id)
-		? nightRules(id)
-		: NIGHT_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, night, vote });
 }
 
 const withCards = (game: NightParts, change: (cards: CardNight) => CardNight): NightParts =>
