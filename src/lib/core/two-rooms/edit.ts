@@ -9,17 +9,7 @@ import { ROOMS_PARTS } from '#lib/core/data/ruleset/rooms-parts.ts';
 import { MOST_ROUNDS, type RoomsParts } from '#lib/core/data/ruleset/read-rooms.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { newId, withSetting } from '#lib/core/modes/table-edit.ts';
-import {
-	cardOf,
-	isDecider,
-	isRoomsGame,
-	planFrom,
-	ROOMS_GAMES,
-	roomsRules,
-	sidesOf,
-	type RoomsCard,
-	type RoundPlan
-} from './rules.ts';
+import { cardOf, isDecider, planFrom, sidesOf, type RoomsCard, type RoundPlan } from './rules.ts';
 
 type Decider = keyof RoomsParts['rooms']['meet'];
 type HostageRow = RoundPlan['hostages'][number];
@@ -33,12 +23,6 @@ export function roomsDraft(game: unknown): RoomsParts {
 		setup: filled(ROOMS_PARTS.setup.spec, own.setup),
 		rooms: filled(ROOMS_PARTS.rooms.spec, own.rooms)
 	};
-}
-
-/** One of the app's games of two rooms as a new game's parts, to change from there. */
-export function roomsStart(id: string): RoomsParts {
-	const { alignments, types, setup, rooms } = isRoomsGame(id) ? roomsRules(id) : ROOMS_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, rooms });
 }
 
 export const roomsTeamUsed = ({ types }: RoomsParts, id: string): boolean =>

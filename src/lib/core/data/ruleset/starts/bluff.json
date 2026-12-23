@@ -1,0 +1,42 @@
+{
+	"bluff": {
+		"types": [
+			{
+				"id": "honest",
+				"one": "Honest player",
+				"many": "Honest players",
+				"called": "the Honest player"
+			},
+			{
+				"id": "bluffer",
+				"one": "Bluffer",
+				"many": "Bluffers",
+				"called": "a Bluffer",
+				"rest": true
+			}
+		],
+		"setup": {
+			"min": 4,
+			"max": 10
+		},
+		"answers": {
+			"guesser": {
+				"one": "Guesser"
+			}
+		},
+		"turns": {
+			"most": 3,
+			"first": 1,
+			"small": {
+				"upTo": 5,
+				"first": 2
+			}
+		},
+		"points": {
+			"caught": 1,
+			"all": 1,
+			"away": 1,
+			"honest": 1
+		}
+	}
+}

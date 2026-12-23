@@ -9,7 +9,7 @@ import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { WORD_PARTS } from '#lib/core/data/ruleset/word-parts.ts';
 import { isObject } from '#lib/core/data/validate.ts';
 import { newId, without, withSetting } from '#lib/core/modes/table-edit.ts';
-import { isWordGame, oddRoles, restOf, WORD_GAMES, wordRules, type WordRole } from './rules.ts';
+import { oddRoles, restOf, type WordRole } from './rules.ts';
 
 export type Holds = WordRole['card'];
 export type Points = NonNullable<WordParts['vote']['points']>;
@@ -31,14 +31,6 @@ export function draftParts(game: unknown): WordParts {
 		clues: filled(WORD_PARTS.clues.spec, own.clues),
 		vote: filled(WORD_PARTS.vote.spec, own.vote)
 	};
-}
-
-/** One of the app's secret word games as a new game's parts, to change from there. */
-export function startingParts(id: string): WordParts {
-	const { alignments, types, setup, word, clues, vote } = isWordGame(id)
-		? wordRules(id)
-		: WORD_GAMES[0]!;
-	return structuredClone({ alignments, types, setup, word, clues, vote });
 }
 
 const withRole = (

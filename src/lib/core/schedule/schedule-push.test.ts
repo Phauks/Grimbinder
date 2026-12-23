@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	isSchedulePagePath,
+	scheduleNoticeMessage,
+	scheduleNoticeTtl,
 	schedulePagePath,
 	scheduleOpenMessage,
 	scheduleOpenNotification
@@ -16,6 +18,20 @@ describe('scheduled game open push', () => {
 		const words = { title: '{name} is open', body: 'Tap to join.' };
 		const shown = scheduleOpenNotification(scheduleOpenMessage('abcdefghij', '$& {name}'), words);
 		expect(shown).toEqual({ title: '$& {name} is open', body: 'Tap to join.' });
+	});
+
+	it('writes a notice with the start as this device reads it', () => {
+		const message = scheduleNoticeMessage('soon', 'abcdefghij', 'Town {when}', 5);
+		const words = { title: '{name} is coming up', body: 'Starts {when}' };
+		expect(scheduleOpenNotification(message, words, 'Thu 7:30 PM')).toEqual({
+			title: 'Town {when} is coming up',
+			body: 'Starts Thu 7:30 PM'
+		});
+	});
+
+	it('holds a reminder for an off device only until the start', () => {
+		expect(scheduleNoticeTtl('soon', 900_000, 0)).toBe(900);
+		expect(scheduleNoticeTtl('cancelled', 900_000, 0)).toBe(24 * 60 * 60);
 	});
 
 	it("opens the game's page", () => {

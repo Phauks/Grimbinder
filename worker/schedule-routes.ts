@@ -14,27 +14,25 @@ import {
 	SCHEDULE_ID_ALPHABET,
 	SCHEDULE_ID_LENGTH,
 	SCHEDULE_PUBLIC_API,
+	SCHEDULE_REMINDERS,
 	isHere,
 	type ScheduleAccount,
 	type ScheduleChange,
 	type ScheduleDraft,
 	type ScheduleList as ScheduleListBody,
+	type ScheduleReminder,
 	type ScheduleRole,
 	type ScheduleSummary,
 	type ScheduleView
 } from '../src/lib/core/schedule/schedule.ts';
-import {
-	SCHEDULE_OPEN_PUSH_TTL_SECONDS,
-	scheduleOpenMessage
-} from '../src/lib/core/schedule/schedule-push.ts';
 import { normaliseRoomCode } from '../src/lib/core/sync/room-code.ts';
 import { normaliseGroupCode } from '../src/lib/features/groups/groups-protocol.ts';
-import type { PushAddress } from '../src/lib/core/sync/web-push.ts';
 import { getUser, readBody, sameOriginJson } from './account/routes.ts';
 import { isAdult, userStub } from './account/objects.ts';
 import { friendGroup } from './friends/groups.ts';
-import { fail, friendBook, json, type FriendsEnv } from './friends/routes.ts';
-import { pushToPhones } from './push.ts';
+import { fail, json, type FriendsEnv } from './friends/routes.ts';
+import { pushNotice, pushOpen } from './schedule-push.ts';
+import { ringFor } from './schedule-ringer.ts';
 import { remote } from './shared-data.ts';
 import type { GameRecord, ScheduledGame, ScheduleList } from './schedule.ts';
 
@@ -72,7 +70,14 @@ async function account(env: Env, id: string): Promise<ScheduleAccount | undefine
 function roleOf(record: GameRecord, viewer: string | undefined): ScheduleRole {
 	if (!viewer) return 'signed-out';
 	if (record.host === viewer) return 'host';
-	return record.people.some((p) => p.id === viewer) ? 'going' : 'not';
+	if (record.people.some((p) => p.id === viewer)) return 'going';
+	return record.waiting?.includes(viewer) ? 'waiting' : 'not';
+}
+
+/** How long before the start `viewer` asked to be reminded. */
+function reminderOf(record: GameRecord, viewer: string | undefined): ScheduleReminder {
+	const minutes = record.reminders?.find((row) => row.id === viewer)?.minutes;
+	return SCHEDULE_REMINDERS.find((m) => m === minutes) ?? 0;
 }
 
 function summary(
@@ -90,7 +95,9 @@ function summary(
 		going: record.people.length,
 		seats: record.draft.seats,
 		open: record.room !== null,
-		role: roleOf(record, viewer)
+		role: roleOf(record, viewer),
+		remind: reminderOf(record, viewer),
+		...(record.cancelled === undefined ? {} : { cancelled: true as const })
 	};
 }
 
@@ -133,7 +140,11 @@ async function view(
 		)
 	).filter((p) => p !== undefined);
 	const host = (record.host && people.find((p) => p.id === record.host)) || null;
-	const mine = viewer === record.poster;
+	const mine = viewer === record.poster && record.cancelled === undefined;
+	const waiting = (await Promise.all((record.waiting ?? []).map((id) => account(env, id)))).filter(
+		(p) => p !== undefined
+	);
+	const waitingPlace = waiting.findIndex((p) => p.id === viewer) + 1;
 	const groups = (
 		await Promise.all(
 			record.draft.visibility
@@ -167,6 +178,8 @@ async function view(
 		postedBy,
 		mine,
 		people,
+		waiting,
+		...(waitingPlace ? { waitingPlace } : {}),
 		...(record.room && (role === 'host' || role === 'going') ? { room: record.room } : {})
 	};
 }
@@ -252,7 +265,19 @@ async function edit(env: Env, poster: string, id: string, raw: unknown): Promise
 		...[...was].filter((k) => !after.has(k)).map((k) => list(env, k)?.remove(id)),
 		...[...after].filter((k) => !was.has(k)).map((k) => list(env, k)?.add(id, now))
 	]);
+	await afterChange(env, id, now);
 	return { ok: true, id };
+}
+
+/** Seats or the start may have changed: free seats are filled, and reminders looked at again. */
+async function afterChange(env: Env, id: string, now: number): Promise<void> {
+	try {
+		const seated = await scheduledGame(env, id)?.fillSeats(now);
+		if (seated) await pushNotice(env, 'seat', { id, ...seated });
+		await ringFor(env, id);
+	} catch {
+		// The shared data Worker is older than this app: nobody waits or is reminded there yet.
+	}
 }
 
 /** Takes a game off every list it was on. */
@@ -261,25 +286,6 @@ async function unlist(env: Env, id: string, people: string[], visibility: string
 		...people.map((p) => list(env, accountList(p))?.remove(id)),
 		...shownLists(visibility).map((key) => list(env, key)?.remove(id))
 	]);
-}
-
-/** Tells everyone going, on their game invite devices, that the game is open. */
-async function pushOpen(env: Env, id: string, name: string, people: string[]): Promise<void> {
-	const message = scheduleOpenMessage(id, name);
-	await Promise.allSettled(
-		people.map(async (person) => {
-			const book = friendBook(env, person);
-			const to: PushAddress[] = await book.invitePushTargets(Date.now());
-			if (!to.length) return;
-			const gone = await pushToPhones(
-				env,
-				to.map((address) => [address.endpoint, address]),
-				message,
-				SCHEDULE_OPEN_PUSH_TTL_SECONDS
-			);
-			if (gone.length) await book.dropPushDevices(gone);
-		})
-	);
 }
 
 async function act(
@@ -304,20 +310,23 @@ async function act(
 		case 'edit':
 			return json(await edit(env, accountId, id, body?.draft));
 		case 'cancel': {
-			const gone = await stub.cancel(accountId);
+			const gone = await stub.cancel(accountId, now);
 			if (!gone) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
-			await unlist(env, id, [accountId, ...gone.people], gone.visibility);
+			// It stays on the lists of those who were going, which say it is cancelled.
+			await unlist(env, id, [accountId], gone.visibility);
+			waitUntil(pushNotice(env, 'cancelled', { id, ...gone }));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'going': {
 			const on = body?.going === true;
-			const answer = await stub.going(accountId, on, now);
+			const answer = await stub.going(accountId, on, now, body?.wait === true);
 			if (answer === 'not-found') return json({ ok: false, reason: 'not-found' });
 			if (answer === 'full') return json({ ok: false, reason: 'full' } satisfies ScheduleChange);
 			const record = await stub.get(now);
 			const mine = list(env, accountList(accountId));
 			if (on) await mine?.add(id, now);
 			else if (record?.poster !== accountId && answer === 'ok') await mine?.remove(id);
+			if (!on && answer === 'ok') waitUntil(afterChange(env, id, now));
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'host': {
@@ -333,6 +342,15 @@ async function act(
 			if (!people) return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
 			const record = await stub.get(now);
 			if (people.length && record) waitUntil(pushOpen(env, id, record.draft.name, people));
+			return json({ ok: true, id } satisfies ScheduleChange);
+		}
+		case 'remind': {
+			const minutes = SCHEDULE_REMINDERS.find((m) => m === body?.minutes);
+			if (minutes === undefined) return fail(400, 'Bad reminder.');
+			if (!(await stub.remind(accountId, minutes, now))) {
+				return json({ ok: false, reason: 'not-found' } satisfies ScheduleChange);
+			}
+			await ringFor(env, id);
 			return json({ ok: true, id } satisfies ScheduleChange);
 		}
 		case 'here':
@@ -383,6 +401,7 @@ export async function forgetSchedule(env: Env, accountId: string): Promise<void>
 			ids.map(async (id) => {
 				const gone = await scheduledGame(env, id)?.forget(accountId);
 				if (gone?.deleted) await unlist(env, id, gone.people, gone.visibility);
+				else await afterChange(env, id, Date.now());
 			})
 		);
 		await Promise.all(ids.map((id) => mine.remove(id)));

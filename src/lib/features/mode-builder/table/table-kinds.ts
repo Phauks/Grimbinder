@@ -1,12 +1,11 @@
 /**
- * The kinds of game the app runs itself, as the Game designer makes them: the app's own games to
- * start from, what a file of each holds, and how its tests are written and run. A new kind is an
+ * The kinds of game the app runs itself, as the Game designer makes them: which of its starts
+ * (`table-starts.ts`) a game is shaped like, what a file of each holds, and how its tests are written and run. A new kind is an
  * entry here and a piece for its settings (`designer-pieces.ts`).
  */
 import type { TableKindId } from '#lib/core/data/ruleset/table-kinds.ts';
 import { rowAt, type DealSetup } from '#lib/core/data/ruleset/deal-counts.ts';
 import * as elections from '#lib/core/elections/edit.ts';
-import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import {
 	CARD_FORMS,
 	DICE_FORMS,
@@ -55,29 +54,23 @@ import {
 	type AnyGameFile
 } from '#lib/core/modes/index.ts';
 import * as nights from '#lib/core/one-night/edit.ts';
-import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
-import { roomsDraft, roomsStart } from '#lib/core/two-rooms/edit.ts';
-import { ROOMS_GAMES } from '#lib/core/two-rooms/rules.ts';
-import { askDraft, askStart } from '#lib/core/word-games/ask-edit.ts';
-import { ASK_GAMES, dealtOf } from '#lib/core/word-games/ask-rules.ts';
-import { bluffDraft, bluffStart } from '#lib/core/word-games/bluff-edit.ts';
-import { BLUFF_GAMES, usualTurns } from '#lib/core/word-games/bluff-rules.ts';
-import { placeDraft, placeStart } from '#lib/core/word-games/place-edit.ts';
-import { PLACE_GAMES } from '#lib/core/word-games/place-rules.ts';
-import { quickDraft, quickStart } from '#lib/core/word-games/quick-edit.ts';
-import { QUICK_GAMES } from '#lib/core/word-games/quick-rules.ts';
+import { roomsDraft } from '#lib/core/two-rooms/edit.ts';
+import { askDraft } from '#lib/core/word-games/ask-edit.ts';
+import { dealtOf } from '#lib/core/word-games/ask-rules.ts';
+import { bluffDraft } from '#lib/core/word-games/bluff-edit.ts';
+import { usualTurns } from '#lib/core/word-games/bluff-rules.ts';
+import { placeDraft } from '#lib/core/word-games/place-edit.ts';
+import { quickDraft } from '#lib/core/word-games/quick-edit.ts';
 import * as words from '#lib/core/word-games/edit.ts';
-import { oddRoles, WORD_GAMES } from '#lib/core/word-games/rules.ts';
+import { oddRoles } from '#lib/core/word-games/rules.ts';
+import type { TableStartId } from './table-starts.ts';
 
 export interface TableKind {
 	/** The format guide's section on it too (`table-guides.ts`). */
 	id: TableKindId;
-	/** The app's own games of it. */
-	games: readonly { readonly id: string; readonly name: string }[];
 	is(file: object): boolean;
-	/** The one of `games` whose rounds are shaped like this game's. */
-	like(game: unknown): string;
-	startingParts(id: string): object;
+	/** The start whose rounds are shaped like this game's. */
+	like(game: unknown): TableStartId;
 	guide: readonly GuideObject[];
 	kit: AnyKit;
 	/** The steps and checks a test of this game is written with. */
@@ -92,13 +85,10 @@ export interface TableKind {
 
 const ELECTION: TableKind = {
 	id: 'election',
-	games: ELECTION_GAMES,
 	is: isElectionFile,
 	like(game) {
-		const quests = elections.draftParts(game).election.quests !== undefined;
-		return ELECTION_GAMES.find((g) => (g.election.quests !== undefined) === quests)!.id;
+		return elections.draftParts(game).election.quests ? 'quests' : 'tracks';
 	},
-	startingParts: elections.startingParts,
 	guide: ELECTION_GUIDE,
 	kit: ELECTION_KIT,
 	formsOf: () => ELECTION_FORMS,
@@ -116,13 +106,10 @@ const ELECTION: TableKind = {
 
 const ONE_NIGHT: TableKind = {
 	id: 'one-night',
-	games: NIGHT_GAMES,
 	is: isNightFile,
 	like(game) {
-		const dice = nights.draftParts(game).night.dice !== undefined;
-		return NIGHT_GAMES.find((g) => (g.night.dice !== undefined) === dice)!.id;
+		return nights.draftParts(game).night.dice ? 'dice' : 'cards';
 	},
-	startingParts: nights.startingParts,
 	guide: NIGHT_GUIDE,
 	kit: NIGHT_KIT,
 	formsOf: (game) => nightForms(nights.draftParts(game)),
@@ -143,14 +130,12 @@ const ONE_NIGHT: TableKind = {
 
 const SECRET_WORD: TableKind = {
 	id: 'word',
-	games: WORD_GAMES,
 	is: isWordFile,
 	like(game) {
 		const { clues, vote } = words.draftParts(game);
-		const same = WORD_GAMES.filter((g) => g.vote.until === vote.until);
-		return (same.find((g) => g.clues.by === clues.by) ?? same[0]!).id;
+		if (vote.until === 'won') return 'won';
+		return clues.by === 'draw' ? 'draw' : 'once';
 	},
-	startingParts: words.startingParts,
 	guide: WORD_GUIDE,
 	kit: WORD_KIT,
 	formsOf: () => WORD_FORMS,
@@ -171,13 +156,10 @@ const SECRET_WORD: TableKind = {
 
 const QUESTIONS: TableKind = {
 	id: 'ask',
-	games: ASK_GAMES,
 	is: isAskFile,
 	like(game) {
-		const counted = askDraft(game).questions.answers !== undefined;
-		return ASK_GAMES.find((g) => (g.questions.answers !== undefined) === counted)!.id;
+		return askDraft(game).questions.answers ? 'counted' : 'search';
 	},
-	startingParts: askStart,
 	guide: ASK_GUIDE,
 	kit: ASK_KIT,
 	formsOf: () => ASK_FORMS,
@@ -197,10 +179,8 @@ const QUESTIONS: TableKind = {
 
 const PLACES: TableKind = {
 	id: 'place',
-	games: PLACE_GAMES,
 	is: isPlaceFile,
-	like: () => PLACE_GAMES[0]!.id,
-	startingParts: placeStart,
+	like: () => 'places',
 	guide: PLACE_GUIDE,
 	kit: PLACE_KIT,
 	formsOf: () => PLACE_FORMS,
@@ -216,10 +196,8 @@ const PLACES: TableKind = {
 
 const QUICK: TableKind = {
 	id: 'quick',
-	games: QUICK_GAMES,
 	is: isQuickFile,
-	like: () => QUICK_GAMES[0]!.id,
-	startingParts: quickStart,
+	like: () => 'quick',
 	guide: QUICK_GUIDE,
 	kit: QUICK_KIT,
 	formsOf: () => QUICK_FORMS,
@@ -235,10 +213,8 @@ const QUICK: TableKind = {
 
 const MADE_UP: TableKind = {
 	id: 'bluff',
-	games: BLUFF_GAMES,
 	is: isBluffFile,
-	like: () => BLUFF_GAMES[0]!.id,
-	startingParts: bluffStart,
+	like: () => 'bluff',
 	guide: BLUFF_GUIDE,
 	kit: BLUFF_KIT,
 	formsOf: () => BLUFF_FORMS,
@@ -257,10 +233,8 @@ const MADE_UP: TableKind = {
 
 const TWO_ROOMS: TableKind = {
 	id: 'rooms',
-	games: ROOMS_GAMES,
 	is: isRoomsFile,
-	like: () => ROOMS_GAMES[0]!.id,
-	startingParts: roomsStart,
+	like: () => 'rooms',
 	guide: ROOMS_GUIDE,
 	kit: ROOMS_KIT,
 	formsOf: () => ROOMS_FORMS,

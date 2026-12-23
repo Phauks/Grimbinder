@@ -32,6 +32,7 @@ const PUSH_TABLES: Record<PushKind, string> = {
 	invites: 'push_device',
 	groups: 'group_push_device',
 	messages: 'message_push_device',
+	scheduled: 'schedule_push_device',
 	rulings: 'ruling_push_device'
 };
 import {
