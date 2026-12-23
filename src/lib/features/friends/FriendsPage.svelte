@@ -1,8 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { account } from '#lib/features/account/account.svelte.ts';
-	import PrivacyConsent from '#lib/features/account/PrivacyConsent.svelte';
 	import SignInPanel from '#lib/features/account/SignInPanel.svelte';
 	import { reportDialog } from '#lib/features/reports/report-dialog.svelte.ts';
 	import ErrorBoundary from '#lib/features/errors/ErrorBoundary.svelte';
@@ -10,7 +8,6 @@
 	import MessageButton from '#lib/features/messages/MessageButton.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
-	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
@@ -232,19 +229,8 @@
 				</div>
 			</div>
 		{:else}
-			<Panel first>
-				<PageSection title={t('friends.signIn')} card>
-					<p class="muted">{t('friends.signedOut')}</p>
-					{#if waiting}
-						<!-- From someone's friend code: sign in here, then Add friend opens (plan F12). -->
-						<SignInPanel bare />
-					{:else}
-						<div>
-							<Button variant="accent" href={resolve('/account')}>{t('friends.signIn')}</Button>
-						</div>
-					{/if}
-				</PageSection>
-			</Panel>
+			<!-- From someone's friend code too: sign in here, then Add friend opens (plan F12). -->
+			<SignInPanel reason={t('friends.signedOut')} />
 		{/if}
 	</ErrorBoundary>
 </Page>
@@ -253,7 +239,6 @@
 <FriendCodeDialog bind:open={sharing} />
 <FriendSettingsDialog bind:open={settings} {busy} {change} />
 <FriendConfirm {asked} bind:open={asking} />
-<PrivacyConsent />
 
 <style>
 	.columns {
@@ -277,9 +262,5 @@
 		.recent {
 			grid-column: 2;
 		}
-	}
-	.muted {
-		margin: 0;
-		color: var(--on-surface-muted);
 	}
 </style>

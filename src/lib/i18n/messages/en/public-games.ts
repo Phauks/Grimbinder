@@ -69,10 +69,8 @@ export const publicGames = {
 	'public-games.gone': 'This game is no longer listed.',
 	'public-games.backToList': 'Public games',
 	// Public games need an account, so players can report and block each other.
-	'public-games.signInTitle': 'Sign in to play',
 	'public-games.signInBody':
 		'Public games need an account, so players can report and block each other. Games you join with a code from a friend don’t.',
-	'public-games.signIn': 'Sign in',
 	// The Storyteller's listing, from New game and the game's Session.
 	'public-games.listing': 'Public listing',
 	// New game's Visibility card: Public lists the game as it starts, Private (off) doesn't.
