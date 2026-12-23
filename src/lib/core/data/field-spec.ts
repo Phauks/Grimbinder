@@ -177,7 +177,10 @@ export const variants = <const V extends readonly Variant[]>(
 	...options: V
 ): Spec<SpecValue<V[number]['spec']>> => ({ kind: 'variants', variants: options });
 
-/** `spec`, with what its value means for a written guide. */
+/**
+ * `spec`, with what its value means for a written guide. Write the text out: the built app then
+ * downloads it only with the guide (`guide-texts.ts`), which reads it with `aboutOf`.
+ */
 export const about = <S extends FieldSpec>(text: string, spec: S): S => ({ ...spec, about: text });
 
 /**

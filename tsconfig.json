@@ -11,6 +11,7 @@
 		"build-info.ts",
 		"svelte-nested-flush.ts",
 		"wording-by-module.ts",
+		"guide-texts.ts",
 		"vite.config.ts",
 		"playwright.config.ts"
 	],
