@@ -30,28 +30,15 @@ async function fakeVoice(page: Page) {
 
 const said = (page: Page) => page.evaluate(() => (window as unknown as { said: string[] }).said);
 
-test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a Storyteller', async ({
-	page
-}) => {
-	await fakeVoice(page);
-	await page.clock.install();
-	await page.goto('/new');
+/** A Classic Werewolf game for six that the app runs, from New game to dealt; gives its board. */
+async function dealWerewolf(page: Page): Promise<string> {
 	const host = page.getByRole('combobox', { name: 'Host' });
-	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
-	// Who can run it is each game's own rule (Trevor, 2026-12-22): Blood on the Clocktower needs
-	// a Storyteller, so the app is listed but can't be chosen.
-	await chooseScript(page, 'Trouble Brewing');
-	await host.tap();
-	await expect(theApp).toContainText('Blood on the Clocktower needs a Storyteller.');
-	await expect(theApp).toHaveAttribute('data-disabled', '');
-	await page.keyboard.press('Escape');
-	await expect(theApp).toBeHidden();
 	const create = page.getByRole('button', { name: 'Create game' });
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	await host.tap();
-	await theApp.tap();
+	await page.getByRole('option', { name: /^The app \(Beta\)/ }).tap();
 	await expect(page.getByTestId('host-hint')).toContainText('reads each night step aloud');
 	await create.tap();
 
@@ -73,6 +60,26 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	// No Storyteller to check the deal, so each player sees theirs on this device straight away.
 	await page.getByRole('button', { name: 'Deal to everyone' }).tap();
 	await expect(page.getByRole('button', { name: /^Tile .+, held by/ })).toHaveCount(6);
+	return board;
+}
+
+test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a Storyteller', async ({
+	page
+}) => {
+	await fakeVoice(page);
+	await page.clock.install();
+	await page.goto('/new');
+	const host = page.getByRole('combobox', { name: 'Host' });
+	const theApp = page.getByRole('option', { name: /^The app \(Beta\)/ });
+	// Who can run it is each game's own rule (Trevor, 2026-12-22): Blood on the Clocktower needs
+	// a Storyteller, so the app is listed but can't be chosen.
+	await chooseScript(page, 'Trouble Brewing');
+	await host.tap();
+	await expect(theApp).toContainText('Blood on the Clocktower needs a Storyteller.');
+	await expect(theApp).toHaveAttribute('data-disabled', '');
+	await page.keyboard.press('Escape');
+	await expect(theApp).toBeHidden();
+	const board = await dealWerewolf(page);
 
 	// Its board is the narrator: no seat, no character.
 	await page.goto(board);
@@ -126,4 +133,53 @@ test('the app reads a Werewolf night aloud, and Blood on the Clocktower needs a 
 	await narrator.getByRole('button', { name: 'Start the night' }).tap();
 	await expect(status).toContainText('Night 2');
 	await expect(alex.locator('button')).toHaveCount(0);
+});
+
+/** `seconds` of silence as a WAV file, for a recording. */
+function silence(seconds: number): Buffer {
+	const rate = 8000;
+	const data = Buffer.alloc(Math.round(seconds * rate) * 2);
+	const head = Buffer.alloc(44);
+	head.write('RIFF', 0);
+	head.writeUInt32LE(36 + data.length, 4);
+	head.write('WAVEfmt ', 8);
+	head.writeUInt32LE(16, 16);
+	head.writeUInt16LE(1, 20);
+	head.writeUInt16LE(1, 22);
+	head.writeUInt32LE(rate, 24);
+	head.writeUInt32LE(rate * 2, 28);
+	head.writeUInt16LE(2, 32);
+	head.writeUInt16LE(16, 34);
+	head.write('data', 36);
+	head.writeUInt32LE(data.length, 40);
+	return Buffer.concat([head, data]);
+}
+
+// Bella reads it when her recordings are here (Trevor, 2026-12-23: made when needed, on our own
+// Cloudflare); the test above has no voice server, so there the device's own voice read it.
+test('Bella reads the night from recordings fetched at the deal, offline too', async ({ page }) => {
+	await fakeVoice(page);
+	const asked: string[] = [];
+	await page.route('**/api/narrator-voice', async (route) => {
+		asked.push((route.request().postDataJSON() as { text: string }).text);
+		await route.fulfill({ contentType: 'audio/mpeg', body: silence(0.1) });
+	});
+	await page.goto('/new');
+	const board = await dealWerewolf(page);
+	// Fetched while the players look at their characters, each phrase once.
+	await expect.poll(() => asked).toContain('they die.');
+	await page.goto(board);
+	const narrator = page.getByTestId('narrator');
+	await expect(narrator.getByRole('button', { name: 'Start' })).toBeEnabled();
+	expect(asked).toHaveLength(new Set(asked).size);
+	expect(asked).toEqual(expect.arrayContaining(['Everyone,', 'close your eyes.', 'Seer,']));
+
+	await page.route('**/api/narrator-voice', (route) => route.abort());
+	await narrator.getByRole('button', { name: 'Start' }).tap();
+	const line = page.getByTestId('narrator-line');
+	await expect(line).toHaveText('Night falls. Everyone, close your eyes.');
+	await expect(line).toHaveText('Werewolf, open your eyes.', { timeout: 10_000 });
+	await narrator.getByRole('button', { name: 'Skip' }).tap();
+	await expect(line).toHaveText('Seer, open your eyes.');
+	expect(await said(page)).toEqual([]);
 });

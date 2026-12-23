@@ -6,7 +6,7 @@
  * KEPT lists what beta carries. Adding a Durable Object means adding it here as well; nothing
  * here is ever removed or renamed without Trevor's say-so, because that wipes its data.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -126,5 +126,28 @@ describe('wrangler.data.jsonc keeps every shared object and its data', () => {
 		const tags = migrations.map((m) => m.tag);
 		expect(tags.slice(0, DATA_KEPT.migrationTags.length)).toEqual(DATA_KEPT.migrationTags);
 		expect(migrations.filter((m) => 'deleted_classes' in m)).toEqual([]);
+	});
+});
+
+// The voice Worker keeps only the day's count (worker/voice/service.ts), but the app's deploy
+// fails without the Worker its `VOICE` binding names.
+const voiceText = readFileSync(new URL('../wrangler.voice.jsonc', import.meta.url), 'utf8');
+const voiceConfig = ts.parseConfigFileTextToJson('wrangler.voice.jsonc', voiceText)
+	.config as Config & { name: string; containers: { class_name: string; image: string }[] };
+
+describe('wrangler.voice.jsonc is the Worker the app asks for its narrator’s voice', () => {
+	it('has the name the app binds', () => {
+		const services = (config as { services: { binding: string; service: string }[] }).services;
+		expect(services.find((s) => s.binding === 'VOICE')?.service).toBe(voiceConfig.name);
+	});
+
+	it('runs its container on the object that makes phrases', () => {
+		expect(bindingMap(voiceConfig.durable_objects?.bindings)).toEqual({
+			VOICE_MAKER: 'VoiceMaker'
+		});
+		expect(voiceConfig.containers.map((c) => c.class_name)).toEqual(['VoiceMaker']);
+		expect(existsSync(new URL(`../${voiceConfig.containers[0].image}`, import.meta.url))).toBe(
+			true
+		);
 	});
 });

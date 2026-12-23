@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { dayLabel, nightLabel } from '#lib/features/reference/game-words.svelte.ts';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { boardNightSteps, tonight } from '#lib/core/rules/night/board-steps.ts';
 	import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 	import { narrateNight } from '#lib/core/rules/night/narration.ts';
@@ -9,10 +9,15 @@
 	import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
+	import type { Night } from '#lib/core/model/overrides.ts';
 	import type { SeatId } from '#lib/core/model/types.ts';
 	import TableGameScreen from '#lib/features/table-game/TableGameScreen.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
+	import { unlockSound } from '#lib/features/sound/sound.ts';
+	import { fetchNightLines, nightReady } from './night-lines.ts';
 	import { Narrator } from './narrator.svelte.ts';
+	import { recordedVoice } from './recorded-voice.ts';
+	import { phoneVoice } from './speech.ts';
 
 	/**
 	 * The board of a game the app runs (Host: The app, Trevor 2026-12-17, mockup B): a screen
@@ -21,6 +26,9 @@
 	 * while that step's players act, and never shows a character, so nobody can see who is who.
 	 * Between nights, the day: a tap on a seat marks who died, or takes it back, and Start the
 	 * night reads the next one.
+	 *
+	 * Bella reads it (recorded-voice.ts), from recordings fetched while the players get ready; a
+	 * night that lacks one, as offline the first time, is read in the device's own voice.
 	 */
 	interface Props {
 		open: OpenGame;
@@ -39,15 +47,33 @@
 	const night = $derived(tonight(game));
 	/** Tonight's number (`gameNightNumber`): the next night, or today's where rounds open with a day. */
 	const nightNumber = $derived(gameNightNumber(game));
-	const steps = $derived.by(() => {
+	const stepsOf = (which: Night) => {
 		const data = officialData.current;
-		return data ? narrateNight(boardNightSteps(game, open.characters, night, data)) : [];
+		return data ? narrateNight(boardNightSteps(game, open.characters, which, data)) : [];
+	};
+	const steps = $derived(stepsOf(night));
+
+	/** Start waits this long at most for Bella's lines, which the deal has usually fetched. */
+	const VOICE_WAIT_MS = 6000;
+	/** Tonight's lines are here, or won't be. */
+	let voiceSettled = $state(false);
+	$effect(() => {
+		if (steps.length === 0) return;
+		const timer = setTimeout(() => (voiceSettled = true), VOICE_WAIT_MS);
+		// Then every later night's, so the rest of the game needs no internet.
+		void fetchNightLines(steps).then(() => {
+			voiceSettled = true;
+			return fetchNightLines(untrack(() => stepsOf('other')));
+		});
+		return () => clearTimeout(timer);
 	});
 
 	function startNight() {
 		daytime = false;
 		narrator?.stop();
-		narrator = new Narrator(steps);
+		// From the tap, so the device lets the page make a sound.
+		unlockSound();
+		narrator = new Narrator(steps, nightReady(steps) ? recordedVoice : phoneVoice);
 		void narrator.start();
 	}
 
@@ -127,8 +153,11 @@
 		{:else if !narrator}
 			<p class="lead">{t('narrator.ready')}</p>
 			<div class="actions">
-				<Button variant="accent" icon="soundPlay" disabled={steps.length === 0} onclick={startNight}
-					>{t('narrator.start')}</Button
+				<Button
+					variant="accent"
+					icon="soundPlay"
+					disabled={steps.length === 0 || !voiceSettled}
+					onclick={startNight}>{t(voiceSettled ? 'narrator.start' : 'narrator.loading')}</Button
 				>
 			</div>
 		{:else if phase === 'done'}

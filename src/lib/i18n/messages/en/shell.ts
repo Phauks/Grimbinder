@@ -75,6 +75,8 @@ export const shell = {
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.voiceCredit':
+		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
 	'shell.noiseCredit':
 		'Strong noise removal in calls is GTCRN by Rong Xiaobin, through web-noise-suppressor by sapphi-red, under the MIT License.',
 	'shell.soundCredits': 'Sound credits',

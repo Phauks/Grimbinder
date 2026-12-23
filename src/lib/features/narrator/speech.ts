@@ -4,13 +4,22 @@
  * finished, still moves on: each line ends after about the time it takes to read.
  */
 
+/** What reads a night's lines: this, or Bella's recordings (recorded-voice.ts). */
+export interface LineVoice {
+	/** Says `text`; resolves when it is said, or when `signal` stops it. */
+	speak(text: string, signal: AbortSignal): Promise<void>;
+	/** Holds or lets go of the voice mid-line, with the narrator's Pause. */
+	hold(held: boolean): void;
+	/** Stops any line being read (leaving the narrator). */
+	hush(): void;
+}
+
 /** About how long a line takes to say: a third of a second a word, and a breath after. */
 export function readingMs(text: string): number {
 	return text.split(/\s+/).filter(Boolean).length * 330 + 700;
 }
 
-/** Says `text`; resolves when it is said, or when `signal` stops it. */
-export function speak(text: string, signal: AbortSignal): Promise<void> {
+function speak(text: string, signal: AbortSignal): Promise<void> {
 	return new Promise((done) => {
 		if (signal.aborted) return done();
 		const voice = typeof speechSynthesis === 'undefined' ? undefined : speechSynthesis;
@@ -34,14 +43,15 @@ export function speak(text: string, signal: AbortSignal): Promise<void> {
 	});
 }
 
-/** Holds or lets go of the voice mid-line, with the narrator's Pause. */
-export function holdVoice(held: boolean): void {
+function hold(held: boolean): void {
 	if (typeof speechSynthesis === 'undefined') return;
 	if (held) speechSynthesis.pause();
 	else speechSynthesis.resume();
 }
 
-/** Stops any line being read (leaving the narrator). */
-export function hushVoice(): void {
+function hush(): void {
 	if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
+
+/** The device's own voice. */
+export const phoneVoice: LineVoice = { speak, hold, hush };
