@@ -4,7 +4,6 @@
 	"version": 1,
 	"source": "https://apps.apple.com/us/app/id623592465",
 	"setup": {
-		"kind": "free",
 		"min": 2,
 		"max": 20
 	},

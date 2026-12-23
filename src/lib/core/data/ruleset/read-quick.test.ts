@@ -31,8 +31,8 @@ describe('the file of a quick guessing game', () => {
 		['no one to give the clues', { 'setup.min': 1 }, 'setup.min: must be at least 2'],
 		[
 			'a setup sheet',
-			{ setup: { kind: 'table', min: 2, max: 2, counts: { 2: {} } } },
-			'setup.kind: must be free: no one is dealt a role'
+			{ setup: { min: 2, max: 2, counts: {} } },
+			'setup.counts: must be left out: no one is dealt a role'
 		],
 		[
 			'no time to guess',

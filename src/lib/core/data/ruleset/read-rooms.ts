@@ -65,7 +65,7 @@ export function bundledRooms(raw: unknown): RoomsRules {
 function checkTable({ alignments, types, setup }: RoomsParts, add: Add): void {
 	if (setup.max > MOST_PLAYERS) add('setup.max', `no more than ${MOST_PLAYERS}`);
 	else checkDealing({ alignments, types, setup }, add);
-	if (setup.kind !== 'free') add('setup.kind', 'must be free: the cards say who is dealt');
+	if (setup.counts) add('setup.counts', 'must be left out: the cards say who is dealt');
 	if (setup.min < 4) add('setup.min', 'must be at least 4');
 	alignments.forEach((side, i) => {
 		if (side.id === NEITHER) add(`alignments[${i}].id`, `“${NEITHER}” is no side`);

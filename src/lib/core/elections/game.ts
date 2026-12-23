@@ -15,6 +15,7 @@
  *   other may have a last chance to name a role.
  * The lead passes clockwise after every round.
  */
+import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
 import { readElection } from '#lib/core/data/ruleset/read-election.ts';
 import {
 	cardsOf,
@@ -163,7 +164,7 @@ export function startGame(
 ): ElectionGame {
 	const problem = startProblem(rules, names);
 	if (problem) throw new Error(`can't start: ${problem}`);
-	const deal = rules.setup.counts[names.length] ?? {};
+	const deal = rowAt(rules.setup, names.length) ?? {};
 	const roles = shuffled(
 		Object.entries(deal).flatMap(([role, count]) => Array<string>(count).fill(role)),
 		random

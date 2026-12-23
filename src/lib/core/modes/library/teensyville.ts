@@ -6,20 +6,7 @@ import { GAME_MODE_FORMAT, type GameMode } from '../types.ts';
 const TPI = 'https://bloodontheclocktower.com/';
 
 /** Blood on the Clocktower's setup sheet for 5 and 6 players, the only counts Teensyville uses. */
-function smallTable(): GameMode['game'] {
-	const setup = BOTC.setup;
-	if (setup.kind !== 'table') return {};
-	return {
-		setup: {
-			kind: 'table',
-			min: 5,
-			max: 6,
-			counts: Object.fromEntries(
-				Object.entries(setup.counts).filter(([players]) => Number(players) <= 6)
-			)
-		}
-	};
-}
+const SMALL_TABLES: GameMode['game'] = { setup: { ...BOTC.setup, min: 5, max: 6 } };
 
 /**
  * Teensyville: Blood on the Clocktower for 5 or 6 players, on a smaller script of six
@@ -38,5 +25,5 @@ export const TEENSYVILLE: GameMode = {
 	sources: [{ title: 'Blood on the Clocktower', url: TPI }],
 	authors: [{ title: 'The Pandemonium Institute', url: TPI }],
 	setup: {},
-	game: { ...smallTable(), scripts: { counts: { ...TEENSYVILLE_SHEET } } }
+	game: { ...SMALL_TABLES, scripts: { counts: { ...TEENSYVILLE_SHEET } } }
 };

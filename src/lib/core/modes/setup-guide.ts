@@ -4,7 +4,7 @@
  * The guide on Import, its export and the Mode builder's form all read these.
  */
 import type { FieldSpec, ObjectField } from '#lib/core/data/field-spec.ts';
-import { GUIDE_TEXTS } from '#lib/core/data/guide-texts.ts';
+import { aboutOf } from '#lib/core/data/guide-texts.ts';
 import { IDS, SEATED, TYPES, type GuideField, type GuideSection } from './guide-fields.ts';
 import { SETUP_SPECS } from './setup-spec.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
@@ -70,9 +70,6 @@ function valuesOf(spec: FieldSpec): readonly string[] | undefined {
 		return Array.from({ length: spec.most + 1 }, (_, n) => String(n));
 	return undefined;
 }
-
-/** What a setting means: its spec's text, or the one the built app keeps by its key. */
-const aboutOf = ({ about = '' }: FieldSpec): string => GUIDE_TEXTS[about] ?? about;
 
 function guideField(field: ObjectField): GuideField {
 	const values = valuesOf(field.spec);

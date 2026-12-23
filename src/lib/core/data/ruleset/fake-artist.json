@@ -1,7 +1,7 @@
 {
 	"id": "fake-artist",
 	"name": "A Fake Artist Goes to New York",
-	"version": 1,
+	"version": 2,
 	"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook",
 	"alignments": [
 		{
@@ -37,7 +37,6 @@
 		}
 	],
 	"setup": {
-		"kind": "free",
 		"min": 3,
 		"max": 20
 	},

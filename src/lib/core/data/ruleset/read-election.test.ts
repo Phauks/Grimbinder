@@ -42,8 +42,8 @@ describe('an election game file', () => {
 		[
 			'a sheet that deals too few',
 			dryCounty,
-			{ 'setup.counts.5.lookout': 0 },
-			'setup.counts.5: deals 4 characters to 5 players'
+			{ 'setup.counts.bootlegger': { kind: 'same', count: 1 } },
+			'setup.counts: deals 4 characters to 5 players'
 		],
 		[
 			'a role with no side',

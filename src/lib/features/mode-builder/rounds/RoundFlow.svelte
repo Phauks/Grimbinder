@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { teamTone } from '#lib/core/data/character-type.ts';
+	import type { CountRule } from '#lib/core/data/ruleset/deal-counts.ts';
 	import { tableShown } from '#lib/core/modes/table-edit.ts';
 	import { dealtOf } from '#lib/core/word-games/ask-rules.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import FlowChart, { type FlowLine, type FlowStep, type FlowTeam } from '../FlowChart.svelte';
+	import FlowChart, { type FlowLine, type FlowStep } from '../FlowChart.svelte';
+	import { ruleWords } from '../dealing/rule-words.ts';
+	import type { FlowTeam } from '../dealing/TeamCounts.svelte';
 	import type { RoundGame } from './round-games.ts';
 	import { roundOf, type RoundScreen } from './round-screens.ts';
 
@@ -16,25 +19,33 @@
 		/** The screen picked, for the step it is. */
 		screen: string | undefined;
 		current?: string;
+		/** The number of players it is shown at, a usual table's until one is picked. */
+		chosen?: number;
+		onPlayers: (players: number) => void;
 		onPick: (part: string) => void;
 		tested?: ReadonlySet<string>;
 		failed?: ReadonlySet<string>;
 		lines?: readonly FlowLine[];
 	}
-	let { round, screen, current, onPick, tested, failed, lines }: Props = $props();
+	let { round, screen, current, chosen, onPlayers, onPick, tested, failed, lines }: Props =
+		$props();
 
 	const { game } = $derived(round);
 	const { screens, winPart, wins } = $derived(roundOf(round));
-	let chosen = $state<number>();
 	const players = $derived(tableShown(game, chosen));
 
-	type Role = { id: string; one: string; many: string };
-	const counted = ({ id, one, many }: Role, count: number) => ({
-		id,
-		name: count === 1 ? one : many,
-		count
+	type Role = { id: string; one: string; many: string; rest?: true };
+	/** The rule each role is dealt by: the setup's own, or one of each beside everyone else. */
+	const ruleOf = ({ id, rest }: Role): CountRule | undefined =>
+		game.setup.counts?.[id] ??
+		(game.setup.counts ? undefined : rest ? { kind: 'rest' } : { kind: 'same', count: 1 });
+	const counted = (role: Role, count: number) => ({
+		id: role.id,
+		name: count === 1 ? role.one : role.many,
+		count: { least: count, most: count },
+		why: ruleWords(ruleOf(role), '')
 	});
-	const single = (id: string, name: string) => ({ id, name, count: 1 });
+	const single = (id: string, name: string) => counted({ id, one: name, many: name }, 1);
 
 	const teams = $derived.by((): FlowTeam[] => {
 		if (round.kind === 'quick' || round.kind === 'bluff') {
@@ -93,8 +104,9 @@
 			min: game.setup.min,
 			max: game.setup.max,
 			shown: players,
-			onchange: (n) => (chosen = n)
+			onchange: onPlayers
 		}}
+		dealt={round.kind === 'quick' ? undefined : players}
 		{teams}
 		deal={first}
 		round={rest}

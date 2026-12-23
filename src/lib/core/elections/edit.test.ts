@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Issues } from '#lib/core/data/validate.ts';
 import { readElectionParts, type ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
-import { newId, withDealt } from '#lib/core/modes/table-edit.ts';
+import { rowAt } from '#lib/core/data/ruleset/deal-counts.ts';
+import { newId, withCountRule } from '#lib/core/modes/table-edit.ts';
 import { questsAt, trackPowers } from './rules.ts';
 import { electionRules } from './rules.ts';
 import {
@@ -61,7 +62,7 @@ describe('a game of elections as far as it is written', () => {
 describe('teams and roles', () => {
 	it('gives a removed role’s seats to its team, and forgets it everywhere', () => {
 		const game = withoutRole(council, 'kingpin');
-		expect(game.setup.counts['7']).toEqual({ settler: 4, outlaw: 3 });
+		expect(rowAt(game.setup, 7)).toEqual({ settler: 4, outlaw: 3 });
 		expect(game.types.find((r) => r.id === 'outlaw')?.sees).toEqual(['outlaw']);
 		expect(game.election.policies).not.toHaveProperty('electedWin');
 		expect(game.election.policies).not.toHaveProperty('killedWin');
@@ -79,10 +80,10 @@ describe('the tables it deals for', () => {
 	it('deals and plays at every new player count', () => {
 		for (const game of [council, dryCounty]) {
 			const wider = withPlayers(game, 5, 12);
-			expect(Object.keys(wider.setup.counts)).toHaveLength(8);
+			expect(rowAt(wider.setup, 12)).toBeDefined();
 			expect(problems(wider)).toEqual([]);
 			const smaller = withPlayers(game, 6, 8);
-			expect(Object.keys(smaller.setup.counts)).toEqual(['6', '7', '8']);
+			expect(rowAt(smaller.setup, 5)).toBeUndefined();
 			expect(problems(smaller)).toEqual([]);
 		}
 	});
@@ -96,11 +97,11 @@ describe('the tables it deals for', () => {
 		expect(powers(withPlayers(council, 5, 12), 12)).toEqual(powers(council, 10));
 	});
 
-	it('changes one count of one role', () => {
-		const counts = withDealt(council.setup.counts, 5, 'kingpin', 0);
+	it('changes how many of one role', () => {
+		const counts = withCountRule(council.setup, 'settler', { kind: 'same', count: 3 });
 		const game = { ...council, setup: { ...council.setup, counts } };
-		expect(game.setup.counts['5']).toEqual({ settler: 3, outlaw: 1 });
-		expect(problems(game)[0]).toContain('deals 4 characters to 5 players');
+		expect(rowAt(game.setup, 7)).toEqual({ settler: 3, outlaw: 2, kingpin: 1 });
+		expect(problems(game)[0]).toContain('deals 5 characters to 6 players');
 	});
 });
 

@@ -1,7 +1,7 @@
 {
 	"id": "ultimate-werewolf",
 	"name": "Ultimate Werewolf",
-	"version": 11,
+	"version": 12,
 	"source": "https://rulespal.com/ultimate-werewolf-ultimate-edition/rulebook",
 	"categories": ["Execution games"],
 	"terms": {
@@ -74,20 +74,11 @@
 		{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
 	],
 	"setup": {
-		"kind": "table",
 		"min": 6,
 		"max": 15,
 		"counts": {
-			"6": { "villager": 5, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
-			"7": { "villager": 6, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
-			"8": { "villager": 7, "werewolf-team": 0, "werewolf": 1, "vampire": 0, "other-team": 0 },
-			"9": { "villager": 7, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
-			"10": { "villager": 8, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
-			"11": { "villager": 9, "werewolf-team": 0, "werewolf": 2, "vampire": 0, "other-team": 0 },
-			"12": { "villager": 9, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
-			"13": { "villager": 10, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
-			"14": { "villager": 11, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 },
-			"15": { "villager": 12, "werewolf-team": 0, "werewolf": 3, "vampire": 0, "other-team": 0 }
+			"villager": { "kind": "rest" },
+			"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
 		}
 	},
 	"day": { "kind": "majority", "votes": "together" },

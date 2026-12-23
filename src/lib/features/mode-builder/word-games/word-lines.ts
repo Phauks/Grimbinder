@@ -7,7 +7,7 @@ import type { EntryValues } from '#lib/core/item-tests/entry-forms.ts';
 import type { AnyItemTest } from '#lib/core/item-tests/format.ts';
 import type { WordFormId } from '#lib/core/item-tests/word-forms.ts';
 import type { ClueOutcome, CluePhase } from '#lib/core/word-games/clues.ts';
-import { oddRoles } from '#lib/core/word-games/rules.ts';
+import { oddRoles, type WordRole } from '#lib/core/word-games/rules.ts';
 import { intl, t } from '#lib/i18n/locale.svelte.ts';
 import type { TestTable } from '../test-table.ts';
 import { countOf, probeLine, seatName } from '../test-words.ts';
@@ -160,4 +160,13 @@ export function wordGot(
 		case 'seesRole':
 			return typeof got === 'string' ? roleName(got, table) : undefined;
 	}
+}
+
+/** How many players hold a role’s card. */
+export function holders({ rest, count }: WordRole): string {
+	if (rest) return t('word-designer.everyoneElse');
+	if (!count) return t('word-designer.holders', { count: 1 });
+	if (count.least === 0) return t('word-designer.upTo', { count: count.most });
+	if (count.least === count.most) return t('word-designer.holders', { count: count.most });
+	return t('word-designer.fromTo', { least: count.least, most: count.most });
 }

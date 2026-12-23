@@ -32,8 +32,14 @@ describe('the file of a game of made-up answers', () => {
 		['no rest', { 'types.1.rest': undefined }, 'types: exactly two, one of them the rest'],
 		[
 			'a setup sheet',
-			{ setup: { kind: 'table', min: 4, max: 4, counts: { 4: { kipper: 1, 'red-herring': 3 } } } },
-			'setup.kind: must be free: one player has the true answer at every table'
+			{
+				setup: {
+					min: 4,
+					max: 4,
+					counts: { kipper: { kind: 'same', count: 1 }, 'red-herring': { kind: 'rest' } }
+				}
+			},
+			'setup.counts: must be left out: one player has the true answer at every table'
 		],
 		['far too many turns', { 'turns.most': 50 }, 'turns.most: no more than 10'],
 		['more turns than the most', { 'turns.first': 4 }, 'turns.first: no more than turns.most'],

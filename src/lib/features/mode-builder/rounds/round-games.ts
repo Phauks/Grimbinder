@@ -17,6 +17,9 @@ import type { TableKind } from '../table/table-kinds.ts';
 const ROUND_KINDS = ['ask', 'place', 'quick', 'bluff'] as const;
 export type RoundKind = (typeof ROUND_KINDS)[number];
 
+/** As many players as any of them may take (`read-ask.ts` and the others). */
+export const MOST_PLAYERS = 20;
+
 export const isRoundKind = (id: TableKind['id'] | undefined): id is RoundKind =>
 	ROUND_KINDS.some((kind) => kind === id);
 

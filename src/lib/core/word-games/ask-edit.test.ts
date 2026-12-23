@@ -16,7 +16,6 @@ import {
 	withAnswerer,
 	withAnswers,
 	withAskCard,
-	withAskCounts,
 	withAskLines,
 	withAskPlayers,
 	withAskSeconds,
@@ -54,9 +53,9 @@ describe('a draft', () => {
 });
 
 describe('players', () => {
-	it('get a row of the setup sheet for every size of table', () => {
+	it('are dealt by the same rules at every size of table', () => {
 		const game = withAskPlayers(werewords, 4, 12);
-		expect(game.setup).toMatchObject({ max: 12, counts: { 12: { seer: 1, werewolf: 2 } } });
+		expect(game.setup).toEqual({ ...werewords.setup, max: 12 });
 		expect(problems(game)).toEqual([]);
 	});
 
@@ -65,14 +64,6 @@ describe('players', () => {
 		const five = ['Spy', 'Thief', 'Judge'].reduce(withNewAskRole, insider);
 		expect(five.setup.min).toBe(6);
 		expect(problems(five)).toEqual([]);
-	});
-
-	it('are dealt what the sheet says', () => {
-		const row = { villager: 1, seer: 1, werewolf: 2 };
-		const { setup } = werewords;
-		const counts = { ...(setup.kind === 'table' ? setup.counts : {}), 4: row };
-		expect(withAskCounts(werewords, counts).setup).toMatchObject({ counts: { 4: row } });
-		expect(withAskCounts(insider, counts)).toBe(insider);
 	});
 });
 
@@ -87,13 +78,11 @@ describe('roles', () => {
 
 	it('leave their seats to the rest', () => {
 		const game = withNewAskRole(werewords, 'Beholder');
-		const counts = { ...(game.setup.kind === 'table' ? game.setup.counts : {}) };
-		const dealt = withAskCounts(game, {
-			...counts,
-			6: { villager: 3, seer: 1, werewolf: 1, beholder: 1 }
-		});
+		const beholder = { kind: 'same', count: 1 } as const;
+		const setup = { ...game.setup, min: 6, counts: { ...game.setup.counts, beholder } };
+		const dealt = { ...game, setup };
 		expect(problems(dealt)).toEqual([]);
-		expect(withoutAskRole(dealt, 'beholder')).toEqual(werewords);
+		expect(withoutAskRole(dealt, 'beholder').setup).toEqual({ ...werewords.setup, min: 6 });
 		expect(withoutAskRole(withNewAskRole(insider, 'Spy'), 'spy').types).toEqual(insider.types);
 	});
 

@@ -1,0 +1,3114 @@
+[
+	{
+		"file": {
+			"format": 2,
+			"id": "standard",
+			"name": "Standard",
+			"games": [
+				{ "id": "botc", "version": 14 },
+				{ "id": "werewolf", "version": 8 },
+				{ "id": "ultimate-werewolf", "version": 12 },
+				{ "id": "mafia", "version": 6 }
+			],
+			"about": "Normal rules for Blood on the Clocktower",
+			"sources": [
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"revision": 49
+		},
+		"reads": {
+			"format": 2,
+			"id": "standard",
+			"name": "Standard",
+			"games": [
+				{ "id": "botc", "version": 14 },
+				{ "id": "werewolf", "version": 8 },
+				{ "id": "ultimate-werewolf", "version": 12 },
+				{ "id": "mafia", "version": 6 }
+			],
+			"about": "Normal rules for Blood on the Clocktower",
+			"sources": [
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"kind": "special-rule"
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "flesh-and-bone",
+			"name": "Flesh and Bone",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "A campaign of games with the Flesh and Bone Fabled. Characters executed in one game are out for the rest of the campaign and replaced on the next script.",
+			"aliases": ["Living Scripts", "Skull and Bones"],
+			"sources": [
+				{ "title": "Flesh & Bone rules", "url": "https://fleshandbone.app/rules.php" },
+				{ "title": "Flesh & Bone", "url": "https://fleshandbone.app/" }
+			],
+			"authors": [{ "title": "Nashable", "url": "https://www.youtube.com/watch?v=-R34QbIgDh8" }],
+			"setup": {
+				"pool": { "kind": "campaign", "startingScript": "any" },
+				"forced": {
+					"homebrew": [{ "title": "Flesh and Bone (Fabled)", "url": "https://fleshandbone.app/" }],
+					"instructions": "Put the Flesh and Bone Fabled in play. It is homebrew, so its ability is on its own page, not in the app."
+				},
+				"ruleChanges": [
+					{
+						"characters": ["choirboy", "huntsman"],
+						"cite": "https://fleshandbone.app/rules.php",
+						"instructions": "The Choirboy and Huntsman work differently once the King or Damsel is out of the campaign. The rules page says how."
+					}
+				],
+				"betweenGames": {
+					"kind": "campaign",
+					"eliminate": "every-executed",
+					"replaceSameType": true,
+					"target": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 },
+					"growDemons": true,
+					"endConditions": ["no-demons"]
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "sushi-buffet",
+			"name": "Sushi Buffet",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Each Player can select from three drafted characters, players can select their character, or mulligan into a new set of two drafted characters, where they once again can select their character, or mulligan into the final character. The demon gets no bluffs.",
+			"aliases": ["Draft Buffet"],
+			"sources": [
+				{ "title": "Sushi Buffet Draft (Grimbits)", "url": "https://grimbits.com/draft-buffet/" },
+				{
+					"title": "Final 3 Con 2026, Part 1 (Ekin)",
+					"url": "https://ekins.blog/2026/05/02/final-3-con-2026-part-1/"
+				}
+			],
+			"setup": {
+				"bluffs": { "count": 0, "instructions": "The Demon receives no bluffs." },
+				"pool": { "kind": "all-characters" },
+				"setupModifiers": {
+					"kind": "as-chosen",
+					"instructions": "A drafted character’s setup change applies to the seats still to draft: a Baron adds 2 Outsiders at once. When it is a choice (a Godfather’s −1 or +1, a Xaan’s number), you choose before the next player drafts."
+				},
+				"assignment": {
+					"kind": "draft",
+					"offers": [3, 2, 1],
+					"recycleUnchosen": false,
+					"oneTypePerOffer": false,
+					"instructions": "Each player is offered 3 characters, of any types, and keeps one, or refuses them for 2 new ones, then for a last one. Characters not selected may be recycled; that is the Storyteller’s choice."
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "teensyville",
+			"name": "Teensyville",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Smaller scripts for 5 or 6 players: six Townsfolk, two Outsiders, two Minions and two Demons.",
+			"sources": [
+				{ "title": "Blood on the Clocktower", "url": "https://bloodontheclocktower.com/" }
+			],
+			"authors": [
+				{ "title": "The Pandemonium Institute", "url": "https://bloodontheclocktower.com/" }
+			],
+			"setup": {},
+			"game": {
+				"setup": {
+					"min": 5,
+					"max": 6,
+					"counts": {
+						"townsfolk": { "kind": "rest" },
+						"outsider": {
+							"kind": "each",
+							"counts": {
+								"5": 0,
+								"6": 1,
+								"7": 0,
+								"8": 1,
+								"9": 2,
+								"10": 0,
+								"11": 1,
+								"12": 2,
+								"13": 0,
+								"14": 1,
+								"15": 2
+							}
+						},
+						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+						"demon": { "kind": "same", "count": 1 }
+					}
+				},
+				"scripts": { "counts": { "townsfolk": 6, "outsider": 2, "minion": 2, "demon": 2 } }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "two-games-at-once",
+			"name": "Two games at once",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "The same players play two scripts at the same time, with a character in each game. No one may be the Demon in both.",
+			"sources": [],
+			"unconfirmed": ["pool", "counts", "winConditions"],
+			"setup": {
+				"pool": { "kind": "per-town", "scripts": [] },
+				"towns": { "count": 2, "storytellers": 1, "samePlayers": true, "notInEveryTown": ["demon"] }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "two-towns-and-a-boomdandy",
+			"name": "Two Towns and a Boomdandy",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Two towns play side by side, each with its own Storyteller and script. Each day some players move to the other town. The game ends if both demons are killed, or 5 days pass. If both demons have been killed, good wins; if both demons are alive, evil wins; if one demon is dead and one is alive, the evil team wins if the boomdandy is alive and in the same town as the living mayor.",
+			"sources": [
+				{
+					"title": "Two Towns and a Boomdandy Rules (Ekin)",
+					"url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/"
+				}
+			],
+			"authors": [
+				{ "title": "Ekin", "url": "https://ekins.blog/2026/04/29/two-towns-and-a-boomdandy-rules/" }
+			],
+			"setup": {
+				"pool": {
+					"kind": "per-town",
+					"scripts": [
+						{
+							"title": "Two Towns and a Boomdandy 1 (Zombuul)",
+							"url": "https://botcscripts.com/script/6382/1.0.0"
+						},
+						{
+							"title": "Two Towns and a Boomdandy 2 (Leviathan)",
+							"url": "https://botcscripts.com/script/6383/1.0.0"
+						}
+					]
+				},
+				"counts": { "kind": "per-town", "maxDifference": 1 },
+				"forced": { "inPlay": ["boomdandy", "mayor"] },
+				"ruleChanges": [
+					{
+						"characters": ["mayor", "leviathan"],
+						"instructions": "If the Leviathan and the Mayor are alive on day 5 and no execution occurs, good wins."
+					}
+				],
+				"information": [
+					{
+						"instructions": "When evil outnumber the living good in a town, a good player in that town learns it."
+					}
+				],
+				"daySteps": [
+					{
+						"kind": "town-representative",
+						"movesPerDay": [3, 2, 2, 1, 1],
+						"instructions": "Each day the town nominates a representative, who decides which players to send to the other town: 3 after day 1, 2 after days 2 and 3, and 1 after days 4 and 5."
+					}
+				],
+				"winConditions": {
+					"kind": "all-towns",
+					"splitTiebreak": { "afterDay": 5, "together": ["boomdandy", "mayor"], "winner": "evil" },
+					"instructions": "The game ends when both Demons are dead, and good wins, or after day 5. Then evil wins if both Demons are alive, or if one is and the living Boomdandy is in the same town as the living Mayor; otherwise good wins."
+				},
+				"towns": { "count": 2, "storytellers": 2, "inPlay": [["boomdandy"], ["mayor"]] }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"id": "whale-buffet",
+			"name": "Whale Buffet",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Every character is on the script. Each player draws only a character type, then chooses any character of that type to play.",
+			"aliases": ["Whalebuffet", "Whale Bucket", "Whalebucket"],
+			"sources": [
+				{ "title": "Whalebuffet", "url": "https://whalebuffet.com/" },
+				{ "title": "Whalebuffet script", "url": "https://whalebuffet.com/script" }
+			],
+			"setup": {
+				"pool": {
+					"kind": "all-characters",
+					"types": ["townsfolk", "outsider", "minion", "demon", "traveller"]
+				},
+				"restricted": {
+					"banned": ["atheist", "engineer", "pithag"],
+					"notChoosable": ["drunk", "lunatic", "marionette"],
+					"onlyFor": [{ "characterId": "summoner", "type": "demon" }]
+				},
+				"setupModifiers": {
+					"kind": "only",
+					"characters": ["bountyhunter"],
+					"instructions": "Only the Bounty Hunter’s setup effect applies; for example, a Baron adds no Outsiders."
+				},
+				"assignment": {
+					"kind": "choose-own",
+					"when": "first-night",
+					"reconsider": true,
+					"instructions": "The bag deals each player only a character type. On the first night each player chooses a character of that type. You may ask a player to reconsider their choice."
+				},
+				"duplicates": {
+					"kind": "allowed",
+					"extrasMayBeDrunk": true,
+					"instructions": "Players may choose the same character. You may make the extra copies drunk."
+				},
+				"information": [
+					{ "instructions": "Evil learns which characters you asked a player to reconsider." }
+				],
+				"bluffs": { "count": 0, "instructions": "The Demon receives no bluffs." }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "plus-one",
+			"name": "+1",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "1 Character not on the script is added to the bag. This character may or may not be announced.",
+			"aliases": ["Plus One"],
+			"sources": [],
+			"setup": {
+				"pool": {
+					"kind": "script-plus-hidden",
+					"extras": { "townsfolk": 1, "outsider": 1, "minion": 1, "demon": 1 },
+					"announceRange": false,
+					"count": { "min": 1, "max": 1 }
+				},
+				"information": [
+					{ "instructions": "Tell the table that one character from off the script is in play." }
+				]
+			},
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": {
+						"setup": {
+							"pool": { "count": { "min": 0 } },
+							"information": [
+								{
+									"instructions": "Tell the table that one character from off the script may be in play."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "named",
+					"name": "Storyteller announces character",
+					"set": {
+						"setup": {
+							"information": [
+								{ "instructions": "Tell the table which character from off the script is in play." }
+							]
+						}
+					}
+				}
+			],
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "binary-supernovae",
+			"name": "Binary Supernovae",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "One extra Demon is in play. Good wins as soon as any Demon dies by execution; a Demon killed any other way doesn’t end the game.",
+			"sources": [
+				{
+					"title": "Binary Supernovae (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/binary-supernovae/"
+				}
+			],
+			"setup": {
+				"text": [
+					"If a Demon dies by execution, good wins. The Summoner removes only 1 Demon. [+1 Demon]"
+				],
+				"winConditions": {
+					"kind": "demon-executed",
+					"instructions": "Good wins as soon as any Demon dies by execution, unless an ability such as the Mastermind’s keeps the game going. A Demon killed by an ability doesn’t end it."
+				},
+				"ruleChanges": [
+					{
+						"characters": ["summoner"],
+						"instructions": "The Summoner removes only 1 Demon at setup, so 1 Demon starts in play. Before the game, say whether the Summoner may make a second copy of that Demon."
+					}
+				]
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "council-of-the-dead",
+			"name": "Council of the Dead",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "On night 4 the dead wake together for 2 minutes, then secretly vote for a living player, who receives a boon.",
+			"sources": [
+				{
+					"title": "Council of the Dead (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/council-of-the-dead/"
+				}
+			],
+			"setup": {
+				"text": [
+					"At the start of night 4, the dead players wake together for 2 minutes, then secretly vote for a living player. If no player has a majority, the Storyteller chooses. The chosen player receives a boon."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "At the start of night 4, wake the dead together for 2 minutes. Then each secretly votes for a living player. If no player has a majority, you choose. Give the chosen player a helpful effect of your choice."
+					}
+				]
+			},
+			"rules": { "nightWakes": [{ "when": "one-night", "night": 4, "dead": true, "minutes": 2 }] },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "duplicate-characters",
+			"name": "Duplicate Characters",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "There can be multiple copies of characters in the bag.",
+			"sources": [],
+			"setup": {
+				"duplicates": {
+					"kind": "allowed",
+					"extrasMayBeDrunk": false,
+					"notTypes": ["demon"],
+					"instructions": "You may put more than one copy of any character but a Demon in the bag."
+				}
+			},
+			"switches": [
+				{
+					"id": "demons",
+					"name": "Duplicate Demons",
+					"set": {
+						"setup": {
+							"duplicates": {
+								"notTypes": [],
+								"instructions": "You may put more than one copy of a character in the bag."
+							}
+						}
+					}
+				}
+			],
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "infinite-possibilities",
+			"name": "A Script of Infinite Possibilities",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Any script, with 1-4 hidden extra characters from off the script that only their players know about. The Storyteller may tell the table a range of how many custom characters are in play.",
+			"aliases": ["Trouble Bucket", "Infinite Impossibilities"],
+			"sources": [
+				{
+					"title": "A Script of Infinite Possibilities (Chill on the Clocktower)",
+					"url": "https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/"
+				}
+			],
+			"authors": [
+				{
+					"title": "Nashable",
+					"url": "https://chillclocktower.com/2024/04/28/a-script-of-infinite-possibilities/"
+				}
+			],
+			"setup": {
+				"pool": {
+					"kind": "script-plus-hidden",
+					"extras": { "townsfolk": 1, "outsider": 1, "minion": 1, "demon": 1 },
+					"announceRange": true,
+					"count": { "min": 1, "max": 4 }
+				},
+				"ruleChanges": [
+					{
+						"characters": ["summoner"],
+						"instructions": "You decide whether a character may register as one from off the script. Don’t offer a Summoner extra Demons from off the script unless you announced them."
+					}
+				]
+			},
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": { "setup": { "pool": { "count": { "min": 0 } } } }
+				},
+				{
+					"id": "named",
+					"name": "Storyteller announces characters",
+					"set": {
+						"setup": {
+							"pool": { "announceRange": false },
+							"information": [
+								{
+									"instructions": "Tell the table which characters from off the script are in play."
+								}
+							]
+						}
+					}
+				}
+			],
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "i-see-dead-people",
+			"name": "I See Dead People",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Characters die as normal, but the Storyteller doesn’t announce deaths. Dead players can still nominate, and poisoned players don’t wake.",
+			"sources": [
+				{
+					"title": "I See Dead People (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/i-see-dead-people/"
+				}
+			],
+			"setup": {
+				"text": [
+					"Characters die as normal, but the Storyteller does not announce deaths.",
+					"Dead players may still nominate. Poisoned players do not wake at night."
+				],
+				"deaths": {
+					"kind": "private",
+					"instructions": "Don’t announce who has died. Dead players can still nominate. Poisoned players don’t wake at night."
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "specters",
+			"name": "Specters",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Spectators share one ability and vote during the game on how it is used.",
+			"sources": [
+				{
+					"title": "PRESENTING: SPECTERS (Arif)",
+					"url": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+				},
+				{ "title": "Specters", "url": "https://specters.app" },
+				{ "title": "Chill on the Clocktower", "url": "https://chillclocktower.com/" }
+			],
+			"authors": [{ "title": "Nashable", "url": "https://www.youtube.com/watch?v=-R34QbIgDh8" }],
+			"unconfirmed": ["daySteps"],
+			"setup": {
+				"participants": { "spectators": "shared-ability" },
+				"daySteps": [
+					{
+						"kind": "spectator-vote",
+						"when": "each-dawn",
+						"pick": "player",
+						"grants": ["wizard"],
+						"lasts": "until-next-dawn",
+						"cite": "https://www.youtube.com/watch?v=-R34QbIgDh8"
+					}
+				]
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "stowed-away",
+			"name": "Stowed Away",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Up to 2 Travellers may be in the bag, with the other counts set for that many fewer players. No one is told who the Travellers are, and exiling one counts as an execution.",
+			"sources": [
+				{
+					"title": "Stowed Away (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/stowed-away/"
+				}
+			],
+			"setup": {
+				"text": [
+					"Up to 2 Travellers may be in the bag, with the counts set for that many fewer players.",
+					"Travellers are not announced. Exiles count as executions."
+				],
+				"travellers": {
+					"inBag": 2,
+					"announced": false,
+					"instructions": "Put up to 2 Travellers in the bag, and set the player count for that many fewer players. Don’t announce who the Travellers are. Exiling a Traveller counts as an execution."
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "seat-7",
+			"name": "The Ballad of Seat 7",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "One seat is dealt a character as usual, but no one plays it. Its choices are arbitrary, and once per game the Storyteller may speak for it.",
+			"aliases": ["Seat 7"],
+			"sources": [
+				{
+					"title": "The Ballad of Seat 7 (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/the-ballad-of-seat-7/"
+				}
+			],
+			"setup": {
+				"text": [
+					"One seat is dealt a character but has no player. Its choices are arbitrary. Once per game, the Storyteller may speak on its behalf."
+				],
+				"seats": {
+					"kind": "storyteller-seat",
+					"count": 1,
+					"speaks": "once-per-game",
+					"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. Once per game you may speak for it."
+				}
+			},
+			"switches": [
+				{
+					"id": "terrifying-whisper",
+					"name": "A Terrifying Whisper",
+					"set": {
+						"setup": {
+							"seats": {
+								"speaks": "private-and-public",
+								"instructions": "One seat is dealt a character as usual, but no one plays it. Make its choices arbitrarily. You may speak for it twice: once privately and once publicly."
+							}
+						}
+					}
+				},
+				{
+					"id": "seats-rise-up",
+					"name": "Seats Rise Up",
+					"set": { "setup": { "seats": { "votes": "once-per-day" } } },
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "Once per day, while the seat still has a vote, you may add its vote to one nomination, before the next nomination is made. Announce it before the players vote."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "amnesiac-at-home",
+					"name": "Amnesiac at Home",
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "If a new player sits in the seat during the game, you may let them stay and speak for it. Don’t tell them its character or anything it learned."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "grandmother-principle",
+					"name": "The Grandmother Principle",
+					"add": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
+								}
+							]
+						},
+						"rules": {
+							"nightWakes": [
+								{
+									"when": "one-night",
+									"night": 1,
+									"chosen": true,
+									"text": "Wake one player and tell them they have been chosen to protect the seat no one plays. If that seat is executed, you may have them die too."
+								}
+							]
+						}
+					}
+				}
+			],
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "djinns-bargain",
+			"name": "The Djinn’s Bargain",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "A player who nominates may choose to die. If they do, the player they nominated has their ability work twice until dusk the next day.",
+			"sources": [
+				{
+					"title": "The Djinn’s Bargain (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/the-djinns-bargain/"
+				}
+			],
+			"setup": {
+				"text": [
+					"A player who nominates may choose to die.",
+					"If they do, their nominee’s ability works twice until dusk tomorrow."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used."
+					}
+				]
+			},
+			"rules": { "onNominated": { "effect": "nominator-may-die" } },
+			"switches": [
+				{
+					"id": "three-alive",
+					"name": "3-player limit",
+					"set": {
+						"setup": {
+							"ruleChanges": [
+								{
+									"instructions": "A player may say, as they nominate, that they choose to die. Don’t ask them; once the nomination is made, the chance has passed. If they do, they die at once, and you announce it. Until dusk the next day, the nominee’s ability works twice: each time it takes effect, resolve it twice, one choice at a time. A once per game ability that was already used stays used. While only 3 players are alive, no one may choose to die this way."
+								}
+							]
+						},
+						"rules": { "onNominated": { "minAlive": 4 } }
+					}
+				}
+			],
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "one-day-more",
+			"name": "One Day More",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "Information from abilities arrives a day late, as it was when the ability was used. Evil learning each other, the Demon’s bluffs and the Artist are not delayed.",
+			"aliases": ["Signal Failure"],
+			"sources": [
+				{
+					"title": "One Day More (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/one-day-more/"
+				}
+			],
+			"authors": [
+				{ "title": "Robe", "url": "https://beardytas.com/garden-of-djinn/one-day-more/" }
+			],
+			"setup": {
+				"text": [
+					"Signal Failure: There is a 24 hour delay impacting all characters with abilities that know or learn information."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "Work out each player’s information when their ability is used, as things stand then, and give it to them the next night instead. Whether they are drunk or poisoned counts when they receive it. Evil learning each other, the Demon’s bluffs and the Artist are not delayed."
+					}
+				]
+			},
+			"rules": { "infoDelay": { "except": ["artist"] } },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "phantom-detectives",
+			"name": "The Phantom Detectives",
+			"games": [{ "id": "botc", "version": 14 }],
+			"aliases": ["Phantom Detectives"],
+			"about": "Townsfolk have no ability while alive and gain it when they die. Every other dead player keeps their ability, except the Demon.",
+			"sources": [
+				{
+					"title": "The Phantom Detectives (Schnauzer Club)",
+					"url": "https://schnauzerclub.neocities.org/scripts/thephantomdetectives"
+				}
+			],
+			"setup": {
+				"text": [
+					"Dead players (not Demons) keep their abilities.",
+					"Each Townsfolk loses their ability at the start of night 1, then regains it on death."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "Living Townsfolk don’t wake and have no ability; setup effects still happen. A Townsfolk who dies gains its ability and wakes at its usual place. Other dead players keep waking, except a dead Demon."
+					}
+				]
+			},
+			"rules": { "deadKeepAbilities": { "deadLose": ["demon"], "livingLose": ["townsfolk"] } },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "warrens",
+			"name": "The Warrens",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "While 5 or more players are alive, an evil player who nominates another living evil player swaps characters with them at once. Travellers are left out.",
+			"sources": [
+				{
+					"title": "The Warrens (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/the-warrens/"
+				}
+			],
+			"setup": {
+				"text": [
+					"While 5 or more players are alive, an evil player who nominates another living evil player (not a Traveller) immediately swaps characters with them."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "While 5 or more players are alive, when an evil player nominates another living evil player, and neither is a Traveller, swap their character tokens straight away. Each learns their new character when they next wake at night."
+					}
+				]
+			},
+			"rules": { "onNominated": { "effect": "evil-swap", "minAlive": 5 } },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "trained-killer",
+			"name": "Trained Killer",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "The Demon doesn’t choose who to attack. Each night after the first, it attacks the next living in-play character in script order.",
+			"sources": [
+				{
+					"title": "Trained Killer (Beardy on the Clocktower)",
+					"url": "https://beardytas.com/garden-of-djinn/trained-killer/"
+				}
+			],
+			"setup": {
+				"text": [
+					"Each night*, the Demon attacks the next living in-play character(s) in script order."
+				],
+				"ruleChanges": [
+					{
+						"instructions": "Each night after the first, the Demon attacks the next living in-play character in script order, carrying on from the last one it killed. You decide whether a survivor is attacked again or passed over."
+					}
+				]
+			},
+			"rules": { "demonAttack": { "target": "script-order" } },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"revision": 49,
+			"id": "no-pit-hag",
+			"name": "No Pit-Hag",
+			"games": [{ "id": "botc", "version": 14 }],
+			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
+			"setup": { "restricted": { "banned": ["pithag"] } }
+		},
+		"reads": {
+			"format": 2,
+			"id": "no-pit-hag",
+			"name": "No Pit-Hag",
+			"games": [{ "id": "botc", "version": 14 }],
+			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
+			"setup": { "restricted": { "banned": ["pithag"] } },
+			"kind": "special-rule"
+		}
+	},
+	{
+		"file": {
+			"format": 2,
+			"revision": 49,
+			"id": "open-vote",
+			"name": "Open vote",
+			"games": [{ "id": "botc", "version": 14 }],
+			"sources": [{ "title": "Our group’s house rules", "url": "https://example.com/house-rules" }],
+			"setup": {},
+			"game": { "day": { "kind": "none" }, "nominations": { "perDay": 2 } }
+		}
+	},
+	{
+		"file": {
+			"kind": "special-rule",
+			"format": 2,
+			"id": "my-fabled",
+			"name": "My Fabled",
+			"games": [{ "id": "botc", "version": 14 }],
+			"about": "1 Character not on the script is added to the bag. This character may or may not be announced.",
+			"aliases": ["Plus One"],
+			"sources": [],
+			"setup": {
+				"pool": {
+					"kind": "script-plus-hidden",
+					"extras": { "townsfolk": 1, "outsider": 1, "minion": 1, "demon": 1 },
+					"announceRange": false,
+					"count": { "min": 1, "max": 1 }
+				},
+				"information": [
+					{ "instructions": "Tell the table that one character from off the script is in play." }
+				]
+			},
+			"switches": [
+				{
+					"id": "may-be-none",
+					"name": "May be none",
+					"set": {
+						"setup": {
+							"pool": { "count": { "min": 0 } },
+							"information": [
+								{
+									"instructions": "Tell the table that one character from off the script may be in play."
+								}
+							]
+						}
+					}
+				},
+				{
+					"id": "named",
+					"name": "Storyteller announces character",
+					"set": {
+						"setup": {
+							"information": [
+								{ "instructions": "Tell the table which character from off the script is in play." }
+							]
+						}
+					}
+				}
+			],
+			"group": "fabled",
+			"token": { "ability": "One more player than usual.", "reminders": ["Used"], "firstNight": 3 },
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-botc",
+			"name": "My Blood on the Clocktower",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Storyteller",
+					"elimination": "Execution",
+					"eliminate": "Execute",
+					"eliminated": "executed",
+					"role": "Character",
+					"board": "Grimoire",
+					"override": "Jinx",
+					"overrides": "Jinxes"
+				},
+				"types": [
+					{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
+					{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
+					{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
+					{
+						"id": "demon",
+						"one": "Demon",
+						"many": "Demons",
+						"alignment": "evil",
+						"nightKill": true
+					},
+					{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
+					{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
+					{
+						"id": "loric",
+						"one": "Loric",
+						"many": "Loric",
+						"about": "Characters the Storyteller adds to the game to change its rules, not held by any player.",
+						"role": "rule"
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Good",
+						"informed": false,
+						"win": [{ "eliminatedTag": "demon" }]
+					},
+					{
+						"id": "evil",
+						"name": "Evil",
+						"informed": true,
+						"informedFrom": 7,
+						"win": [{ "aliveAtMost": 2 }]
+					}
+				],
+				"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
+				"setup": {
+					"min": 5,
+					"max": 15,
+					"counts": {
+						"townsfolk": { "kind": "rest" },
+						"outsider": {
+							"kind": "each",
+							"counts": {
+								"5": 0,
+								"6": 1,
+								"7": 0,
+								"8": 1,
+								"9": 2,
+								"10": 0,
+								"11": 1,
+								"12": 2,
+								"13": 0,
+								"14": 1,
+								"15": 2
+							}
+						},
+						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+						"demon": { "kind": "same", "count": 1 }
+					}
+				},
+				"day": { "kind": "block", "votes": "sequence" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"by": "players",
+					"executionsPerDay": 1
+				},
+				"host": { "by": "person" },
+				"death": { "reveal": "none", "speak": true, "vote": "once" },
+				"night": { "kind": "host", "bluffs": 3 },
+				"rulebook": [
+					{
+						"id": "poisoned",
+						"term": "Poisoned",
+						"variants": ["poison", "poisons", "poisoning"],
+						"text": "The player's ability stops working while they are poisoned, but they are not told. The Storyteller acts as if the ability works, and any information it gives may be false."
+					},
+					{
+						"id": "healthy",
+						"term": "Healthy",
+						"text": "Neither drunk nor poisoned: the player's ability works as written."
+					}
+				]
+			},
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-botc",
+			"name": "My Blood on the Clocktower",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Storyteller",
+					"elimination": "Execution",
+					"eliminate": "Execute",
+					"eliminated": "executed",
+					"role": "Character",
+					"board": "Grimoire",
+					"override": "Jinx",
+					"overrides": "Jinxes"
+				},
+				"host": { "by": "person" },
+				"types": [
+					{ "id": "townsfolk", "one": "Townsfolk", "many": "Townsfolk", "alignment": "good" },
+					{ "id": "outsider", "one": "Outsider", "many": "Outsiders", "alignment": "good" },
+					{ "id": "minion", "one": "Minion", "many": "Minions", "alignment": "evil" },
+					{
+						"id": "demon",
+						"one": "Demon",
+						"many": "Demons",
+						"alignment": "evil",
+						"nightKill": true
+					},
+					{ "id": "traveller", "one": "Traveller", "many": "Travellers", "role": "joins" },
+					{ "id": "fabled", "one": "Fabled", "many": "Fabled", "role": "rule" },
+					{
+						"id": "loric",
+						"one": "Loric",
+						"many": "Loric",
+						"about": "Characters the Storyteller adds to the game to change its rules, not held by any player.",
+						"role": "rule"
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Good",
+						"informed": false,
+						"win": [{ "eliminatedTag": "demon" }]
+					},
+					{
+						"id": "evil",
+						"name": "Evil",
+						"informed": true,
+						"informedFrom": 7,
+						"win": [{ "aliveAtMost": 2 }]
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 15,
+					"counts": {
+						"townsfolk": { "kind": "rest" },
+						"outsider": {
+							"kind": "each",
+							"counts": {
+								"5": 0,
+								"6": 1,
+								"7": 0,
+								"8": 1,
+								"9": 2,
+								"10": 0,
+								"11": 1,
+								"12": 2,
+								"13": 0,
+								"14": 1,
+								"15": 2
+							}
+						},
+						"minion": { "kind": "steps", "start": 1, "from": 10, "every": 3 },
+						"demon": { "kind": "same", "count": 1 }
+					}
+				},
+				"scripts": { "counts": { "townsfolk": 13, "outsider": 4, "minion": 4, "demon": 4 } },
+				"day": { "kind": "block", "votes": "sequence" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"by": "players",
+					"executionsPerDay": 1
+				},
+				"death": { "reveal": "none", "speak": true, "vote": "once" },
+				"night": { "kind": "host", "bluffs": 3 },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [
+					{
+						"id": "poisoned",
+						"term": "Poisoned",
+						"variants": ["poison", "poisons", "poisoning"],
+						"text": "The player's ability stops working while they are poisoned, but they are not told. The Storyteller acts as if the ability works, and any information it gives may be false."
+					},
+					{
+						"id": "healthy",
+						"term": "Healthy",
+						"text": "Neither drunk nor poisoned: the player's ability works as written."
+					}
+				],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			}
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-cheese-thief",
+			"name": "My Cheese Thief",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "sleepyheads",
+						"name": "Sleepyheads",
+						"colour": "blue",
+						"winLine": "The Sleepyheads win.",
+						"wins": [[{ "dies": "thief" }, { "noneDie": "fallmouse" }]]
+					},
+					{
+						"id": "thief",
+						"name": "Cheese Thief",
+						"colour": "red",
+						"winLine": "The Cheese Thief wins.",
+						"wins": [[{ "noneDie": "thief" }, { "noneDie": "fallmouse" }]]
+					},
+					{ "id": "fallmouse", "name": "Fall Mouse" }
+				],
+				"types": [
+					{
+						"id": "thief",
+						"one": "Cheese Thief",
+						"many": "Cheese Thieves",
+						"alignment": "thief",
+						"ability": "Take the cheese when you wake. Win if you don’t get the most votes."
+					},
+					{
+						"id": "sleepyhead",
+						"one": "Sleepyhead",
+						"many": "Sleepyheads",
+						"alignment": "sleepyheads",
+						"ability": "Awake alone, you may peek at one die. Find the Cheese Thief."
+					},
+					{
+						"id": "fallmouse",
+						"one": "Fall Mouse",
+						"many": "Fall Mice",
+						"alignment": "fallmouse",
+						"ability": "A Sleepyhead who wins alone by getting the most votes.",
+						"optional": { "instead": "sleepyhead", "from": 6 },
+						"alsoWins": [[{ "own": "dies" }]]
+					}
+				],
+				"setup": {
+					"min": 4,
+					"max": 8,
+					"counts": { "thief": { "kind": "same", "count": 1 }, "sleepyhead": { "kind": "rest" } }
+				},
+				"night": {
+					"dice": {
+						"sides": 6,
+						"two": [4],
+						"taker": "thief",
+						"takes": "the cheese",
+						"peek": true,
+						"followers": {
+							"one": "Follower",
+							"many": "Followers",
+							"at": {
+								"5": { "count": 1, "watchers": true },
+								"6": { "count": 1 },
+								"7": { "count": 2, "takerHidden": true },
+								"8": { "count": 2 }
+							}
+						}
+					}
+				},
+				"vote": { "least": 1 }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-crooked-council",
+			"name": "My Crooked Council",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "settler", "name": "Settlers", "colour": "blue" },
+					{ "id": "outlaw", "name": "Outlaws", "colour": "red" }
+				],
+				"types": [
+					{ "id": "settler", "one": "Settler", "many": "Settlers", "alignment": "settler" },
+					{
+						"id": "outlaw",
+						"one": "Outlaw",
+						"many": "Outlaws",
+						"alignment": "outlaw",
+						"sees": ["outlaw", "kingpin"]
+					},
+					{
+						"id": "kingpin",
+						"one": "The Kingpin",
+						"many": "Kingpins",
+						"alignment": "outlaw",
+						"sees": ["outlaw"],
+						"seesUpTo": 6
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"settler": { "kind": "rest" },
+						"outlaw": { "kind": "steps", "start": 1, "from": 7, "every": 2 },
+						"kingpin": { "kind": "same", "count": 1 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "Mayor",
+						"partner": "Sheriff",
+						"yes": "Aye",
+						"no": "Nay",
+						"round": "Council {number}",
+						"failTrack": "Unrest",
+						"failShort": "Unrest",
+						"investigate": "Question",
+						"specialElection": "Appoint a mayor",
+						"peek": "Read the drafts",
+						"execute": "Run out of town",
+						"executed": "run out of town"
+					},
+					"leaderLimitAbove": 5,
+					"failLimit": 3,
+					"policies": {
+						"cards": [
+							{ "id": "fair", "name": "Fair law", "alignment": "settler" },
+							{ "id": "crooked", "name": "Crooked law", "alignment": "outlaw" }
+						],
+						"deck": { "fair": 6, "crooked": 11 },
+						"draw": 3,
+						"tracks": [
+							{ "card": "fair", "length": 5 },
+							{
+								"card": "crooked",
+								"length": 6,
+								"powers": [
+									{ "upTo": 6, "spaces": ["none", "none", "peek", "execute", "execute"] },
+									{
+										"upTo": 8,
+										"spaces": ["none", "investigate", "special-election", "execute", "execute"]
+									},
+									{
+										"upTo": 10,
+										"spaces": [
+											"investigate",
+											"investigate",
+											"special-election",
+											"execute",
+											"execute"
+										]
+									}
+								]
+							}
+						],
+						"veto": { "card": "crooked", "from": 5 },
+						"electedWin": { "role": "kingpin", "card": "crooked", "from": 3 },
+						"killedWin": { "role": "kingpin", "alignment": "settler" }
+					}
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-dry-county",
+			"name": "My Dry County",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "bootlegger", "name": "Bootleggers", "colour": "blue" },
+					{ "id": "informant", "name": "Informants", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "lookout",
+						"one": "The Lookout",
+						"many": "Lookouts",
+						"alignment": "bootlegger",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					},
+					{
+						"id": "bootlegger",
+						"one": "Bootlegger",
+						"many": "Bootleggers",
+						"alignment": "bootlegger"
+					},
+					{
+						"id": "marshal",
+						"one": "The Marshal",
+						"many": "Marshals",
+						"alignment": "informant",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					},
+					{
+						"id": "informant",
+						"one": "Informant",
+						"many": "Informants",
+						"alignment": "informant",
+						"sees": ["marshal", "informant"],
+						"seesAs": "team"
+					}
+				],
+				"setup": {
+					"min": 5,
+					"max": 10,
+					"counts": {
+						"lookout": { "kind": "same", "count": 1 },
+						"bootlegger": { "kind": "rest" },
+						"marshal": { "kind": "same", "count": 1 },
+						"informant": { "kind": "steps", "start": 1, "from": 7, "every": 3 }
+					}
+				},
+				"election": {
+					"words": {
+						"leader": "Boss",
+						"partner": "On the truck",
+						"partnerShort": "Truck",
+						"yes": "Go",
+						"no": "Wait",
+						"round": "Delivery {number}",
+						"quests": "Deliveries",
+						"failTrack": "Called off",
+						"failShort": "Called off"
+					},
+					"failLimit": 5,
+					"failLimitWins": "informant",
+					"quests": {
+						"cards": [
+							{ "id": "delivered", "name": "Delivered", "alignment": "bootlegger" },
+							{
+								"id": "busted",
+								"name": "Busted",
+								"playedBy": ["informant"],
+								"fails": true,
+								"alignment": "informant"
+							}
+						],
+						"sizes": {
+							"5": [2, 3, 2, 3, 3],
+							"6": [2, 3, 4, 3, 4],
+							"7": [2, 3, 3, 4, 4],
+							"8": [3, 4, 4, 5, 5],
+							"9": [3, 4, 4, 5, 5],
+							"10": [3, 4, 4, 5, 5]
+						},
+						"moreFails": { "quest": 4, "from": 7, "fails": 2 },
+						"wins": 3,
+						"lastChance": { "role": "marshal", "target": "lookout" }
+					}
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-mafia",
+			"name": "My Mafia",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Elimination",
+					"role": "Role",
+					"board": "Grimoire"
+				},
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the town. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
+					{
+						"id": "mafioso",
+						"one": "Mafioso",
+						"many": "Mafiosi",
+						"about": "Know each other, and kill a player together each night.",
+						"alignment": "evil",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "mafioso" }]
+					},
+					{ "id": "evil", "name": "Mafia", "informed": true, "win": [{ "matchesOthers": true }] }
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": {
+						"villager": { "kind": "rest" },
+						"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
+					}
+				},
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"host": { "by": "person" },
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" }
+			},
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-mafia",
+			"name": "My Mafia",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Elimination",
+					"role": "Role",
+					"board": "Grimoire"
+				},
+				"host": { "by": "person" },
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the town. Most have no power, and a few learn or protect."
+					},
+					{
+						"id": "mafioso",
+						"one": "Mafioso",
+						"many": "Mafiosi",
+						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "mafioso" }]
+					},
+					{ "id": "evil", "name": "Mafia", "informed": true, "win": [{ "matchesOthers": true }] }
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": {
+						"villager": { "kind": "rest" },
+						"mafioso": { "kind": "steps", "start": 2, "from": 8, "every": 3 }
+					}
+				},
+				"scripts": { "counts": {} },
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			}
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-one-night",
+			"name": "My One Night",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "village",
+						"name": "Village",
+						"colour": "blue",
+						"winLine": "The village wins.",
+						"wins": [[{ "dies": "werewolf" }], [{ "notInPlay": "werewolf" }, { "deaths": "none" }]]
+					},
+					{
+						"id": "werewolf",
+						"name": "Werewolves",
+						"colour": "red",
+						"winLine": "The Werewolves win.",
+						"wins": [[{ "inPlay": "werewolf" }, { "noneDie": "werewolf" }, { "noneDie": "tanner" }]]
+					},
+					{ "id": "tanner", "name": "Tanner" }
+				],
+				"types": [
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "werewolf",
+						"ability": "Wake with the other Werewolves. If you are the only one, look at a centre card.",
+						"most": 2
+					},
+					{
+						"id": "minion",
+						"one": "Minion",
+						"many": "Minions",
+						"alignment": "werewolf",
+						"ability": "Learn who the Werewolves are. You win with them.",
+						"alsoWins": [[{ "notInPlay": "werewolf" }, { "own": "lives" }, { "deaths": "some" }]]
+					},
+					{
+						"id": "seer",
+						"one": "Seer",
+						"many": "Seers",
+						"alignment": "village",
+						"ability": "Look at another player’s card, or at two centre cards."
+					},
+					{
+						"id": "robber",
+						"one": "Robber",
+						"many": "Robbers",
+						"alignment": "village",
+						"ability": "You may swap your card with another player’s, then see your new card."
+					},
+					{
+						"id": "troublemaker",
+						"one": "Troublemaker",
+						"many": "Troublemakers",
+						"alignment": "village",
+						"ability": "You may swap two other players’ cards without looking."
+					},
+					{
+						"id": "drunk",
+						"one": "Drunk",
+						"many": "Drunks",
+						"alignment": "village",
+						"ability": "Swap your card with a centre card without looking."
+					},
+					{
+						"id": "insomniac",
+						"one": "Insomniac",
+						"many": "Insomniacs",
+						"alignment": "village",
+						"ability": "At the end of the night, see your own card."
+					},
+					{
+						"id": "doppelganger",
+						"one": "Doppelgänger",
+						"many": "Doppelgängers",
+						"alignment": "village",
+						"ability": "Look at another player’s card and become a copy of it, first of anyone."
+					},
+					{
+						"id": "mason",
+						"one": "Mason",
+						"many": "Masons",
+						"alignment": "village",
+						"ability": "Wake with the other Mason.",
+						"most": 2
+					},
+					{
+						"id": "hunter",
+						"one": "Hunter",
+						"many": "Hunters",
+						"alignment": "village",
+						"ability": "If you die, the player you voted for dies too.",
+						"takesOne": true
+					},
+					{
+						"id": "tanner",
+						"one": "Tanner",
+						"many": "Tanners",
+						"alignment": "tanner",
+						"ability": "You win only if you die.",
+						"alsoWins": [[{ "own": "dies" }]]
+					},
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "village",
+						"ability": "No night action. Find a Werewolf.",
+						"most": 3
+					}
+				],
+				"setup": { "min": 3, "max": 10 },
+				"night": {
+					"cards": {
+						"centre": 3,
+						"first": { "werewolf": 2, "seer": 1, "robber": 1, "troublemaker": 1, "villager": 1 },
+						"wakes": [
+							{ "role": "doppelganger", "copies": true },
+							{ "role": "werewolf", "sees": ["werewolf"], "alone": 1 },
+							{ "role": "minion", "sees": ["werewolf"] },
+							{ "role": "mason", "sees": ["mason"] },
+							{ "role": "seer", "look": { "player": true, "centre": 2 } },
+							{ "role": "robber", "swap": { "with": "player", "optional": true, "sees": true } },
+							{ "role": "troublemaker", "swap": { "with": "two-others", "optional": true } },
+							{ "role": "drunk", "swap": { "with": "centre" } },
+							{ "role": "insomniac", "ownCard": true }
+						]
+					}
+				},
+				"vote": { "least": 2 }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-ultimate-werewolf",
+			"name": "My Ultimate Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Execution",
+					"eliminate": "Execute",
+					"eliminated": "executed",
+					"role": "Role",
+					"board": "Grimoire"
+				},
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village, many with a power that helps find the Werewolves.",
+						"alignment": "good"
+					},
+					{
+						"id": "werewolf-team",
+						"one": "Werewolf team",
+						"many": "Werewolf team",
+						"about": "Win with the Werewolves without being one.",
+						"alignment": "evil",
+						"shownWith": "werewolf"
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
+						"alignment": "evil",
+						"nightKill": true
+					},
+					{
+						"id": "vampire",
+						"one": "Vampire",
+						"many": "Vampires",
+						"about": "A team of their own, against both the village and the Werewolves. They choose a victim together each night.",
+						"alignment": "vampires"
+					},
+					{
+						"id": "other-team",
+						"one": "Other team",
+						"many": "Other teams",
+						"about": "On nobody else’s side: each wins by a rule of their own.",
+						"alignment": "other"
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }, { "eliminatedTag": "vampire" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					},
+					{
+						"id": "vampires",
+						"name": "Vampires",
+						"colour": "purple",
+						"informed": true,
+						"win": [
+							{ "eliminatedTag": "villager" },
+							{ "eliminatedTag": "werewolf-team" },
+							{ "eliminatedTag": "werewolf" }
+						]
+					},
+					{ "id": "other", "name": "Other teams", "informed": false, "winsAlone": true, "win": [] },
+					{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": {
+						"villager": { "kind": "rest" },
+						"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
+					}
+				},
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"host": { "by": "either" },
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" }
+			},
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-ultimate-werewolf",
+			"name": "My Ultimate Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Execution",
+					"eliminate": "Execute",
+					"eliminated": "executed",
+					"role": "Role",
+					"board": "Grimoire"
+				},
+				"host": { "by": "either" },
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village, many with a power that helps find the Werewolves."
+					},
+					{
+						"id": "werewolf-team",
+						"one": "Werewolf team",
+						"many": "Werewolf team",
+						"alignment": "evil",
+						"about": "Win with the Werewolves without being one.",
+						"shownWith": "werewolf"
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
+						"nightKill": true
+					},
+					{
+						"id": "vampire",
+						"one": "Vampire",
+						"many": "Vampires",
+						"alignment": "vampires",
+						"about": "A team of their own, against both the village and the Werewolves. They choose a victim together each night."
+					},
+					{
+						"id": "other-team",
+						"one": "Other team",
+						"many": "Other teams",
+						"alignment": "other",
+						"about": "On nobody else’s side: each wins by a rule of their own."
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }, { "eliminatedTag": "vampire" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					},
+					{
+						"id": "vampires",
+						"name": "Vampires",
+						"colour": "purple",
+						"informed": true,
+						"win": [
+							{ "eliminatedTag": "villager" },
+							{ "eliminatedTag": "werewolf-team" },
+							{ "eliminatedTag": "werewolf" }
+						]
+					},
+					{ "id": "other", "name": "Other teams", "informed": false, "winsAlone": true, "win": [] },
+					{ "id": "lovers", "name": "Lovers", "informed": true, "winsAlone": true, "win": [] }
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": {
+						"villager": { "kind": "rest" },
+						"werewolf": { "kind": "steps", "start": 1, "from": 9, "every": 3, "most": 3 }
+					}
+				},
+				"scripts": { "counts": {} },
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			}
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-werewolf",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
+						"alignment": "evil",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"host": { "by": "either" },
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" }
+			},
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-werewolf",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"host": { "by": "either" },
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"scripts": { "counts": {} },
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			}
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-bare",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
+						"alignment": "evil",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				]
+			},
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-bare",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"host": { "by": "person" },
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				],
+				"setup": { "min": 1, "max": 20 },
+				"scripts": { "counts": {} },
+				"day": { "kind": "none" },
+				"nominations": {},
+				"death": { "reveal": "none", "speak": true, "vote": "none" },
+				"night": { "kind": "host" },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			}
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-village",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"about": "Players of the village. Most have no power, and a few learn or protect.",
+						"alignment": "good"
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"about": "Know each other, and kill a player together each night.",
+						"alignment": "evil",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"host": { "by": "either" },
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" }
+			},
+			"characters": [
+				{ "id": "watcher", "name": "Watcher", "team": "villager", "ability": "Each night, look." },
+				{ "id": "fang", "name": "Fang", "team": "werewolf", "ability": "Each night, bite." }
+			],
+			"scripts": [
+				{ "id": "first", "name": "First night", "author": "Ann", "characters": ["fang", "watcher"] }
+			],
+			"infoTokens": [
+				{ "id": "pack", "text": "This is your pack", "group": "info", "asks": { "characters": 3 } }
+			],
+			"revision": 49
+		},
+		"reads": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-village",
+			"name": "My Werewolf",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"setup": {},
+			"game": {
+				"terms": {
+					"host": "Moderator",
+					"elimination": "Lynch",
+					"eliminate": "Lynch",
+					"eliminated": "lynched",
+					"role": "Card",
+					"board": "Grimoire"
+				},
+				"host": { "by": "either" },
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "good",
+						"about": "Players of the village. Most have no power, and a few learn or protect."
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "evil",
+						"about": "Know each other, and kill a player together each night.",
+						"nightKill": true
+					}
+				],
+				"alignments": [
+					{
+						"id": "good",
+						"name": "Villagers",
+						"informed": false,
+						"win": [{ "eliminatedTag": "werewolf" }]
+					},
+					{
+						"id": "evil",
+						"name": "Werewolves",
+						"informed": true,
+						"win": [{ "matchesOthers": true }]
+					}
+				],
+				"setup": {
+					"min": 6,
+					"max": 15,
+					"counts": { "villager": { "kind": "rest" }, "werewolf": { "kind": "same", "count": 2 } }
+				},
+				"scripts": { "counts": {} },
+				"day": { "kind": "majority", "votes": "together" },
+				"nominations": {
+					"perDay": 1,
+					"livingOnly": true,
+					"nominatedOnce": true,
+					"executionsPerDay": 1
+				},
+				"death": { "reveal": "character", "speak": false, "vote": "none" },
+				"night": { "kind": "host" },
+				"rounds": {
+					"phases": [
+						{ "runs": "night", "name": "Night {number}" },
+						{ "runs": "day", "name": "Day {number}" }
+					],
+					"nightOrder": { "first": "First night", "other": "Other nights" }
+				},
+				"rulebook": [],
+				"communication": {
+					"day": { "voice": "open", "video": "open", "chat": "open", "private": "neighbours" },
+					"night": { "voice": "call", "video": "call", "chat": "call", "private": "none" },
+					"talksDay": "shown",
+					"talksNight": "off",
+					"chatOnMove": "forget",
+					"spectatorChat": true,
+					"spectatorVoice": false,
+					"spectatorVideo": false,
+					"storyteller": { "inPerson": "one-way", "online": "two-way" }
+				}
+			},
+			"characters": [
+				{ "id": "watcher", "name": "Watcher", "team": "villager", "ability": "Each night, look." },
+				{ "id": "fang", "name": "Fang", "team": "werewolf", "ability": "Each night, bite." }
+			],
+			"scripts": [
+				{ "id": "first", "name": "First night", "author": "Ann", "characters": ["fang", "watcher"] }
+			],
+			"infoTokens": [
+				{ "id": "pack", "text": "This is your pack", "group": "info", "asks": { "characters": 3 } }
+			]
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-fake-artist",
+			"name": "My A Fake Artist Goes to New York",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "artists", "name": "Artists", "colour": "blue", "winLine": "The artists win." },
+					{ "id": "fake", "name": "Fake Artist", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "artist",
+						"one": "Artist",
+						"many": "Artists",
+						"alignment": "artists",
+						"called": "an Artist",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "fake",
+						"one": "Fake Artist",
+						"many": "Fake Artists",
+						"alignment": "fake",
+						"called": "the Fake Artist",
+						"card": "none",
+						"guess": true
+					}
+				],
+				"setup": { "min": 3, "max": 20 },
+				"word": { "list": "animals", "master": { "one": "Question Master" } },
+				"clues": { "by": "draw", "rounds": { "most": 3, "first": 2 } },
+				"vote": {
+					"until": "once",
+					"points": { "escaped": 2, "guessed": 2, "caught": 1, "goal": 5 }
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-heads-up",
+			"name": "My Heads Up!",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"setup": { "min": 2, "max": 20 },
+				"words": { "list": "movies" },
+				"turns": { "seconds": 60 }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-imposter",
+			"name": "My Imposter",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "players", "name": "Players", "colour": "blue" },
+					{ "id": "imposter", "name": "Imposter", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "player",
+						"one": "Player",
+						"many": "Players",
+						"alignment": "players",
+						"called": "a Player",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "imposter",
+						"one": "Imposter",
+						"many": "Imposters",
+						"alignment": "imposter",
+						"called": "the Imposter",
+						"card": "none",
+						"guess": true
+					}
+				],
+				"setup": { "min": 3, "max": 20 },
+				"word": { "list": "places", "grid": 16 },
+				"clues": { "by": "say", "rounds": { "most": 3, "first": 2 } },
+				"vote": { "until": "once", "points": { "escaped": 2, "guessed": 1, "caught": 1 } }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-insider",
+			"name": "My Insider",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "commons",
+						"name": "Commons",
+						"colour": "blue",
+						"winLine": "The Master and the Commons win."
+					},
+					{ "id": "insider", "name": "Insider", "colour": "red", "winLine": "The Insider wins." }
+				],
+				"types": [
+					{
+						"id": "common",
+						"one": "Common",
+						"many": "Commons",
+						"alignment": "commons",
+						"called": "a Common",
+						"card": "none",
+						"rest": true
+					},
+					{
+						"id": "insider",
+						"one": "Insider",
+						"many": "Insiders",
+						"alignment": "insider",
+						"called": "the Insider",
+						"card": "word"
+					}
+				],
+				"setup": { "min": 4, "max": 20 },
+				"word": { "list": "food" },
+				"questions": { "answerer": { "one": "Master" }, "seconds": 300 },
+				"ending": { "found": { "seek": "insider", "finder": true } }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-sounds-fishy",
+			"name": "My Sounds Fishy",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"types": [
+					{
+						"id": "kipper",
+						"one": "True Blue Kipper",
+						"many": "True Blue Kippers",
+						"called": "the True Blue Kipper"
+					},
+					{
+						"id": "red-herring",
+						"one": "Red Herring",
+						"many": "Red Herrings",
+						"called": "a Red Herring",
+						"rest": true
+					}
+				],
+				"setup": { "min": 4, "max": 10 },
+				"answers": { "guesser": { "one": "Guesser" } },
+				"turns": { "most": 3, "first": 1, "small": { "upTo": 5, "first": 2 } },
+				"points": { "caught": 1, "all": 1, "away": 1, "honest": 1 }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-spyfall",
+			"name": "My Spyfall",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "players", "name": "Players", "colour": "blue" },
+					{ "id": "spy", "name": "Spy", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "player",
+						"one": "Player",
+						"many": "Players",
+						"alignment": "players",
+						"called": "a Player",
+						"rest": true
+					},
+					{ "id": "spy", "one": "Spy", "many": "Spies", "alignment": "spy", "called": "the Spy" }
+				],
+				"setup": { "min": 3, "max": 12 },
+				"places": [
+					{
+						"name": "Lighthouse",
+						"roles": [
+							"Keeper",
+							"Fisher",
+							"Tourist",
+							"Painter",
+							"Ship's captain",
+							"Coast guard",
+							"Birdwatcher"
+						]
+					},
+					{
+						"name": "Hospital",
+						"roles": [
+							"Surgeon",
+							"Nurse",
+							"Patient",
+							"Visitor",
+							"Porter",
+							"Receptionist",
+							"Paramedic"
+						]
+					},
+					{
+						"name": "School",
+						"roles": [
+							"Teacher",
+							"Pupil",
+							"Head teacher",
+							"Caretaker",
+							"Cook",
+							"Parent",
+							"Librarian"
+						]
+					},
+					{
+						"name": "Circus",
+						"roles": [
+							"Clown",
+							"Acrobat",
+							"Ringmaster",
+							"Juggler",
+							"Animal trainer",
+							"Audience member",
+							"Tightrope walker"
+						]
+					},
+					{
+						"name": "Airplane",
+						"roles": [
+							"Pilot",
+							"Co-pilot",
+							"Flight attendant",
+							"Passenger",
+							"Air marshal",
+							"Mechanic",
+							"Baby"
+						]
+					},
+					{
+						"name": "Bank",
+						"roles": [
+							"Teller",
+							"Manager",
+							"Customer",
+							"Security guard",
+							"Robber",
+							"Cleaner",
+							"Accountant"
+						]
+					},
+					{
+						"name": "Beach",
+						"roles": [
+							"Lifeguard",
+							"Surfer",
+							"Ice cream seller",
+							"Sunbather",
+							"Child",
+							"Photographer",
+							"Dog walker"
+						]
+					},
+					{
+						"name": "Castle",
+						"roles": ["King", "Queen", "Knight", "Jester", "Guard", "Cook", "Prisoner"]
+					},
+					{
+						"name": "Cinema",
+						"roles": [
+							"Projectionist",
+							"Ticket seller",
+							"Film critic",
+							"Couple on a date",
+							"Usher",
+							"Snack seller",
+							"Cleaner"
+						]
+					},
+					{
+						"name": "Farm",
+						"roles": [
+							"Farmer",
+							"Vet",
+							"Tractor driver",
+							"Farmhand",
+							"Visitor",
+							"Shepherd",
+							"Beekeeper"
+						]
+					},
+					{
+						"name": "Space station",
+						"roles": [
+							"Commander",
+							"Engineer",
+							"Scientist",
+							"Doctor",
+							"Space tourist",
+							"Pilot",
+							"Robot"
+						]
+					},
+					{
+						"name": "Restaurant",
+						"roles": ["Chef", "Waiter", "Customer", "Food critic", "Dishwasher", "Host", "Musician"]
+					},
+					{
+						"name": "Museum",
+						"roles": ["Curator", "Guide", "Guard", "Visitor", "Student", "Restorer", "Thief"]
+					},
+					{
+						"name": "Train",
+						"roles": [
+							"Driver",
+							"Conductor",
+							"Passenger",
+							"Snack trolley seller",
+							"Commuter",
+							"Tourist",
+							"Stowaway"
+						]
+					},
+					{
+						"name": "Supermarket",
+						"roles": [
+							"Cashier",
+							"Shelf stacker",
+							"Shopper",
+							"Manager",
+							"Security guard",
+							"Baker",
+							"Delivery driver"
+						]
+					},
+					{
+						"name": "Zoo",
+						"roles": [
+							"Keeper",
+							"Vet",
+							"Visitor",
+							"Child",
+							"Photographer",
+							"Ticket seller",
+							"Researcher"
+						]
+					},
+					{
+						"name": "Police station",
+						"roles": [
+							"Detective",
+							"Officer",
+							"Suspect",
+							"Lawyer",
+							"Witness",
+							"Desk sergeant",
+							"Reporter"
+						]
+					},
+					{
+						"name": "Theatre",
+						"roles": [
+							"Actor",
+							"Director",
+							"Stagehand",
+							"Usher",
+							"Critic",
+							"Audience member",
+							"Prompter"
+						]
+					},
+					{
+						"name": "Submarine",
+						"roles": [
+							"Captain",
+							"Sonar operator",
+							"Cook",
+							"Engineer",
+							"Sailor",
+							"Navigator",
+							"Diver"
+						]
+					},
+					{
+						"name": "Wedding",
+						"roles": ["Bride", "Groom", "Best man", "Registrar", "Photographer", "Guest", "Caterer"]
+					},
+					{
+						"name": "Gym",
+						"roles": [
+							"Personal trainer",
+							"Weightlifter",
+							"Receptionist",
+							"Yoga teacher",
+							"Member",
+							"Cleaner",
+							"Swimmer"
+						]
+					},
+					{
+						"name": "Hotel",
+						"roles": [
+							"Receptionist",
+							"Porter",
+							"Guest",
+							"Chef",
+							"Housekeeper",
+							"Manager",
+							"Doorman"
+						]
+					}
+				],
+				"questions": { "seconds": 480 },
+				"accusations": { "each": 1, "last": true },
+				"points": { "caught": 1, "accuser": 2, "escaped": 2, "named": 4, "framed": 4 }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-undercover",
+			"name": "My Undercover",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "civilians",
+						"name": "Civilians",
+						"colour": "blue",
+						"winLine": "The Civilians win."
+					},
+					{
+						"id": "undercover",
+						"name": "Undercover side",
+						"colour": "red",
+						"winLine": "The Undercover side wins."
+					},
+					{ "id": "mr-white", "name": "Mr. White" }
+				],
+				"types": [
+					{
+						"id": "civilian",
+						"one": "Civilian",
+						"many": "Civilians",
+						"alignment": "civilians",
+						"called": "a Civilian",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "undercover",
+						"one": "Undercover",
+						"many": "Undercovers",
+						"alignment": "undercover",
+						"called": "the Undercover",
+						"card": "near",
+						"count": { "least": 1, "most": 3, "first": 1 }
+					},
+					{
+						"id": "mr-white",
+						"one": "Mr. White",
+						"many": "Mr. Whites",
+						"alignment": "mr-white",
+						"card": "none",
+						"count": { "least": 0, "most": 1, "first": 0 },
+						"line": "One more player gets no word at all, and wins by guessing it.",
+						"guess": true,
+						"notFirst": true
+					}
+				],
+				"setup": { "min": 3, "max": 20 },
+				"word": { "list": "animals" },
+				"clues": { "by": "say" },
+				"vote": { "until": "won" }
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-werewords",
+			"name": "My Werewords",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "village", "name": "Village", "colour": "blue", "winLine": "The Village wins." },
+					{
+						"id": "werewolves",
+						"name": "Werewolves",
+						"colour": "red",
+						"winLine": "The Werewolves win.",
+						"informed": true
+					}
+				],
+				"types": [
+					{
+						"id": "villager",
+						"one": "Villager",
+						"many": "Villagers",
+						"alignment": "village",
+						"called": "a Villager",
+						"card": "none",
+						"rest": true
+					},
+					{
+						"id": "seer",
+						"one": "Seer",
+						"many": "Seers",
+						"alignment": "village",
+						"called": "the Seer",
+						"card": "word",
+						"neverAnswers": true
+					},
+					{
+						"id": "werewolf",
+						"one": "Werewolf",
+						"many": "Werewolves",
+						"alignment": "werewolves",
+						"called": "a Werewolf",
+						"card": "word"
+					}
+				],
+				"setup": {
+					"min": 4,
+					"max": 10,
+					"counts": {
+						"villager": { "kind": "rest" },
+						"seer": { "kind": "same", "count": 1 },
+						"werewolf": { "kind": "steps", "start": 1, "from": 7 }
+					}
+				},
+				"word": { "list": "food" },
+				"questions": {
+					"answerer": { "one": "Mayor", "hasRole": true },
+					"seconds": 240,
+					"answers": { "yesNo": 36, "maybe": 10, "soClose": 1 }
+				},
+				"ending": {
+					"found": { "seek": "seer", "by": "werewolf", "seconds": 15 },
+					"missed": { "seek": "werewolf" }
+				}
+			},
+			"revision": 49
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-two-rooms",
+			"name": "My Two Rooms and a Boom",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "blue", "name": "Blue team", "colour": "blue", "winLine": "Blue team wins" },
+					{ "id": "red", "name": "Red team", "colour": "red", "winLine": "Red team wins" },
+					{ "id": "grey", "name": "Grey" }
+				],
+				"types": [
+					{
+						"id": "president",
+						"one": "President",
+						"many": "Presidents",
+						"alignment": "blue",
+						"ability": "Stay away from the Bomber"
+					},
+					{
+						"id": "bomber",
+						"one": "Bomber",
+						"many": "Bombers",
+						"alignment": "red",
+						"ability": "End in the President’s room"
+					},
+					{
+						"id": "blue",
+						"one": "Blue team",
+						"many": "Blue team",
+						"alignment": "blue",
+						"ability": "Keep the President away from the Bomber",
+						"dealt": "rest"
+					},
+					{
+						"id": "red",
+						"one": "Red team",
+						"many": "Red team",
+						"alignment": "red",
+						"ability": "Get the Bomber into the President’s room",
+						"dealt": "rest"
+					},
+					{
+						"id": "gambler",
+						"one": "Gambler",
+						"many": "Gamblers",
+						"alignment": "grey",
+						"ability": "Say which team wins before the cards are shown",
+						"dealt": "odd",
+						"wins": { "predicts": true }
+					},
+					{
+						"id": "intern",
+						"one": "Intern",
+						"many": "Interns",
+						"alignment": "grey",
+						"ability": "End in the President’s room",
+						"wins": { "with": "president" }
+					},
+					{
+						"id": "rival",
+						"one": "Rival",
+						"many": "Rivals",
+						"alignment": "grey",
+						"ability": "End away from the President",
+						"wins": { "away": "president" }
+					},
+					{
+						"id": "survivor",
+						"one": "Survivor",
+						"many": "Survivors",
+						"alignment": "grey",
+						"ability": "End away from the Bomber",
+						"wins": { "away": "bomber" }
+					},
+					{
+						"id": "victim",
+						"one": "Victim",
+						"many": "Victims",
+						"alignment": "grey",
+						"ability": "End in the Bomber’s room",
+						"wins": { "with": "bomber" }
+					}
+				],
+				"setup": { "min": 6, "max": 30 },
+				"rooms": {
+					"meet": { "seek": "bomber", "hide": "president" },
+					"plans": [
+						{
+							"seconds": [180, 120, 60],
+							"hostages": [
+								{ "from": 6, "each": [1, 1, 1] },
+								{ "from": 11, "each": [2, 1, 1] },
+								{ "from": 22, "each": [3, 2, 1] }
+							]
+						},
+						{
+							"from": 11,
+							"seconds": [300, 240, 180, 120, 60],
+							"hostages": [
+								{ "from": 11, "each": [2, 2, 1, 1, 1] },
+								{ "from": 14, "each": [3, 2, 2, 1, 1] },
+								{ "from": 18, "each": [4, 3, 2, 1, 1] },
+								{ "from": 22, "each": [5, 4, 3, 2, 1] },
+								{ "from": 30, "each": [6, 4, 3, 2, 1] }
+							]
+						}
+					],
+					"colourFrom": 11
+				}
+			},
+			"revision": 49
+		}
+	}
+]

@@ -6,7 +6,7 @@ describe('sectionOf', () => {
 	it('puts each problem in the section that shows its setting', () => {
 		expect(sectionOf('game.alignments[0].name')).toBe('game.alignments');
 		expect(sectionOf('game.types[2].ability')).toBe('game.types');
-		expect(sectionOf('game.setup.counts.5.thief')).toBe('game.setup');
+		expect(sectionOf('game.setup.counts.thief')).toBe('game.setup');
 		expect(sectionOf('game.night.cards.wakes[0].copies')).toBe('game.night');
 	});
 

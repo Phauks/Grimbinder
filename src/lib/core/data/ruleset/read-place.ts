@@ -79,8 +79,8 @@ function checkRoles({ types, setup }: PlaceParts, add: Add): void {
 		return add('types', 'exactly two, one of them the rest');
 	if (types[0].alignment === types[1].alignment)
 		add('types[1].alignment', 'must be another side than the other role’s');
-	if (setup.kind !== 'free')
-		add('setup.kind', 'must be free: one player doesn’t know the place at every table');
+	if (setup.counts)
+		add('setup.counts', 'must be left out: one player doesn’t know the place at every table');
 	if (setup.min < 3) add('setup.min', 'must be at least 3');
 }
 
