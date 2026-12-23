@@ -39,7 +39,9 @@ export const noRecording = (): VoiceRecording => ({
 	available: false,
 	on: false,
 	me: false,
-	speakers: []
+	camera: false,
+	speakers: [],
+	cameras: []
 });
 
 /**
@@ -47,9 +49,9 @@ export const noRecording = (): VoiceRecording => ({
  * so a list read when the call's `recording` changes already has it.
  */
 export function heardRecording(said: VoiceRecording): VoiceRecording {
-	const { available, on, me, speakers, recording } = said;
+	const { available, on, me, camera, speakers, cameras, recording } = said;
 	if (recording) rememberRecording(recording);
-	return { available, on, me, speakers, ...(recording && { recording }) };
+	return { available, on, me, camera, speakers, cameras, ...(recording && { recording }) };
 }
 
 /** The Storyteller adds the game's timeline (its log) to the recording; false when refused. */

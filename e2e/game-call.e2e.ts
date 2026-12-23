@@ -45,6 +45,9 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	await expect(video).not.toBeChecked();
 	await session.getByText('Video', { exact: true }).tap();
 	await expect(video).toBeChecked();
+	// Record is beside them, off where the room can't record (Trevor, 2026-12-22: "should be
+	// pro"); recording itself is tested in Cloudflare.
+	await expect(session.getByRole('checkbox', { name: 'Record', exact: true })).toBeDisabled();
 	await closePane(page);
 
 	// On the seats: your own face in the middle of the board, as this phone has no seat, and
@@ -69,6 +72,10 @@ test('the Storyteller starts and ends the call; faces show on the board or besid
 	// Only the Storyteller's has what is on for everyone.
 	await expect(own.getByRole('heading')).toHaveText(['Only for you']);
 	await expect(own.getByTestId('call-switch')).toHaveCount(0);
+	// Each person's own yes to being recorded, kept in place and off while nothing is recorded.
+	await expect(own.getByRole('checkbox', { name: 'Record my voice' })).toBeDisabled();
+	await expect(own.getByRole('checkbox', { name: 'Record my camera' })).toBeDisabled();
+	await expect(phone.getByTestId('recording-mark')).toHaveCount(0);
 	await own.getByRole('button', { name: 'Microphone and camera, needs attention' }).tap();
 	const setup = phone.getByRole('dialog', { name: 'Voice and video' });
 	await expect(setup.getByTestId('call-mic-device')).toBeVisible();
