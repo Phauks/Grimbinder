@@ -11,6 +11,7 @@ import { feedbackView } from '../src/lib/core/sync/room-feedback.ts';
 import type { GameLedgerEnv } from './game-ledger.ts';
 import { rateScript } from './script-ratings.ts';
 import { STORYTELLER } from '../src/lib/core/sync/room-voice.ts';
+import { rateStorytellers } from './storyteller-ratings.ts';
 import { gamePlayers, type GamePlayer } from '../src/lib/features/friends/friend-rules.ts';
 import { userStub, type AccountEnv } from './account/objects.ts';
 import { getUser } from './account/routes.ts';
@@ -123,7 +124,8 @@ export async function restartStorytellers(ctx: DurableObjectState): Promise<void
 /**
  * Players' feedback on the ended game goes to every Storyteller account in the room, which
  * keeps it with the game for every device signed in to it, and its ratings and accolade counts
- * go to the script's public rating (script-ratings.ts). Sent again on each feedback message;
+ * go to the script's public rating (script-ratings.ts) and the Storyteller's own
+ * (storyteller-ratings.ts). Sent again on each feedback message;
  * each keeps only what is new. Who sent anonymous feedback is never in it (`feedbackView`).
  */
 export async function keepFeedback(
@@ -135,6 +137,7 @@ export async function keepFeedback(
 	const gameId = room.ended?.gameId;
 	if (!gameId || !room.feedback?.length) return;
 	const accountIds = (await ctx.storage.get<string[]>(STORYTELLERS_KEY)) ?? [];
+	const members = (await ctx.storage.get<Accounts>(STORAGE_KEY)) ?? {};
 	const entries = room.feedback.map((f) => feedbackView(room, f));
 	await Promise.all([
 		...accountIds.map((id) =>
@@ -142,7 +145,8 @@ export async function keepFeedback(
 				.addFeedback(gameId, entries, now)
 				.catch(() => {})
 		),
-		rateScript(ctx.storage, env, room, accountIds, now).catch(() => {})
+		rateScript(ctx.storage, env, room, accountIds, now).catch(() => {}),
+		rateStorytellers(env, room, members, accountIds, now).catch(() => {})
 	]);
 }
 

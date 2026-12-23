@@ -20,6 +20,7 @@
 	import FriendConfirm, { type Asked } from './FriendConfirm.svelte';
 	import { profileApi, type ProfileResponse } from './friend-scripts-protocol.ts';
 	import ProfileItems from './ProfileItems.svelte';
+	import ProfileRating from './ProfileRating.svelte';
 	import { friends } from './friends.svelte.ts';
 
 	/**
@@ -174,7 +175,13 @@
 			<!-- One column of the two, whatever it shows. -->
 			<div>
 				{#if profile && !loading}
-					<ProfileItems username={profile.username} scripts={profile.scripts} {own} />
+					{#if profile.rating}<ProfileRating rating={profile.rating} />{/if}
+					<ProfileItems
+						username={profile.username}
+						scripts={profile.scripts}
+						{own}
+						quiet={!!profile.rating}
+					/>
 				{:else}
 					<p class="muted" role="status">{problem || t('friends.loading')}</p>
 				{/if}

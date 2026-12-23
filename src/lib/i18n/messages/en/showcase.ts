@@ -287,6 +287,9 @@ export const showcase = {
 		'Make the voting clock your own with a face and hand, or use one from the Workshop.',
 	'showcase.laurels': 'Laurels',
 	'showcase.laurelsLine': 'Wreaths from the Workshop round your seat, in any color and motion.',
+	'showcase.storytellerRating': 'Storyteller rating',
+	'showcase.storytellerRatingLine':
+		'What players rate you as a Storyteller, beside your name in Public games and on your profile, if you turn it on.',
 	'showcase.account': 'Account',
 	'showcase.accountLine':
 		'Your saved games, history, scripts and settings, in step on every device.',

@@ -29,6 +29,11 @@
 			text: 'Listing or joining one, because you may not know the others.'
 		},
 		{
+			age: AGES['storyteller-rating'],
+			name: 'Show your Storyteller rating',
+			text: 'On your profile and beside your name, where anyone can see it.'
+		},
+		{
 			age: AGES['profile-links'],
 			name: 'Show your links to everyone',
 			text: 'The links on your profile. Your friends see them at any age.'
