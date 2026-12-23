@@ -1,29 +1,44 @@
 import type { Locator, Page } from '@playwright/test';
-import { openPane } from './players.ts';
+import { openPane, paneButton, paneIsSheet } from './players.ts';
+
+/** Seating's own top bar: a phone's, while its board is up for moving seats. */
+function seatingBar(page: Page): Locator {
+	return page.locator('[role="toolbar"][aria-label="Grimoire"].seating');
+}
 
 /**
  * Seating's controls: the top bar's on a phone, the pane's Seats beside the board (Trevor,
- * 2026-11-19: "move those into the right side near the other controls").
+ * 2026-11-19: "move those into the right side near the other controls"), where they always show
+ * (2026-12-23: "we can always show the functionality under seating").
  */
 export function seatingTools(page: Page): Locator {
-	return page.locator(
-		'[role="toolbar"][aria-label="Grimoire"].seating, [data-testid="pane-seats"]:has([data-testid="pane-footer"])'
-	);
+	return seatingBar(page).or(page.getByTestId('pane-seats'));
 }
 
-/**
- * Seating mode on the board (seating-mode.svelte.ts): the pane's More, Seats, Seating, unless it is open already.
- * Add seat lives only in its bar (Trevor, 2026-11-01).
- */
+/** Seats ready to drag: the pane's Seats beside the board, or on a phone its Move seats. */
 export async function enterSeating(page: Page): Promise<void> {
-	if (await seatingTools(page).count()) return;
-	const pane = await openPane(page, 'Seats');
-	await pane.getByTestId('menu-seating').tap();
+	if (!(await paneIsSheet(page))) await openPane(page, 'Seats');
+	else if (!(await seatingBar(page).count()))
+		await paneButton(page, 'Seats', 'Move seats on the board');
 }
 
-/** Seating's Done. */
+/** Seating's Done: a phone's, or beside the board only when setup or the draw opened Seating. */
 export async function leaveSeating(page: Page): Promise<void> {
-	await seatingTools(page).getByRole('button', { name: 'Done' }).tap();
+	const done = seatingTools(page).getByRole('button', { name: 'Done' });
+	if (await done.count()) await done.tap();
+}
+
+/** Lets players move their own seat, or stops them: a switch beside the board, a phone's padlock. */
+export async function letPlayersMove(page: Page, on: boolean): Promise<void> {
+	const padlock = seatingBar(page).getByRole('button', {
+		name: on ? 'Unlock seating' : 'Lock seating',
+		exact: true
+	});
+	if (await seatingBar(page).count()) return padlock.tap();
+	await page
+		.getByTestId('pane-seats')
+		.getByText('Players can move their own seat', { exact: true })
+		.tap();
 }
 
 /**

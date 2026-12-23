@@ -26,11 +26,11 @@ test("New game takes End game's place in the pane's Session once the game ends",
 	await end.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Good won');
 
-	// Ended: New game is where End game was, at the foot of Session (Trevor,
-	// 2026-10-27, 2026-10-30), and opens straight away.
+	// Ended: New game is first in Session, what the game needs next (Trevor, 2026-12-23), and
+	// opens straight away.
 	await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'End game' })).toHaveCount(0);
-	await expect(menu.getByTestId('pane-session').getByRole('button').last()).toHaveText('New game');
+	await expect(menu.getByTestId('pane-session').getByRole('button').first()).toHaveText('New game');
 	await menu.getByRole('button', { name: 'New game' }).tap();
 	await expect(page.getByRole('alertdialog', { name: 'Start a new game?' })).toHaveCount(0);
 	await expect(
@@ -91,7 +91,7 @@ test('an ended game offers no way back to Character selection', async ({ page })
 	const board = new URL(page.url()).pathname.replace(/\/setup$/, '');
 	await page.goto(board);
 	const menu = storytellerPane(page);
-	await expect(page.getByRole('button', { name: 'Set up' })).toBeEnabled();
+	await expect(page.getByRole('button', { name: 'Set up', exact: true })).toBeEnabled();
 	await openPane(page, 'Session');
 	await expect(menu.getByRole('button', { name: 'Character selection' })).toBeVisible();
 	await menu.getByRole('button', { name: 'End game' }).tap();
@@ -106,5 +106,5 @@ test('an ended game offers no way back to Character selection', async ({ page })
 	await expect(menu.getByRole('button', { name: 'Character selection' })).toHaveCount(0);
 	await closePane(page);
 	// The bank, with its Set up, gives way to History's strip.
-	await expect(page.getByRole('button', { name: 'Set up' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Set up', exact: true })).toHaveCount(0);
 });

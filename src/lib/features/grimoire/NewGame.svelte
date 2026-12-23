@@ -64,7 +64,7 @@
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { rooms } from '#lib/features/board/device-notes.ts';
 	import type { Room } from '#lib/ui/seating/rooms.ts';
-	import { roomName, spotsText } from '#lib/features/room-map/room-labels.ts';
+	import RoomPick from '#lib/features/room-map/RoomPick.svelte';
 	import NewGamePublic from '#lib/features/public-games/NewGamePublic.svelte';
 	import { openScheduled, takeScheduledHash } from '#lib/features/schedule/scheduled-open.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
@@ -164,7 +164,7 @@
 		else void findLastSeats();
 		const list = rooms.read();
 		roomOptions = list.rooms;
-		roomId = rooms.chosen()?.id ?? NO_ROOM;
+		roomId = rooms.chosen()?.id ?? null;
 		// A scheduled game's host pressed Open the game (plan M117): its room opens now, so
 		// everyone going can join while the game is chosen.
 		const scheduled = compact ? undefined : takeScheduledHash();
@@ -380,14 +380,13 @@
 	 * has a game on its own screen, so there it stays in place, None and disabled, as it does
 	 * with no room built.
 	 */
-	const NO_ROOM = 'none';
 	let roomOptions = $state.raw<readonly Room[]>([]);
-	let roomId = $state(NO_ROOM);
+	let roomId = $state<string | null>(null);
 	const canRoom = $derived([!table, roomOptions.length > 0, host !== 'local'].every(Boolean));
-	const room = $derived<string | false>(canRoom && roomId !== NO_ROOM ? roomId : false);
-	function pickRoom(id: string) {
+	const room = $derived<string | false>((canRoom && roomId) || false);
+	function pickRoom(id: string | null) {
 		roomId = id;
-		rooms.choose(id === NO_ROOM ? null : id);
+		rooms.choose(id);
 	}
 
 	/**
@@ -638,20 +637,7 @@
 			note={!canKeep ? seatsOff : roomSeats ? undefined : keptSeats}
 			onChange={(on) => (keepSeats = on)}
 		/>
-		<Select
-			label={t('modes.newGame.room')}
-			value={room || NO_ROOM}
-			options={[
-				{ value: NO_ROOM, label: t('modes.newGame.noRoom') },
-				...roomOptions.map((r) => ({
-					value: r.id,
-					label: roomName(r),
-					description: spotsText(r)
-				}))
-			]}
-			disabled={!canRoom}
-			onChange={pickRoom}
-		/>
+		<RoomPick rooms={roomOptions} value={room || null} disabled={!canRoom} onChange={pickRoom} />
 	</PageSection>
 	{#if !compact}<NewGamePublic bind:this={publicSection} off={publicOff} />{/if}
 {/snippet}
