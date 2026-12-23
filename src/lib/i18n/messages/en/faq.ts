@@ -8,9 +8,9 @@ export const faq = {
 	'faq.account': 'Do I need an account?',
 	'faq.account.answer':
 		'No. You can run a game, or join one with its code, without signing in. An account is for public games, friends, groups and publishing. It also keeps your games and scripts the same on all your devices.',
-	'faq.phones': 'Does every player need a phone?',
+	'faq.phones': 'Does every player need a device?',
 	'faq.phones.answer':
-		'Usually not. Most games can be played in person from one device. Players who want to join on their own phone open this site and type the room code, with nothing to install. {game} does need a phone each.',
+		'Usually not. Most games can be played in person from one device. Players who want to join on their own device open this site and type the room code, with nothing to install. {game} does need a device each.',
 	'faq.host': 'Does someone have to run the game?',
 	'faq.host.answer':
 		'It depends on the game. In {newGame}, the app can run the ones marked "{mark}".',
@@ -23,14 +23,14 @@ export const faq = {
 		'No. Open the app again on the same device: your last game is at the top of Home. Players keep their seat, and the room code lets them back in too. A room stays open for 24 hours after it was last used.',
 	'faq.takeOver': 'Can someone else take over as {Host}?',
 	'faq.takeOver.answer':
-		'Yes. Open {players}, tap someone in the room and choose {make}. They get the game with every character and note once they accept, and you stay in the room as a player.',
+		'Yes. Open {players}, choose someone in the room, then {make}. They get the game with every character and note once they accept, and you stay in the room as a player.',
 	'faq.offline': 'Does it work without internet?',
 	'faq.offline.answer':
-		"Yes, on one device, once you have opened the app with a connection. Rooms, players' phones and calls need internet.",
+		"Yes, on one device, once you have opened the app with a connection. Rooms, players' devices and calls need internet.",
 	'faq.device': 'Your device and games',
-	'faq.install': 'How do I put it on my Home Screen?',
+	'faq.install': 'How do I install the app?',
 	'faq.install.answer':
-		"Tap {install} in the menu, and it shows the steps for your browser. If the button isn't there, the app is already installed or your browser can't install it.",
+		"Choose {install} in the menu, and it shows the steps for your browser. If the button isn't there, the app is already installed or your browser can't install it.",
 	'faq.kept': 'Where are my games kept?',
 	'faq.kept.answer':
 		"On this device, and in your account too if you sign in. Clearing your browser's data deletes what is only on the device. Now and then an update changes how games are saved, and a game from before it won't open.",

@@ -113,7 +113,9 @@
 				</ul>
 			</nav>
 		{/if}
-		<div class="pane" bind:this={paneEl}>
+		<!-- It scrolls, so the arrow keys need a way in. -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="pane" bind:this={paneEl} tabindex="0">
 			{#key current}
 				<div
 					class="view"
