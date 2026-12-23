@@ -32,6 +32,8 @@ export const voice = {
 	'voice.record.cameraWhen':
 		'Only in Town by day, while you talk and up to 2 seconds after. Everyone in the call can watch it later. Make sure nobody else is in view.',
 	'voice.record.cameraCant': 'This browser can’t record a camera',
+	'voice.record.near':
+		'Your microphone also picks up people near you. Leave this off if someone there doesn’t want to be recorded.',
 	'voice.record.small':
 		'For people 18 or over. Say no and you can still play. Turn these off in Call at any time, and delete what was recorded of you until the 30 days end. We can’t delete a copy {name} already downloaded.',
 	'voice.record.open': 'Recording of you',
@@ -63,6 +65,7 @@ export const voice = {
 	'voice.recordings.deleteFailed': 'Couldn’t delete. Try again when you are online.',
 	'voice.recordings.play': 'Play',
 	'voice.recordings.pause': 'Pause',
+	'voice.recordings.report': 'Report this recording',
 	'voice.recordings.playing': 'Playing',
 	'voice.recordings.at': '{at} of {length}',
 	'voice.recordings.noCamera': 'No camera',
@@ -150,12 +153,20 @@ export const voice = {
 	'voice.setup.captions': 'Show captions',
 	'voice.setup.captionsHint': 'Read what people say',
 	'voice.setup.captionMe': 'Caption my voice',
-	'voice.setup.captionMeHint': 'Cloudflare turns it into text for people who hear you',
+	'voice.setup.captionMeHint':
+		'Cloudflare turns it into text, which people who hear you can read back',
 	'voice.setup.captionMeKept':
 		'Cloudflare turns it into text for people who hear you, and their devices keep it',
 	'voice.captions.title': 'Captions',
 	'voice.captions.from': 'Captions on for {names}',
 	'voice.captions.none': 'Nobody else captions their voice yet',
+	// The Transcript (TranscriptView; Trevor, 2026-12-23: "We need a transcript tab as well").
+	'voice.transcript.title': 'Transcript',
+	'voice.transcript.hint': 'Writes down what you hear',
+	'voice.transcript.noCall': 'Needs voice turned on',
+	'voice.transcript.search': 'Search names and words',
+	'voice.transcript.people': '{agreed} of {people} people are captioned.',
+	'voice.transcript.note': 'Captions can be wrong. They clear when you leave the game.',
 	// Push to talk, and how loud each person is here (Trevor, 2026-12-22).
 	'voice.talk.mode': 'Talk',
 	'voice.talk.open': 'Open microphone',

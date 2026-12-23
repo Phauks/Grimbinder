@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import imposter from '../src/lib/core/data/ruleset/imposter.json' with { type: 'json' };
-import undercover from '../src/lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import crossedWires from '../src/lib/core/data/ruleset/crossed-wires.json' with { type: 'json' };
 import { addPlayers, chooseGame } from './new-game.ts';
 import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 
@@ -12,7 +12,7 @@ import { hostRoom, lookAtCards, phoneJoins } from './table-rooms.ts';
 const PLAYERS = ['Alex', 'Bea', 'Cal'];
 
 /** `game` as a file of someone's own, its roles under names of their own. */
-function fileOf(game: typeof imposter | typeof undercover, id: string, name: string) {
+function fileOf(game: typeof imposter | typeof crossedWires, id: string, name: string) {
 	const { alignments, types, setup, word, clues, vote } = game;
 	return {
 		kind: 'game',
@@ -23,7 +23,11 @@ function fileOf(game: typeof imposter | typeof undercover, id: string, name: str
 		sources: [],
 		game: {
 			alignments,
-			types: types.map((type) => ({ ...type, one: `Harbour ${type.one}` })),
+			types: types.map((type) => ({
+				...type,
+				one: `Harbour ${type.one}`,
+				called: `the Harbour ${type.one}`
+			})),
 			setup,
 			word,
 			clues,
@@ -82,7 +86,7 @@ interface Saved {
 
 test('phones with no copy of a game play it in a room', async ({ page, browser }, testInfo) => {
 	test.slow();
-	await addToLibrary(page, fileOf(undercover, 'near-miss', 'Near Miss'));
+	await addToLibrary(page, fileOf(crossedWires, 'near-miss', 'Near Miss'));
 	const code = await hostRoom(page, 'Near Miss (Custom)', 'near-miss');
 	const phones = [page];
 	for (const name of PLAYERS.slice(1))
