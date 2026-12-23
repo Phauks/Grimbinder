@@ -47,6 +47,8 @@
 		actions?: Snippet;
 		/** More's Session in the game screen (PlayerPane). */
 		session?: Snippet;
+		/** A card floating over the game screen (PlayerPane). */
+		notice?: Snippet;
 		/** The day as the town saw it, from a phone's room; the Storyteller's comes with `town`. */
 		day?: { seats: readonly PublicSeat[]; today: PublicDay };
 	}
@@ -65,6 +67,7 @@
 		status,
 		actions,
 		session,
+		notice,
 		day
 	}: Props = $props();
 
@@ -101,6 +104,7 @@
 		{status}
 		{actions}
 		{session}
+		{notice}
 		bind:tab
 	/>
 {:else}

@@ -6,6 +6,7 @@ import { expectInRoom } from './player-status.ts';
 import { openPane } from './players.ts';
 import { openMenu } from './shell.ts';
 import { openTab } from './tabs.ts';
+import { crampedTables } from './tables.ts';
 
 // Public games (online play, lobbies step 1; Trevor 2026-12-17): a signed-in Storyteller lists
 // their game from the game's Session, and anyone finds it on Join game's Public tab (Trevor,
@@ -49,6 +50,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	await expect(row).toContainText('0 of 8');
 	// Every language at first, each row saying which (a column, or a phone row's second line).
 	await expect(row).toContainText('Deutsch');
+	expect(await crampedTables(page)).toEqual([]);
 	await row
 		.getByRole('link', { name: new RegExp(name) })
 		.first()

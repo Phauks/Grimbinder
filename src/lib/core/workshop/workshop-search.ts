@@ -80,7 +80,8 @@ export function filterItems(
 	});
 }
 
-export type WorkshopSortColumn = 'name' | 'players' | 'downloads' | 'favourites' | 'updated';
+export type WorkshopSortColumn =
+	'name' | 'game' | 'players' | 'downloads' | 'favourites' | 'updated';
 
 export interface WorkshopSort {
 	column: WorkshopSortColumn;
@@ -92,23 +93,29 @@ export const DEFAULT_SORT: WorkshopSort = { column: 'downloads', descending: tru
 
 /**
  * Tapping a header: a new column starts the way people want it most (numbers and dates
- * biggest or newest first, names A to Z), a second tap turns it round, a third goes back to
- * the order the list starts in (undefined).
+ * biggest or newest first, names and games A to Z), a second tap turns it round, a third goes
+ * back to the order the list starts in (undefined).
  */
 export function nextWorkshopSort(
 	current: WorkshopSort | undefined,
 	column: WorkshopSortColumn
 ): WorkshopSort | undefined {
-	const first = column !== 'name';
+	const first = column !== 'name' && column !== 'game';
 	if (current?.column !== column) return { column, descending: first };
 	if (current.descending === first) return { column, descending: !first };
 	return undefined;
 }
 
-function sortValue(item: WorkshopItem, column: WorkshopSortColumn): number | string {
+function sortValue(
+	item: WorkshopItem,
+	column: WorkshopSortColumn,
+	gameName: (item: WorkshopItem) => string
+): number | string {
 	switch (column) {
 		case 'name':
 			return foldForSearch(item.name);
+		case 'game':
+			return foldForSearch(gameName(item));
 		case 'players':
 			// An item for any number of players sorts after every range.
 			return item.players ? item.players.min : Number.MAX_SAFE_INTEGER;
@@ -121,11 +128,18 @@ function sortValue(item: WorkshopItem, column: WorkshopSortColumn): number | str
 	}
 }
 
-/** A sorted copy; ties keep the order they came in (most downloaded first). */
-export function sortItems(items: readonly WorkshopItem[], sort: WorkshopSort): WorkshopItem[] {
+/**
+ * A sorted copy; ties keep the order they came in (most downloaded first). `gameName` is what
+ * the Game column shows, which only the screen knows.
+ */
+export function sortItems(
+	items: readonly WorkshopItem[],
+	sort: WorkshopSort,
+	gameName: (item: WorkshopItem) => string = () => ''
+): WorkshopItem[] {
 	const sign = sort.descending ? -1 : 1;
 	return items
-		.map((item, index) => ({ item, index, value: sortValue(item, sort.column) }))
+		.map((item, index) => ({ item, index, value: sortValue(item, sort.column, gameName) }))
 		.sort((a, b) => {
 			if (a.value === b.value) return a.index - b.index;
 			return (a.value < b.value ? -1 : 1) * sign;

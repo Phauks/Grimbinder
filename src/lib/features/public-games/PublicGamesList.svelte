@@ -118,8 +118,8 @@
 			label: t('public-games.game'),
 			rowHeader: true,
 			flush: true,
-			width: 'minmax(17rem, 1fr)',
-			// Its header filter picks the game; Search finds a name.
+			width: 'minmax(8rem, 3fr)',
+			// Its filter picks the game; Search finds a name.
 			value: (g) => g.game.name
 		},
 		{
@@ -127,7 +127,9 @@
 			label: t('public-games.language'),
 			flush: true,
 			wide: true,
-			width: '8.5rem',
+			// Narrower, a row's second line names it.
+			wider: true,
+			width: 'minmax(6.5rem, 1fr)',
 			value: (g) => languageName(g.listing.language)
 		},
 		{
@@ -135,7 +137,7 @@
 			label: t('public-games.colHost'),
 			flush: true,
 			wide: true,
-			width: '7.5rem',
+			width: 'minmax(5rem, 1.2fr)',
 			value: (g) => g.host ?? ''
 		},
 		{
@@ -143,7 +145,7 @@
 			label: t('public-games.colCode'),
 			flush: true,
 			wide: true,
-			width: '5.5rem',
+			width: '4.25rem',
 			value: (g) => g.code
 		},
 		{
@@ -151,7 +153,7 @@
 			label: t('public-games.colSeats'),
 			flush: true,
 			wide: true,
-			width: '5.5rem',
+			width: '3.5rem',
 			value: seatedCount
 		},
 		{
@@ -159,7 +161,7 @@
 			label: t('public-games.colStarts'),
 			flush: true,
 			wide: true,
-			width: '6.5rem',
+			width: 'minmax(4.5rem, 1fr)',
 			value: (g) => (g.playing ? Number.POSITIVE_INFINITY : (g.listing.startsAt ?? now))
 		},
 		{
@@ -168,7 +170,7 @@
 			flush: true,
 			wide: true,
 			wider: true,
-			width: '10.5rem',
+			width: 'minmax(4rem, 1.5fr)',
 			value: (g) => g.listing.tags.map(tagText).join(', ')
 		},
 		{
@@ -176,8 +178,8 @@
 			label: t('public-games.colPing'),
 			flush: true,
 			wide: true,
-			// The room's country under the bars ("United Kingdom" whole).
-			width: '8rem',
+			// Grows with the room, so the country under the bars ("United Kingdom") fits when it can.
+			width: 'minmax(3.25rem, 1fr)',
 			value: (g) => pings.get(g.code) ?? Number.POSITIVE_INFINITY
 		}
 	]);
@@ -241,7 +243,7 @@
 											/>{/if}</span
 									>
 									<span class="sub"
-										>{subline(g)}<span class="phone-only"
+										>{subline(g)}<span class="lang-line"
 											>{` · ${languageName(g.listing.language)}`}</span
 										></span
 									>
@@ -340,7 +342,7 @@
 		inline-size: 100%;
 		block-size: 100%;
 		min-block-size: var(--tap-target);
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-2) 0;
 		color: inherit;
 		text-decoration: none;
 		text-align: start;
@@ -362,8 +364,13 @@
 	}
 	/* The row's figures have their own columns once the table is wide enough for them. */
 	@container data-table (min-width: 48rem) {
-		.figs,
-		.phone-only {
+		.figs {
+			display: none;
+		}
+	}
+	/* So is the language, once the widest tables show its column. */
+	@container data-table (min-width: 57rem) {
+		.lang-line {
 			display: none;
 		}
 	}

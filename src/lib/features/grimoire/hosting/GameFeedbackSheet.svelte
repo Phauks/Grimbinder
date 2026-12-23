@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { seatNumber, type Game, type SeatId } from '#lib/core/model/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import BottomSheet from '#lib/ui/primitives/BottomSheet.svelte';
-	import FeedbackSummary from '#lib/features/room/FeedbackSummary.svelte';
+	import FeedbackDialog from '#lib/features/room/FeedbackDialog.svelte';
 	import { gameFeedback } from '#lib/features/room/game-feedback.svelte.ts';
 
 	/**
@@ -19,6 +18,9 @@
 	const entries = $derived(open ? gameFeedback.read(game.gameId) : []);
 </script>
 
-<BottomSheet bind:open title={t('room.feedback.view')}>
-	<FeedbackSummary {entries} seatOf={(seatId) => seatNumber(game, seatId as SeatId)} />
-</BottomSheet>
+<FeedbackDialog
+	bind:open
+	title={t('room.feedback.view')}
+	{entries}
+	seatOf={(seatId) => seatNumber(game, seatId as SeatId)}
+/>
