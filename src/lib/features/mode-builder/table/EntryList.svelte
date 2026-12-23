@@ -30,7 +30,12 @@
 		choices?: Readonly<Record<string, readonly { value: string; label: string }[]>>;
 		onRemove: (id: string) => void;
 		/** "New role", and what adds one of that name; left out where the list can't grow. */
-		add?: { label: string; run: (name: string) => void };
+		add?: {
+			label: string;
+			run: (name: string) => void;
+			/** Why none can be added now, in the field's place for the name. */
+			stopped?: string;
+		};
 		/** Settings with controls of their own, after an entry's others. */
 		more?: Snippet<[id: string, at: number]>;
 	}
@@ -47,7 +52,7 @@
 
 	let name = $state('');
 	function addNamed() {
-		if (!add || !name.trim()) return;
+		if (!add || add.stopped || !name.trim()) return;
 		add.run(name.trim());
 		name = '';
 	}
@@ -77,10 +82,16 @@
 {/each}
 {#if add}
 	<div class="add">
-		<TextField label={add.label} bind:value={name} oncommit={addNamed} />
+		<TextField
+			label={add.label}
+			bind:value={name}
+			placeholder={add.stopped}
+			disabled={!!add.stopped}
+			oncommit={addNamed}
+		/>
 		<Button
 			icon="add"
-			disabled={!name.trim()}
+			disabled={!!add.stopped || !name.trim()}
 			aria-label={t('table-designer.addTo', { list: add.label })}
 			onclick={addNamed}
 		>

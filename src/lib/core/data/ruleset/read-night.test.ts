@@ -7,22 +7,8 @@ import { describe, expect, it } from 'vitest';
 import cheeseThief from './cheese-thief.json' with { type: 'json' };
 import oneNight from './one-night.json' with { type: 'json' };
 import { readNight } from './read-night.ts';
+import { changed } from './read.test-support.ts';
 import { readGame } from './read.ts';
-
-type Json = Record<string, unknown>;
-
-/** `file` with the value at each dotted path replaced, or taken out when undefined. */
-function changed(file: unknown, changes: Record<string, unknown>): Json {
-	const copy = structuredClone(file) as Json;
-	for (const [path, value] of Object.entries(changes)) {
-		const keys = path.split('.');
-		const last = keys.pop()!;
-		const at = keys.reduce((node, key) => node[key] as Json, copy);
-		if (value === undefined) delete at[last];
-		else at[last] = value;
-	}
-	return copy;
-}
 
 function issues(file: unknown): readonly string[] {
 	const read = readNight(file);
@@ -91,8 +77,8 @@ describe('a one night game file', () => {
 		[
 			'a taker dealt twice',
 			cheeseThief,
-			{ 'setup.counts.5': { thief: 2, sleepyhead: 3 } },
-			'setup.counts.5.thief: must be 1'
+			{ 'setup.counts.thief.count': 2 },
+			'setup.counts.thief: must be 1 at every table'
 		],
 		[
 			'an optional role with no one to replace',

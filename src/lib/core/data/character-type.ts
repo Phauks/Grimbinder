@@ -45,7 +45,16 @@ export function teamTone(
  */
 export type TypeTone = TeamTone | 'traveller' | 'fabled' | 'loric';
 
-export function typeTone(type: CharacterType, ruleset: Ruleset = MAIN_GAME): TypeTone | undefined {
+/** The parts of a game that give a type its team and the team its colour. */
+export interface TeamedTypes {
+	readonly types: readonly { readonly id: string; readonly alignment?: string }[];
+	readonly alignments: readonly Pick<AlignmentRule, 'id' | 'colour'>[];
+}
+
+export function typeTone(
+	type: CharacterType,
+	ruleset: TeamedTypes = MAIN_GAME
+): TypeTone | undefined {
 	switch (type) {
 		case 'traveller':
 		case 'fabled':
@@ -65,7 +74,7 @@ export function typeTone(type: CharacterType, ruleset: Ruleset = MAIN_GAME): Typ
  */
 export function defaultAlignment(
 	type: CharacterType,
-	ruleset: Ruleset = MAIN_GAME
+	ruleset: Pick<TeamedTypes, 'types'> = MAIN_GAME
 ): Alignment | undefined {
 	return startingAlignment(ruleset, type);
 }
