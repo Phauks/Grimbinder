@@ -1,3 +1,4 @@
+import { MAX_BLUFFS } from '#lib/core/data/ruleset/parts/night.ts';
 import { rulesetOf } from '#lib/core/data/ruleset/index.ts';
 import { defaultAlignment, type CharacterId } from '#lib/core/data/index.ts';
 import {
@@ -11,7 +12,6 @@ import {
 import { duplicatedByInPlay } from '#lib/core/rules/setup/bag-characters.ts';
 import type { GameEvent } from '../events.ts';
 import {
-	BLUFFS_PER_SET,
 	MAX_BLUFF_SET_NAME,
 	alignmentFromCharacters,
 	characterOf,
@@ -45,8 +45,8 @@ export const BLUFFS_BAG_DECIDERS: Deciders<
 			refuse('invalid-bluff-set', `bluff set must be from 0 to ${game.bluffs.length}`);
 		}
 		const characters = command.characterIds.map((id) => characterOf(ctx, id));
-		if (characters.length > BLUFFS_PER_SET) {
-			warn('too-many-bluffs', `a bluff set usually has ${BLUFFS_PER_SET} characters`);
+		if (characters.length > MAX_BLUFFS) {
+			warn('too-many-bluffs', `a bluff set has ${MAX_BLUFFS} characters at most`);
 		}
 		// In play means a true character (a Drunk shown the Chef leaves the Chef free to
 		// bluff: https://wiki.bloodontheclocktower.com/Drunk). Set 1 is the Lunatic's bluffs

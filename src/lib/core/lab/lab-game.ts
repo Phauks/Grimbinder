@@ -58,7 +58,6 @@ export interface LabOpponent {
 }
 
 const GOOD_TYPES: readonly CharacterType[] = ['townsfolk', 'outsider'];
-const BLUFFS = 3;
 
 const isSeated = (type: CharacterType): type is SeatedType =>
 	(SEATED_TYPES as readonly string[]).includes(type);
@@ -306,10 +305,11 @@ export function labGame(data: LabData, setup: LabSetup, random = Math.random): L
 		),
 		random
 	).map((c) => c.id);
+	const count = (setup.ruleset ?? MAIN_GAME).night.bluffs ?? 0;
 	const bluffs =
 		setup.place === 'bluff' && setup.opponent && !seated.has(setup.opponent)
-			? [setup.opponent, ...goodOff].slice(0, BLUFFS)
-			: goodOff.slice(0, BLUFFS);
+			? [setup.opponent, ...goodOff].slice(0, Math.max(1, count))
+			: goodOff.slice(0, count);
 	for (const id of bluffs) onScript.add(id);
 
 	// A seat with no token of its own in the bag (the Drunk, the Marionette) holds a Townsfolk

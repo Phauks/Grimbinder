@@ -1,12 +1,15 @@
 <script lang="ts">
-	import { newId, teamUsed, withoutRole } from '#lib/core/elections/edit.ts';
+	import { teamUsed, withoutRole, withPlayers } from '#lib/core/elections/edit.ts';
+	import { ELECTION_GUIDE } from '#lib/core/modes/format-guide.ts';
+	import { newId } from '#lib/core/modes/table-edit.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BuilderField from '../BuilderField.svelte';
 	import BuilderTable from '../BuilderTable.svelte';
 	import type { PieceProps } from '../designer-pieces.ts';
-	import DealingPiece from './DealingPiece.svelte';
-	import { fieldAt, fieldsAt, roleChoices, teamChoices } from './election-sections.ts';
-	import EntryList from './EntryList.svelte';
+	import DealingPiece from '../table/DealingPiece.svelte';
+	import EntryList from '../table/EntryList.svelte';
+	import { fieldAt, fieldsAt, roleChoices, teamChoices } from '../table/table-fields.ts';
+	import TeamsPiece from '../table/TeamsPiece.svelte';
 	import QuestsPiece from './QuestsPiece.svelte';
 	import TracksPiece from './TracksPiece.svelte';
 	import WinsPiece from './WinsPiece.svelte';
@@ -21,28 +24,12 @@
 <BuilderTable path={section.id} testid="election-section">
 	{#snippet head()}{section.label}{/snippet}
 	{#if section.id === 'game.alignments'}
-		<EntryList
+		<TeamsPiece
 			{designer}
-			path="game.alignments"
-			entries={game.alignments.map(({ id, name }) => ({
-				id,
-				label: name || id,
-				locked: teamUsed(game, id)
-			}))}
-			fields={['name', 'colour']}
-			onRemove={(id) =>
-				designer.changeElection((g) => ({
-					...g,
-					alignments: g.alignments.filter((team) => team.id !== id)
-				}))}
-			add={{
-				label: t('election-designer.newTeam'),
-				run: (name) =>
-					designer.changeElection((g) => ({
-						...g,
-						alignments: [...g.alignments, { id: newId(name, g.alignments), name }]
-					}))
-			}}
+			teams={game.alignments}
+			used={(id) => teamUsed(game, id)}
+			onChange={(change) =>
+				designer.changeElection((g) => ({ ...g, alignments: change(g.alignments) }))}
 		/>
 	{:else if section.id === 'game.types'}
 		<EntryList
@@ -57,7 +44,7 @@
 			choices={{ alignment: teamChoices(game), sees: roleChoices(game) }}
 			onRemove={(id) => designer.changeElection((g) => withoutRole(g, id))}
 			add={{
-				label: t('election-designer.newRole'),
+				label: t('table-designer.newRole'),
 				run: (name) =>
 					designer.changeElection((g) => ({
 						...g,
@@ -74,27 +61,34 @@
 			}}
 		/>
 	{:else if section.id === 'game.setup'}
-		<DealingPiece {designer} />
+		<DealingPiece
+			{designer}
+			setup={game.setup}
+			roles={game.types}
+			least={2}
+			onPlayers={(min, max) => designer.changeElection((g) => withPlayers(g, min, max))}
+			onCounts={(counts) =>
+				designer.changeElection((g) => ({ ...g, setup: { ...g.setup, counts } }))}
+		/>
 	{:else if section.id === 'game.election'}
-		{#each fieldsAt('game.election.words') as field (field.name)}
+		{#each fieldsAt(ELECTION_GUIDE, 'game.election.words') as field (field.name)}
 			<BuilderField
 				{field}
 				parent="words"
 				path="game.election.words.{field.name}"
 				value={words[field.name]}
 				onChange={(v) => designer.set(['game', 'election', 'words', field.name], v)}
-				onGuide={() =>
-					designer.guide({ section: 'election', field: `game.election.words.${field.name}` })}
+				onGuide={() => designer.guideTo(`game.election.words.${field.name}`)}
 			/>
 		{/each}
 		{#each ['failLimit', 'leaderLimitAbove'] as const as name (name)}
 			<BuilderField
-				field={fieldAt('game.election', name)}
+				field={fieldAt(ELECTION_GUIDE, 'game.election', name)}
 				parent="election"
 				path="game.election.{name}"
 				value={game.election[name]}
 				onChange={(v) => designer.set(['game', 'election', name], v)}
-				onGuide={() => designer.guide({ section: 'election', field: `game.election.${name}` })}
+				onGuide={() => designer.guideTo(`game.election.${name}`)}
 			/>
 		{/each}
 	{:else if section.id === 'game.wins'}

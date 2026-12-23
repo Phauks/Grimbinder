@@ -78,6 +78,12 @@ describe('account keys', () => {
 		expect(scopesAllow(['library:read'], 'workshop.items:read')).toBe(false);
 		expect(GRANTABLE_SCOPES).toContain('library.labels:write');
 		expect(GRANTABLE_SCOPES.some((scope) => scope.startsWith('history'))).toBe(false);
+		// Every Library kind and pictures; favourites stay with a session.
+		expect(GRANTABLE_SCOPES).toContain('library.items:write');
+		expect(GRANTABLE_SCOPES).toContain('library.pictures:read');
+		expect(GRANTABLE_SCOPES).toContain('workshop.favourites:read');
+		expect(GRANTABLE_SCOPES).not.toContain('workshop.favourites:write');
+		expect(readScopes(['workshop.favourites:write'])).toBeUndefined();
 	});
 
 	it('takes all Workshop items, or a list of item ids', () => {
