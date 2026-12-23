@@ -234,6 +234,8 @@ test('the Storyteller adds, names, sees as and removes Public Towns from Players
 	await expect(preview.getByRole('button')).toHaveCount(0);
 	const toolbarToggle = page.getByTestId('see-as-town');
 	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'true');
+	// Beside Script, the other view of what players see (Trevor, 2026-12-23).
+	await expect(page.locator('[data-testid="see-as-town"] + button')).toHaveAccessibleName('Script');
 	if (await paneBar(page).isVisible()) await expect(storytellerPane(page)).toBeHidden();
 	await toolbarToggle.tap();
 	await expect(preview).toBeHidden();

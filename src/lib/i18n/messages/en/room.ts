@@ -377,6 +377,8 @@ export const room = {
 	// After the game (plan R4); accolades approved by Trevor, 2026-10-22.
 	'room.feedback.rate': 'Rate this game',
 	'room.feedback.title': 'Game over',
+	// Over the board once the game ends (Trevor, 2026-12-23)
+	'room.feedback.ask': 'How was the game?',
 	'room.result.won': 'You won as',
 	'room.result.lost': 'You lost as',
 	'room.result.share': 'Share result',
@@ -401,6 +403,8 @@ export const room = {
 	// What the Storyteller sees of it, saved with the finished game
 	'room.feedback.view': 'Player feedback',
 	'room.feedback.average': '{rating} of 5 from {count} rated',
+	'room.feedback.ratedCount': 'from {count} rated',
+	'room.feedback.viewCount': 'Player feedback: {count}',
 	'room.feedback.accoladeCount': '{accolade} × {count}',
 	'room.feedback.entries': 'From players',
 	// Players' own characters on their phones (Trevor, 2026-10-26)

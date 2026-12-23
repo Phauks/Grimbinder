@@ -9,6 +9,8 @@ import {
 	MAX_GROUP_MEMBERS,
 	MAX_GROUP_REQUESTS
 } from '../../src/lib/features/groups/groups-protocol.ts';
+import type { PollDraft } from '../../src/lib/core/polls/polls.ts';
+import { GroupPolls, type PostedPoll } from './polls.ts';
 
 /** What a group holds about itself. */
 export interface GroupInfo {
@@ -42,10 +44,12 @@ export interface GroupRoom {
  */
 export class FriendGroup extends DurableObject {
 	private readonly sql: SqlStorage;
+	private readonly groupPolls: GroupPolls;
 
 	constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
 		super(ctx, env);
 		this.sql = ctx.storage.sql;
+		this.groupPolls = new GroupPolls(this.sql);
 		this.createTables();
 	}
 
@@ -73,6 +77,7 @@ export class FriendGroup extends DurableObject {
 				at INTEGER NOT NULL
 			);
 		`);
+		this.groupPolls.createTables();
 	}
 
 	/** Starts the group with its owner as its first member; false when the code is taken. */
@@ -185,11 +190,66 @@ export class FriendGroup extends DurableObject {
 		return true;
 	}
 
-	/** Takes a member out, with any room they showed. The owner hands it over first. */
+	/**
+	 * Takes a member out, with any room they showed, their polls and what they picked. The owner
+	 * hands it over first.
+	 */
 	async leave(id: string): Promise<void> {
 		this.sql.exec('DELETE FROM member WHERE id = ? AND id != (SELECT owner FROM info)', id);
 		this.sql.exec('DELETE FROM notify WHERE id NOT IN (SELECT id FROM member)');
 		this.sql.exec('DELETE FROM room WHERE storyteller = ?', id);
+		this.groupPolls.forget(id);
+	}
+
+	/** The group's polls as `me` sees them; undefined when they aren't a member. */
+	async polls(me: string): Promise<PostedPoll[] | undefined> {
+		return (await this.isMember(me)) ? this.groupPolls.list(me, Date.now()) : undefined;
+	}
+
+	/** Posts a poll, already checked (`parsePollDraft`): 'full' with too many open. */
+	async postPoll(me: string, draft: PollDraft): Promise<boolean | 'full'> {
+		if (!(await this.isMember(me))) return false;
+		if (!this.groupPolls.post(me, draft, Date.now())) return 'full';
+		await this.sweepPolls();
+		return true;
+	}
+
+	/** False when `me` isn't a member, the poll ended or it has no such answer. */
+	async pickAnswer(me: string, poll: number, answer: number, on: boolean): Promise<boolean> {
+		return (await this.isMember(me)) && this.groupPolls.pick(me, poll, answer, on, Date.now());
+	}
+
+	/** Who posted a poll, or the group's owner, ends it or deletes it. */
+	async changePoll(me: string, poll: number, change: 'end' | 'delete'): Promise<boolean> {
+		if (!(await this.isMember(me))) return false;
+		const owner = (await this.info())?.owner === me;
+		const done =
+			change === 'end'
+				? this.groupPolls.end(me, poll, owner, Date.now())
+				: this.groupPolls.delete(me, poll, owner);
+		if (done) await this.sweepPolls();
+		return done;
+	}
+
+	/** A poll's words as a member sees them, for a report of it (worker/reports.ts). */
+	async pollWords(me: string, poll: number): Promise<string | undefined> {
+		return (await this.isMember(me)) ? this.groupPolls.words(poll) : undefined;
+	}
+
+	/** An admin takes down one reported poll. */
+	async takeDownPoll(poll: number): Promise<void> {
+		this.groupPolls.delete('', poll, true);
+		await this.sweepPolls();
+	}
+
+	/** Polls are the only thing here deleted by the clock (POLL_KEPT_MS). */
+	private async sweepPolls(): Promise<void> {
+		const next = this.groupPolls.sweep(Date.now());
+		if (next !== undefined) await this.ctx.storage.setAlarm(next);
+	}
+
+	override async alarm(): Promise<void> {
+		await this.sweepPolls();
 	}
 
 	/** Turns a member's notifications of new games on or off; false when they aren't a member. */
@@ -268,6 +328,7 @@ export class FriendGroup extends DurableObject {
 	/** The owner deletes the group: returns its members and askers, so each can forget it. */
 	async erase(): Promise<string[]> {
 		const ids = [...(await this.members()), ...(await this.requests()).map((r) => r.id)];
+		await this.ctx.storage.deleteAlarm();
 		await this.ctx.storage.deleteAll();
 		// The tables come back, so a later look at the code finds no group rather than failing.
 		this.createTables();

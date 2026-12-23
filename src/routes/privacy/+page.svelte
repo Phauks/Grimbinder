@@ -452,6 +452,14 @@
 				join the game.
 			</li>
 			<li>
+				A group's polls: the question, its answers, who posted it, when it ends, and which answers
+				you picked. Other members see how many picked each answer, not who. In a small group, the
+				counts can still show who picked what. Who posted a poll, or the group's owner, can delete
+				it at any time, and it is deleted 7 days after it ends. Leaving the group or deleting your
+				account deletes your polls in it and what you picked. A poll someone reported stays with the
+				report.
+			</li>
+			<li>
 				A group keeps the rules its owner writes, and a listed public game keeps its host's rules
 				with the listing, until they are changed or taken off. Anyone joining reads and accepts them
 				first; the server checks that what they accepted is the current version and keeps no record
@@ -561,7 +569,8 @@
 			<li>
 				When you report a chat message, its words and who sent it, and the room's code, only if you
 				leave them in. A report of a message between accounts always goes with that message's words,
-				and one of a channel's name with that name, so an admin can check it and delete it.
+				one of a channel's name with that name, and one of a group's poll with its question and
+				answers, so an admin can check it and delete it.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses

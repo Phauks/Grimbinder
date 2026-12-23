@@ -3,6 +3,8 @@
  * (https://wiki.bloodontheclocktower.com/Rules_Explanation, Glossary "Execution").
  */
 import { describe, expect, it } from 'vitest';
+import { ULTIMATE_WEREWOLF } from '#lib/core/data/ruleset/ultimate-werewolf.ts';
+import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { Command } from '#lib/core/engine/index.ts';
 import { castGame, newGame, run, testCharacters } from '#lib/core/model/fixtures.test-support.ts';
 import { publicProjection } from '#lib/core/sync/public-projection.ts';
@@ -15,6 +17,7 @@ import {
 	ghostVotesLeft,
 	votesWithoutToken,
 	livingByTeam,
+	teamsCounted,
 	seatsBehind,
 	type DayCount
 } from './voting.ts';
@@ -50,6 +53,46 @@ describe('livingByTeam', () => {
 			{ type: 'SetDead', seatId: seats[2], dead: true }
 		).game;
 		expect(livingByTeam(g)).toEqual({ alive: 4, good: 1, evil: 2, unknown: 1 });
+	});
+});
+
+describe('teamsCounted', () => {
+	/** A game of five on `ruleset`, with a player on each of `teams`, the first of them dead. */
+	const onTeams = (ruleset: Ruleset, teams: string[]) => {
+		const { session, ctx, seats } = newGame(5);
+		const game = structuredClone(
+			run(session, ctx, { type: 'SetDead', seatId: seats[0], dead: true }).game
+		);
+		game.script = { ...game.script, meta: { name: 'Teams', ...game.script.meta, game: ruleset } };
+		teams.forEach((team, i) => (game.seats[seats[i]].alignment = team));
+		return game;
+	};
+
+	it('is good and evil in Clocktower, with nobody on either yet', () => {
+		expect(teamsCounted(newGame(5).session.game)).toEqual(['good', 'evil']);
+	});
+
+	it('adds another team only with a player on it, dead or alive, in the order of the file', () => {
+		expect(teamsCounted(onTeams(ULTIMATE_WEREWOLF, ['good', 'evil']))).toEqual(['good', 'evil']);
+		// The Tanner's team wins alone, and is counted too.
+		expect(teamsCounted(onTeams(ULTIMATE_WEREWOLF, ['other', 'vampires', 'good']))).toEqual([
+			'good',
+			'evil',
+			'vampires',
+			'other'
+		]);
+	});
+
+	it("uses a game's own teams, whatever they are called", () => {
+		const [first, second] = ULTIMATE_WEREWOLF.alignments;
+		const own = {
+			...ULTIMATE_WEREWOLF,
+			alignments: [
+				{ ...first, id: 'town' },
+				{ ...second, id: 'pack' }
+			]
+		};
+		expect(teamsCounted(onTeams(own, ['town', 'pack']))).toEqual(['town', 'pack']);
 	});
 });
 
