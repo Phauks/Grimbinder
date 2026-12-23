@@ -12,8 +12,9 @@
 	import { showsMadeFont } from '#lib/ui/preferences.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
-	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
+	import BoardCard from './BoardCard.svelte';
 
 	/**
 	 * What the Storyteller gives this player for their night step, in the middle of their own
@@ -30,9 +31,10 @@
 		/** Answers a question with these players; none where they may choose no one. */
 		onConfirm: (seats: readonly SeatId[]) => void;
 		onClose: () => void;
-		/** The card's size, for the grim's reminders to keep clear of it. */
-		width?: number;
-		height?: number;
+		points: readonly SeatPoint[];
+		board: { width: number; height: number };
+		/** Where it is on the board, in px, for the grim's reminders to keep clear of it. */
+		box?: { x: number; y: number; w: number; h: number };
 	}
 
 	let {
@@ -42,8 +44,9 @@
 		characterOf,
 		onConfirm,
 		onClose,
-		width = $bindable(0),
-		height = $bindable(0)
+		points,
+		board,
+		box = $bindable()
 	}: Props = $props();
 
 	const source = $derived(info.from ? characterOf(info.from) : undefined);
@@ -63,27 +66,22 @@
 	const short = (detail: string) => detail.length <= 5;
 </script>
 
-<section
-	class="night-info"
-	class:wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
-	aria-label={t('day.storyteller')}
-	aria-live="polite"
-	data-testid="night-info"
-	bind:offsetWidth={width}
-	bind:offsetHeight={height}
+<BoardCard
+	label={t('day.storyteller')}
+	testid="night-info"
+	{points}
+	{board}
+	wide={info.kind === 'cards' && info.cards.some((c) => c.characters)}
+	onClose={info.kind === 'cards' ? onClose : undefined}
+	bind:box
 >
-	<header>
+	{#snippet head()}
 		{#if source}<CharacterPiece
 				template="badge"
 				characterId={source.id}
 				character={source}
 			/>{:else}<span>{t('day.storyteller')}</span>{/if}
-		{#if info.kind === 'cards'}<IconButton
-				icon="close"
-				label={t('common.close')}
-				onclick={onClose}
-			/>{/if}
-	</header>
+	{/snippet}
 	{#if info.kind === 'ask'}
 		<div class="card">
 			<strong class="title">{t('show.send.choosePlayers', { count: info.count })}</strong>
@@ -139,43 +137,17 @@
 			{/each}
 		</div>
 	{/if}
-</section>
+</BoardCard>
 
 <style>
-	.night-info {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		width: min(21rem, 52vw);
-		max-height: var(--night-info-room, 80dvh);
-		padding: 0 var(--space-2) var(--space-4) var(--space-4);
-		border: 1px solid var(--heading);
-		border-radius: var(--radius-lg);
-		background: var(--surface-raised);
-		box-shadow: var(--shadow);
-		color: var(--on-surface);
-	}
-	header {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: space-between;
-		min-height: var(--tap-target);
-		color: var(--on-surface-muted);
-		font-size: 0.95rem;
-	}
 	.cards {
 		display: grid;
 		gap: var(--space-4);
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
 	}
 	.card {
 		display: grid;
 		justify-items: center;
 		gap: var(--space-3);
-		padding-inline-end: var(--space-2);
 		text-align: center;
 	}
 	.title {
@@ -229,10 +201,6 @@
 		text-align: start;
 	}
 	@media (max-width: 40rem) {
-		.night-info {
-			width: 11.5rem;
-			padding: 0 var(--space-1) var(--space-3) var(--space-3);
-		}
 		.title {
 			font-size: 1.1rem;
 		}
@@ -244,9 +212,6 @@
 		}
 		.card {
 			gap: var(--space-2);
-		}
-		.wide {
-			width: calc(100vw - 2 * var(--space-4));
 		}
 		.token {
 			display: none;

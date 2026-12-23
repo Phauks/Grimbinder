@@ -14,6 +14,10 @@
 	import { dayLabel } from '#lib/features/reference/game-words.svelte.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
+	import { seatName } from '#lib/features/game/seat-label.ts';
+	import { notLooked } from '#lib/features/room/show-characters.ts';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
+	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
 	import { placingAlignment } from './board.ts';
 
 	interface Props {
@@ -25,6 +29,13 @@
 	}
 
 	let { flow, game, characters, notStarted = false }: Props = $props();
+
+	/** Those Start game asked about who still haven't looked: a name goes as its player looks. */
+	const looking = $derived.by(() => {
+		if (!flow.startAskOpen) return flow.unseen;
+		const left = notLooked(game, characters);
+		return flow.unseen.filter((seatId) => left.includes(seatId));
+	});
 </script>
 
 <ConfirmDialog
@@ -39,6 +50,14 @@
 			{#each flow.noCharacter as seatId (seatId)}
 				<li><SeatBadge {game} {seatId} /></li>
 			{/each}
+		</ul>
+	{/if}
+	{#if flow.unseen.length > 0}
+		<p class="ask-note">{t('day.startNotLooked')}</p>
+		<ul class="not-looked" data-testid="not-looked">
+			{#each looking as seatId (seatId)}
+				<li><PlayerBadge name={seatName(game, seatId)} /></li>
+			{:else}<NoneState as="li" inline />{/each}
 		</ul>
 	{/if}
 	{#if flow.setupLeft.length > 0}
@@ -109,12 +128,17 @@
 		padding: 0;
 		list-style: none;
 	}
-	.no-character {
+	.no-character,
+	.not-looked {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-1) var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	/* What is asked next stands apart from the names. */
+	.not-looked {
+		margin-bottom: var(--space-2);
 	}
 </style>
