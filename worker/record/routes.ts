@@ -31,6 +31,7 @@ import {
 	type RecordingListing,
 	type RecordingPeople
 } from '../../src/lib/core/record/recording.ts';
+import { isTimeline } from '../../src/lib/core/record/timeline.ts';
 import { WEBM_TYPE } from '../../src/lib/core/record/webm.ts';
 import {
 	CLIP_ENDED_HEADER,
@@ -213,11 +214,14 @@ async function timeline(
 	if (request.method !== 'PUT') return text('Method not allowed', 405);
 	const body = await readCappedText(request, MAX_TIMELINE);
 	if (body === undefined) return text('Too large', 413);
+	// Only the allow-listed shape (timeline.ts): a note, or any field it doesn't name, is refused.
+	let parsed: unknown;
 	try {
-		JSON.parse(body);
+		parsed = JSON.parse(body);
 	} catch {
 		return text('Bad timeline', 400);
 	}
+	if (!isTimeline(parsed)) return text('Bad timeline', 400);
 	await bucket.put(timelineKey(id), body, { httpMetadata: { contentType: 'application/json' } });
 	return text('Saved', 200);
 }

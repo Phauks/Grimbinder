@@ -126,6 +126,8 @@ test('the owner saves everything recorded as one zip, once the game is over', as
 	let ended = false;
 	await page.route(`**/api/recordings/${ID}**`, (route) => {
 		const path = new URL(route.request().url()).pathname.replace(`/api/recordings/${ID}`, '');
+		// Bo deleted their voice after the page opened: their line is gone, and is left out.
+		if (path === '/lines/line-2') return route.fulfill({ status: 404, body: 'Not found' });
 		if (path.startsWith('/lines/'))
 			return route.fulfill({ contentType: 'audio/webm', body: Buffer.from('voice') });
 		if (path === '/timeline') return route.fulfill({ json: { log: [] } });
@@ -158,7 +160,8 @@ test('the owner saves everything recorded as one zip, once the game is over', as
 	const download = await saved;
 	expect(download.suggestedFilename()).toMatch(/^Recording \d{4}-\d{2}-\d{2}\.zip$/);
 	const zip = readFileSync((await download.path())!);
-	for (const name of ['voices/1 00-00-05 Ada.webm', 'voices/2 00-01-35 Bo.webm', 'timeline.json'])
+	for (const name of ['voices/1 00-00-05 Ada.webm', 'timeline.json'])
 		expect(zip.includes(name), name).toBe(true);
+	expect(zip.includes('Bo.webm')).toBe(false);
 	await expect(page.getByText('Recording saved')).toBeVisible();
 });

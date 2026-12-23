@@ -1,3 +1,4 @@
+import { buildTimeline, TIMELINE_FORMAT } from '../../src/lib/core/record/timeline.ts';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	CLIP_ENDED_HEADER,
@@ -287,5 +288,30 @@ describe('a Storyteller who handed the game over', () => {
 			headers: { [LISTEN_KEY_HEADER]: OLD_KEY }
 		});
 		expect((await handleRecordings(put, env, timelineUrl))?.status).toBe(404);
+	});
+
+	it('takes the new Storyteller’s timeline only in its allow-listed shape, never a note', async () => {
+		const { files, env } = await handedOver();
+		const url = new URL(`https://x/api/recordings/${ID}/timeline`);
+		const put = (timeline: unknown) =>
+			handleRecordings(
+				new Request(url, {
+					method: 'PUT',
+					body: JSON.stringify(timeline),
+					headers: { [LISTEN_KEY_HEADER]: NEW_KEY }
+				}),
+				env,
+				url
+			);
+		const note = { type: 'SeatNoteSaved', seatId: 'a', note: { noteId: 'n', text: 'secret' } };
+		const raw = {
+			format: TIMELINE_FORMAT,
+			entries: [{ at: 1, command: 'SetSeatNote', events: [note] }]
+		};
+		expect((await put(raw))?.status).toBe(400);
+		expect(files.has(timelineKey(ID))).toBe(false);
+		const timeline = buildTimeline([{ at: 1, command: 'Dusk', events: [] }]);
+		expect((await put(timeline))?.status).toBe(200);
+		expect(files.has(timelineKey(ID))).toBe(true);
 	});
 });

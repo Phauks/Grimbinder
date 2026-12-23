@@ -67,12 +67,12 @@
 		const date = new Date(listing.startedAt).toISOString().slice(0, 10);
 		const done = await downloadRecording(
 			recording,
-			listing,
 			`${t('voice.recordings.fileName', { date })}.zip`,
 			(count, of) => (progress = t('voice.recordings.downloading', { done: count, of }))
 		);
 		saving = undefined;
 		progress = '';
+		await read(recording);
 		toast(t(done ? 'voice.recordings.downloaded' : 'voice.recordings.downloadFailed'));
 	}
 	/** Said while a download is made: a big recording takes a while. */
