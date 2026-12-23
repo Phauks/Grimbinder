@@ -91,7 +91,8 @@ export function reset(t: DayTimer): DayTimer {
  * Changes the time shown by whole steps, before or while it runs (Trevor, 2026-10-23: "+/-
  * should add subtract in countdown and timer both"). Counting down it lengthens or shortens
  * the timer, down to 0:00 but never below the time already used (so it can end now, not in the
- * past; Trevor, 2026-11-15: taking it down to 0 ends the day's time). Counting up it adds to or
+ * past; Trevor, 2026-11-15: taking it down to 0 ends the day's time). Time added once it is over
+ * is all still to come, however long ago it ended (a phone asleep past 0:00). Counting up it adds to or
  * takes from the time used, never below 0:00.
  */
 export function adjust(
@@ -104,6 +105,10 @@ export function adjust(
 	if (mode === 'up') {
 		const elapsedMs = Math.max(0, used + steps * DAY_TIMER_STEP_MS);
 		return isRunning(t) ? { ...t, elapsedMs, startedAt: now } : { ...t, elapsedMs };
+	}
+	if (steps > 0 && used > t.durationMs) {
+		const over = adjust({ durationMs: t.durationMs, elapsedMs: t.durationMs }, steps, now);
+		return isRunning(t) ? { ...over, startedAt: now } : over;
 	}
 	const durationMs = Math.max(used, t.durationMs + steps * DAY_TIMER_STEP_MS);
 	return { ...t, durationMs };
