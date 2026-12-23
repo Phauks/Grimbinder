@@ -59,10 +59,14 @@ export async function signInWithCode(
 	return creating ? 'created' : 'signed-in';
 }
 
-/** An account from before sign-up asked for a username, left signed out. */
-export async function accountWithoutUsername(page: Page, email: string): Promise<void> {
+/**
+ * An account made without the sign-in screen and left signed out: one start, where the screen
+ * takes two of the 20 a minute each address has (AUTH_STARTS). With no username it is an account
+ * from before sign-up asked for one.
+ */
+export async function accountMade(page: Page, email: string, username?: string): Promise<void> {
 	const headers = { Origin: new URL(page.url()).origin, 'Content-Type': 'application/json' };
-	const start = await page.request.post('/api/auth/start', { headers, data: { email } });
+	const start = await page.request.post('/api/auth/start', { headers, data: { email, username } });
 	const { preview } = (await start.json()) as { preview: { code: string } };
 	const data = { email, code: preview.code, acceptPrivacy: PRIVACY_VERSION };
 	expect((await page.request.post('/api/auth/verify', { headers, data })).ok()).toBe(true);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { listedAdmin, signIn } from './admin.ts';
-import { newUsername } from './sign-in.ts';
+import { accountMade, newUsername } from './sign-in.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
 import { pickScript, toBoard } from './new-game.ts';
 import { menuButton, theMenu } from './shell.ts';
@@ -126,15 +126,11 @@ test('an account in ADMIN_EMAILS is an admin, with nothing to manage on Reports'
 // Trevor picked it from the admin review (2026-12-22): safety reports apart, with the time left and
 // what each is about.
 test('a report of harm waits on Safety with its time left, and opens the account it is about', async ({
-	page,
-	browser
+	page
 }, testInfo) => {
-	const context = await browser.newContext(testInfo.project.use);
-	const reported = await context.newPage();
 	const username = newUsername();
-	await signIn(reported, `reported-${Date.now()}@example.com`, username);
-	await context.close();
-
+	await page.goto('/account');
+	await accountMade(page, `reported-${Date.now()}@example.com`, username);
 	await signIn(page, listedAdmin(testInfo, 3));
 	const title = `Harm ${Date.now()}`;
 	const sent = await page.request.post('/api/reports', {
@@ -350,7 +346,10 @@ test('the Library script popup has Submit feedback, and the player view reports 
 	await expect(form.getByTestId('report-script')).toHaveText('Storm Front');
 });
 
-test('reports copy and download as Markdown, to hand off', async ({ page, context }) => {
+test('reports copy and download as Markdown, to hand off @data-check', async ({
+	page,
+	context
+}) => {
 	// Trevor, 2026-10-27: export reports to hand them off; "Just copy" and download.
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const title = `Export ${Date.now()}`;
