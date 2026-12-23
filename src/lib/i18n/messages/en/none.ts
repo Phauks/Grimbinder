@@ -33,6 +33,7 @@ export const none = {
 	'none.infoTokens': 'No info tokens',
 	'none.issues': 'No issues',
 	'none.items': 'No items',
+	'none.newItems': 'No new items',
 	'none.jinxes': 'No jinxes',
 	'none.keys': 'No API keys',
 	'none.lines': 'Nothing recorded',
