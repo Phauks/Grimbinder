@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { soundPackText, type SoundPack } from '#lib/core/sound/sound-pack.ts';
-	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadFile, fileNameFor } from '#lib/ui/download.ts';
 	import Button from '#lib/ui/primitives/Button.svelte';
@@ -90,7 +90,8 @@
 
 {#if publishing && chosen}
 	{@const pack = chosen}
-	<PublishDialog
+	<LazyDialog
+		load={() => import('#lib/features/workshop/PublishDialog.svelte')}
 		bind:open={publishing}
 		kind="sound-pack"
 		itemKey={`sound:${pack.id}`}
