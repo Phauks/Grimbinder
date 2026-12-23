@@ -128,7 +128,7 @@ describe('files kept readable across revisions', () => {
 		// `counts` makes the file a game mode, so it stays, by the setup table's own name.
 		expect(read({ setup })).toEqual({
 			id: 'x',
-			revision: 48,
+			revision: GAME_MODE_REVISION,
 			setup: {
 				counts: { kind: 'table' },
 				bluffs: { count: 0, instructions: 'None.' },
@@ -138,6 +138,36 @@ describe('files kept readable across revisions', () => {
 		expect(read({ setup: { bluffs: { kind: 'standard' } } })).toMatchObject({ setup: {} });
 		expect(read({ game: { night: { kind: 'host', bluffs: false } } })).toMatchObject({
 			game: { night: { kind: 'host', bluffs: 0 } }
+		});
+	});
+
+	it('makes a table of counts a rule for each type, dealing the same (revision 49)', () => {
+		const read = (setup: object) => {
+			const up = upgradeFile({ id: 'x', revision: 48, game: { setup } });
+			return up.ok ? up.file : up.issues;
+		};
+		const counts = {
+			5: { villager: 4, wolf: 1, hermit: 0 },
+			6: { villager: 4, wolf: 1, hermit: 1 },
+			7: { villager: 5, wolf: 2, hermit: 0 }
+		};
+		expect(read({ kind: 'table', min: 5, max: 7, counts })).toMatchObject({
+			game: {
+				setup: {
+					min: 5,
+					max: 7,
+					counts: {
+						villager: { kind: 'rest' },
+						wolf: { kind: 'steps', start: 1, from: 7 },
+						hermit: { kind: 'each', counts: { '5': 0, '6': 1, '7': 0 } }
+					}
+				}
+			}
+		});
+		expect(read({ kind: 'free', min: 1, max: 20 })).toEqual({
+			id: 'x',
+			revision: GAME_MODE_REVISION,
+			game: { setup: { min: 1, max: 20 } }
 		});
 	});
 
@@ -198,7 +228,7 @@ describe('a whole game written before revision 24', () => {
 		if (!read.ok) throw new Error(read.issues.join('\n'));
 		expect(read.game.game.day).toEqual({ kind: 'block', votes: 'sequence' });
 		expect(read.game.game.death.vote).toBe('once');
-		expect(read.game.game.setup.kind).toBe('table');
+		expect(read.game.game.setup.counts?.townsfolk).toEqual({ kind: 'rest' });
 		const { by, ...limits } = botc.nominations;
 		expect(by).toBe('players');
 		// Its host records nominations, as before games said who makes them (revision 34).
