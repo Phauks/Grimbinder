@@ -4,7 +4,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
-	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
+	import LazyDialog from '#lib/ui/primitives/LazyDialog.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import BackgroundParams from './BackgroundParams.svelte';
 	import type { BackgroundChoice } from './backgrounds.ts';
@@ -78,7 +78,8 @@
 </Dialog>
 
 {#if publishing}
-	<PublishDialog
+	<LazyDialog
+		load={() => import('#lib/features/workshop/PublishDialog.svelte')}
 		bind:open={publishing}
 		kind="background"
 		itemKey={`background:${draft.kind}:${draft.id}`}
