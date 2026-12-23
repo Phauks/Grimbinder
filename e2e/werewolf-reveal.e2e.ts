@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { toDayOne } from './execution.ts';
 import { chooseCollection, chooseGame, chooseScript } from './new-game.ts';
 import { openProfile, setPlayerName } from './player-name.ts';
@@ -26,6 +27,7 @@ test("a dead player's character shows on players' phones in Werewolf", async ({
 	browser
 }, testInfo) => {
 	test.slow();
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/new');
 	await chooseGame(page, 'Werewolf');
 	await chooseCollection(page, 'Werewolf');

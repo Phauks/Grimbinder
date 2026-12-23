@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { addGameFiles } from './game-files.ts';
 import { pickOption } from './new-game.ts';
 
 // The Character Lab (plan M37, Trevor 2026-11-03: "lock philosopher and tea lady on a script
@@ -303,6 +304,7 @@ test('tests a character made in the Character builder', async ({ page }) => {
 // designer". Werewolf's own characters are listed under its own types, and the lab game is a
 // Werewolf game: its seats are filled with Villagers and Werewolves.
 test('analyses a character of another game, in a game of that game', async ({ page }) => {
+	await addGameFiles(page, 'werewolf');
 	await page.goto('/character-analyzer');
 	await pickOption(page, page.getByTestId('lab-game'), 'Werewolf');
 	await page.getByRole('button', { name: 'Select character' }).tap();

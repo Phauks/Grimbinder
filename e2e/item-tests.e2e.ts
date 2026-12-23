@@ -1,6 +1,6 @@
 import { itemAction } from './library-actions.ts';
-import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { WEREWOLF_FILE } from './game-files.ts';
 import { sayNoAi } from './publish-dialog.ts';
 import { signedIn, unique } from './friends.ts';
 import { signInWithCode } from './sign-in.ts';
@@ -9,13 +9,11 @@ import { signInWithCode } from './sign-in.ts';
 // the workshop item"): to its author's other devices with the account, and to whoever downloads
 // it from the Workshop, who runs them in the Game designer.
 
-const werewolf = JSON.parse(
-	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
-) as Record<string, unknown>;
+const { characters: CAST } = WEREWOLF_FILE;
 
 const TOWN = ['werewolf', 'werewolf', 'seer', 'villager', 'villager', 'villager', 'villager'];
 const TESTS = {
-	script: 'classic-werewolf',
+	script: CAST,
 	tests: [
 		{ name: 'Four votes', cast: TOWN, steps: [{ probe: 'day.votesNeeded', is: 4 }] },
 		{ name: 'Nine votes', cast: TOWN, steps: [{ probe: 'day.votesNeeded', is: 9 }] }
@@ -47,7 +45,7 @@ test('a game made here publishes with its tests, which follow the account and th
 	test.setTimeout(120_000);
 	const name = unique('Lanterns');
 	const id = name.toLowerCase();
-	const { terms, types, alignments, setup } = werewolf;
+	const { terms, types, alignments, setup, day } = WEREWOLF_FILE.game;
 
 	const context = await browser.newContext(test.info().project.use);
 	const author = await context.newPage();
@@ -76,7 +74,7 @@ test('a game made here publishes with its tests, which follow the account and th
 				version: 1,
 				sources: [],
 				setup: {},
-				game: { terms, types, alignments, setup, day: werewolf.day }
+				game: { terms, types, alignments, setup, day }
 			})
 		)
 	});

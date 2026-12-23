@@ -5,7 +5,7 @@
  */
 import type { HomebrewEntry } from '#lib/core/rules/setup/script-builder.ts';
 import { characterEntry, fieldsFromEntry } from '#lib/core/rules/character-builder.ts';
-import { knownGame } from '#lib/core/data/game-characters.ts';
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 
 export const SAVED_CHARACTERS_VERSION = 1;
 
@@ -46,7 +46,8 @@ export function parseSavedCharacters(raw: unknown): SavedCharacters {
 		seen.add(c.savedId);
 		// Read back through the form, so only the fields the builder writes are kept.
 		const entry = characterEntry(fieldsFromEntry(c.entry));
-		const game = knownGame(c.game);
+		// Kept for a game this device doesn't have, whose characters show once it is added.
+		const game = typeof c.game === 'string' && c.game ? currentGameId(c.game) : undefined;
 		return [
 			{ savedId: c.savedId, entry, ...(game ? { game } : {}), updatedAt: Number(c.updatedAt) || 0 }
 		];

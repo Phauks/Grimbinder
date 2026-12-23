@@ -1413,10 +1413,10 @@ test('Categories go from a game to its kinds to the items, and back up', async (
 	await post(author.page, '/api/workshop/publish', rule);
 
 	await page.goto('/workshop/categories');
-	// No test publishes a rule for Mafia, so this server has none.
-	await page.getByRole('link', { name: /^Mafia/ }).tap();
-	await expect(page.getByRole('heading', { name: 'Mafia', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: /^Special rules/ })).toContainText('None');
+	// No test publishes cards for Ultimate Werewolf, so this server has none.
+	await page.getByRole('link', { name: /^Ultimate Werewolf/ }).tap();
+	await expect(page.getByRole('heading', { name: 'Ultimate Werewolf', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^Info token sets/ })).toContainText('None');
 
 	const crumbs = page.getByRole('navigation', { name: 'Where this page is' });
 	await crumbs.getByRole('link', { name: 'Categories' }).tap();
@@ -2046,10 +2046,10 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await post(page, '/api/workshop/publish', quietRule('dusk-rule', dusk, []));
 	await post(page, '/api/workshop/publish', {
 		...quietRule('village-rule', village, []),
-		game: 'werewolf'
+		game: 'ultimate-werewolf'
 	});
 	for (const [name, meta] of [
-		[villageScript, { ruleset: 'werewolf' }],
+		[villageScript, { ruleset: 'ultimate-werewolf' }],
 		[friday, {}]
 	] as const) {
 		const json = [{ id: '_meta', name, ...meta }, 'washerwoman', 'imp'];
@@ -2069,7 +2069,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	await expect(clocktower).toHaveCount(2);
 	await expect(clocktower.first()).toContainText(dusk);
 	await expect(clocktower.last()).toContainText('Script, only on this profile');
-	const werewolf = section(stranger, 'Werewolf').getByRole('listitem');
+	const werewolf = section(stranger, 'Ultimate Werewolf').getByRole('listitem');
 	await expect(werewolf).toHaveCount(2);
 	await expect(werewolf.first()).toContainText(village);
 	await expect(werewolf.last()).toContainText(villageScript);
@@ -2089,7 +2089,7 @@ test('a profile lists items and scripts by game, and its owner publishes a scrip
 	const mine = section(page, 'Blood on the Clocktower').getByRole('listitem');
 	await expect(mine).toHaveCount(2);
 	await expect(mine.filter({ hasText: friday })).toContainText('Downloads');
-	await expect(section(page, 'Werewolf').getByRole('listitem')).toHaveCount(2);
+	await expect(section(page, 'Ultimate Werewolf').getByRole('listitem')).toHaveCount(2);
 });
 
 // Trevor (2026-12-22): "Allow users to set if AI was used in the creation of a workshop item, or

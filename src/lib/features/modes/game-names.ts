@@ -4,7 +4,7 @@
  * the Library's, then one that moved to the Workshop and isn't on this device.
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { libraryGames, movedGame } from '#lib/core/data/ruleset/moved-games.ts';
+import { libraryGames, movedGame, movedTo } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { tableGame } from './table-games.ts';
@@ -24,4 +24,4 @@ export const knownGameName = (id: string): string | undefined =>
 	rulesetById(id)?.name ??
 	tableGame(id)?.name ??
 	customGames.all.find((g) => g.id === id)?.name ??
-	movedGame(id)?.name;
+	(movedGame(id) ?? movedTo(id))?.name;

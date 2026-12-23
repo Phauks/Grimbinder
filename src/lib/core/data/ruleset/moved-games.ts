@@ -14,6 +14,8 @@ export interface MovedGame {
 	name: string;
 	/** The id of its Workshop file. */
 	id: string;
+	/** Its Workshop item, where it is downloaded; none until it is published. */
+	item?: string;
 }
 
 const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
@@ -25,6 +27,10 @@ const MOVED_GAMES: Readonly<Record<string, MovedGame>> = {
 export function movedGame(id: string): MovedGame | undefined {
 	return Object.hasOwn(MOVED_GAMES, id) ? MOVED_GAMES[id] : undefined;
 }
+
+/** A game that moved, by the id its Workshop file has. */
+export const movedTo = (id: string): MovedGame | undefined =>
+	Object.values(MOVED_GAMES).find((game) => game.id === id);
 
 /** A game's id today: its Workshop file's for one that moved, else the id itself. */
 export const currentGameId = (id: string): string => movedGame(id)?.id ?? id;

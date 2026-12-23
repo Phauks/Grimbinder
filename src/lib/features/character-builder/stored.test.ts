@@ -84,7 +84,7 @@ describe('parseSavedCharacters', () => {
 		expect(parsed.characters).toEqual([{ savedId: 'a', entry, updatedAt: 5 }]);
 	});
 
-	it('keeps the game a character is for, when the app plays it', () => {
+	it('keeps the game a character is for, even one this device doesn’t have', () => {
 		const entry = { id: 'lamp', name: 'Lamp', team: 'townsfolk', ability: 'Glow.' };
 		const parsed = parseSavedCharacters({
 			version: 1,
@@ -93,6 +93,6 @@ describe('parseSavedCharacters', () => {
 				{ savedId: 'b', entry, game: 'chess', updatedAt: 1 }
 			]
 		});
-		expect(parsed.characters.map((c) => c.game)).toEqual(['ultimate-werewolf', undefined]);
+		expect(parsed.characters.map((c) => c.game)).toEqual(['ultimate-werewolf', 'chess']);
 	});
 });

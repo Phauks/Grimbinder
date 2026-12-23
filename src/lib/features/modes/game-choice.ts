@@ -16,7 +16,7 @@ import {
 	type LoadedScript
 } from '#lib/core/data/index.ts';
 import { gameFileRuleset } from '#lib/core/modes/index.ts';
-import { downloads } from '#lib/features/workshop/workshop-downloads.svelte.ts';
+import { itemOfGame } from '#lib/features/workshop/game-item.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { customGames, OWN_GAME } from './custom-games.svelte.ts';
 import { favouriteGames } from './favourite-games.svelte.ts';
@@ -39,9 +39,8 @@ interface ListedGame {
 	categories: readonly string[];
 }
 
-/** Whether the Library downloaded the game from the Workshop. */
-const fromWorkshop = (id: string): boolean =>
-	Object.values(downloads.all).some((d) => d.kind === 'game' && d.ref === id);
+/** Whether the game is on the Workshop, as far as this device knows. */
+const fromWorkshop = (id: string): boolean => itemOfGame(id) !== undefined;
 
 /** Every game New game can start, each with its categories. */
 function listedGames(): ListedGame[] {
