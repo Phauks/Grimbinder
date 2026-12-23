@@ -224,6 +224,12 @@
 			deletes the copy at once.
 		</p>
 		<p>
+			A spectator can guess who is evil. The room keeps their guesses with their name, and shows
+			them to nobody else, the Storyteller included, until the game is over. Then everyone in the
+			room can see them, and the Storyteller's device keeps a copy with the finished game. The room
+			deletes them when the next game starts, or with the room.
+		</p>
+		<p>
 			The view-only link lets spectators watch the whole grimoire live: the game and its history,
 			and where the Storyteller's device draws the seats and reminders. While it is on, the room
 			holds a copy of all of it. Turning the link off deletes that copy and stops the link, and so

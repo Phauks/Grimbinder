@@ -128,6 +128,7 @@ import {
 } from './room-transfer.ts';
 import { isLobbyMessage, lobbyMessage } from './room-lobby.ts';
 import { dropReveal, revealMessage } from './room-reveal.ts';
+import { guessMessage } from './room-guesses.ts';
 import { dropNightGrimoires, giveNightInfo } from './room-night-grimoire.ts';
 import * as voice from './room-voice.ts';
 import type { TakenDown } from './room-record.ts';
@@ -464,6 +465,8 @@ export class Room extends DurableObject<RoomEnv> {
 			} else if (message.type === 'feedback') {
 				room = receiveFeedback(room, id, message.gameId, message.feedback, crypto.randomUUID());
 				this.ctx.waitUntil(keepFeedback(this.ctx, this.env, room, Date.now()));
+			} else if (message.type === 'guess') {
+				return guessMessage(this.ctx, room, id, message);
 			} else if (message.type === 'script-ballot') {
 				room = castScriptBallot(room, id, message.voteId, message.choices, Date.now());
 			} else if (message.type === 'role-seen') {

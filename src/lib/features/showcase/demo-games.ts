@@ -1,10 +1,17 @@
 import { editionScript, type GameData, type Script } from '#lib/core/data/index.ts';
-import { DEMO_EDITION, DEMO_END, DEMO_SEATS, demoGameSteps } from '#lib/core/demo/demo-game.ts';
+import {
+	DEMO_EDITION,
+	DEMO_END,
+	DEMO_SEATS,
+	demoGameSteps,
+	demoGuesses
+} from '#lib/core/demo/demo-game.ts';
 import { systemContext } from '#lib/core/engine/index.ts';
 import { characterLookup, type GameId } from '#lib/core/model/index.ts';
 import { gameNightNumber } from '#lib/core/rules/game-phase.ts';
 import { endedGames, gameStarts, nightStarts } from '#lib/features/board/device-notes.ts';
 import { forgetGame } from '#lib/features/game/forget-game.ts';
+import { spectatorGuesses } from '#lib/features/room/spectator-guesses.svelte.ts';
 import { OpenGame } from '#lib/features/game/session.svelte.ts';
 import { demoGameIds, keepDemoGames, type DemoGames } from './demo-game-ids.ts';
 
@@ -44,7 +51,10 @@ async function buildGame(data: GameData, script: Script, upTo: 'day2' | 'over'):
 		open.run(command);
 	}
 	await open.save();
-	if (upTo === 'over') endedGames.end(gameId, DEMO_END.winner, DEMO_END.reason);
+	if (upTo === 'over') {
+		endedGames.end(gameId, DEMO_END.winner, DEMO_END.reason);
+		spectatorGuesses.save(gameId, demoGuesses(open.game.seating));
+	}
 	return gameId;
 }
 

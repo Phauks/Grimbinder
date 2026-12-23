@@ -47,6 +47,7 @@
 	import PaneSeats from './hosting/PaneSeats.svelte';
 	import PaneSession from './hosting/PaneSession.svelte';
 	import PlayerFeedbackSection from '#lib/features/room/PlayerFeedbackSection.svelte';
+	import SpectatorGuessesSection from '#lib/features/room/SpectatorGuessesSection.svelte';
 	import SessionDialogs from './hosting/SessionDialogs.svelte';
 	import BluffsSheet from '#lib/features/bluffs/BluffsSheet.svelte';
 	import { showableBluffSets } from '#lib/features/bluffs/bluffs.ts';
@@ -951,7 +952,10 @@
 {#snippet seatsView()}
 	<PaneSeats {grimoire} {seatArr} {onAddSeat} />
 {/snippet}
-{#snippet playerFeedback()}<PlayerFeedbackSection game={grimoire.open} ended />{/snippet}
+{#snippet playerFeedback()}<PlayerFeedbackSection
+		game={grimoire.open}
+		ended
+	/><SpectatorGuessesSection game={grimoire.open} />{/snippet}
 {#snippet sessionView()}
 	<PaneSession
 		{watching}

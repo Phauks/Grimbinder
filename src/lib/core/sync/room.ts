@@ -34,6 +34,7 @@ import { numberedNames, sameNameIds, withNumberedNames } from './room-names.ts';
 import { MAX_MEMBERS } from './room-presence.ts';
 import { seatPresence } from './seat-presence.ts';
 import { grimViewersOf } from './shared-grimoire.ts';
+import { guessView, keepGuessesOf, type RoomGuesses } from './room-guesses.ts';
 import { transferCheck, type RoomTransfer } from './room-transfer.ts';
 import { withoutRemoved, type RemovedMember } from './room-removed.ts';
 import { setSeatingOpen } from './room-seating-open.ts';
@@ -146,6 +147,8 @@ export interface RoomState {
 	scriptVote?: ScriptVote;
 	/** Players' feedback on the ended game, one per member; cleared with `ended`. */
 	feedback?: MemberFeedback[];
+	/** Spectators' guesses at who is evil, seen by nobody else until the game is over. */
+	guesses?: RoomGuesses;
 	/** Each seat's own character, for its own phone (Trevor, 2026-10-26); per game. */
 	roles?: RoomRoles;
 	/** When the Storyteller's app was built (room-version.ts). */
@@ -309,7 +312,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	const members = withNumberedNames(room, present).filter(
 		(m) => m.seatId || !isStorytellersOwn(room, m.memberId)
 	);
-	const view: HostView = { type: 'host-view', members };
+	const view: HostView = { ...guessView(room), type: 'host-view', members };
+	if (view.guessed) view.guessedGameId = room.gameId;
 	const here = (m: RoomMember, voted: boolean) => !present || present.has(m.memberId) || voted;
 	if (room.vote) {
 		const votes = room.vote.votes;
@@ -403,6 +407,7 @@ export function playerView(
 ): PlayerView {
 	const me = room.members.find((m) => m.memberId === memberId) ?? { memberId };
 	const view: PlayerView = {
+		...guessView(room, memberId),
 		type: 'player-view',
 		me,
 		takenSeats: room.members.flatMap((m) => (m.seatId ? [m.seatId] : [])),
@@ -605,7 +610,7 @@ export function publish(
 			)
 		: room;
 	// A game the room wasn't on takes the lobby's people to it (room-lobby.ts).
-	const next = newGame ? closeTravellerPick(endCountOff(base)) : base;
+	const next = keepGuessesOf(newGame ? closeTravellerPick(endCountOff(base)) : base, gameId);
 	return keepNominationVote({
 		...(room.gameId !== gameId ? closeLobby(next) : next),
 		gameId,

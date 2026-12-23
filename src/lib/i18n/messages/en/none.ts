@@ -28,6 +28,7 @@ export const none = {
 	'none.games': 'No games',
 	'none.grimoire': 'No grimoire',
 	'none.groups': 'No groups',
+	'none.earlierGuesses': 'No earlier guesses',
 	'none.guesses': 'No guesses',
 	'none.hosts': 'No other sites',
 	'none.info': 'No information',

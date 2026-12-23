@@ -140,6 +140,15 @@ export const GAME_FEATURES: readonly ShowcaseGroup[] = [
 				spot: '[data-testid="game-over"]'
 			},
 			{
+				// A spectator's own pane has it while the game runs (plan M174).
+				id: 'spectator-guesses',
+				icon: 'watchers',
+				title: 'showcase.spectatorGuesses',
+				line: 'showcase.spectatorGuessesLine',
+				target: { demo: 'over', view: 'session' },
+				spot: '[data-testid="spectator-guesses"]'
+			},
+			{
 				id: 'narrator',
 				icon: 'soundPlay',
 				title: 'showcase.narrator',

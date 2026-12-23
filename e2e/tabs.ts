@@ -9,6 +9,7 @@ const PANE_SUBJECT: Record<string, string> = {
 	Script: 'Game',
 	Night: 'Game',
 	History: 'Game',
+	Guesses: 'Game',
 	Chat: 'Players',
 	Transcript: 'Players',
 	Call: 'Players',
