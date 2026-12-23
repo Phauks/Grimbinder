@@ -37,6 +37,17 @@ describe('reading a game file', () => {
 		).toEqual(['extra: unknown part', 'terms: missing', 'day.votes: unknown value "shouted"']);
 	});
 
+	it('reads the oldest version whose files still fit, one of its versions so far', () => {
+		const read = readGame({ ...werewolf, version: 3, fitsFrom: 2 });
+		expect(read.ok && read.ruleset.fitsFrom).toBe(2);
+		expect(problems({ ...werewolf, version: 3, fitsFrom: 4 })).toEqual([
+			'fitsFrom: can’t be above the game’s version'
+		]);
+		expect(problems({ ...werewolf, fitsFrom: 'all' })).toEqual([
+			'fitsFrom: expected a whole number from 1'
+		]);
+	});
+
 	it('plays an optional part the file leaves out as the engine default, which does nothing', () => {
 		const read = readGame(without(werewolf, 'setup', 'day', 'death', 'night'));
 		if (!read.ok) throw new Error(read.issues.join('\n'));

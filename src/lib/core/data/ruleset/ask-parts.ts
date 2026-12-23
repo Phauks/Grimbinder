@@ -87,7 +87,7 @@ export const ASK_PARTS = {
 				seconds: about('How long the table has, for the host to change at setup.', COUNT),
 				answers: opt(
 					about(
-						'How many of each answer they have, given on the phone. Left out, they answer aloud as often as they like.',
+						'How many of each answer they have, given on the device. Left out, they answer aloud as often as they like.',
 						obj({
 							yesNo: about('Yes and No together; the last one ends the questions.', COUNT),
 							maybe: about('Maybe.', INT),

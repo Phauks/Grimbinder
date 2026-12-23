@@ -253,6 +253,8 @@ interface GameFileHeader {
 	about?: string;
 	/** Goes up with every change to the game; a mode names the version it was written for. */
 	version: number;
+	/** The oldest version whose modes and special rules still fit; none, only this one's. */
+	fitsFrom?: number;
 	/** Where New game lists it, in the author's own words (`readCategories`). */
 	categories?: string[];
 }

@@ -230,7 +230,7 @@ export function readGame(raw: unknown): GameRead {
 /** What every game's file starts with, whichever way it is played. */
 export type GameHeader = Pick<
 	Ruleset,
-	'id' | 'name' | 'version' | 'source' | 'about' | 'categories'
+	'id' | 'name' | 'version' | 'fitsFrom' | 'source' | 'about' | 'categories'
 >;
 
 /** A game file's header, undefined on a problem, and the `rest` of it: its parts. */
@@ -239,8 +239,15 @@ export function readHeader(
 	issues: Issues
 ): { header: GameHeader | undefined; rest: Record<string, unknown> } {
 	const before = issues.list.length;
-	const { id, name, version, source, about, categories, ...rest } = raw;
-	const top = { id, name, version, source, ...(about === undefined ? {} : { about }) };
+	const { id, name, version, fitsFrom, source, about, categories, ...rest } = raw;
+	const top = {
+		id,
+		name,
+		version,
+		...(fitsFrom === undefined ? {} : { fitsFrom }),
+		source,
+		...(about === undefined ? {} : { about })
+	};
 	for (const [key, value] of Object.entries({ id, name, source })) {
 		// A game of one's own may have no page for its rules: its source is empty.
 		if (typeof value !== 'string' || (!value && key !== 'source')) {
@@ -253,6 +260,7 @@ export function readHeader(
 	if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
 		issues.add('version', version === undefined ? 'missing' : 'expected a whole number from 1');
 	}
+	checkFitsFrom(raw, issues);
 	if (typeof id === 'string' && !/^[a-z0-9-]+$/.test(id)) {
 		issues.add('id', 'must be lower-case letters, digits and dashes');
 	}
@@ -262,6 +270,16 @@ export function readHeader(
 			? { ...(top as Omit<GameHeader, 'categories'>), categories: listed }
 			: undefined;
 	return { header, rest };
+}
+
+/** A game's `fitsFrom`, when it has one: one of its versions so far. */
+export function checkFitsFrom(raw: Record<string, unknown>, issues: Issues): void {
+	const { version, fitsFrom } = raw;
+	if (fitsFrom === undefined) return;
+	if (typeof fitsFrom !== 'number' || !Number.isInteger(fitsFrom) || fitsFrom < 1)
+		issues.add('fitsFrom', 'expected a whole number from 1');
+	else if (typeof version === 'number' && fitsFrom > version)
+		issues.add('fitsFrom', 'can’t be above the game’s version');
 }
 
 /**
