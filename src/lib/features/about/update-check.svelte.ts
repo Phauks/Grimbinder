@@ -122,8 +122,10 @@ class UpdateChecker {
 		const container = navigator.serviceWorker;
 		// The new worker reports each file it stores (update-progress.ts).
 		container.addEventListener('message', (event: MessageEvent) => {
-			// The first install has nothing to replace, so it is not an update download.
-			if (!isPrecacheProgress(event.data) || !container.controller) return;
+			// The first install has nothing to replace, so it is not an update download. Its last
+			// reports can arrive once it is in charge of the page, when the page starts slowly.
+			const running = container.controller;
+			if (!isPrecacheProgress(event.data) || !running || event.source === running) return;
 			this.result = 'downloading';
 			this.percent = percentDone(event.data);
 			const { bytes, totalBytes } = event.data;

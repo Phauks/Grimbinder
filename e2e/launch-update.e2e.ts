@@ -10,7 +10,7 @@ test.use({ serviceWorkers: 'allow' });
 
 interface FakeWindow {
 	swFound: () => void;
-	swProgress: (bytes: number, totalBytes: number) => void;
+	swProgress: (bytes: number, totalBytes: number, from?: 'running') => void;
 	swInstalled: () => void;
 	swFailed: () => void;
 }
@@ -18,7 +18,8 @@ interface FakeWindow {
 /**
  * A service worker the test drives: `swFound` starts a new build's download, as the browser's
  * check on opening does (`found` starts it before the app is up), `swProgress` moves it on, and
- * `swInstalled` or `swFailed` ends it. SKIP_WAITING makes the build take over, after which
+ * `swInstalled` or `swFailed` ends it. `swProgress` from 'running' is a report of the build in charge
+ * of the page, which a first install's last ones are. SKIP_WAITING makes the build take over, after which
  * nothing waits. `savedGame` is the saved-game format the new build says it reads.
  */
 async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_VERSION } = {}) {
@@ -73,13 +74,12 @@ async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_V
 					registration.installing = next;
 					foundListeners.forEach((listener) => listener());
 				},
-				swProgress: (bytes: number, totalBytes: number) =>
+				swProgress: (bytes: number, totalBytes: number, from?: 'running') =>
 					(on.message ?? []).forEach((listener) =>
-						listener(
-							new MessageEvent('message', {
-								data: { type: 'PRECACHE_PROGRESS', done: 1, total: 2, bytes, totalBytes }
-							})
-						)
+						listener({
+							data: { type: 'PRECACHE_PROGRESS', done: 1, total: 2, bytes, totalBytes },
+							source: from === 'running' ? active : next
+						})
 					),
 				swInstalled: () => end('installed'),
 				swFailed: () => end('redundant')
@@ -100,10 +100,10 @@ async function fakeUpdates(page: Page, { found = false, savedGame = SAVED_GAME_V
 
 const sw = (page: Page, call: 'swFound' | 'swInstalled' | 'swFailed') =>
 	page.evaluate((call) => (window as unknown as FakeWindow)[call](), call);
-const progress = (page: Page, bytes: number, total: number) =>
+const progress = (page: Page, bytes: number, total: number, from?: 'running') =>
 	page.evaluate(
-		([bytes, total]) => (window as unknown as FakeWindow).swProgress(bytes, total),
-		[bytes, total]
+		([bytes, total, from]) => (window as unknown as FakeWindow).swProgress(bytes, total, from),
+		[bytes, total, from] as const
 	);
 const screenOf = (page: Page) => page.getByTestId('launch-update');
 const takenOver = (page: Page) => page.evaluate(() => sessionStorage.getItem('taken-over'));
@@ -162,6 +162,19 @@ test('an update that fails to download opens the app @data-check', async ({ page
 	await sw(page, 'swFailed');
 	await expect(screenOf(page)).toHaveCount(0);
 	await expect(menuButton(page)).toBeVisible();
+});
+
+// A first visit stores the app too, and on a slow start its last progress reports arrive once
+// that build already runs the page. The screen covered the sign-in form for 5 seconds then.
+test('storing the app on a first visit is not an update @data-check', async ({ page }) => {
+	await fakeUpdates(page);
+	await page.goto('/');
+	await expect(menuButton(page)).toBeVisible();
+	await progress(page, 1_100_000, 1_800_000, 'running');
+	await expect((await theMenu(page)).getByTestId('nav-action-update')).toHaveText(
+		'Check for updates'
+	);
+	await expect(screenOf(page)).toHaveCount(0);
 });
 
 test('nothing covers a page someone already touched, or a reload @data-check', async ({ page }) => {
