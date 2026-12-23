@@ -2,7 +2,7 @@
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import type { AnyGameFile, GameMode, GameVersion, SpecialRule } from '#lib/core/modes/index.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
-	import { customGames } from './custom-games.svelte.ts';
+	import { knownGameName } from './game-names.ts';
 	import { shownAbout } from './own-wording.svelte.ts';
 	import AboutRows from './AboutRows.svelte';
 
@@ -23,7 +23,7 @@
 	/** "Werewolf, version 1", and the app's own version when the file was written for another. */
 	function gameLine(game: GameVersion): string {
 		const ruleset = rulesetById(game.id);
-		if (!ruleset) return customGames.all.find((g) => g.id === game.id)?.name ?? game.id;
+		if (!ruleset) return knownGameName(game.id) ?? game.id;
 		return game.version === ruleset.version
 			? t('modes.gameVersion', { game: ruleset.name, version: game.version })
 			: t('modes.gameVersionNow', {

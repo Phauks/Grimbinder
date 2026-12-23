@@ -1,5 +1,6 @@
 import { teamTone, type TeamTone } from '#lib/core/data/character-type.ts';
-import { heldRuleset, knownGameName } from '#lib/features/modes/game-names.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { tableGame, type TableTeam } from '#lib/features/modes/table-games.ts';
 
 /** History's Game drop-down: every game together, or one game's id (`GameRecord.game`). */
@@ -15,7 +16,7 @@ export function gameName(game: string): string {
  * A game's teams in its own words, each in the colour its file gives it; none for a game this device doesn't have.
  */
 export function gameTeams(game: string): readonly TableTeam[] {
-	const ruleset = heldRuleset(game);
+	const ruleset = rulesetById(game);
 	if (!ruleset) return tableGame(game)?.teams ?? [];
 	return ruleset.alignments.map(({ id, name }) => {
 		const side = teamTone(id, ruleset);

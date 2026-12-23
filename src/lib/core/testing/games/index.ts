@@ -2,7 +2,7 @@
  * Werewolf and Mafia, as the Workshop has them, for tests that need a game other than Blood on
  * the Clocktower. The app brings neither (Trevor, 2026-12-23), so no app code imports this.
  */
-import { setAddedGames } from '#lib/core/data/ruleset/moved-games.ts';
+import { setLibraryGames, type LibraryGame } from '#lib/core/data/ruleset/moved-games.ts';
 import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
 import { gameFileRuleset, gameScriptJson, gameScripts } from '#lib/core/modes/index.ts';
 import type { GameFile } from '#lib/core/modes/index.ts';
@@ -38,7 +38,14 @@ export const mafiaJson = asBundled(MAFIA_FILE, mafiaFile.game);
 export const classicScript = (file: GameFile): unknown[] =>
 	gameScriptJson(file, gameScripts(file)[0]);
 
+const inLibrary = (file: GameFile, ruleset: Ruleset): LibraryGame => ({
+	ruleset,
+	characters: file.characters ?? [],
+	scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
+});
+const LIBRARY = [inLibrary(WEREWOLF_FILE, WEREWOLF), inLibrary(MAFIA_FILE, MAFIA)];
+
 /** Puts both games in the Library, so the ids they had in the app play them. */
 export function addTestGames(): void {
-	setAddedGames((id) => [WEREWOLF, MAFIA].find((game) => game.id === id));
+	setLibraryGames(() => LIBRARY);
 }

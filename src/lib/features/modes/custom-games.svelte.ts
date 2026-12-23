@@ -4,11 +4,16 @@
  * stored game that no longer reads is dropped.
  */
 import type { CharacterId } from '#lib/core/data/index.ts';
-import { rulesetById } from '#lib/core/data/ruleset/index.ts';
-import type { Ruleset } from '#lib/core/data/ruleset/types.ts';
-import { movedGame, setAddedGames } from '#lib/core/data/ruleset/moved-games.ts';
+import { isBundledGame } from '#lib/core/data/ruleset/index.ts';
+import {
+	movedGame,
+	setLibraryGames,
+	type LibraryGame
+} from '#lib/core/data/ruleset/moved-games.ts';
 import {
 	gameFileRuleset,
+	gameScriptJson,
+	gameScripts,
 	isTableFile,
 	type AnyGameFile,
 	type GameFile,
@@ -29,7 +34,7 @@ export const OWN_GAME = 'own:';
 
 /** Whether the app brings, or once brought, a game with this id, so no file may take it. */
 export const isBuiltInGame = (id: string): boolean =>
-	rulesetById(id) !== undefined || movedGame(id) !== undefined || PARTY_KINDS.includes(id);
+	isBundledGame(id) || movedGame(id) !== undefined || PARTY_KINDS.includes(id);
 
 function read(): AnyGameFile[] {
 	const raw = readStored(KEY);
@@ -89,10 +94,19 @@ export const customGames = {
 	}
 };
 
-/** A game of the Library's played on the board, as its rules play; none for any other id. */
-export function libraryRuleset(id: string): Ruleset | undefined {
-	const file = customGames.list.find((g) => g.id === id);
-	return file && gameFileRuleset(file);
+/** Each game's file as the rules read it, worked out once: a file never changes, only its place. */
+const READ = new WeakMap<GameFile, LibraryGame>();
+function asLibraryGame(file: GameFile): LibraryGame {
+	let game = READ.get(file);
+	if (!game) {
+		game = {
+			ruleset: gameFileRuleset(file),
+			characters: file.characters ?? [],
+			scripts: gameScripts(file).map((s) => ({ id: s.id, json: gameScriptJson(file, s) }))
+		};
+		READ.set(file, game);
+	}
+	return game;
 }
 
-setAddedGames(libraryRuleset);
+setLibraryGames(() => customGames.list.map(asLibraryGame));

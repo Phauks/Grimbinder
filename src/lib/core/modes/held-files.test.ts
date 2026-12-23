@@ -110,7 +110,7 @@ describe('a game’s own modes and rules', () => {
 
 	it('still read from a game in progress, whose device may not have the game', () => {
 		const [mode, , rule] = gamePicks(read());
-		expect(readGameModeFile(mode).ok).toBe(false);
+		expect(readGameModeFile(mode).ok).toBe(true);
 		if (rule.kind !== 'special-rule') throw new Error('not a rule');
 		expect(keptSpecialRules([gameRuleOf(rule)])).toEqual([rule]);
 	});

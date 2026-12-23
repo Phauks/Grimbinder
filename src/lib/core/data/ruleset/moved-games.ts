@@ -1,8 +1,12 @@
 /**
- * Games the app once brought and are now Workshop items (Trevor, 2026-12-23: "Werewolf and Mafia
- * should not be built into the app", "All games are workshop items"). Saved games, scripts and
- * files made before then name one by its old id, which stands for the Workshop's game once this
- * device has it; until then the app says which game is missing, and never plays another instead.
+ * Games that aren't in the app but in the Library, as every game is becoming a Workshop item
+ * (Trevor, 2026-12-23: "Werewolf and Mafia should not be built into the app", "All games are
+ * workshop items"). The Library tells the rules which games it has, so a script, a saved game or
+ * a builder can name one by id as it names one of the app's.
+ *
+ * Saved games, scripts and files made while the app still brought a game name it by its old id,
+ * which stands for the Workshop's game once this device has it; until then the app says which
+ * game is missing, and never plays another instead.
  */
 import type { Ruleset } from './types.ts';
 
@@ -25,20 +29,29 @@ export function movedGame(id: string): MovedGame | undefined {
 /** A game's id today: its Workshop file's for one that moved, else the id itself. */
 export const currentGameId = (id: string): string => movedGame(id)?.id ?? id;
 
-let addedGame: (id: string) => Ruleset | undefined = () => undefined;
-
-/** The Library tells the rules which games it has (`custom-games.svelte.ts`). */
-export function setAddedGames(find: (id: string) => Ruleset | undefined): void {
-	addedGame = find;
+/** A game on the board that the Library has. */
+export interface LibraryGame {
+	ruleset: Ruleset;
+	/** Its characters, each as its scripts write it. */
+	characters: readonly Readonly<Record<string, unknown>>[];
+	/** The scripts it comes with, in TPI's format, each carrying the game. */
+	scripts: readonly { id: string; json: readonly unknown[] }[];
 }
 
-/** A game of the Library's, by its own id. */
-export const libraryGame = (id: string): Ruleset | undefined => addedGame(id);
+let listGames: () => readonly LibraryGame[] = () => [];
 
-/** The game that took this id's place, when this device has it. */
-export function movedRuleset(id: string): Ruleset | undefined {
-	const moved = movedGame(id);
-	return moved && addedGame(moved.id);
+/** Set by the Library (`custom-games.svelte.ts`): its games, each the same object every time. */
+export function setLibraryGames(list: () => readonly LibraryGame[]): void {
+	listGames = list;
+}
+
+/** Every game on the board that the Library has. */
+export const libraryGames = (): readonly LibraryGame[] => listGames();
+
+/** The Library's game with this id, or the one that took its place; none when it isn't there. */
+export function libraryGame(id: string): LibraryGame | undefined {
+	const now = currentGameId(id);
+	return listGames().find((game) => game.ruleset.id === now);
 }
 
 /**
@@ -49,5 +62,5 @@ export function missingGame(
 	meta: { game?: unknown; ruleset?: unknown } | undefined
 ): string | undefined {
 	if (!meta || meta.game !== undefined || typeof meta.ruleset !== 'string') return undefined;
-	return movedRuleset(meta.ruleset) ? undefined : movedGame(meta.ruleset)?.name;
+	return libraryGame(meta.ruleset) ? undefined : movedGame(meta.ruleset)?.name;
 }

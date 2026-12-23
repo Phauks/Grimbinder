@@ -22,12 +22,13 @@ import {
 	type StackedPick
 } from '#lib/core/modes/index.ts';
 import { readMadeFonts } from '#lib/core/data/fonts.ts';
-import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+import { boardGames } from '#lib/features/modes/game-names.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
 import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import { draftParts as electionDraft } from '#lib/core/elections/edit.ts';
 import type { CharacterId, GameData } from '#lib/core/data/index.ts';
+import { currentGameId } from '#lib/core/data/ruleset/moved-games.ts';
 import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset, TypeRule } from '#lib/core/data/ruleset/types.ts';
 import type { Json } from '#lib/core/data/validate.ts';
@@ -60,7 +61,7 @@ import { roleChoices, type TeamsAndRoles } from './table/table-fields.ts';
 import { TABLE_KINDS, type TableKind } from './table/table-kinds.ts';
 import { NO_CHARACTERS, testTable, type TestTable } from './test-table.ts';
 
-/** A game the app plays, which a file may be written for. */
+/** A game this device has, which a file may be written for. */
 export interface BaseGame {
 	id: string;
 	name: string;
@@ -68,12 +69,8 @@ export interface BaseGame {
 	parts: Record<string, unknown>;
 }
 
-export const BASE_GAMES: readonly BaseGame[] = ALL_RULESETS.map((r) => ({
-	id: r.id,
-	name: r.name,
-	version: r.version,
-	parts: r
-}));
+export const baseGames = (): BaseGame[] =>
+	boardGames().map((r) => ({ id: r.id, name: r.name, version: r.version, parts: { ...r } }));
 
 /** The Game drop-down's option for a game of one's own. */
 export const NEW_GAME = 'new-game';
@@ -225,15 +222,16 @@ export class Designer {
 	]);
 	readonly name = $derived(textOf(this.file.name));
 
-	/** The first game the file names, by id. */
+	/** The first game the file names, by its id today. */
 	readonly firstGame = $derived.by(() => {
 		const games = this.file.games;
-		return Array.isArray(games) ? objectOf(games[0]).id : undefined;
+		const id = Array.isArray(games) ? objectOf(games[0]).id : undefined;
+		return typeof id === 'string' ? currentGameId(id) : undefined;
 	});
 	/** The game the file changes; none for a game of one's own. */
 	readonly baseGame = $derived(
 		this.holder ??
-			(this.kind === 'game' ? undefined : BASE_GAMES.find((g) => g.id === this.firstGame))
+			(this.kind === 'game' ? undefined : baseGames().find((g) => g.id === this.firstGame))
 	);
 	/** The Game drop-down's value. */
 	readonly gameChoice = $derived(this.kind === 'game' ? NEW_GAME : this.baseGame?.id);
@@ -481,7 +479,7 @@ export class Designer {
 			delete next.games;
 			next = { ...next, game: next.game ?? {}, version: next.version ?? 1 };
 		} else {
-			const game = BASE_GAMES.find((g) => g.id === id);
+			const game = baseGames().find((g) => g.id === id);
 			if (!game) return;
 			delete next.version;
 			delete next.fitsFrom;

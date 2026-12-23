@@ -180,7 +180,7 @@ describe('running a whole tests file', () => {
 		});
 		const results = runTestsFile(file!, contextOf);
 		expect(results.map((r) => r.outcome)).toEqual(['fail', 'pass']);
-		expect(results[0].failures[0].message).toMatch(/no bundled script/);
+		expect(results[0].failures[0].message).toMatch(/no script "no-such-script"/);
 	});
 
 	it('plays the script with the game being tested as its game', () => {

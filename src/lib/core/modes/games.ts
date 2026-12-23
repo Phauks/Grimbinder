@@ -7,7 +7,7 @@
  * the Storyteller decides (warn, never lock).
  */
 import { ALL_RULESETS, rulesetById } from '#lib/core/data/ruleset/index.ts';
-import { currentGameId, libraryGame, movedGame } from '#lib/core/data/ruleset/moved-games.ts';
+import { currentGameId, movedGame } from '#lib/core/data/ruleset/moved-games.ts';
 import { partsOfGame } from '#lib/core/data/ruleset/read.ts';
 import type { GameParts, Ruleset } from '#lib/core/data/ruleset/types.ts';
 import type { GameHeader } from '#lib/core/data/ruleset/read.ts';
@@ -56,16 +56,10 @@ const GAME_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * games are Workshop items (Trevor, 2026-12-23) and a device needn't have the one a file is for.
  */
 export const appGames: GameNames = (id) => {
-	const ruleset = rulesetById(id) ?? libraryGame(id);
+	const ruleset = rulesetById(id);
 	if (ruleset) return { name: ruleset.name, parts: partsOfGame(ruleset) };
 	return movedGame(id) ?? (GAME_ID.test(id) ? { name: id } : undefined);
 };
-
-/**
- * Those and any other: for a file kept with a game or script, which may be from inside a game
- * of one's own (`held-files.ts`) that this device doesn't have.
- */
-export const anyGames: GameNames = (id) => appGames(id) ?? { name: id };
 
 /** Reads a file's `games`, adding each problem under its path. */
 export function checkGames(

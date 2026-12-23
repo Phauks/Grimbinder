@@ -3,7 +3,8 @@
  */
 import { aiUse, type AiStatement } from '#lib/core/workshop/workshop-ai.ts';
 import { recommendedShare, type WorkshopReviews } from '#lib/core/workshop/workshop-reviews.ts';
-import { heldRuleset, knownGameName } from '#lib/features/modes/game-names.ts';
+import { rulesetById } from '#lib/core/data/ruleset/index.ts';
+import { knownGameName } from '#lib/features/modes/game-names.ts';
 import { ANY_GAME } from '#lib/core/workshop/workshop-search.ts';
 import type { WorkshopItem, WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { sinceUnit } from '#lib/features/friends/friend-rules.ts';
@@ -109,7 +110,7 @@ export function categoryName(game: string, games: readonly WorkshopItem[]): stri
 
 /** A character type in its game's own words ("Villager"); the engine's id when unknown. */
 export function typeName(game: string | undefined, type: string): string {
-	const rule = game ? heldRuleset(game)?.types.find((t) => t.id === type) : undefined;
+	const rule = game ? rulesetById(game)?.types.find((t) => t.id === type) : undefined;
 	return rule?.one ?? type;
 }
 

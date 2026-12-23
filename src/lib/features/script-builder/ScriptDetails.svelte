@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { DESCRIPTION_MAX_LENGTH as DESCRIPTION_MAX } from '#lib/core/data/types.ts';
 	import { builderRuleset, DEFAULT_GAME } from '#lib/core/data/game-characters.ts';
-	import { ALL_RULESETS } from '#lib/core/data/ruleset/index.ts';
+	import { boardGameOptions } from '#lib/features/modes/game-names.ts';
 	import { scriptModes, STANDARD } from '#lib/core/modes/registry.ts';
 	import type { Character } from '#lib/core/data/types.ts';
 	import MadeFontsDialog from '#lib/features/fonts/MadeFontsDialog.svelte';
@@ -44,7 +44,7 @@
 		...modes.map((m) => ({ value: m.id, label: m.name }))
 	]);
 	const types = $derived(Object.keys(expected));
-	const gameOptions = ALL_RULESETS.map((r) => ({ value: r.id, label: r.name }));
+	const gameOptions = $derived(boardGameOptions());
 	let expectedOpen = $state(false);
 	let fontsOpen = $state(false);
 	/** The fonts' style, or a mix's fonts by name. */
