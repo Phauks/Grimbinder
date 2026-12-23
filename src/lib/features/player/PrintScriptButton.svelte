@@ -26,10 +26,8 @@
 	import ModalActions from '#lib/ui/primitives/ModalActions.svelte';
 	import Spinner from '#lib/ui/primitives/Spinner.svelte';
 	import { APP_NAME } from '#lib/core/brand.ts';
-	import { imagePdf } from '#lib/core/print/image-pdf.ts';
 	import { downloadBlob, fileNameFor } from '#lib/ui/download.ts';
 	import { screenshot } from '#lib/ui/screenshot.ts';
-	import { textRuns } from '#lib/ui/text-runs.ts';
 
 	/**
 	 * Print opens the ways to print a script (Trevor, 2026-10-19: routes 1, 3 and 4 of
@@ -202,6 +200,11 @@
 		const author = script.meta.author;
 		try {
 			await draw();
+			// What writes the file downloads with the first one: a game opens without it.
+			const [{ imagePdf }, { textRuns }] = await Promise.all([
+				import('#lib/core/print/image-pdf.ts'),
+				import('#lib/ui/text-runs.ts')
+			]);
 			capturing = true;
 			await tick();
 			const sides = [

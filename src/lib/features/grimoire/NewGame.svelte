@@ -200,7 +200,6 @@
 	let modeId = $state(STANDARD.id);
 	/** The special rules chosen; the room vote's own when it played them (Trevor, 2026-10-26). */
 	let ruleIds = $state<string[]>([]);
-	// ── New game ──
 	/** An official edition, `recent:<scriptId>` or `profile:<id>` (script-choices.svelte.ts). */
 	let edition = $state<ScriptChoice>(mainScript());
 	/**
