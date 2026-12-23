@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build && node scripts/keep-build-files.ts",
+		"build": "node scripts/test-before-deploy.ts --run && vite build && node scripts/keep-build-files.ts",
 		"preview": "npm run build && wrangler dev --local -c wrangler.jsonc -c wrangler.data.jsonc",
 		"prepare": "svelte-kit sync || echo \"\" && git config core.hooksPath .githooks || echo \"\"",
 		"cf-typegen": "wrangler types worker/worker-configuration.d.ts --include-env=false",
