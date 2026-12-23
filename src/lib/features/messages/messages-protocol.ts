@@ -33,6 +33,8 @@ export const MESSAGE_ACTIONS = [
 	'react',
 	/** `{ chat, line, on }`: pins a line for everyone in the chat, or unpins it. */
 	'pin',
+	/** `{ chat, stop? }`: you are typing in it now, or stopped; passed on, and never stored (chat-typing.ts). */
+	'typing',
 	/** `{ chat, at }`: read up to then. Nobody else is told. */
 	'read',
 	/** `{ chat, join }`: whether you join a chat a friend asked you into. */
@@ -180,6 +182,7 @@ export type LiveEvent =
 	/** A line that is new, edited, pinned or reacted to, as it is now, and who wrote it or reacted. */
 	| { type: 'line'; chat: string; line: ChatLine; by: ChatPerson }
 	| { type: 'deleted'; chat: string; line: string }
+	| { type: 'typing'; chat: string; by: ChatPerson; stop?: true }
 	/** The chats or the people in them changed: ask for the list again. */
 	| { type: 'list' };
 
