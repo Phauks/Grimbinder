@@ -16,6 +16,7 @@ import {
 	DAY_SECONDS_PER_ALIVE_MIN,
 	timerMinutesOf
 } from '#lib/core/rules/day/day-timer.ts';
+import { cleanNightChoices, type NightChoices } from '#lib/core/sync/night-talk.ts';
 import type { Preferences } from '#lib/ui/preferences.ts';
 
 export interface GameSettings {
@@ -30,6 +31,11 @@ export interface GameSettings {
 	 * follows the game's call, so it has no default in Settings.
 	 */
 	phoneVotes?: boolean;
+	/**
+	 * What players may do at night in the game's call, where the Storyteller changed what the
+	 * game says (Room Settings). It has no default in Settings either.
+	 */
+	atNight?: NightChoices;
 	/** The day timer's starting seconds per living player. */
 	timerPerPlayer: number;
 	/** A fixed starting length in minutes in its place; 0 for the time per living player. */
@@ -76,7 +82,7 @@ export function asPreferences(
 	prefs: Preferences
 ): Partial<Preferences> {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars -- one game's own, never Settings'
-	const { trackNominations, narrated, phoneVotes, ...rest } = change;
+	const { trackNominations, narrated, phoneVotes, atNight, ...rest } = change;
 	return {
 		...rest,
 		...(trackNominations === undefined
@@ -91,6 +97,7 @@ const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fa
 export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSettings {
 	const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 	const seconds = r.timerPerPlayer;
+	const atNight = cleanNightChoices(r.atNight);
 	return {
 		trackNominations: bool(r.trackNominations, fallback.trackNominations),
 		setupForPlayers: (SETUP_LOOKS as readonly unknown[]).includes(r.setupForPlayers)
@@ -98,6 +105,7 @@ export function parseGameSettings(raw: unknown, fallback: GameSettings): GameSet
 			: fallback.setupForPlayers,
 		dayForPlayers: bool(r.dayForPlayers, fallback.dayForPlayers),
 		...(typeof r.phoneVotes === 'boolean' ? { phoneVotes: r.phoneVotes } : {}),
+		...(atNight ? { atNight } : {}),
 		timerPerPlayer:
 			Number.isInteger(seconds) &&
 			(seconds as number) >= DAY_SECONDS_PER_ALIVE_MIN &&

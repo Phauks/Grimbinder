@@ -53,7 +53,7 @@ async function dealAndClues(page: Page, duringClues?: () => Promise<void>): Prom
 	const { round } = await saved(page);
 	const game = page.getByTestId('imposter');
 	for (const [seat, name] of PLAYERS.entries()) {
-		await expect(game).toContainText(new RegExp(`Pass the phone to\\s*${name}`));
+		await expect(game).toContainText(new RegExp(`Pass the device to\\s*${name}`));
 		const hold = page.getByTestId('word-game-card');
 		await hold.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true });
 		await expect(page.getByTestId('word-game-secret')).toHaveText(

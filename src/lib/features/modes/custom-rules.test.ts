@@ -1,26 +1,32 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SPECIAL_RULES } from '#lib/core/modes/index.ts';
-import { allRules, builtInRules, customRules, findRule } from './custom-rules.svelte.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
+import { customRules, findRule } from './custom-rules.svelte.ts';
 import { showsOwnWording } from './own-wording.svelte.ts';
 
-const own = { ...SPECIAL_RULES[0]!, about: 'As the Workshop has it.' };
+const rule = SPECIAL_RULES[0]!;
 
-afterEach(() => customRules.remove(own.id));
+afterEach(() => {
+	for (const { id } of customRules.list) customRules.remove(id);
+});
 
-describe('a rule added with a built-in rule’s id', () => {
-	it('takes its place, once in every list, and shows its own words', () => {
-		expect(customRules.add(own).ok).toBe(true);
-		expect(findRule(own.id)?.about).toBe(own.about);
-		expect(builtInRules().some((r) => r.id === own.id)).toBe(false);
-		expect(allRules().filter((r) => r.id === own.id)).toHaveLength(1);
-		expect(showsOwnWording(own)).toBe(true);
+describe('special rules on this device', () => {
+	it('start with none: the app ships no rules of its own', () => {
+		expect(customRules.list).toEqual([]);
+		expect(findRule(rule.id)).toBeUndefined();
 	});
 
-	it('gives the place back when it is deleted', () => {
-		customRules.add(own);
-		customRules.remove(own.id);
-		expect(findRule(own.id)).toEqual(SPECIAL_RULES[0]);
-		expect(builtInRules()).toEqual(SPECIAL_RULES);
-		expect(showsOwnWording(SPECIAL_RULES[0]!)).toBe(false);
+	it('keep a rule from the Workshop, in its own words, until it is deleted', () => {
+		expect(customRules.add(rule).ok).toBe(true);
+		expect(findRule(rule.id)).toEqual(rule);
+		expect(showsOwnWording(rule)).toBe(true);
+		customRules.remove(rule.id);
+		expect(findRule(rule.id)).toBeUndefined();
+	});
+
+	it('are listed A to Z, however they were added', () => {
+		for (const added of SPECIAL_RULES.toReversed()) customRules.add(added);
+		const names = customRules.list.map((r) => r.name);
+		expect(names[0]).toBe('+1');
+		expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b)));
 	});
 });
