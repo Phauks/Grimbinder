@@ -212,9 +212,10 @@
 	   it", no glow): one bright green frame, the same on every theme. */
 	--call-speaking: rgb(46 214 104); /* colour-ok: the talking frame looks the same on every theme */
 	/* Chat in online play (features/voice/chat): others' lines in a faint wash of the text colour,
-	   yours in the accent, as messaging apps tell the two sides apart. */
+	   yours in the accent, as messaging apps tell the two sides apart: no stronger, or a mention's
+	   gold no longer reads on it (themes.test.ts). */
 	--chat-bubble: color-mix(in srgb, var(--on-surface) 9%, transparent);
-	--chat-bubble-own: color-mix(in srgb, var(--accent) 38%, transparent);
+	--chat-bubble-own: color-mix(in srgb, var(--accent) 28%, transparent);
 	/* The line a reply answers, inside its bubble; a mention of you; a reaction's outline and yours. */
 	--chat-quote: color-mix(in srgb, var(--surface) 60%, transparent);
 	--chat-mention-you: color-mix(in srgb, var(--accent) 30%, transparent);

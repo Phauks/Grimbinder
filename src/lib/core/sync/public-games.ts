@@ -29,18 +29,39 @@ export function parsePublicGamePath(pathname: string): { code: string; ping: boo
 export const PUBLIC_TAGS = ['beginners', 'experienced', 'teaching', 'casual', 'homebrew'] as const;
 export type PublicTag = (typeof PUBLIC_TAGS)[number];
 
-/** The languages a listing may be in, by BCP 47 code; the app names each in its own words. */
+/**
+ * The languages a listing may be in, by BCP 47 code; the app names each in its own words, so
+ * people find rooms in their language (Trevor, 2026-12-23).
+ */
 export const PUBLIC_LANGUAGES = [
-	'en',
+	'ar',
+	'cs',
+	'da',
 	'de',
+	'el',
+	'en',
 	'es',
+	'fi',
 	'fr',
+	'he',
+	'hi',
+	'hu',
+	'id',
 	'it',
+	'ja',
+	'ko',
+	'nb',
 	'nl',
 	'pl',
 	'pt',
+	'ro',
+	'ru',
 	'sv',
-	'ja'
+	'th',
+	'tr',
+	'uk',
+	'vi',
+	'zh'
 ] as const;
 export type PublicLanguage = (typeof PUBLIC_LANGUAGES)[number];
 
