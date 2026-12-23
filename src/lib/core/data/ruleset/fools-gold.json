@@ -1,0 +1,44 @@
+{
+	"id": "fools-gold",
+	"name": "Fool’s Gold",
+	"version": 1,
+	"source": "",
+	"types": [
+		{
+			"id": "real-gold",
+			"one": "Real Gold",
+			"many": "Real Gold",
+			"called": "the Real Gold"
+		},
+		{
+			"id": "fools-gold",
+			"one": "Fool’s Gold",
+			"many": "Fool’s Gold",
+			"called": "Fool’s Gold",
+			"rest": true
+		}
+	],
+	"setup": {
+		"min": 4,
+		"max": 10
+	},
+	"answers": {
+		"guesser": {
+			"one": "Prospector"
+		}
+	},
+	"turns": {
+		"most": 3,
+		"first": 1,
+		"small": {
+			"upTo": 5,
+			"first": 2
+		}
+	},
+	"points": {
+		"caught": 1,
+		"all": 1,
+		"away": 1,
+		"honest": 1
+	}
+}

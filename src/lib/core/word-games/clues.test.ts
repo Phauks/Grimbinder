@@ -1,7 +1,7 @@
 /**
- * The secret word games played from their files (`rules.ts`), each by its own published rules:
+ * The secret word games played from their files (`rules.ts`), each by its own rules:
  * Imposter (https://play.gameonfamily.com/imposter/how-to-play/; the points are the app's own),
- * Undercover (https://yanstarstudio.com/undercover-how-to-play) and A Fake Artist Goes to New
+ * Crossed Wires and A Fake Artist Goes to New
  * York (https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook).
  */
 import { describe, expect, it } from 'vitest';
@@ -163,46 +163,44 @@ describe('Imposter', () => {
 	it('reads back a saved game, and none of another game or format', () => {
 		const g = game();
 		expect(readClues(JSON.parse(JSON.stringify(g)), 'imposter')).toEqual(g);
-		expect(readClues(g, 'undercover')).toBeUndefined();
+		expect(readClues(g, 'crossed-wires')).toBeUndefined();
 		expect(readClues({ ...g, format: 1 }, 'imposter')).toBeUndefined();
 		expect(readClues('x', 'imposter')).toBeUndefined();
 	});
 });
 
-describe('Undercover', () => {
-	const RULES = wordRules('undercover');
+describe('Crossed Wires', () => {
+	const RULES = wordRules('crossed-wires');
 	const PLAYERS = ['Alex', 'Bea', 'Cal', 'Dee', 'Eli', 'Fay'];
 	const SETUP: ClueSetup = {
 		players: PLAYERS,
 		rounds: 1,
-		counts: { undercover: 1, 'mr-white': 1 },
+		counts: { 'crossed-wire': 1, 'dead-line': 1 },
 		list: OWN_WORDS,
 		ownWords: ['Dog', 'Wolf']
 	};
-	const NO_WHITE = { undercover: 1, 'mr-white': 0 };
+	const NO_DEAD_LINE = { 'crossed-wire': 1, 'dead-line': 0 };
 
-	/** Dog then Wolf; Cal (seat 2) Undercover, Fay (seat 5) Mr. White, Alex first. */
+	/** Dog then Wolf; Cal (seat 2) the Crossed Wire, Fay (seat 5) the Dead Line, Alex first. */
 	const game = (counts = SETUP.counts) =>
 		startClues(RULES, { ...SETUP, counts }, sequence(0, 0, 0.4, 0.99, 0));
 
-	it('deals the Civilians one word, the Undercover a near one, and Mr. White none', () => {
-		// "Civilians receiving the same secret word, Undercovers receiving a slightly different
-		// word, and Mr. White receiving none" (yanstarstudio.com/undercover-how-to-play).
+	it('deals the Operators one word, the Crossed Wire a near one, and the Dead Line none', () => {
 		const g = game();
 		expect(g.round.roles).toEqual([
-			'civilian',
-			'civilian',
-			'undercover',
-			'civilian',
-			'civilian',
-			'mr-white'
+			'operator',
+			'operator',
+			'crossed-wire',
+			'operator',
+			'operator',
+			'dead-line'
 		]);
 		expect(cardOf(g, 0)).toEqual({ word: 'Dog' });
 		expect(cardOf(g, 2)).toEqual({ word: 'Wolf' });
-		expect(cardOf(g, 5)).toEqual({ role: 'mr-white' });
+		expect(cardOf(g, 5)).toEqual({ role: 'dead-line' });
 	});
 
-	it('Mr. White never gives the first clue', () => {
+	it('the Dead Line never gives the first clue', () => {
 		// Any player but Fay, whatever is drawn, and no one next to a first player who is out.
 		const g = startClues(RULES, SETUP, sequence(0, 0, 0.4, 0.99, 0.999));
 		expect(g.round.first).toBe(4);
@@ -225,8 +223,7 @@ describe('Undercover', () => {
 		expect(voted(toVote(game()), null).round).toMatchObject({ phase: 'out', out: [] });
 	});
 
-	it('gives Mr. White, voted out, one guess at the word: right wins it alone', () => {
-		// "if the group votes Mr. White out, they get one chance to guess the secret word"
+	it('gives the Dead Line, voted out, one guess at the word: right wins it alone', () => {
 		const g = voted(toVote(game()), 5);
 		expect(g.round.phase).toBe('guess');
 		const right = guessed(g, true);
@@ -235,15 +232,15 @@ describe('Undercover', () => {
 		expect(guessed(g, false).round.phase).toBe('out');
 	});
 
-	it('the Civilians win once every Undercover and Mr. White is out', () => {
+	it('the Operators win once every Crossed Wire and the Dead Line is out', () => {
 		let g = guessed(voted(toVote(game()), 5), false);
 		g = voted(toVote(nextClues(g)), 2);
 		expect(g.round).toMatchObject({ phase: 'done', outcome: 'caught' });
 		expect(roundWinners(g)).toEqual([0, 1, 3, 4]);
 	});
 
-	it('the Undercover side wins once one Civilian is left', () => {
-		let g = toVote(game(NO_WHITE));
+	it('the Crossed Wires win once one Operator is left', () => {
+		let g = toVote(game(NO_DEAD_LINE));
 		for (const seat of [0, 1, 3]) g = toVote(nextClues(voted(g, seat)));
 		g = voted(g, 4);
 		expect(g.round).toMatchObject({ phase: 'done', outcome: 'escaped' });
@@ -251,14 +248,14 @@ describe('Undercover', () => {
 		expect(g.points).toEqual([0, 0, 0, 0, 0, 0]);
 	});
 
-	it('needs more Civilians than the rest, two at least, and two words to draw', () => {
+	it('needs more Operators than the rest, two at least, and two words to draw', () => {
 		const problem = (changes: Partial<ClueSetup>) =>
 			setupProblem(RULES, { ...SETUP, list: 'animals', ...changes });
 		const four = PLAYERS.slice(0, 4);
 		expect(problem({ players: four })).toBe('roles');
-		expect(problem({ players: four, counts: NO_WHITE })).toBeUndefined();
-		expect(problem({ counts: { undercover: 3, 'mr-white': 1 } })).toBe('roles');
-		expect(problem({ counts: { undercover: 0, 'mr-white': 1 } })).toBe('roles');
+		expect(problem({ players: four, counts: NO_DEAD_LINE })).toBeUndefined();
+		expect(problem({ counts: { 'crossed-wire': 3, 'dead-line': 1 } })).toBe('roles');
+		expect(problem({ counts: { 'crossed-wire': 0, 'dead-line': 1 } })).toBe('roles');
 		expect(problem({ list: OWN_WORDS, ownWords: ['Dog'] })).toBe('pair');
 	});
 
