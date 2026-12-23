@@ -1534,7 +1534,7 @@ test(
 		await expect(page.getByRole('heading', { name: 'Flesh and Bone', level: 1 })).toBeVisible();
 		const games = page.getByTestId('campaign-games').locator('li');
 		await expect(games).toHaveCount(1);
-		await expect(page.getByTestId('campaign-eliminated')).toHaveText('None');
+		await expect(page.getByTestId('campaign-eliminated')).toHaveText('No players');
 		const next = page.getByRole('button', { name: 'Next game' });
 		await expect(next).toBeDisabled();
 		await expect(page.getByTestId('campaign-next-hint')).toHaveText(
@@ -1905,12 +1905,12 @@ test('a collection, then a script: nothing moves, and Find more scripts opens th
 	// Custom with nothing saved: its list says None, and nothing below moves.
 	await chooseCustom(page);
 	await expect(script).toHaveCount(0);
-	await expect(page.getByTestId('script-list')).toContainText('None');
+	await expect(page.getByTestId('script-list')).toContainText('No scripts');
 	expect(await create.boundingBox()).toEqual(before);
 	await openCustomSheet(page);
 	const sheet = page.getByTestId('script-sheet');
 	await sheet.getByRole('searchbox', { name: 'Find a script' }).fill('no such script');
-	await expect(sheet).toContainText('None');
+	await expect(sheet).toContainText('No scripts');
 	// Nothing in the list leaves New game.
 	await expect(sheet.getByRole('link')).toHaveCount(0);
 	await expect(
@@ -2109,7 +2109,7 @@ test(
 		expect(conflictsBox!.y).toBeLessThan(listBox!.y);
 		// Turning a side off there settles it.
 		await conflicts.getByText('A Script of Infinite Possibilities', { exact: true }).tap();
-		await expect(conflicts).toHaveText('None');
+		await expect(conflicts).toHaveText('No conflicts');
 		await dialog
 			.getByTestId('special-rules')
 			.getByText('A Script of Infinite Possibilities', { exact: true })
@@ -2517,7 +2517,7 @@ test('Special rules has a search box', async ({ page }) => {
 	await expect(list.locator('li')).toHaveCount(1);
 	await expect(list).toContainText('Binary Supernovae');
 	await dialog.getByRole('searchbox', { name: 'Search special rules' }).fill('zzzz');
-	await expect(list).toHaveText('None');
+	await expect(list).toHaveText('No matches');
 	await dialog.getByRole('button', { name: 'Clear' }).tap();
 	await expect(list.getByText('+1', { exact: true })).toBeVisible();
 	await noSidewaysScroll(page);

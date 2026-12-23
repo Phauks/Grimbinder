@@ -71,7 +71,7 @@
 		{#if call.moderation.removed}
 			<CallRemovedState {call} />
 		{:else if unavailable}
-			<NoneState as="div" text={call.problem} testid="call-problem" />
+			<NoneState as="div" text={call.problem ?? ''} testid="call-problem" />
 		{:else}
 			{#if spotlit && layout === 'column'}
 				<div class="spot" data-testid="call-spotlight">

@@ -92,6 +92,7 @@
 </script>
 
 <ContentCard
+	none={{ icon: 'buildMode', text: t('none.modes') }}
 	title={section.label}
 	count={designer.held.length}
 	path="modesAndRules"
@@ -146,7 +147,7 @@
 									<span>{line.text}</span>
 								</li>
 							{:else}
-								<NoneState as="li" />
+								<NoneState as="li" icon="changes" text={t('none.changes')} />
 							{/each}
 						</ul>
 						<Chip
@@ -158,7 +159,7 @@
 					</div>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="buildMode" text={t('none.modes')} />
 			{/each}
 		</ul>
 	{/each}

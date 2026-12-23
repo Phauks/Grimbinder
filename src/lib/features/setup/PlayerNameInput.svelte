@@ -62,7 +62,6 @@
 		{value}
 		{placeholder}
 		options={names.map((name) => ({ value: name, label: name }))}
-		empty={t('common.none')}
 		onChange={(next) => (value = next)}
 	>
 		{#snippet item(option)}<span class="name">{option.label}</span>{/snippet}

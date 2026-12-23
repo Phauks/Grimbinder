@@ -15,6 +15,6 @@
 	{#if lv.laurel}
 		<LaurelPreview laurel={lv.laurel} bind:picked={lv.picked} />
 	{:else}
-		<NoneState />
+		<NoneState icon="laurel" text={t('none.preview')} />
 	{/if}
 </PageSection>
