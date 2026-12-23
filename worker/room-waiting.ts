@@ -14,12 +14,10 @@ import {
 	dropWaiting,
 	isWaiting,
 	letIn,
-	mustWait,
 	putWaiting,
 	setListed,
 	setLook,
 	setName,
-	setWaitingHost,
 	setWaitingRoom,
 	waitingAsRoom,
 	waitingHostView,
@@ -37,8 +35,8 @@ import { waitingCall } from '../src/lib/core/sync/room-waiting.ts';
 import {
 	closeSocket,
 	presentMembers,
+	refuse,
 	refuseRemoved,
-	send,
 	sendText,
 	type Attachment
 } from './room-sockets.ts';
@@ -79,41 +77,20 @@ export async function holdsHostKey(room: RoomState, key: unknown): Promise<boole
 	return typeof key === 'string' && (await sha256(key)) === room.hostKeyHash;
 }
 
-/**
- * Someone says hello: `true` when they wait, or were turned away for having to. The device that
- * runs the room never waits.
- */
-export async function waitsAtDoor(
+/** Someone who must wait says hello: they wait, or are turned away for having no place to. */
+export async function waitAtDoor(
 	host: WaitingRoom,
 	ws: WebSocket,
 	room: RoomState,
 	memberId: string,
 	hello: Hello
-): Promise<boolean> {
-	if (!mustWait(room, memberId) || (await holdsHostKey(room, hello.host))) return false;
-	if ((hello.protocol ?? 1) < WAITING_PROTOCOL) {
-		send(ws, { type: 'refused', reason: 'too-old' });
-		closeSocket(ws, 4426, 'Update the app');
-		return true;
-	}
+): Promise<void> {
+	if ((hello.protocol ?? 1) < WAITING_PROTOCOL)
+		return refuse(ws, 'too-old', 4426, 'Update the app');
 	const next = putWaiting(room, memberId, waitingNow(host.ctx));
-	if (!next) {
-		send(ws, { type: 'refused', reason: 'room-full' });
-		closeSocket(ws, 4429, 'Waiting room full');
-		return true;
-	}
+	if (!next) return refuse(ws, 'room-full', 4429, 'Waiting room full');
 	ws.serializeAttachment({ role: 'waiting', memberId } satisfies Attachment);
 	await host.save(next);
-	return true;
-}
-
-/** The room, knowing which member's device runs it (for its name in the waiting room). */
-export async function noteHostMember(
-	room: RoomState,
-	memberId: string,
-	hello: Hello
-): Promise<RoomState> {
-	return (await holdsHostKey(room, hello.host)) ? setWaitingHost(room, memberId) : room;
 }
 
 /** A message from someone waiting: their name and look, the waiting room's call, or leaving. */
@@ -166,8 +143,7 @@ export async function waitingHostMessage(
 		case 'waiting-turn-away':
 			if (!isWaiting(room, message.memberId)) return;
 			for (const socket of socketsFor(host.ctx, message.memberId)) {
-				send(socket, { type: 'refused', reason: 'turned-away' });
-				closeSocket(socket, 4403, 'Turned away');
+				refuse(socket, 'turned-away', 4403, 'Turned away');
 			}
 			return host.save(dropWaiting(room, message.memberId));
 		case 'waiting-block':
