@@ -28,7 +28,7 @@ import {
 } from './types.ts';
 import { describe, Issues, isObject, type Json } from './validate.ts';
 import { loadMadeWith } from './script-bootlegger.ts';
-import { readScriptGame, rulesetOf } from './ruleset/index.ts';
+import { readScriptGame, rulesetById, rulesetOf } from './ruleset/index.ts';
 import { normaliseTeam, scriptTypes } from './script-types.ts';
 import { bundledScriptsOf, canonical, isBundledGameCharacter } from './script-collections.ts';
 import { suggest } from './script-suggest.ts';
@@ -369,7 +369,12 @@ export function loadScript(json: unknown, data: GameData): ScriptLoadResult {
 	const meta = loadMeta(metaRaw, seen, problems);
 	// A game's own characters (Classic Werewolf's Seer) come with it: they are not custom.
 	const game = meta.ruleset;
-	if (game) {
+	// So do those of a game from a file, whose scripts carry it whole (Trevor, 2026-12-23: games
+	// are Workshop items, and play as they did built in).
+	const carried = meta.game && !rulesetById(meta.game.id) ? meta.game.id : undefined;
+	if (carried) {
+		for (const character of raws.keys()) character.game = carried;
+	} else if (game) {
 		const written = writtenShapes(game, data);
 		for (const [character, raw] of raws)
 			if (

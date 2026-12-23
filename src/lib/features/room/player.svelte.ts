@@ -36,7 +36,12 @@ import { storytellerSounds } from '#lib/features/sound/storyteller-sounds.svelte
 import { hearGameSound } from '#lib/features/sound/soundboard.svelte.ts';
 import { t } from '#lib/i18n/locale.svelte.ts';
 import { mayLoad, trusted } from './room-needs.svelte.ts';
-import { ownFilesOf, scriptForPhone, type OwnFile } from '#lib/core/sync/own-files.ts';
+import {
+	ownFilesOf,
+	scriptForPhone,
+	scriptFromWorkshop,
+	type OwnFile
+} from '#lib/core/sync/own-files.ts';
 import { toast } from '#lib/ui/primitives/toaster.ts';
 
 const STORAGE_KEY = 'grim-games-room-player';
@@ -200,7 +205,7 @@ export class RoomPlayer {
 	 * the Storyteller's own files or comes from the Workshop, which wait for Add to Library.
 	 */
 	get keepScript(): boolean {
-		return !this.#script?.file?.own && !this.view?.needs?.some((n) => n.kind === 'script');
+		return !this.#script?.file?.own && !scriptFromWorkshop(this.view?.needs);
 	}
 	/**
 	 * The Storyteller's own files the room offers, not on the Workshop (own-files.ts); a sound

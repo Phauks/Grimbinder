@@ -1,0 +1,58 @@
+/**
+ * The games we publish on the Workshop as Wildheart, as files (Trevor, 2026-12-23: "Werewolf and
+ * Mafia should not be built into the app. All should be workshop items"): what goes to the
+ * Workshop is these, so each reads as a shared file and passes its own tests here.
+ */
+import { describe, expect, it } from 'vitest';
+import { isCustomCharacter } from '#lib/core/data/character-type.ts';
+import { characterIcon, homebrewImage } from '#lib/core/data/icons.ts';
+import { loadScript, toScript } from '#lib/core/data/script.ts';
+import { runFileTests, testedFile } from '#lib/core/item-tests/file-tests.ts';
+import { parseItemTests } from '#lib/core/item-tests/format.ts';
+import { gameScriptJson, gameScripts, type GameFile } from '#lib/core/modes/index.ts';
+import { readGameFile } from '#lib/core/modes/kept-files.ts';
+import { checkSharedFile } from '#lib/core/modes/shared-file.ts';
+import { ownScriptFacts } from '#lib/core/sync/own-files.ts';
+import { committedGameData } from '../committed-data.ts';
+
+const data = committedGameData();
+const files = import.meta.glob('./*.game.json', { eager: true, import: 'default' });
+const tests = import.meta.glob('./*.tests.json', { eager: true, import: 'default' });
+const icons = import.meta.glob('/static/data/icons/*/*.svg');
+
+describe.each(Object.entries(files))('%s', (path, file) => {
+	const read = readGameFile(file);
+	const game = (read.ok ? read.game : undefined) as GameFile;
+	const scripts = () =>
+		gameScripts(game).map((s) => loadScript(gameScriptJson(game, s), data).script!);
+
+	it('reads as a file someone shares', () => {
+		expect(read.ok ? [] : read.issues).toEqual([]);
+		expect(checkSharedFile('game', file, data).ok).toBe(true);
+	});
+
+	it('passes its own tests', () => {
+		const { file: own, problems } = parseItemTests(tests[path.replace('.game.', '.tests.')]);
+		expect(problems).toEqual([]);
+		const results = runFileTests(testedFile(game), own!, data);
+		expect(results.length).toBeGreaterThan(0);
+		expect(results.flatMap((r) => r.failures.map((f) => `${r.name}: ${f.message}`))).toEqual([]);
+	});
+
+	it('has characters that are its own, not custom, each with a picture the app has', () => {
+		for (const script of scripts()) {
+			expect(script.characters.length).toBeGreaterThan(0);
+			for (const character of script.characters) {
+				expect(isCustomCharacter(character)).toBe(false);
+				// Never a picture guessed from the game's id, which the app doesn't have.
+				expect(characterIcon(character)).toBeUndefined();
+				const image = homebrewImage(character.image, character.type, undefined, false);
+				expect(icons).toHaveProperty([`/static${image}`]);
+			}
+		}
+	});
+
+	it('is still the Storyteller’s own file to a phone, which is asked before trusting it', () => {
+		for (const script of scripts()) expect(ownScriptFacts(toScript(script), 1)).toBeDefined();
+	});
+});

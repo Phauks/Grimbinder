@@ -16,15 +16,25 @@ export async function demoRoom(page: Page): Promise<string> {
 	return code;
 }
 
-/** A phone of `name`'s in the room `code`. */
+/**
+ * A phone of `name`'s in the room `code`; one that plays a file of the Storyteller's own (`trust`)
+ * is asked to trust it first.
+ */
 export async function join(
 	browser: Browser,
 	use: object,
 	code: string,
-	name: string
+	name: string,
+	{ trust = false } = {}
 ): Promise<Page> {
 	const phone = await (await browser.newContext(use)).newPage();
 	await phone.goto(`/join/${code}`);
+	if (trust) {
+		const ask = phone.getByRole('dialog', { name: 'This game uses' });
+		await ask.getByText('I trust these files from the Storyteller').tap();
+		await ask.getByRole('button', { name: 'Add for this Session' }).tap();
+		await expect(ask).toBeHidden();
+	}
 	await openProfile(phone);
 	await setPlayerName(phone, name);
 	await phone.keyboard.press('Escape');
