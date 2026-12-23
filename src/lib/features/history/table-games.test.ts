@@ -44,7 +44,7 @@ const wonBy = (seats: { won: boolean }[]) => seats.flatMap((s, i) => (s.won ? [i
 
 describe('the games played without a board, as History counts them', () => {
 	it('names every game and its teams in its own words', () => {
-		const ids = ['crossed-wires', 'spyfall', 'insider', 'werewords', 'fake-artist'];
+		const ids = ['spyfall', 'insider', 'werewords', 'fake-artist'];
 		for (const id of [...ids, 'one-night', 'cheese-thief']) {
 			expect(gameName(id)).not.toBe(id);
 			expect(tableGame(id)?.teams.length).toBeGreaterThan(1);

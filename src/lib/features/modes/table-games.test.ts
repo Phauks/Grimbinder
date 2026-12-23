@@ -56,7 +56,7 @@ describe('the games played on their own screen', () => {
 			expect(offered).toContain(game.id);
 			expect(isScriptless(game.id)).toBe(true);
 		}
-		expect(categoryOfGame('undercover')).toBe('word games');
+		expect(categoryOfGame('spyfall')).toBe('word games');
 		expect(categoryOfGame('cheese-thief')).toBe('one-night games');
 		expect(isScriptless('botc')).toBe(false);
 		expect(tableGame('botc')).toBeUndefined();

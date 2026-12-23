@@ -17,6 +17,7 @@ const flat = <G extends object>(file: { name: string; version: number; game: G }
 	id,
 	name: file.name,
 	version: file.version,
+	source: '',
 	...file.game
 });
 

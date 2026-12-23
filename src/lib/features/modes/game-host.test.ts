@@ -8,7 +8,7 @@ describe('who can run a game', () => {
 		['mafia', 'person'],
 		['werewolf', 'either'],
 		['ultimate-werewolf', 'either'],
-		['undercover', 'app'],
+		['spyfall', 'app'],
 		['one-night', 'app']
 	])('%s: %s', (id, by) => expect(gameHostBy(id)).toBe(by));
 

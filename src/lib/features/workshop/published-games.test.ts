@@ -41,8 +41,8 @@ describe.each(tableGames)('%s', (path, file) => {
 		expect(sent.passing).toBe(sent.total);
 	});
 
-	it('plays by the same rules as the app’s own copy, while there is one', () => {
-		const own = bundled[`/src/lib/core/data/ruleset/${file.id.replace('wildheart-', '')}.json`];
-		if (own) expect(own).toMatchObject(file.game);
+	const own = bundled[`/src/lib/core/data/ruleset/${file.id.replace('wildheart-', '')}.json`];
+	it.runIf(own)('plays by the same rules as the app’s own copy, while there is one', () => {
+		expect(own).toMatchObject(file.game);
 	});
 });
