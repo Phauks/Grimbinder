@@ -609,6 +609,7 @@
 	const showTimer = $derived(!ended);
 	// A new day resets the day timer to the time per living player (Trevor, 2026-10-19).
 	$effect(() => {
+		if (watching) return;
 		const day = `${game.gameId}:${dayNumber(game)}`;
 		untrack(() => liveDayTimer.newDay(day, livingByTeam(game).alive));
 	});
