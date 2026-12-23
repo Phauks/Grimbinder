@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GUIDE_SECTIONS, GUIDE_TOP, MINIMAL_EXAMPLE, RULE_GUIDE_SECTIONS } from './format-guide.ts';
 import { documentedFields } from './format-guide.test-support.ts';
 import { RULE_MINIMAL_EXAMPLE } from './rule-guide.test-support.ts';
-import { SPECIAL_RULES } from './rules/index.ts';
+import { SPECIAL_RULES } from '#lib/core/testing/special-rules/index.ts';
 import { GAME_MODES } from './registry.ts';
 import { MODE_SECTIONS, RULE_ONLY_SECTIONS } from './types.ts';
 import { isFileField, parseGameMode, parseSpecialRule } from './validate.ts';
