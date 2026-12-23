@@ -30,6 +30,11 @@ async function coverAndUncover(page: Page) {
 	await expect(cover.getByTestId('cover-phase')).toHaveText('Setup');
 	await expect(cover.getByTestId('day-timer')).toBeVisible();
 	await expect(cover.getByRole('button', { name: /^Seat / })).toHaveCount(0);
+	// The board's background fills the screen, over the pane and the bottom bar too.
+	const screen = page.viewportSize()!;
+	const shade = (await cover.getByTestId('vignette').boundingBox())!;
+	expect(shade.width).toBeGreaterThanOrEqual(screen.width - 1);
+	expect(shade.height).toBeGreaterThanOrEqual(screen.height - 1);
 	// A stray tap on the cover keeps it.
 	await cover.tap({ position: { x: 20, y: 200 } });
 	await expect(cover).toBeVisible();
