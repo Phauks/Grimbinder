@@ -75,5 +75,8 @@
 			"stage": "impairs",
 			"after": "courtier"
 		}
+	},
+	"asksPlayers": {
+		"other": ["Safe", "Safe"]
 	}
 }

@@ -91,5 +91,9 @@
 			"stage": "learns",
 			"after": "cultleader"
 		}
+	},
+	"asksPlayers": {
+		"first": ["Master"],
+		"other": ["Master"]
 	}
 }

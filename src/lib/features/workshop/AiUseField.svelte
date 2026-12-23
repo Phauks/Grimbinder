@@ -6,7 +6,7 @@
 
 	/**
 	 * Whether AI was used to make an item, and what it made (Trevor, 2026-12-22, mockups-14 A).
-	 * The parts are always there, off until AI used is chosen, so nothing moves.
+	 * The parts are always there, off until AI helped create it is chosen, so nothing moves.
 	 */
 	interface Props {
 		/** Undefined until something is chosen. */
@@ -26,7 +26,7 @@
 			label={t('workshop.ai')}
 			value={use}
 			placeholder={t('workshop.ai.choose')}
-			options={(['none', 'used'] as const).map((value) => ({
+			options={(['none', 'app', 'used'] as const).map((value) => ({
 				value,
 				label: t(`workshop.ai.${value}`)
 			}))}

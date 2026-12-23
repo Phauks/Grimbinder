@@ -66,6 +66,7 @@ export const JSON_TYPES: ReadonlySet<string> = new Set([
 	'list of scripts',
 	'list of info tokens',
 	'list of modes and rules',
+	'list of switches',
 	// The rules block is a character's (`data/parts/`); the builder's Rules section is M62.
 	'rules block',
 	'{ afterDay, together, winner }',

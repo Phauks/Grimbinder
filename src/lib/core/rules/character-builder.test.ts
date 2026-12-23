@@ -102,6 +102,27 @@ describe('characterEntry', () => {
 		expect(removed).not.toHaveProperty('setup');
 	});
 
+	// Trevor, 2026-12-23: "could be any number, or fractional (half rounded up)".
+	it('says in its rules how many players the ability chooses', () => {
+		const half = 'Each night, choose half the alive players (rounded up): they are drunk.';
+		const chose = withAbility(fields({ reminders: ['Lit', 'Drunk'] }), half);
+		expect(chose.rules).toEqual({ chooses: { who: 'alive', count: 'half' } });
+		// A reminder picked for it on the Rules tab stays when the number changes.
+		const picked = {
+			...chose,
+			rules: { chooses: { who: 'alive', count: 'half', token: 'Drunk' }, actsTwice: true }
+		};
+		expect(withAbility(picked, half.replace('drunk', 'poisoned')).rules).toEqual(picked.rules);
+		const three = withAbility(picked, 'Each night, choose 3 players: they are drunk.');
+		expect(three.rules).toEqual({
+			chooses: { who: 'players', count: 3, token: 'Drunk' },
+			actsTwice: true
+		});
+		expect(withAbility(three, 'Each night, learn 1.').rules).toEqual({ actsTwice: true });
+		expect(withAbility(chose, 'Each night, choose a player.')).not.toHaveProperty('rules');
+		expect(previewCharacter(chose).rules?.chooses).toEqual({ who: 'alive', count: 'half' });
+	});
+
 	it('loads as a homebrew character on a script', () => {
 		const entry = characterEntry(fields({ reminders: ['Lit'], otherNightReminder: 'Wake.' }));
 		const { script, ok } = loadScript([{ id: '_meta', name: 'Test' }, entry, 'imp'], data);

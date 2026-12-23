@@ -78,5 +78,8 @@
 		"on": "executed",
 		"token": "Died Today",
 		"when": "day"
+	},
+	"asksPlayers": {
+		"other": ["Dead"]
 	}
 }

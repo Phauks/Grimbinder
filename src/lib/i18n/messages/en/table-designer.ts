@@ -8,7 +8,7 @@ export const tableDesigner = {
 	'table-designer.played.boardAbout': 'A host runs it on the board, as Werewolf plays',
 	'table-designer.played.election': 'Elections',
 	'table-designer.played.electionAbout':
-		'The app runs it: nominate, vote, play cards, as Crooked Council and Avalon play',
+		'The app runs it: nominate, vote, play cards, as Crooked Council and Dry County play',
 	'table-designer.played.oneNight': 'One night',
 	'table-designer.played.oneNightAbout':
 		'The app runs it: one night, then one vote, as One Night and Cheese Thief play',
