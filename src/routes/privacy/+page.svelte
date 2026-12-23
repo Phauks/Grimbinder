@@ -113,10 +113,10 @@
 	</PageSection>
 	<PageSection title="Shared scripts">
 		<p>
-			When you tap Share or QR code for a custom script, the app uploads that script to our server
-			and stores it under a random six-digit code, such as 482 913. Nothing is uploaded just by
-			opening a page. Official editions and BotC Scripts scripts are never uploaded: their link only
-			names the edition or the script's public number.
+			When you choose Share or QR code for a custom script, the app uploads that script to our
+			server and stores it under a random six-digit code, such as 482 913. Nothing is uploaded just
+			by opening a page. Official editions and BotC Scripts scripts are never uploaded: their link
+			only names the edition or the script's public number.
 		</p>
 		<ul>
 			<li>No name, account or IP address is stored with the script.</li>
@@ -141,9 +141,10 @@
 	</PageSection>
 	<PageSection title="Shared game recaps">
 		<p>
-			When a game has ended and the Storyteller taps Share in Export game, the app uploads a recap
-			of that game to our server and stores it under a long random code in its link. Nothing else
-			about the game is uploaded unless the Storyteller shares it, apart from the game result below.
+			When a game has ended and the Storyteller chooses Share in Export game, the app uploads a
+			recap of that game to our server and stores it under a long random code in its link. Nothing
+			else about the game is uploaded unless the Storyteller shares it, apart from the game result
+			below.
 		</p>
 		<p>
 			When a game played in a live room ends, the Storyteller's app also uploads its game result the
@@ -165,7 +166,7 @@
 			</li>
 			<li>
 				It is deleted automatically 30 days after it was last opened, or straight away when the
-				Storyteller taps Stop sharing.
+				Storyteller chooses Stop sharing.
 			</li>
 			<li>
 				Our server limits how many recaps one IP address can open or share each minute, using
@@ -186,35 +187,35 @@
 			view-only grimoire link or one of the site's admins watches (below).
 		</p>
 		<p>
-			The room also holds the board's background, so every phone and table display shows the same
+			The room also holds the board's background, so every device and table display shows the same
 			one. When that background is a picture the Storyteller added, their device uploads a copy of
 			it to the room. The room keeps at most eight pictures, which anyone with the room code and the
 			picture's long name can load, and deletes them with the room.
 		</p>
 		<p>
 			When the Storyteller shows a character art pack, their device uploads a copy of it to the
-			room, so each phone there can choose to show it. The room keeps one pack, which anyone with
+			room, so each device there can choose to show it. The room keeps one pack, which anyone with
 			the room code and the pack's long name can load, and deletes it with the room.
 		</p>
 		<p>
 			When the Storyteller's game uses sound packs, their device uploads a copy of each to the room,
-			so phones and table displays there can play them. The room keeps at most four, which anyone
+			so devices and table displays there can play them. The room keeps at most four, which anyone
 			with the room code and a pack's long name can load, and deletes them with the room.
 		</p>
 		<p>
 			When the Storyteller's board shows a nomination clock of theirs, their device uploads a copy
-			of it to the room, so every phone and table display shows the same one. The room keeps one,
+			of it to the room, so every device and table display shows the same one. The room keeps one,
 			which anyone with the room code and the clock's long name can load, and deletes it with the
 			room.
 		</p>
 		<p>
-			A player's phone, and the Storyteller's, also sends the room what they wrote about themselves
+			A player's device, and the Storyteller's, also sends the room what they wrote about themselves
 			in their Profile, if anything: their pronouns, tag-line, details and the achievements they
 			show. Everyone in the room can open it from their seat, and it is deleted with the room.
 		</p>
 		<p>
 			A player who chooses their own picture for their seat uploads a copy, shrunk to 256 pixels, to
-			each room they join, one per phone; choosing another replaces it. Anyone with the room code
+			each room they join, one per device; choosing another replaces it. Anyone with the room code
 			and its long name can load it, and the room deletes it with the room. Other players can report
 			it to the Storyteller: the room keeps who reported which picture until the next game, and
 			never tells the Storyteller or anyone else who it was. If the Storyteller removes it, the room
@@ -236,21 +237,23 @@
 		<p>
 			So the site's admins can see how the app is used, each live room adds a short record to a game
 			history when it opens and when each of its games finishes: the room's code, when the game
-			started and finished, the script's name, how many seats the table had, the most phones in the
+			started and finished, the script's name, how many seats the table had, the most devices in the
 			room at once, and, if the Storyteller ended the game, which team won and how. It holds no
 			names, characters, notes, accounts or anything else from the grimoire, and stays for two
 			years, after the room itself is deleted. Only the site's admins can read it.
 		</p>
 		<p>
 			A player who turns on Alert while locked or closed (Settings, Sound) gives each room they are
-			in their phone's push address, which their browser makes: an address at Google, Apple, Mozilla
-			or Microsoft, depending on the browser. When the Storyteller calls Back to town, the room
-			sends that address a message, encrypted so only the phone can read it, and the phone shows it.
-			The push service sees only that a message was sent. Turning the alert off stops the address
-			working, and the room deletes it with the room.
+			in their device's push address, which their browser makes: an address at Google, Apple,
+			Mozilla or Microsoft, depending on the browser. When the Storyteller calls Back to town, the
+			room sends that address a message, encrypted so only the device can read it, and the device
+			shows it. The push service sees only that a message was sent. Turning the alert off stops the
+			address working, and the room deletes it with the room.
 		</p>
 		<ul>
-			<li>Phones join with a name, and only the Storyteller sees it until they seat that phone.</li>
+			<li>
+				Devices join with a name, and only the Storyteller sees it until they seat that device.
+			</li>
 			<li>
 				The room keeps the country it was opened from, which Cloudflare estimates from the
 				Storyteller's IP address. Nobody sees it unless the game is listed in Public games (below).
@@ -274,7 +277,7 @@
 		<p>
 			Your microphone and camera go from your device to Cloudflare's Realtime service, which passes
 			them on, encrypted on the way, to the devices the room allows: the people in the same room as
-			you, or in the Storyteller's call. The room decides this, not the other phones. We do not
+			you, or in the Storyteller's call. The room decides this, not the other devices. We do not
 			record voice or video, store it, or ask Cloudflare to. Cloudflare sees each device's IP
 			address to connect the call (<a
 				href="https://www.cloudflare.com/privacypolicy/"
@@ -419,8 +422,8 @@
 			<li>
 				While you are signed in, a live room you open or join remembers which account is on your
 				device, so others in that room can ask you as a friend from your profile. Only the room
-				keeps it, and it is deleted with the room; other phones never see your account, only whether
-				they can ask. Turning off finding you by username turns this off too.
+				keeps it, and it is deleted with the room; other devices never see your account, only
+				whether they can ask. Turning off finding you by username turns this off too.
 			</li>
 			<li>
 				When a game in that room ends, your account remembers the other signed-in people who played
@@ -544,7 +547,7 @@
 	<PageSection title="Reports">
 		<p>
 			"Submit feedback", "Report a problem" and the problem log open a report form in the app.
-			Nothing is sent until you tap Send. A report holds:
+			Nothing is sent until you press Send. A report holds:
 		</p>
 		<ul>
 			<li>

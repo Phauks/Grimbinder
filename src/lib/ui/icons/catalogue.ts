@@ -283,9 +283,9 @@ export const ICON_SLOTS = {
 	/** React to one chat line. */
 	react: { label: 'React', choices: ['ph:smiley'] },
 	/** A player's phone on Players (Trevor, 2026-10-30: "a checkmark, x or none or some other symbols"). */
-	phoneHere: { label: 'Phone here', choices: ['ph:check-circle', 'ph:device-mobile'] },
-	phoneAway: { label: 'Phone away', choices: ['ph:moon', 'ph:clock'] },
-	noPhone: { label: 'No phone', choices: ['ph:minus-circle', 'ph:minus'] },
+	phoneHere: { label: 'Device here', choices: ['ph:check-circle', 'ph:device-mobile'] },
+	phoneAway: { label: 'Device away', choices: ['ph:moon', 'ph:clock'] },
+	noPhone: { label: 'No device', choices: ['ph:minus-circle', 'ph:minus'] },
 	roleSeen: { label: 'Has seen their character', choices: ['ph:eye', 'ph:check'] },
 	/** Opens Your character from the status line while players may see theirs (Trevor, 2026-11-03). */
 	yourCharacter: { label: 'Your character', choices: ['ph:mask-happy', 'ph:user-circle'] },

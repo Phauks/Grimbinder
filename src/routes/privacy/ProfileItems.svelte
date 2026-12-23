@@ -13,7 +13,7 @@
 	Your pronouns, if you add them, show to the people in your games. Your friends and your profile
 	page show them only if you turn on "Also show to friends and on my profile page". Clearing them
 	takes them away from your profile and your friends at once, and from a game you are in as soon as
-	your phone is connected to it. We never use them for anything else.
+	your device is connected to it. We never use them for anything else.
 </li>
 <li>
 	If someone reports a profile, an admin can clear its picture, pronouns, tag-line, details and
