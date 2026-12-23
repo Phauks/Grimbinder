@@ -4,6 +4,7 @@
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import Page from '#lib/ui/layout/Page.svelte';
 	import PageSection from '#lib/ui/layout/PageSection.svelte';
+	import Panel from '#lib/ui/layout/Panel.svelte';
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import { CHECKED, PROTECTS, RULES, type Fact } from './facts.ts';
 
@@ -42,42 +43,32 @@
 
 <Page title="Security and rules">
 	{#snippet subtitle()}Last checked {checked}{/snippet}
-	<div class="two">
+	<Panel first>
 		<PageSection title="What protects you" card>{@render list(PROTECTS)}</PageSection>
-		<PageSection title="The rules we work to" card>{@render list(RULES)}</PageSection>
-	</div>
-	<div class="two">
 		<PageSection title="What we don't claim" card>
 			<p>
 				No outside company has audited us, and we hold no certificate such as SOC 2 or ISO 27001.
 				This page is our own account of what we do.
 			</p>
 		</PageSection>
-		<PageSection title="Found a security problem?" card>
-			<p>Tell us privately first, so we can fix it. Only the site's admins read it.</p>
-			<Button icon="report" align="start" onclick={() => reportDialog.show({ kind: 'security' })}
-				>Report a security problem</Button
-			>
-		</PageSection>
-	</div>
+		{#snippet second()}
+			<PageSection title="The rules we work to" card>{@render list(RULES)}</PageSection>
+			<PageSection title="Found a security problem?" card>
+				<p>Tell us privately first, so we can fix it. Only the site's admins read it.</p>
+				<div>
+					<Button
+						icon="report"
+						align="start"
+						onclick={() => reportDialog.show({ kind: 'security' })}
+						>Report a security problem</Button
+					>
+				</div>
+			</PageSection>
+		{/snippet}
+	</Panel>
 </Page>
 
 <style>
-	.two {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-		gap: var(--space-4);
-	}
-	/* Side by side, both cards are as tall as the taller one, their content at the top. */
-	.two > :global(.card) {
-		grid-template-rows: auto 1fr;
-	}
-	.two :global(.body) {
-		align-content: start;
-	}
-	.two :global(.body > button) {
-		justify-self: start;
-	}
 	ul {
 		display: grid;
 		gap: var(--space-4);
@@ -96,6 +87,7 @@
 		line-height: 1;
 	}
 	h3 {
+		color: var(--on-surface);
 		margin: 0 0 0.2em;
 		font-size: 1.05rem;
 		line-height: calc(1.3 * var(--line-spacing));

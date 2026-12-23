@@ -4,21 +4,22 @@
 	import { MAX_BUNDLE_NAME } from '#lib/core/workshop/bundle-file.ts';
 	import PublishDialog from '#lib/features/workshop/PublishDialog.svelte';
 	import { bundles, type Bundle } from '#lib/features/workshop/bundles.svelte.ts';
-	import { libraryVersion, unsubscribe } from '#lib/features/workshop/workshop-library.svelte.ts';
+	import { libraryVersion } from '#lib/features/workshop/workshop-library.svelte.ts';
 	import { kindIcon } from '#lib/features/workshop/workshop-text.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { downloadJson, fileNameFor } from '#lib/ui/download.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import ItemRow from '#lib/ui/layout/ItemRow.svelte';
 	import ConfirmDialog from '#lib/ui/primitives/ConfirmDialog.svelte';
-	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { bundleFile, bundleJson } from './bundle-items.ts';
+	import { entry, type ItemActions } from './item-actions.ts';
 	import ItemPane from './ItemPane.svelte';
 	import LabelRows from './LabelRows.svelte';
 	import NameDialog from './NameDialog.svelte';
 	import { bundleKey } from './library-items.ts';
+	import { removeBundle } from './remove-item.ts';
 
 	/**
 	 * A collection of Workshop items in the Library's pane (Trevor, 2026-12-18): what it holds,
@@ -36,35 +37,24 @@
 	let renaming = $state(false);
 	let publishing = $state(false);
 	let deleting = $state(false);
+	const actions = $derived<ItemActions>({
+		more: [
+			entry('rename', () => (renaming = true), !own),
+			entry('download', () =>
+				downloadJson(fileNameFor(bundle.name, bundle.id), bundleJson(bundle))
+			),
+			entry('publish', () => (publishing = true), !own || bundle.items.length === 0),
+			entry('delete', () => (deleting = true))
+		]
+	});
 
 	function remove() {
-		if (bundle.item === undefined) bundles.remove(bundle.id);
-		else unsubscribe(bundle.item);
+		removeBundle(bundle);
 		open = false;
 	}
 </script>
 
-<ItemPane bind:open title={bundle.name} {inline}>
-	{#snippet headActions()}
-		<IconButton
-			icon="edit"
-			label={t('library.renameNamed', { name: bundle.name })}
-			disabled={!own}
-			onclick={() => (renaming = true)}
-		/>
-		<IconButton
-			icon="download"
-			label={t('library.download')}
-			onclick={() => downloadJson(fileNameFor(bundle.name, bundle.id), bundleJson(bundle))}
-		/>
-		<IconButton
-			icon="publish"
-			label={t('workshop.publish.button')}
-			disabled={!own || bundle.items.length === 0}
-			onclick={() => (publishing = true)}
-		/>
-		<DeleteButton label={t('library.deleteCollection')} onclick={() => (deleting = true)} />
-	{/snippet}
+<ItemPane bind:open title={bundle.name} {inline} {actions}>
 	<div class="bundle" data-testid="library-bundle">
 		<dl><LabelRows itemKey={bundleKey(bundle.id)} /></dl>
 		<ul>

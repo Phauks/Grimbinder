@@ -15,6 +15,7 @@ import {
 	type NominationPrompt,
 	type RuleFile
 } from '#lib/core/rules/rule-sources.ts';
+import { partsApart } from '#lib/core/sync/nomination-talk.ts';
 import { NominationCount } from '#lib/features/nomination-vote/nomination-count.svelte.ts';
 import { nominationsTracked, phoneVotesOn } from '#lib/features/nomination-vote/phone-votes.ts';
 import { playerNominations } from '#lib/features/room/player-nominations.svelte.ts';
@@ -42,7 +43,14 @@ export class BoardNominations {
 	/** From the board's setup. */
 	constructor(context: () => Context) {
 		this.#context = context;
-		this.votes = new NominationCount(context, (pair) => this.#setOff(pair));
+		this.votes = new NominationCount(
+			context,
+			(pair) => this.#setOff(pair),
+			() => {
+				const call = this.#call?.call;
+				return !!call?.on && call.voiceOn && partsApart(call.moderation.talk);
+			}
+		);
 		// Players nominate for themselves only while this board is here to record it.
 		$effect(() => {
 			const { gameId } = this.#context().grimoire.game;

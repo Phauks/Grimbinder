@@ -47,7 +47,7 @@
 <style>
 	.town {
 		position: absolute;
-		inset: calc(var(--tap-target) + 2 * var(--menu-inset)) 0 0;
+		inset: var(--menu-inset) 0 0;
 		z-index: var(--z-raised);
 		display: grid;
 		grid-template-rows: auto 1fr;

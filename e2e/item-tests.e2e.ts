@@ -1,3 +1,4 @@
+import { itemAction } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { sayNoAi } from './publish-dialog.ts';
@@ -33,10 +34,8 @@ async function design(page: Page, name: string, timeout?: number) {
 	await page
 		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.first()
-		.dblclick({ timeout });
-	await pane(page, name)
-		.getByRole('button', { name: `Edit ${name} in the Game designer` })
 		.tap({ timeout });
+	await pane(page, name).getByRole('button', { name: 'Edit', exact: true }).tap({ timeout });
 	await expect(page).toHaveURL(/\/build-mode/);
 	await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue(name);
 	return page.getByTestId('designer-tests');
@@ -105,8 +104,8 @@ test('a game made here publishes with its tests, which follow the account and th
 	await author
 		.getByRole('button', { name: new RegExp(`^${name}`) })
 		.first()
-		.dblclick();
-	await pane(author, name).getByRole('button', { name: 'Publish to the Workshop' }).tap();
+		.tap();
+	await (await itemAction(pane(author, name), 'Publish to the Workshop')).tap();
 	const publish = author.getByRole('dialog', { name: `Publish ${name}` });
 	await expect(publish.getByTestId('publish-tests')).toContainText('1 of 2 pass');
 	await sayNoAi(publish);
