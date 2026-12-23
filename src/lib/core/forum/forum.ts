@@ -179,7 +179,7 @@ export function readListRequest(body: unknown): ForumListRequest {
 		board: readBoard(v.board),
 		game: readGame(v.game),
 		search: plainText(v.search, MAX_FORUM_SEARCH) || undefined,
-		hidden: v.hidden === true,
+		hidden: v.hidden === true || undefined,
 		page: Math.max(1, page)
 	};
 }
