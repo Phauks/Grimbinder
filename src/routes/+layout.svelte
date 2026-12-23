@@ -42,6 +42,7 @@
 	import { hasAppSounds } from '#lib/core/sound/soundboard.ts';
 	import { locale, t } from '#lib/i18n/locale.svelte.ts';
 	import { trackKeyboardInset } from '#lib/ui/keyboard-inset.ts';
+	import { trackScreenHeight } from '#lib/ui/screen-height.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import Toaster from '#lib/ui/primitives/Toaster.svelte';
 	import { toast } from '#lib/ui/primitives/toaster.ts';
@@ -88,6 +89,9 @@
 
 	// Lifts dialogs above the on-screen keyboard (keyboard-inset.ts).
 	$effect(() => trackKeyboardInset());
+
+	// What fills the screen ends at its foot, above a bar held there (screen-height.ts).
+	$effect(() => trackScreenHeight());
 
 	// Holds the browser's install prompt for Settings' Install app button, which loads later.
 	$effect(() => installApp.listen());

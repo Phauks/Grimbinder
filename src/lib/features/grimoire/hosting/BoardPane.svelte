@@ -148,7 +148,9 @@
 
 <style>
 	.board-pane {
-		--board-room: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+		--board-room: calc(
+			var(--screen-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+		);
 	}
 	/* The pane's own inset from the screen's edge, as the toolbar's; Players has no sheet edge
 	   to reach out to. The inset is inside each tab's scroll box (--pane-gutter), so its

@@ -52,12 +52,15 @@ export class BoardNominations {
 		});
 	}
 
+	/** Whether this game's nominations are tracked. */
+	readonly tracked = $derived.by(() =>
+		nominationsTracked(this.#context().grimoire.game.gameId, this.#call)
+	);
+
 	/** Today's nomination marks on the seats, while nominations are tracked. */
 	readonly marks = $derived.by(() => {
 		const { grimoire, characters } = this.#context();
-		return nominationsTracked(grimoire.game.gameId, this.#call)
-			? nominationMarks(grimoire.game, characters)
-			: () => undefined;
+		return this.tracked ? nominationMarks(grimoire.game, characters) : () => undefined;
 	});
 
 	/** What a recorded nomination sets off: the game's special rules, then characters' abilities. */
