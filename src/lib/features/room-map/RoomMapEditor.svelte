@@ -13,7 +13,7 @@
 	import { SeatArranging, type SeatTable } from '#lib/features/board/seat-arranging.svelte.ts';
 	import RoomMapTools from '#lib/features/grimoire/seats/RoomMapTools.svelte';
 	import TextField from '#lib/ui/primitives/TextField.svelte';
-	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, type Room } from '#lib/ui/seating/rooms.ts';
+	import { MAX_ROOM_SEATS, MIN_ROOM_SEATS, roomSeating, type Room } from '#lib/ui/seating/rooms.ts';
 
 	/**
 	 * One room's page (Trevor, 2026-12-18: "you should be able to create a game space without
@@ -30,8 +30,7 @@
 	}
 	let { room, onchange }: Props = $props();
 
-	const seatIds = (n: number) => Array.from({ length: n }, (_, i) => `seat-${i + 1}`);
-	const seating = $derived(seatIds(room.seats));
+	const seating = $derived(roomSeating(room.seats));
 	// The board's own copy: a drag changes it before the room is kept.
 	// svelte-ignore state_referenced_locally
 	let layout = $state.raw<SeatLayout>(inRoom(room.map));

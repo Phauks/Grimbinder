@@ -6,7 +6,7 @@
 	import BuilderField from '../BuilderField.svelte';
 	import BuilderTable from '../BuilderTable.svelte';
 	import type { PieceProps } from '../designer-pieces.ts';
-	import DealingPiece from '../table/DealingPiece.svelte';
+	import DealingPiece from '../dealing/DealingPiece.svelte';
 	import EntryList from '../table/EntryList.svelte';
 	import { fieldAt, fieldsAt, roleChoices, teamChoices } from '../table/table-fields.ts';
 	import TeamsPiece from '../table/TeamsPiece.svelte';
@@ -16,6 +16,9 @@
 
 	/** One section of a game of elections (`election-sections.ts`), as a card. */
 	let { designer, section }: PieceProps = $props();
+
+	/** As many as a room plays (`read-election.ts`). */
+	const MOST_PLAYERS = 20;
 
 	const game = $derived(designer.electionParts);
 	const words = $derived(game.election.words as Readonly<Record<string, unknown>>);
@@ -64,8 +67,9 @@
 		<DealingPiece
 			{designer}
 			setup={game.setup}
-			roles={game.types}
+			{game}
 			least={2}
+			most={MOST_PLAYERS}
 			onPlayers={(min, max) => designer.changeElection((g) => withPlayers(g, min, max))}
 			onCounts={(counts) =>
 				designer.changeElection((g) => ({ ...g, setup: { ...g.setup, counts } }))}

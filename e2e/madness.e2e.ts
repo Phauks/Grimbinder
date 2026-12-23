@@ -119,7 +119,7 @@ test('the Big Wig asks whom a nominee chose, who might die for breaking madness 
 	await choose(page, 1, 'Clockmaker');
 	await choose(page, 2, 'Dreamer');
 	await choose(page, 3, 'Oracle');
-	await paneButton(page, 'Seats', 'Add rule');
+	await paneButton(page, 'Session', 'Add rule');
 	const adding = page.getByRole('dialog', { name: 'Add rule' });
 	await adding.getByRole('button', { name: 'Big Wig', exact: true }).tap();
 	await expect(adding).toBeHidden();

@@ -34,7 +34,11 @@ const STATION = {
 			{ id: 'crew', name: 'Crew', informed: false, win: [{ eliminatedTag: 'alien' }] },
 			{ id: 'alien', name: 'Aliens', informed: true, win: [{ matchesOthers: true }] }
 		],
-		setup: { kind: 'table', min: 5, max: 5, counts: { 5: { crew: 4, alien: 1 } } },
+		setup: {
+			min: 5,
+			max: 5,
+			counts: { crew: { kind: 'rest' }, alien: { kind: 'same', count: 1 } }
+		},
 		day: { kind: 'none' },
 		host: { by: 'person' }
 	}

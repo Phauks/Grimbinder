@@ -9,6 +9,8 @@
 		wholeGamePartsOf,
 		type ModeSetup
 	} from '#lib/core/modes/index.ts';
+	import { gameSource } from '#lib/core/modes/game-copy.ts';
+	import { setupModifierFor } from '#lib/core/rules/setup/setup-modifiers.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
 	import { partsAsPlayed } from '#lib/core/data/ruleset/read.ts';
 	import { useGameWords } from '#lib/features/reference/game-words.svelte.ts';
@@ -42,12 +44,13 @@
 	import ModeFormatGuide from '#lib/features/modes/ModeFormatGuide.svelte';
 	import BuilderOutput from './BuilderOutput.svelte';
 	import DesignerNav from './DesignerNav.svelte';
-	import ElectionFlow from './elections/ElectionFlow.svelte';
 	import GameFlow from './GameFlow.svelte';
 	import GameHelper from './GameHelper.svelte';
-	import NightFlow from './one-night/NightFlow.svelte';
 	import OpenFileDialog from './OpenFileDialog.svelte';
+	import { roundOf } from './rounds/round-screens.ts';
+	import { ROUND, showScreen } from './rounds/round-sections.ts';
 	import { isOwn, ownFiles, removeSaved, type DesignerFile } from './saved-files.ts';
+	import TableFlow from './table/TableFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
 	import type { PlayedWith } from './flow-pages.ts';
@@ -116,10 +119,14 @@
 	);
 	/** Where the file's tests fail, outlined on How it plays (M100). */
 	const failedParts = $derived(new Set(designer.failures.flatMap((f) => f.parts)));
+	/** The screens of a game played a round at a time, each of them a step of How it plays. */
+	const screens = $derived(designer.round && roundOf(designer.round).screens);
 	/** A part by its section's name, for a game the app runs, whose parts have no other. */
 	const partName = (part: string) =>
 		groups.flatMap((g) => g.sections).find((s) => designer.tableKind && s.id === `game.${part}`)
-			?.label ?? modeLabel('part', part);
+			?.label ??
+		screens?.find((s) => s.id === part)?.title ??
+		modeLabel('part', part);
 	/** How the tests went, in one line over How it plays, while the file has tests. */
 	const testsLine = $derived.by(() => {
 		const count = designer.tests?.tests.length ?? 0;
@@ -145,6 +152,19 @@
 				: designer.gameParts,
 			baseGame?.parts
 		)
+	);
+	const showPlayers = (players: number) => (designer.players = players);
+	/** The game's characters, or its game's, that change how many of each type are dealt. */
+	const gameCast = $derived(
+		baseGame && !designer.holder && designer.data
+			? gameSource(baseGame.id, designer.data).map((source) => source.character)
+			: designer.cast
+	);
+	const countChanges = $derived(
+		gameCast.flatMap((character) => {
+			const modifier = setupModifierFor(character);
+			return modifier?.ops.length ? [{ character, summary: modifier.summary }] : [];
+		})
 	);
 	/** Which steps the game's modes and rules being tried change (Trevor picked B, 2026-12-22). */
 	const triedNotes = $derived(
@@ -254,20 +274,6 @@
 	/** The parts the test in view plays through, marked while the Tests piece is in view. */
 	const testedParts = $derived(new Set(current === 'tests' ? designer.testedParts : []));
 	const currentPart = $derived(current.startsWith('game.') ? current.slice(5) : undefined);
-	/** What the flowchart of a game the app runs needs besides the game. */
-	const tableFlow = $derived({
-		current: currentPart,
-		onPick: (part: string) => void go(`game.${part}`),
-		tested: testedParts,
-		failed: failedParts,
-		lines: testsLine && [
-			{
-				id: 'tests',
-				icon: testsLine.failing ? ('warning' as const) : ('check' as const),
-				...testsLine
-			}
-		]
-	});
 	$effect(() => {
 		const root = settingsEl;
 		if (!root || typeof IntersectionObserver === 'undefined') return;
@@ -325,6 +331,11 @@
 			designer.open(Number(within[1]));
 			await tick();
 			path = within[2];
+		}
+		// A setting of a round is on the screen it belongs to, picked first.
+		if (showScreen(designer, path)) {
+			path = ROUND;
+			await tick();
 		}
 		const root = settingsEl;
 		if (!root) return;
@@ -583,25 +594,23 @@
 		</div>
 		{#if sideTab === 'helper'}
 			<GameHelper />
-		{:else if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-			<ElectionFlow
-				game={designer.electionParts}
-				{...tableFlow}
-				bind:open={openStep}
-				onPick={go}
-				{places}
-			/>
 		{:else if sideTab === 'plays' && designer.tableKind}
-			<NightFlow
-				game={designer.nightParts}
-				{...tableFlow}
-				bind:open={openStep}
+			<TableFlow
+				{designer}
+				current={currentPart}
 				onPick={go}
 				{places}
+				bind:open={openStep}
+				tested={testedParts}
+				failed={failedParts}
+				{testsLine}
 			/>
 		{:else if sideTab === 'plays'}
 			<GameFlow
 				parts={flowParts}
+				chosen={designer.players}
+				onPlayers={showPlayers}
+				changes={countChanges}
 				held={playedWith}
 				bind:open={openStep}
 				changed={changedParts}

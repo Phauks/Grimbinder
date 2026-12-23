@@ -8,11 +8,12 @@ import { t } from '#lib/i18n/locale.svelte.ts';
 
 type Parts = Partial<GameParts>;
 
-const hostOf = (parts: Parts) => parts.terms?.host ?? t('modes.designer.aHost');
+/** Who runs the game, in its own words. */
+export const hostOf = (parts: Parts) => parts.terms?.host ?? t('modes.designer.aHost');
 const roleOf = (parts: Parts) => (parts.terms?.role ?? t('modes.designer.aRole')).toLowerCase();
 
 export const dealLine = (parts: Parts): string =>
-	parts.setup?.kind === 'free'
+	parts.setup && !parts.setup.counts
 		? t('modes.designer.dealFree', { host: hostOf(parts), role: roleOf(parts) })
 		: t('modes.designer.dealTable', { role: roleOf(parts) });
 

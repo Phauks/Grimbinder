@@ -32,6 +32,8 @@ import type { RemovedMember } from './room-removed.ts';
 import type { SitWish } from './room-seating-open.ts';
 import type { RoomArt } from './room-art.ts';
 import type { RoomSoundPack } from './room-sound-packs.ts';
+import type { TableFlags } from './room-flags.ts';
+import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { RoomNeed } from './room-needs.ts';
 import type { CountOffView } from './room-count-off.ts';
 import type {
@@ -103,6 +105,7 @@ export type ClientMessage =
 			avatar?: string;
 			frame?: string;
 			picture?: string;
+			flags?: ShownFlags;
 			pronouns?: string;
 			tagline?: string;
 			details?: ProfileDetail[];
@@ -168,7 +171,14 @@ export type ClientMessage =
 	/** The app is (or no longer is) on this phone's screen, so a call isn't pushed too. */
 	| { type: 'showing'; on: boolean }
 	// From the Storyteller.
-	| { type: 'publish'; gameId: string; state: PublicGameState; nominating?: NominationOffer }
+	| {
+			type: 'publish';
+			gameId: string;
+			state: PublicGameState;
+			nominating?: NominationOffer;
+			/** The Storyteller's own flags, for the seated players alone (room-flags.ts). */
+			flags?: ShownFlags;
+	  }
 	/**
 	 * The game's script, sent apart from `publish` and only when it changes: phones keep it as
 	 * their current script, so players can read it before seats are assigned.
@@ -433,6 +443,7 @@ export interface PlayerView {
 	roleUntil?: number; // When players stop seeing theirs (epoch ms), while all of them may.
 	pictures?: Partial<Record<SeatId, string>>; // Each seat's player's picture (room-pictures.ts).
 	profiles?: Partial<Record<SeatId, ProfileWords>>; // Each seat's player's tag-line and details.
+	flags?: TableFlags; // Everyone's flags, for a seated player alone (room-flags.ts).
 	inbox?: true; // The Storyteller's app takes messages, so this phone may send one.
 	/** The Storyteller chat goes both ways now (storyteller-chat.ts): this phone's own chat. */
 	messages?: PlayerMessage[];
