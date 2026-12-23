@@ -12,7 +12,7 @@ import {
 } from '#lib/core/record/kept.ts';
 import { mergeListings } from '#lib/core/record/playback.ts';
 import { LISTEN_KEY_HEADER } from '#lib/core/record/recording.ts';
-import type { RecordingListing } from '#lib/core/record/recording.ts';
+import type { OwnedRecording, RecordingListing } from '#lib/core/record/recording.ts';
 import type { VoiceRecording } from '#lib/core/sync/room-voice-protocol.ts';
 import { fetchWithTimeout, SLOW_FETCH_TIMEOUT_MS } from '#lib/ui/fetch.ts';
 import { readParsed, writeStored } from '#lib/ui/stored.ts';
@@ -30,6 +30,10 @@ export function rememberRecording(recording: { id: string; key: string }): void 
 	writeStored(STORE_KEY, keep(list, recording, Date.now()));
 }
 
+/**
+ * Asks about one recording with one key; the key `SIGNED_IN` sends none, for the owner, whom the
+ * server knows by their sign-in.
+ */
 function ask(
 	kept: { id: string; key: string },
 	path = '',
@@ -38,8 +42,44 @@ function ask(
 	return fetchWithTimeout(`/api/recordings/${kept.id}${path}`, {
 		...init,
 		timeoutMs: SLOW_FETCH_TIMEOUT_MS,
-		headers: { ...init.headers, [LISTEN_KEY_HEADER]: kept.key }
+		headers: { ...init.headers, ...(kept.key && { [LISTEN_KEY_HEADER]: kept.key }) }
 	});
+}
+
+/** In place of a listen key: the owner's sign-in alone (`ask`). */
+export const SIGNED_IN = '';
+
+/**
+ * The recordings this device can play back, with the ones its signed-in Pro member owns that it
+ * holds no key for, newest first; those are asked about with the sign-in alone.
+ */
+export async function recordingsHere(): Promise<KeptKeys[]> {
+	const kept = keptKeys();
+	let owned: OwnedRecording[] = [];
+	try {
+		const response = await fetchWithTimeout('/api/recordings/owned', {
+			timeoutMs: SLOW_FETCH_TIMEOUT_MS
+		});
+		if (response.ok)
+			owned = ((await response.json()) as { recordings: OwnedRecording[] }).recordings;
+	} catch {
+		// Offline: this device's own keys still list.
+	}
+	const known = new Set(kept.map((recording) => recording.id));
+	const more = owned
+		.filter((recording) => !known.has(recording.id))
+		.map((recording) => ({ id: recording.id, keys: [SIGNED_IN], at: recording.startedAt }));
+	return [...kept, ...more].sort((a, b) => b.at - a.at);
+}
+
+/** The owner deletes the whole recording, after Game over; how many files went, or none. */
+export async function deleteRecording(id: string): Promise<number | undefined> {
+	try {
+		const response = await ask({ id, key: SIGNED_IN }, '', { method: 'DELETE' });
+		return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 /** Recording before the room has said anything: not on, nobody recorded. */
@@ -137,14 +177,16 @@ export const clipPath = (speaker: string, startedAt: number) =>
  */
 export async function deleteMine(kept: KeptKeys): Promise<number | undefined> {
 	const counts = await Promise.all(
-		kept.keys.map(async (key) => {
-			try {
-				const response = await ask({ id: kept.id, key }, '/voice', { method: 'DELETE' });
-				return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
-			} catch {
-				return undefined;
-			}
-		})
+		kept.keys
+			.filter((key) => key !== SIGNED_IN)
+			.map(async (key) => {
+				try {
+					const response = await ask({ id: kept.id, key }, '/voice', { method: 'DELETE' });
+					return response.ok ? ((await response.json()) as { deleted: number }).deleted : undefined;
+				} catch {
+					return undefined;
+				}
+			})
 	);
 	const heard = counts.filter((count) => count !== undefined);
 	return heard.length ? heard.reduce((sum, count) => sum + count, 0) : undefined;

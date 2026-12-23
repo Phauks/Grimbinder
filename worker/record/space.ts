@@ -3,7 +3,7 @@
  * every file of each recording in their index (recording.ts ownedKey). Read only when a new
  * recording would start, so a full space stops it before anything is written.
  */
-import { ownedPrefix } from '../../src/lib/core/record/recording.ts';
+import { ownedKey, ownedPrefix } from '../../src/lib/core/record/recording.ts';
 
 /** The most recordings one owner can have read: 15 GB fills long before this many. */
 const MAX_OWNED = 1000;
@@ -43,4 +43,26 @@ export async function ownerUsed(bucket: R2Bucket, owner: string): Promise<number
 	for (const id of await ownedRecordings(bucket, owner))
 		await eachObject(bucket, `rec/${id}/`, (object) => (used += object.size ?? 0));
 	return used;
+}
+
+/**
+ * Deletes a whole recording: every voice, camera clip and the timeline, who was in it and what
+ * they agreed to, and its line in the owner's index.
+ */
+export async function forgetRecording(
+	bucket: R2Bucket,
+	id: string,
+	owner: string | undefined
+): Promise<number> {
+	const keys: string[] = [];
+	await eachObject(bucket, `rec/${id}/`, (object) => keys.push(object.key));
+	if (owner) keys.push(ownedKey(owner, id));
+	for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
+	return keys.length;
+}
+
+/** An account is deleted: every recording it owns goes with it, and its index. */
+export async function forgetOwned(bucket: R2Bucket | undefined, owner: string): Promise<void> {
+	if (!bucket) return;
+	for (const id of await ownedRecordings(bucket, owner)) await forgetRecording(bucket, id, owner);
 }

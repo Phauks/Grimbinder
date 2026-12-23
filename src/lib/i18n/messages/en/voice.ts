@@ -55,6 +55,10 @@ export const voice = {
 	'voice.recordings.deleteTitle': 'Delete what was recorded of you?',
 	'voice.recordings.deleteBody':
 		'Your voice and camera come out of this recording for everyone. A copy the Pro member already downloaded can’t be deleted. To stop being recorded, turn it off in Call.',
+	'voice.recordings.deleteWhole': 'Delete this recording',
+	'voice.recordings.deleteWholeTitle': 'Delete this recording for everyone?',
+	'voice.recordings.deleteWholeBody':
+		'Every voice, camera and the game’s timeline are deleted, and nobody can play it again. This frees its space. A copy you already downloaded stays yours.',
 	'voice.recordings.deleted': { one: '{count} file deleted', other: '{count} files deleted' },
 	'voice.recordings.deleteFailed': 'Couldn’t delete. Try again when you are online.',
 	'voice.recordings.play': 'Play',

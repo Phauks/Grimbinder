@@ -105,6 +105,12 @@ export const isOwner = (people: RecordingPeople, account: string | undefined) =>
 export const lineKey = (id: string, lineId: string) => `rec/${id}/lines/${lineId}.webm`;
 export const peopleKey = (id: string) => `rec/${id}/people.json`;
 export const timelineKey = (id: string) => `rec/${id}/timeline.json`;
+/** One of a Pro member's own recordings, as their Recordings page lists it on any device. */
+export interface OwnedRecording {
+	id: string;
+	startedAt: number;
+}
+
 /**
  * The owner's index: an empty file for each recording a Pro member owns, written when it starts
  * and deleted by the same 30-day rule as the recording, so their space adds up without a search.

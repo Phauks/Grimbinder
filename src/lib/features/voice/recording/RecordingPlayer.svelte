@@ -8,7 +8,14 @@
 	import Page from '#lib/ui/layout/Page.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
-	import { clipPath, keptKeys, linePath, listRecording, recordedFile } from '../recordings.ts';
+	import {
+		clipPath,
+		keptKeys,
+		linePath,
+		listRecording,
+		recordedFile,
+		SIGNED_IN
+	} from '../recordings.ts';
 
 	/**
 	 * One recording played back (mockup play-*.png in online-play/recording/pro-mockups): the
@@ -18,11 +25,16 @@
 	 */
 	let { id }: { id: string } = $props();
 
-	const kept: KeptKeys | undefined = keptKeys().find((r) => r.id === id);
-	/** Undefined while loading; 'gone' when the server says so or this device has no key. */
-	let answer = $state<RecordingListing | 'gone' | null | undefined>(kept ? undefined : 'gone');
+	/** This device's keys, or with none, the sign-in of the Pro member who owns it. */
+	const kept: KeptKeys = keptKeys().find((r) => r.id === id) ?? {
+		id,
+		keys: [SIGNED_IN],
+		at: Date.now()
+	};
+	/** Undefined while loading; 'gone' when the server says so (no key, and not the owner). */
+	let answer = $state<RecordingListing | 'gone' | null | undefined>();
 	$effect(() => {
-		if (kept) void listRecording(kept).then((l) => (answer = l ?? null));
+		void listRecording(kept).then((l) => (answer = l ?? null));
 	});
 	const listing = $derived(typeof answer === 'object' && answer ? answer : undefined);
 
@@ -37,8 +49,7 @@
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const files = new Map<string, Promise<string | undefined>>();
 	const file = (path: string) => {
-		if (!files.has(path))
-			files.set(path, kept ? recordedFile(kept, path) : Promise.resolve(undefined));
+		if (!files.has(path)) files.set(path, recordedFile(kept, path));
 		return files.get(path)!;
 	};
 	onDestroy(() => {
