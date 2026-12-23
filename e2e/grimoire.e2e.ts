@@ -44,7 +44,7 @@ import {
 	pickModes
 } from './new-game.ts';
 import { APP_NAME } from '../src/lib/core/brand.ts';
-import { BOTC_VERSION, openMenu, openSettingsDialog, theMenu } from './shell.ts';
+import { BOTC_VERSION, openSettingsDialog, theMenu, goTo, openFeedback } from './shell.ts';
 import { savesSettled, trackSaves } from './saves.ts';
 import { escapeFrom } from './overlays.ts';
 import {
@@ -377,7 +377,7 @@ test('New game and Join game are screens of their own', async ({ page }) => {
 	await expect(page.getByTestId('setup-table')).toHaveCount(0);
 	// No Back button (Trevor, 2026-10-16): Home in the menu goes home.
 	await expect(page.getByRole('link', { name: 'Back' })).toHaveCount(0);
-	await (await openMenu(page)).getByRole('link', { name: 'Home' }).tap();
+	await goTo(page, 'Play', 'Home');
 	await expect(page).toHaveURL(/\/$/);
 	await startGame(page);
 
@@ -2397,15 +2397,13 @@ test('the game toolbar opens the app menu; leaving the game asks first and keeps
 	await settings.getByRole('button', { name: 'Close' }).first().tap();
 	await expect(page).toHaveURL(board);
 
-	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
-	await drawer.getByRole('link', { name: 'Search' }).tap();
+	await goTo(page, 'Workshop', 'Search');
 	const leave = page.getByRole('alertdialog', { name: 'Leave the game?' });
 	await expect(leave).toContainText('Trouble Brewing');
 	await leave.getByRole('button', { name: 'Cancel' }).tap();
 	await expect(page).toHaveURL(board);
 
-	await page.getByRole('button', { name: /^(Open menu|Menu)$/ }).tap();
-	await drawer.getByRole('link', { name: 'Join game' }).tap();
+	await goTo(page, 'Play', 'Join game');
 	await leave.getByRole('button', { name: 'Confirm', exact: true }).tap();
 	await expect(page).toHaveURL(/\/join$/);
 	await expect(page.getByRole('link', { name: /Trouble Brewing.*8 seats/ }).first()).toBeVisible();
@@ -5991,7 +5989,7 @@ test("the pane's subjects and views hold what the board's menu did", async ({ pa
 	);
 	await closePane(page);
 	// Submit feedback opens the one Report form over the board (Trevor, 2026-10-20).
-	await (await theMenu(page)).getByRole('button', { name: 'Submit feedback' }).tap();
+	await openFeedback(page);
 	await expect(page.getByRole('dialog', { name: 'Report' })).toBeVisible();
 });
 

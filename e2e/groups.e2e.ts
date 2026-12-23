@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signedIn, unique } from './friends.ts';
 import { chooseScript, toBoard } from './new-game.ts';
-import { theMenu } from './shell.ts';
+import { menuAt, goTo } from './shell.ts';
 import { accountMade, signInWithCode } from './sign-in.ts';
 
 // Groups (plan M119; Trevor, 2026-12-18): people start groups apart from friends, the owner
@@ -14,7 +14,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 
 	// Ann starts the group from Groups in the menu; its own page opens, its code under Share.
 	await ann.page.goto('/');
-	await (await theMenu(ann.page)).getByRole('link', { name: 'Groups' }).tap();
+	await goTo(ann.page, 'Play', 'Groups');
 	await expect(ann.page).toHaveURL(/\/groups$/);
 	await expect(ann.page.getByTestId('groups-none')).toBeVisible();
 	await ann.page.getByRole('button', { name: 'Add a group' }).tap();
@@ -71,7 +71,7 @@ test('a group approves who joins and shows the games started in it', async ({ br
 	const requests = ann.page.getByTestId('group-requests').getByRole('listitem');
 	await expect(requests).toContainText(bob.username);
 	// Counted beside Groups in the owner's menu.
-	const count = (await theMenu(ann.page)).getByTestId('group-requests-count');
+	const count = (await menuAt(ann.page, 'Play')).getByTestId('group-requests-count');
 	await expect(count).toHaveText('1');
 	await ann.page.keyboard.press('Escape');
 	await requests.getByRole('button', { name: 'Approve' }).tap();

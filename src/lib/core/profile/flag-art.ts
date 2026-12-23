@@ -2,7 +2,7 @@
  * Each flag's drawing (`flags.ts`), ours from its published colours, in a box 30 wide and 20
  * high. A flag's colours are the flag, so they never follow the theme.
  */
-import type { FlagId } from './flags.ts';
+import type { DrawnFlagId } from './flags.ts';
 
 /** One shape, painted over those before it. */
 export interface FlagShape {
@@ -46,7 +46,7 @@ const CHEVRONS = ['#000000', '#613915', '#5bcefa', '#f5a9b8', '#ffffff'].map((fi
 	fill
 }));
 
-export const FLAG_ART: Readonly<Record<FlagId, FlagArt>> = {
+export const FLAG_ART: Readonly<Record<DrawnFlagId, FlagArt>> = {
 	pride: { shapes: RAINBOW },
 	progress: { shapes: [...RAINBOW, ...CHEVRONS], side: 'left' },
 	trans: { shapes: bands('#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa') },

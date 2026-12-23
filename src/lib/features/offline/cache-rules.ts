@@ -31,6 +31,8 @@ export interface KeepOfflineMessage {
 
 /** Character icon folders whose icons are cached on first use (`/data/icons/<edition>/`). */
 const ICONS = /^\/data\/icons\/(?!generic\/)[^/]+\//;
+/** Country flags (about 260), stored once one is seen (core/profile/country-flags.ts). */
+const FLAGS = '/data/flags/';
 /** Font subsets an English-language game does not show. */
 const OTHER_SUBSETS = /-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-[^/]*\.woff2$/;
 /** Fonts no theme uses, by catalogue id (ui/fonts/catalogue.ts): stored once text is set in one. */
@@ -59,6 +61,7 @@ export function precached(path: string): boolean {
 	// Cloudflare reads the headers file and never serves it.
 	if (path === '/_headers') return false;
 	if (ICONS.test(path)) return false;
+	if (path.startsWith(FLAGS)) return false;
 	if (path.endsWith('.woff')) return false;
 	if (CHOSEN_FONTS.test(path)) return false;
 	if (path.startsWith(SOUNDS)) return false;
@@ -73,6 +76,7 @@ export function cachedOnUse(path: string): boolean {
 	if (path.endsWith('.map')) return false;
 	return (
 		path.startsWith('/data/icons/') ||
+		path.startsWith(FLAGS) ||
 		path.startsWith('/_app/immutable/') ||
 		path.startsWith(SOUNDS) ||
 		path.startsWith(OCR)
