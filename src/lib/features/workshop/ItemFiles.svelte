@@ -115,7 +115,7 @@
 					{/snippet}
 				</ItemRow>
 			{:else}
-				<li><NoneState /></li>
+				<li><NoneState icon="download" text={t('none.files')} /></li>
 			{/each}
 		</ul>
 	{:catch e}

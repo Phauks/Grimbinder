@@ -53,7 +53,7 @@
 	count={shown.length}
 >
 	{#if shown.length === 0}
-		<NoneState />
+		<NoneState icon="players" text={t('none.games')} />
 	{:else}
 		<ul class="recent" data-testid="recent-rooms">
 			{#each shown as room (room.code)}

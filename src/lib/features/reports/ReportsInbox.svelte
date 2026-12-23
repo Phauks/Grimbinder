@@ -363,7 +363,7 @@
 						fit="container"
 						hideKey="reports"
 						pageSize={50}
-						empty={t('common.none')}
+						none={{ icon: 'report', text: t('none.reports') }}
 						testid="reports"
 					>
 						{#snippet cell(report, column)}

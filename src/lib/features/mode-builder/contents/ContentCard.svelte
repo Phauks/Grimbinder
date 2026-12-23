@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import CountBadge from '#lib/ui/primitives/CountBadge.svelte';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import BuilderTable from '../BuilderTable.svelte';
@@ -15,10 +16,12 @@
 		/** Where it is in the file, for jumping to it from the output. */
 		path: string;
 		testid: string;
+		/** What the game holds none of. */
+		none: { icon: IconSlot; text: string };
 		buttons: Snippet;
 		children: Snippet;
 	}
-	let { title, count, path, testid, buttons, children }: Props = $props();
+	let { title, count, path, testid, none, buttons, children }: Props = $props();
 </script>
 
 <BuilderTable {path} {testid}>
@@ -29,7 +32,7 @@
 		</div>
 	{/snippet}
 	<div class="body">
-		{#if count > 0}{@render children()}{:else}<NoneState />{/if}
+		{#if count > 0}{@render children()}{:else}<NoneState {...none} />{/if}
 	</div>
 </BuilderTable>
 

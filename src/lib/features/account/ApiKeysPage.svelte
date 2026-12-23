@@ -93,7 +93,7 @@
 			{:else if !keys}
 				<p class="muted">{t('api-keys.loading')}</p>
 			{:else if keys.length === 0}
-				<NoneState testid="no-keys" />
+				<NoneState testid="no-keys" icon="lock" text={t('none.keys')} />
 			{:else}
 				<div class="cards">
 					{#each keys as key (key.id)}

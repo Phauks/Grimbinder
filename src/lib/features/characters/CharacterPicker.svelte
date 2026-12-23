@@ -260,10 +260,16 @@
 				startClosed={closedTypes.includes(group.type)}
 			>
 				{#snippet aside()}{@render groupAside?.(group.type)}{/snippet}
-				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState />{/if}
+				{#if group.characters.length > 0}{@render rows(group)}{:else}<NoneState
+						icon="yourCharacter"
+						text={t('none.characters')}
+					/>{/if}
 			</Collapsible>
 		{:else}
-			{#if !onNone && !after}<NoneState />{/if}
+			{#if !onNone && !after}<NoneState
+					icon={searching ? 'search' : 'yourCharacter'}
+					text={t(searching ? 'none.matches' : 'none.characters')}
+				/>{/if}
 		{/each}
 		{@render after?.(query)}
 	</div>

@@ -80,7 +80,7 @@
 				>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="tag" text={t('none.tags')} />
 		{/each}
 	</ul>
 </Collapsible>
@@ -108,7 +108,7 @@
 				/>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="tag" text={t('none.tags')} />
 		{/each}
 	</ul>
 	<NewLabel {kind} label={t('library.newTag')} />

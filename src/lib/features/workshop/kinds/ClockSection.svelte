@@ -15,6 +15,6 @@
 	{#if cv.clock}
 		<ClockPreview clock={cv.clock} />
 	{:else}
-		<NoneState />
+		<NoneState icon="timer" text={t('none.preview')} />
 	{/if}
 </PageSection>

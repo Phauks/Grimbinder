@@ -59,11 +59,11 @@ test('the demo games stay out of the games to resume and History', async ({ page
 	// Each list says None once it has read this device's games (not just before it has).
 	await page.goto('/join');
 	const saved = page.getByRole('region', { name: 'Saved games' });
-	await expect(saved.getByText('None', { exact: true })).toBeVisible();
+	await expect(saved.getByText('No games', { exact: true })).toBeVisible();
 	await expect(saved.getByRole('link')).toHaveCount(0);
 	await page.goto('/history');
 	const past = page.getByRole('region', { name: 'Games' });
-	await expect(past.getByText('None', { exact: true })).toBeVisible();
+	await expect(past.getByText('No games', { exact: true })).toBeVisible();
 	await expect(past.getByRole('link')).toHaveCount(0);
 });
 

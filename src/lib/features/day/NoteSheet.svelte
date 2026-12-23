@@ -214,7 +214,6 @@
 					label={t('day.answer')}
 					value={answerValue}
 					options={answerOptions}
-					empty={t('common.none')}
 					action={ownAnswer}
 					onChange={(a: string) => {
 						if (a === CUSTOM) return;

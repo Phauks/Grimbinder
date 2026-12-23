@@ -525,7 +525,7 @@
 			onSort={(c) => (gameSort = nextSort(gameSort ?? MOST_PLAYED, c, ['game']))}
 			narrow="hide"
 			narrowHeader="sort"
-			empty={t('common.none')}
+			none={{ icon: 'history', text: t('none.games') }}
 		>
 			{#snippet cell(g, column)}
 				{#if column.id === 'game'}
@@ -563,7 +563,10 @@
 				sort={scriptSort}
 				onSort={(c) => (scriptSort = nextSort(scriptSort, c, ['script']))}
 				narrow="stack"
-				empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+				none={{
+					icon: 'script',
+					text: records.length > 0 ? t('history.noMatch') : t('none.scripts')
+				}}
 			>
 				{#snippet cell(s, column)}
 					{#if column.id === 'script'}
@@ -610,7 +613,10 @@
 				onSort={(c) =>
 					(storytellerSort = nextSort(storytellerSort ?? MOST_PLAYED, c, ['storyteller']))}
 				narrow="stack"
-				empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+				none={{
+					icon: 'grimoire',
+					text: records.length > 0 ? t('history.noMatch') : t('none.storytellers')
+				}}
 			>
 				{#snippet cell(s, column)}
 					{#if column.id === 'storyteller'}
@@ -643,7 +649,10 @@
 			onSort={(c) =>
 				(characterSort = nextSort(characterSort ?? MOST_PLAYED, c, ['character', 'type']))}
 			narrow="hide"
-			empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+			none={{
+				icon: 'yourCharacter',
+				text: records.length > 0 ? t('history.noMatch') : t('none.characters')
+			}}
 		>
 			{#snippet cell(c, column)}
 				{#if column.id === 'character'}
@@ -689,7 +698,7 @@
 		sort={playerSort ?? MOST_PLAYED}
 		onSort={(c) => (playerSort = nextSort(playerSort ?? MOST_PLAYED, c, ['player']))}
 		narrow="hide"
-		empty={records.length > 0 ? t('history.noMatch') : t('common.none')}
+		none={{ icon: 'players', text: records.length > 0 ? t('history.noMatch') : t('none.players') }}
 	>
 		{#snippet cell(p, column)}
 			{#if column.id === 'player'}

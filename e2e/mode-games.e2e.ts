@@ -35,7 +35,7 @@ test('New game offers only the chosen game’s modes', async ({ page }) => {
 	await chooseCollection(page, 'Werewolf');
 	await chooseScript(page, 'Classic Werewolf');
 	picks = await openModesAndRules(page);
-	await expect(picks.getByTestId('game-modes')).toHaveText('None');
+	await expect(picks.getByTestId('game-modes')).toHaveText('No modes');
 	await picks.getByRole('button', { name: 'Close' }).tap();
 	// Standard is the chosen game's own normal rules (Trevor, 2026-12-17: it "still reads as
 	// blood on the clocktower when werewolf game is selected").

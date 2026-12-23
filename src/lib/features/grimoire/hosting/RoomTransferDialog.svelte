@@ -121,6 +121,7 @@
 					items={here}
 					key={(friend) => friend.id}
 					testid="transfer-friends"
+					none={{ icon: 'friends', text: t('none.friends') }}
 					person={(friend) => friend}
 					label={friendLabel}
 					actions={handOverAction}

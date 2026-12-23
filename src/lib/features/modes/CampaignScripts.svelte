@@ -140,7 +140,7 @@
 		{onSort}
 		rowSelected={(c) => open && opened?.campaignId === c.campaignId}
 		narrow="hide"
-		empty={t('common.none')}
+		none={{ icon: 'library', text: t('none.campaigns') }}
 		{framed}
 	/>
 </div>

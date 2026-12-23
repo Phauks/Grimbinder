@@ -442,7 +442,6 @@
 							label={t('scripts.photo.read', { text: read })}
 							value={picks[i] ?? LEAVE_OUT}
 							options={pickOptions}
-							empty={t('common.none')}
 							onChange={(v: string) => (picks = { ...picks, [i]: v })}
 							testid="photo-pick"
 						/>
@@ -450,7 +449,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<NoneState />
+			<NoneState icon="yourCharacter" text={t('none.characters')} />
 		{/if}
 	</section>
 	{#snippet actions()}

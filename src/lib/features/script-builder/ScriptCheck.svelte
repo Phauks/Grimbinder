@@ -63,7 +63,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}<NoneState />{/if}
+		{:else}<NoneState icon="yourCharacter" text={t('none.jinxes')} />{/if}
 	</Collapsible>
 	<Collapsible
 		title={t('script-builder.setupChanges')}
@@ -85,7 +85,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}<NoneState />{/if}
+		{:else}<NoneState icon="bag" text={t('none.setupChanges')} />{/if}
 	</Collapsible>
 	<Collapsible
 		title={t('script-builder.needs')}
@@ -111,7 +111,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}<NoneState />{/if}
+		{:else}<NoneState icon="yourCharacter" text={t('none.needs')} />{/if}
 	</Collapsible>
 	<Collapsible
 		title={t('script-builder.homebrew')}
@@ -151,7 +151,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}<NoneState />{/if}
+		{:else}<NoneState icon="credits" text={t('none.credits')} />{/if}
 	</Collapsible>
 </section>
 

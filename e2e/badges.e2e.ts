@@ -26,7 +26,7 @@ test('opening a character shows its summary and jinxes, with nothing fetched', a
 	await expect(sections.getByRole('button', { name: 'Summary' })).toBeVisible({ visible: wide });
 	// Jinxes lists TPI's (the Witch has none).
 	await sections.getByRole('button', { name: 'Jinxes' }).tap();
-	await expect(dialog.getByTestId('jinx-section')).toContainText('None');
+	await expect(dialog.getByTestId('jinx-section')).toContainText('No jinxes');
 	await expect(reminders).toBeInViewport();
 	expect(fetched).toEqual([]);
 });

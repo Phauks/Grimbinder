@@ -15,6 +15,6 @@
 	{#if tv.theme}
 		<ThemePreview file={tv.theme} />
 	{:else}
-		<NoneState />
+		<NoneState icon="appearance" text={t('none.preview')} />
 	{/if}
 </PageSection>

@@ -137,6 +137,7 @@
 <StatCards stats={cards} testid="count-totals" />
 <PageSection title={t('server.counts.versions')}>
 	<DataTable
+		none={{ icon: 'data', text: t('none.copies') }}
 		label={t('server.counts.versions')}
 		columns={versionColumns}
 		rows={counts.versions}
@@ -156,6 +157,7 @@
 </PageSection>
 <PageSection title={t('server.counts.errors')}>
 	<DataTable
+		none={{ icon: 'data', text: t('none.copies') }}
 		label={t('server.counts.errors')}
 		columns={errorColumns}
 		rows={counts.errors}

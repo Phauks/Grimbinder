@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import { Combobox, createListCollection } from '@ark-ui/svelte/combobox';
@@ -37,8 +38,6 @@
 		action?: (query: string) => (Option & { run: () => void }) | undefined;
 		/** Shown in the empty field. */
 		placeholder?: string;
-		/** Shown in the list when nothing matches. */
-		empty: string;
 		item?: Snippet<[Option]>;
 		/** Shown in place but not usable, so nothing moves when it becomes usable. */
 		disabled?: boolean;
@@ -59,7 +58,6 @@
 		onChange,
 		action,
 		placeholder = '',
-		empty,
 		item,
 		disabled = false,
 		testid,
@@ -194,7 +192,7 @@
 							{#each group.options as option (option.value)}{@render optionItem(option)}{/each}
 						{/if}
 					{/each}
-					{#if matching.length === 0}<NoneState text={empty} />{/if}
+					{#if matching.length === 0}<NoneState icon="search" text={t('none.matches')} />{/if}
 				</Combobox.Content>
 			</Combobox.Positioner></Portal
 		>{/if}

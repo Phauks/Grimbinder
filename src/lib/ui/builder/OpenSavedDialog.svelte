@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import type { Snippet } from 'svelte';
@@ -48,7 +49,11 @@
 				<button type="button" onclick={() => onChoose(item)}>{@render row(item)}</button>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState
+				as="li"
+				icon={words.length ? 'search' : 'library'}
+				text={t(words.length ? 'none.matches' : 'none.items')}
+			/>
 		{/each}
 	</ul>
 	{#snippet actions()}

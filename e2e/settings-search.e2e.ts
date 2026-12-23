@@ -43,12 +43,12 @@ test('a setting in a closed group opens the group', async ({ page }) => {
 	await expect(dialog.locator('.content [data-search-label="Focus ring"]')).toBeInViewport();
 });
 
-test('nothing found says None, and clearing brings the sections back', async ({ page }) => {
+test('nothing found says so, and clearing brings the sections back', async ({ page }) => {
 	await page.goto('/');
 	const dialog = await openSettingsDialog(page);
 	const search = dialog.getByTestId('settings-search');
 	await search.fill('zzzz');
-	await expect(dialog.getByTestId('settings-results')).toHaveText('None');
+	await expect(dialog.getByTestId('settings-results')).toHaveText('No matches');
 	await search.fill('');
 	await expect(
 		dialog.getByRole('navigation').getByRole('button', { name: 'Theme', exact: true })

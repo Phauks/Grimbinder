@@ -64,7 +64,7 @@
 				onChange={(on) => toggle(card, on)}
 			/>
 		{:else}
-			<NoneState />
+			<NoneState icon="info" text={t('none.infoTokens')} />
 		{/each}
 	</div>
 </Dialog>

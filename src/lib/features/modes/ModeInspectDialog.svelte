@@ -131,7 +131,7 @@
 					</li>
 				{/each}
 				{#if shown.length === 0 && ruleParts.length === 0 && gameParts.length === 0}
-					<NoneState as="li" />
+					<NoneState as="li" icon="changes" text={t('none.changes')} />
 				{/if}
 			</ul>
 		</section>

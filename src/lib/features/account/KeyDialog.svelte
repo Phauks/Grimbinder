@@ -136,7 +136,7 @@
 				/>
 			</div>
 		{:else}
-			<NoneState />
+			<NoneState icon="library" text={t('none.items')} />
 		{/each}
 	</section>
 	<section>

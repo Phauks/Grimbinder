@@ -117,7 +117,7 @@
 					/>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="yourCharacter" text={t('none.characters')} />
 			{/each}
 		</ul>
 		{#if missing > 0}

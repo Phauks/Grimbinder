@@ -53,7 +53,7 @@
 				<AchievementList {set} mine={{ earned: got, progress: of }} />
 			</Collapsible>
 		{:else}
-			<NoneState />
+			<NoneState icon="achievement" text={t('none.achievements')} />
 		{/each}
 	</Collapsible>
 </div>

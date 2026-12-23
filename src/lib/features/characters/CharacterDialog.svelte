@@ -103,7 +103,7 @@
 						<p class="jinx-text"><GlossaryText text={jinx.reason} /></p>
 					</CharacterPiece>
 				{:else}
-					<NoneState />
+					<NoneState icon="yourCharacter" text={t('none.jinxes')} />
 				{/each}
 			</section>
 		{/if}

@@ -91,7 +91,7 @@
 			'data-character': entry.character.id,
 			'data-type': entry.character.type
 		})}
-		empty={t('reference.noMatch')}
+		none={{ icon: 'search', text: t('reference.noMatch') }}
 	/>
 </div>
 

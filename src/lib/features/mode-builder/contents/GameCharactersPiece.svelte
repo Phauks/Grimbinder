@@ -51,6 +51,7 @@
 </script>
 
 <ContentCard
+	none={{ icon: 'yourCharacter', text: t('none.characters') }}
 	title={section.label}
 	count={designer.cast.length}
 	path="characters"

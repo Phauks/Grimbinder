@@ -43,7 +43,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<NoneState />
+			<NoneState icon="photo" text={t('none.hosts')} />
 		{/if}
 	</PageSection>
 {/if}

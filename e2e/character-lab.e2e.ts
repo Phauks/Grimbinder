@@ -107,12 +107,12 @@ test('starts empty; the core character alone on the left, its jinx partners on t
 	await expect(rows.nth(0)).toHaveAttribute('data-character', 'philosopher');
 });
 
-test('a character with no jinx says None once', async ({ page }) => {
+test('a character with no jinx says so once', async ({ page }) => {
 	await page.goto('/character-analyzer');
 	await lock(page, 'Chef');
 	const computer = await onComputer(page);
 	const lab = await labControls(page);
-	await expect(lab.getByText('None', { exact: true })).toHaveCount(1);
+	await expect(lab.getByText('No characters', { exact: true })).toHaveCount(1);
 	if (!computer) await page.keyboard.press('Escape');
 });
 

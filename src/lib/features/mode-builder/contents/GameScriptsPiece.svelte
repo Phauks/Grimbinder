@@ -78,6 +78,7 @@
 </script>
 
 <ContentCard
+	none={{ icon: 'script', text: t('none.scripts') }}
 	title={section.label}
 	count={designer.scripts.length}
 	path="scripts"

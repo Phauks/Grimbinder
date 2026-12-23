@@ -100,7 +100,7 @@ test('scripts sit in folders like files, and folders open, nest, move and delete
 	await expect(crumbs(page)).toHaveText('Home');
 	await open(row(page, 'Club night'));
 	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Club night/);
-	await expect(table(page)).toContainText('None');
+	await expect(table(page)).toContainText('No items');
 	await newFolder(page, 'Teensy');
 	await expect(crumbs(page)).toHaveText(/Home\s*\/\s*Club night$/);
 	await expect(row(page, 'Teensy')).toBeVisible();
@@ -295,7 +295,7 @@ test('tags live in the sidebar: add, filter by, delete; and a script can be remo
 		.getByRole('button', { name: 'Confirm' })
 		.tap();
 	await expect(row(page)).toHaveCount(0);
-	await expect(table(page)).toContainText('None');
+	await expect(table(page)).toContainText('No items');
 });
 
 test('a saved script can be renamed in the Library and still knows where it came from', async ({
@@ -319,7 +319,9 @@ test('a saved script can be renamed in the Library and still knows where it came
 
 	// Empty Campaigns look like the rest: the same table, saying None (Trevor, 2026-10-18).
 	await showKind(page, 'Campaigns');
-	await expect(page.getByTestId('library-campaigns').getByRole('table')).toContainText('None');
+	await expect(page.getByTestId('library-campaigns').getByRole('table')).toContainText(
+		'No campaigns'
+	);
 	await expect(page.getByRole('button', { name: 'Search the Library' })).toBeVisible();
 });
 
@@ -394,7 +396,7 @@ test('characters and character collections are Library items too', async ({ page
 	await naming.getByRole('textbox', { name: 'Name' }).fill('Lamp set');
 	await naming.getByRole('textbox', { name: 'Name' }).press('Enter');
 	const collection = pane(page, 'Lamp set');
-	await expect(collection.getByTestId('library-collection')).toContainText('None');
+	await expect(collection.getByTestId('library-collection')).toContainText('No characters');
 	await collection.getByRole('button', { name: 'Choose characters' }).tap();
 	const choose = page.getByRole('dialog', { name: 'Choose characters' });
 	await choose.getByRole('button', { name: /^Chef/ }).first().tap();
@@ -748,7 +750,7 @@ test('search opens from its button over the folder path, and folds away', async 
 	await button.tap();
 	await expect(box).toBeFocused();
 	await box.fill('nothing like it');
-	await expect(table(page)).toContainText('None');
+	await expect(table(page)).toContainText('No matches');
 	// Opened in the path's place: the list doesn't move.
 	expect(await listTop()).toBe(before);
 	// A typed search stays open and marks the button.

@@ -96,7 +96,7 @@
 {:else}
 	<BuilderRow label={t('night-designer.winsWhen')} {name} {path} wide {onGuide}>
 		<div class="add">
-			<NoneState />
+			<NoneState icon="achievement" text={t('none.ways')} />
 			<Button variant="field" icon="add" onclick={addWay}>{t('night-designer.firstWay')}</Button>
 		</div>
 	</BuilderRow>

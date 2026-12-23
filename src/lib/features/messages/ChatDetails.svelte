@@ -99,6 +99,7 @@
 				items={people}
 				key={(person) => person.id}
 				testid="chat-people"
+				none={{ icon: 'friends', text: t('none.people') }}
 				person={(person) => person}
 				{label}
 			/>

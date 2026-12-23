@@ -263,7 +263,7 @@
 					</button>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="players" text={t('none.players')} />
 			{/each}
 		</ul>
 	{/each}

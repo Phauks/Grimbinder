@@ -183,7 +183,6 @@
 		options={field.kind === 'cause' ? causes : characterOptions}
 		item={character}
 		placeholder={t('common.none')}
-		empty={t('common.none')}
 		onChange={(v) => onChange(v || undefined)}
 	/>
 {:else if field.kind === 'probe'}
@@ -192,7 +191,6 @@
 		value={text}
 		options={probes}
 		placeholder={t('common.none')}
-		empty={t('common.none')}
 		onChange={(v) => onChange(v || undefined)}
 	/>
 {:else if field.kind === 'characters'}

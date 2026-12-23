@@ -76,7 +76,7 @@
 			{#if gameInfo}
 				<Button variant="quiet" icon="info" onclick={() => act(onGameInfo)}>Game info</Button>
 			{:else}
-				<NoneState />
+				<NoneState icon="info" text={t('none.info')} fill />
 			{/if}
 		{:else}{@render own()}{/if}
 	</div>

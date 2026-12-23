@@ -38,7 +38,7 @@ export const noneState = {
 		type: 'problem',
 		docs: { description: 'An empty state is the shared NoneState.' },
 		messages: {
-			use: 'Show nothing with <NoneState /> (#lib/ui/primitives/NoneState.svelte), the one look for every empty state.'
+			use: 'Show nothing with <NoneState icon text /> (#lib/ui/primitives/NoneState.svelte), or <NoneState inline /> inside a value: the one look for every empty state.'
 		},
 		schema: []
 	},

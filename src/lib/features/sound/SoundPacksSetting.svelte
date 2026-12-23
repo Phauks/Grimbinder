@@ -34,7 +34,7 @@
 <SettingHeading title={t('settings.soundPacks')} />
 <div class="packs" data-setting data-testid="sound-packs">
 	{#if soundPacks.packs.length === 0}
-		<NoneState />
+		<NoneState icon="sound" text={t('none.packs')} />
 	{:else}
 		<ul class="rows">
 			{#each soundPacks.packs as pack (pack.id)}

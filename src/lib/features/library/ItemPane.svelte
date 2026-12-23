@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import Dialog from '#lib/ui/primitives/Dialog.svelte';
@@ -35,7 +36,8 @@
 		heading?: Snippet;
 		/** The item's own buttons, before ✕ (the red trash last, next to it). */
 		headActions?: Snippet;
-		children: Snippet;
+		/** None for the pane with nothing open. */
+		children?: Snippet;
 	}
 
 	let { open = $bindable(false), title, inline, heading, headActions, children }: Props = $props();
@@ -66,16 +68,16 @@
 					<IconButton icon="close" label={t('common.close')} onclick={() => (open = false)} />
 				</div>
 			</header>
-			<div class="body" data-own-scroll>{@render children()}</div>
+			<div class="body" data-own-scroll>{@render children?.()}</div>
 		{:else}
-			<p class="none">{t('library.paneEmpty')}</p>
+			<div class="none"><NoneState icon="library" text={t('none.open')} fill /></div>
 		{/if}
 	</section>
 {:else}
 	<!-- Buttons on the first row and the title under them when both don't fit (a phone). -->
 	<Dialog bind:open {title} size="full" {heading} {headActions} titleBelow>
 		<!-- A full dialog doesn't scroll itself: its content does (Trevor, 2026-10-18). -->
-		<div class="body screen" data-testid="library-pane">{@render children()}</div>
+		<div class="body screen" data-testid="library-pane">{@render children?.()}</div>
 	</Dialog>
 {/if}
 
@@ -130,10 +132,7 @@
 	}
 	.none {
 		grid-row: 1 / -1;
-		align-self: center;
-		margin: 0;
-		padding: var(--space-4);
-		text-align: center;
-		color: var(--on-surface-muted);
+		display: flex;
+		flex-direction: column;
 	}
 </style>

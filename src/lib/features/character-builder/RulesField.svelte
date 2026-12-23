@@ -71,7 +71,7 @@
 				/>
 			</li>
 		{:else}
-			<NoneState as="li" />
+			<NoneState as="li" icon="specialRule" text={t('none.rules')} />
 		{/each}
 	</ul>
 </PageSection>

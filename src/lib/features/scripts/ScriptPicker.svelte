@@ -334,7 +334,9 @@
 						rowSelected={isSelected}
 						moreRows={search.botcMore}
 						onend={loadMore}
-						empty={search.pendingSources.length > 0 ? '' : t('common.none')}
+						none={search.pendingSources.length > 0
+							? { text: '' }
+							: { icon: 'script', text: t('none.scripts') }}
 					/>
 				</div>
 

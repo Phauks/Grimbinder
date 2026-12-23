@@ -14,7 +14,7 @@
 
 <PageSection title={t('workshop.sounds')} count={sounds?.sounds.length ?? 0}>
 	{#if !sounds}
-		<NoneState />
+		<NoneState icon="sound" text={t('none.sounds')} />
 	{:else}
 		<PackSoundList sounds={sounds.sounds} player={sv.player} />
 	{/if}

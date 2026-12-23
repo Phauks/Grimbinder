@@ -11,7 +11,6 @@
 </script>
 
 <script lang="ts">
-	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import { foldForSearch } from '#lib/core/text/fold.ts';
 	import SectionStack from '#lib/ui/layout/SectionStack.svelte';
 	import { onMount } from 'svelte';
@@ -598,7 +597,9 @@
 						narrow="hide"
 						pageSize={100}
 						hideKey="library"
-						empty={t('common.none')}
+						none={term.trim()
+							? { icon: 'search', text: t('none.matches') }
+							: { icon: 'library', text: t('none.items') }}
 						framed={sided.current}
 						fill={framed}
 					/>
@@ -666,7 +667,7 @@
 			{inline}
 		/>
 	{:else if inline}
-		<ItemPane title={t('library.pane')} inline><NoneState /></ItemPane>
+		<ItemPane title={t('library.pane')} inline />
 	{/if}
 {/snippet}
 

@@ -85,7 +85,7 @@
 							</li>
 						{/if}
 					</ul>
-				{:else}<NoneState />{/if}
+				{:else}<NoneState icon="warning" text={t('none.warnings')} />{/if}
 			</Collapsible>
 
 			<Collapsible
@@ -120,7 +120,7 @@
 							</li>
 						{/each}
 					</ul>
-				{:else}<NoneState />{/if}
+				{:else}<NoneState icon="yourCharacter" text={t('none.characters')} />{/if}
 			</Collapsible>
 
 			<Collapsible
@@ -150,7 +150,7 @@
 							</li>
 						{/each}
 					</ul>
-				{:else}<NoneState />{/if}
+				{:else}<NoneState icon="yourCharacter" text={t('none.characters')} />{/if}
 			</Collapsible>
 
 			<Collapsible
@@ -167,7 +167,7 @@
 						{/each}
 						{#each analysis.notes as note, i (i)}<li><GlossaryText text={note} /></li>{/each}
 					</ul>
-				{:else}<NoneState />{/if}
+				{:else}<NoneState icon="bag" text={t('none.setupChanges')} />{/if}
 			</Collapsible>
 
 			<Collapsible
@@ -187,7 +187,7 @@
 							</li>
 						{/each}
 					</ul>
-				{:else}<NoneState />{/if}
+				{:else}<NoneState icon="yourCharacter" text={t('none.jinxes')} />{/if}
 			</Collapsible>
 		</div>
 	</Collapsible>

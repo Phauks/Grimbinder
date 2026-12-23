@@ -68,7 +68,7 @@
 			<RoomMapEditor {room} onchange={change} />
 		{/key}
 	{:else}
-		<NoneState />
+		<NoneState icon="roomMap" text={t('none.rooms')} />
 	{/if}
 </Page>
 

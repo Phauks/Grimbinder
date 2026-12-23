@@ -31,7 +31,7 @@
 		</ul>
 		{#if !changes.complete}<p class="more">{t('shell.olderChanges')}</p>{/if}
 	{:else}
-		<NoneState />
+		<NoneState icon="changes" text={t('none.changes')} />
 	{/if}
 </div>
 

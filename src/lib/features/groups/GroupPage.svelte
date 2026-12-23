@@ -249,6 +249,7 @@
 					items={group.games}
 					key={(game) => game.room}
 					testid="group-games"
+					none={{ icon: 'grimoire', text: t('none.games') }}
 					person={(game) => game.storyteller}
 					label={gameLabel}
 					actions={gameActions}
@@ -271,6 +272,8 @@
 				{/snippet}
 				{#if group.rules}<JoinRulesView rules={group.rules} updated />{:else}<NoneState
 						testid="group-rules-none"
+						icon="conduct"
+						text={t('none.rules')}
 					/>{/if}
 			</PageSection>
 			{#if owner}
@@ -280,6 +283,7 @@
 							items={people.requests}
 							key={(person) => person.id}
 							testid="group-requests"
+							none={{ icon: 'friends', text: t('none.requests') }}
 							person={(person) => person}
 							label={personLabel}
 							actions={requestActions}
@@ -294,6 +298,7 @@
 							items={people.members}
 							key={(person) => person.id}
 							testid="group-members"
+							none={{ icon: 'groups', text: t('none.people') }}
 							person={(person) => person}
 							label={personLabel}
 							actions={memberActions}

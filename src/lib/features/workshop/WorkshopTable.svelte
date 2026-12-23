@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, type ComponentProps } from 'svelte';
 	import {
 		chartItems,
 		itemsOfAge,
@@ -141,12 +141,12 @@
 		}
 	);
 
-	const empty = $derived(
+	const none = $derived<ComponentProps<typeof DataTable>['none']>(
 		list.status === 'failed'
-			? list.error
+			? { text: list.error }
 			: list.status === 'ready'
-				? t('common.none')
-				: t('workshop.loading')
+				? { icon: 'library', text: t('none.items') }
+				: { text: t('workshop.loading') }
 	);
 </script>
 
@@ -162,7 +162,7 @@
 		fit="container"
 		hideKey="workshop"
 		pageSize={50}
-		{empty}
+		{none}
 		testid="workshop-table"
 	>
 		{#snippet cell(item, column)}

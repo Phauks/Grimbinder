@@ -67,7 +67,7 @@
 	{:else if updates.status !== 'ready'}
 		<p class="muted">{t('workshop.loading')}</p>
 	{:else if updates.rows.length === 0}
-		<NoneState />
+		<NoneState icon="refresh" text={t('none.updates')} fill />
 	{:else}
 		<ul class="rows" data-testid="workshop-updates">
 			{#each updates.rows as row (row.id)}

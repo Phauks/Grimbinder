@@ -156,7 +156,7 @@
 							onChange={(on) => libraryConnectors.setOn([connector.item], on)}
 						/>
 					{:else}
-						<NoneState />
+						<NoneState icon="connector" text={t('none.connectors')} />
 					{/each}
 				</div>
 			</Collapsible>

@@ -52,6 +52,7 @@
 </script>
 
 <ContentCard
+	none={{ icon: 'info', text: t('none.infoTokens') }}
 	title={section.label}
 	count={designer.cards.length}
 	path="infoTokens"

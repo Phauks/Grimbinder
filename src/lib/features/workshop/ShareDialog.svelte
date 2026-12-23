@@ -124,7 +124,12 @@
 				>{t('workshop.share.add')}</Button
 			>
 		</form>
-		<FriendRows items={page.people} key={(person) => person.name} testid="workshop-people">
+		<FriendRows
+			items={page.people}
+			key={(person) => person.name}
+			testid="workshop-people"
+			none={{ icon: 'friends', text: t('none.people') }}
+		>
 			{#snippet label(person)}
 				<AuthorLink name={person.name} />
 				{#if !person.accepted}<span class="invited">{t('workshop.people.invited')}</span>{/if}

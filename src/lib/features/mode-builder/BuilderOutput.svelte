@@ -120,7 +120,7 @@
 					</button>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="warning" text={t('none.problems')} />
 			{/each}
 		</ul>
 	</section>
@@ -137,7 +137,7 @@
 					<span>{clashLine(c)}</span>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="warning" text={t('none.conflicts')} />
 			{/each}
 		</ul>
 	</section>

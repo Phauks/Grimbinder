@@ -16,7 +16,7 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	await page.goto('/');
 	const settings = await openSoundSettings(page);
 	const packs = settings.getByTestId('sound-packs');
-	await expect(packs.getByText('None')).toBeVisible();
+	await expect(packs.getByText('No sound packs')).toBeVisible();
 
 	await packs.getByRole('button', { name: 'Add sound pack' }).tap();
 	const add = page.getByRole('dialog', { name: 'Add sound pack' });
@@ -42,7 +42,7 @@ test('recordings become a pack whose sounds every moment can play', async ({ pag
 	await packs.getByRole('button', { name: 'Delete Harbour' }).tap();
 	const confirm = page.getByRole('alertdialog', { name: 'Delete Harbour?' });
 	await confirm.getByRole('button', { name: 'Confirm' }).tap();
-	await expect(packs.getByText('None')).toBeVisible();
+	await expect(packs.getByText('No sound packs')).toBeVisible();
 });
 
 // The pack editor (Trevor, 2026-12-22, "Build both"), with a sound designer's own file names.

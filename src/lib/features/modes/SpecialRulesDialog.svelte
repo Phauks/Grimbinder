@@ -248,7 +248,7 @@
 				{#each shownFromScript as rule (rule.id)}
 					<li>{@render ruleRow(rule, false, true)}</li>
 				{:else}
-					{#if !scriptText}<NoneState as="li" />{/if}
+					{#if !scriptText}<NoneState as="li" icon="search" text={t('none.matches')} />{/if}
 				{/each}
 			</ul>
 		</section>
@@ -287,7 +287,7 @@
 							</div>
 						</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState as="li" icon="specialRule" text={t('none.rules')} />
 					{/each}
 				</ul>
 			</section>
@@ -324,7 +324,7 @@
 					{/each}
 				</ul>
 			{:else}
-				<NoneState testid="rule-conflicts" />
+				<NoneState testid="rule-conflicts" icon="warning" text={t('none.conflicts')} />
 			{/if}
 		</section>
 		{#if modePicks}
@@ -338,7 +338,11 @@
 					{#each shownModes as m (m.id)}
 						<li>{@render modeRow(m)}</li>
 					{:else}
-						<NoneState as="li" />
+						<NoneState
+							as="li"
+							icon={term ? 'search' : 'buildMode'}
+							text={t(term ? 'none.matches' : 'none.modes')}
+						/>
 					{/each}
 				</ul>
 			</section>
@@ -351,7 +355,11 @@
 						{@render ruleRow(rule, false, true)}
 					</li>
 				{:else}
-					<NoneState as="li" />
+					<NoneState
+						as="li"
+						icon={term ? 'search' : 'specialRule'}
+						text={t(term ? 'none.matches' : 'none.specialRules')}
+					/>
 				{/each}
 			</ul>
 		</section>
@@ -368,7 +376,11 @@
 						{@render ruleRow(rule, true, true)}
 					</li>
 				{:else}
-					<NoneState as="li" />
+					<NoneState
+						as="li"
+						icon={term ? 'search' : 'specialRule'}
+						text={t(term ? 'none.matches' : 'none.specialRules')}
+					/>
 				{/each}
 			</ul>
 		</section>

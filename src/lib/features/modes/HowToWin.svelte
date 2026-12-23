@@ -58,7 +58,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<NoneState />
+			<NoneState icon="yourCharacter" text={t('none.characters')} />
 		{/if}
 	</Collapsible>
 </div>

@@ -99,7 +99,7 @@
 				{/if}
 			</section>
 		{:else}
-			<NoneState />
+			<NoneState icon="bundle" text={t('none.items')} />
 		{/each}
 	</div>
 </PageSection>

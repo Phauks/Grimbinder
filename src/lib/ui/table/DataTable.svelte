@@ -65,7 +65,9 @@
 	import NoneState from '#lib/ui/primitives/NoneState.svelte';
 	import type { Snippet } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
+	import type { IconSlot } from '#lib/ui/icons/catalogue.ts';
 	import { near } from '#lib/ui/near.ts';
 	import {
 		applyFilters,
@@ -121,7 +123,8 @@
 		rowAttrs?: (row: T) => Record<string, string | undefined>;
 		/** Marks a row as the chosen one (e.g. the current script). */
 		rowSelected?: (row: T) => boolean;
-		empty?: string;
+		/** What the table has none of, when it has no rows; no icon while they load or can't. */
+		none: { icon?: IconSlot; text: string };
 		testid?: string;
 		/**
 		 * Columns can be resized by dragging their header's edge; the widths are remembered on
@@ -174,7 +177,7 @@
 		twoLineRowEstimate = `calc(${rowEstimate} + 1.75rem)`,
 		rowAttrs,
 		rowSelected,
-		empty = 'None',
+		none,
 		testid,
 		resizeKey,
 		rowLabel,
@@ -456,7 +459,7 @@
 								filters={columnFilters}
 								onfilter={setFilter}
 								{filter}
-								{empty}
+								empty={t('common.none')}
 								bar={bar && narrowNow}
 								{sort}
 								{onSort}
@@ -517,7 +520,7 @@
 						{/each}
 					</tr>
 				{:else}
-					<tr class="empty"><NoneState as="td" colspan={columns.length} text={empty} /></tr>
+					<tr class="empty"><NoneState as="td" colspan={columns.length} {...none} /></tr>
 				{/each}
 				{#if paging.undrawn > 0}
 					<!-- Comes near the screen: more rows are drawn (a new watcher each time). -->

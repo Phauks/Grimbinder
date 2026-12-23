@@ -135,7 +135,7 @@
 					/>
 				</li>
 			{:else}
-				<NoneState as="li" />
+				<NoneState as="li" icon="bag" text={t('none.setupChanges')} />
 			{/each}
 		</ul>
 	</section>

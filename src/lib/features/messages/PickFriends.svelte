@@ -51,6 +51,7 @@
 		problem={friends.error}
 		key={(friend) => friend.id}
 		testid="pick-friends"
+		none={{ icon: 'friends', text: t('none.friends') }}
 		person={(friend) => friend}
 		{label}
 		{actions}

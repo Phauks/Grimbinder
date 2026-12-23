@@ -40,7 +40,7 @@
 				onChange={() => bundles.toggle(bundle.id, entry)}
 			/>
 		{:else}
-			<NoneState />
+			<NoneState icon="bundle" text={t('none.items')} />
 		{/each}
 		<p class="note">{t('workshop.collectNote')}</p>
 		<Button icon="add" onclick={() => (naming = true)}>{t('library.newCollection')}</Button>

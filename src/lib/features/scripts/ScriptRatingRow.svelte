@@ -62,7 +62,7 @@
 				{/each}
 			</ul>
 		{:else}
-			<NoneState />
+			<NoneState icon="achievement" text={t('none.accolades')} />
 		{/if}
 	</div>
 </BottomSheet>

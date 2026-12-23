@@ -146,7 +146,7 @@
 		</div>
 		{#if where === DEVICE}
 			{#if deviceScripts.length === 0}
-				<NoneState />
+				<NoneState icon="script" text={t('none.scripts')} />
 			{/if}
 			{#each GROUPS as group (group)}
 				{@const rows = deviceScripts.filter((o) => o.group === group)}

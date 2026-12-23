@@ -61,7 +61,7 @@
 						onclick={() => send({ do: 'ask', talk: other.id })}>{t('voice.talk.ask')}</Button
 					>
 				{/if}
-			{:else if talks.mayWatch}<NoneState />
+			{:else if talks.mayWatch}<NoneState inline />
 			{:else}
 				<!-- Off with nobody in the room for this seat. -->
 				<Button

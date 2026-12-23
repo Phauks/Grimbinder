@@ -60,7 +60,7 @@ test('a game made with its own characters, script and info token plays with them
 	const characters = page.getByTestId('designer-characters');
 	const scripts = page.getByTestId('designer-scripts');
 	const cards = page.getByTestId('designer-info-tokens');
-	await expect(characters).toContainText('None');
+	await expect(characters).toContainText('No characters');
 	// A script is made of the game's characters, so it waits for some.
 	await expect(scripts.getByTestId('scripts-new')).toBeDisabled();
 
