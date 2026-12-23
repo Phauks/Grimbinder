@@ -9,7 +9,6 @@ import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
-import { partsOf } from './shell.ts';
 import { sortBy } from './tables.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
@@ -1124,7 +1123,11 @@ const wholeGame = (name: string) => ({
 		version: 1,
 		sources: [],
 		setup: {},
-		game: partsOf(botcRuleset)
+		game: Object.fromEntries(
+			Object.entries(botcRuleset).filter(
+				([key]) => !['id', 'name', 'version', 'source', 'about', 'categories'].includes(key)
+			)
+		)
 	}
 });
 

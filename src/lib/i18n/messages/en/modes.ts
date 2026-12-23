@@ -886,7 +886,6 @@ export const modes = {
 	'modes.field.name': 'Name',
 	'modes.field.games': 'Games',
 	'modes.field.version': 'Version',
-	'modes.field.fitsFrom': 'Oldest version that fits',
 	'modes.field.categories': 'Categories',
 	'modes.field.aliases': 'Other names',
 	'modes.field.about': 'About',

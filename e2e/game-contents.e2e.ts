@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { openStep } from './bag-steps.ts';
 import { chooseGame, openGameInfo, pickOption, toBoard } from './new-game.ts';
-import { partsOf } from './shell.ts';
 import { openInfoTokens } from './toolbar.ts';
 
 // What a game of one's own holds, in the Game designer (M136; Trevor, 2026-12-18: "Need to be able
@@ -13,7 +12,8 @@ import { openInfoTokens } from './toolbar.ts';
 const werewolf = JSON.parse(
 	readFileSync(new URL('../src/lib/core/data/ruleset/werewolf.json', import.meta.url), 'utf8')
 );
-const parts = partsOf(werewolf);
+const ABOUT = ['id', 'name', 'version', 'source', 'about', 'categories'];
+const parts = Object.fromEntries(Object.entries(werewolf).filter(([key]) => !ABOUT.includes(key)));
 
 /** Opens the designer on a game with Werewolf's parts and nothing in it. */
 async function openDesigner(page: Page, more: Record<string, unknown> = {}) {
