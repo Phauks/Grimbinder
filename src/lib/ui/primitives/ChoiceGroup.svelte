@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import { RadioGroup } from '@ark-ui/svelte/radio-group';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/ui/icons/Icon.svelte';
@@ -78,7 +79,7 @@
 	{#if !labelledBy}
 		<RadioGroup.Label class={hideLabel ? 'visually-hidden' : undefined}>{label}</RadioGroup.Label>
 	{/if}
-	<div class="options">
+	<div class="options" {@attach moreGlow}>
 		{#if none && options.length === 0}<NoneState {...none} />{/if}
 		{#each options as option (option.value)}
 			<RadioGroup.Item
