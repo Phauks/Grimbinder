@@ -23,6 +23,21 @@ export async function keepCallDays(
 	return days;
 }
 
+/** Every day kept, today's so far with them. */
+async function everyCallDay(env: GameLedgerEnv & VoiceBudgetEnv): Promise<CallDay[]> {
+	const now = Date.now();
+	const recent = await recentCallDays(env, dayOf(now - LOOK_BACK_MS), dayOf(now));
+	try {
+		const ledger = gameLedger(env);
+		if (recent.length) await ledger?.keepCallDays(recent);
+		return (await ledger?.callDays()) ?? recent;
+	} catch (e) {
+		// A preview may be newer than the shared data Worker, which then can't keep them yet.
+		console.error('call days not read from the ledger', e);
+		return recent;
+	}
+}
+
 /** `POST /api/admin/call-days` (call-days-protocol.ts). Undefined for other paths. */
 export async function handleCallDays(
 	request: Request,
@@ -34,7 +49,5 @@ export async function handleCallDays(
 	if (!auth || !(await isAdmin(env, url, auth.user.email))) return text('Not found', 404);
 	if (request.method !== 'POST') return text('Method not allowed', 405);
 	if (!sameOriginJson(request, url)) return text('This request must come from the app', 403);
-	await keepCallDays(env, Date.now());
-	const days = (await gameLedger(env)?.callDays()) ?? [];
-	return Response.json({ days } satisfies CallDays, { headers: noStore });
+	return Response.json({ days: await everyCallDay(env) } satisfies CallDays, { headers: noStore });
 }
