@@ -118,7 +118,7 @@ test('a connector is a Library item: its site, its switch in Search, and Delete'
 	await expect(on).not.toBeChecked();
 	await deleteOpen(page, 'Club lists');
 	await page.reload();
-	await expect(list(page).getByText('None').first()).toBeVisible();
+	await expect(list(page).getByText('No items').first()).toBeVisible();
 	await expect(row(page, 'Club lists')).toHaveCount(0);
 });
 

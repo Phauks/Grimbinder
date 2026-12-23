@@ -82,7 +82,7 @@ test('a photo of Trouble Brewing is read on the device and added as the script i
 		timeout: 90_000
 	});
 	for (const r of tb) await expect(dialog.locator(`[data-character="${r.id}"]`)).toBeVisible();
-	await expect(dialog.getByText('None', { exact: true })).toBeVisible();
+	await expect(dialog.getByText('No characters', { exact: true })).toBeVisible();
 	// Never swapped for the known edition (Trevor, 2026-11-10): the characters read, named from
 	// the sheet's title, become the script in use.
 	await dialog.getByRole('button', { name: 'Import', exact: true }).tap();

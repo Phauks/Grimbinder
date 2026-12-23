@@ -255,15 +255,16 @@
 					items={game.people}
 					key={(p) => p.id}
 					testid="scheduled-people"
+					none={{ icon: 'players', text: t('none.players') }}
 					person={(p) => p}
 					label={person}
 				/>
-			{:else}<NoneState />{/if}
+			{:else}<NoneState icon="players" text={t('none.players')} />{/if}
 		</PageSection>
 		<PageSection title={t('schedule.about')} level={3}>
 			{#if game.about}<p class="about">{game.about}</p>{/if}
 			{#if tags.length}<ListingTags {tags} />{/if}
-			{#if !game.about && !tags.length}<NoneState />{/if}
+			{#if !game.about && !tags.length}<NoneState icon="info" text={t('none.about')} />{/if}
 		</PageSection>
 	{/if}
 </Page>
