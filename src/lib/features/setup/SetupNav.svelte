@@ -39,6 +39,19 @@
 	const captioned = $derived(!!call && !!gameCall?.captioned);
 
 	/**
+	 * The microphone and camera sit between Back and the step's action (Trevor, 2026-12-23:
+	 * "things were in different lines and lost space"), and take a row above them only where the
+	 * bar is too narrow for all three, as on a phone. On one line each part
+	 * is as wide as what it holds; on two, Back and the action give way (a label wraps) only
+	 * once they fill the bar themselves, so the choice never flips back and forth.
+	 */
+	let bar = $state<DOMRectReadOnly>();
+	let backW = $state(0);
+	let callW = $state(0);
+	let nextW = $state(0);
+	const callRow = $derived(!!call && !!bar && backW + callW + nextW > bar.width);
+
+	/**
 	 * The phone's or browser's own Back does what the bar's does (Trevor, 2026-12-23). A screen
 	 * that asks before it is left keeps its question (shell.ts), and one whose Back is off keeps
 	 * the browser's.
@@ -60,32 +73,34 @@
 
 <!--
 	The same bar at the bottom of every setup step (Trevor, 2026-10-16): Back on the left,
-	the step's main action on the right.
+	the step's main action on the right. In a call, your microphone and camera are between them.
 -->
 <nav
 	class="setup-nav pinned-bottom"
 	aria-label={t('setup.nav')}
-	data-call={call && ''}
+	data-call={call ? (callRow ? 'row' : 'line') : undefined}
 	data-captions={captioned ? '' : undefined}
 >
 	{#if call && captioned}<CaptionsStrip {call} />{/if}
-	{#if call}<div class="call"><CallControls {call} /></div>{/if}
-	<div class="bar">
-		{#if onBack}<Button
-				variant="quiet"
-				icon="back"
-				disabled={backDisabled}
-				onclick={onBack}
-				data-way-back>{backLabel}</Button
-			>
-		{:else}<Button
-				variant="quiet"
-				icon="back"
-				href={backHref}
-				data-sveltekit-replacestate
-				data-way-back>{backLabel}</Button
-			>{/if}
-		{@render next()}
+	<div class="bar" bind:contentRect={bar}>
+		<span class="back" bind:offsetWidth={backW}
+			>{#if onBack}<Button
+					variant="quiet"
+					icon="back"
+					disabled={backDisabled}
+					onclick={onBack}
+					data-way-back>{backLabel}</Button
+				>
+			{:else}<Button
+					variant="quiet"
+					icon="back"
+					href={backHref}
+					data-sveltekit-replacestate
+					data-way-back>{backLabel}</Button
+				>{/if}</span
+		>
+		{#if call}<span class="call" bind:offsetWidth={callW}><CallControls {call} /></span>{/if}
+		<span class="next" bind:offsetWidth={nextW}>{@render next()}</span>
 	</div>
 </nav>
 
@@ -101,19 +116,38 @@
 		border-top: 1px solid var(--border);
 		background: var(--page-background, var(--surface));
 	}
-	/* Your microphone and camera, on a row of their own: the bar has no room beside its buttons. */
-	.call {
-		display: flex;
-		justify-content: center;
-		padding-top: var(--space-2);
-	}
 	.bar {
-		display: flex;
-		align-items: center;
+		display: grid;
+		grid-template-columns: auto auto;
 		justify-content: space-between;
+		align-items: center;
 		gap: var(--space-2);
 		max-width: var(--page-max);
 		margin: 0 auto;
 		padding: var(--space-2) var(--page-gutter) calc(var(--space-2) + env(safe-area-inset-bottom));
+	}
+	.back,
+	.call,
+	.next {
+		display: flex;
+	}
+	.call {
+		padding-inline: var(--space-2);
+	}
+	[data-call='line'] .bar {
+		grid-template-columns: 1fr auto 1fr;
+		column-gap: 0;
+	}
+	[data-call='line'] :is(.back, .next) {
+		inline-size: max-content;
+	}
+	[data-call='line'] .next {
+		justify-self: end;
+	}
+	/* The microphone and camera above, the other two under them (base.css keeps the row's room). */
+	[data-call='row'] .call {
+		grid-row: 1;
+		grid-column: 1 / -1;
+		justify-self: center;
 	}
 </style>
