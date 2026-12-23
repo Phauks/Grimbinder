@@ -98,8 +98,9 @@ export function whenOffered(send: Send): Send {
 		// A sound that waits for the one before (`after`) doesn't end it.
 		const turn = command.command === 'play' && command.after ? latest : ++latest;
 		const pack = command.command === 'play' ? parsePackSoundId(command.id)?.pack : undefined;
-		if (!pack || command.command !== 'play' || offered?.packs.some((p) => p.id === pack))
-			return send(command, who);
+		// A nomination clock's sounds are in the clock, which the room has already.
+		const there = pack === soundPacks.clock?.id || offered?.packs.some((p) => p.id === pack);
+		if (!pack || command.command !== 'play' || there) return send(command, who);
 		if (!roomSoundPacks().some((p) => p.id === pack)) played = [...played, pack];
 		const most = command.moment ? MOMENT_WAIT_MS : PLAYED_WAIT_MS;
 		void Promise.race([

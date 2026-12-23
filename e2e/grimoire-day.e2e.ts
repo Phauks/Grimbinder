@@ -580,9 +580,12 @@ test('the day timer counts up past its target when set to', async ({ page }) => 
 	await expect(timer).toHaveAttribute('data-done', '');
 	await expect(clock).toHaveText('4:11');
 	await expect(timer.getByRole('button', { name: 'Pause timer' })).toBeEnabled();
-	// The choice is kept.
+	// The choice is kept, and the timer runs on.
 	await page.reload();
-	await expect((await boardTimer(page)).getByTestId('timer-mode')).toHaveText('Stopwatch');
+	const kept = await boardTimer(page);
+	await expect(kept.getByTestId('timer-mode')).toHaveText('Stopwatch');
+	await expect(kept.getByRole('timer')).toHaveText(/^4:\d\d$/);
+	await expect(kept.getByRole('button', { name: 'Pause timer' })).toBeVisible();
 });
 
 // A script's homebrew character shows its own name in the day view, never its id (Trevor,
@@ -1035,6 +1038,13 @@ test('holding the day timer or a new day resets it to the time per living player
 	const clock = timer.getByRole('timer');
 	await expect(clock).toHaveText('4:00');
 	// Changed by hand: that lasts for this day only.
+	await timer.getByRole('button', { name: '30 seconds less' }).tap();
+	await expect(clock).toHaveText('3:30');
+	// Reset is there for that too, the timer not started yet.
+	const reset = timer.getByRole('button', { name: 'Reset timer' });
+	await reset.tap();
+	await expect(clock).toHaveText('4:00');
+	await expect(reset).toBeDisabled();
 	await timer.getByRole('button', { name: '30 seconds less' }).tap();
 	await expect(clock).toHaveText('3:30');
 	// Holding the clock resets it (Trevor, 2026-10-19); the hold is not also a tap.
