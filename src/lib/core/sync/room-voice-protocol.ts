@@ -76,8 +76,11 @@ export type VoiceClientMessage =
 	| { type: 'voice-captions'; on: boolean }
 	/** Caption this device's own voice for the people who hear it and read captions. */
 	| { type: 'voice-transcribe-me'; on: boolean }
-	/** Record this device's own voice, while the Storyteller has recording on (test builds). */
-	| { type: 'voice-record-me'; on: boolean }
+	/**
+	 * This person's own recording choices for this game (record-rules.ts chooseOwn): their voice,
+	 * their camera, and that they said they are 18 or over (Trevor, 2026-12-22).
+	 */
+	| { type: 'voice-record-me'; voice: boolean; camera: boolean; adult: boolean }
 	// The Storyteller's only:
 	/** Everything on or off, or with `kind` only the call's voice, its video, or typed chat. */
 	| { type: 'voice-on'; on: boolean; kind?: CallPart }
@@ -134,8 +137,14 @@ export interface IncomingTrack {
 export interface VoiceRecording {
 	available: boolean;
 	on: boolean;
+	/** This person's own voice is recorded (they said yes this game). */
 	me: boolean;
+	/** This person's own camera is recorded, by their own device, while recording is on. */
+	camera: boolean;
+	/** Whose voices are recorded now. */
 	speakers: string[];
+	/** Whose cameras are recorded now. */
+	cameras: string[];
 	recording?: { id: string; key: string };
 }
 
@@ -472,6 +481,12 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 		}
 		case 'voice-transcribe-keep':
 			return typeof m.on === 'boolean' ? { type: 'voice-transcribe-keep', on: m.on } : null;
+		case 'voice-record-me':
+			return typeof m.voice === 'boolean' &&
+				typeof m.camera === 'boolean' &&
+				typeof m.adult === 'boolean'
+				? { type: 'voice-record-me', voice: m.voice, camera: m.camera, adult: m.adult }
+				: null;
 		case 'voice-caption-words':
 			return Array.isArray(m.words)
 				? { type: 'voice-caption-words', words: cleanVocabulary(m.words) }

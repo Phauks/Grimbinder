@@ -170,6 +170,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'offline-share.e2e.ts',
 			'payments.e2e.ts',
 			'plans.e2e.ts',
+			'subscription.e2e.ts',
 			'play.e2e.ts',
 			'player-messages.e2e.ts',
 			'player-status.e2e.ts',
