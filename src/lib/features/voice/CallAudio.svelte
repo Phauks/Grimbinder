@@ -46,7 +46,8 @@
 	onDestroy(() => clearInterval(following));
 
 	$effect(() => {
-		const own = call.local && !call.muted.audio ? [{ id: YOU, stream: call.local }] : [];
+		const own =
+			call.local && !call.muted.audio ? [{ id: YOU, stream: call.voice.stream ?? call.local }] : [];
 		meter.watch([...voices.map((media) => ({ id: media.speaker, stream: media.stream })), ...own]);
 	});
 	onDestroy(() => meter.stop());

@@ -229,3 +229,10 @@ export function conversationsOf(source: ChatSource, read: ReadMarks = {}): Conve
 export function unreadCount(source: ChatSource, read: ReadMarks = {}): number {
 	return conversationsOf(source, read).reduce((sum, chat) => sum + chat.unread, 0);
 }
+
+/** A line in a few words, for the list, a quote or a report: a card says what it is. */
+export function lineWords(line: ChatLine): string {
+	return line.card
+		? t('voice.chat.card.words', { kind: t(`voice.chat.card.${line.card}`), name: line.text })
+		: line.text;
+}
