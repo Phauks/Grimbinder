@@ -172,6 +172,7 @@
 				options={aiOptions()}
 				disabled={scripts}
 				onChange={(value) => (ai = value)}
+				testid="search-ai"
 			/>
 		</div>
 	{/snippet}

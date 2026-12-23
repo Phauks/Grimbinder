@@ -675,7 +675,11 @@
 	const phaseNow = $derived(status.now);
 	/** The walk-through strip under the board: a phone's; beside the board the pane has the step. */
 	const stripShown = $derived(!!nw.walk && !ended && !paneAt && !showingGrim);
-	followGame(nw, () => phaseNow.kind === 'night');
+	followGame(
+		untrack(() => game.gameId),
+		nw,
+		() => phaseNow.kind === 'night'
+	);
 	callFollowsNight(nw, () => phaseNow.kind === 'night' && !ended && !watching);
 	// Starting the day timer at night asks to start the day (Trevor, 2026-11-16).
 	let startDayOpen = $state(false);

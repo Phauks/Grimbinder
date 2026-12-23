@@ -1,7 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
-import { tick } from 'svelte';
 import { leaveWithoutAsking } from '#lib/features/shell/shell.ts';
 import {
 	APP_ITEMS,
@@ -13,7 +12,12 @@ import {
 	PROFILE_ITEM,
 	type NavItem
 } from '#lib/features/shell/nav.ts';
-import { PANE_VIEWS, sidePane, type PaneView } from '#lib/features/room/side-pane.svelte.ts';
+import {
+	PANE_VIEWS,
+	paneRequest,
+	sidePane,
+	type PaneView
+} from '#lib/features/room/side-pane.svelte.ts';
 
 /**
  * The app inside a frame on another page of the app: the Character Analyzer's game (plan
@@ -165,16 +169,8 @@ function open(target: FrameTarget): void {
 		return;
 	}
 	const to = resolve('/game/[gameId]', { gameId: target.gameId });
-	if (page.url.pathname === to) {
-		turnPane(target.view);
-		return;
-	}
-	leaveWithoutAsking(
-		() =>
-			void goto(to, { replaceState: true })
-				.then(tick)
-				.then(() => turnPane(target.view))
-	);
+	paneRequest.ask(target.gameId, () => turnPane(target.view));
+	if (page.url.pathname !== to) leaveWithoutAsking(() => void goto(to, { replaceState: true }));
 }
 
 /**
