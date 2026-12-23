@@ -1098,7 +1098,6 @@
 	<DayPane
 		{grimoire}
 		{tokens}
-		{town}
 		onExecute={(seatId, cause) => flow.executeForMadness(seatId, cause)}
 		onSavant={(seatId) => savant?.show(seatId)}
 	/>
@@ -1132,7 +1131,6 @@
 		<span class="timer-slot" class:gone={!showTimer} inert={!showTimer} data-screenshot="skip">
 			<DayTimer
 				{...timerFacts(game, characters)}
-				variant="compact"
 				readOnly={watching || !showTimer}
 				shown={watchedTimer}
 				{town}
@@ -1163,7 +1161,6 @@
 	<!-- The same timer as the board's, Back to town at its front (Trevor, 2026-11-03). -->
 	{#if showTimer}<DayTimer
 			{...timerFacts(game, characters)}
-			variant="compact"
 			{town}
 			beforeStart={askStartDay}
 		/>{/if}

@@ -26,6 +26,9 @@ export const showcase = {
 		'Tonight as a checklist to tick off, each step with what to show each player.',
 	'showcase.day': 'Day',
 	'showcase.dayLine': 'Nominations, votes and executions, kept as the day goes.',
+	'showcase.dayTimer': 'Day timer',
+	'showcase.dayTimerLine':
+		'A timer or stopwatch for the day, with a sun crossing every player’s phone.',
 	'showcase.phoneVotes': 'Nominations and votes from phones',
 	'showcase.phoneVotesLine':
 		'Players tap someone to nominate them, raise a hand on their own phone, and the count goes round the table.',
