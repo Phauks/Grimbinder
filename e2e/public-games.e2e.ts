@@ -76,6 +76,7 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 
 	// Joining by the code alone asks the same before the room lets them in.
 	const coder = await signedIn(browser, 'codereader');
+	coder.page.on('pageerror', (error) => errors.push(error.message));
 	await coder.page.goto(`/join/${code}`);
 	await sayAdult(coder.page);
 	const asked = coder.page.getByRole('dialog', { name: 'Rules' });
@@ -100,7 +101,8 @@ test('a listed game shows in Public games and on its own page', async ({ browser
 	const hostChats = (await openPane(host.page, 'Chat')).getByTestId('chat-panel');
 	await hostChats.getByTestId('chat-conduct-open').tap();
 	await expect(hostChats.getByTestId('chat-conduct')).toContainText('Be kind.');
-	// Opening the listing used to run its own effect for ever (2026-12-22).
+	// Opening the listing (2026-12-22) and being asked their age by the room (2026-12-23) used to
+	// run their own effect for ever.
 	expect(errors).toEqual([]);
 
 	// Taken off the list, its page says so.
