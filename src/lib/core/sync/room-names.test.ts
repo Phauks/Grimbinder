@@ -72,4 +72,13 @@ describe('numbered names (Trevor, 2026-10-27)', () => {
 		room = seat(named(room, ['new', 'John']), 'new', 's1');
 		expect(numberedNames(room, new Set(['new', 'old']))).toEqual({ old: 'John 2' });
 	});
+
+	it('numbers nobody for a seat still held by a phone from an earlier game', () => {
+		// Trevor, 2026-12-23: the wrong player's picture was on a seat.
+		let room = named(publish(newRoom('hash'), 'g1', table), ['old', 'John']);
+		room = publish(room, 'g2', { seats: [{ seatId: 's1' }] } as unknown as typeof table, new Set());
+		room = named(seat(room, 'old', 's1'), ['new', 'John']);
+		expect(numberedNames(room, new Set(['new']))).toEqual({});
+		expect(hostView(room, new Set(['new'])).members.map((m) => m.name)).toEqual(['John', 'John']);
+	});
 });

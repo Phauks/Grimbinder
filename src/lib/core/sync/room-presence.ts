@@ -1,5 +1,5 @@
 /** Which phones a room holds, and which of them are part of the game on the table. */
-import type { RoomState } from './room.ts';
+import type { RoomMember, RoomState } from './room.ts';
 
 export const MAX_MEMBERS = 40;
 
@@ -28,10 +28,21 @@ export function join(
 	return { ...room, members: [...members, { memberId }] };
 }
 
-/** A connected phone is part of the game on the table now (`RoomMember.game`). */
+/** The member with no game: in the room between games, and so in the next one (`publish`). */
+export function betweenGames(member: RoomMember): RoomMember {
+	const { game: _game, ...rest } = member;
+	void _game;
+	return rest;
+}
+
+/**
+ * A connected phone is part of the game on the table now (`RoomMember.game`), or with none on
+ * the table, of the next one.
+ */
 export function markHere(room: RoomState, memberId: string): RoomState {
 	const game = room.gameId;
 	const member = room.members.find((m) => m.memberId === memberId);
-	if (!member || game === undefined || member.game === game) return room;
-	return { ...room, members: room.members.map((m) => (m === member ? { ...m, game } : m)) };
+	if (!member || member.game === game) return room;
+	const here = game === undefined ? betweenGames(member) : { ...member, game };
+	return { ...room, members: room.members.map((m) => (m === member ? here : m)) };
 }
