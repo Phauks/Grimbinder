@@ -20,6 +20,7 @@
 	avatar={look?.avatar}
 	picture={look?.picture}
 	frame={look?.frame}
+	flags={look?.flags}
 	face={person?.icon && !look?.picture ? icon : undefined}
 	testid="person-avatar"
 />

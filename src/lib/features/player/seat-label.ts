@@ -3,6 +3,8 @@
  * what the table and this player know about them. Split out of PlayerGrim.
  */
 import { t } from '#lib/i18n/locale.svelte.ts';
+import type { ShownFlags } from '#lib/core/profile/flags.ts';
+import { flagLabels } from '#lib/ui/flags/flag-label.ts';
 import type { PublicSeat } from '#lib/core/sync/public-projection.ts';
 
 export interface SeatLabelParts {
@@ -19,6 +21,8 @@ export interface SeatLabelParts {
 	/** The player's reminders on the seat, in words. */
 	reminders: readonly string[];
 	note: boolean;
+	/** The flags the player shows, where this phone is sent them. */
+	flags?: ShownFlags;
 }
 
 export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
@@ -36,5 +40,5 @@ export function seatLabel(seat: PublicSeat, parts: SeatLabelParts): string {
 	if (parts.reminders.length)
 		words.push(t('player.grim.hasReminders', { labels: parts.reminders.join(', ') }));
 	if (parts.note) words.push(t('player.grim.hasNote'));
-	return words.join(', ');
+	return [...words, ...flagLabels(parts.flags)].join(', ');
 }

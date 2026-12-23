@@ -80,6 +80,7 @@
 	import BoardSeats from './BoardSeats.svelte';
 	import BoardRules from './BoardRules.svelte';
 	import CoverButton from '#lib/features/show/CoverButton.svelte';
+	import { provideSeatFlags } from './seats/seat-flags.svelte.ts';
 	import { provideSeatPictures } from './seats/seat-picture.ts';
 	import { ShownLook } from './shown-look.svelte.ts';
 	import FairPlayNotice from '#lib/features/show/FairPlayNotice.svelte';
@@ -580,7 +581,7 @@
 	let grimoireEl = $state<HTMLElement>();
 	const capture = (type?: 'image/png' | 'image/jpeg') => {
 		if (!grimoireEl || !board) throw new Error('the board is not shown');
-		return screenshotPart(grimoireEl, board, type);
+		return seatFlags.without(() => screenshotPart(grimoireEl!, board!, type));
 	};
 	const exportGame = async () => {
 		const session = grimoire.open.session;
@@ -646,6 +647,7 @@
 	offerScriptToReports(() => loadedScript);
 	const boardLogo = $derived(loadedScript && scriptLogo(loadedScript));
 	provideSeatPictures(() => (watching ? grimoire : undefined));
+	const seatFlags = provideSeatFlags(() => !!watching);
 	const secret = $derived(watching && !ended); // Nothing is secret once it is over (2026-11-15).
 	const lookNow = new ShownLook(() => ({ grimoire, watching }));
 	const watched = $derived(watching ? { look: grimoire.look, room: grimoire.room } : undefined);

@@ -404,8 +404,18 @@
 				you are in as soon as your phone is connected to it. We never use them for anything else.
 			</li>
 			<li>
-				If someone reports a profile, an admin can clear its picture, pronouns, tag-line, details
-				and links, on the account and on its devices.
+				Your flags, if you choose any, show to the people playing in your games, beside your name or
+				around your picture. A flag can say something personal about you, such as who you love, your
+				gender or your health, so nobody has one until they choose it and press the button that
+				shows it, and we keep the date you did. Your friends see your flags only if you turn on
+				"Also show to friends". Everyone who opens your profile page does only if you turn on "Also
+				show to everyone on my profile page" and have said you are {AGES['profile-flags']} or over. Spectators,
+				the shared town screen, pictures of the board, saved games and recordings never show them. Clearing
+				them works as it does for your pronouns. We never count, search or match people by their flags.
+			</li>
+			<li>
+				If someone reports a profile, an admin can clear its picture, pronouns, tag-line, details,
+				links and flags, on the account and on its devices.
 			</li>
 			<li>
 				Your profile page shows your username, profile icon, the scripts you chose to show on it and
@@ -579,8 +589,9 @@
 				answers, so an admin can check it and delete it.
 			</li>
 			<li>
-				When you report someone's profile page, a copy of the links to other sites you see on it,
-				only if you leave them in, so an admin can judge links that only friends see.
+				When you report someone's profile, the names of the flags and a copy of the links to other
+				sites you see on it, only if you leave them in, so an admin can judge what only friends or
+				players see.
 			</li>
 			<li>
 				Otherwise a report never holds player names, notes, games or room codes, and web addresses
@@ -711,8 +722,8 @@
 			</li>
 			<li>
 				<strong>Because you agreed</strong> (consent): your microphone and camera, notifications, captions
-				of your voice, being recorded, your pronouns, and showing your profile to everyone. You can turn
-				each off at any time, which doesn't change what was done before.
+				of your voice, being recorded, your pronouns, your flags, and showing your profile to everyone.
+				You can turn each off at any time, which doesn't change what was done before.
 			</li>
 			<li>
 				<strong>To keep the app working and safe</strong> (our legitimate interests): request logs, limits

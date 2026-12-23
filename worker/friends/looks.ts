@@ -3,7 +3,8 @@
  * it opens its profile page to everyone, whoever opens that page. Anyone else sees only its
  * username and icon, as before. Its links to other sites need more to reach everyone: the account
  * must also have said it is 18 or over (Trevor, 2026-12-23), as they lead a stranger past our
- * Report and Block.
+ * Report and Block. Its flags can say something personal about it, so friends see them only once
+ * it says so, and everyone once it says that too and is 18 or over.
  */
 import type { ProfileLook } from '../../src/lib/core/profile/look.ts';
 import {
@@ -19,14 +20,15 @@ import type { BookEntry } from './book.ts';
 import { fail, friendBook, type FriendsEnv } from './routes.ts';
 
 function lookOf(
-	{ look, picture, links }: AccountLook,
-	showLinks: boolean,
+	{ look, picture, links, flags }: AccountLook,
+	{ showLinks, showFlags }: { showLinks: boolean; showFlags: boolean },
 	link: (rev: number) => string
 ): ProfileLook {
 	return {
 		...look,
 		...(picture === undefined ? {} : { picture: link(picture) }),
-		...(links && showLinks ? { links } : {})
+		...(links && showLinks ? { links } : {}),
+		...(flags && showFlags ? { flags: flags.shown } : {})
 	};
 }
 
@@ -39,7 +41,12 @@ export async function friendLooks(
 		const looks = await Promise.all(
 			friends.map(async ({ id }) => {
 				const own = await userStub(env, id).look();
-				return [id, lookOf(own, true, (rev) => friendPictureApi(id, rev))] as const;
+				return [
+					id,
+					lookOf(own, { showLinks: true, showFlags: !!own.flags?.friends }, (rev) =>
+						friendPictureApi(id, rev)
+					)
+				] as const;
 			})
 		);
 		return Object.fromEntries(looks);
@@ -58,7 +65,9 @@ export async function publicLook(
 		.look()
 		.catch(() => undefined);
 	return own?.everyone
-		? lookOf(own, own.adult, (rev) => profilePictureApi(username, rev))
+		? lookOf(own, { showLinks: own.adult, showFlags: own.adult && !!own.flags?.everyone }, (rev) =>
+				profilePictureApi(username, rev)
+			)
 		: undefined;
 }
 

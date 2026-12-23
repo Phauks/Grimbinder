@@ -6,6 +6,8 @@
 import type { PublicGameState } from '#lib/core/sync/public-projection.ts';
 import type { ClientMessage } from '#lib/core/sync/room.ts';
 import { nominationOffer } from '#lib/core/sync/phone-vote.ts';
+import { shownFlags } from '#lib/core/profile/flags.ts';
+import { playerSettings } from '#lib/features/player/player-settings.svelte.ts';
 import type { OpenGame } from '#lib/features/game/session.svelte.ts';
 
 /** What the Storyteller's device publishes of its game. */
@@ -26,5 +28,12 @@ export function publishedTable({ game, characters }: OpenGame, state: PublicGame
 		playerNominations.gameId === gameId
 			? nominationOffer(game, state.seats, day, characters)
 			: undefined;
-	return { gameId, state, ...(nominating ? { nominating } : {}) };
+	// The Storyteller's own flags go beside the table, not in it: everyone is sent the table.
+	const flags = shownFlags(playerSettings.current.flags);
+	return {
+		gameId,
+		state,
+		...(nominating ? { nominating } : {}),
+		...(flags ? { flags } : {})
+	};
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { PlayerName } from '#lib/core/data/index.ts';
+	import type { ShownFlags } from '#lib/core/profile/flags.ts';
+	import NameFlags from '#lib/ui/flags/NameFlags.svelte';
 
 	/**
 	 * A player's name inside a line of text: the same neutral pill as the name under a seat's
@@ -10,18 +12,23 @@
 	 */
 	interface Props {
 		name: PlayerName;
+		/** Their flags beside their name, where a profile shows them (never on a shared screen). */
+		flags?: ShownFlags;
 	}
 
-	let { name }: Props = $props();
+	let { name, flags }: Props = $props();
 </script>
 
-<!-- eslint-disable-next-line grim/names-as-badges -- this is the badge -->
-<span class="player-badge" data-testid="player-badge"><span class="trim">{name}</span></span>
+<!-- eslint-disable grim/names-as-badges -- this is the badge -->
+<span class="player-badge" data-testid="player-badge"
+	><span class="trim">{name}</span><NameFlags {flags} /></span
+>
 
 <style>
 	.player-badge {
 		display: inline-flex;
 		align-items: center;
+		gap: 0.45em;
 		max-width: 100%;
 		min-width: 0;
 		height: calc(1.3em * var(--inline-name-badge, 1));

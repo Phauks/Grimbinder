@@ -143,6 +143,38 @@ describe("an account's Profile outside games", () => {
 		expect((await listOf(ann)).looks?.[bob.id].links).toEqual(kept);
 	});
 
+	it('shows flags to friends and to everyone only once each is chosen, and at 18 or over', async () => {
+		const ann = await signedIn('ann-flags@example.com', 'AnnFlags');
+		const bob = await signedIn('bob-flags@example.com', 'BobFlags');
+		await befriend(ann, bob, 'BobFlags');
+		const shown = { ids: ['trans', 'bi'], place: 'name' };
+		const chosen = { ...shown, agreed: '2026-12-23T06:00:00.000Z' };
+		const toFriends = async () => (await listOf(ann)).looks?.[bob.id].flags;
+		const toEveryone = async () => (await pageOf('BobFlags')).look?.flags;
+
+		// An open page and a yes to 18 or over show nobody his flags: each has its own switch.
+		await bob.put('/api/account/adult', { adult: true });
+		await profile(bob, { publicProfile: true, flags: chosen });
+		expect(await toFriends()).toBeUndefined();
+		expect(await toEveryone()).toBeUndefined();
+
+		await profile(bob, { publicProfile: true, flags: { ...chosen, friends: true } }, 1);
+		expect(await toFriends()).toEqual(shown);
+		expect(await toEveryone()).toBeUndefined();
+
+		await profile(bob, { publicProfile: true, flags: { ...chosen, everyone: true } }, 2);
+		expect(await toEveryone()).toEqual(shown);
+		await bob.put('/api/account/adult', { adult: false });
+		expect(await toEveryone()).toBeUndefined();
+		expect(await toFriends()).toEqual(shown);
+
+		// Cleared, they are gone at once.
+		await bob.put('/api/account/adult', { adult: true });
+		await profile(bob, { publicProfile: true }, 3);
+		expect(await toFriends()).toBeUndefined();
+		expect(await toEveryone()).toBeUndefined();
+	});
+
 	it("shows the host's links on their public game's page, while everyone may see them", async () => {
 		const bob = await signedIn('bob-host@example.com', 'BobHost');
 		await bob.put('/api/account/adult', { adult: true });

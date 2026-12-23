@@ -10,6 +10,7 @@
 import { isAlignmentId, type Alignment, type Script } from '#lib/core/data/index.ts';
 import type { AvatarId } from '#lib/core/avatars/index.ts';
 import type { FrameId } from '#lib/core/frames/index.ts';
+import type { ShownFlags } from '#lib/core/profile/flags.ts';
 import type { ProfileDetail, ShownAchievement } from '#lib/core/profile/index.ts';
 import type { SeatId } from '#lib/core/model/index.ts';
 import type { PublicGameState } from './public-projection.ts';
@@ -19,6 +20,7 @@ import type { ClientMessage, HostView, PlayerView, TownView, VoteTally } from '.
 import { closeScriptVote, scriptVoteCount } from './room-script-vote.ts';
 import { memberRole, memberRoleUntil, seatsSeen, seatTaken, type RoomRoles } from './room-roles.ts';
 import { lookOf, seatWords } from './room-look.ts';
+import { tableFlags, withStorytellerFlags } from './room-flags.ts';
 import {
 	pictureReports,
 	seatPictures,
@@ -98,6 +100,8 @@ export interface RoomMember {
 	frame?: FrameId;
 	/** Their own picture in the room (room-pictures.ts), by its hash; initials when absent. */
 	picture?: string;
+	/** The flags they show the people they play with (room-flags.ts); absent when none. */
+	flags?: ShownFlags;
 	/** Their pronouns, as they wrote them (Trevor, 2026-12-22); absent when they wrote none. */
 	pronouns?: string;
 	/** The tag-line and details on their profile (Trevor, 2026-11-01); absent when they wrote none. */
@@ -120,6 +124,8 @@ export interface RoomState {
 	/** The game whose public state is shown; a new game clears everyone's seat. */
 	gameId?: string;
 	public?: PublicGameState;
+	/** The Storyteller's own flags, never part of `public`, which everyone is sent (room-flags.ts). */
+	storytellerFlags?: ShownFlags;
 	members: RoomMember[];
 	/** A spectators' vote the Storyteller has open (Specters), if any. */
 	vote?: SpectatorVote;
@@ -457,6 +463,8 @@ export function playerView(
 	if (Object.keys(pictures).length) view.pictures = pictures;
 	const profiles = seatWords(room.members);
 	if (Object.keys(profiles).length) view.profiles = profiles;
+	const flags = tableFlags(room, me);
+	if (flags) view.flags = flags;
 	if (mayMessage(room, me)) view.inbox = true;
 	if (room.storytellerTwoWay) {
 		view.twoWay = true;
@@ -603,10 +611,13 @@ export function publish(
 /** The Storyteller's `publish`: the table, and whom players may nominate from their phones. */
 export function publishTable(
 	room: RoomState,
-	{ gameId, state, nominating }: Extract<ClientMessage, { type: 'publish' }>,
+	{ gameId, state, nominating, flags }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const { nominating: _was, ...next } = keepNightInfo(publish(room, gameId, state, present));
+	const { nominating: _was, ...next } = withStorytellerFlags(
+		keepNightInfo(publish(room, gameId, state, present)),
+		flags
+	);
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }

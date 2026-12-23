@@ -5,6 +5,7 @@
 	import FrameDrawing from './FrameDrawing.svelte';
 	import AvatarFace from './AvatarFace.svelte';
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
+	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import PlayerNameMark from '#lib/ui/token/PlayerNameMark.svelte';
 
 	/**
@@ -40,6 +41,11 @@
 		avatar?: AvatarId;
 		/** The player's own picture (a link), in place of their initials (2026-10-27). */
 		picture?: string;
+		/**
+		 * The player's flags (Trevor, 2026-12-23), in the name's pill or round the picture as they
+		 * chose. Only where the people playing see the seat: never a Public Town or a spectator's.
+		 */
+		flags?: ShownFlags;
 		/**
 		 * At the table but not in play yet (Trevor, 2026-10-31): the token is greyed and this
 		 * label sits across it in a pill, over the token so nothing moves.
@@ -86,6 +92,7 @@
 		frame,
 		avatar,
 		picture,
+		flags,
 		notInPlay,
 		role,
 		misfit = false,
@@ -133,6 +140,7 @@
 					{avatar}
 					{name}
 					{picture}
+					{flags}
 				/>{:else}<span class="empty">{number}</span>{/if}</span
 		>
 		<!-- The frame's own box, round the face. Laurels and avatars are enough on a seat: no
@@ -147,7 +155,7 @@
 		{#if camera}{@render camera(!face)}{/if}
 		<!-- Over the face, not in it, so the face's own size never moves the name. -->
 		<!-- One name badge for every seat, named or empty (Trevor, 2026-10-19). -->
-		{#if name.trim() && !nameBelow}<PlayerNameMark {name} />{/if}
+		{#if name.trim() && !nameBelow}<PlayerNameMark {name} {flags} />{/if}
 		{#if dead}<DeadBadge {vote} usedLook={usedVote} testid="dead-mark" />{/if}
 		{#if marks}{@render marks()}{/if}
 		{#if notInPlay}<span class="not-in-play" data-testid="not-in-play">{notInPlay}</span>{/if}

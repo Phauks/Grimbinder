@@ -2,6 +2,7 @@
 	import type { AvatarId } from '#lib/core/avatars/index.ts';
 	import type { PlayerName } from '#lib/core/data/index.ts';
 	import type { FrameId } from '#lib/core/frames/index.ts';
+	import type { ShownFlags } from '#lib/core/profile/flags.ts';
 	import type { ProfileWords } from '#lib/core/profile/index.ts';
 	import SeatFriendActions from '#lib/features/friends/SeatFriendActions.svelte';
 	import type { SeatFriendTarget } from '#lib/features/friends/friends-protocol.ts';
@@ -24,26 +25,37 @@
 		avatar: AvatarId;
 		picture?: string;
 		frame?: FrameId;
+		/** Their flags, where the reader plays with them. */
+		flags?: ShownFlags;
 		/** Their pronouns, tag-line, details and shown achievements, as their phone shared them. */
 		words?: ProfileWords;
 		friend?: SeatFriendTarget;
 	}
 
-	let { open = $bindable(false), name, avatar, picture, frame, words, friend }: Props = $props();
+	let {
+		open = $bindable(false),
+		name,
+		avatar,
+		picture,
+		frame,
+		flags,
+		words,
+		friend
+	}: Props = $props();
 </script>
 
 <!-- eslint-disable-next-line grim/names-as-badges -- the dialog's plain-text name; shown as a badge (heading) -->
 <Dialog bind:open title={name}>
 	{#snippet heading()}<span class="heading"
-			><PlayerBadge {name} />{#if words?.pronouns}<span
+			><PlayerBadge {name} {flags} />{#if words?.pronouns}<span
 					class="pronouns"
 					data-testid="player-profile-pronouns">{words.pronouns}</span
 				>{/if}</span
 		>{/snippet}
 	{#snippet headActions()}
-		{#if friend}<SeatFriendActions {open} target={friend} {name} />{/if}
+		{#if friend}<SeatFriendActions {open} target={friend} {name} {flags} />{/if}
 	{/snippet}
-	<ProfileCard {name} {avatar} {picture} {frame} {words} />
+	<ProfileCard {name} {avatar} {picture} {frame} {flags} {words} />
 </Dialog>
 
 <style>

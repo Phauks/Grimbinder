@@ -43,7 +43,7 @@
 			</li>
 			<li>
 				You must be {AGES['profile-links']} or over to show the links on your profile to everyone. Your
-				friends see them whatever your age.
+				friends see them whatever your age. The same goes for showing your flags to everyone.
 			</li>
 			<li>
 				Keep your sign-in codes, password and API keys to yourself. Tell us if someone else has used

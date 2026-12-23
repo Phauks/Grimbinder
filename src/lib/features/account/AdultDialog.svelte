@@ -11,6 +11,7 @@
 	const WHY = {
 		'public-games': 'account.adult.publicGames',
 		'profile-links': 'account.adult.profileLinks',
+		'profile-flags': 'account.adult.profileFlags',
 		recording: 'account.adult.recording',
 		pro: 'account.adult.pro'
 	} as const satisfies Record<AdultFeature, MessageKey>;
