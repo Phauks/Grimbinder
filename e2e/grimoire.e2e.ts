@@ -3640,6 +3640,8 @@ test('End game keeps the Storyteller on the board, says it is over, and can be r
 	// History only shows the board at an earlier point; the saved game stays as it ended.
 	await menu(page, 'History');
 	const history = page.getByTestId('history');
+	// Who won, and how, is its newest line (Trevor, 2026-12-23).
+	await expect(history.getByTestId('history-ended')).toContainText('Evil won');
 	await history.getByRole('button', { name: 'Show' }).last().tap();
 	await expect(page.getByTestId('game-over')).toHaveText('Game over: Evil won');
 	await expect(seatLabelled(page, 'Seat 1: Ana')).toHaveCount(0);
