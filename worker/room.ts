@@ -350,11 +350,9 @@ export class Room extends DurableObject<RoomEnv> {
 				// Its app says whether it shows players' messages; phones offer to send one only then.
 				const built = setInbox(setStorytellerBuild(room, message.builtAt), message.inbox);
 				if (built !== room) await this.save((room = built));
-				else {
-					this.followPro();
-					this.ctx.waitUntil(tellWaiting(this.parts, room));
-				}
+				else this.followPro();
 				send(ws, hostView(room, presentMembers(this.ctx)));
+				this.ctx.waitUntil(tellWaiting(this.parts, room));
 				send(ws, { type: 'watchers', count: this.watchers(room) });
 				await tellTowns(this.ctx, { to: ws });
 				tellAdminWatching(this.ctx, { to: ws });
@@ -766,7 +764,6 @@ export class Room extends DurableObject<RoomEnv> {
 		await this.ctx.storage.put('room', room);
 		this.tellWatchers(room);
 		voice.followVoiceRoster(this.parts, room);
-		this.ctx.waitUntil(tellWaiting(this.parts, room));
 		this.followPro();
 		const present = presentMembers(this.ctx);
 		const host = JSON.stringify(hostView(room, present));
@@ -783,6 +780,8 @@ export class Room extends DurableObject<RoomEnv> {
 						: JSON.stringify(playerView(room, who.memberId, present))
 			);
 		}
+		// After the views: the Storyteller's device acts on what it hears first.
+		this.ctx.waitUntil(tellWaiting(this.parts, room));
 	}
 
 	private broadcastClosed(reason: string): void {

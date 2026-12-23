@@ -84,6 +84,15 @@ describe('someone new while the waiting room is on', () => {
 		expect(inRoom(liar)).toBeUndefined();
 	});
 
+	// The Room puts away a game nobody else is in, so it must know who is before anything else
+	// says the room is there (features/lobby/room-before.svelte.ts).
+	it('is told to the Storyteller’s device after who is in the room', async () => {
+		const { code, host } = await guarded();
+		const again = await RoomPhone.connect(code, 'host', host.key);
+		await again.until(() => waiting(again), 'the waiting room');
+		expect(again.messages[0].type).toBe('host-view');
+	});
+
 	it('is turned away and may ask again, or blocked and may not', async () => {
 		const { code, host } = await guarded();
 		const bob = await asks(code, 'Bob', host);

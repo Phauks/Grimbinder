@@ -81,9 +81,11 @@ export function roomBefore(joined: () => string | undefined): RoomBefore {
 	$effect(() => {
 		if (wanted && !joined()) untrack(() => host.prepare());
 	});
-	// Opened once the room has said what is on it, so a game being played is never put away here
-	// unasked; one left with nobody else in the room is, as nobody is in it to ask.
-	const ready = $derived(wanted && room.hosting && host.status === 'open' && !!view);
+	// Opened once the room has said what is on it and who is here, so a game being played is never
+	// put away here unasked; one left with nobody else in the room is, as nobody is in it to ask.
+	const ready = $derived(
+		wanted && room.hosting && host.status === 'open' && !!host.present && !!view
+	);
 	const others = $derived((host.present ?? []).some((id) => id !== view?.me.memberId));
 	$effect(() => {
 		if (!ready || host.lobby?.open) return;

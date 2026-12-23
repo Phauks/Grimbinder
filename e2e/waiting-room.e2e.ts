@@ -18,7 +18,9 @@ import { chromiumPath } from '../scripts/lib/chromium-path.ts';
  * call's voice, are tested on the room server (worker/room-waiting.test.ts).
  */
 const permissions = ['microphone', 'camera'];
+// The whole browser, as its small headless build has no microphone to open.
 test.use({
+	channel: 'chromium',
 	permissions,
 	launchOptions: { executablePath: chromiumPath(), args: ['--use-fake-device-for-media-stream'] }
 });
