@@ -71,6 +71,7 @@ import ph_clipboard_text_bold from '~icons/ph/clipboard-text-bold';
 import ph_clock_bold from '~icons/ph/clock-bold';
 import ph_clock_clockwise_bold from '~icons/ph/clock-clockwise-bold';
 import ph_clock_counter_clockwise_bold from '~icons/ph/clock-counter-clockwise-bold';
+import ph_closed_captioning_bold from '~icons/ph/closed-captioning-bold';
 import ph_club_bold from '~icons/ph/club-bold';
 import ph_coffee_bold from '~icons/ph/coffee-bold';
 import ph_coin_bold from '~icons/ph/coin-bold';
@@ -263,6 +264,7 @@ import ph_star_half_bold from '~icons/ph/star-half-bold';
 import ph_stop_bold from '~icons/ph/stop-bold';
 import ph_stop_circle_bold from '~icons/ph/stop-circle-bold';
 import ph_storefront_bold from '~icons/ph/storefront-bold';
+import ph_subtitles_bold from '~icons/ph/subtitles-bold';
 import ph_sun_bold from '~icons/ph/sun-bold';
 import ph_sun_horizon_bold from '~icons/ph/sun-horizon-bold';
 import ph_swap_bold from '~icons/ph/swap-bold';
@@ -382,6 +384,7 @@ const icons: IconMap = {
 	'ph:clock-bold': ph_clock_bold,
 	'ph:clock-clockwise-bold': ph_clock_clockwise_bold,
 	'ph:clock-counter-clockwise-bold': ph_clock_counter_clockwise_bold,
+	'ph:closed-captioning-bold': ph_closed_captioning_bold,
 	'ph:club-bold': ph_club_bold,
 	'ph:coffee-bold': ph_coffee_bold,
 	'ph:coin-bold': ph_coin_bold,
@@ -574,6 +577,7 @@ const icons: IconMap = {
 	'ph:stop-bold': ph_stop_bold,
 	'ph:stop-circle-bold': ph_stop_circle_bold,
 	'ph:storefront-bold': ph_storefront_bold,
+	'ph:subtitles-bold': ph_subtitles_bold,
 	'ph:sun-bold': ph_sun_bold,
 	'ph:sun-horizon-bold': ph_sun_horizon_bold,
 	'ph:swap-bold': ph_swap_bold,

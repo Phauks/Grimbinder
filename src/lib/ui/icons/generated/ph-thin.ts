@@ -71,6 +71,7 @@ import ph_clipboard_text_thin from '~icons/ph/clipboard-text-thin';
 import ph_clock_thin from '~icons/ph/clock-thin';
 import ph_clock_clockwise_thin from '~icons/ph/clock-clockwise-thin';
 import ph_clock_counter_clockwise_thin from '~icons/ph/clock-counter-clockwise-thin';
+import ph_closed_captioning_thin from '~icons/ph/closed-captioning-thin';
 import ph_club_thin from '~icons/ph/club-thin';
 import ph_coffee_thin from '~icons/ph/coffee-thin';
 import ph_coin_thin from '~icons/ph/coin-thin';
@@ -263,6 +264,7 @@ import ph_star_half_thin from '~icons/ph/star-half-thin';
 import ph_stop_thin from '~icons/ph/stop-thin';
 import ph_stop_circle_thin from '~icons/ph/stop-circle-thin';
 import ph_storefront_thin from '~icons/ph/storefront-thin';
+import ph_subtitles_thin from '~icons/ph/subtitles-thin';
 import ph_sun_thin from '~icons/ph/sun-thin';
 import ph_sun_horizon_thin from '~icons/ph/sun-horizon-thin';
 import ph_swap_thin from '~icons/ph/swap-thin';
@@ -382,6 +384,7 @@ const icons: IconMap = {
 	'ph:clock-thin': ph_clock_thin,
 	'ph:clock-clockwise-thin': ph_clock_clockwise_thin,
 	'ph:clock-counter-clockwise-thin': ph_clock_counter_clockwise_thin,
+	'ph:closed-captioning-thin': ph_closed_captioning_thin,
 	'ph:club-thin': ph_club_thin,
 	'ph:coffee-thin': ph_coffee_thin,
 	'ph:coin-thin': ph_coin_thin,
@@ -574,6 +577,7 @@ const icons: IconMap = {
 	'ph:stop-thin': ph_stop_thin,
 	'ph:stop-circle-thin': ph_stop_circle_thin,
 	'ph:storefront-thin': ph_storefront_thin,
+	'ph:subtitles-thin': ph_subtitles_thin,
 	'ph:sun-thin': ph_sun_thin,
 	'ph:sun-horizon-thin': ph_sun_horizon_thin,
 	'ph:swap-thin': ph_swap_thin,

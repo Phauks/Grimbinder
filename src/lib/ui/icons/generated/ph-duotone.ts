@@ -71,6 +71,7 @@ import ph_clipboard_text_duotone from '~icons/ph/clipboard-text-duotone';
 import ph_clock_duotone from '~icons/ph/clock-duotone';
 import ph_clock_clockwise_duotone from '~icons/ph/clock-clockwise-duotone';
 import ph_clock_counter_clockwise_duotone from '~icons/ph/clock-counter-clockwise-duotone';
+import ph_closed_captioning_duotone from '~icons/ph/closed-captioning-duotone';
 import ph_club_duotone from '~icons/ph/club-duotone';
 import ph_coffee_duotone from '~icons/ph/coffee-duotone';
 import ph_coin_duotone from '~icons/ph/coin-duotone';
@@ -263,6 +264,7 @@ import ph_star_half_duotone from '~icons/ph/star-half-duotone';
 import ph_stop_duotone from '~icons/ph/stop-duotone';
 import ph_stop_circle_duotone from '~icons/ph/stop-circle-duotone';
 import ph_storefront_duotone from '~icons/ph/storefront-duotone';
+import ph_subtitles_duotone from '~icons/ph/subtitles-duotone';
 import ph_sun_duotone from '~icons/ph/sun-duotone';
 import ph_sun_horizon_duotone from '~icons/ph/sun-horizon-duotone';
 import ph_swap_duotone from '~icons/ph/swap-duotone';
@@ -382,6 +384,7 @@ const icons: IconMap = {
 	'ph:clock-duotone': ph_clock_duotone,
 	'ph:clock-clockwise-duotone': ph_clock_clockwise_duotone,
 	'ph:clock-counter-clockwise-duotone': ph_clock_counter_clockwise_duotone,
+	'ph:closed-captioning-duotone': ph_closed_captioning_duotone,
 	'ph:club-duotone': ph_club_duotone,
 	'ph:coffee-duotone': ph_coffee_duotone,
 	'ph:coin-duotone': ph_coin_duotone,
@@ -574,6 +577,7 @@ const icons: IconMap = {
 	'ph:stop-duotone': ph_stop_duotone,
 	'ph:stop-circle-duotone': ph_stop_circle_duotone,
 	'ph:storefront-duotone': ph_storefront_duotone,
+	'ph:subtitles-duotone': ph_subtitles_duotone,
 	'ph:sun-duotone': ph_sun_duotone,
 	'ph:sun-horizon-duotone': ph_sun_horizon_duotone,
 	'ph:swap-duotone': ph_swap_duotone,

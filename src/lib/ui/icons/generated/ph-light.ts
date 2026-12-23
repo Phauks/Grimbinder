@@ -71,6 +71,7 @@ import ph_clipboard_text_light from '~icons/ph/clipboard-text-light';
 import ph_clock_light from '~icons/ph/clock-light';
 import ph_clock_clockwise_light from '~icons/ph/clock-clockwise-light';
 import ph_clock_counter_clockwise_light from '~icons/ph/clock-counter-clockwise-light';
+import ph_closed_captioning_light from '~icons/ph/closed-captioning-light';
 import ph_club_light from '~icons/ph/club-light';
 import ph_coffee_light from '~icons/ph/coffee-light';
 import ph_coin_light from '~icons/ph/coin-light';
@@ -263,6 +264,7 @@ import ph_star_half_light from '~icons/ph/star-half-light';
 import ph_stop_light from '~icons/ph/stop-light';
 import ph_stop_circle_light from '~icons/ph/stop-circle-light';
 import ph_storefront_light from '~icons/ph/storefront-light';
+import ph_subtitles_light from '~icons/ph/subtitles-light';
 import ph_sun_light from '~icons/ph/sun-light';
 import ph_sun_horizon_light from '~icons/ph/sun-horizon-light';
 import ph_swap_light from '~icons/ph/swap-light';
@@ -382,6 +384,7 @@ const icons: IconMap = {
 	'ph:clock-light': ph_clock_light,
 	'ph:clock-clockwise-light': ph_clock_clockwise_light,
 	'ph:clock-counter-clockwise-light': ph_clock_counter_clockwise_light,
+	'ph:closed-captioning-light': ph_closed_captioning_light,
 	'ph:club-light': ph_club_light,
 	'ph:coffee-light': ph_coffee_light,
 	'ph:coin-light': ph_coin_light,
@@ -574,6 +577,7 @@ const icons: IconMap = {
 	'ph:stop-light': ph_stop_light,
 	'ph:stop-circle-light': ph_stop_circle_light,
 	'ph:storefront-light': ph_storefront_light,
+	'ph:subtitles-light': ph_subtitles_light,
 	'ph:sun-light': ph_sun_light,
 	'ph:sun-horizon-light': ph_sun_horizon_light,
 	'ph:swap-light': ph_swap_light,
