@@ -37,7 +37,9 @@ export function tableState(
 		characters,
 		gameSheetRules(game),
 		// By day, and in Town, where a sun shows set (Trevor, 2026-10-27).
-		now?.kind === 'day' || now?.kind === 'town' ? liveDayTimer.forPlayers : undefined,
+		now?.kind === 'day' || now?.kind === 'town'
+			? liveDayTimer.forPlayers(gameSettings.of(game.gameId).timerShowTime)
+			: undefined,
 		now,
 		host.lookOf(game.gameId).look,
 		// Beside Setup, the Storyteller's choice for this game (Trevor, 2026-10-28).

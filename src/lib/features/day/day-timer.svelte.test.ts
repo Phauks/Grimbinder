@@ -52,6 +52,17 @@ describe('the day timer over a reload', () => {
 		expect(after.clock).toBe('4:00');
 	});
 
+	it('takes a new length at once while running, and keeps it over a reload', () => {
+		const before = app();
+		before.toggle();
+		vi.advanceTimersByTime(60_000);
+		before.relength(6);
+		expect(before.running).toBe(true);
+		expect(before.clock).toBe('3:00');
+		vi.advanceTimersByTime(10_000);
+		expect(app().clock).toBe('2:50');
+	});
+
 	it('shows time that ran out meanwhile as up, and calls nobody', () => {
 		app().toggle();
 		vi.setSystemTime(Date.now() + 600_000);

@@ -50,6 +50,12 @@ import {
 import { partyHostView, partyPlayerView, type RoomParty } from './room-party.ts';
 import { closeLobby, isStorytellersOwn, lobbyView, type RoomLobby } from './room-lobby.ts';
 import {
+	keepNightInfo,
+	nightInfoHostView,
+	nightInfoPlayerView,
+	type NightInfo
+} from './room-night-info.ts';
+import {
 	closeTravellerPick,
 	travellerPickHostView,
 	travellerPickPlayerView,
@@ -64,6 +70,15 @@ export {
 	type SharedGrimoire
 } from './shared-grimoire.ts';
 export { join, markHere } from './room-presence.ts';
+export {
+	nightInfoMessage,
+	openNightGrimoires,
+	type NightGrimoireView,
+	type NightInfoCard,
+	type NightInfoGiven,
+	type NightInfoStatus,
+	type NightInfoView
+} from './room-night-info.ts';
 const MAX_PLAYER_NAME_LENGTH = 40;
 /** A script's own characters (homebrew) carry their text and images, so it can be large. */
 export const MAX_SCRIPT_BYTES = 256 * 1024;
@@ -152,6 +167,8 @@ export interface RoomState {
 	/** Who may nominate whom from their own phone, in a game whose players nominate. */
 	nominating?: NominationOffer;
 	nominationVote?: NominationVote;
+	/** What the Storyteller gave single players on their own devices (room-night-info.ts). */
+	nightInfo?: NightInfo[];
 	/** Travellers choosing on their phones (room-traveller-pick.ts); a new game closes it. */
 	travellerPick?: TravellerPick;
 	/** The character art pack the Storyteller's device offers phones (room-art.ts). */
@@ -313,6 +330,8 @@ export function hostView(room: RoomState, present?: ReadonlySet<string>): HostVi
 	if (lobby) view.lobby = lobby;
 	const travellers = travellerPickHostView(room);
 	if (travellers) view.travellerPick = travellers;
+	const nightInfo = nightInfoHostView(room);
+	if (nightInfo.length) view.nightInfo = nightInfo;
 	if (room.transfer) {
 		const { endsAt, tries, asking, offeredTo } = room.transfer;
 		view.transfer = { endsAt, tries };
@@ -407,6 +426,8 @@ export function playerView(
 	if (lobby) view.lobby = lobby;
 	const travellers = travellerPickPlayerView(room, memberId, present);
 	if (travellers) view.travellerPick = travellers;
+	const nightInfo = nightInfoPlayerView(room, memberId);
+	if (nightInfo) view.nightInfo = nightInfo;
 	const role = memberRole(room, memberId);
 	if (role) view.role = role;
 	const roleUntil = memberRoleUntil(room, memberId);
@@ -585,7 +606,7 @@ export function publishTable(
 	{ gameId, state, nominating }: Extract<ClientMessage, { type: 'publish' }>,
 	present: ReadonlySet<string>
 ): RoomState {
-	const { nominating: _was, ...next } = publish(room, gameId, state, present);
+	const { nominating: _was, ...next } = keepNightInfo(publish(room, gameId, state, present));
 	void _was;
 	return nominating ? { ...next, nominating } : next;
 }
@@ -691,6 +712,9 @@ export function setChoosing(room: RoomState, on: unknown): RoomState {
 /** Public state is small; only the Storyteller sends more (own characters, view-only grim). */
 const MAX_MESSAGE_BYTES = 64 * 1024;
 
+/** The Storyteller's messages that may carry a whole grimoire. */
+const GRIMOIRE_MESSAGES = ['grimoire', 'grim-view', 'reveal', 'night-info'];
+
 /**
  * Whether the room takes a message of `length` from this device: a phone's are small but for
  * its answer in a call (`FULL_OFFER`), and only the Storyteller's grimoire may pass a script's
@@ -699,7 +723,7 @@ const MAX_MESSAGE_BYTES = 64 * 1024;
 export function messageFits(length: number, type: string, host: boolean): boolean {
 	if (type === 'voice-answer') return length <= MAX_SCRIPT_BYTES;
 	if (!host) return length <= MAX_MESSAGE_BYTES;
-	return length <= MAX_SCRIPT_BYTES || ['grimoire', 'grim-view', 'reveal'].includes(type);
+	return length <= MAX_SCRIPT_BYTES || GRIMOIRE_MESSAGES.includes(type);
 }
 
 export function parseClientMessage(raw: string): ClientMessage | null {

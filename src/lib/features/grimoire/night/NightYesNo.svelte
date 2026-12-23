@@ -6,6 +6,7 @@
 	import { answerText } from '#lib/core/rules/night/info/picker.ts';
 	import { yesNoAnswers, yesNoSeats } from '#lib/core/rules/night/info/yes-no.ts';
 	import { seatLabel } from '#lib/features/game/seat-label.ts';
+	import AskPlayer from '#lib/features/show/AskPlayer.svelte';
 	import ShowToPlayerButton from '#lib/features/show/ShowToPlayerButton.svelte';
 	import Select from '#lib/ui/primitives/Select.svelte';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
@@ -108,25 +109,33 @@
 						>{/if}
 					<span class="chosen">
 						{#each Array.from({ length: p.seatCount }, (_, n) => n) as n (n)}
-							<Select
-								label={n === 0 ? 'First player chosen' : 'Second player chosen'}
-								hideLabel
-								placeholder="Chosen"
-								attention={picked(p)[n] === undefined}
-								value={picked(p)[n]}
-								{options}
-								listFitsTrigger={false}
-								onChange={(s) => choose(p, n, s)}
-								onClear={() => choose(p, n, undefined)}
+							<span class="pick"
+								><Select
+									label={n === 0 ? 'First player chosen' : 'Second player chosen'}
+									hideLabel
+									placeholder="Chosen"
+									attention={picked(p)[n] === undefined}
+									value={picked(p)[n]}
+									{options}
+									listFitsTrigger={false}
+									onChange={(s) => choose(p, n, s)}
+									onClear={() => choose(p, n, undefined)}
+								>
+									{#snippet item(option)}{@render seatOption(option.value)}{/snippet}
+									{#snippet selected(option)}<SeatBadge
+											{game}
+											{characters}
+											interactive={false}
+											seatId={option.value}
+										/>{/snippet}
+								</Select>
+								{#if n === 0}<AskPlayer
+										seatId={p.seatId}
+										count={p.seatCount}
+										chosen={chosenOf(p)}
+										onAnswer={(seats) => (chosen = { ...chosen, [p.seatId]: [...seats] })}
+									/>{/if}</span
 							>
-								{#snippet item(option)}{@render seatOption(option.value)}{/snippet}
-								{#snippet selected(option)}<SeatBadge
-										{game}
-										{characters}
-										interactive={false}
-										seatId={option.value}
-									/>{/snippet}
-							</Select>
 						{/each}
 					</span>
 					<ul class="valid" data-eye-rows aria-label="Valid information">
@@ -136,6 +145,8 @@
 								<NightReasonTag {grimoire} reason={a.reason} registered={a.registered} />
 								{#if onShowAnswer}
 									<ShowToPlayerButton
+										what="yes-no:{p.seatId}:{a.yes}"
+										to={[p.seatId]}
 										onclick={() => {
 											onShowAnswer(answerText(p.answer, a.yes));
 											onRecord?.(p, { seats: chosenOf(p), yes: a.yes });
@@ -183,6 +194,16 @@
 		min-width: 1.5em;
 		color: var(--on-surface-muted);
 		font-variant-numeric: tabular-nums;
+	}
+	.pick {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		max-width: 100%;
+	}
+	/* A long name in the drop-down is cut short rather than move Ask to a line of its own. */
+	.pick > :global(:first-child) {
+		min-width: 0;
 	}
 	/* Each player chosen on a line of its own (Trevor, 2026-11-19), never side by side. */
 	.chosen {

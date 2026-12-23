@@ -40,7 +40,9 @@
 	import SeatBadge from '#lib/features/board/SeatBadge.svelte';
 	import IconButton from '#lib/ui/primitives/IconButton.svelte';
 	import StepLines from '#lib/features/reference/StepLines.svelte';
+	import SendToPlayer from './SendToPlayer.svelte';
 	import ShowToPlayerButton from './ShowToPlayerButton.svelte';
+	import { useNightSend } from './night-send.svelte.ts';
 	import type { ShownInfoCard } from './shown.ts';
 
 	/**
@@ -89,6 +91,9 @@
 		name
 	}: Props = $props();
 
+	const send = useNightSend();
+	/** Whose cards these are: the believer's, else the step's players'. */
+	const to = $derived(believer ? [believer] : undefined);
 	/** The cards shown at this step, drawn as done; forgotten on another step. */
 	let shownRows = $state<readonly string[]>([]);
 	$effect.pre(() => {
@@ -96,6 +101,10 @@
 		void believer;
 		shownRows = [];
 	});
+
+	const markShown = (row: Row) => {
+		if (!shownRows.includes(row.key)) shownRows = [...shownRows, row.key];
+	};
 
 	const text = (id: string) =>
 		standardInfoTokens(gameRuleset()).find((t) => t.id === id)?.text ?? '';
@@ -318,6 +327,16 @@
 			})
 		};
 	}
+	/** Nothing to show yet: no characters, or for the believer no players. */
+	const emptyRow = (row: Row) =>
+		row.showCharacters?.length === 0 || (step === 'believer' && row.seats?.length === 0);
+	/** The card as sent: whom the Storyteller would point at, then whom they chose, are on it. */
+	function sentCards(row: Row): ShownInfoCard[] {
+		const chose = row.chose?.length
+			? [{ title: t('show.send.chose'), seats: row.chose } satisfies ShownInfoCard]
+			: [];
+		return [{ ...shown(row), ...(row.chose ? { seats: row.seats ?? [] } : {}) }, ...chose];
+	}
 	// The Lunatic's token is shown as it is, not as a good character.
 	function shown(row: Row): ShownInfoCard {
 		const out = card(row);
@@ -436,13 +455,20 @@
 				/>{row.flagText ?? t('show.evil.hidden')}</span
 			>
 		{/if}
+		{#if !row.noShow}<SendToPlayer
+				what={row.key}
+				{to}
+				disabled={emptyRow(row)}
+				onsend={(target) => {
+					markShown(row);
+					send?.cards({ ...target, points: row.seats }, sentCards(row));
+				}}
+			/>{/if}
 	</span>
 {/snippet}
 
 <!-- A card's buttons, icons only as on a character's lines (Trevor, 2026-11-06). -->
 {#snippet buttons(row: Row)}
-	{@const empty =
-		row.showCharacters?.length === 0 || (step === 'believer' && row.seats?.length === 0)}
 	{#if row.edit}<IconButton
 			icon={row.edit.icon}
 			label={row.edit.label}
@@ -450,10 +476,12 @@
 			onclick={row.edit.action}
 		/>{/if}
 	{#if !row.noShow}<ShowToPlayerButton
-			disabled={empty}
+			alone
+			what={row.key}
+			disabled={emptyRow(row)}
 			aria-label={`${t('show.toPlayer')}: ${cardName(row)}`}
 			onclick={() => {
-				if (!shownRows.includes(row.key)) shownRows = [...shownRows, row.key];
+				markShown(row);
 				onShow(shown(row));
 			}}
 		/>{/if}

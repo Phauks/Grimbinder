@@ -22,7 +22,7 @@
 	const labels = $derived(libraryLabels.for(itemKey));
 	const tags = $derived(byName(libraryLabels.state.tags));
 	const folderOptions = $derived([
-		{ value: NO_FOLDER, label: t('library.heading') },
+		{ value: NO_FOLDER, label: t('library.home') },
 		...folderTree(libraryLabels.state).map(({ folder }) => ({
 			value: folder.id,
 			label: folderPath(libraryLabels.state, folder.id)

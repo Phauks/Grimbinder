@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { WorkshopKind } from '#lib/core/workshop/workshop.ts';
 import { emptyLabels, type LibraryLabels } from './library-labels.ts';
 import {
 	characterKey,
@@ -6,6 +7,8 @@ import {
 	folderSize,
 	isBrowsing,
 	itemsShown,
+	ITEM_KINDS,
+	type ItemKind,
 	type LibraryItem
 } from './library-items.ts';
 
@@ -66,5 +69,31 @@ describe('folderSize', () => {
 	it('counts the folders and items directly inside', () => {
 		expect(folderSize(items, state, 'home')).toBe(3);
 		expect(folderSize(items, state, 'teensy')).toBe(1);
+	});
+});
+
+describe('ITEM_KINDS', () => {
+	// A kind missing here downloads into the Library and is never seen again, as sound packs,
+	// backgrounds and connectors were until 2026-12-23. A new Workshop kind fails the type check.
+	const LISTED_AS: Record<WorkshopKind, ItemKind> = {
+		script: 'script',
+		character: 'character',
+		collection: 'collection',
+		bundle: 'bundle',
+		game: 'game',
+		'game-mode': 'mode',
+		'special-rule': 'rule',
+		'art-pack': 'art',
+		achievements: 'achievements',
+		laurel: 'laurel',
+		'info-tokens': 'info-tokens',
+		theme: 'theme',
+		'nomination-clock': 'clock',
+		'sound-pack': 'sound',
+		background: 'background',
+		connector: 'connector'
+	};
+	it('lists every kind of Workshop item once', () => {
+		expect(Object.values(LISTED_AS).sort()).toEqual([...ITEM_KINDS].sort());
 	});
 });

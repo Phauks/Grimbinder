@@ -72,6 +72,8 @@ export type VoiceClientMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string }
 	/** Adds (`on`) or takes back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; emoji: Reaction; on: boolean }
+	/** Pins (`on`) or unpins line `id`, for everyone who got it. */
+	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** This device reads captions of what it hears, or stops (transcribe-rules.ts). */
 	| { type: 'voice-captions'; on: boolean }
 	/** Caption this device's own voice for the people who hear it and read captions. */
@@ -116,7 +118,7 @@ export type VoiceClientMessage =
 	  }
 	/** The game's names captions should spell right, such as its script's characters. */
 	| { type: 'voice-caption-words'; words: string[] }
-	/** Each device keeps the lines it heard after the game (`on`), or forgets them (test page). */
+	/** Each device keeps the lines it heard after the game (`on`), or forgets them (no screen yet). */
 	| { type: 'voice-transcribe-keep'; on: boolean }
 	/** Recording for the game (test builds only, core/record). */
 	| { type: 'voice-record'; on: boolean };
@@ -211,6 +213,8 @@ export type VoiceServerMessage =
 	| { type: 'voice-chat-edit'; id: string; text: string; at: number }
 	/** `from` added (`on`) or took back a reaction to line `id`. */
 	| { type: 'voice-chat-react'; id: string; from: string; emoji: Reaction; on: boolean }
+	/** Someone who got line `id` pinned (`on`) or unpinned it. */
+	| { type: 'voice-chat-pin'; id: string; on: boolean }
 	/** Who went where by day, oldest first: the Storyteller's only. */
 	| { type: 'voice-history'; moves: VoiceMove[] }
 	/**
@@ -243,6 +247,7 @@ const CLIENT_TYPES = new Set([
 	'voice-chat',
 	'voice-chat-edit',
 	'voice-chat-react',
+	'voice-chat-pin',
 	'voice-spotlight',
 	'voice-unseen',
 	'voice-camera',
@@ -407,6 +412,10 @@ export function parseVoiceMessage(raw: unknown): VoiceClientMessage | null {
 				? { type: 'voice-chat-react', id: m.id, emoji, on: m.on }
 				: null;
 		}
+		case 'voice-chat-pin':
+			return isId(m.id) && typeof m.on === 'boolean'
+				? { type: 'voice-chat-pin', id: m.id, on: m.on }
+				: null;
 		case 'voice-communication': {
 			const rules = cleanCommunication(m.rules);
 			if (!rules) return null;
@@ -512,6 +521,7 @@ export function storytellerOnly(message: VoiceClientMessage): boolean {
 		'voice-chat',
 		'voice-chat-edit',
 		'voice-chat-react',
+		'voice-chat-pin',
 		'voice-spotlight',
 		'voice-unseen',
 		'voice-camera',

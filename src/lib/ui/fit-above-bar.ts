@@ -1,3 +1,5 @@
+import { screenHeight } from './screen-height.ts';
+
 /**
  * A Svelte attachment: `{@attach fitAboveBar}`. Sets `--fit-height` on the element to the room
  * left below its top and above the bottom tab bar, in the window or in a dialog's own scrolling
@@ -20,7 +22,7 @@ export function fitAboveBar(element: HTMLElement) {
 		const top = box
 			? rect.top - box.getBoundingClientRect().top + box.scrollTop - box.clientTop
 			: rect.top + window.scrollY;
-		const height = box ? box.clientHeight : window.innerHeight;
+		const height = box ? box.clientHeight : screenHeight();
 		const padding = box ? parseFloat(getComputedStyle(box).paddingBottom) || 0 : 0;
 		// Bottom-bar tabs (Tabs placement="bottom") cover the foot of the box or the window.
 		const bar =
