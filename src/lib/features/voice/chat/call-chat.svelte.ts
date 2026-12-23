@@ -82,6 +82,11 @@ export abstract class CallChat {
 	/** The last edit, reaction or pin didn't go (too fast, or a line the room no longer knows). */
 	changeRefused = $state(false);
 	/**
+	 * The chat this device has open, by id, so coming back to Chat from the grim shows the same
+	 * one and a private word is never typed into Town. None yet: the first in the list.
+	 */
+	openChat = $state<string>();
+	/**
 	 * When this device last read each chat (chat/conversations.ts), by chat id, in ms since the
 	 * epoch: what the chat list's unread counts start from. On this device only, while it is in
 	 * the call.
