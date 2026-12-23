@@ -22,6 +22,7 @@
 	import type RoomRow from './RoomRow.svelte';
 	import VoteChoice from './VoteChoice.svelte';
 	import PlayerBadge from '#lib/ui/seating/PlayerBadge.svelte';
+	import { streamerMode } from '#lib/ui/streamer-mode.ts';
 	import { forgetRoom, thisPhonesRemovedProbe, type RoomPlayer } from './player.svelte.ts';
 	import { dropRoom, releaseRoom, useRoom } from './room-connection.ts';
 	import { acceptedRoomRules, acceptRoomRules } from '#lib/features/join-rules/accepted.svelte.ts';
@@ -490,6 +491,7 @@
 						id="room-code"
 						bind:value={typed}
 						length={ROOM_CODE_LENGTH}
+						covered={streamerMode()}
 						group={3}
 						centred
 						large
