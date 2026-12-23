@@ -23,10 +23,12 @@ export function followSampleCall(game: () => Game | undefined): {
 					)
 			};
 		});
-	const ready = $derived(!!game() && WITH_CALL.includes(sidePane.view));
+	// One value, not the view it comes from: who reads this starts its call over when it changes, and
+	// a real game's call must not start over because its Storyteller opened the chat.
+	const current = $derived(!!game() && WITH_CALL.includes(sidePane.view) ? made : undefined);
 	return {
 		get current() {
-			return ready ? made : undefined;
+			return current;
 		}
 	};
 }
