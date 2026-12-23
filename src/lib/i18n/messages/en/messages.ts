@@ -1,7 +1,6 @@
 /** Messages between accounts, outside a game (Trevor, 2026-12-22). */
 export const messages = {
 	'messages.title': 'Messages',
-	'messages.signIn': 'Sign in',
 	'messages.signedOut': 'Sign in to message friends and groups.',
 	'messages.new': 'New chat',
 	'messages.new.find': 'Find a friend',

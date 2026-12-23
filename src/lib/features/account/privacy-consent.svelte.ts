@@ -14,11 +14,17 @@ interface Question {
 }
 
 let question = $state<Question | undefined>(undefined);
+/** Asked this visit, so the dialog's code is loaded and stays for its closing animation. */
+let wanted = $state(false);
 
 export const privacyConsent = {
 	/** What the dialog is asking now, if anything. */
 	get question(): Question | undefined {
 		return question;
+	},
+	/** Whether the root layout loads the dialog. */
+	get wanted(): boolean {
+		return wanted;
 	},
 	answer(accepted: boolean): void {
 		const asked = question;
@@ -29,6 +35,7 @@ export const privacyConsent = {
 
 function ask(creating: boolean): Promise<boolean> {
 	question?.answer(false);
+	wanted = true;
 	return new Promise((resolve) => (question = { creating, answer: resolve }));
 }
 
