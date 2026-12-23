@@ -19,6 +19,7 @@ describe('board looks', () => {
 				// Reminders are always held by their seat now (Trevor, 2026-10-31).
 				reminders: 'free',
 				usedGhostVote: 'struck',
+				clock: 'url(x)',
 				reminderLines: 'away',
 				abilityLook: 'vanilla',
 				truthLook: 'grimbinder',
@@ -42,6 +43,8 @@ describe('board looks', () => {
 			nameSize: 1.6,
 			nameOffset: 0.3,
 			usedGhostVote: 'struck',
+			// Only a clock's id.
+			clock: '',
 			reminderLines: 'away',
 			abilityLook: 'vanilla',
 			// The small-token look of earlier builds (2026-10-31) is "What they believe" now.

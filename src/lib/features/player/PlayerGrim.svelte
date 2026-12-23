@@ -490,6 +490,7 @@
 				{display}
 				{town}
 				{player}
+				clock={{ room: pictureRoom, hash: look.clock }}
 				bind:box={vote}
 			/>
 			{#each seats as seat, i (seat.seatId)}

@@ -95,3 +95,7 @@ export const GAME_ROW = {
 	type: 'game id',
 	about: 'The game it is for, such as werewolf. A Workshop game is named by its item id.'
 };
+
+/** The smallest picture there is, so the example file stays short. */
+export const DOT =
+	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';

@@ -580,6 +580,14 @@ export const SHOWCASE_GROUPS: readonly ShowcaseGroup[] = [
 				target: { page: '/library' }
 			},
 			{
+				// Your own pictures for the clock a nomination's vote shows (Trevor, 2026-12-22).
+				id: 'nomination-clocks',
+				icon: 'timer',
+				title: 'showcase.nominationClocks',
+				line: 'showcase.nominationClocksLine',
+				target: { page: '/library' }
+			},
+			{
 				// Workshop items worn round your seat, picked in the Profile (Trevor, 2026-12-18).
 				id: 'laurels',
 				icon: 'laurel',
