@@ -9,6 +9,7 @@
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
+		type ModeSetup,
 		type SpecialRule
 	} from '#lib/core/modes/index.ts';
 	import { rulesetById } from '#lib/core/data/ruleset/index.ts';
@@ -47,6 +48,7 @@
 	import WordFlow from './word-games/WordFlow.svelte';
 	import { Designer } from './designer.svelte.ts';
 	import { flowNotes } from './flow-notes.ts';
+	import type { PlayedWith } from './flow-pages.ts';
 	import { DESIGNER_PIECES, SETUP_PARTS } from './designer-pieces.ts';
 	import type { GuideAt } from './guide-at.ts';
 	import { isEmptyDraft, modeDraft } from './draft.svelte.ts';
@@ -155,8 +157,29 @@
 			: undefined
 	);
 	const changedParts = $derived(
-		new Set(baseGame ? Object.keys(designer.gameParts) : Object.keys(triedNotes))
+		new Set(
+			baseGame
+				? Object.keys(designer.gameParts)
+				: [...Object.keys(triedNotes), ...Object.keys(designer.triedTogether.game ?? {})]
+		)
 	);
+	/** What the game plays with, for the pages of How it plays (`flow-pages.ts`). */
+	const playedWith = $derived.by((): PlayedWith => {
+		const setup: ModeSetup =
+			kind === 'game' ? designer.triedTogether.setup : (designer.setupParts as ModeSetup);
+		const own = typeof file.name === 'string' ? file.name.trim() : '';
+		return {
+			cast: designer.cast,
+			scripts: designer.scripts.map((s) => s.name).filter(Boolean),
+			rules: kind === 'game' ? designer.held.map((h) => h.name).filter(Boolean) : [own || name],
+			...(kind === 'game' ? {} : { game: designer.holder ? designer.wholeName : baseGame?.name }),
+			assignment: setup.assignment?.kind,
+			bluffs: setup.bluffs?.count
+		};
+	});
+	/** The step of How it plays whose page is open, kept while the output is shown. */
+	let openStep = $state<string>();
+	const places = $derived(new Set(groups.flatMap((g) => g.sections.map((s) => s.id))));
 
 	/**
 	 * The app's own modes and rules this file conflicts with when played together, for the same
@@ -532,18 +555,32 @@
 						</Tabs>
 					</div>
 					{#if sideTab === 'plays' && designer.tableKind?.id === 'election'}
-						<ElectionFlow game={designer.electionParts} {...tableFlow} />
+						<ElectionFlow
+							game={designer.electionParts}
+							{...tableFlow}
+							bind:open={openStep}
+							onPick={go}
+							{places}
+						/>
 					{:else if sideTab === 'plays' && designer.tableKind?.id === 'word'}
 						<WordFlow game={designer.wordParts} {...tableFlow} />
 					{:else if sideTab === 'plays' && designer.tableKind}
-						<NightFlow game={designer.nightParts} {...tableFlow} />
+						<NightFlow
+							game={designer.nightParts}
+							{...tableFlow}
+							bind:open={openStep}
+							onPick={go}
+							{places}
+						/>
 					{:else if sideTab === 'plays'}
 						<GameFlow
 							parts={flowParts}
-							cast={designer.cast}
+							held={playedWith}
+							bind:open={openStep}
 							changed={changedParts}
 							current={currentPart}
-							onPick={(part) => go(`game.${part}`)}
+							onPick={go}
+							{places}
 							tested={testedParts}
 							failed={failedParts}
 							{testsLine}
@@ -649,10 +686,11 @@
 		container: designer / inline-size;
 		font-size: 0.9rem;
 	}
-	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. */
+	/* Wide: nav, editor and How it plays side by side, each scrolling on its own. How it plays has
+	   room for a row of seven steps. */
 	.cols {
 		display: grid;
-		grid-template-columns: 12rem minmax(0, 1fr) minmax(19rem, 27%);
+		grid-template-columns: 12rem minmax(0, 1fr) minmax(21rem, 27%);
 		gap: var(--space-3);
 		align-items: start;
 	}
