@@ -104,7 +104,6 @@
 	import LeaveGuard from './LeaveGuard.svelte';
 	import BoardToolbar from './BoardToolbar.svelte';
 	import TownPreview from './TownPreview.svelte';
-	import TownPreviewButton from './TownPreviewButton.svelte';
 	import DayPane from './hosting/DayPane.svelte';
 	import NightPane from '#lib/features/grimoire/hosting/NightPane.svelte';
 	import { followGame } from './hosting/pane-follow.svelte.ts';
@@ -803,7 +802,6 @@
 						backdrop={coverBackdrop}
 						outlined
 					/>
-					{#if !watching}<TownPreviewButton />{/if}
 				{/snippet}
 			</BoardToolbar>{/if}
 		{#if !watching}<TownPreview source={playerView} />{/if}
