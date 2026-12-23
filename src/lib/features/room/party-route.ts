@@ -7,7 +7,7 @@
 import { resolve } from '$app/paths';
 import type { PartyPlayerView } from '#lib/core/sync/room-party.ts';
 import type { PlayerView } from '#lib/core/sync/room.ts';
-import { electionPage, nightPage, tableGame } from '#lib/features/modes/table-games.ts';
+import { ownGamePage, tableGame } from '#lib/features/modes/table-games.ts';
 
 /**
  * The screen for `party` in room `code`; none for a kind this build doesn't play. A game the
@@ -22,7 +22,8 @@ export function partyHref(
 		const page = tableGame(kind)?.screen();
 		return page && `${page}#${code}`;
 	}
-	return `${'election' in file ? electionPage(kind) : nightPage(kind)}#${code}`;
+	const page = ownGamePage(kind, file);
+	return page && `${page}#${code}`;
 }
 
 /** The Room, for a phone in room `code`. */

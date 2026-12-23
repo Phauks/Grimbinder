@@ -32,17 +32,18 @@ export function readWord(
 		return { ok: false, issues: issues.list };
 	}
 	const { header, rest } = readHeader(raw, issues);
-	const parts = readWordParts(rest, issues);
+	const parts = readWordParts(rest, '', issues);
 	return parts && header
 		? { ok: true, rules: { ...header, ...parts } }
 		: { ok: false, issues: issues.list };
 }
 
-function readWordParts(raw: unknown, issues: Issues): WordParts | undefined {
-	const parts = readParts(WORD_PARTS, raw, '', issues, true) as WordParts | undefined;
+/** A secret word game's parts, read under `path` as `readGameParts` reads a board game's. */
+export function readWordParts(raw: unknown, path: string, issues: Issues): WordParts | undefined {
+	const parts = readParts(WORD_PARTS, raw, path, issues, true) as WordParts | undefined;
 	if (!parts) return undefined;
 	const before = issues.list.length;
-	const add: Add = (key, message) => issues.add(key, message);
+	const add: Add = (key, message) => issues.add(path ? `${path}.${key}` : key, message);
 	for (const check of [checkSize, checkDealing, checkRoles, checkWord]) {
 		check(parts, add);
 		if (issues.list.length > before) return undefined;

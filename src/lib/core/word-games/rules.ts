@@ -28,6 +28,8 @@ export function wordRules(id: string): WordRules {
 	return rules;
 }
 
+export const isWordGame = (id: string): boolean => WORD_GAMES.some((game) => game.id === id);
+
 export function roleOf(rules: WordParts, id: string): WordRole {
 	const role = rules.types.find((t) => t.id === id);
 	if (!role) throw new Error(`no role ${id}`);

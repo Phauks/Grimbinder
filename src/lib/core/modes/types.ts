@@ -10,6 +10,7 @@ import type { CharacterRules } from '#lib/core/data/character-rules.ts';
 import type { ElectionParts } from '#lib/core/data/ruleset/read-election.ts';
 import type { MadeFonts } from '#lib/core/data/fonts.ts';
 import type { NightParts } from '#lib/core/data/ruleset/read-night.ts';
+import type { WordParts } from '#lib/core/data/ruleset/read-word.ts';
 import type { GameParts } from '#lib/core/data/ruleset/types.ts';
 import type { RuleToken } from '#lib/core/model/game-rule.ts';
 import type { GameContents } from './game-contents.ts';
@@ -263,8 +264,13 @@ export interface NightFile extends GameFileHeader {
 	game: NightParts;
 }
 
+/** A whole secret word game: as the others, with the parts a secret word game has. */
+export interface WordFile extends GameFileHeader {
+	game: WordParts;
+}
+
 /** A game the app runs itself, on a screen of its own, with nothing for a Storyteller to run. */
-export type TableFile = ElectionFile | NightFile;
+export type TableFile = ElectionFile | NightFile | WordFile;
 
 /** A whole game's file, whichever way it is played. */
 export type AnyGameFile = GameFile | TableFile;

@@ -5,51 +5,78 @@
  * format reads as none (never migrated, Trevor 2026-11-10).
  */
 import {
+	MASTER,
 	readClues,
+	rulesOf,
 	startClues,
 	type ClueGame,
 	type ClueSetup
 } from '#lib/core/word-games/clues.ts';
-import { oddRoles, roundChoices, wordRules, type WordRules } from '#lib/core/word-games/rules.ts';
+import {
+	countChoices,
+	oddRoles,
+	roundChoices,
+	type WordRules
+} from '#lib/core/word-games/rules.ts';
+import { sourceWords } from '#lib/core/word-games/table.ts';
+import { WORD_LISTS } from '#lib/core/word-games/word-lists.ts';
 import { clueResult } from '#lib/features/history/table-games.ts';
 import { TableStore } from '#lib/features/history/table-store.svelte.ts';
+import { wordGame } from '#lib/features/modes/table-games.ts';
 
 export type ClueStore = TableStore<ClueGame, ClueSetup>;
 
 const texts = (raw: unknown): string[] =>
 	Array.isArray(raw) && raw.every((x) => typeof x === 'string') ? raw : [];
 
+/** What a game's store reads of its file now: none once it is gone from the Library. */
+type Rules = WordRules | undefined;
+
+/** The file the next game plays: as it is now, or the game in play's once it is gone. */
+function rulesFor(id: string, inPlay: ClueGame | undefined): WordRules {
+	const rules = wordGame(id) ?? (inPlay && rulesOf(inPlay));
+	if (!rules) throw new Error(`no secret word game ${id}`);
+	return rules;
+}
+
+/** Whether the words can still come from this source: a list the app has, typed, or a writer. */
+const offers = (rules: Rules, list: string): boolean =>
+	list === MASTER ? !!rules?.word.master : !!sourceWords(list, []);
+
 /** The last setup, with the file's own start for whatever is missing or no longer offered. */
-function readSetup(rules: WordRules, raw: unknown): ClueSetup {
+function readSetup(rules: Rules, raw: unknown): ClueSetup {
 	const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<ClueSetup>;
 	const counts: Record<string, number> = {};
-	for (const { id, count } of oddRoles(rules)) {
-		if (!count) continue;
-		const last = s.counts?.[id];
-		counts[id] = typeof last === 'number' ? last : count.first;
+	for (const role of rules ? oddRoles(rules) : []) {
+		if (!role.count) continue;
+		const last = s.counts?.[role.id];
+		counts[role.id] =
+			last !== undefined && countChoices(role).includes(last) ? last : role.count.first;
 	}
 	return {
 		players: texts(s.players),
 		rounds:
-			s.rounds !== undefined && roundChoices(rules).includes(s.rounds)
+			rules && s.rounds !== undefined && roundChoices(rules).includes(s.rounds)
 				? s.rounds
-				: (rules.clues.rounds?.first ?? 1),
+				: (rules?.clues.rounds?.first ?? 1),
 		counts,
-		list: typeof s.list === 'string' ? s.list : (rules.word.list ?? ''),
+		list:
+			[s.list, rules?.word.list].find((list) => typeof list === 'string' && offers(rules, list)) ??
+			WORD_LISTS[0].id,
 		ownWords: texts(s.ownWords),
 		grid: s.grid === true
 	};
 }
 
 function clueStore(id: string): ClueStore {
-	const rules = wordRules(id);
-	return new TableStore({
+	const store: ClueStore = new TableStore({
 		id,
 		read: (raw) => readClues(raw, id),
-		readSetup: (raw) => readSetup(rules, raw),
-		start: (setup) => startClues(rules, setup),
+		readSetup: (raw) => readSetup(wordGame(id), raw),
+		start: (setup) => startClues(rulesFor(id, store.game), setup),
 		result: clueResult
 	});
+	return store;
 }
 
 // Made once for each game, and never read reactively: the stores themselves are.

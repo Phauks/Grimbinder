@@ -110,6 +110,7 @@ export const E2E_AREAS: E2eArea[] = [
 			'avalon.e2e.ts',
 			'own-elections.e2e.ts',
 			'own-one-night.e2e.ts',
+			'own-word-games.e2e.ts',
 			'fake-artist.e2e.ts',
 			'heads-up.e2e.ts',
 			'sounds-fishy.e2e.ts',

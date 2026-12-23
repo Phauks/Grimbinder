@@ -1,5 +1,6 @@
 <script lang="ts" generics="S, T, M">
 	import { seatNames } from '#lib/core/one-night/table-votes.ts';
+	import type { PartyFile } from '#lib/core/party/registry.ts';
 	import type { PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 	import { partyRoom, type PartyRoom } from '#lib/features/room/party-room.svelte.ts';
 	import PartyLobby from '#lib/features/room/PartyLobby.svelte';
@@ -19,6 +20,8 @@
 		/** The game's party kind, which is its id everywhere. */
 		id: PlayedOnGame;
 		title: string;
+		/** The game's file, for the room to play it from when the app doesn't bring the game. */
+		file?: PartyFile;
 		joined?: string;
 		/** Told what the game was started with, to offer it again. */
 		onstart: (setup: S) => void;
@@ -26,10 +29,11 @@
 		play: Snippet<[room: PartyRoom<T, M>, table: T]>;
 	}
 
-	let { id, title, joined, onstart, setup, play }: Props = $props();
+	let { id, title, file, joined, onstart, setup, play }: Props = $props();
 	const room = partyRoom<T, M>(
 		untrack(() => id),
-		() => joined
+		() => joined,
+		() => file
 	);
 </script>
 
@@ -39,7 +43,7 @@
 {#if room.table}
 	{@render play(room, room.table)}
 {:else}
-	<Page {title} gameMenu>
+	<Page title={room.file?.name ?? title} gameMenu>
 		{#if room.hosting}
 			{@render setup({
 				players: seatNames(room.lobby.map((m) => m.name)),

@@ -7,9 +7,7 @@ import { CHEESE_PARTY } from '#lib/core/one-night/dice-party.ts';
 import { ONE_NIGHT_PARTY } from '#lib/core/one-night/cards-party.ts';
 import { nightParty } from '#lib/core/one-night/party.ts';
 import { TWO_ROOMS } from '#lib/core/two-rooms/two-rooms.ts';
-import { readElection, type ElectionRules } from '#lib/core/data/ruleset/read-election.ts';
-import { readNight, type NightRules } from '#lib/core/data/ruleset/read-night.ts';
-import { isObject } from '#lib/core/data/validate.ts';
+import { TABLE_READERS, tableKindOf, type TableRules } from '#lib/core/data/ruleset/table-kinds.ts';
 import { clueParty } from '#lib/core/word-games/clues-party.ts';
 import { HEADS_UP_PARTY } from '#lib/core/word-games/heads-up-party.ts';
 import { INSIDER_PARTY } from '#lib/core/word-games/insider-party.ts';
@@ -36,11 +34,13 @@ export const PARTY_RULES: Readonly<Record<string, AnyPartyRules>> = {
 export const partyRules = (kind: unknown): AnyPartyRules | undefined =>
 	typeof kind === 'string' && Object.hasOwn(PARTY_RULES, kind) ? PARTY_RULES[kind] : undefined;
 
-/** A game a room plays from its own file: one the app runs, of elections or one night. */
-export type PartyFile = ElectionRules | NightRules;
+/** A game a room plays from its own file: one the app runs, of any kind. */
+export type PartyFile = TableRules;
 
-const partyOf = (file: PartyFile): AnyPartyRules =>
-	'election' in file ? electionParty(file) : nightParty(file);
+function partyOf(file: PartyFile): AnyPartyRules {
+	if ('election' in file) return electionParty(file);
+	return 'word' in file ? clueParty(file) : nightParty(file);
+}
 
 /** The longest a game's file may be, written as JSON: the bundled ones are under 6 KB. */
 const MAX_FILE_LENGTH = 32 * 1024;
@@ -52,8 +52,9 @@ const MAX_FILE_LENGTH = 32 * 1024;
  */
 export function readPartyFile(raw: unknown): PartyFile | undefined {
 	if (JSON.stringify(raw).length > MAX_FILE_LENGTH) return undefined;
-	const read = isObject(raw) && 'election' in raw ? readElection(raw) : readNight(raw);
-	return read.ok && !partyRules(read.rules.id) ? read.rules : undefined;
+	const kind = tableKindOf(raw);
+	const read = kind && TABLE_READERS[kind].rules(raw);
+	return read?.ok && !partyRules(read.rules.id) ? read.rules : undefined;
 }
 
 /** The rules a room's game plays by: its own file's, or those of a game the app brings. */

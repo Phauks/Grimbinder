@@ -5,6 +5,8 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { ELECTION_PARTS } from '#lib/core/data/ruleset/election-parts.ts';
+import { tableKindOf } from '#lib/core/data/ruleset/table-kinds.ts';
+import { WORD_PARTS } from '#lib/core/data/ruleset/word-parts.ts';
 import { NIGHT_PARTS } from '#lib/core/data/ruleset/night-parts.ts';
 import { GAME_PARTS, type GamePartKey } from '#lib/core/data/ruleset/parts/index.ts';
 import { fileKind } from './file-kind.ts';
@@ -60,13 +62,12 @@ export function unstampedFile(file: Record<string, unknown>): Record<string, unk
 	return Object.fromEntries(Object.entries(file).filter(([key]) => key !== 'revision'));
 }
 
+const TABLE_PARTS = { election: ELECTION_PARTS, 'one-night': NIGHT_PARTS, word: WORD_PARTS };
+
 /** Two entries of a list: a rulebook's shape is what is kept, not its words. */
 const shortened = (part: unknown): unknown => (Array.isArray(part) ? part.slice(0, 2) : part);
 
-/**
- * Every bundled game as a file of someone's own, its parts as the game's own file writes them. A
- * secret word game can't be anyone's own yet, so none is kept.
- */
+/** Every bundled game as a file of someone's own, its parts as the game's own file writes them. */
 function games(): Record<string, unknown>[] {
 	return (
 		readdirSync(RULESETS)
@@ -77,11 +78,11 @@ function games(): Record<string, unknown>[] {
 				(name) =>
 					JSON.parse(readFileSync(new URL(name, RULESETS), 'utf8')) as Record<string, unknown>
 			)
-			.filter((raw) => raw.word === undefined)
 			.map((raw) => {
 				// Only a game on the board has setup sections of its own.
-				const board = raw.election === undefined && raw.vote === undefined;
-				const parts = board ? GAME_PARTS : raw.vote ? NIGHT_PARTS : ELECTION_PARTS;
+				const kind = tableKindOf(raw);
+				const board = kind === undefined;
+				const parts = kind ? TABLE_PARTS[kind] : GAME_PARTS;
 				return {
 					kind: 'game',
 					format: GAME_MODE_FORMAT,

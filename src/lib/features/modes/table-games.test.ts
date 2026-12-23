@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ELECTION_GAMES } from '#lib/core/elections/rules.ts';
 import { electionFileValue } from '#lib/core/modes/election-file.test-support.ts';
 import { nightFileValue } from '#lib/core/modes/night-file.test-support.ts';
+import { wordFileValue } from '#lib/core/modes/word-file.test-support.ts';
 import { NIGHT_GAMES } from '#lib/core/one-night/rules.ts';
 import { PARTY_RULES } from '#lib/core/party/registry.ts';
 import { partyHref } from '#lib/features/room/party-route.ts';
 import { customGames } from './custom-games.svelte.ts';
 import { categoryOfGame, gameOptions, gameVersions, isScriptless } from './game-choice.ts';
-import { electionGame, nightGame, TABLE_GAMES, tableGame } from './table-games.ts';
+import { electionGame, nightGame, TABLE_GAMES, tableGame, wordGame } from './table-games.ts';
 
 describe('the games played on their own screen', () => {
 	it('lists each game once, with a name and its own screen', () => {
@@ -112,5 +113,26 @@ describe('a one night game someone made', () => {
 		expect(partyHref({ kind: 'long-night', file }, '123456')).toMatch(
 			/\/one-night\/long-night#\d{6}$/
 		);
+	});
+});
+
+describe('a secret word game someone made', () => {
+	afterEach(() => customGames.remove('odd-one'));
+
+	it('is in New game and has its own screen', () => {
+		expect(customGames.add(wordFileValue('undercover')).ok).toBe(true);
+		const value = 'own:odd-one';
+		expect(gameOptions()).toContainEqual({ value, label: 'Odd One (Custom)' });
+		expect(isScriptless(value)).toBe(true);
+		// Votes go on until a side has won, so players go out.
+		expect(tableGame(value)).toMatchObject({ family: 'word', deaths: true, rounds: true });
+		expect(tableGame(value)?.screen()).toMatch(/\/word-games\/odd-one$/);
+		expect(wordGame('odd-one')?.version).toBe(2);
+		expect(nightGame('odd-one')).toBeUndefined();
+	});
+
+	it('takes a phone to its screen by the file the room sent', () => {
+		const file = { ...wordGame('imposter')!, id: 'odd-one' };
+		expect(partyHref({ kind: 'odd-one', file }, '123456')).toMatch(/\/word-games\/odd-one#\d{6}$/);
 	});
 });

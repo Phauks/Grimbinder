@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { isWordFile } from '#lib/core/modes/index.ts';
 	import { MAIN_GAME } from '#lib/core/data/ruleset/main-game.ts';
 	import { t } from '#lib/i18n/locale.svelte.ts';
 	import ModeAbout from '#lib/features/modes/ModeAbout.svelte';
@@ -26,7 +27,7 @@
 	 * same Inspect, Share and Delete as New game and Special rules (a whole game has no Inspect
 	 * or share link yet, so those are off). Edit opens it in the Game designer, which is also
 	 * where its name changes, so the file and the Library agree; the designer has no parts for a
-	 * one night game yet, so Edit is off for one. Publish sends its own tests too.
+	 * secret word game yet, so Edit is off for one. Publish sends its own tests too.
 	 */
 	interface Props {
 		open?: boolean;
@@ -63,7 +64,12 @@
 			disabled={!addOn}
 			onclick={() => (inspecting = true)}
 		/>
-		<IconButton icon="edit" label={t('library.editMode', { name: mode.name })} onclick={edit} />
+		<IconButton
+			icon="edit"
+			label={t('library.editMode', { name: mode.name })}
+			disabled={isWordFile(mode)}
+			onclick={edit}
+		/>
 		<IconButton
 			icon="share"
 			label={t('modes.shareFile', { name: mode.name })}

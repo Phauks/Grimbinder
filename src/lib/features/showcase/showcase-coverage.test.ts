@@ -52,6 +52,8 @@ const NOT_FEATURES: Record<string, string> = {
 	'/public-games/[code]': "a listed game's page; Join game's Public tab is shown",
 	'/one-night/[game]':
 		'a one night game from the Workshop; One Night, Cheese Thief and the Workshop are shown',
+	'/word-games/[game]':
+		'a secret word game from the Workshop; Imposter, Undercover and the Workshop are shown',
 	'/elections/[game]':
 		'an election game from the Workshop; Crooked Council, Avalon and the Workshop are shown',
 	'/scheduled/[id]': "a scheduled game's page; Join game's Coming up is shown",

@@ -111,6 +111,8 @@ export const modes = {
 	'modes.guide.electionExample': 'A whole game: Avalon',
 	'modes.guide.oneNight': 'A one night game',
 	'modes.guide.oneNightExample': 'A whole game: One Night',
+	'modes.guide.word': 'A secret word game',
+	'modes.guide.wordExample': 'A whole game: Undercover',
 	'modes.guide.ruleTokenAbout':
 		'A special rule with a group and a token shows on the board as a Fabled or Loric. The official ones are built from the official character data, so this file is the Angel as the app reads it.',
 	'modes.guide.colField': 'Field',

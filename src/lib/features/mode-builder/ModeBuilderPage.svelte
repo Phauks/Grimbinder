@@ -7,6 +7,7 @@
 		clashes,
 		SPECIAL_RULES,
 		STANDARD,
+		isWordFile,
 		wholeGamePartsOf,
 		type AnyGameFile,
 		type GameMode,
@@ -368,7 +369,8 @@
 
 	/** Every game, mode and rule: this device's own to edit, built-in ones to start a copy from. */
 	const openable = $derived<(GameMode | SpecialRule | AnyGameFile)[]>([
-		...customGames.all,
+		// The designer has no parts for a secret word game yet.
+		...customGames.all.filter((game) => !isWordFile(game)),
 		...customModes.list,
 		...customRules.list,
 		...GAME_MODES,

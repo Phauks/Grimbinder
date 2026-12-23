@@ -6,6 +6,10 @@ import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json'
 import crookedCouncil from '#lib/core/data/ruleset/crooked-council.json' with { type: 'json' };
 import { ELECTION_EXAMPLE, ELECTION_GUIDE } from './election-guide.ts';
 import type { GuideObject } from './guide-objects.ts';
+import fakeArtist from '#lib/core/data/ruleset/fake-artist.json' with { type: 'json' };
+import imposter from '#lib/core/data/ruleset/imposter.json' with { type: 'json' };
+import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import { WORD_EXAMPLE, WORD_GUIDE } from './word-guide.ts';
 import { NIGHT_EXAMPLE, NIGHT_GUIDE } from './night-guide.ts';
 import { parseTableGame } from './validate.ts';
 
@@ -40,7 +44,13 @@ const GUIDES: Written[] = [
 		example: ELECTION_EXAMPLE,
 		games: [avalon, crookedCouncil]
 	},
-	{ of: 'one night', guide: NIGHT_GUIDE, example: NIGHT_EXAMPLE, games: [oneNight, cheeseThief] }
+	{ of: 'one night', guide: NIGHT_GUIDE, example: NIGHT_EXAMPLE, games: [oneNight, cheeseThief] },
+	{
+		of: 'secret words',
+		guide: WORD_GUIDE,
+		example: WORD_EXAMPLE,
+		games: [imposter, undercover, fakeArtist]
+	}
 ];
 
 describe.each(GUIDES)('the guide to writing a game of $of', ({ guide, example, games }) => {

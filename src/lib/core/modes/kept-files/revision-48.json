@@ -2317,5 +2317,156 @@
 				{ "id": "pack", "text": "This is your pack", "group": "info", "asks": { "characters": 3 } }
 			]
 		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-fake-artist",
+			"name": "My A Fake Artist Goes to New York",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "artists", "name": "Artists", "colour": "blue", "winLine": "The artists win." },
+					{ "id": "fake", "name": "Fake Artist", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "artist",
+						"one": "Artist",
+						"many": "Artists",
+						"alignment": "artists",
+						"called": "an Artist",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "fake",
+						"one": "Fake Artist",
+						"many": "Fake Artists",
+						"alignment": "fake",
+						"called": "the Fake Artist",
+						"card": "none",
+						"guess": true
+					}
+				],
+				"setup": { "kind": "free", "min": 3, "max": 20 },
+				"word": { "list": "animals", "master": { "one": "Question Master" } },
+				"clues": { "by": "draw", "rounds": { "most": 3, "first": 2 } },
+				"vote": {
+					"until": "once",
+					"points": { "escaped": 2, "guessed": 2, "caught": 1, "goal": 5 }
+				}
+			},
+			"revision": 48
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-imposter",
+			"name": "My Imposter",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{ "id": "players", "name": "Players", "colour": "blue" },
+					{ "id": "imposter", "name": "Imposter", "colour": "red" }
+				],
+				"types": [
+					{
+						"id": "player",
+						"one": "Player",
+						"many": "Players",
+						"alignment": "players",
+						"called": "a Player",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "imposter",
+						"one": "Imposter",
+						"many": "Imposters",
+						"alignment": "imposter",
+						"called": "the Imposter",
+						"card": "none",
+						"guess": true
+					}
+				],
+				"setup": { "kind": "free", "min": 3, "max": 20 },
+				"word": { "list": "places", "grid": 16 },
+				"clues": { "by": "say", "rounds": { "most": 3, "first": 2 } },
+				"vote": { "until": "once", "points": { "escaped": 2, "guessed": 1, "caught": 1 } }
+			},
+			"revision": 48
+		}
+	},
+	{
+		"file": {
+			"kind": "game",
+			"format": 2,
+			"id": "my-undercover",
+			"name": "My Undercover",
+			"version": 1,
+			"categories": ["Our games"],
+			"sources": [],
+			"game": {
+				"alignments": [
+					{
+						"id": "civilians",
+						"name": "Civilians",
+						"colour": "blue",
+						"winLine": "The Civilians win."
+					},
+					{
+						"id": "undercover",
+						"name": "Undercover side",
+						"colour": "red",
+						"winLine": "The Undercover side wins."
+					},
+					{ "id": "mr-white", "name": "Mr. White" }
+				],
+				"types": [
+					{
+						"id": "civilian",
+						"one": "Civilian",
+						"many": "Civilians",
+						"alignment": "civilians",
+						"called": "a Civilian",
+						"card": "word",
+						"rest": true
+					},
+					{
+						"id": "undercover",
+						"one": "Undercover",
+						"many": "Undercovers",
+						"alignment": "undercover",
+						"called": "the Undercover",
+						"card": "near",
+						"count": { "least": 1, "most": 3, "first": 1 }
+					},
+					{
+						"id": "mr-white",
+						"one": "Mr. White",
+						"many": "Mr. Whites",
+						"alignment": "mr-white",
+						"card": "none",
+						"count": { "least": 0, "most": 1, "first": 0 },
+						"line": "One more player gets no word at all, and wins by guessing it.",
+						"guess": true,
+						"notFirst": true
+					}
+				],
+				"setup": { "kind": "free", "min": 3, "max": 20 },
+				"word": { "list": "animals" },
+				"clues": { "by": "say" },
+				"vote": { "until": "won" }
+			},
+			"revision": 48
+		}
 	}
 ]

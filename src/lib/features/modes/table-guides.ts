@@ -8,7 +8,10 @@ import {
 	ELECTION_GUIDE_INTRO,
 	NIGHT_EXAMPLE,
 	NIGHT_GUIDE,
-	NIGHT_GUIDE_INTRO
+	NIGHT_GUIDE_INTRO,
+	WORD_EXAMPLE,
+	WORD_GUIDE,
+	WORD_GUIDE_INTRO
 } from '#lib/core/modes/format-guide.ts';
 
 export const TABLE_GUIDES = [
@@ -27,5 +30,13 @@ export const TABLE_GUIDES = [
 		objects: NIGHT_GUIDE,
 		exampleTitle: 'modes.guide.oneNightExample',
 		example: NIGHT_EXAMPLE
+	},
+	{
+		id: 'word',
+		title: 'modes.guide.word',
+		intro: WORD_GUIDE_INTRO,
+		objects: WORD_GUIDE,
+		exampleTitle: 'modes.guide.wordExample',
+		example: WORD_EXAMPLE
 	}
 ] as const;

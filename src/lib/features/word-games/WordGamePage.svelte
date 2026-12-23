@@ -1,5 +1,6 @@
 <script lang="ts" generics="S, T, M">
 	import { page } from '$app/state';
+	import type { PartyFile } from '#lib/core/party/registry.ts';
 	import { normaliseRoomCode } from '#lib/core/sync/room-code.ts';
 	import { playedOn, type PlayedOnGame } from '#lib/features/one-night/played-on.svelte.ts';
 	import type { PartyRoom } from '#lib/features/room/party-room.svelte.ts';
@@ -16,6 +17,8 @@
 	interface Props {
 		id: PlayedOnGame;
 		title: string;
+		/** The game's file, for a room to play it from when the app doesn't bring the game. */
+		file?: PartyFile;
 		/** The game this device keeps, and the setup it was last started with. */
 		store: { readonly game: unknown; remember(setup: S): void };
 		/** Its setup, for one phone or for a room. */
@@ -26,7 +29,7 @@
 		play: Snippet<[room: PartyRoom<T, M>, table: T]>;
 	}
 
-	let { id, title, store, setup, one, play }: Props = $props();
+	let { id, title, file, store, setup, one, play }: Props = $props();
 	const fromLink = $derived(normaliseRoomCode(page.url.hash.slice(1)) ?? undefined);
 	const on = $derived(fromLink ? 'devices' : playedOn.get(id));
 </script>
@@ -35,6 +38,7 @@
 	<WordGameRoom
 		{id}
 		{title}
+		{file}
 		joined={fromLink}
 		onstart={(chosen: S) => store.remember(chosen)}
 		{setup}

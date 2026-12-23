@@ -1,0 +1,318 @@
+{
+	"tests": [
+		{
+			"name": "one Fake Artist is dealt, and a Question Master is one more player",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: one artist is the Fake Artist, and the Question Master doesn’t draw.",
+			"steps": [
+				{
+					"probe": "word.deal",
+					"players": 3,
+					"is": {
+						"artist": 2,
+						"fake": 1
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 3,
+					"writer": true,
+					"is": null
+				},
+				{
+					"probe": "word.deal",
+					"players": 5,
+					"writer": true,
+					"is": {
+						"artist": 3,
+						"fake": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "the Question Master writes the word, and holds no card",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: the Question Master writes the word and the category, and can’t draw.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "word"
+				},
+				{
+					"probe": "word.refused",
+					"seat": 0,
+					"action": {
+						"type": "word",
+						"word": "moon"
+					},
+					"is": "seat"
+				},
+				{
+					"writes": "moon"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "deal"
+				},
+				{
+					"probe": "word.table",
+					"at": "category",
+					"is": "Things"
+				},
+				{
+					"probe": "word.seat",
+					"seat": "master",
+					"is": {
+						"seat": 1,
+						"seen": false,
+						"marks": false
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": 0,
+					"at": "card",
+					"is": {
+						"word": "moon",
+						"category": "Things"
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": "fake",
+					"at": "card",
+					"is": {
+						"role": "fake",
+						"category": "Things"
+					}
+				},
+				{
+					"looked": true
+				},
+				{
+					"probe": "word.refused",
+					"seat": "master",
+					"action": {
+						"type": "line",
+						"points": [0, 0, 0.5, 1, 1, 0.5]
+					},
+					"is": "turn"
+				}
+			]
+		},
+		{
+			"name": "each artist draws one line a turn, twice round the table",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: one mark each turn on the same paper, for two rounds.",
+			"cast": ["artist", "artist", "fake", "artist"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": 4
+				},
+				{
+					"probe": "word.table",
+					"at": "round",
+					"is": 2
+				},
+				{
+					"clues": 3
+				},
+				{
+					"probe": "word.table",
+					"at": "now",
+					"is": {
+						"seat": 3,
+						"last": true
+					}
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "vote"
+				}
+			]
+		},
+		{
+			"name": "a Fake Artist not pointed at most scores 2, with the Question Master",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: not pointed at most, or tied, the Fake Artist and Question Master win 2 points each.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"writes": "moon"
+				},
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": null
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "escaped"
+				},
+				{
+					"probe": "word.table",
+					"at": "points",
+					"is": [0, 2, 2, 0, 0]
+				}
+			]
+		},
+		{
+			"name": "a caught Fake Artist who names the drawing still wins",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: pointed at most, the Fake Artist can answer once, and wins with the Question Master when right.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"writes": "moon"
+				},
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "fake"
+				},
+				{
+					"guesses": "the moon"
+				},
+				{
+					"probe": "word.seat",
+					"seat": "master",
+					"at": "marks",
+					"is": true
+				},
+				{
+					"probe": "word.seat",
+					"seat": 0,
+					"at": "marks",
+					"is": false
+				},
+				{
+					"marked": true
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "guessed"
+				},
+				{
+					"probe": "word.table",
+					"at": "points",
+					"is": [0, 2, 2, 0, 0]
+				}
+			]
+		},
+		{
+			"name": "a caught Fake Artist who names it wrong gives each artist 1",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: only the artists win, 1 point each.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"writes": "moon"
+				},
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "fake"
+				},
+				{
+					"guesses": "sun"
+				},
+				{
+					"marked": false
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "caught"
+				},
+				{
+					"probe": "word.table",
+					"at": "points",
+					"is": [1, 0, 0, 1, 1]
+				}
+			]
+		},
+		{
+			"name": "the first to 5 points wins the game",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: the first player with 5 points wins.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"points": [0, 3, 2, 4, 1]
+				},
+				{
+					"writes": "moon"
+				},
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": null
+				},
+				{
+					"probe": "word.table",
+					"at": "points",
+					"is": [0, 5, 4, 4, 1]
+				},
+				{
+					"probe": "word.table",
+					"at": "end.winners",
+					"is": [1]
+				}
+			]
+		},
+		{
+			"name": "the Question Master passes to the left",
+			"source": "https://rulespal.com/a-fake-artist-goes-to-new-york/rulebook: the person to the left of the Question Master is the next one.",
+			"cast": ["artist", "master", "fake", "artist", "artist"],
+			"steps": [
+				{
+					"writes": "moon"
+				},
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": null
+				},
+				{
+					"nextRound": true
+				},
+				{
+					"probe": "word.table",
+					"at": "master",
+					"is": 2
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "word"
+				}
+			]
+		}
+	]
+}

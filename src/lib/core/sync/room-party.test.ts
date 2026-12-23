@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import avalon from '#lib/core/data/ruleset/avalon.json' with { type: 'json' };
 import cheeseThief from '#lib/core/data/ruleset/cheese-thief.json' with { type: 'json' };
 import oneNight from '#lib/core/data/ruleset/one-night.json' with { type: 'json' };
+import undercover from '#lib/core/data/ruleset/undercover.json' with { type: 'json' };
+import type { ClueTable } from '#lib/core/word-games/clues-party.ts';
 import { hostView, join, newRoom, playerView, setName, type RoomState } from './room.ts';
 import {
 	closeParty,
@@ -154,6 +156,27 @@ describe('a game played from its own file', () => {
 		expect(playerView(started, 'm0').party?.mine).toHaveProperty('dice');
 	});
 
+	it('plays a secret word game, each phone told its own word and never which word it is', () => {
+		const r = open({ ...undercover, id: 'odd-one', name: 'Odd One' });
+		const counts = { undercover: 1, 'mr-white': 0 };
+		const setup = { rounds: 1, counts, list: 'animals', grid: false };
+		const started = startParty(r, { setup, members: IDS }, 'g1', random, 0);
+		const { word, near, roles } = (started.party?.game?.state as ClueTable).game.round;
+		IDS.forEach((id, seat) => {
+			const view = playerView(started, id).party;
+			expect(view).toMatchObject({ kind: 'odd-one', file: { name: 'Odd One' }, seat });
+			const mine = roles[seat] === 'undercover' ? near : word;
+			expect(view?.mine).toMatchObject({ card: { word: mine } });
+			// The file names every role; the rest of what the phone is told names none but its own.
+			const told = { ...view, file: undefined };
+			expect(JSON.stringify(told)).not.toContain('undercover');
+			expect(JSON.stringify(told)).not.toContain(mine === word ? near : word);
+		});
+		const seen = partyAct(started, { memberId: 'm0' }, { type: 'seen' }, random, 0);
+		expect(playerView(seen, 'm0').party?.mine).toMatchObject({ seen: true });
+		expect(seen.party?.file?.id).toBe('odd-one');
+	});
+
 	it('refuses a file that doesn’t read, is too long, or takes a bundled game’s id', () => {
 		const empty = newRoom('hash');
 		const refused = [
@@ -163,6 +186,8 @@ describe('a game played from its own file', () => {
 			avalon,
 			oneNight,
 			{ ...oneNight, id: 'long-night', night: {} },
+			undercover,
+			{ ...undercover, id: 'odd-one', clues: undefined },
 			'avalon',
 			null
 		];

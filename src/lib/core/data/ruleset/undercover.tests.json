@@ -1,0 +1,343 @@
+{
+	"tests": [
+		{
+			"name": "the Civilians always outnumber the rest",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: 3 to 20 players, with more Civilians than Undercovers and Mr. Whites.",
+			"steps": [
+				{
+					"probe": "word.deal",
+					"players": 3,
+					"is": {
+						"civilian": 2,
+						"undercover": 1
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 2,
+					"is": null
+				},
+				{
+					"probe": "word.deal",
+					"players": 6,
+					"counts": {
+						"undercover": 1,
+						"mr-white": 1
+					},
+					"is": {
+						"civilian": 4,
+						"undercover": 1,
+						"mr-white": 1
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 6,
+					"counts": {
+						"undercover": 3
+					},
+					"is": null
+				},
+				{
+					"probe": "word.deal",
+					"players": 7,
+					"counts": {
+						"undercover": 3
+					},
+					"is": {
+						"civilian": 4,
+						"undercover": 3
+					}
+				},
+				{
+					"probe": "word.deal",
+					"players": 9,
+					"counts": {
+						"undercover": 0
+					},
+					"is": null
+				}
+			]
+		},
+		{
+			"name": "Civilians share a word, the Undercover has a near one, and Mr. White has none",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: the Civilians get the same secret word, the Undercovers a slightly different one and Mr. White none.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"probe": "word.seat",
+					"seat": 0,
+					"at": "card",
+					"is": {
+						"word": "apple"
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": "undercover",
+					"at": "card",
+					"is": {
+						"word": "pear"
+					}
+				},
+				{
+					"probe": "word.seat",
+					"seat": "mr-white",
+					"at": "card",
+					"is": {
+						"role": "mr-white"
+					}
+				}
+			]
+		},
+		{
+			"name": "Mr. White never gives the first clue",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: Mr. White does not start.",
+			"cast": ["mr-white", "civilian", "civilian", "civilian", "undercover"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"probe": "word.table",
+					"at": "now.seat",
+					"is": 1
+				}
+			]
+		},
+		{
+			"name": "a vote puts a player out, and the rest give clues again",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: the player with the most votes is out, and the next round of clues begins.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votes": [1, 0, 0, 0, 0, 0]
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "out"
+				},
+				{
+					"probe": "word.table",
+					"at": "out",
+					"is": {
+						"seat": 0,
+						"role": "civilian"
+					}
+				},
+				{
+					"probe": "word.table",
+					"at": "word",
+					"is": null
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [1, 2, 3, 4, 5]
+				},
+				{
+					"probe": "word.table",
+					"at": "now.seat",
+					"is": 1
+				},
+				{
+					"probe": "word.refused",
+					"seat": 0,
+					"action": {
+						"type": "said"
+					},
+					"is": "turn"
+				}
+			]
+		},
+		{
+			"name": "a tied vote puts no one out",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: only the player with the most votes is out.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votes": [1, 0, 0, 1, 2, 2]
+				},
+				{
+					"probe": "word.table",
+					"at": "out",
+					"is": null
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [0, 1, 2, 3, 4, 5]
+				}
+			]
+		},
+		{
+			"name": "Mr. White, voted out, wins alone by guessing the word",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: voted out, Mr. White has one chance to guess the secret word, and wins with it.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "mr-white"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "guess"
+				},
+				{
+					"probe": "word.refused",
+					"seat": 0,
+					"action": {
+						"type": "guess",
+						"word": "apple"
+					},
+					"is": "seat"
+				},
+				{
+					"guesses": "apple"
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "guessed"
+				},
+				{
+					"probe": "word.winners",
+					"is": ["@mr-white"]
+				}
+			]
+		},
+		{
+			"name": "Mr. White who guesses wrong is out, and play goes on",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: voted out, Mr. White has one chance to guess the secret word.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "mr-white"
+				},
+				{
+					"guesses": "pear"
+				},
+				{
+					"probe": "word.table",
+					"at": "phase",
+					"is": "out"
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"probe": "word.table",
+					"at": "left",
+					"is": [0, 1, 2, 3, 4]
+				}
+			]
+		},
+		{
+			"name": "the Civilians win once every Undercover and Mr. White is out",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: the Civilians win when they have found all the others.",
+			"cast": ["civilian", "civilian", "undercover", "civilian", "civilian", "mr-white"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "mr-white"
+				},
+				{
+					"guesses": "plum"
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": "undercover"
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "caught"
+				},
+				{
+					"probe": "word.winners",
+					"is": [0, 1, 3, 4]
+				},
+				{
+					"probe": "word.table",
+					"at": "end.near",
+					"is": "pear"
+				}
+			]
+		},
+		{
+			"name": "the Undercover side wins once one Civilian is left",
+			"source": "https://yanstarstudio.com/undercover-how-to-play: the Undercovers win when only one Civilian is left.",
+			"cast": ["civilian", "civilian", "undercover", "civilian"],
+			"steps": [
+				{
+					"looked": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": 0
+				},
+				{
+					"goesOn": true
+				},
+				{
+					"clues": "all"
+				},
+				{
+					"votedFor": 1
+				},
+				{
+					"probe": "word.table",
+					"at": "end.outcome",
+					"is": "escaped"
+				},
+				{
+					"probe": "word.winners",
+					"is": ["@undercover"]
+				}
+			]
+		}
+	]
+}

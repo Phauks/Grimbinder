@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { committedGameData } from '#lib/core/testing/committed-data.ts';
 import { electionFileValue } from './election-file.test-support.ts';
 import { nightFileValue } from './night-file.test-support.ts';
+import { wordFileValue } from './word-file.test-support.ts';
 import { GAME_MODE_REVISION } from './guide-fields.ts';
 import { SPECIAL_RULES } from './rules/index.ts';
 import { fileKind } from './file-kind.ts';
@@ -74,6 +75,28 @@ describe('checking a shared file', () => {
 		expect(issues({ ...game, game: { ...game.game, night: {} } })).toContain('cards or dice');
 		expect(issues({ ...game, game: { ...game.game, day: {} } })).toContain('Refresh the app');
 	});
+
+	it.each(['imposter', 'undercover', 'fake-artist'] as const)(
+		'reads a secret word game like %s by its own parts',
+		(like) => {
+			const game = wordFileValue(like);
+			expect(checkSharedFile('game', game, data).ok).toBe(true);
+			const issues = (changes: object, rest: object = {}) => {
+				const check = checkSharedFile(
+					'game',
+					{ ...game, ...rest, game: { ...game.game, ...changes } },
+					data
+				);
+				return check.ok ? '' : check.issues.join('\n');
+			};
+			expect(issues({}, { rules: { night: [] } })).toContain('rules: ');
+			// Without its word or its vote, its clues still say which kind of game it is.
+			expect(issues({ word: undefined })).toContain('game.word');
+			expect(issues({ vote: undefined })).toContain('game.vote');
+			expect(issues({ setup: { kind: 'free', min: 3, max: 500 } })).toContain('game.setup.max');
+			expect(issues({ day: {} })).toContain('Refresh the app');
+		}
+	);
 
 	it('reads scripts, characters and collections as the script loader does', () => {
 		expect(checkSharedFile('script', [{ id: '_meta', name: 'S' }, 'washerwoman'], data).ok).toBe(

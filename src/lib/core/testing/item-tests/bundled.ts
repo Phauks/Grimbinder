@@ -4,6 +4,7 @@
  * so no tests file reaches the app's build.
  */
 import { NIGHT_GAMES, type NightRules } from '#lib/core/one-night/rules.ts';
+import { WORD_GAMES, type WordRules } from '#lib/core/word-games/rules.ts';
 import { electionRules, type ElectionRules } from '#lib/core/elections/rules.ts';
 import { testsContext } from '#lib/core/item-tests/context.ts';
 import { testScript } from '#lib/core/model/fixtures.test-support.ts';
@@ -26,13 +27,19 @@ export const electionOf = (path: string): ElectionRules | undefined => electionR
 export const nightOf = (path: string): NightRules | undefined =>
 	NIGHT_GAMES.find((game) => game.id === gameId(path));
 
+/** The rules of the secret word game a tests file is beside; nothing for any other file. */
+export const wordOf = (path: string): WordRules | undefined =>
+	WORD_GAMES.find((game) => game.id === gameId(path));
+
 /**
- * The tests files of characters and of games played on the board. A game of elections and a one
- * night game have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`), so their files are
- * apart.
+ * The tests files of characters and of games played on the board. The games the
+ * app runs itself have steps and probes of their own (`ELECTION_KIT`, `NIGHT_KIT`, `WORD_KIT`),
+ * so their files are apart.
  */
 export const BOARD_TESTS: Record<string, unknown> = Object.fromEntries(
-	Object.entries(BUNDLED_TESTS).filter(([path]) => !electionOf(path) && !nightOf(path))
+	Object.entries(BUNDLED_TESTS).filter(
+		([path]) => !electionOf(path) && !nightOf(path) && !wordOf(path)
+	)
 );
 
 /** The tests files of games of elections. */
