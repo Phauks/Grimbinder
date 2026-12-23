@@ -76,6 +76,8 @@ export const shell = {
 	'shell.aboutVersion': 'Version',
 	'shell.aboutCommit': 'Commit',
 	'shell.iconCredit': 'Character icons are Noto Emoji by Google, under the Apache License 2.0.',
+	'shell.flagCredit':
+		'Country flags are flag-icons by Panayiotis Lipiridis, under the MIT License.',
 	'shell.voiceCredit':
 		'The narrator is the voice Bella of Kokoro-82M by hexgrad, under the Apache License 2.0.',
 	'shell.noiseCredit':
