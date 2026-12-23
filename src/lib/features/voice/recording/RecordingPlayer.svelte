@@ -133,7 +133,7 @@
 					{/snippet}
 				</ItemRow>
 			{:else}
-				<NoneState as="li" icon="sound" text={t('none.recorded')} />
+				<NoneState as="li" icon="sound" text={t('none.lines')} />
 			{/each}
 		{/if}
 	</ul>
