@@ -375,7 +375,6 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		max-inline-size: none;
 		justify-self: stretch;
 	}
 	form {

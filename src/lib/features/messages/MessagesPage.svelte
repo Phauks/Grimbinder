@@ -61,7 +61,7 @@
 		{:else}
 			<PageSection title={t('messages.signIn')} card>
 				<p class="line">{t('messages.signedOut')}</p>
-				<SignInPanel />
+				<SignInPanel bare />
 			</PageSection>
 		{/if}
 	</ErrorBoundary>
