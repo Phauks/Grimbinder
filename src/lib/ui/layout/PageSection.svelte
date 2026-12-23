@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Collapsible from '#lib/ui/primitives/Collapsible.svelte';
+	import Panel from './Panel.svelte';
+	import { inPanel } from './panel.ts';
 
 	interface Props {
 		title: string;
@@ -18,8 +20,9 @@
 		/** A collapsible section that starts closed. */
 		defaultOpen?: boolean;
 		/**
-		 * A raised panel with its heading inside, ruled off from its content, so a group of
-		 * controls reads as one block (New game, Trevor 2026-12-17: option A, "Cards").
+		 * In a raised panel, its heading inside, so a group of controls reads as one block (New
+		 * game, Trevor 2026-12-17: option A, "Cards"). Several in one `Panel` share its box, a
+		 * line between them (Trevor, 2026-12-23: "One panel"); one on its own has a panel to itself.
 		 */
 		card?: boolean;
 		/** A card no taller than its box, its content scrolling under the heading. */
@@ -42,14 +45,10 @@
 		children
 	}: Props = $props();
 	const id = $props.id();
+	const joined = inPanel();
 </script>
 
-<!-- One section of a Page: a heading at the one section size, its optional aside, its content. -->
-{#if collapsible}
-	<Collapsible {title} {level} {storageKey} {forceOpen} {aside} {count} {defaultOpen}>
-		{#if children}<div class="body">{@render children()}</div>{/if}
-	</Collapsible>
-{:else}
+{#snippet section()}
 	<section class="page-section" class:card class:scroll aria-labelledby="{id}-title">
 		<div class="head">
 			<svelte:element this={`h${level}`} id="{id}-title" class="title">{title}</svelte:element>
@@ -59,6 +58,17 @@
 				{@render children()}
 			</div>{/if}
 	</section>
+{/snippet}
+
+<!-- One section of a Page: a heading at the one section size, its optional aside, its content. -->
+{#if collapsible}
+	<Collapsible {title} {level} {storageKey} {forceOpen} {aside} {count} {defaultOpen}>
+		{#if children}<div class="body">{@render children()}</div>{/if}
+	</Collapsible>
+{:else if card && !joined}
+	<Panel {scroll}>{@render section()}</Panel>
+{:else}
+	{@render section()}
 {/if}
 
 <style>
@@ -90,20 +100,20 @@
 	.body > :global(*) {
 		min-width: 0;
 	}
+	/* The panel draws the box; the heading sits close to what it names. */
 	.card {
 		gap: 0;
-		background: var(--card-background);
-		border: var(--card-border);
-		border-radius: var(--card-radius);
-		box-shadow: var(--shadow);
 	}
 	.card .head {
-		min-height: calc(var(--tap-target) + var(--space-2));
-		padding: var(--space-1) var(--space-3);
-		border-bottom: var(--card-border);
+		padding: var(--space-2) var(--panel-inset) 0;
 	}
+	/* A list of choices runs to the panel's edges, ruled off by its lines alone. */
 	.card .body {
-		padding: var(--space-3);
+		--choice-list-reach: calc(-1 * var(--panel-inset));
+		--choice-list-inset: var(--panel-inset);
+		--choice-list-side: 0;
+		--choice-list-radius: 0;
+		padding: var(--space-1) var(--panel-inset) var(--space-4);
 	}
 	.scroll {
 		min-height: 0;

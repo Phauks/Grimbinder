@@ -19,6 +19,7 @@
 	import { Menu } from '@ark-ui/svelte/menu';
 	import { Portal } from '@ark-ui/svelte/portal';
 	import { usePortalTarget } from './portal-target.ts';
+	import { moreGlow } from '#lib/ui/more-glow.ts';
 	import Icon from '#lib/ui/icons/Icon.svelte';
 	import CountBadge from './CountBadge.svelte';
 	import { onLayerOpen } from './layers.ts';
@@ -85,7 +86,7 @@
 	>
 	<Portal container={portalTarget()}
 		><Menu.Positioner>
-			<Menu.Content>
+			<Menu.Content {@attach moreGlow}>
 				{#each items as item (item.value)}
 					<Menu.Item value={item.value} disabled={item.disabled}
 						>{#if item.icon}<Icon name={item.icon} />{/if}{item.label}{#if item.count}<CountBadge
@@ -131,6 +132,10 @@
 	/* Select's list: the dialog colours, card edge and shadow. */
 	:global([data-scope='menu'][data-part='content']) {
 		min-width: calc(12 * var(--u));
+		/* A long list on a short screen scrolls inside itself; the room is Ark's own measure. */
+		max-height: var(--available-height);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: var(--space-1);
 		border: var(--card-border);
 		border-radius: var(--card-radius);

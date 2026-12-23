@@ -2,6 +2,7 @@ import { handleAccount, type Env as AccountRoutesEnv } from './account/routes.ts
 import { handleAdminAccounts } from './admin-accounts.ts';
 import { handleAdminCopies } from './admin-copies.ts';
 import { handleAdminStatus } from './admin-status.ts';
+import { handleCallDays, keepCallDays } from './call-days.ts';
 import { handleCounts, type CountsEnv } from './counts.ts';
 import { isFormerHost, retiringServiceWorkerResponse } from './former-domain.ts';
 import { handleFriends, type FriendsEnv } from './friends/routes.ts';
@@ -15,6 +16,7 @@ import { handleHomebrewScripts } from './homebrew-scripts.ts';
 import { handleHomebrewWiki } from './homebrew-wiki.ts';
 import { Room, type RoomEnv } from './room.ts';
 import { handleScriptRating } from './script-ratings.ts';
+import { handleForum } from './forum/routes.ts';
 import { handleWorkshop } from './workshop-routes.ts';
 import { handleSchedule } from './schedule-routes.ts';
 import { handleRoom } from './room-routes.ts';
@@ -23,6 +25,7 @@ import { handleRecordings } from './record/routes.ts';
 import type { RecordEnv } from './room-record.ts';
 import { RoomTranscriber } from './transcribe/room-transcriber.ts';
 import { handlePayments, type PaymentRoutesEnv } from './payments/routes.ts';
+import { handleNarratorVoice, type VoiceRoutesEnv } from './voice/routes.ts';
 import { handlePushKey, PushKeyStore } from './push.ts';
 import { handleLiveGames, LiveGameIndex, type LiveGamesEnv } from './live-games.ts';
 import { handlePublicGames } from './public-games.ts';
@@ -72,7 +75,8 @@ export interface Env
 		TranscribeRoutesEnv,
 		PaymentRoutesEnv,
 		RecordEnv,
-		MessagesRoutesEnv {
+		MessagesRoutesEnv,
+		VoiceRoutesEnv {
 	ASSETS: Fetcher;
 	/** The last few builds' app files (kept-build-files.ts); previews have none. */
 	BUILD_FILES?: R2Bucket;
@@ -110,6 +114,8 @@ async function route(
 	if (room) return room;
 	const transcribe = await handleTranscribe(request, env, url);
 	if (transcribe) return transcribe;
+	const narratorVoice = await handleNarratorVoice(request, env, url);
+	if (narratorVoice) return narratorVoice;
 	const recordings = await handleRecordings(request, env, url);
 	if (recordings) return recordings;
 	const liveGames = await handleLiveGames(request, env, url);
@@ -122,6 +128,8 @@ async function route(
 	if (adminCopies) return adminCopies;
 	const adminStatus = await handleAdminStatus(request, env, url);
 	if (adminStatus) return adminStatus;
+	const callDays = await handleCallDays(request, env, url);
+	if (callDays) return callDays;
 	const counts = await handleCounts(request, env, url);
 	if (counts) return counts;
 	const pushKey = await handlePushKey(request, env, url);
@@ -181,6 +189,8 @@ async function route(
 	if (reports) return reports;
 	const shop = await handleWorkshop(request, env, url);
 	if (shop) return shop;
+	const forum = await handleForum(request, env, url);
+	if (forum) return forum;
 	const scheduled = await handleSchedule(request, env, url, (p) => ctx.waitUntil(p));
 	if (scheduled) return scheduled;
 	const profile = await handleProfiles(request, env, url);
@@ -209,9 +219,11 @@ export default {
 		return withAnswerHeaders(answer);
 	},
 
-	/** Each night (`triggers` in wrangler.jsonc): every stored script copy is refreshed. */
+	/** Each night (`triggers` in wrangler.jsonc). */
 	async scheduled(controller, env, ctx): Promise<void> {
 		ctx.waitUntil(refreshAll(env, MIRRORED_SOURCES));
 		ctx.waitUntil(endOldData(env, controller.scheduledTime));
+		// Cloudflare drops its own figures after 32 days.
+		ctx.waitUntil(keepCallDays(env, controller.scheduledTime));
 	}
 } satisfies ExportedHandler<Env>;

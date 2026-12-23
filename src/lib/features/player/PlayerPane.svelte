@@ -243,7 +243,7 @@
 	>
 		<div class="board">
 			{#if status || actions}
-				<GameToolbar label={t('player.toolbar')}>
+				<GameToolbar label={t('player.toolbar')} held>
 					<!-- ☰ as on the Storyteller's board; the Storyteller's player view is a dialog, whose
 					     own X is its way back. -->
 					{#if !inDialog}<GameLead />{/if}
@@ -353,12 +353,6 @@
 	}
 	.board:has(> :global(.game-toolbar)) > .grim {
 		--panel-room: calc(var(--board-room) - var(--board-toolbar-height));
-	}
-	/* Held at the top while a short phone's grim scrolls under it. */
-	.board > :global(.game-toolbar) {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-raised);
 	}
 	/* Where the game is up to, between ☰ and the buttons (PlayerStatusRow). */
 	.status {

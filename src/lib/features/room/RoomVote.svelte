@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { loadOfficialData } from '#lib/features/characters/game-data.svelte.ts';
 	import { modeOptions } from '#lib/features/modes/custom-modes.svelte.ts';
-	import { allRules } from '#lib/features/modes/custom-rules.svelte.ts';
+	import { customRules } from '#lib/features/modes/custom-rules.svelte.ts';
 	import {
 		collectionChoices,
 		ownGameChoices,
@@ -55,8 +55,8 @@
 	/** New game's modes, Standard first (Trevor, 2026-10-23). */
 	const modes = $derived(modeOptions());
 
-	/** New game's special rules, built-in first (Trevor, 2026-10-26). */
-	const rules = $derived(allRules().map((r) => ({ value: r.id, label: r.name })));
+	/** The special rules on this device, as New game lists them. */
+	const rules = $derived(customRules.list.map((r) => ({ value: r.id, label: r.name })));
 </script>
 
 <ScriptVotePanel {choices} {modes} {rules} {onPlay} {onBack} {hideBack} />

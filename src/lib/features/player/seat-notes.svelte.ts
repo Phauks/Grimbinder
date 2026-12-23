@@ -10,6 +10,7 @@ import {
 	type SeatNotes,
 	type WrittenNote
 } from './seat-notes.ts';
+import { timeNow } from './note-time.ts';
 
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a cache of reactive objects, never read reactively itself
 const open = new Map<string, RoomSeatNotes>();
@@ -37,9 +38,14 @@ export function forgetSeatNotes(room: string): void {
 	writeSeatNotes(room, {});
 }
 
-export function saveSeatNote(room: string, seatId: string, note: WrittenNote): void {
+/**
+ * Keeps a note on a seat; `now` is where the game is up to (`PublicGameState.now`), which a new
+ * note is kept with. One moved from elsewhere brings its own time.
+ */
+export function saveSeatNote(room: string, seatId: string, note: WrittenNote, now: unknown): void {
 	const book = seatNotes(room);
-	book.notes = withSeatNote(book.notes, seatId, note);
+	const written = note.noteId ? note : { ...timeNow(now), ...note };
+	book.notes = withSeatNote(book.notes, seatId, written);
 	writeSeatNotes(room, book.notes);
 }
 

@@ -1,3 +1,4 @@
+import { openImport } from './library-actions.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseCollection, chooseCustom, chooseScript, openModesAndRules } from './new-game.ts';
@@ -155,7 +156,7 @@ test('a rule pasted in Custom is turned on, and the script stays', async ({ page
 
 test('a game imported in the Library opens there', async ({ page }) => {
 	await page.goto('/library');
-	await page.getByRole('button', { name: 'Import', exact: true }).tap();
+	await openImport(page);
 	await box(page).getByTestId('import-text').fill(JSON.stringify(tumbleweed()));
 	await box(page).getByRole('button', { name: 'Confirm' }).tap();
 	await expect(

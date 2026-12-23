@@ -84,8 +84,6 @@
 		 * room always has Players, with these and the room's chat; one phone passed round has none.
 		 */
 		people?: Snippet;
-		/** The game's own buttons at the top right (Share). */
-		tools?: Snippet;
 		/** More's Session, in place of New game. */
 		session?: Snippet;
 		/** The turn's view as the pane names it, when it isn't a turn. */
@@ -104,7 +102,6 @@
 		turn,
 		views = [],
 		people,
-		tools,
 		session,
 		turnView = { label: t('room.pane.turn'), icon: 'vote' },
 		testid
@@ -269,14 +266,13 @@
 		testid="{testid}-screen"
 	>
 		<div class="table">
-			<GameToolbar label={t('room.pane.game')}>
+			<GameToolbar label={t('room.pane.game')} held>
 				<GameLead />
 				<div class="title">
 					<h1>{name}</h1>
 					<p data-testid="{testid}-status">{status}</p>
 				</div>
 				{#if wide && call?.reachable}<CallControls {call} />{/if}
-				{@render tools?.()}
 			</GameToolbar>
 			<!-- Out of reach while a phone's pane is over it; the toolbar stays in use. -->
 			<div class="play" inert={choice.open && !wide}>
@@ -304,12 +300,6 @@
 		display: flex;
 		flex-direction: column;
 		min-height: var(--panel-room, var(--screen-height));
-	}
-	/* Held at the top while a short phone's table scrolls under it. */
-	.table > :global(.game-toolbar) {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-raised);
 	}
 	.title {
 		flex: 1;
