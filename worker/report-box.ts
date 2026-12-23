@@ -6,9 +6,9 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import {
-	CHANNEL_NAME_LINE,
 	isClosedStatus,
 	PRIVATE_REPORT_KINDS,
+	reportedThing,
 	REPORT_OPTIONAL_FIELDS,
 	type MessageRef,
 	type Report,
@@ -342,11 +342,12 @@ export class ReportBox extends DurableObject<ReportBoxEnv> {
 				if (withScripts && row.has_script) report.hasScript = true;
 				if (withGames && row.has_game) report.hasGame = true;
 				if (withMessages && row.message) {
-					const { text, deleted, line } = JSON.parse(row.message) as ReportedMessage;
+					const { text, deleted, ...ref } = JSON.parse(row.message) as ReportedMessage;
+					const about = reportedThing(ref);
 					report.message = {
 						text,
 						...(deleted ? { deleted } : {}),
-						...(line === CHANNEL_NAME_LINE ? { channelName: true } : {})
+						...(about ? { about } : {})
 					};
 				}
 				if (withMessages && row.about) report.about = JSON.parse(row.about) as StoredAbout;

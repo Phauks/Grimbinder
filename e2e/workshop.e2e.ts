@@ -8,6 +8,7 @@ import { signedIn } from './friends.ts';
 import { OLIVE, oliveFrame } from './laurels.ts';
 import { openTheme, saveTheme } from './theme.ts';
 import { chooseGame, pickOption } from './new-game.ts';
+import { sortBy } from './tables.ts';
 
 // The Workshop's server (Trevor, 2026-12-17: "like steam workshop"): publishing, versions,
 // downloads, favourites and what an item needs, through the same routes the app calls.
@@ -1387,7 +1388,7 @@ test('Charts rank the items, narrowed by time in the Workshop, kind and game', a
 		.locator('.name')
 		.filter({ hasText: new RegExp(`^(${loved}|${taken})$`) });
 	await expect(rows).toHaveText([loved, taken]);
-	await page.getByRole('columnheader').getByRole('button', { name: 'Downloads' }).first().tap();
+	await sortBy(page.getByTestId('workshop-table'), 'Downloads');
 	await expect(rows).toHaveText([taken, loved]);
 	await pickOption(page, page.getByRole('combobox', { name: 'Chart' }), 'Most favourited');
 	await expect(rows).toHaveText([loved, taken]);

@@ -81,6 +81,13 @@ export function rulebookTerms(ruleset: Ruleset = MAIN_GAME): readonly GlossaryTe
 export const glossaryTerm = (id: string, ruleset: Ruleset = MAIN_GAME): GlossaryTerm | undefined =>
 	rulebookTerms(ruleset).find((term) => term.id === id);
 
+/**
+ * What a type's characters are for (Trevor, 2026-12-23: the Character builder shows it, "Set from
+ * game setting"): the type's own `about`, else the rulebook's entry with the type's id.
+ */
+export const typeAbout = (ruleset: Ruleset, type: string): string | undefined =>
+	ruleset.types.find((t) => t.id === type)?.about ?? glossaryTerm(type, ruleset)?.text;
+
 const NAME_PATTERNS = new Map<string, RegExp>();
 function namePattern(name: string): RegExp {
 	let re = NAME_PATTERNS.get(name);

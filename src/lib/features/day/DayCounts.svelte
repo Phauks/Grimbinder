@@ -1,16 +1,13 @@
 <script lang="ts">
 	import type { Alignment } from '#lib/core/data/index.ts';
-	import {
-		alignmentWord,
-		gameTeamTone,
-		winningTeamIds
-	} from '#lib/features/reference/game-words.svelte.ts';
+	import { alignmentWord, gameTeamTone } from '#lib/features/reference/game-words.svelte.ts';
 	import {
 		blockThreshold,
 		deadVote,
 		exileThreshold,
 		ghostVotesLeft,
 		livingByTeam,
+		teamsCounted,
 		type DayCount
 	} from '#lib/core/rules/day/voting.ts';
 	import { inPlay } from '#lib/core/model/index.ts';
@@ -42,12 +39,15 @@
 	const aliveLabel = $derived(t('day.aliveLabel', { count: teams.alive, total: g.seating.length }));
 	const teamLabel = (team: Alignment) =>
 		t('day.teamLabel', { count: teams[team] ?? 0, team: alignmentWord(team) });
+	/** The game's own teams, each in its own colour (Trevor, 2026-12-22 and 2026-12-23). */
+	const counted = $derived(teamsCounted(g).map((id) => ({ id, tone: gameTeamTone(id) })));
 	/**
-	 * The game's teams when it has more than good and evil's two halves (Trevor, 2026-12-22:
-	 * the alive counts include every team), as Ultimate Werewolf's Vampires.
+	 * Two teams fold into one pill, half each, with the living across the middle. Its number needs
+	 * one text colour for both halves, so a team with dark text (amber, or no colour) never folds.
 	 */
-	const winners = $derived(winningTeamIds());
-	const many = $derived(winners.length > 2 ? winners : []);
+	const folded = $derived(
+		counted.length === 2 && counted.every(({ tone }) => tone && tone !== 'team-amber')
+	);
 	const ghostLabel = $derived(t('day.ghostVotesLabel', { count: ghostVotes }));
 	/** Players to exile a Traveller, while a living one is in play (Trevor, 2026-10-28). */
 	const exile = $derived(exileThreshold(g, game.characters));
@@ -88,59 +88,49 @@
 	or team colours; the words are in each one's accessible name.
 -->
 <div class="counts" data-testid="day-counts" data-compact={compact || undefined}>
+	{#snippet living()}
+		<CountBadge
+			kind="alive"
+			pressed={marked('alive')}
+			label={aliveLabel}
+			testid="alive-count"
+			onclick={() => openCount('alive', aliveLabel)}
+			>{t('day.aliveBadge', { count: teams.alive, total: g.seating.length })}</CountBadge
+		>
+	{/snippet}
+	{#snippet side({ id, tone }: (typeof counted)[number])}
+		<CountBadge
+			kind="team"
+			{tone}
+			pressed={marked(`team:${id}`)}
+			label={teamLabel(id)}
+			testid="alive-{id}"
+			onclick={() => openCount(`team:${id}`, teamLabel(id))}>{teams[id] ?? 0}</CountBadge
+		>
+	{/snippet}
 	<!-- Each one opens how it was worked out (Trevor, 2026-10-19). The living as one pill: good
 	     on its blue half, living of all in the middle, evil on its red half (Trevor, 2026-11-17, "B
 	     Folded into living"; 2026-11-18: "we had a previous box which was like 10/12", with no
 	     heart); each part still its own tap. -->
-	{#if many.length > 0}
-		<!-- With a third team, one segment for all and one for each team, in its colour. -->
-		<span class="segments">
-			<CountBadge
-				kind="alive"
-				pressed={marked('alive')}
-				label={aliveLabel}
-				testid="alive-count"
-				onclick={() => openCount('alive', aliveLabel)}
-				>{t('day.aliveBadge', { count: teams.alive, total: g.seating.length })}</CountBadge
-			>
-			{#each many as team (team)}
-				<CountBadge
-					kind="team"
-					tone={gameTeamTone(team)}
-					pressed={marked(`team:${team}`)}
-					label={teamLabel(team)}
-					testid="alive-{team}"
-					onclick={() => openCount(`team:${team}`, teamLabel(team))}>{teams[team] ?? 0}</CountBadge
-				>
-			{/each}
+	{#if folded}
+		{@const [start, end] = counted}
+		<span
+			class="teams"
+			style:--start="var(--{start.tone})"
+			style:--start-edge="var(--{start.tone}-text)"
+			style:--end="var(--{end.tone})"
+			style:--end-edge="var(--{end.tone}-text)"
+		>
+			{@render side(start)}
+			{@render living()}
+			{@render side(end)}
 		</span>
 	{:else}
-		<span class="teams">
-			<CountBadge
-				kind="good"
-				pressed={marked('team:good')}
-				label={teamLabel('good')}
-				testid="alive-good"
-				onclick={() => openCount('team:good', teamLabel('good'))}>{teams.good}</CountBadge
-			>
-			<CountBadge
-				kind="alive"
-				pressed={marked('alive')}
-				label={aliveLabel}
-				testid="alive-count"
-				onclick={() => openCount('alive', aliveLabel)}
-				>{t('day.aliveBadge', {
-					count: teams.alive,
-					total: g.seating.length
-				})}</CountBadge
-			>
-			<CountBadge
-				kind="evil"
-				pressed={marked('team:evil')}
-				label={teamLabel('evil')}
-				testid="alive-evil"
-				onclick={() => openCount('team:evil', teamLabel('evil'))}>{teams.evil}</CountBadge
-			>
+		<!-- With other teams in play, the living first, then every team (Trevor, 2026-12-23, "A.
+		     Living first, then every team"): across two halves it would read as only theirs. -->
+		<span class="segments">
+			{@render living()}
+			{#each counted as team (team.id)}{@render side(team)}{/each}
 		</span>
 	{/if}
 	<!-- None in a game whose dead don't vote (Werewolf, Trevor 2026-12-17). -->
@@ -208,7 +198,7 @@
 	 */
 	/*
 	 * The living as one pill (Trevor, 2026-11-17, "B Folded into living"): the pill is drawn
-	 * here, half blue, half red, each half's edge a lighter tint of its own colour (the "thin
+	 * here, half each team's colour, each half's edge a lighter tint of its own colour (the "thin
 	 * same-colour edge"); the three counts are taps on it with no fill of their own.
 	 */
 	.teams {
@@ -220,13 +210,15 @@
 		border: 1px solid transparent;
 		border-radius: var(--radius-full);
 		background:
-			linear-gradient(to right, var(--good) 50%, var(--evil) 50%) padding-box,
-			linear-gradient(to right, var(--good-text) 50%, var(--evil-text) 50%) border-box;
+			linear-gradient(to right, var(--start) 50%, var(--end) 50%) padding-box,
+			linear-gradient(to right, var(--start-edge) 50%, var(--end-edge) 50%) border-box;
 	}
 	.teams > :global(.badge) {
 		flex: 1 1 0;
 		min-height: 0;
 		border-width: 0;
+	}
+	.teams > :global(.badge:is(.alive, .team[data-team])) {
 		background: none;
 	}
 	/* The living on the split, as wide as its numbers: no heart, so the two halves balance
@@ -244,20 +236,23 @@
 	}
 	.segments > :global(.badge) {
 		flex: 1 1 0;
-		border-width: 0;
+		border-inline-width: 0;
 		border-radius: 0;
 	}
 	.segments > :global(.badge.alive) {
 		flex: 1 0 auto;
+		border-color: var(--on-surface-muted);
 		background: var(--surface-selected);
 		color: var(--on-surface);
 	}
 	.segments > :global(.badge:first-child) {
+		border-inline-start-width: 1px;
 		border-start-start-radius: var(--radius-full);
 		border-end-start-radius: var(--radius-full);
 		padding-inline-start: var(--space-2);
 	}
 	.segments > :global(.badge:last-child) {
+		border-inline-end-width: 1px;
 		border-start-end-radius: var(--radius-full);
 		border-end-end-radius: var(--radius-full);
 	}
@@ -276,14 +271,20 @@
 		font-size: 0.8rem;
 	}
 	.counts[data-compact] > :global(.badge),
-	.counts[data-compact] > .teams > :global(.badge),
-	.counts[data-compact] > .segments > :global(.badge) {
+	.counts[data-compact] > :is(.teams, .segments) > :global(.badge) {
 		flex: none;
 		font-size: inherit;
 		padding: 0 var(--space-2);
 	}
-	.counts[data-compact] > .teams,
-	.counts[data-compact] > .segments {
+	.counts[data-compact] > .teams {
 		flex: none;
+	}
+	/* Each team a full tap wide, narrower only where the phone has no room for them all. */
+	.counts[data-compact] > .segments {
+		flex: 0 1 auto;
+	}
+	.counts[data-compact] > .segments > :global(.badge.team) {
+		flex: 0 1 auto;
+		inline-size: var(--tap-target);
 	}
 </style>

@@ -7,6 +7,7 @@
 	import Button from '#lib/ui/primitives/Button.svelte';
 	import DeleteButton from '#lib/ui/primitives/DeleteButton.svelte';
 	import Avatar from '#lib/ui/seating/Avatar.svelte';
+	import { MESSAGE_WORDS } from './message-words.ts';
 	import { subjectName } from './report-subject.ts';
 	import type { Report, ReportSubject, ReportTargetKind } from './reports-protocol.ts';
 
@@ -61,11 +62,11 @@
 	</div>
 {/if}
 {#if report.message}
-	{@const { text, deleted, channelName } = report.message}
+	{@const { text, deleted, about: kind = 'message' } = report.message}
 	<div class="message" data-testid="report-message">
 		<blockquote>{deleted ? t('reports.messageDeleted', { text }) : text}</blockquote>
 		<DeleteButton
-			label={t(channelName ? 'reports.channelDelete' : 'reports.messageDelete')}
+			label={t(MESSAGE_WORDS[kind].delete)}
 			disabled={deleted}
 			onclick={onDeleteMessage}
 		/>
