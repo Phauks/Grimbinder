@@ -142,10 +142,12 @@
 	}
 	.kind.holds {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.kind.is {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	/* Believes they are: not a team, so the accent rather than a team colour. */

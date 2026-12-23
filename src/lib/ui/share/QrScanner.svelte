@@ -138,6 +138,7 @@
 	.over.bottom {
 		inset: auto 0 0;
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 		padding: var(--space-2);
 	}
@@ -167,6 +168,7 @@
 	}
 	.pieces li.have {
 		background: var(--good);
+		forced-color-adjust: none;
 		border-color: var(--good);
 	}
 </style>

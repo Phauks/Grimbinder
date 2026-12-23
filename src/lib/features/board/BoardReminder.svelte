@@ -8,6 +8,7 @@
 	import { FALLBACK_ICON_URL, reminderIconUrl } from '#lib/features/characters/icon-url.ts';
 	import { iconFallback } from '#lib/ui/token/icon-fallback.ts';
 	import { swallowNextClick } from '#lib/ui/tap.ts';
+	import { fitLabel } from '#lib/ui/fit-label.ts';
 	import { fitLines } from '#lib/ui/fit-lines.ts';
 	import IconGlyph from '#lib/ui/icons/IconGlyph.svelte';
 	import { ICON_SETS, withWeight } from '#lib/ui/icons/catalogue.ts';
@@ -63,6 +64,10 @@
 		disabled?: boolean;
 		/** What a screen reader says for it, when tapping it does something else (opens its actions). */
 		ariaLabel?: string;
+		/** The id of words that say more about it: whose seat it is on. */
+		describedBy?: string;
+		/** In hand, waiting for the seat it goes on; left out where tapping it does something else. */
+		pressed?: boolean;
 		/**
 		 * Left out, the token is only a picture of itself (a list of a character's tokens), so
 		 * it can sit inside a button of its own (Trevor, 2026-10-30: tokens, not chips, outside
@@ -99,6 +104,8 @@
 		holder,
 		disabled = false,
 		ariaLabel,
+		describedBy,
+		pressed,
 		onTap,
 		onMenu,
 		onDrag,
@@ -142,6 +149,17 @@
 			appearance.reminderLabelWidth,
 			appearance.reminderLabelWrap,
 			appearance.reminderScale
+		)
+	);
+	// At a large text size the words shrink rather than being cut ("Poiso…").
+	const fitText = $derived(
+		fitLabel(
+			label,
+			size,
+			appearance.reminderLabelWidth,
+			appearance.reminderLabelWrap,
+			appearance.reminderScale,
+			preferences.current.textScale
 		)
 	);
 	// A token that stays where it was first put (its character's `reminderMovement.fixed`) has
@@ -295,6 +313,8 @@
 						: holder
 							? `${label} reminder, ${holder.name}'s copy`
 							: `${label} reminder`)}
+	aria-describedby={describedBy}
+	aria-pressed={onTap ? pressed : undefined}
 	disabled={onTap ? disabled : undefined}
 	onpointerdown={onTap && pointerdown}
 	onpointermove={onTap && pointermove}
@@ -342,7 +362,7 @@
 				{@attach iconFallback(character && FALLBACK_ICON_URL)}
 			/>{/if}
 		<!-- eslint-disable-next-line grim/names-as-badges -- this is the reminder token on the board -->
-		{#if label}<span class="label" data-tight {@attach fitWords}>{label}</span
+		{#if label}<span class="label" data-tight {@attach fitText} {@attach fitWords}>{label}</span
 			>{/if}{#if holder && holderSrc}<span
 				class="holder"
 				data-testid="reminder-holder"
@@ -375,6 +395,8 @@
 		border: 2px solid var(--rim);
 		border-radius: 50%;
 		background: var(--reminder-face);
+		/* Its rim says whose team it is, and its words sit on its own colour. */
+		forced-color-adjust: none;
 		box-shadow: var(--shadow);
 		color: var(--on-reminder);
 		cursor: grab;
@@ -429,6 +451,7 @@
 		background:
 			linear-gradient(var(--reminder-face) 0 0) padding-box,
 			linear-gradient(to right, var(--good) 50%, var(--evil) 50%) border-box;
+		forced-color-adjust: none;
 	}
 	.reminder[data-type='fabled'] {
 		--rim: var(--fabled);
@@ -518,7 +541,7 @@
 		box-shadow: 0 0 0 1.5px var(--rim);
 		/* The Reminder tokens font, as reminders in text (Trevor, 2026-10-18: they match). */
 		font-family: var(--font-reminder);
-		font-size: calc(0.6rem * var(--reminder-scale, 1));
+		font-size: calc(0.6rem * var(--reminder-scale, 1) * var(--fit, 1));
 		line-height: 1.35;
 		white-space: var(--reminder-label-wrap, nowrap);
 		text-overflow: ellipsis;
@@ -535,6 +558,7 @@
 	/* A Traveller's rim is half good, half evil, so its band is too. */
 	.reminder[data-fixed][data-type='traveller']:not([data-alignment]) > .label {
 		background: linear-gradient(to right, var(--good) 50%, var(--evil) 50%);
+		forced-color-adjust: none;
 	}
 	/* Whose copy it is (M68, option A): the holder's icon on a small token in the top right
 	   corner, ringed in the holder's team colour. */

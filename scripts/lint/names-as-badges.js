@@ -78,7 +78,11 @@ const PLAIN_ATTRIBUTES = new Set([
 	'value'
 ]);
 /** Component props that are accessible names only (`IconButton`'s `label`, `BoardReminder`'s `ariaLabel`). */
-const PLAIN_PROPS = { IconButton: new Set(['label']), BoardReminder: new Set(['ariaLabel']) };
+const PLAIN_PROPS = {
+	IconButton: new Set(['label']),
+	BoardReminder: new Set(['ariaLabel']),
+	BoardReminderChip: new Set(['ariaSeat'])
+};
 const MESSAGE_FUNCTIONS = new Set(['t', 'say', 'formatMessage']);
 
 /** @param {import('typescript').Type} type */

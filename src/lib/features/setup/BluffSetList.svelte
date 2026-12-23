@@ -238,6 +238,7 @@
 		border: 0;
 		border-radius: var(--radius-md);
 		background: var(--good);
+		forced-color-adjust: none;
 		box-shadow: var(--button-ring);
 		color: var(--on-good);
 		font: 600 0.85rem/1.15 var(--font-control);

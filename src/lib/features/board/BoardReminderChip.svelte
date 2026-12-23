@@ -8,6 +8,7 @@
 	import type { GenericLook } from '#lib/core/model/index.ts';
 	import BoardReminder from '#lib/features/board/BoardReminder.svelte';
 	import ReminderCount from '#lib/features/board/ReminderCount.svelte';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 
 	interface Props {
 		/** How it looks: `placedLook` on the board, `playerLook` on a player's grim. */
@@ -29,6 +30,8 @@
 		disabled: boolean;
 		/** The seat it is on (1 is the first), for tests and the held-seat dimming. */
 		seatNumber?: number;
+		/** Its seat in words ("Seat 3 (Alex)"), read out after its name. */
+		ariaSeat?: string;
 		/** Its seat is held: it stays lit while the rest of the board darkens. */
 		onHeldSeat?: boolean;
 		dragging?: boolean;
@@ -58,6 +61,7 @@
 		count = 1,
 		disabled,
 		seatNumber,
+		ariaSeat,
 		onHeldSeat = false,
 		dragging = false,
 		inHand = false,
@@ -70,6 +74,7 @@
 		onDrag,
 		onCancel
 	}: Props = $props();
+	const id = $props.id();
 </script>
 
 <div
@@ -89,7 +94,19 @@
 	style:top="{at.y}%"
 	aria-hidden={ghost ? 'true' : undefined}
 >
-	<BoardReminder {...look} {alignment} {holder} {size} {disabled} {onTap} {onDrag} {onCancel} />
+	<BoardReminder
+		{...look}
+		{alignment}
+		{holder}
+		{size}
+		{disabled}
+		describedBy={ariaSeat ? `${id}-seat` : undefined}
+		pressed={onDrag ? inHand : undefined}
+		{onTap}
+		{onDrag}
+		{onCancel}
+	/>
+	{#if ariaSeat}<span id="{id}-seat" hidden>{t('common.onSeat', { seat: ariaSeat })}</span>{/if}
 	{#if count > 1}<ReminderCount {count} />{/if}
 </div>
 

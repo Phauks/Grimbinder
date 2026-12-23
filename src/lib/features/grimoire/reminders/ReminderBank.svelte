@@ -185,6 +185,7 @@
 		{size}
 		{disabled}
 		glow={gestures.glow}
+		inHand={held?.key === item.key}
 		onNew={() => gestures.tap(item)}
 		onTap={() => gestures.tap(item)}
 		onMenu={() => gestures.menuFor(item)}

@@ -174,6 +174,7 @@
 				no-repeat,
 			var(--badge-fill);
 		--badge-face: var(--token-face, var(--on-surface));
+		forced-color-adjust: none;
 		color: var(--on-surface);
 		/* The buttons' 1px edge, so a type colour never blends into the surface behind it
 		   (Trevor, 2026-10-22; button-edges.e2e.ts). */

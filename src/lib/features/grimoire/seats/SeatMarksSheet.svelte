@@ -170,10 +170,12 @@
 	}
 	.kind.holds {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.kind.is {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.kind.believes {

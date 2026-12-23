@@ -17,6 +17,7 @@
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import BoardReminderChip from '#lib/features/board/BoardReminderChip.svelte';
 	import { reminderPlacing, seatIssues } from './board.ts';
+	import { seatLabel } from '#lib/features/game/seat-label.ts';
 	import { placedLook } from '#lib/features/board/reminders.ts';
 	import ReminderTethers from '#lib/features/board/ReminderTethers.svelte';
 	import { reminderStacks } from '#lib/features/board/board-stacks.ts';
@@ -318,6 +319,7 @@
 				size={chip}
 				disabled={seatArr.arranging}
 				seatNumber={i + 1}
+				ariaSeat={seatLabel(game, seat.seatId)}
 				onHeldSeat={heldSeat === seat.seatId}
 				dragging={dragged}
 				inHand={heldReminder === reminder.reminderId}

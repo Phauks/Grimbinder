@@ -212,6 +212,7 @@
 		background:
 			linear-gradient(to right, var(--start) 50%, var(--end) 50%) padding-box,
 			linear-gradient(to right, var(--start-edge) 50%, var(--end-edge) 50%) border-box;
+		forced-color-adjust: none;
 	}
 	.teams > :global(.badge) {
 		flex: 1 1 0;

@@ -338,6 +338,7 @@
 		border: calc(var(--ring) * 0.07) solid var(--team);
 		border-radius: 50%;
 		background: var(--token-face);
+		forced-color-adjust: none;
 		color: inherit;
 		font: inherit;
 		touch-action: manipulation;
@@ -397,6 +398,7 @@
 		padding: 0 var(--space-3) 0 calc(var(--ring) / 2 + var(--space-2));
 		border-radius: 0 var(--radius-full) var(--radius-full) 0;
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 	.band-name {
@@ -539,6 +541,7 @@
 	}
 	.ring-row[data-team='traveller'] .band {
 		background: linear-gradient(to right, var(--good) 50%, var(--evil) 50%);
+		forced-color-adjust: none;
 	}
 	.ring-row[data-team='traveller'] .ring {
 		border-color: var(--good) var(--evil) var(--evil) var(--good);

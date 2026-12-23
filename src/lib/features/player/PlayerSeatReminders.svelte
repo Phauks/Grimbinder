@@ -11,6 +11,7 @@
 	import type { TrayGestures } from '#lib/features/board/tray-gestures.svelte.ts';
 	import { placedId } from './player-tray-places.ts';
 	import { playerSettings } from './player-settings.svelte.ts';
+	import { t } from '#lib/i18n/locale.svelte.ts';
 	import { preferences } from '#lib/ui/preferences.svelte.ts';
 	import type { SeatPoint } from '#lib/ui/seating/seat-layout.ts';
 	import {
@@ -99,6 +100,14 @@
 		return k < 0 ? undefined : k;
 	}
 
+	/** "Seat 3 (Alex)", read out after each of the seat's reminders. */
+	const seatWords = (seat: PublicSeat) => {
+		const words = t('common.seat', { number: seat.seatNumber });
+		const name = seat.playerName;
+		// eslint-disable-next-line grim/names-as-badges -- only read out, never shown
+		return name ? t('common.seatWithName', { seat: words, name }) : words;
+	};
+
 	const chip = $derived(reminderChip(size, preferences.current.tokenAppearance.reminderScale));
 	const fan = $derived.by(() => {
 		if (board.width <= 0 || board.height <= 0) return seats.map(() => []);
@@ -154,6 +163,7 @@
 				size={chip}
 				disabled={false}
 				seatNumber={i + 1}
+				ariaSeat={seatWords(seat)}
 				dragging={dragged}
 				inHand={gestures.hand.placed === id}
 				onTap={() => pickUp(seat.seatId, reminder)}

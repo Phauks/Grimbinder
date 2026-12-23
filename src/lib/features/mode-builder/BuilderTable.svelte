@@ -67,9 +67,12 @@
 	.rows:empty {
 		display: none;
 	}
-	/* A part left out: its settings dimmed until one is used, which turns the part on. */
+	/* A part left out: its settings dimmed until one is used, which turns the part on. Its quiet
+	   text starts from the full colour, or dimming it twice made it too faint to read. */
 	.off .rows > :global(*) {
-		opacity: 0.6;
+		--on-surface-muted: var(--on-surface);
+
+		opacity: 0.75;
 	}
 	.off .rows > :global(*:hover),
 	.off .rows > :global(*:focus-within) {

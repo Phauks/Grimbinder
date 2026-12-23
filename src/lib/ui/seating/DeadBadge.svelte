@@ -69,6 +69,7 @@
 		height: 12%;
 		border-radius: 999em;
 		background: var(--evil);
+		forced-color-adjust: none;
 		transform: rotate(-45deg);
 	}
 </style>

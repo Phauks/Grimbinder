@@ -29,14 +29,17 @@
 	}
 	.team[data-team='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.team[data-team='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.team[data-team^='team-'] {
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 </style>

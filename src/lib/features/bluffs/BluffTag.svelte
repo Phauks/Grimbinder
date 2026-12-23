@@ -27,6 +27,7 @@
 		padding: 0 0.4em;
 		border-radius: var(--radius-full);
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 		font-family: var(--font-control);
 		font-size: 0.7rem;

@@ -216,9 +216,11 @@
 	}
 	.part[data-team='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 	}
 	.part[data-team='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 	}
 	.counts {
 		display: flex;
@@ -259,10 +261,12 @@
 	}
 	.tile[data-team='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.tile[data-team='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.face {

@@ -71,9 +71,11 @@
 	}
 	.blue {
 		background: var(--good);
+		forced-color-adjust: none;
 	}
 	.red {
 		background: var(--evil);
+		forced-color-adjust: none;
 	}
 	.grey {
 		background: var(--on-surface-muted);

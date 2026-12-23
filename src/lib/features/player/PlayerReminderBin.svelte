@@ -233,6 +233,7 @@
 		size={chip}
 		disabled={floating || disabled}
 		glow={gestures.glow}
+		inHand={gestures.hand.held?.kind === 'bank' && gestures.hand.held.item.key === item.key}
 		onNew={() => gestures.tap(item)}
 		onTap={() => gestures.tap(item)}
 		onMenu={() => gestures.menuFor(item)}

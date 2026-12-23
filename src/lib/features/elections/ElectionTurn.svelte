@@ -335,10 +335,12 @@
 	}
 	.card[data-side='good'] {
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.card[data-side='evil'] {
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-evil);
 	}
 	.card:disabled {

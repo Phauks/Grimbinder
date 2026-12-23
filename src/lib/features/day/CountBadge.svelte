@@ -86,16 +86,19 @@
 	.badge.team[data-team='good'] {
 		border-color: var(--good-text);
 		background: var(--good);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.badge.team[data-team='evil'] {
 		border-color: var(--evil-text);
 		background: var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	.badge.team[data-team^='team-'] {
 		border-color: var(--team-text);
 		background: var(--team);
+		forced-color-adjust: none;
 		color: var(--on-team);
 	}
 	/* Each count in its own colour (Trevor, 2026-10-20: L21). The living are both teams, so
@@ -106,6 +109,7 @@
 			linear-gradient(to right, var(--good) 50%, var(--evil) 50%) padding-box,
 			linear-gradient(to right, var(--good-text) 50%, var(--evil-text) 50%) border-box,
 			var(--evil);
+		forced-color-adjust: none;
 		color: var(--on-good);
 	}
 	/* Ghost votes left in an unused ghost vote's colours (DeadBadge.svelte), inverted: a dark
