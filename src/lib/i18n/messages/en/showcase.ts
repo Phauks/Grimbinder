@@ -187,6 +187,9 @@ export const showcase = {
 	'showcase.scheduled': 'Scheduled games',
 	'showcase.scheduledLine':
 		'Set a game for a day and time and see who is going. A full one has a waiting list, and it can remind you before it starts.',
+	'showcase.gameAlerts': 'Game alerts',
+	'showcase.gameAlertsLine':
+		'Pick games, languages, days and times, and hear when a public game that suits you opens.',
 	'showcase.scripts': 'Search',
 	'showcase.scriptsLine': 'Find games, game modes, rules, scripts and characters people publish.',
 	'showcase.import': 'Import',

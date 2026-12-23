@@ -162,7 +162,7 @@ function text(value: unknown, max: number): string | undefined {
 }
 
 /** A time zone this server can write a time in; undefined for anything else. */
-function timeZone(value: unknown): string | undefined {
+export function timeZone(value: unknown): string | undefined {
 	if (typeof value !== 'string' || value.length > 64) return undefined;
 	try {
 		return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;

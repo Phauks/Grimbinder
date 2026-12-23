@@ -1,7 +1,7 @@
 /**
  * This device's one push subscription, shared by everything that alerts with the app closed:
  * Back to town (plan U12, `features/room/call-town-push.svelte.ts`), game invites (plan F8) and
- * groups' new games (plan M119), new messages and scheduled games (plan M171) (all four
+ * groups' new games (plan M119), new messages, scheduled games (plan M171) and game alerts (plan M173) (all five
  * `features/friends/invite-push.svelte.ts`).
  * A browser keeps one subscription per app, so each use claims it and lets it go; it is cancelled
  * only once no use wants it, and turning one on never turns the other on.
@@ -15,7 +15,7 @@ import { fetchJson } from '#lib/ui/fetch.ts';
 export type PushBlocked = 'home-screen' | 'unsupported' | 'denied';
 
 /** What this device's subscription is for. */
-const PUSH_USES = ['call-town', 'invites', 'groups', 'messages', 'scheduled'] as const;
+const PUSH_USES = ['call-town', 'invites', 'groups', 'messages', 'scheduled', 'alerts'] as const;
 export type PushUse = (typeof PUSH_USES)[number];
 
 const USES_KEY = 'grim-games:push-uses';

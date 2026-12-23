@@ -122,6 +122,8 @@ export const groupPush = new AccountPush('groups');
 export const messagePush = new AccountPush('messages');
 /** This device for the scheduled games the account goes to (plan M171). */
 export const schedulePush = new AccountPush('scheduled');
+/** This device for public games that suit the account's game alerts (plan M173). */
+export const alertPush = new AccountPush('alerts');
 
 /**
  * Signed out, or another account: the device's address stops working, so the account that

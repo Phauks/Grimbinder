@@ -29,7 +29,8 @@ const PUSH_TABLES: Record<PushKind, string> = {
 	invites: 'push_device',
 	groups: 'group_push_device',
 	messages: 'message_push_device',
-	scheduled: 'schedule_push_device'
+	scheduled: 'schedule_push_device',
+	alerts: 'alert_push_device'
 };
 import {
 	planReceive,
@@ -171,40 +172,17 @@ export class FriendBook extends DurableObject {
 				games INTEGER NOT NULL,
 				last_game TEXT NOT NULL
 			);
-			-- Devices this account gets game invite notifications on (plan F8), by push address,
-			-- and when an invite was last pushed to each.
-			CREATE TABLE IF NOT EXISTS push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account gets its groups' new games on (plan M119), apart from invites.
-			CREATE TABLE IF NOT EXISTS group_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account gets new messages on, for the chats it turned that on for.
-			CREATE TABLE IF NOT EXISTS message_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
-			-- Devices this account gets news of its scheduled games on (plan M171).
-			CREATE TABLE IF NOT EXISTS schedule_push_device (
-				endpoint TEXT PRIMARY KEY,
-				p256dh TEXT NOT NULL,
-				auth TEXT NOT NULL,
-				added_at INTEGER NOT NULL,
-				pushed_at INTEGER
-			);
 		`);
+		// Devices each kind of notification goes to, by push address, and when one last went.
+		for (const table of Object.values(PUSH_TABLES)) {
+			this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table} (
+				endpoint TEXT PRIMARY KEY,
+				p256dh TEXT NOT NULL,
+				auth TEXT NOT NULL,
+				added_at INTEGER NOT NULL,
+				pushed_at INTEGER
+			)`);
+		}
 	}
 
 	private entries(query: string, ...args: SqlStorageValue[]): BookEntry[] {

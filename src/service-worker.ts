@@ -56,6 +56,7 @@ import {
 } from '#lib/features/about/waiting-build.ts';
 import { BUILD_NOTES_PATH, parseBuildNotes } from '#lib/features/about/update-notes.ts';
 import { SAVED_GAME_VERSION } from '#lib/core/engine/saved-game-version.ts';
+import { isPublicGamePagePath, publicGamePagePath } from '#lib/core/sync/game-alerts.ts';
 import type { PushMessage } from '#lib/core/sync/room-push.ts';
 import {
 	APP_NOTIFIED,
@@ -70,6 +71,7 @@ import {
 	schedulePagePath,
 	scheduleOpenNotification
 } from '#lib/core/schedule/schedule-push.ts';
+import { publicGames } from '#lib/i18n/messages/en/public-games.ts';
 import { schedule } from '#lib/i18n/messages/en/schedule.ts';
 import { friends } from '#lib/i18n/messages/en/friends.ts';
 import { groups } from '#lib/i18n/messages/en/groups.ts';
@@ -465,7 +467,8 @@ async function showNews(title: string, options: NotificationOptions): Promise<vo
  * pushed to the devices its account turned "Notify me of game invites" on for. A new game in a
  * group (plan M119): pushed to the members who turned on its "Notify me of new games". A
  * scheduled game its host opened (plan M117): to everyone going, on their invite devices; its
- * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A new
+ * reminder, cancelling or free seat (plan M171), on their devices for scheduled games. A
+ * public game that suits an account's game alert (plan M173): on its devices for those. A new
  * message in a chat: to those in it who turned that on and have no app open. The service worker
  * can't read the app's language, so the words are the English messages' own.
  */
@@ -557,6 +560,21 @@ sw.addEventListener('push', (event) => {
 		event.waitUntil(tellNotified());
 		return;
 	}
+	if (message?.type === 'public-game') {
+		event.waitUntil(
+			sw.registration.showNotification(
+				publicGames['public-games.push.title'].replace('{name}', () => message.name),
+				{
+					body: message.game,
+					tag: `public-game:${message.code}`,
+					icon: BRAND.icons.small,
+					data: { open: publicGamePagePath(message.code) }
+				}
+			)
+		);
+		event.waitUntil(tellNotified());
+		return;
+	}
 	if (message?.type === 'account-message') {
 		const { title, body } = messageNotification(message, {
 			title: messages['messages.push.title'],
@@ -588,15 +606,19 @@ sw.addEventListener('push', (event) => {
 
 /**
  * Tapping a notification brings the app forward: Back to town at the player screen, an invite
- * at Friends (its invite has Join), a group's new game at Groups, a scheduled game at its page
- * (its Join), a new message at its chat. An open tab is moved there; otherwise the app opens there.
+ * at Friends (its invite has Join), a group's new game at Groups, a scheduled or public game
+ * at its page (its Join), a new message at its chat. An open tab is moved there; otherwise the app opens there.
  */
 sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const opens = (event.notification.data as { open?: unknown } | null)?.open;
 	const chat = isChatPath(opens);
 	const invite =
-		chat || opens === INVITE_PUSH_PATH || opens === GROUP_PUSH_PATH || isSchedulePagePath(opens);
+		chat ||
+		opens === INVITE_PUSH_PATH ||
+		opens === GROUP_PUSH_PATH ||
+		isSchedulePagePath(opens) ||
+		isPublicGamePagePath(opens);
 	const target = invite ? opens : '/play';
 	const path = target.split('#')[0];
 	event.waitUntil(

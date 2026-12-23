@@ -84,5 +84,19 @@ export const publicGames = {
 	'public-games.listRefusedAge': 'Public games are for people {age} or over.',
 	'public-games.listRefusedSignIn': 'Sign in to list this game in Public games.',
 	'public-games.listRefusedInvalid': 'Give the game a name, then try again.',
-	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.'
+	'public-games.listOffline': 'Not connected. The listing is sent when the room is back.',
+	'public-games.alerts': 'Game alerts',
+	'public-games.alerts.tell': 'Tell me when a game opens',
+	'public-games.alerts.games': 'Games',
+	'public-games.alerts.anyGame': 'Any game',
+	'public-games.alerts.languages': 'Languages',
+	'public-games.alerts.days': 'Days',
+	'public-games.alerts.anyDay': 'Any day',
+	'public-games.alerts.from': 'From',
+	'public-games.alerts.until': 'Until',
+	'public-games.alerts.on': 'Game alerts are on',
+	'public-games.alerts.off': 'Game alerts are off',
+	'public-games.alerts.failed': 'Could not change your game alerts',
+	'public-games.alerts.signIn': 'Sign in to hear when a game opens.',
+	'public-games.push.title': '{name} is open'
 } as const;

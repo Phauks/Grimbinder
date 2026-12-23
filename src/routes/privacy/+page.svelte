@@ -475,6 +475,12 @@
 				of who accepted.
 			</li>
 			<li>
+				If you turn on "Tell me when a game opens" in Game alerts, your account keeps the games,
+				languages, days and times you pick, your time zone, when you were last told of a game, and
+				that device's push address (up to 5 devices), until you turn it off. Nobody else sees them,
+				the hosts included.
+			</li>
+			<li>
 				If you turn on "Notify me of new games" on a group's page, the group keeps that choice and
 				your account keeps that device's push address (up to 5 devices, apart from game invites) to
 				tell you when a game is shown in the group, until you turn it off or leave. Only members who
