@@ -74,7 +74,9 @@ test('groups and the search list what there is', async ({ page }) => {
 	await expect(row(page, 'laurels')).toContainText('Look');
 	await expect(row(page, 'captions')).toHaveCount(0);
 	await search.fill('zzzz');
-	await expect(page.getByTestId('showcase-list').getByText('No matches', { exact: true })).toBeVisible();
+	await expect(
+		page.getByTestId('showcase-list').getByText('No matches', { exact: true })
+	).toBeVisible();
 });
 
 test('each row shows its place: a view of the game, the ended game, or a page', async ({
