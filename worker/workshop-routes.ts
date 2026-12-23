@@ -6,10 +6,7 @@
  * is read from its site here (`workshop-connector.ts`).
  */
 import {
-	MAX_ABOUT,
-	MAX_ART_FILE,
-	MAX_NOTES,
-	MAX_TESTS,
+	maxPublish,
 	parseItemPath,
 	readPublish,
 	workshopChecksum,
@@ -206,11 +203,7 @@ export async function handleWorkshop(
 		const accountId = auth.userId;
 		if (!auth.user.username) return fail(409, 'Choose a username first.');
 		if (!(await allowed(env, env.SHARE_CREATES, accountId))) return fail(429, TOO_MANY);
-		// An art pack's file may be the largest an item may hold; with a tests file beside it, the
-		// rest of the request is short.
-		const item = readPublish(
-			await readBody(request, MAX_ART_FILE + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000)
-		);
+		const item = readPublish(await readBody(request, maxPublish()));
 		if (!item) return fail(400, 'This cannot be published.');
 		// Publishing as a team is a person's choice on the Publish dialog, never a key's.
 		if (keyed && item.as !== undefined) return noAccess();

@@ -91,20 +91,21 @@ export const MAX_TAGS = 4;
 export const MAX_NEEDS = 20;
 /** The most items a `kind` item may need: a collection needs everything it holds. */
 export const maxNeeds = (kind: WorkshopKind): number => KIND_RULES[kind].maxNeeds ?? MAX_NEEDS;
-/** The largest file one version may hold, in characters of JSON. */
+/** The largest file one version may hold, in bytes of its JSON (`fileBytes`). */
 export const MAX_FILE = 512_000;
-/**
- * An art pack's pictures may be held in the file itself, so it may be as large as an art pack
- * may be anywhere; the stored row stays under the database's 2 MB value limit.
- */
-export const MAX_ART_FILE = MAX_ART_PACK_CHARS;
 
-/** The largest file a `kind` item's version may hold. */
+/** The largest file a `kind` item's version may hold, in bytes of its JSON. */
 export function maxFile(kind: WorkshopKind): number {
-	return KIND_RULES[kind].maxChars ?? MAX_FILE;
+	return KIND_RULES[kind].maxBytes ?? MAX_FILE;
 }
+/** A file's size as `maxFile` counts it: its JSON in UTF-8, without the spaces between. */
+export const fileBytes = (file: unknown): number =>
+	new TextEncoder().encode(JSON.stringify(file)).length;
 /** The largest tests file one version may hold, in characters of JSON. */
 export const MAX_TESTS = 256_000;
+/** The longest request to publish: the largest file any kind may hold, its tests and its words. */
+export const maxPublish = (): number =>
+	Math.max(...WORKSHOP_KINDS.map(maxFile)) + MAX_TESTS + MAX_ABOUT + MAX_NOTES + 10_000;
 /** The most items one account may have published. */
 export const MAX_ITEMS_PER_AUTHOR = 100;
 /** Versions whose files are kept; older ones keep their notes only. */
@@ -358,7 +359,7 @@ interface KindRules {
 	 */
 	anyGame?: true;
 	/** The largest file a version may hold, when not `MAX_FILE`. */
-	maxChars?: number;
+	maxBytes?: number;
 	/** The most items one may need, when not `MAX_NEEDS`. */
 	maxNeeds?: number;
 	/** Whether the items a version needs suit its file; any do when left out. */
@@ -421,13 +422,13 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 			return read.ok && holdsItsPictures(read.pack);
 		},
 		facets: (file) => (isObject(file.pictures) ? { count: Object.keys(file.pictures).length } : {}),
-		maxChars: MAX_ART_FILE
+		maxBytes: MAX_ART_PACK_CHARS
 	},
 	background: { fits: (file) => readBackgroundFile(file).ok, anyGame: true },
 	'sound-pack': {
 		fits: (file) => readSoundPack(file).ok,
 		facets: (file) => listed(file.sounds),
-		maxChars: MAX_SOUND_PACK_CHARS,
+		maxBytes: MAX_SOUND_PACK_CHARS,
 		anyGame: true
 	},
 	achievements: {
@@ -442,7 +443,7 @@ const KIND_RULES: Readonly<Record<WorkshopKind, KindRules>> = {
 	theme: { fits: (file) => readThemeFile(file).ok, anyGame: true },
 	'nomination-clock': {
 		fits: (file) => readClockFile(file).ok,
-		maxChars: MAX_CLOCK_CHARS,
+		maxBytes: MAX_CLOCK_CHARS,
 		anyGame: true
 	},
 	connector: { fits: (file) => readConnectorFile(file).ok }
@@ -514,7 +515,7 @@ export function readPublish(body: unknown): WorkshopPublishRequest | undefined {
 		return undefined;
 	}
 
-	if (!fitsKind(kind, body.file) || JSON.stringify(body.file).length > maxFile(kind)) {
+	if (!fitsKind(kind, body.file) || fileBytes(body.file) > maxFile(kind)) {
 		return undefined;
 	}
 	if (KIND_RULES[kind].needsFit?.(needs, body.file) === false) return undefined;

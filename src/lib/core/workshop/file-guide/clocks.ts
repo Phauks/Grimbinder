@@ -6,7 +6,6 @@ import {
 	HAND_WIDTH,
 	MAX_CLOCK_ABOUT,
 	MAX_CLOCK_AUTHOR,
-	MAX_CLOCK_CHARS,
 	MAX_CLOCK_NAME,
 	type ClockFile,
 	type ClockHandPicture
@@ -20,6 +19,7 @@ import {
 	kindRow,
 	nameRow,
 	one,
+	PICTURE_LIMIT,
 	rows,
 	type FileGuide
 } from './guide.ts';
@@ -31,10 +31,7 @@ export const NOMINATION_CLOCK_GUIDE: FileGuide = {
 		'The file holds its own pictures, each as data:image/…;base64,… One that links to them is refused.',
 		'New nomination clock in the Library makes this file from two pictures, and finds the hand’s ends by itself.'
 	],
-	limits: [
-		{ name: 'Pictures', value: 'PNG, JPEG or WebP, 1024 pixels a side at most' },
-		{ name: 'File', value: `${MAX_CLOCK_CHARS.toLocaleString('en')} characters at most` }
-	],
+	limits: [PICTURE_LIMIT],
 	objects: [
 		one(
 			'',

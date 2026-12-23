@@ -37,9 +37,21 @@ export const MAX_SOUND_LICENCE = 60;
 export const MAX_SOUND_CREDIT = 120;
 /** A pack's or a sound's id: lower-case letters, digits and hyphens. */
 const ID = /^[a-z0-9][a-z0-9-]{0,59}$/;
-/** The recordings browsers play: MP3, Ogg (Vorbis or Opus), WebM, AAC in MP4, and WAV. */
-const DATA_AUDIO =
-	/^data:audio\/(mpeg|mp3|ogg|opus|webm|mp4|aac|wav|x-wav);base64,[A-Za-z0-9+/]+=*$/;
+/** The recordings browsers play, by the type a data address names, as people know them. */
+export const SOUND_TYPES: Readonly<Record<string, string>> = {
+	mpeg: 'MP3',
+	mp3: 'MP3',
+	ogg: 'Ogg',
+	opus: 'Opus',
+	webm: 'WebM',
+	mp4: 'MP4',
+	aac: 'AAC',
+	wav: 'WAV',
+	'x-wav': 'WAV'
+};
+const DATA_AUDIO = new RegExp(
+	`^data:audio/(${Object.keys(SOUND_TYPES).join('|')});base64,[A-Za-z0-9+/]+=*$`
+);
 
 /** What a pack's music plays under. */
 export const PACK_MUSIC = ['day', 'night', 'any'] as const;
