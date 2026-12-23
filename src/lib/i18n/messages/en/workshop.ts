@@ -53,8 +53,9 @@ export const workshop = {
 	'workshop.guide.example': 'Example',
 	'workshop.guide.copyExample': 'Copy the example',
 	'workshop.guide.downloadExample': 'Download the example',
-	'workshop.guide.largest': 'Largest file',
-	'workshop.guide.characters': '{count} characters',
+	'workshop.guide.types': 'File Types',
+	'workshop.guide.json': 'JSON (.json)',
+	'workshop.guide.maxSize': 'Max File Size',
 	'workshop.publish.artLinks':
 		'An art pack in the Workshop holds its own pictures rather than linking to them. Make it from picture files instead.',
 	'workshop.pictureHosts': 'Loads pictures from',

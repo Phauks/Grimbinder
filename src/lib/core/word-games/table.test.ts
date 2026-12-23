@@ -1,10 +1,12 @@
 /** What the secret word games share: names, word sources and the draw. */
 import { describe, expect, it } from 'vitest';
+import { ALL_KINDS, questionsOf } from './questions.ts';
 import {
 	cleanWords,
 	drawWords,
 	OWN_WORDS,
 	playersProblem,
+	sameWord,
 	sourceName,
 	sourceWords
 } from './table.ts';
@@ -27,6 +29,15 @@ describe('word game table', () => {
 		expect(sourceWords('nope', undefined)).toBeUndefined();
 		expect(sourceName('places')).toBe('Places');
 		expect(sourceName(OWN_WORDS)).toBeUndefined();
+	});
+
+	it('knows a word again in capitals, with or without its accents', () => {
+		const answers = (questionsOf(ALL_KINDS) ?? []).map((q) => q.answer);
+		expect(answers.filter((a) => !sameWord(a.toUpperCase(), a))).toEqual([]);
+		expect(answers.filter((a) => !sameWord(a.toLowerCase(), a))).toEqual([]);
+		expect(sameWord('Istiklal Marsi', 'İstiklâl Marşı')).toBe(true);
+		expect(sameWord('Straße', 'strasse')).toBe(true);
+		expect(sameWord('Sun', 'Son')).toBe(false);
 	});
 
 	it('draws different unplayed words, starting over once the source runs out', () => {
