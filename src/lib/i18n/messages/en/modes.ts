@@ -799,6 +799,7 @@ export const modes = {
 	'modes.field.communication.night': 'At night',
 	'modes.field.communication.talksDay': 'Private talks by day',
 	'modes.field.communication.talksNight': 'Private talks at night',
+	'modes.field.communication.nightChoices': 'At night, the {Host} may change',
 	'modes.field.communication.chatOnMove': 'Typed chat when a player moves',
 	'modes.field.communication.spectatorChat': 'Spectators chat',
 	'modes.field.communication.spectatorVoice': 'Spectators talk',

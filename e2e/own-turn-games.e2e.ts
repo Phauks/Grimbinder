@@ -91,7 +91,7 @@ test('a quick guessing game added to the Library is played on one phone', async 
 	await face.getByRole('button', { name: 'End turn' }).tap();
 	await expect(page.getByTestId('quick-quick-result')).toHaveText('Alex got 1.');
 	await page.getByRole('button', { name: 'Pass to Bea' }).tap();
-	await expect(page.getByTestId('quick-quick-next')).toHaveText('Pass the phone to Bea');
+	await expect(page.getByTestId('quick-quick-next')).toHaveText('Pass the device to Bea');
 });
 
 test('a game of made-up answers added to the Library is played on one phone', async ({ page }) => {

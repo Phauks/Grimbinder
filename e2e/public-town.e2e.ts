@@ -507,11 +507,11 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 		const settings = await openSoundSettings(page);
 		const playOn = settings.getByRole('combobox', { name: 'Play on' });
 		await playOn.tap();
-		if (choice === 'Players’ phones')
+		if (choice === 'Players’ devices')
 			// The town and phones, the default; there is no choice for this device.
 			await expect(page.getByRole('option')).toHaveText([
-				'Town Square and players’ phones',
-				'Players’ phones',
+				'Town Square and players’ devices',
+				'Players’ devices',
 				'Town Square'
 			]);
 		await page.getByRole('option', { name: choice, exact: true }).tap();
@@ -519,7 +519,7 @@ test('the soundboard plays on the Public Town tablet unless Play on leaves it ou
 		await settings.getByRole('button', { name: 'Close' }).tap();
 		await expect(settings).toBeHidden();
 	};
-	await setPlayOn('Players’ phones');
+	await setPlayOn('Players’ devices');
 	await playSound(page, 'Hand bell');
 	await page.waitForTimeout(500);
 	expect(heard).toEqual([]);
