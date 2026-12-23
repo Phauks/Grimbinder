@@ -88,7 +88,8 @@ describe('wrangler.jsonc keeps every Durable Object and its data', () => {
 // The shared data Worker holds accounts, share codes and reports (wrangler.data.jsonc, Trevor 2026-10-19),
 // each account's friends (plan F1, 2026-10-29) and groups (plan F6, 2026-10-31), and the admins'
 // game history (Trevor, 2026-11-12), the Workshop (Trevor, 2026-12-17) and scheduled games
-// (plan M117, Trevor 2026-12-18), and messages between accounts (Trevor, 2026-12-22).
+// (plan M117, Trevor 2026-12-18), messages between accounts (Trevor, 2026-12-22)
+// and the forum (Trevor, 2026-12-23).
 const DATA_KEPT = {
 	bindings: {
 		ACCOUNT_USERS: 'AccountUser',
@@ -103,9 +104,10 @@ const DATA_KEPT = {
 		WORKSHOPS: 'Workshop',
 		SCHEDULED_GAMES: 'ScheduledGame',
 		SCHEDULE_LISTS: 'ScheduleList',
-		ACCOUNT_CHATS: 'AccountChatRoom'
+		ACCOUNT_CHATS: 'AccountChatRoom',
+		FORUMS: 'Forum'
 	} as Record<string, string>,
-	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']
+	migrationTags: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']
 };
 
 const dataText = readFileSync(new URL('../wrangler.data.jsonc', import.meta.url), 'utf8');
